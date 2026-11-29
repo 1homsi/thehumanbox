@@ -211,6 +211,5 @@
     "float": {
       "noEffect": "без последствий"
     }
-  },
-  "starCountAria": "Поставьте звезду The Human Box на GitHub, {count} звёзд"
+  }
 }

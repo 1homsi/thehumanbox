@@ -211,6 +211,5 @@
     "float": {
       "noEffect": "no effect"
     }
-  },
-  "starCountAria": "Star The Human Box on GitHub, {count} stars"
+  }
 }

@@ -211,6 +211,5 @@
     "float": {
       "noEffect": "bez efektu"
     }
-  },
-  "starCountAria": "Daj gwiazdkę The Human Box na GitHubie, {count} gwiazdek"
+  }
 }

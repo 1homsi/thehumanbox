@@ -33,43 +33,24 @@
 .header h1 svg {
   filter: drop-shadow(0 2px 0 #000);
 }
-/* The repository link is a raised gold action so it stands out from the wood buttons. */
-.header .star-link {
-  gap: 6px;
+/* The repository link is a compact wood button, sized like the time tag beside it.
+ * The class pair outranks the plain .hdr-btn rule further down. */
+.header .hdr-btn.star-link {
+  gap: 5px;
+  height: 28px;
+  min-height: 28px;
   margin-left: 2px;
-  padding: 0 10px 0 8px;
+  padding: 0 8px 0 7px;
   text-decoration: none;
-  background: #5c4527;
-  border-color: #e8b64c;
-  color: var(--hdr-gold);
-  font-weight: 700;
-  box-shadow:
-    inset 2px 2px 0 #9c7a3e,
-    inset -2px -3px 0 #3a2a15;
 }
-.header .star-link:hover {
-  background: #6d542e;
-  color: #fff3d6;
-  border-color: #f0c75a;
+.header .star-link .star-sprite {
+  display: contents;
 }
-.header .star-link:active {
-  box-shadow:
-    inset 2px 3px 0 #3a2a15,
-    inset -2px -2px 0 #9c7a3e;
-}
-.header .star-link .github-icon {
-  width: 16px;
-  height: 16px;
-}
-.header .star-link .star-count {
-  font-size: 12px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--hdr-gold, #e6c56e);
-  line-height: 1;
-  min-width: 16px;
-  padding: 1px 5px;
-  background: #1a130d;
+/* The narrowest phones drop the gold star so the word and the time tag both fit. */
+@media (max-width: 360px) {
+  .header .star-link .star-sprite {
+    display: none;
+  }
 }
 
 .header .header-badges {
@@ -315,12 +296,6 @@
 @media (max-width: 1080px) {
   .header .era-badge {
     display: none;
-  }
-  .header .star-link .btn-label {
-    display: none;
-  }
-  .header .star-link .star-count {
-    display: inline;
   }
 }
 
