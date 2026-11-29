@@ -226,9 +226,6 @@
   .panel-toggle-btn {
     display: none !important;
   }
-  .header .star-link .btn-label {
-    display: none;
-  }
   /* Phones keep one readout, the time tag (year, season, time of day), so the brand
    * drops its word and keeps its sprite to leave room for the tag. */
   .header h1 > span {

@@ -211,6 +211,5 @@
     "float": {
       "noEffect": "効果なし"
     }
-  },
-  "starCountAria": "GitHub で The Human Box にスターを付ける、{count} スター"
+  }
 }
