@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, type ComponentProps } from 'react'
+import { act, useEffect, type ComponentProps, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WorldState } from '../../../../shared/types'
 import { useCameraFocus } from '../../../../state/camera-focus'
@@ -105,7 +105,11 @@ afterEach(async () => {
   clearSavedCamera()
 })
 
-async function open(props: Partial<ComponentProps<typeof WorldView>> = {}) {
+async function open(
+  props: Partial<ComponentProps<typeof WorldView>> = {},
+  // `frames`: animation frames to run after mounting; `extra`: rendered beside the map, as App does.
+  { frames = 8, extra }: { frames?: number; extra?: ReactNode } = {},
+) {
   harness = engineHarness()
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800)
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(500)
@@ -118,8 +122,13 @@ async function open(props: Partial<ComponentProps<typeof WorldView>> = {}) {
       }
     },
   )
-  await harness.renderRaw(<WorldView world={world()} {...props} />)
-  await harness.frame(8)
+  await harness.renderRaw(
+    <>
+      <WorldView world={world()} {...props} />
+      {extra}
+    </>,
+  )
+  await harness.frame(frames)
   return harness
 }
 
@@ -346,5 +355,33 @@ describe('the 2D fallback map (no WebGL2)', () => {
     container.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: at.x, clientY: at.y }))
     await h.frame(2)
     expect(useUIStore.getState().selectedOrgId).toBe('p1')
+  })
+})
+
+describe('a look asked for as the 2D fallback map mounts', () => {
+  // A new world's first look (ui/opening/FirstLook) asks from an effect in the same commit that mounts
+  // the map. The map must open on it, not on the whole world for a frame and then jump.
+  function AskOnMount({ x, y }: { x: number; y: number }) {
+    useEffect(() => useCameraFocus.getState().focusTile(x, y, 3), [x, y])
+    return null
+  }
+  /** The camera the 2D fallback is showing (WorldView's dev-build hook). */
+  function fallbackCamera() {
+    return (window as unknown as { __thbCamera: { current: { x: number; y: number; zoom: number } } })
+      .__thbCamera.current
+  }
+
+  it('is the view the map opens on, before any frame runs', async () => {
+    setWorldGPUForTests(false)
+    const bigWorld = world(80, 50)
+    await open({ world: bigWorld }, { frames: 0, extra: <AskOnMount x={60} y={10} /> })
+    const opened = { ...fallbackCamera() }
+    expect(opened.zoom).toBe(3)
+    expect(opened.x).toBeGreaterThan((80 * TILE) / 2)
+    expect(opened.y).toBeLessThan((50 * TILE) / 2)
+    expect(useCameraFocus.getState().request).toBeNull()
+    // Spent on the opening: the frames that follow do not move the camera again.
+    await harness!.frame(6)
+    expect(fallbackCamera()).toEqual(opened)
   })
 })
