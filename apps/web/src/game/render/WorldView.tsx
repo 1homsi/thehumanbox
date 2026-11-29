@@ -106,7 +106,10 @@ export function WorldView({
   // home interior) or a new world origin does not replay it.
   const originRef = useRef({ ox, oy })
   originRef.current = { ox, oy }
-  useEffect(() => {
+  // A layout effect, so the command is waiting before the camera controller's own (passive) effects run:
+  // a request made as the map mounts (a new world's first look) is then the view the map opens on, rather
+  // than the whole world for a frame followed by a jump.
+  useLayoutEffect(() => {
     if (!focusRequest) return
     const { ox, oy } = originRef.current
     commandRef.current =
