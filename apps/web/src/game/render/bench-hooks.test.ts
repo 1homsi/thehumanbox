@@ -1,3 +1,4 @@
+import { useSimEngine } from '../../simulation/startup-timing'
 import { afterEach, describe, expect, it } from 'vitest'
 import { benchHooksEnabled, installBenchHooks, type BenchHooks } from './bench-hooks'
 import type { MapCamera, MapCommand } from './camera-controls'
@@ -62,9 +63,13 @@ describe('bench hooks', () => {
         { x: 5, y: 6 },
       ],
       tick: 4321,
+      simEngine: null,
       boats: [],
       caravans: [],
     })
+    useSimEngine.setState({ engine: { engine: 'threads', threads: 8, fallback: null } })
+    expect(hooks.info().simEngine).toEqual({ engine: 'threads', threads: 8 })
+    useSimEngine.setState({ engine: null })
     off()
     expect(holder.window.__thbBench).toBeUndefined()
   })

@@ -260,7 +260,8 @@ and those fields are absent.
 
 The website is served cross-origin isolated, so Chrome and Firefox load the threaded engine there; the
 benchmark's own server does not isolate the page, so by default it measures the single-thread engine. `--isolated`
-sends the same headers the website does, and each row records `isolated` (what the page saw):
+sends the same headers the website does. Each row records `isolated` (what the page saw) and `simEngine` (the
+engine the worker reported it started, with its thread count):
 
 ```sh
 node bench/run.mjs --builds main=dist --fixtures standard,crowd --zooms overview --modes playing --passes metrics \

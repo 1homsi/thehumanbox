@@ -1,3 +1,4 @@
+import { useSimEngine } from '../../simulation/startup-timing'
 import type { MutableRefObject } from 'react'
 import type { MapCamera, MapCommand } from './camera-controls'
 import { TILE } from '../model/palette'
@@ -19,6 +20,7 @@ export interface BenchHooks {
     /** Living people in tile coordinates, for deterministic touch-target checks. */
     peoplePositions: { x: number; y: number }[]
     tick: number
+    simEngine: { engine: 'threads' | 'single'; threads: number } | null
     boats: { x: number; y: number; era?: string; cargo?: number; rider: boolean }[]
     /** Where each caravan is on the road now, in tiles, with its cargo. */
     caravans: { x: number; y: number; cargo: string; progress: number }[]
@@ -48,6 +50,11 @@ interface BenchSource {
       rider_id?: string | null
     }[]
   }
+}
+
+function simEngine(): { engine: 'threads' | 'single'; threads: number } | null {
+  const engine = useSimEngine.getState().engine
+  return engine ? { engine: engine.engine, threads: engine.threads } : null
 }
 
 /** `?bench` in the address of a production build turns the hooks on. */
@@ -80,6 +87,7 @@ export function installBenchHooks(source: BenchSource, force = import.meta.env.D
         people: people.length,
         peoplePositions: people.map(({ x, y }) => ({ x, y })),
         tick: world.tick,
+        simEngine: simEngine(),
         boats: (world.vehicles ?? [])
           .filter((v) => v.kind === 'boat')
           .map((v) => ({ x: v.x, y: v.y, era: v.era, cargo: v.cargo, rider: !!v.rider_id })),
