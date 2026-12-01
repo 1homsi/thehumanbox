@@ -11,7 +11,8 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         ctx.think("looking for a trade partner");
         return 0.0;
     };
-    let can_give = ctx.org().inv_food > 0 && ctx.sim.organisms[ki].carry_room() > 0;
+    let can_give = ctx.org().inv_food > 0
+        && ctx.sim.organisms[ki].room_for(crate::organism::organism::Carried::Food) > 0;
     if !can_give {
         ctx.think("nothing to trade");
         return 0.0;

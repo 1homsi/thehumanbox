@@ -38,6 +38,14 @@ pub struct Journey {
     pub expires_at: u64,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Carried {
+    Water,
+    Food,
+    Wood,
+    Stone,
+}
+
 /// What can wound a person.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Harm {

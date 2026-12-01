@@ -25,7 +25,10 @@ fn barter_in_kind(sim: &mut Simulation, buyer: usize, seller: usize, owed: u32) 
 pub(super) fn cargo_room(sim: &Simulation, organism_idx: usize, cargo: &str) -> u32 {
     let organism = &sim.organisms[organism_idx];
     match cargo {
-        "food" | "water" | "wood" | "stone" => organism.carry_room(),
+        "food" => organism.room_for(crate::organism::organism::Carried::Food),
+        "water" => organism.room_for(crate::organism::organism::Carried::Water),
+        "wood" => organism.room_for(crate::organism::organism::Carried::Wood),
+        "stone" => organism.room_for(crate::organism::organism::Carried::Stone),
         land if is_land_good(land) => organism.land_good_room(land),
         tool => u32::from(u8::MAX.saturating_sub(organism.tools.get(tool).copied().unwrap_or(0))),
     }

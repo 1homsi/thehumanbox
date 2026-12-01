@@ -33,6 +33,11 @@ fn at_ease(sim: &Simulation, o: &sim_core::organism::organism::Organism, here: (
         (Group::Elder, Activity::Sit) => r
             .place_of(activity)
             .is_some_and(|p| (p.0 - here.0).abs().max((p.1 - here.1).abs()) <= 6),
+        (Group::Worker, Activity::Work) => {
+            o.has_no_work(activity)
+                && o.post(activity)
+                    .is_some_and(|(p, reach)| (p.0 - here.0).abs().max((p.1 - here.1).abs()) <= reach)
+        }
         _ => false,
     }
 }

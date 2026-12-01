@@ -657,3 +657,29 @@ fn care_that_heals_nobody_teaches_no_healing() {
         "healing learned from care that healed nobody"
     );
 }
+
+#[test]
+fn a_pack_heavy_with_stone_and_food_still_takes_wood() {
+    let mut sim = Simulation::new(21);
+    let idx = 0;
+    let (x, y) = (sim.organisms[idx].x as i32, sim.organisms[idx].y as i32);
+    sim.grid.set(x, y, Tile::Grass);
+    sim.organisms[idx].inv_wood = 0;
+    sim.organisms[idx].inv_stone = 60;
+    sim.organisms[idx].inv_food = 40;
+    let spatial = SpatialIndex::build(&sim.organisms, 10);
+    for _ in 0..40 {
+        try_apply(&mut sim, idx, 27, x, y, &spatial);
+    }
+    assert!(sim.organisms[idx].inv_wood > 0, "wood was never felled");
+
+    let full = sim.organisms[idx].carry_max() as u8;
+    sim.organisms[idx].inv_wood = full;
+    for _ in 0..40 {
+        try_apply(&mut sim, idx, 27, x, y, &spatial);
+    }
+    assert_eq!(
+        sim.organisms[idx].inv_wood, full,
+        "wood was felled into a full pack"
+    );
+}

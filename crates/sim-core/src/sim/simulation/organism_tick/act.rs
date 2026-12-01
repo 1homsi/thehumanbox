@@ -122,7 +122,7 @@ impl Simulation {
                 action_succeeded = true;
                 *self.water_use.entry((cx, cy)).or_insert(0) += 1;
                 self.organisms[idx].hydration = 1.0;
-                let room = self.organisms[idx].carry_room();
+                let room = self.organisms[idx].room_for(crate::organism::organism::Carried::Water);
                 let fill = room.min(4) as u8;
                 self.organisms[idx].inv_water = self.organisms[idx].inv_water.saturating_add(fill);
                 let ms = self.organisms[idx].traits.memory_strength;
@@ -444,7 +444,9 @@ impl Simulation {
             o.think("reflecting quietly", self.tick_count);
             signal_reward += 0.008;
         } else if action == 23 {
-            if self.grid.get(ix, iy) == Tile::Food && self.organisms[idx].carry_room() > 0 {
+            if self.grid.get(ix, iy) == Tile::Food
+                && self.organisms[idx].room_for(crate::organism::organism::Carried::Food) > 0
+            {
                 self.organisms[idx].inv_food = self.organisms[idx].inv_food.saturating_add(1);
                 self.grid.set(ix, iy, Tile::Grass);
                 self.grid.reduce_fertility(ix, iy, 0.05);

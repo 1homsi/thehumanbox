@@ -701,7 +701,7 @@ impl Simulation {
             let target = match (purpose, activity, o.work) {
                 (Some(intent), _, _) => Some(intent.target),
                 (None, Activity::Work, Some(plan)) => Some(plan.spot),
-                _ => r.place_of(activity),
+                _ => o.post(activity).map(|(place, _)| place),
             };
             let Some(target) = target else {
                 continue;
@@ -728,6 +728,8 @@ impl Simulation {
                         .is_some_and(|id| self.coarse_step(id) > TOWN_STEP)
                 {
                     0
+                } else if o.has_no_work(activity) || activity == Activity::Sit {
+                    o.post(activity).map_or(2, |(_, reach)| reach)
                 } else {
                     2
                 };

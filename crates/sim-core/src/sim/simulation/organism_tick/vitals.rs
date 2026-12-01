@@ -67,7 +67,7 @@ impl Simulation {
             let (load, kind) = (o.carrying, o.carrying_type);
             o.carrying = 0;
             o.carrying_type = 0;
-            if o.carry_room() > 0 {
+            if o.room_for(crate::organism::organism::Carried::Wood) > 0 {
                 o.inv_wood = o.inv_wood.saturating_add(1);
                 o.think("stacking the woodpile", self.tick_count);
             } else {
