@@ -27,8 +27,22 @@ function tribeCount(world: Pick<WorldState, 'organisms'>): number {
   return new Set(world.organisms.filter((o) => o.alive !== false).map((o) => o.lineage_id)).size
 }
 
-/** The one line the opening shows for a beat, about the tribe it follows. */
-export function openingLine(beat: OpeningBeat, world: WorldState, tribe: string): string | null {
+/** The tool the powers beat suggests, by name, and whether the player is holding it yet. */
+export interface OpeningSuggestion {
+  tool: string
+  held: boolean
+}
+
+/**
+ * The one line the opening shows for a beat, about the tribe it follows. With a suggestion, the powers beat names
+ * that one tool and what it does instead of pointing at the whole bar.
+ */
+export function openingLine(
+  beat: OpeningBeat,
+  world: WorldState,
+  tribe: string,
+  suggestion?: OpeningSuggestion,
+): string | null {
   const status = tribeStatus(world, tribe)
   if (!status) return null
   const name = status.name
@@ -42,9 +56,11 @@ export function openingLine(beat: OpeningBeat, world: WorldState, tribe: string)
       return `${name} · ${needLine(r.pressing)} · ${nextLine(r.next)}`
     }
     case 'powers':
-      return status.prayer
-        ? t('dialogs.opening.powersPrayer', { tribe: name })
-        : t('dialogs.opening.powers', { tribe: name })
+      if (status.prayer) return t('dialogs.opening.powersPrayer', { tribe: name })
+      if (!suggestion) return t('dialogs.opening.powers', { tribe: name })
+      return suggestion.held
+        ? t('dialogs.opening.powersHeld', { tribe: name })
+        : t('dialogs.opening.powersTry', { tribe: name, tool: suggestion.tool })
     case 'history':
       return t('dialogs.opening.history')
     case 'world':

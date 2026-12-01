@@ -42,6 +42,7 @@ import {
   resolveGroup,
   resolveTab,
   tabLabel,
+  toolPlace,
   unseenNewTools,
   unseenNewToolsInGroup,
 } from './dock-tabs'
@@ -233,6 +234,8 @@ interface DockTileProps {
   how: string
   /** The tool's name shown under its icon (a setting). */
   showName: boolean
+  /** The tool the opening suggests: it glows while the rest of the bar waits. */
+  suggested: boolean
   onPick: (tool: SandboxTool) => void
 }
 
@@ -277,6 +280,7 @@ const DockTile = memo(function DockTile({
   body,
   how,
   showName,
+  suggested,
   onPick,
 }: DockTileProps) {
   const lastPointer = useRef<string>('mouse')
@@ -299,6 +303,7 @@ const DockTile = memo(function DockTile({
           flashed && 'flash',
           showName && 'named',
           confirming && 'confirming',
+          suggested && 'suggested',
         )}
         data-tool={tool.id}
         aria-label={name}
@@ -350,6 +355,7 @@ export function SandboxToolbar({
   const [savedTabId, setTabId] = useState(readInitialTab)
   const tabId = DOCK_TABS.some((tab) => tab.id === savedTabId) ? savedTabId : DOCK_TABS[0].id
   const locked = useOpeningGuide((st) => openingHides(st.beat, 'powers'))
+  const suggested = useOpeningGuide((st) => st.suggested)
   const [remembered, setRemembered] = useState(readRememberedGroups)
   const groupId = resolveGroup(tabId, remembered[tabId])
   const [seenNew, setSeenNew] = useState(() => markNewToolsSeen(groupId, readSeenNewTools()))
@@ -392,6 +398,16 @@ export function SandboxToolbar({
     setSeenNew((seen) => markNewToolsSeen(id, seen))
     setRemembered((prev) => (prev[tab] === id ? prev : rememberGroup(prev, tab, id)))
   }
+  // The tool the opening suggests is on the open row, wherever the player left the bar. The tab is not saved:
+  // the player has not chosen it.
+  useEffect(() => {
+    const place = suggested ? toolPlace(suggested) : null
+    if (!place) return
+    setTabId(place.tab)
+    setRemembered((prev) =>
+      prev[place.tab] === place.group ? prev : rememberGroup(prev, place.tab, place.group),
+    )
+  }, [suggested])
   const selectTab = (id: string) => {
     setTabId(id)
     openGroup(id, resolveGroup(id, remembered[id]))
@@ -499,6 +515,12 @@ export function SandboxToolbar({
       .forEach(revealInLine)
   }, [tabId, groupId])
 
+  // A long row is scrolled until the suggested tool is in sight.
+  useLayoutEffect(() => {
+    const tile = suggested ? toolsRef.current?.querySelector<HTMLElement>(`[data-tool="${suggested}"]`) : null
+    if (tile) revealInLine(tile)
+  }, [suggested, groupId])
+
   // One tool on the row: a click arms or fires it.
   const showNames = useUIStore((st) => st.viewFlags.toolNames)
   const renderTile = (tool: SandboxTool) => {
@@ -518,11 +540,13 @@ export function SandboxToolbar({
         body={toolTip(tool)}
         how={how}
         showName={showNames}
+        suggested={tool.id === suggested}
         onPick={pickStable}
       />
     )
   }
 
+  const suggesting = !!suggested && rowTools.some((tool) => tool.id === suggested)
   const smaller = nextBrush(brush, -1)
   const larger = nextBrush(brush, 1)
   const sized = usesBrush(armedTool)
@@ -531,7 +555,7 @@ export function SandboxToolbar({
   const sizes = showLarge ? LARGE_BRUSH_SIZES : BRUSH_SIZES
   return (
     <section
-      className="sandbox-bar"
+      className={clsx('sandbox-bar', suggesting && 'suggesting')}
       aria-label={t('dock.aria.world')}
       aria-disabled={locked || undefined}
       inert={locked}

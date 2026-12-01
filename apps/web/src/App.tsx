@@ -1094,7 +1094,11 @@ function LiveApp() {
 
         {world && <WelcomeModal />}
         <FirstLook world={world ?? null} resumed={startMode === 'resume'} />
-        <OpeningGuide world={world ?? null} />
+        <OpeningGuide
+          world={world ?? null}
+          armedToolId={armedTool?.id ?? null}
+          onPickTool={sandboxControlsEnabled ? onPickTool : undefined}
+        />
         {sandboxControlsEnabled && (
           <TutorialGuide world={world ?? null} armedToolId={armedTool?.id ?? null} onPickTool={onPickTool} />
         )}

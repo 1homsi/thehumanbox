@@ -7,6 +7,7 @@ import { DOCK_TABS, groupLabel, groupsFor, NEW_TOOL_IDS } from './dock-tabs'
 import { SandboxToolbar } from './SandboxToolbar'
 import { useWorldStore } from '../../state/worldStore'
 import { useOpeningGuide } from '../../state/opening-guide'
+import { DOCK_TAB_STORAGE_KEY } from '../../shared/empty-world'
 import type { WorldState } from '../../shared/types'
 
 // Every button in the world dock, clicked through the real component.
@@ -73,7 +74,7 @@ afterEach(() => {
   act(() => root.unmount())
   container.remove()
   useWorldStore.setState({ world: null })
-  useOpeningGuide.setState({ beat: null })
+  useOpeningGuide.setState({ beat: null, suggested: null })
   vi.restoreAllMocks()
 })
 
@@ -347,5 +348,23 @@ describe('world dock buttons', { timeout: 20_000 }, () => {
     expect(bar.hasAttribute('aria-disabled')).toBe(false)
     key('q')
     expect(props.onPick).toHaveBeenCalled()
+  })
+
+  it('opens the group of the tool the opening suggests and lets it glow while the rest steps back', () => {
+    render()
+    click(tab('nature'))
+    expect(container.querySelector('.dock-tile[data-tool="gift_food"]')).toBeNull()
+
+    act(() => useOpeningGuide.setState({ beat: 'powers', suggested: 'gift_food' }))
+    const food = container.querySelector('.dock-tile[data-tool="gift_food"]')
+    expect(food?.classList.contains('suggested')).toBe(true)
+    expect(container.querySelectorAll('.dock-tile.suggested')).toHaveLength(1)
+    expect(container.querySelector('.sandbox-bar')?.classList.contains('suggesting')).toBe(true)
+    // The tab the player last chose is still the one remembered.
+    expect(window.localStorage.getItem(DOCK_TAB_STORAGE_KEY)).toBe('nature')
+
+    act(() => useOpeningGuide.setState({ suggested: null }))
+    expect(container.querySelector('.dock-tile.suggested')).toBeNull()
+    expect(container.querySelector('.sandbox-bar')?.classList.contains('suggesting')).toBe(false)
   })
 })

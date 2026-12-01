@@ -4,7 +4,9 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OpeningGuide } from './OpeningGuide'
 import { largestTribe } from './opening-lines'
-import { openingHides, useOpeningGuide } from '../../state/opening-guide'
+import { OPENING_TOOL, openingHides, useOpeningGuide } from '../../state/opening-guide'
+import { toolById, type SandboxTool } from '../../simulation/sandbox'
+import { toolName } from '../toolbar/tool-tips'
 import { useCameraFocus } from '../../state/camera-focus'
 import { useFirstLook } from '../../state/first-look'
 import { t } from '../../i18n'
@@ -30,7 +32,7 @@ function memoryStorage(): Storage {
 beforeEach(() => {
   vi.useFakeTimers()
   Object.defineProperty(window, 'localStorage', { value: memoryStorage(), configurable: true })
-  useOpeningGuide.setState({ beat: null, tribe: null, beatSeconds: 0, acted: false })
+  useOpeningGuide.setState({ beat: null, tribe: null, beatSeconds: 0, acted: false, suggested: null })
   useCameraFocus.setState({ request: null })
   useFirstLook.setState({ tribe: null })
 })
@@ -53,12 +55,15 @@ const world = {
   prayers: [],
 } as unknown as WorldState
 
-function render(w: WorldState): HTMLElement {
+function render(
+  w: WorldState,
+  powers: { armedToolId?: string | null; onPickTool?: (tool: SandboxTool) => void } = {},
+): HTMLElement {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = createRoot(host)
   roots.push(root)
-  act(() => root.render(<OpeningGuide world={w} />))
+  act(() => root.render(<OpeningGuide world={w} {...powers} />))
   return host
 }
 
@@ -139,6 +144,44 @@ describe('opening guide', () => {
     act(() => useOpeningGuide.getState().noteAction())
     act(() => vi.advanceTimersByTime(6000))
     expect(useOpeningGuide.getState().beat).toBe('history')
+  })
+
+  it('suggests one power by name, with a button that picks it up, instead of the whole bar', () => {
+    useOpeningGuide.setState({ beat: 'powers', tribe: 'b', beatSeconds: 0, acted: false })
+    const onPickTool = vi.fn()
+    const host = render(world, { onPickTool })
+    const food = toolById(OPENING_TOOL)!
+    expect(host.textContent).toContain(`Start with “${toolName(food)}”`)
+    expect(host.textContent).toContain("click on Bren's people")
+    expect(useOpeningGuide.getState().suggested).toBe(OPENING_TOOL)
+    act(() => host.querySelector<HTMLButtonElement>('.opening-try')!.click())
+    expect(onPickTool).toHaveBeenCalledWith(food)
+  })
+
+  it('tells the player holding the suggested power where to use it, and stops suggesting once they act', () => {
+    useOpeningGuide.setState({ beat: 'powers', tribe: 'b', beatSeconds: 0, acted: false })
+    const host = render(world, { armedToolId: OPENING_TOOL, onPickTool: vi.fn() })
+    expect(host.textContent).toContain(t('dialogs.opening.powersHeld', { tribe: 'Bren' }))
+    expect(host.querySelector('.opening-try')).toBeNull()
+    act(() => useOpeningGuide.getState().noteAction())
+    expect(useOpeningGuide.getState().suggested).toBeNull()
+  })
+
+  it('suggests no power when the tribe is praying, or when there are no powers to use', () => {
+    useOpeningGuide.setState({ beat: 'powers', tribe: 'b', beatSeconds: 0, acted: false })
+    const praying = {
+      ...world,
+      prayers: [{ lineage_id: 'b', kind: 'food', x: 21, y: 30, urgency: 0.8, tick: 9 }],
+    } as unknown as WorldState
+    const prayed = render(praying, { onPickTool: vi.fn() })
+    expect(prayed.querySelector('.opening-try')).toBeNull()
+    expect(useOpeningGuide.getState().suggested).toBeNull()
+    act(() => roots.splice(0).forEach((root) => root.unmount()))
+
+    const watching = render(world)
+    expect(watching.textContent).toContain(t('dialogs.opening.powers', { tribe: 'Bren' }))
+    expect(watching.querySelector('.opening-try')).toBeNull()
+    expect(useOpeningGuide.getState().suggested).toBeNull()
   })
 
   it('can be skipped, which shows everything again for good', () => {
