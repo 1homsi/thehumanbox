@@ -21,6 +21,7 @@ import {
   type WorldStore,
 } from './saveMigration'
 import {
+  beforeUpdateCopyId,
   findRequestedRecovery,
   rememberStorageRetry,
   runReloadCheckpoint,
@@ -334,6 +335,22 @@ async function restoreSavedWorld(saved: SavedWorld): Promise<SimInstance> {
   return candidate
 }
 
+type PreserveRetry = Extract<StorageRetry<SavedWorld>, { kind: 'preserve' }>
+
+/**
+ * The recovery copy to keep of a save the engine migrated as it read it, or null when it read the save as it was.
+ * The original goes into the copy before any autosave can replace it in the new form.
+ */
+function migratedOriginal(saved: SavedWorld, restored: SimInstance): PreserveRetry | null {
+  if (!restored.migratedOnLoad()) return null
+  return {
+    kind: 'preserve',
+    world: saved,
+    recoveryId: beforeUpdateCopyId(recoveryPrefix(worldId), saved.savedAt),
+    restored: true,
+  }
+}
+
 function replaceSimulation(candidate: SimInstance, nextSeed: string) {
   const previous = sim
   sim = candidate
@@ -494,10 +511,12 @@ async function persist(urgent = false): Promise<boolean> {
 async function retryReadStorage(): Promise<boolean> {
   const saved = await loadWorld(worldId)
   let restored = false
+  let original: PreserveRetry | null = null
 
   if (saved) {
     try {
       const candidate = await restoreSavedWorld(saved)
+      original = migratedOriginal(saved, candidate)
       replaceSimulation(candidate, saved.seed)
       restored = true
     } catch (restoreError) {
@@ -512,6 +531,16 @@ async function retryReadStorage(): Promise<boolean> {
         error: restoreError,
         retryable: true,
       })
+    }
+  }
+
+  if (original) {
+    try {
+      await saveWorld(original.recoveryId, original.world)
+    } catch (preserveError) {
+      // Nothing is saved over a migrated save until its original is kept.
+      rememberRetry(original)
+      throw preserveError
     }
   }
 
@@ -548,7 +577,7 @@ async function resumeAfterUnavailableRecovery(
 
   if (fallback?.kind === 'read') return retryReadStorage()
   if (fallback?.kind === 'preserve') {
-    return retryPreserveStorage(fallback.world, fallback.recoveryId)
+    return retryPreserveStorage(fallback.world, fallback.recoveryId, fallback.restored === true)
   }
 
   markStorageReady(false)
@@ -613,9 +642,13 @@ async function retryRestoreStorage(recoveryId: string): Promise<boolean> {
   }
 }
 
-async function retryPreserveStorage(saved: SavedWorld, recoveryId: string): Promise<boolean> {
+async function retryPreserveStorage(
+  saved: SavedWorld,
+  recoveryId: string,
+  restored = false,
+): Promise<boolean> {
   await saveWorld(recoveryId, saved)
-  markStorageReady(false)
+  markStorageReady(restored)
   return persist()
 }
 
@@ -930,6 +963,25 @@ async function start(msg: StartMsg) {
         { error: e, retryable: storageReady || storageRetry !== null },
       )
       sim = null
+    }
+  }
+  // A save from an older build was migrated as it was read. Keep its original before the first autosave, which
+  // comes straight after startup, replaces it; while that cannot be done, nothing is saved over it.
+  const original = restored && saved && sim ? migratedOriginal(saved, sim) : null
+  if (original && storageRetry?.kind === 'restore') {
+    // A recovery the player asked for could not be restored yet, so nothing is being saved. Should it turn out to
+    // be gone, this original is kept before saving starts again.
+    recoveryFallbackRetry = original
+  } else if (original && storageReady) {
+    try {
+      await saveWorld(original.recoveryId, original.world)
+    } catch (preserveError) {
+      storageReady = false
+      rememberRetry(original)
+      postError('preserve_failed', 'local save recovery copy failed; original preserved', {
+        error: preserveError,
+        retryable: true,
+      })
     }
   }
   if (reloadPreparing) return

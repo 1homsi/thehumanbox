@@ -57,7 +57,7 @@ fn stamp_frame(frame: &mut FramePayload, frame_id: u32, now_ms: f64, full: bool)
 mod wasm_facade {
     use super::{frame_is_complete, stamp_frame};
     use crate::sim::persistence::{SaveState, SaveWriter};
-    use crate::sim::simulation::Simulation;
+    use crate::sim::simulation::{Simulation, SAVE_SCHEMA_VERSION};
     use wasm_bindgen::prelude::*;
 
     #[wasm_bindgen]
@@ -70,6 +70,8 @@ mod wasm_facade {
     pub struct Sim {
         inner: Simulation,
         save: Option<SaveWriter>,
+        /// The world was read from a save in an older form, and migrated on the way in.
+        migrated: bool,
     }
 
     #[wasm_bindgen]
@@ -79,6 +81,7 @@ mod wasm_facade {
             Sim {
                 inner: Simulation::new(seed),
                 save: None,
+                migrated: false,
             }
         }
 
@@ -86,6 +89,7 @@ mod wasm_facade {
             Sim {
                 inner: Simulation::new_blank(seed),
                 save: None,
+                migrated: false,
             }
         }
 
@@ -95,6 +99,7 @@ mod wasm_facade {
             Sim {
                 inner: Simulation::new_head_start(seed),
                 save: None,
+                migrated: false,
             }
         }
 
@@ -102,13 +107,13 @@ mod wasm_facade {
         pub fn from_serialized(seed: u64, bytes: &[u8]) -> Result<Sim, JsValue> {
             let state = SaveState::from_bytes(bytes)
                 .map_err(|error| JsValue::from_str(&format!("invalid world save: {error}")))?;
-            if state.version != 0 && state.version > crate::sim::simulation::SAVE_SCHEMA_VERSION {
+            if state.version != 0 && state.version > SAVE_SCHEMA_VERSION {
                 return Err(JsValue::from_str(&format!(
                     "world save schema v{} is newer than supported v{}",
-                    state.version,
-                    crate::sim::simulation::SAVE_SCHEMA_VERSION
+                    state.version, SAVE_SCHEMA_VERSION
                 )));
             }
+            let migrated = state.written_in_older_form(bytes);
             let terrain_seed = if state.world_seed > 0 {
                 state.world_seed
             } else {
@@ -117,7 +122,17 @@ mod wasm_facade {
             Ok(Sim {
                 inner: Simulation::from_save(terrain_seed, state),
                 save: None,
+                migrated,
             })
+        }
+
+        /// Whether the save this world was read from was in an older form than this build writes (an earlier
+        /// schema, or an older encoding), so reading it migrated it. Every save carries its own schema inside it,
+        /// apart from the app's version. The next save replaces it in the new form, so the page keeps the original
+        /// first. Always false for a world made fresh.
+        #[wasm_bindgen(js_name = migratedOnLoad)]
+        pub fn migrated_on_load(&self) -> bool {
+            self.migrated
         }
 
         pub fn tick(&mut self) {

@@ -795,3 +795,28 @@ fn a_tribes_recent_dead_do_not_survive_a_reload() {
     let after = loaded.state_json();
     assert!(after["tribe_losses"].get("clan").is_none());
 }
+
+#[test]
+fn a_save_in_an_older_form_is_told_apart_from_one_this_build_writes() {
+    let sim = Simulation::new(0x01D);
+    let state = sim.to_save_state();
+    let current = state.to_bytes();
+    assert!(!SaveState::from_bytes(&current)
+        .unwrap()
+        .written_in_older_form(&current));
+
+    // The wide encoding saves used before learned values took a byte.
+    let wide = state.to_bytes_v1();
+    assert!(SaveState::from_bytes(&wide).unwrap().written_in_older_form(&wide));
+
+    // An earlier schema, and a save from before schemas were numbered.
+    for version in [SAVE_SCHEMA_VERSION - 1, 0] {
+        let mut older = sim.to_save_state();
+        older.version = version;
+        let json = serde_json::to_vec(&older).unwrap();
+        assert!(
+            SaveState::from_bytes(&json).unwrap().written_in_older_form(&json),
+            "v{version}"
+        );
+    }
+}
