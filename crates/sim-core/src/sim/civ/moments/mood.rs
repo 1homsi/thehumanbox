@@ -94,7 +94,9 @@ const MISSED_FROM: f32 = 30.0;
 
 fn seek_partner(org: &mut crate::organism::organism::Organism, partner_at: (i32, i32), tick: u64) -> bool {
     use crate::organism::mind::{Intent, Purpose};
-    if org.intent.is_some_and(|intent| !intent.purpose.is_leisure()) {
+    if org.intent.is_some_and(|intent| {
+        !intent.purpose.is_leisure() || (intent.purpose == Purpose::Company && tick < intent.until)
+    }) {
         return false;
     }
     let here = (org.x as i32, org.y as i32);
@@ -585,5 +587,15 @@ mod tests {
         ));
         assert!(seek_partner(org, (150, 100), 500), "a stroll gives way");
         assert_eq!(org.intent.map(|i| i.purpose), Some(Purpose::Company));
+        let until = org.intent.expect("the walk").until;
+        assert!(
+            !seek_partner(org, (150, 100), 545),
+            "a walk under way keeps its deadline"
+        );
+        assert_eq!(org.intent.expect("the walk").until, until);
+        assert!(
+            seek_partner(org, (150, 100), until),
+            "a walk that ran out can start again"
+        );
     }
 }
