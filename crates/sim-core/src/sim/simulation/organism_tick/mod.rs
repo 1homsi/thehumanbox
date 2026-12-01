@@ -519,11 +519,11 @@ impl Simulation {
                     let route = o.route.borrow();
                     !route.recently_blocked(t)
                         && (o.journey.is_some()
+                            || route.has_plan_for(t)
                             || (!self.is_night()
-                                && (route.has_plan_for(t)
-                                    || o.is_rooted()
-                                        && crate::organism::mind::chebyshev(here, t)
-                                            <= crate::organism::mind::ERRAND_REACH)))
+                                && o.is_rooted()
+                                && crate::organism::mind::chebyshev(here, t)
+                                    <= crate::organism::mind::ERRAND_REACH))
                 });
                 match bound {
                     Some(target) if far(target) => {
