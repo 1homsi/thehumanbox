@@ -683,3 +683,17 @@ fn a_pack_heavy_with_stone_and_food_still_takes_wood() {
         "wood was felled into a full pack"
     );
 }
+
+#[test]
+fn a_heavy_pack_still_has_room_for_a_canteen() {
+    use crate::organism::organism::Carried;
+    let mut sim = Simulation::new(21);
+    let o = &mut sim.organisms[0];
+    o.inv_water = 0;
+    o.inv_stone = 60;
+    o.inv_food = 40;
+    o.inv_wood = 9;
+    assert_eq!(o.room_for(Carried::Water), o.carry_max());
+    o.inv_water = o.carry_max() as u8;
+    assert_eq!(o.room_for(Carried::Water), 0);
+}

@@ -141,8 +141,8 @@ at 8 cut skills by up to 40%. Compare worlds before widening it
    A worker counts as having no work when they have no plan and the job they
    last did can give nothing more (felling with no room left for wood): their
    post is then the village ground, not the work spot, and they rest there
-   between rounds. Wood, stone and food each have their own room in a pack;
-   only a canteen still shares the pack with everything else.
+   between rounds. Water, wood, stone and food each have their own room in a
+   pack.
    Someone whose partner is far off takes an intent to walk to them
    (`civ/moments/mood.rs`), unless a need already has them on their way.
    Settled people ("rooted": a town, a workshop or a usual work spot, and all
