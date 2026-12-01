@@ -333,6 +333,8 @@
         "other": "zmęczeni wojną po tym, jak {count} z nich poległo w bitwie"
       },
       "warWearyTitle": "Często odwołują najazdy i zawierają pokój z plemionami równie zmęczonymi walką.",
+      "customs": "wspólnie wyuczone zwyczaje: {count}",
+      "customsTitle": "Sytuacje, w których ludzie tego plemienia nauczyli się, jak postąpić. Korzysta z nich całe plemię, a grupa, która się odłącza, zabiera je ze sobą.",
       "craft": {
         "woodcutting": "słyną z drwali",
         "quarrying": "słyną z kamieniarzy",

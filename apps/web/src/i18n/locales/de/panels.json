@@ -312,6 +312,8 @@
       "winterTitle": "Seitdem legen sie jeden Herbst Vorräte an.",
       "warWeary": "kriegsmüde, nachdem {count} der Ihren im Kampf fielen",
       "warWearyTitle": "Sie blasen Überfälle oft ab und schließen Frieden mit Stämmen, die ebenso kampfmüde sind.",
+      "customs": "gemeinsam erlernte Bräuche: {count}",
+      "customsTitle": "Lagen, für die die Menschen dieses Stammes gelernt haben, was zu tun ist. Der ganze Stamm greift darauf zurück, und eine Gruppe, die sich abspaltet, nimmt sie mit.",
       "craft": {
         "woodcutting": "bekannt für ihre Holzfäller",
         "quarrying": "bekannt für ihre Steinbrecher",

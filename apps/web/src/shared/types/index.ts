@@ -808,7 +808,10 @@ export interface WorldState {
   lost_tick?: number | null
   lineage_homes?: Record<string, [number, number, number]>
   /** What each tribe has learned as a people: the craft it is known for, the hungry winter it remembers. */
-  lineage_lore?: Record<string, { craft?: string; hungry_winter?: number; war_weary?: number }>
+  lineage_lore?: Record<
+    string,
+    { craft?: string; hungry_winter?: number; war_weary?: number; customs?: number }
+  >
   /** Each tribe's own history, oldest first, dead tribes included (sim `tribe_chronicle.rs`). Sent with the cold frames. */
   tribe_chronicle?: Record<string, TribeChronicleRow[]>
   /** What each tribe's people are at work on right now, counted by trade: `{lineage: {skill: people}}`. */

@@ -436,6 +436,11 @@ export function TribeCard({ world, onAnswer, onTool, onRename, onTeach }: Props)
           {t('panels.tribe.lore.warWeary', { count: lore.war_weary })}
         </div>
       )}
+      {!!lore?.customs && (
+        <div className="tribe-card-relations" title={t('panels.tribe.lore.customsTitle')}>
+          {t('panels.tribe.lore.customs', { count: lore.customs })}
+        </div>
+      )}
       {eldest && (
         <div className="tribe-card-relations" title={t('panels.tribe.oldestTitle')}>
           {t('panels.tribe.oldest', { line: eldestLine(eldest) })}

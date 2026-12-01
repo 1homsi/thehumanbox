@@ -1136,6 +1136,13 @@ fn lineage_lore(sim: &Simulation) -> serde_json::Value {
         let entry = lore.entry(lineage.clone()).or_insert_with(|| json!({}));
         entry["war_weary"] = json!(war.fallen);
     }
+    for (lineage, customs) in &sim.lineage_customs {
+        if customs.is_empty() {
+            continue;
+        }
+        let entry = lore.entry(lineage.clone()).or_insert_with(|| json!({}));
+        entry["customs"] = json!(customs.len());
+    }
     serde_json::Value::Object(lore)
 }
 
@@ -1146,4 +1153,19 @@ fn goods_of(mask: u8) -> Vec<&'static str> {
         .filter(|&(i, _)| mask & (1 << i) != 0)
         .map(|(_, g)| *g)
         .collect()
+}
+
+#[cfg(test)]
+mod lore_tests {
+    use super::*;
+
+    #[test]
+    fn a_tribes_lore_says_how_many_customs_it_holds() {
+        let mut sim = Simulation::new(4);
+        assert!(lineage_lore(&sim).get("river").is_none());
+        sim.learn_custom("river", "200000000000000000000", 8, 0.4, 0.0, false);
+        sim.learn_custom("river", "020000000000000000000", 9, 0.3, 0.0, false);
+        sim.learn_custom("river", "020000000000000000000", 8, 0.1, 0.0, false);
+        assert_eq!(lineage_lore(&sim)["river"]["customs"], 2);
+    }
 }

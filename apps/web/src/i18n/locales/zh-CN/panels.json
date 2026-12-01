@@ -305,6 +305,8 @@
       "winterTitle": "从那以后，每年秋天都储存粮食。",
       "warWeary": "已有 {count} 人战死，厌倦了战争",
       "warWearyTitle": "他们常常取消袭击，并与同样厌战的部落讲和。",
+      "customs": "共同习得的习俗：{count}",
+      "customsTitle": "这个部落的人已学会如何应对的处境。全部落都依靠它们，分出去的一支也会带走。",
       "craft": {
         "woodcutting": "以伐木人闻名",
         "quarrying": "以石匠闻名",
