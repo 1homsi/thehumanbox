@@ -1054,9 +1054,7 @@ impl Simulation {
             self.org_apply_choice(&mut f, choice);
             self.org_act(&mut f);
             if f.action >= 8 {
-                // A coarse step repeats a craft a few times, not once per skipped tick.
-                let extra = if f.dormant { f.dt.min(TOWN_STEP) } else { f.dt };
-                for _ in 1..extra {
+                for _ in 1..f.dt {
                     self.org_act(&mut f);
                 }
             }
@@ -1240,5 +1238,67 @@ mod mind_tests {
         sim.apply_mind(idx, there.mind, true);
         assert!(sim.organisms[idx].intent.is_none());
         assert!(sim.organisms[idx].rethink);
+    }
+
+    #[test]
+    fn a_long_step_at_the_rock_face_quarries_once_for_every_tick_it_covers() {
+        let mut sim = Simulation::new(5);
+        sim.tick_n(50);
+        let idx = sim.organisms.iter().position(|o| o.alive).expect("someone alive");
+        for x in 100..=110 {
+            for y in 95..=105 {
+                sim.grid.set(x, y, Tile::Sand);
+            }
+        }
+        sim.grid.set(106, 100, Tile::Rock);
+        let quarried = |sim: &mut Simulation, dt: u64| {
+            {
+                let o = &mut sim.organisms[idx];
+                o.x = 105.0;
+                o.y = 100.0;
+                o.water_ticks = 0;
+                o.energy = 0.9;
+                o.hydration = 0.9;
+                o.health = 1.0;
+                o.inv_stone = 0;
+                o.intent = None;
+            }
+            let spatial = SpatialIndex::build(&sim.organisms, 10);
+            let animal_spatial = SpatialIndex::build_animals(&sim.animals, 10);
+            let lineage_counts = growth::lineage_population_slots(&sim.organisms);
+            let org_idx_by_id: FxHashMap<crate::intern::Sym, usize> = sim
+                .organisms
+                .iter()
+                .enumerate()
+                .filter(|(_, o)| o.alive)
+                .map(|(i, o)| (o.id, i))
+                .collect();
+            let mut lineage_members = lineage_member_index(&sim.organisms);
+            let mut buffers = TickBuffers::new();
+            let cx = TurnContext {
+                lineage_counts: &lineage_counts,
+                spatial: &spatial,
+                animal_spatial: &animal_spatial,
+                org_idx_by_id: &org_idx_by_id,
+            };
+            let sensed = sim.dormant_sensed(idx, false, dt);
+            let choice = Choice {
+                action: 29,
+                thought: None,
+                origin: "dormant_routine",
+                at: (105, 100),
+                rng: decide::choice_rng(1, idx),
+                flight: None,
+                plan: None,
+                mind: crate::organism::mind::IntentOp::Keep,
+            };
+            let slots = growth::population_slots_used(&sim.organisms);
+            sim.org_turn(sensed, choice, slots, &cx, &mut buffers, &mut lineage_members);
+            u64::from(sim.organisms[idx].inv_stone)
+        };
+        let one = quarried(&mut sim, 1);
+        assert!(one >= 1, "nothing was quarried");
+        let long = quarried(&mut sim, 48);
+        assert!(long >= 48, "a 48-tick step quarried {long} stone");
     }
 }
