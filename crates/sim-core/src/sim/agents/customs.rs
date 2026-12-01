@@ -1,4 +1,5 @@
 use crate::organism::organism::{generalization_key, QRow, QRowExt};
+use crate::organism::skills::Skill;
 use crate::sim::simulation::Simulation;
 use std::collections::BTreeMap;
 
@@ -9,6 +10,36 @@ const SETTLING: f32 = 0.1;
 const FORESIGHT: f32 = 0.88;
 pub(crate) const MOST_SITUATIONS: usize = 2048;
 pub(crate) const MOST_WAYS: usize = 96;
+
+const TELLING: usize = 8;
+
+pub fn leanings(customs: &Customs) -> (Option<Skill>, Option<Skill>) {
+    let mut found = [(0.0f32, 0usize); Skill::ALL.len()];
+    for &(action, value) in customs.values().flatten() {
+        if let Some(skill) = Skill::of_action(usize::from(action)) {
+            let slot = &mut found[Skill::ALL.iter().position(|&s| s == skill).unwrap_or(0)];
+            slot.0 += value;
+            slot.1 += 1;
+        }
+    }
+    let known: Vec<(Skill, f32)> = Skill::ALL
+        .into_iter()
+        .zip(found)
+        .filter(|&(_, (_, seen))| seen >= TELLING)
+        .map(|(skill, (sum, seen))| (skill, sum / seen as f32))
+        .collect();
+    let favoured = known
+        .iter()
+        .copied()
+        .filter(|&(_, mean)| mean > 0.0)
+        .max_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)));
+    let shunned = known
+        .iter()
+        .copied()
+        .filter(|&(_, mean)| mean < 0.0)
+        .min_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
+    (favoured.map(|(skill, _)| skill), shunned.map(|(skill, _)| skill))
+}
 
 pub(crate) fn custom_for<'a>(customs: Option<&'a Customs>, perception: &str) -> Option<&'a QRow> {
     customs?.get(&generalization_key(perception)?)
@@ -102,6 +133,30 @@ mod tests {
         assert!(custom_for(Some(customs), &with_a_neighbour).is_some());
         assert!(custom_for(Some(customs), "100000000000000000000").is_none());
         assert!(custom_for(None, HUNGRY).is_none());
+    }
+
+    #[test]
+    fn a_tribes_customs_lean_toward_the_trade_that_paid_and_away_from_the_one_that_cost() {
+        let mut sim = Simulation::new(4);
+        assert_eq!(leanings(&Customs::new()), (None, None));
+        for state in 0..TELLING {
+            let mut key = HUNGRY.as_bytes().to_vec();
+            key[2] = b"XNSEWO"[state % 6];
+            key[3] = b"XNSEWO"[state / 6];
+            let key = String::from_utf8(key).unwrap();
+            sim.learn_custom("river", &key, 34, 0.3, 0.0, false);
+            sim.learn_custom("river", &key, 121, -0.2, 0.0, false);
+            sim.learn_custom("river", &key, 28, 0.1, 0.0, false);
+        }
+        let customs = sim.customs_of("river").unwrap();
+        assert_eq!(customs.len(), TELLING);
+        assert_eq!(leanings(customs), (Some(Skill::Foraging), Some(Skill::Hunting)));
+        sim.learn_custom("hill", HUNGRY, 34, 0.3, 0.0, false);
+        assert_eq!(
+            leanings(sim.customs_of("hill").unwrap()),
+            (None, None),
+            "too little to tell"
+        );
     }
 
     #[test]

@@ -314,6 +314,9 @@
       "warWearyTitle": "A menudo cancelan sus incursiones y hacen la paz con tribus tan cansadas de luchar como ellos.",
       "customs": "costumbres aprendidas en común: {count}",
       "customsTitle": "Situaciones que la gente de esta tribu ha aprendido a afrontar. Toda la tribu recurre a ellas, y un grupo que se separa se las lleva consigo.",
+      "favours": "por costumbre, primero: {craft}",
+      "shuns": "rara vez: {craft}",
+      "leaningTitle": "Lo que la experiencia común de la tribu dice que aquí compensa, y lo que no.",
       "craft": {
         "woodcutting": "conocidos por sus leñadores",
         "quarrying": "conocidos por sus canteros",

@@ -333,6 +333,14 @@ describe('TribeCard', () => {
     act(() => root.render(card(w)))
 
     expect(host.textContent).toContain('customs learned together: 212')
+    expect(host.textContent).not.toContain('by custom')
+
+    const leaning = {
+      ...world(['a', 'b']),
+      lineage_lore: { a: { customs: 212, favours: 'foraging', shuns: 'hunting' } },
+    } as WorldState
+    act(() => root.render(card(leaning)))
+    expect(host.textContent).toContain('by custom they turn first to foraging · and seldom to hunting')
   })
 
   it('guides a tribe to its next age by the world it needs, not by its own size', () => {

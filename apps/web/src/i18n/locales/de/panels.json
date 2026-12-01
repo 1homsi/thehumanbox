@@ -314,6 +314,9 @@
       "warWearyTitle": "Sie blasen Überfälle oft ab und schließen Frieden mit Stämmen, die ebenso kampfmüde sind.",
       "customs": "gemeinsam erlernte Bräuche: {count}",
       "customsTitle": "Lagen, für die die Menschen dieses Stammes gelernt haben, was zu tun ist. Der ganze Stamm greift darauf zurück, und eine Gruppe, die sich abspaltet, nimmt sie mit.",
+      "favours": "aus Brauch zuerst: {craft}",
+      "shuns": "selten: {craft}",
+      "leaningTitle": "Was sich nach der gemeinsamen Erfahrung des Stammes hier lohnt und was nicht.",
       "craft": {
         "woodcutting": "bekannt für ihre Holzfäller",
         "quarrying": "bekannt für ihre Steinbrecher",
