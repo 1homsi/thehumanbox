@@ -183,6 +183,8 @@ const LORE: &[&str] = &[
     "medicine",
 ];
 
+const FEW_BEASTS: usize = 24;
+
 const COMMAND_FOCUS_REACH: i32 = 24;
 
 const BATTLE_FOCUS_REACH: i32 = 8;
@@ -219,6 +221,12 @@ impl Simulation {
             .collect();
         let ongoing: Vec<&crate::sim::warfare::Battle> =
             self.battles.iter().filter(|b| b.ended_tick.is_none()).collect();
+        let hostile: Vec<(f32, f32)> = self
+            .animals
+            .iter()
+            .filter(|a| a.alive && a.kind.hostile())
+            .map(|a| (a.x, a.y))
+            .collect();
         let mut tribes_by_cell: crate::hashing::FxHashMap<(i32, i32), (crate::intern::Sym, bool)> =
             Default::default();
         for o in self.organisms.iter().filter(|o| o.alive) {
@@ -276,11 +284,18 @@ impl Simulation {
                 {
                     return true;
                 }
-                animal_spatial.query_into(x, y, 12, buf);
-                if buf.iter().any(|&a| {
-                    let a = &self.animals[a];
-                    a.alive && a.kind.hostile() && (a.x - o.x).abs() + (a.y - o.y).abs() <= 14.0
-                }) {
+                let beast_near = if hostile.len() <= FEW_BEASTS {
+                    hostile
+                        .iter()
+                        .any(|&(ax, ay)| (ax - o.x).abs() + (ay - o.y).abs() <= 14.0)
+                } else {
+                    animal_spatial.query_into(x, y, 12, buf);
+                    buf.iter().any(|&a| {
+                        let a = &self.animals[a];
+                        a.alive && a.kind.hostile() && (a.x - o.x).abs() + (a.y - o.y).abs() <= 14.0
+                    })
+                };
+                if beast_near {
                     return true;
                 }
                 // Off the coarse step a quiet neighbour stays asleep. Hunger, a
