@@ -376,20 +376,21 @@ impl Simulation {
         }
         let tile_owner = &self.tile_owner;
         let lineages: Vec<_> = self.territory.iter().map(|(&lid, tiles)| (lid, tiles)).collect();
-        let found = crate::sim::par::map_with(lineages.len(), Vec::new, |seen, i| {
-            let (lid, tiles) = lineages[i];
-            seen.clear();
-            for &(x, y) in tiles {
-                for (dx, dy) in [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)] {
-                    if let Some(owner) = tile_owner_at(&owners, &owner_at, tile_owner, x + dx, y + dy) {
-                        if owner != lid && !seen.contains(&owner) {
-                            seen.push(owner);
+        let found =
+            crate::sim::par::map_with(lineages.len(), crate::sim::par::ALWAYS, Vec::new, |seen, i| {
+                let (lid, tiles) = lineages[i];
+                seen.clear();
+                for &(x, y) in tiles {
+                    for (dx, dy) in [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)] {
+                        if let Some(owner) = tile_owner_at(&owners, &owner_at, tile_owner, x + dx, y + dy) {
+                            if owner != lid && !seen.contains(&owner) {
+                                seen.push(owner);
+                            }
                         }
                     }
                 }
-            }
-            seen.clone()
-        });
+                seen.clone()
+            });
         for (&(lid, _), others) in lineages.iter().zip(&found) {
             for &other in others {
                 contacts.insert((lid, other));

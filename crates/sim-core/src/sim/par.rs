@@ -7,30 +7,28 @@
 
 /// `f(scratch, i)` for every `i` in `0..n`, in index order. Each worker thread gets its own `scratch`
 /// from `init`, for buffers reused across calls.
-pub(crate) fn map_with<S, T, I, F>(n: usize, init: I, f: F) -> Vec<T>
+pub(crate) fn map_with<S, T, I, F>(n: usize, load: usize, init: I, f: F) -> Vec<T>
 where
     T: Send,
     I: Fn() -> S + Sync + Send,
     F: Fn(&mut S, usize) -> T + Sync + Send,
 {
     #[cfg(feature = "parallel")]
-    {
+    if load >= SPREAD_FROM {
         use rayon::prelude::*;
         // Each call is a few microseconds: batches keep the hand-off cost well under the work.
-        (0..n)
+        return (0..n)
             .into_par_iter()
             .with_min_len(MIN_BATCH)
             .map_init(&init, &f)
-            .collect()
+            .collect();
     }
-    #[cfg(not(feature = "parallel"))]
-    {
-        let mut scratch = init();
-        (0..n).map(|i| f(&mut scratch, i)).collect()
-    }
+    let _ = load;
+    let mut scratch = init();
+    (0..n).map(|i| f(&mut scratch, i)).collect()
 }
 
-pub(crate) fn map_mut<E, S, T, I, F>(items: &mut [E], init: I, f: F) -> Vec<T>
+pub(crate) fn map_mut<E, S, T, I, F>(items: &mut [E], load: usize, init: I, f: F) -> Vec<T>
 where
     E: Send,
     T: Send,
@@ -38,25 +36,30 @@ where
     F: Fn(&mut S, usize, &mut E) -> T + Sync + Send,
 {
     #[cfg(feature = "parallel")]
-    {
+    if load >= SPREAD_FROM {
         use rayon::prelude::*;
-        items
+        return items
             .par_iter_mut()
             .enumerate()
             .with_min_len(MIN_BATCH)
             .map_init(&init, |scratch, (i, item)| f(scratch, i, item))
-            .collect()
+            .collect();
     }
-    #[cfg(not(feature = "parallel"))]
-    {
-        let mut scratch = init();
-        items
-            .iter_mut()
-            .enumerate()
-            .map(|(i, item)| f(&mut scratch, i, item))
-            .collect()
-    }
+    let _ = load;
+    let mut scratch = init();
+    items
+        .iter_mut()
+        .enumerate()
+        .map(|(i, item)| f(&mut scratch, i, item))
+        .collect()
 }
+
+pub(crate) const HEAVY: usize = 16;
+
+pub(crate) const ALWAYS: usize = usize::MAX;
+
+#[cfg(feature = "parallel")]
+const SPREAD_FROM: usize = 2000;
 
 // Several cores read the world at once, so it must be safe to share: a `RefCell` or `Rc` in it fails here.
 const _: fn() = || {
@@ -79,6 +82,7 @@ pub(crate) fn plan_routes(
 ) -> Vec<Option<Vec<(i32, i32)>>> {
     map_with(
         trips.len(),
+        ALWAYS,
         || (),
         |_, i| {
             let (from, to) = trips[i];
@@ -93,7 +97,7 @@ mod tests {
 
     #[test]
     fn results_come_back_in_index_order() {
-        let out = map_with(1000, Vec::<usize>::new, |seen, i| {
+        let out = map_with(1000, ALWAYS, Vec::<usize>::new, |seen, i| {
             seen.push(i);
             i * 2
         });
@@ -105,6 +109,7 @@ mod tests {
         let mut items: Vec<usize> = (0..1000).collect();
         let out = map_mut(
             &mut items,
+            ALWAYS,
             || (),
             |_, i, item| {
                 *item += 1;
@@ -116,8 +121,18 @@ mod tests {
     }
 
     #[test]
+    fn a_light_load_stays_on_the_calling_thread() {
+        let here = std::thread::current().id();
+        let threads = map_with(4000, HEAVY, || (), |_, _| std::thread::current().id());
+        assert!(threads.iter().all(|&t| t == here));
+        let mut items = vec![0u8; 4000];
+        let threads = map_mut(&mut items, HEAVY, || (), |_, _, _| std::thread::current().id());
+        assert!(threads.iter().all(|&t| t == here));
+    }
+
+    #[test]
     fn nothing_to_do_returns_nothing() {
-        assert!(map_with(0, || (), |_, i| i).is_empty());
+        assert!(map_with(0, ALWAYS, || (), |_, i| i).is_empty());
     }
 
     /// The world a seed grows into does not depend on how many cores worked on it.

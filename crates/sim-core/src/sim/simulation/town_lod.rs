@@ -461,6 +461,7 @@ impl Simulation {
             let organisms = &self.organisms;
             crate::sim::par::map_with(
                 n,
+                n,
                 || (),
                 |_, i| {
                     let o = &organisms[i];
