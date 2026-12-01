@@ -466,6 +466,7 @@ impl Simulation {
             self.routine_step(s.idx)
         };
         let has_errand = o.journey.is_none()
+            && !self.is_night()
             && o.is_rooted()
             && o.wander_target.is_some_and(|t| {
                 let gap = crate::organism::mind::chebyshev((o.x as i32, o.y as i32), t);
@@ -518,10 +519,11 @@ impl Simulation {
                     let route = o.route.borrow();
                     !route.recently_blocked(t)
                         && (o.journey.is_some()
-                            || route.has_plan_for(t)
-                            || (o.is_rooted()
-                                && crate::organism::mind::chebyshev(here, t)
-                                    <= crate::organism::mind::ERRAND_REACH))
+                            || (!self.is_night()
+                                && (route.has_plan_for(t)
+                                    || o.is_rooted()
+                                        && crate::organism::mind::chebyshev(here, t)
+                                            <= crate::organism::mind::ERRAND_REACH)))
                 });
                 match bound {
                     Some(target) if far(target) => {
@@ -1324,5 +1326,66 @@ mod mind_tests {
         assert!(one >= 1, "nothing was quarried");
         let long = quarried(&mut sim, 48);
         assert!(long >= 48, "a 48-tick step quarried {long} stone");
+    }
+
+    #[test]
+    fn an_errand_waits_for_morning() {
+        use crate::sim::agents::routine::{Group, Routine};
+        let mut sim = Simulation::new(5);
+        sim.weather.kind = 0;
+        let idx = sim.organisms.iter().position(|o| o.alive).expect("someone alive");
+        for x in 90..=130 {
+            for y in 90..=110 {
+                sim.grid.set(x, y, Tile::Sand);
+            }
+        }
+        {
+            let o = &mut sim.organisms[idx];
+            o.x = 100.0;
+            o.y = 100.0;
+            o.home_x = 100.0;
+            o.home_y = 100.0;
+            o.water_ticks = 0;
+            o.energy = 0.9;
+            o.hydration = 0.9;
+            o.intent = None;
+            o.journey = None;
+            o.work = None;
+            o.last_action = Some(17);
+            o.wander_target = Some((112, 100));
+            o.routine = Some(Routine {
+                day: 5,
+                group: Group::Worker,
+                season: 0,
+                home: (100, 100),
+                play: (103, 100),
+                workshop: None,
+                work_spot: None,
+                gather: None,
+                school: None,
+                festival: None,
+                centre: Some((100, 100)),
+                water: None,
+            });
+        }
+        let spatial = SpatialIndex::build(&sim.organisms, 10);
+        let hungry = spatial.subset(|_| false);
+        let choose = |sim: &Simulation| {
+            let sensed = sim.dormant_sensed(idx, false, 1);
+            sim.dormant_choice(
+                &sensed,
+                decide::choice_rng(1, idx),
+                &spatial,
+                &hungry,
+                &mut Vec::new(),
+            )
+            .action
+        };
+        sim.tick_count = 5 * crate::sim::cosmos::DAY_LENGTH + 560;
+        assert!(sim.is_night());
+        assert!(choose(&sim) >= 8, "set out on an errand in the night");
+        sim.tick_count = 5 * crate::sim::cosmos::DAY_LENGTH + 200;
+        assert!(!sim.is_night());
+        assert_eq!(choose(&sim), 3, "the errand is walked by day");
     }
 }
