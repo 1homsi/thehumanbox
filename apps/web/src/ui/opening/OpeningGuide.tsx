@@ -98,11 +98,11 @@ export function OpeningGuide({ world, armedToolId = null, onPickTool }: Props) {
     if (beat === 'world') useCameraFocus.getState().fitWorld()
   }, [beat])
 
-  // The powers beat suggests one tool until the player acts, unless the tribe is praying: then the prayer is the
-  // one thing to do.
+  // The powers beat suggests one tool until the player acts, while the tribe it follows has people to give it to,
+  // unless that tribe is praying: then the prayer is the one thing to do.
   const praying = !!(world && tribe && tribeStatus(world, tribe)?.prayer)
   const tool = onPickTool ? toolById(OPENING_TOOL) : undefined
-  const suggesting = beat === 'powers' && !acted && !praying && !!tool
+  const suggesting = beat === 'powers' && !acted && alive && !praying && !!tool
   useEffect(() => {
     useOpeningGuide.getState().suggest(suggesting ? OPENING_TOOL : null)
   }, [suggesting])

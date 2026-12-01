@@ -357,7 +357,10 @@ export function SandboxToolbar({
   const locked = useOpeningGuide((st) => openingHides(st.beat, 'powers'))
   const suggested = useOpeningGuide((st) => st.suggested)
   const [remembered, setRemembered] = useState(readRememberedGroups)
-  const groupId = resolveGroup(tabId, remembered[tabId])
+  // The group the opening opened to show the tool it suggests: shown, never remembered, until the player picks a
+  // tab or a group themselves.
+  const [shownGroup, setShownGroup] = useState<{ tab: string; group: string } | null>(null)
+  const groupId = shownGroup?.tab === tabId ? shownGroup.group : resolveGroup(tabId, remembered[tabId])
   const [seenNew, setSeenNew] = useState(() => markNewToolsSeen(groupId, readSeenNewTools()))
   // Toasts sit above the bar, and its height depends on the viewport, so publish it as a CSS
   // variable instead of hard-coding a guess in three stylesheets.
@@ -395,18 +398,17 @@ export function SandboxToolbar({
   const tabEngaged = (id: string) => engaged(groupsFor(id).flatMap((c) => c.tools))
 
   const openGroup = (tab: string, id: string) => {
+    setShownGroup(null)
     setSeenNew((seen) => markNewToolsSeen(id, seen))
     setRemembered((prev) => (prev[tab] === id ? prev : rememberGroup(prev, tab, id)))
   }
-  // The tool the opening suggests is on the open row, wherever the player left the bar. The tab is not saved:
-  // the player has not chosen it.
+  // The tool the opening suggests is on the open row, wherever the player left the bar. Neither the tab nor the
+  // group is saved: the player has not chosen them.
   useEffect(() => {
     const place = suggested ? toolPlace(suggested) : null
     if (!place) return
     setTabId(place.tab)
-    setRemembered((prev) =>
-      prev[place.tab] === place.group ? prev : rememberGroup(prev, place.tab, place.group),
-    )
+    setShownGroup(place)
   }, [suggested])
   const selectTab = (id: string) => {
     setTabId(id)

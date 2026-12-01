@@ -184,6 +184,17 @@ describe('opening guide', () => {
     expect(useOpeningGuide.getState().suggested).toBeNull()
   })
 
+  it('suggests no power when nobody is left to give it to', () => {
+    useOpeningGuide.setState({ beat: 'powers', tribe: 'b', beatSeconds: 0, acted: false })
+    const gone = {
+      ...world,
+      organisms: world.organisms.map((o) => ({ ...o, alive: false })),
+    } as WorldState
+    const host = render(gone, { onPickTool: vi.fn() })
+    expect(host.querySelector('.opening-try')).toBeNull()
+    expect(useOpeningGuide.getState().suggested).toBeNull()
+  })
+
   it('can be skipped, which shows everything again for good', () => {
     useOpeningGuide.getState().start()
     const host = render(world)
