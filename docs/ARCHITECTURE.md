@@ -75,6 +75,41 @@ Each living organism takes a turn in `tick_organism`
 Values that outlive one phase travel in `OrgFrame`; a phase binds the ones it
 needs on entry and writes back the ones it changed.
 
+## Who takes a turn
+
+Not everyone takes a full turn on every tick (`lod_awake` in
+`organism_tick/mod.rs`, and `sim/simulation/town_lod.rs`).
+
+- **Awake**: a full turn through every phase. People are awake when they are
+  in need (hungry, thirsty, hurt, sick), in water or a vehicle, near a battle,
+  a player's command or a hostile animal, when an intent has just ended, and
+  otherwise on a slow rota. On a typical tick that is about 3% of people.
+- **Dormant**: a short turn. Follow the intent or the routine by one step, or
+  repeat the job in hand, then upkeep. No perception and no learned choice.
+- **Coarse time**: people settled in a calm region take one dormant turn per
+  step instead of per tick. A region is a town, or a 32-tile hamlet for people
+  with no town, and it is calm when no battle, fire, flood, outbreak, festival,
+  famine, war front or followed person is near. The step is 8 ticks, then 16,
+  32 and 64 once the region has been quiet for 120, 600 and 1,800 ticks.
+  Between turns the glide walks people a tile a tick and the idle pass keeps
+  their thought and pastime current. A turn covers the ticks since the last
+  one: upkeep is integrated over them and a job is repeated once per tick.
+
+Left out of coarse time:
+
+- travellers, anyone below half energy or water, and in work hours anyone low
+  on energy or on a job that feeds (the catch and the trip to the granary are
+  single-tick business);
+- on steps longer than 8, anyone whose pack does not cover the drain;
+- a worker in work hours with no plan keeps the 8-tick step, so the next job
+  is never a whole long step away.
+
+Coarse time trades detail for speed, and the trade is easy to get wrong. Two
+results from 64-seed comparisons: moving people without stores from single
+ticks to the 8-tick step doubled starvation, and capping a step's job repeats
+at 8 cut skills by up to 40%. Compare worlds before widening it
+(`scripts/sim-compare.sh`).
+
 ## How an organism decides
 
 1. **Perceive** (`organism/organism/perception.rs`, called from the `threats`
@@ -108,6 +143,8 @@ needs on entry and writes back the ones it changed.
    post is then the village ground, not the work spot, and they rest there
    between rounds. Wood, stone and food each have their own room in a pack;
    only a canteen still shares the pack with everything else.
+   Someone whose partner is far off takes an intent to walk to them
+   (`civ/moments/mood.rs`), unless a need already has them on their way.
    Settled people ("rooted": a town, a workshop or a usual work spot, and all
    children and elders) no longer get the random far-off wander hint, and
    they walk a nearby errand (an outing, a friend, a parent) to the end.
