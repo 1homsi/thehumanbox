@@ -252,7 +252,7 @@ impl Simulation {
                         _ if o.intent.is_some_and(|intent| self.tick_count < intent.until) => false,
                         None => (self.tick_count + i as u64).is_multiple_of(LOD_EVERY),
                         Some(town) => {
-                            let step = self.coarse_step(town);
+                            let step = self.own_step(i);
                             // A longer step is an aggregate update. Full turns wait for a
                             // wake reason (needs, a command, a battle, a storm) so a quiet
                             // region does not pay for a decision every minute.
@@ -301,9 +301,9 @@ impl Simulation {
                 // Off the coarse step a quiet neighbour stays asleep. Hunger, a
                 // command, a battle and a hostile animal have already been able
                 // to wake them on this tick.
-                if towns[i].is_some_and(|town| {
-                    !(self.tick_count + u64::from(town)).is_multiple_of(self.coarse_step(town))
-                }) {
+                if towns[i]
+                    .is_some_and(|town| !(self.tick_count + u64::from(town)).is_multiple_of(self.own_step(i)))
+                {
                     return false;
                 }
                 let war_near = ongoing
