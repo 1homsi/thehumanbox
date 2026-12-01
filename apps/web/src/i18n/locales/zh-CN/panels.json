@@ -307,8 +307,8 @@
       "warWearyTitle": "他们常常取消袭击，并与同样厌战的部落讲和。",
       "customs": "共同习得的习俗：{count}",
       "customsTitle": "这个部落的人已学会如何应对的处境。全部落都依靠它们，分出去的一支也会带走。",
-      "favours": "按习俗优先从事：{craft}",
-      "shuns": "很少从事：{craft}",
+      "favours": "习俗推崇：{craft}",
+      "shuns": "习俗告诫：{craft}",
       "leaningTitle": "部落的共同经验认为在这里值得做的事，以及不值得做的事。",
       "craft": {
         "woodcutting": "以伐木人闻名",

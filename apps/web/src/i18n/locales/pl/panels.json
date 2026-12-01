@@ -335,8 +335,8 @@
       "warWearyTitle": "Często odwołują najazdy i zawierają pokój z plemionami równie zmęczonymi walką.",
       "customs": "wspólnie wyuczone zwyczaje: {count}",
       "customsTitle": "Sytuacje, w których ludzie tego plemienia nauczyli się, jak postąpić. Korzysta z nich całe plemię, a grupa, która się odłącza, zabiera je ze sobą.",
-      "favours": "zwyczajowo najpierw: {craft}",
-      "shuns": "rzadko: {craft}",
+      "favours": "zwyczaje sprzyjają: {craft}",
+      "shuns": "zwyczaje przestrzegają przed: {craft}",
       "leaningTitle": "Co według wspólnego doświadczenia plemienia tutaj się opłaca, a co nie.",
       "craft": {
         "woodcutting": "słyną z drwali",

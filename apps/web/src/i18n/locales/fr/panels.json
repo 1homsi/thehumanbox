@@ -314,8 +314,8 @@
       "warWearyTitle": "Ils renoncent souvent à leurs raids et font la paix avec les tribus aussi lasses de se battre qu'eux.",
       "customs": "coutumes apprises ensemble : {count}",
       "customsTitle": "Situations auxquelles les gens de cette tribu ont appris à faire face. Toute la tribu s'en sert, et un groupe qui s'en sépare les emporte.",
-      "favours": "par coutume, d'abord : {craft}",
-      "shuns": "rarement : {craft}",
+      "favours": "les coutumes favorisent : {craft}",
+      "shuns": "les coutumes déconseillent : {craft}",
       "leaningTitle": "Ce que l'expérience commune de la tribu dit rentable ici, et ce qui ne l'est pas.",
       "craft": {
         "woodcutting": "connus pour leurs bûcherons",

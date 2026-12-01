@@ -314,8 +314,8 @@
       "warWearyTitle": "Baskınlardan sık sık vazgeçer, kendileri kadar savaştan bıkmış kabilelerle barış yaparlar.",
       "customs": "birlikte öğrenilen âdetler: {count}",
       "customsTitle": "Bu kabilenin insanlarının nasıl karşılayacağını öğrendiği durumlar. Bütün kabile bunlardan yararlanır, ayrılan bir topluluk da onları yanında götürür.",
-      "favours": "âdet gereği önce: {craft}",
-      "shuns": "nadiren: {craft}",
+      "favours": "âdetlerin övdüğü iş: {craft}",
+      "shuns": "âdetlerin sakındırdığı iş: {craft}",
       "leaningTitle": "Kabilenin ortak deneyimine göre burada neyin karşılığını verdiği, neyin vermediği.",
       "craft": {
         "woodcutting": "oduncularıyla tanınır",

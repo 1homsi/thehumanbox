@@ -314,8 +314,8 @@
       "warWearyTitle": "Muitas vezes desistem de ataques e fazem as pazes com tribos tão cansadas de lutar quanto eles.",
       "customs": "costumes aprendidos em conjunto: {count}",
       "customsTitle": "Situações que o povo desta tribo aprendeu a enfrentar. Toda a tribo recorre a elas, e um grupo que se separa as leva consigo.",
-      "favours": "por costume, primeiro: {craft}",
-      "shuns": "raramente: {craft}",
+      "favours": "os costumes favorecem: {craft}",
+      "shuns": "os costumes desaconselham: {craft}",
       "leaningTitle": "O que a experiência comum da tribo diz que compensa aqui, e o que não compensa.",
       "craft": {
         "woodcutting": "conhecidos por seus lenhadores",

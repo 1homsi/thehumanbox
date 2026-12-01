@@ -317,8 +317,8 @@
       "warWearyTitle": "They often call off raids, and make peace with tribes as tired of fighting as they are.",
       "customs": "customs learned together: {count}",
       "customsTitle": "Situations this tribe's people have learned how to meet. Everyone in the tribe draws on them, and a band that breaks away takes them along.",
-      "favours": "by custom they turn first to {craft}",
-      "shuns": "and seldom to {craft}",
+      "favours": "customs favour: {craft}",
+      "shuns": "customs warn against: {craft}",
       "leaningTitle": "What the tribe's shared experience says pays here, and what it says does not.",
       "craft": {
         "woodcutting": "known for their woodcutters",
