@@ -312,6 +312,8 @@
       "winterTitle": "Desde entonces guardan comida cada otoño.",
       "warWeary": "cansados de la guerra tras caer {count} de los suyos en batalla",
       "warWearyTitle": "A menudo cancelan sus incursiones y hacen la paz con tribus tan cansadas de luchar como ellos.",
+      "customs": "costumbres aprendidas en común: {count}",
+      "customsTitle": "Situaciones que la gente de esta tribu ha aprendido a afrontar. Toda la tribu recurre a ellas, y un grupo que se separa se las lleva consigo.",
       "craft": {
         "woodcutting": "conocidos por sus leñadores",
         "quarrying": "conocidos por sus canteros",

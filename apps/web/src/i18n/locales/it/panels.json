@@ -312,6 +312,8 @@
       "winterTitle": "Da allora mettono da parte cibo ogni autunno.",
       "warWeary": "stanchi della guerra dopo che {count} dei loro sono caduti in battaglia",
       "warWearyTitle": "Spesso rinunciano alle razzie e fanno pace con le tribù stanche di combattere quanto loro.",
+      "customs": "usanze imparate insieme: {count}",
+      "customsTitle": "Situazioni che la gente di questa tribù ha imparato ad affrontare. Tutta la tribù vi attinge, e un gruppo che si separa le porta con sé.",
       "craft": {
         "woodcutting": "noti per i loro taglialegna",
         "quarrying": "noti per i loro scalpellini",

@@ -312,6 +312,8 @@
       "winterTitle": "O günden beri her sonbahar yiyecek biriktiriyorlar.",
       "warWeary": "savaşta {count} kişiyi yitirdikten sonra savaştan bıktılar",
       "warWearyTitle": "Baskınlardan sık sık vazgeçer, kendileri kadar savaştan bıkmış kabilelerle barış yaparlar.",
+      "customs": "birlikte öğrenilen âdetler: {count}",
+      "customsTitle": "Bu kabilenin insanlarının nasıl karşılayacağını öğrendiği durumlar. Bütün kabile bunlardan yararlanır, ayrılan bir topluluk da onları yanında götürür.",
       "craft": {
         "woodcutting": "oduncularıyla tanınır",
         "quarrying": "taşçılarıyla tanınır",
