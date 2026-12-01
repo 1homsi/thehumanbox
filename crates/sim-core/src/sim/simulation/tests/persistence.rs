@@ -367,3 +367,56 @@ fn a_bare_gzip_save_loads() {
     );
     let _ = std::fs::remove_file(&path_s);
 }
+
+fn kept_originals(path: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let name = path.file_name().unwrap().to_string_lossy().to_string();
+    let mut kept: Vec<_> = std::fs::read_dir(path.parent().unwrap())
+        .unwrap()
+        .filter_map(|entry| entry.ok().map(|e| e.path()))
+        .filter(|p| {
+            p.file_name()
+                .is_some_and(|n| n.to_string_lossy().starts_with(&format!("{name}.before-update-")))
+        })
+        .collect();
+    kept.sort();
+    kept
+}
+
+#[test]
+fn a_save_from_an_older_build_is_kept_as_it_was_before_it_is_migrated() {
+    let mut path = std::env::temp_dir();
+    path.push(format!(
+        "thehumanbox-before-update-test-{}.sav",
+        std::process::id()
+    ));
+    let path_s = path.to_string_lossy().to_string();
+    let _ = std::fs::remove_file(&path_s);
+    kept_originals(&path)
+        .into_iter()
+        .for_each(|p| drop(std::fs::remove_file(p)));
+
+    let mut sim = Simulation::new(31);
+    sim.tick_count = 777;
+    let mut older = sim.to_save_state();
+    older.version = SAVE_SCHEMA_VERSION - 1;
+    let original = serde_json::to_vec(&older).unwrap();
+    std::fs::write(&path_s, &original).unwrap();
+
+    let loaded = Simulation::load_or_new(999, &path_s);
+    assert_eq!(loaded.tick_count, 777);
+    let kept = kept_originals(&path);
+    assert_eq!(kept.len(), 1, "{kept:?}");
+    assert_eq!(std::fs::read(&kept[0]).unwrap(), original);
+
+    // Saved again in this build's form, it loads without another copy.
+    loaded.save_result(&path_s).unwrap();
+    let again = Simulation::load_or_new(999, &path_s);
+    assert_eq!(again.tick_count, 777);
+    assert_eq!(kept_originals(&path).len(), 1);
+
+    let _ = std::fs::remove_file(&path_s);
+    let _ = std::fs::remove_file(format!("{}.tmp", path_s));
+    kept_originals(&path)
+        .into_iter()
+        .for_each(|p| drop(std::fs::remove_file(p)));
+}

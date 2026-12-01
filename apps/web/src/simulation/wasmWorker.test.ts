@@ -63,6 +63,9 @@ vi.mock('../wasm/sim-core/sim_core.js', () => ({
     tickCount() {
       return model.tick
     }
+    migratedOnLoad() {
+      return false
+    }
     deltaFrameBytes() {
       model.deltaFrame()
       return new Uint8Array([0x80])
@@ -446,7 +449,7 @@ describe('browser simulation scheduling', () => {
     const lock = heldLock()
     const restore = deferred<string>()
     model.loadWorld.mockResolvedValue({ blob: new Uint8Array([2]), seed: '7', tick: 3, savedAt: 1 })
-    model.fromSerialized.mockReturnValue({ tickCount: () => 3n, free: () => {} })
+    model.fromSerialized.mockReturnValue({ tickCount: () => 3n, migratedOnLoad: () => false, free: () => {} })
     model.restoreRecoveryWorld.mockImplementationOnce(() => restore.promise)
     await restartWorker({ locks: lock.locks })
     send({ type: 'start', id: 'test', seed: '42', recoveryId: 'recovery:test:rec-1' })
@@ -492,6 +495,7 @@ describe('browser simulation scheduling', () => {
     // A tick mismatch leaves the restored simulation assigned while the recovery copy is written.
     model.fromSerialized.mockReturnValueOnce({
       tickCount: () => 0n,
+      migratedOnLoad: () => false,
       serialize: () => new Uint8Array([1]),
       serializeBegin: () => {},
       serializeChunk: () => new Uint8Array([1]),
@@ -841,6 +845,7 @@ describe('browser simulation scheduling', () => {
     model.unpackSave.mockImplementation(async (bytes: Uint8Array) => (bytes === stored ? payload : bytes))
     model.fromSerialized.mockReturnValue({
       tickCount: () => 3n,
+      migratedOnLoad: () => false,
       free: () => {},
       deltaFrameBytes: () => new Uint8Array([0x80]),
       fullFrameBytes: () => new Uint8Array([0x80]),
@@ -854,6 +859,83 @@ describe('browser simulation scheduling', () => {
     await vi.waitFor(() => expect(model.fromSerialized).toHaveBeenCalled())
     expect(model.unpackSave).toHaveBeenCalledWith(stored)
     expect(model.fromSerialized).toHaveBeenCalledWith(7n, payload)
+  })
+
+  it('keeps the original of a save from an older build before the first autosave replaces it', async () => {
+    const saved = { blob: new Uint8Array([1]), seed: '42', tick: 9, savedAt: 5 }
+    model.loadWorld.mockResolvedValue(saved)
+    model.fromSerialized.mockReturnValue({ ...restoredSim(9n), migratedOnLoad: () => true })
+    await restartWorker({})
+    send({ type: 'start', id: 'test', seed: '42' })
+    await vi.waitFor(() => expect(model.saveWorld).toHaveBeenCalledWith('test', expect.anything()))
+    const written = model.saveWorld.mock.calls.map(([id]) => id)
+    expect(written[0]).toBe('recovery:test:5:before-update')
+    expect(model.saveWorld.mock.calls[0][1]).toBe(saved)
+    expect(written.indexOf('test')).toBeGreaterThan(0)
+    expect(worker.postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'ready', restored: true, persistenceReady: true }),
+    )
+  })
+
+  it('reads a save this build wrote without keeping a copy of it', async () => {
+    model.loadWorld.mockResolvedValue({ blob: new Uint8Array([1]), seed: '42', tick: 9, savedAt: 5 })
+    model.fromSerialized.mockReturnValue(restoredSim(9n))
+    await restartWorker({})
+    send({ type: 'start', id: 'test', seed: '42' })
+    await vi.waitFor(() => expect(model.saveWorld).toHaveBeenCalledWith('test', expect.anything()))
+    expect(model.saveWorld.mock.calls.map(([id]) => id)).toEqual(['test'])
+  })
+
+  it('saves nothing over a migrated save until its original is kept, then carries on with that world', async () => {
+    const saved = { blob: new Uint8Array([1]), seed: '42', tick: 9, savedAt: 5 }
+    model.loadWorld.mockResolvedValue(saved)
+    model.fromSerialized.mockReturnValue({ ...restoredSim(9n), migratedOnLoad: () => true })
+    await restartWorker({})
+    model.saveWorld.mockRejectedValueOnce(new Error('QuotaExceededError'))
+    send({ type: 'start', id: 'test', seed: '42' })
+    await vi.waitFor(() =>
+      expect(worker.postMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'ready', restored: true, persistenceReady: false }),
+      ),
+    )
+    expect(worker.postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'error', code: 'preserve_failed', retryable: true }),
+    )
+    await vi.advanceTimersByTimeAsync(0)
+    expect(model.saveWorld.mock.calls.map(([id]) => id)).toEqual(['recovery:test:5:before-update'])
+
+    send({ type: 'retry_storage' })
+    await vi.waitFor(() => expect(model.saveWorld).toHaveBeenCalledWith('test', expect.anything()))
+    expect(model.saveWorld.mock.calls.map(([id]) => id)).toEqual([
+      'recovery:test:5:before-update',
+      'recovery:test:5:before-update',
+      'test',
+    ])
+    expect(worker.postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'storage_ready', restored: true }),
+    )
+  })
+
+  it('keeps the original of a migrated save found by a retried read before saving over it', async () => {
+    const saved = { blob: new Uint8Array([1]), seed: '42', tick: 9, savedAt: 5 }
+    await restartWorker({})
+    model.loadWorld.mockRejectedValueOnce(new Error('UnknownError')).mockResolvedValue(saved)
+    model.fromSerialized.mockReturnValue({ ...restoredSim(9n), migratedOnLoad: () => true })
+    send({ type: 'start', id: 'test', seed: '42' })
+    await vi.waitFor(() =>
+      expect(worker.postMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'error', code: 'read_failed', retryable: true }),
+      ),
+    )
+    await vi.advanceTimersByTimeAsync(0)
+    expect(model.saveWorld).not.toHaveBeenCalled()
+
+    send({ type: 'retry_storage' })
+    await vi.waitFor(() => expect(model.saveWorld).toHaveBeenCalledWith('test', expect.anything()))
+    expect(model.saveWorld.mock.calls.map(([id]) => id)).toEqual(['recovery:test:5:before-update', 'test'])
+    expect(worker.postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'storage_ready', restored: true }),
+    )
   })
 
   it('compresses old recovery saves in the background some time after the world starts', async () => {
@@ -982,6 +1064,7 @@ describe('browser simulation scheduling', () => {
   function restoredSim(tick: bigint) {
     return {
       tickCount: () => tick,
+      migratedOnLoad: () => false,
       free: () => {},
       deltaFrameBytes: () => new Uint8Array([0x80]),
       fullFrameBytes: () => new Uint8Array([0x80]),

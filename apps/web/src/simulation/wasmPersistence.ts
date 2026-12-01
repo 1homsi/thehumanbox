@@ -2,7 +2,8 @@ export type StorageRetry<SavedWorld> =
   | { kind: 'read' }
   | { kind: 'reset'; seed: string; empty?: boolean; headStart?: boolean }
   | { kind: 'restore'; recoveryId: string }
-  | { kind: 'preserve'; world: SavedWorld; recoveryId: string }
+  // `restored`: the world kept running is the one read from this save (it was migrated), not a fresh one.
+  | { kind: 'preserve'; world: SavedWorld; recoveryId: string; restored?: boolean }
 
 const RETRY_PRIORITY: Record<StorageRetry<unknown>['kind'], number> = {
   read: 1,
@@ -24,7 +25,7 @@ export interface StorageRetryOperations<SavedWorld> {
   read: () => Promise<boolean>
   reset: (seed: string, empty?: boolean, headStart?: boolean) => Promise<boolean>
   restore: (recoveryId: string) => Promise<boolean>
-  preserve: (world: SavedWorld, recoveryId: string) => Promise<boolean>
+  preserve: (world: SavedWorld, recoveryId: string, restored?: boolean) => Promise<boolean>
 }
 
 export function runStorageRetry<SavedWorld>(
@@ -45,8 +46,18 @@ export function runStorageRetry<SavedWorld>(
     case 'restore':
       return operations.restore(retry.recoveryId)
     case 'preserve':
-      return operations.preserve(retry.world, retry.recoveryId)
+      return retry.restored
+        ? operations.preserve(retry.world, retry.recoveryId, true)
+        : operations.preserve(retry.world, retry.recoveryId)
   }
+}
+
+/**
+ * Where the original of a save this build migrated on load is kept: beside the world's other recovery copies, so
+ * Settings can bring it back if the migrated world turns out wrong. The next autosave replaces the save itself.
+ */
+export function beforeUpdateCopyId(recoveryPrefix: string, savedAt: number): string {
+  return `${recoveryPrefix}${savedAt}:before-update`
 }
 
 export function localSaveWorkerRequest(status: {

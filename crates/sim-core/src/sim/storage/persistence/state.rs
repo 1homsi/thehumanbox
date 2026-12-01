@@ -347,6 +347,14 @@ impl SaveState {
         self.encode(compact::MAGIC, false)
     }
 
+    /// Whether `bytes`, read into this state, were written in an older form than this build writes: an earlier
+    /// schema (0 is a save from before schemas were numbered) or the wide encoding saves used before learned
+    /// values took a byte. Reading such a save migrates it, and the next save replaces it in the new form, so the
+    /// caller keeps the original first.
+    pub fn written_in_older_form(&self, bytes: &[u8]) -> bool {
+        self.version < SAVE_SCHEMA_VERSION || bytes.starts_with(compact::MAGIC_V1.as_slice())
+    }
+
     #[cfg(test)]
     pub(crate) fn to_bytes_v1(&self) -> Vec<u8> {
         self.encode(compact::MAGIC_V1, true)

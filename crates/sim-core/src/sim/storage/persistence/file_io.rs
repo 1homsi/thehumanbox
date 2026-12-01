@@ -195,6 +195,18 @@ impl Simulation {
                         );
                         return Self::new(seed);
                     }
+                    if state.written_in_older_form(&data) {
+                        // The next save replaces this one in the new form: keep the original beside it first, as
+                        // it was on disk, so a migration that went wrong can be undone.
+                        let backup = backup_path(path, "before-update");
+                        std::fs::copy(path, &backup).unwrap_or_else(|backup_error| {
+                            panic!(
+                                "Save at {} is from an older build, and could not be preserved at {} ({}); refusing to migrate it",
+                                path, backup, backup_error
+                            )
+                        });
+                        tracing::info!("Kept the save at {} as it was, at {}", path, backup);
+                    }
                     if state.version != 0 && state.version < SAVE_SCHEMA_VERSION {
                         tracing::info!(
                             "Loaded world from {} (tick {}, migrating schema v{} → v{})",

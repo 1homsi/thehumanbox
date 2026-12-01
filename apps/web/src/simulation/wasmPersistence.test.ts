@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
+  beforeUpdateCopyId,
   canFinalizeReloadCheckpoint,
   findRequestedRecovery,
   localSaveWorkerRequest,
@@ -87,6 +88,22 @@ describe('local WASM storage retries', () => {
       true,
     )
     expect(ops.reset).toHaveBeenCalledWith('73', false, true)
+  })
+
+  it('retries keeping the original of a migrated save as a restored world, and of an unreadable one as a fresh one', async () => {
+    const ops = operations()
+    const migrated = { kind: 'preserve', world: { tick: 42 }, recoveryId: 'r', restored: true } as const
+    await expect(runStorageRetry(false, migrated, ops)).resolves.toBe(true)
+    expect(ops.preserve).toHaveBeenCalledWith({ tick: 42 }, 'r', true)
+    const unreadable = { kind: 'preserve', world: { tick: 42 }, recoveryId: 'r' } as const
+    await expect(runStorageRetry(false, unreadable, ops)).resolves.toBe(true)
+    expect(ops.preserve).toHaveBeenLastCalledWith({ tick: 42 }, 'r')
+  })
+
+  it('keeps the original of a migrated save beside the world, named by when it was saved', () => {
+    expect(beforeUpdateCopyId('browser-own:recovery:', 1733050000000)).toBe(
+      'browser-own:recovery:1733050000000:before-update',
+    )
   })
 
   it('retries persistence directly when storage access is already safe', async () => {
