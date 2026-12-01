@@ -1198,10 +1198,21 @@ mod tests {
         let id = sim.lod_units[idx].expect("a calm home");
         assert!(sim.coarse_step(id) > TOWN_STEP);
         let (x, y) = (sim.organisms[idx].x as i32, sim.organisms[idx].y as i32);
+        let east = if x + 26 < crate::world::grid::WIDTH as i32 {
+            1
+        } else {
+            -1
+        };
+        for step in 0..=26 {
+            for dy in -2..=2 {
+                sim.grid
+                    .set(x + east * step, y + dy, crate::world::tiles::Tile::Sand);
+            }
+        }
         {
             let o = &mut sim.organisms[idx];
             o.journey = Some(Journey {
-                target: (x + 24, y),
+                target: (x + east * 24, y),
                 description: "walking".to_string(),
                 expires_at: sim.tick_count + 800,
             });
