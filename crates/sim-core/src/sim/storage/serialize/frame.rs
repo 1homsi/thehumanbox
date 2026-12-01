@@ -1114,8 +1114,9 @@ fn lineage_words(
 }
 
 /// What each tribe has learned as a people: the craft it is known for, the
-/// hungry winter it remembers and the war dead it mourns. Only tribes with
-/// something to tell are listed.
+/// hungry winter it remembers, the war dead it mourns and the customs it
+/// keeps (how many, and a few of the ways it meets the world most and least
+/// readily). Only tribes with something to tell are listed.
 fn lineage_lore(sim: &Simulation) -> serde_json::Value {
     use crate::sim::civ::society::hard_winters::REMEMBERED;
     let mut lore = serde_json::Map::new();
@@ -1149,6 +1150,15 @@ fn lineage_lore(sim: &Simulation) -> serde_json::Value {
         if let Some(skill) = shunned {
             entry["shuns"] = json!(skill.name());
         }
+        let (readily, avoided) = crate::sim::agents::customs_summary::ways_of(customs);
+        let told = |ways: Vec<crate::sim::agents::customs_summary::Way>| {
+            ways.into_iter()
+                .map(|way| json!({ "when": way.when, "do": way.action }))
+                .collect::<Vec<_>>()
+        };
+        if !readily.is_empty() || !avoided.is_empty() {
+            entry["ways"] = json!({ "readily": told(readily), "avoided": told(avoided) });
+        }
     }
     serde_json::Value::Object(lore)
 }
@@ -1174,5 +1184,10 @@ mod lore_tests {
         sim.learn_custom("river", "020000000000000000000", 9, 0.3, 0.0, false);
         sim.learn_custom("river", "020000000000000000000", 8, 0.1, 0.0, false);
         assert_eq!(lineage_lore(&sim)["river"]["customs"], 2);
+        let ways = &lineage_lore(&sim)["river"]["ways"];
+        assert_eq!(ways["readily"][0]["do"], "eat");
+        assert_eq!(ways["readily"][0]["when"], json!(["starving"]));
+        assert_eq!(ways["readily"].as_array().unwrap().len(), 2);
+        assert!(ways["avoided"].as_array().unwrap().is_empty());
     }
 }

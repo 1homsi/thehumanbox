@@ -351,6 +351,63 @@ describe('TribeCard', () => {
     expect(host.textContent).not.toContain('customs favour')
   })
 
+  it('tells what the tribe does most readily and what it has learned to avoid', () => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = createRoot(host)
+    roots.push(root)
+
+    const ways = {
+      readily: [
+        { when: ['hungry', 'food_here'], do: 'eat' },
+        { when: ['water_south'], do: 'walk_south' },
+      ],
+      avoided: [{ when: ['beast'], do: 'explore' }],
+    }
+    const w = { ...world(['a', 'b']), lineage_lore: { a: { customs: 40, ways } } } as WorldState
+    act(() => useUIStore.setState({ focus: 'lineage:a' }))
+    act(() => root.render(card(w)))
+
+    expect(host.textContent).toContain('what they do most readily')
+    expect(host.textContent).toContain('hungry, food underfoot: eat')
+    expect(host.textContent).toContain('water to the south: walk south')
+    expect(host.textContent).toContain('what they have learned to avoid')
+    expect(host.textContent).toContain('a beast near: wander and explore')
+  })
+
+  it('tells the detail of its customs under the trade they favour', () => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = createRoot(host)
+    roots.push(root)
+
+    const ways = { readily: [{ when: ['hungry', 'food_here'], do: 'eat' }], avoided: [] }
+    const w = {
+      ...world(['a', 'b']),
+      lineage_lore: { a: { customs: 40, favours: 'foraging', ways } },
+    } as WorldState
+    act(() => useUIStore.setState({ focus: 'lineage:a' }))
+    act(() => root.render(card(w)))
+
+    const text = host.textContent ?? ''
+    expect(text).toContain('customs favour: foraging')
+    expect(text.indexOf('customs favour')).toBeLessThan(text.indexOf('hungry, food underfoot: eat'))
+  })
+
+  it('says nothing of customs a tribe has not yet learned', () => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = createRoot(host)
+    roots.push(root)
+
+    const w = { ...world(['a', 'b']), lineage_lore: { a: { customs: 3 } } } as WorldState
+    act(() => useUIStore.setState({ focus: 'lineage:a' }))
+    act(() => root.render(card(w)))
+
+    expect(host.textContent).not.toContain('what they do most readily')
+    expect(host.textContent).not.toContain('what they have learned to avoid')
+  })
+
   it('guides a tribe to its next age by the world it needs, not by its own size', () => {
     const host = document.createElement('div')
     document.body.append(host)
