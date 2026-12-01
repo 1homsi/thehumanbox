@@ -1,13 +1,13 @@
 <h1 align="center">The Human Box</h1>
 
 <p align="center">
-  <b>A free browser sim where Stone Age tribes invent, fight and evolve — no install needed.</b>
+  <b>A free browser sim where Stone Age tribes invent, fight and evolve. No install needed.</b>
 </p>
 
 <h2 align="center"><a href="https://thehumanbox.com/?utm_source=github&utm_medium=readme">▶ Play in your browser</a></h2>
 
 <p align="center">
-  <a href="https://thehumanbox.com/?utm_source=github&utm_medium=readme"><img src="docs/readme-hero.gif" alt="A Stone Age tribe builds its first settlement in The Human Box" width="800" /></a>
+  <a href="https://thehumanbox.com/?utm_source=github&utm_medium=readme"><img src="docs/readme-hero.gif" alt="A harbour town wakes at sunrise in The Human Box: ships come in, and people walk between the temple, the castle and the windmill" width="800" /></a>
 </p>
 
 <p align="center">
@@ -72,8 +72,8 @@ curl -fsSL https://raw.githubusercontent.com/1homsi/thehumanbox/main/scripts/ins
 ```
 
 Windows + Linux: grab the installer from
-[Releases](https://github.com/1homsi/thehumanbox/releases/latest)
-— Windows users click "More info → Run anyway" on the SmartScreen
+[Releases](https://github.com/1homsi/thehumanbox/releases/latest).
+Windows users click "More info → Run anyway" on the SmartScreen
 prompt, Linux users `chmod +x` the AppImage or install the `.deb`.
 
 The app is **not code-signed yet**, which is why the bypass step is
@@ -142,7 +142,7 @@ get to live.
   them. Overcrowded lineages spawn breakaway colonies that carry parent
   tech to new biomes.
 - Each home is unique. Humans choose their own furniture over their
-  lifetime based on era, traits, wealth, and specialty — a brewer
+  lifetime based on era, traits, wealth, and specialty: a brewer
   collects a wine jug, a scholar fills bookshelves, a programmer
   ends up with a monitor and a smart speaker.
 - Buildings are not props. Living near a Library raises your
