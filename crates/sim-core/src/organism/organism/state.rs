@@ -45,12 +45,7 @@ impl Organism {
 
     pub fn room_for(&self, good: Carried) -> u32 {
         let held = match good {
-            Carried::Water => {
-                u32::from(self.inv_water)
-                    + u32::from(self.inv_food)
-                    + u32::from(self.inv_wood)
-                    + u32::from(self.inv_stone)
-            }
+            Carried::Water => u32::from(self.inv_water),
             Carried::Food => u32::from(self.inv_food),
             Carried::Wood => u32::from(self.inv_wood),
             Carried::Stone => u32::from(self.inv_stone),
