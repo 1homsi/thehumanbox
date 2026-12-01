@@ -238,13 +238,13 @@ impl Organism {
             };
         }
         let activity = self.routine.map(|r| (r, r.activity_at(tick % DAY)));
-        let duty_place = activity.and_then(|(r, a)| {
+        let duty_place = activity.and_then(|(_, a)| {
             use crate::sim::agents::routine::Activity;
             matches!(
                 a,
                 Activity::Work | Activity::School | Activity::Gather | Activity::Festival
             )
-            .then(|| r.place_of(a))
+            .then(|| self.post(a).map(|(place, _)| place))
             .flatten()
         });
         let free = duty_place.is_none();

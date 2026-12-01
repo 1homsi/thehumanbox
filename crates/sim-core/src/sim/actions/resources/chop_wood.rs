@@ -3,7 +3,7 @@ use crate::organism::skills::Skill;
 use crate::world::tiles::Tile;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if !matches!(ctx.tile, Tile::Grass) || ctx.org().carry_room() == 0 {
+    if !matches!(ctx.tile, Tile::Grass) || ctx.org().room_for(crate::organism::organism::Carried::Wood) == 0 {
         return 0.0;
     }
 

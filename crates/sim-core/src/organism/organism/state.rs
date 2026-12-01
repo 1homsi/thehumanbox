@@ -35,10 +35,6 @@ impl Organism {
             .map(|(h, _)| h)
     }
 
-    pub fn carry_load(&self) -> u32 {
-        self.inv_water as u32 + self.inv_food as u32 + self.inv_wood as u32 + self.inv_stone as u32
-    }
-
     pub fn carry_max(&self) -> u32 {
         let base: u32 = match self.sex {
             Sex::Male => 12,
@@ -47,8 +43,19 @@ impl Organism {
         base + (self.traits.resilience * 4.0) as u32
     }
 
-    pub fn carry_room(&self) -> u32 {
-        self.carry_max().saturating_sub(self.carry_load())
+    pub fn room_for(&self, good: Carried) -> u32 {
+        let held = match good {
+            Carried::Water => {
+                u32::from(self.inv_water)
+                    + u32::from(self.inv_food)
+                    + u32::from(self.inv_wood)
+                    + u32::from(self.inv_stone)
+            }
+            Carried::Food => u32::from(self.inv_food),
+            Carried::Wood => u32::from(self.inv_wood),
+            Carried::Stone => u32::from(self.inv_stone),
+        };
+        self.carry_max().saturating_sub(held)
     }
 
     pub fn age_stage(&self) -> crate::sim::age_stage::AgeStage {

@@ -103,6 +103,11 @@ needs on entry and writes back the ones it changed.
    (`agents/routine.rs`): children run a game together on the village ground,
    elders take a turn round the square and sit, a worker with no work looks
    round the village while the work search (`agents/daily_work.rs`) retries.
+   A worker counts as having no work when they have no plan and the job they
+   last did can give nothing more (felling with no room left for wood): their
+   post is then the village ground, not the work spot, and they rest there
+   between rounds. Wood, stone and food each have their own room in a pack;
+   only a canteen still shares the pack with everything else.
    Settled people ("rooted": a town, a workshop or a usual work spot, and all
    children and elders) no longer get the random far-off wander hint, and
    they walk a nearby errand (an outing, a friend, a parent) to the end.

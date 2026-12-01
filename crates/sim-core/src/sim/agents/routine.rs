@@ -149,6 +149,46 @@ impl Routine {
     }
 }
 
+impl crate::organism::organism::Organism {
+    pub fn work_in_hand(&self) -> Option<usize> {
+        use crate::organism::organism::Carried;
+        let action = usize::from(self.last_action?);
+        let pointless = match action {
+            27 => self.room_for(Carried::Wood) == 0,
+            26 => self.room_for(Carried::Stone) == 0,
+            _ => action < 8 || matches!(action, 10 | 11 | 17 | 21),
+        };
+        (!pointless).then_some(action)
+    }
+
+    pub fn has_no_work(&self, activity: Activity) -> bool {
+        activity == Activity::Work
+            && self.work.is_none()
+            && self.work_in_hand().is_none()
+            && self
+                .routine
+                .is_some_and(|r| r.group == Group::Worker && r.workshop.is_none())
+    }
+
+    pub fn post(&self, activity: Activity) -> Option<((i32, i32), i32)> {
+        let r = self.routine.as_ref()?;
+        if self.has_no_work(activity) {
+            let ground = [r.centre, r.gather]
+                .into_iter()
+                .flatten()
+                .find(|&p| chebyshev(r.home, p) <= PLAYGROUND_REACH)
+                .unwrap_or(r.home);
+            return Some((ground, VILLAGE + 1));
+        }
+        let reach = match activity {
+            Activity::Gather | Activity::Festival | Activity::Play => IN_CROWD,
+            Activity::Sit => SQUARE + 2,
+            _ => AT_PLACE,
+        };
+        r.place_of(activity).map(|place| (place, reach))
+    }
+}
+
 pub(crate) struct RoutineStep {
     pub action: usize,
     pub thought: Option<&'static str>,
@@ -478,6 +518,10 @@ impl Simulation {
                 .place_of(activity)
                 .filter(|&p| chebyshev(here, p) <= SQUARE + 2)
                 .map(|_| "sitting in the square"),
+            (Group::Worker, Activity::Work) if o.has_no_work(activity) => o
+                .post(activity)
+                .filter(|&(p, reach)| chebyshev(here, p) <= reach)
+                .map(|_| "resting, the day's work done"),
             _ => None,
         }
     }
@@ -542,11 +586,7 @@ impl Simulation {
                 }
             }
         }
-        let place = r.place_of(activity)?;
-        let reach = match activity {
-            Activity::Gather | Activity::Festival | Activity::Play => IN_CROWD,
-            _ => AT_PLACE,
-        };
+        let (place, reach) = o.post(activity)?;
         if !o.route.borrow_mut().settles(place, chebyshev(here, place), reach) {
             if o.route.borrow().recently_blocked(place) {
                 return None;
@@ -556,10 +596,7 @@ impl Simulation {
                 .map(|action| RoutineStep { action, thought });
         }
         let action = match activity {
-            Activity::Work => match o.last_action.map(usize::from) {
-                Some(a) if a >= 8 && !matches!(a, 10 | 11 | 17 | 21) => a,
-                _ => usize::MAX,
-            },
+            Activity::Work => o.work_in_hand().unwrap_or(usize::MAX),
             Activity::Gather | Activity::Festival => match o.last_action.map(usize::from) {
                 Some(a) if keeps_company(a) => a,
                 _ => usize::MAX,
@@ -734,7 +771,56 @@ mod tests {
         sim.organisms[0].routine.as_mut().unwrap().group = Group::Infant;
         assert_eq!(sim.at_ease(0), Some("napping"));
         sim.organisms[0].routine.as_mut().unwrap().group = Group::Worker;
+        sim.organisms[0].last_action = Some(28);
         assert_eq!(sim.at_ease(0), None);
+    }
+
+    #[test]
+    fn a_worker_with_the_days_work_done_rests_in_the_village_and_is_not_called_back() {
+        let mut sim = village(Group::Worker);
+        sim.organisms[0].routine.as_mut().unwrap().work_spot = Some((120, 100));
+        sim.organisms[0].last_action = Some(3);
+        let o = &sim.organisms[0];
+        assert!(o.has_no_work(Activity::Work));
+        assert_eq!(o.post(Activity::Work), Some(((104, 104), VILLAGE + 1)));
+        assert_eq!(sim.at_ease(0), Some("resting, the day's work done"));
+        let step = sim.routine_step(0).expect("a worker has a routine");
+        assert_eq!(step.action, usize::MAX);
+        sim.organisms[0].x = 80.0;
+        let step = sim.routine_step(0).expect("a worker has a routine");
+        assert!(step.action < 8, "someone far from the village walks back to it");
+        assert_eq!(sim.at_ease(0), None);
+    }
+
+    #[test]
+    fn work_that_still_gives_something_goes_on_at_the_usual_spot() {
+        use crate::organism::organism::Carried;
+        let mut sim = village(Group::Worker);
+        sim.organisms[0].routine.as_mut().unwrap().work_spot = Some((101, 100));
+        sim.organisms[0].last_action = Some(28);
+        let o = &sim.organisms[0];
+        assert_eq!(o.work_in_hand(), Some(28));
+        assert!(!o.has_no_work(Activity::Work));
+        assert_eq!(o.post(Activity::Work), Some(((101, 100), AT_PLACE)));
+        assert_eq!(sim.routine_step(0).map(|s| s.action), Some(28));
+
+        let o = &mut sim.organisms[0];
+        o.last_action = Some(27);
+        o.inv_wood = 0;
+        o.inv_stone = 200;
+        assert!(
+            o.room_for(Carried::Wood) > 0,
+            "a heap of stone leaves room for wood"
+        );
+        assert_eq!(o.work_in_hand(), Some(27));
+        o.inv_wood = o.carry_max() as u8;
+        assert_eq!(o.room_for(Carried::Wood), 0);
+        assert_eq!(
+            o.work_in_hand(),
+            None,
+            "felling with no room for wood is not work"
+        );
+        assert!(o.has_no_work(Activity::Work));
     }
 
     #[test]
