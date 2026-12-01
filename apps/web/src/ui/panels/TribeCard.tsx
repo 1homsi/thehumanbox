@@ -18,6 +18,7 @@ import { crimeLineOf } from '../../game/model/crime'
 import { generationLine, generationsOf } from '../../game/model/generations'
 import { familyLineText, familyLines } from '../../game/model/family-lines'
 import { eldestByLineage, eldestLine } from '../../game/model/tribe-eldest'
+import { customLines } from '../../game/model/tribe-customs'
 import { ToolSprite } from '../toolbar/ToolSprite'
 import { TribeHistory } from './TribeHistory'
 import { TribeTimeline } from './TribeTimeline'
@@ -334,6 +335,7 @@ export function TribeCard({ world, onAnswer, onTool, onRename, onTeach }: Props)
   const craftKey = lore?.craft ? CRAFT_KEYS[lore.craft] : undefined
   const favours = lore?.favours ? TRADE_KEYS[lore.favours] : undefined
   const shuns = lore?.shuns ? TRADE_KEYS[lore.shuns] : undefined
+  const ways = customLines(lore?.ways)
   const help = peril ? PERIL_HELP[peril.cause] : null
   const lookAtTribe = (tool: string) => {
     const home = tribeHome(world, status.id)
@@ -464,6 +466,30 @@ export function TribeCard({ world, onAnswer, onTool, onRename, onTeach }: Props)
       {!favours && shuns && (
         <div className="tribe-card-relations" title={t('panels.tribe.lore.leaningTitle')}>
           {t('panels.tribe.lore.shuns', { craft: t(shuns) })}
+        </div>
+      )}
+      {ways && (
+        <div className="tribe-card-ways" title={t('panels.tribe.lore.ways.title')}>
+          {ways.readily.length > 0 && (
+            <>
+              <div className="tribe-card-ways-head">{t('panels.tribe.lore.ways.readily')}</div>
+              <ul>
+                {ways.readily.map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          {ways.avoided.length > 0 && (
+            <>
+              <div className="tribe-card-ways-head">{t('panels.tribe.lore.ways.avoided')}</div>
+              <ul className="tribe-card-ways-avoided">
+                {ways.avoided.map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
+              </ul>
+            </>
+          )}
         </div>
       )}
       {eldest && (

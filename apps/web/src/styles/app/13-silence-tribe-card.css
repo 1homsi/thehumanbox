@@ -279,6 +279,23 @@
   font-size: 9px;
   color: #9ac6a6;
 }
+/* A few of the tribe's customs: what its people do most readily, and what they have learned to avoid. */
+.tribe-card-ways {
+  margin-top: 3px;
+  font-size: 9px;
+  color: #9ac6a6;
+}
+.tribe-card-ways-head {
+  margin-top: 2px;
+  opacity: 0.75;
+}
+.tribe-card-ways ul {
+  margin: 1px 0 0;
+  padding-left: 10px;
+}
+.tribe-card-ways-avoided {
+  color: #c6a69a;
+}
 /* A tribe's own history: its newest lines, newest first; a line with a place is a button that takes the camera there. */
 .tribe-history {
   margin-top: 6px;

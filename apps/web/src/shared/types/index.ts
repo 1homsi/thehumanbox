@@ -753,6 +753,19 @@ export interface GridWire {
   roads?: [number, number, number][]
 }
 
+/** One of a tribe's customs, as the simulation tells it (sim `agents/customs_summary.rs`). */
+export interface CustomWay {
+  /** What the situation holds, as tags: `hungry`, `food_here`, `danger`; `calm` when nothing presses. */
+  when: string[]
+  /** The kind of thing the tribe's people do there: `eat`, `walk_north`, `explore`. */
+  do: string
+}
+
+export interface CustomWays {
+  readily: CustomWay[]
+  avoided: CustomWay[]
+}
+
 export type Difficulty = 'calm' | 'normal' | 'harsh'
 
 /** One goal as the Goals panel shows it (sim/goals.rs). */
@@ -817,6 +830,8 @@ export interface WorldState {
       customs?: number
       favours?: string
       shuns?: string
+      /** A few of the ways the tribe meets the world most readily, and the ones it has learned to avoid. */
+      ways?: CustomWays
     }
   >
   /** Each tribe's own history, oldest first, dead tribes included (sim `tribe_chronicle.rs`). Sent with the cold frames. */
