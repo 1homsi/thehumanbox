@@ -256,6 +256,17 @@ records `speed`, `speedReadout` (the toolbar readout after the window, e.g. `500
 only 65×) and `tickAfter` (the world tick after the window). Without `--speed` the world runs at its default speed
 and those fields are absent.
 
+## The threaded engine
+
+The website is served cross-origin isolated, so Chrome and Firefox load the threaded engine there; the
+benchmark's own server does not isolate the page, so by default it measures the single-thread engine. `--isolated`
+sends the same headers the website does, and each row records `isolated` (what the page saw):
+
+```sh
+node bench/run.mjs --builds main=dist --fixtures standard,crowd --zooms overview --modes playing --passes metrics \
+  --runs 1 --speed 5000 --isolated
+```
+
 Numbers measured with this harness on the previous canvas map and on the xipjs map are in [RESULTS.md](RESULTS.md).
 
 ## Reading the numbers

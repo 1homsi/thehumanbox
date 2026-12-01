@@ -32,6 +32,8 @@
 //                       writes it without the ×, for example --speed 5000. The scenario fails, listing the
 //                       menu's speeds, if there is no such entry. Stores speed, speedReadout (the toolbar
 //                       readout, e.g. 5000×≈65×) and tickAfter (the world tick after the window).
+//   --isolated          serve the page cross-origin isolated, as the website is, so Chrome loads the threaded
+//                       engine instead of the single-thread one. Stores result.isolated (what the page saw).
 //   --eval <js>         evaluate an expression in the page after the window, stored as result.eval
 //   --startup-profile   CPU profile of the page from navigation to the first frame (<fixture>-startup-run<n>.cpuprofile)
 //   --gl-log           record live WebGL textures by size and texture upload sizes (metrics pass)
@@ -78,6 +80,7 @@ for (const m of modes)
   if (!['paused', 'playing', 'panning'].includes(m))
     throw new Error(`--modes takes paused, playing or panning, not ${m}`)
 const passes = list('passes', ['metrics', 'trace', 'memory'])
+const isolated = opt('isolated', false) === true
 const windowMs = Number(opt('window', 8000))
 const warmupMs = Number(opt('warmup', 3000))
 const mobile = opt('mobile', false) === true
@@ -404,6 +407,7 @@ async function runScenario({ origin, label, outDir, fixture, meta, zoomName, mod
     // 3. Wait for the world to be there, then the view and the run mode.
     await sleep(1500)
     result.people = (await page.evaluate('window.__thbBench.info().people')) ?? null
+    result.isolated = await page.evaluate('self.crossOriginIsolated === true')
     if (ZOOMS[zoomName] === 'fit') await setView(page, 'fit')
     else {
       await setView(page, 'fit')
@@ -609,7 +613,7 @@ async function main() {
   const wasmDir = path.resolve(here, '..', 'src', 'wasm', 'sim-core')
   await generate({ cache, wasmDir })
   for (const b of builds) {
-    b.server = await startStaticServer({ dist: b.dist, cache })
+    b.server = await startStaticServer({ dist: b.dist, cache, isolated })
     b.outDir = path.join(outRoot, b.label)
     b.results = []
     mkdirSync(b.outDir, { recursive: true })

@@ -55,12 +55,22 @@ async function seed() {
 seed().catch((e) => { window.__seedError = String(e) })
 </script>`
 
-export function startStaticServer({ dist, cache, port = 0 }) {
+const ISOLATION = {
+  'cross-origin-opener-policy': 'same-origin',
+  'cross-origin-embedder-policy': 'require-corp',
+  'cross-origin-resource-policy': 'same-origin',
+}
+
+export function startStaticServer({ dist, cache, port = 0, isolated = false }) {
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost')
     const pathname = decodeURIComponent(url.pathname)
     const send = (status, body, type) => {
-      res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' })
+      res.writeHead(status, {
+        'content-type': type,
+        'cache-control': 'no-store',
+        ...(isolated ? ISOLATION : {}),
+      })
       res.end(body)
     }
     if (pathname === '/__bench/seed.html') return send(200, SEED_PAGE, MIME['.html'])
