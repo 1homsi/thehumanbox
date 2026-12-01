@@ -396,6 +396,7 @@ impl Simulation {
             o.begin_journey((anchor_x, anchor_y), "founding new tribe", tick);
         }
         self.organism_columns.refresh_lineages(&self.organisms);
+        self.hand_down_customs(old_lid.as_str(), &new_lid);
         self.organisms[idx].log_event(format!(
             "broke from the {} and set out with {} others to found the {}",
             old_name,

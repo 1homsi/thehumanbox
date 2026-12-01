@@ -185,6 +185,7 @@ impl Organism {
             nearby,
             people,
             &mut mind,
+            None,
         )
     }
 
@@ -205,6 +206,7 @@ impl Organism {
         nearby: Option<&[usize]>,
         people: Option<&PeopleIndex>,
         mind: &mut IntentOp,
+        customs: Option<&crate::sim::agents::customs::Customs>,
     ) -> (usize, Option<String>) {
         // Use the tick's spatial index for bounded local checks, retaining the
         // full population for long-distance partners, friends, and kin.
@@ -1496,6 +1498,7 @@ impl Organism {
         };
         let q_row = self.q_table.get(cached_perception);
         let general_row = generalization_key(cached_perception).and_then(|key| self.q_table.get(&key));
+        let custom_row = crate::sim::agents::customs::custom_for(customs, cached_perception);
         let active_directive = if tick < self.directive_until {
             self.directive.as_str()
         } else {
@@ -1650,6 +1653,15 @@ impl Organism {
         // set are cleared again, instead of zeroing 30 KB for every choice.
         let (best_avail, _) = QVALUES.with_borrow_mut(|scratch| {
             let (dense, seen) = scratch.tables();
+            if let Some(r) = custom_row {
+                for &(a, v) in r.iter() {
+                    let ai = a as usize;
+                    if ai < ACTION_ID_SPACE {
+                        dense[ai] = transferred_action_score(v, novelty_seed);
+                        seen[ai] = true;
+                    }
+                }
+            }
             if let Some(r) = general_row {
                 for &(a, v) in r.iter() {
                     let ai = a as usize;
@@ -1679,11 +1691,15 @@ impl Organism {
                             .or_else(|| {
                                 general_row
                                     .and_then(|r| r.iter().find(|&&(id, _)| id as usize == a))
+                                    .or_else(|| {
+                                        custom_row.and_then(|r| r.iter().find(|&&(id, _)| id as usize == a))
+                                    })
                                     .map(|&(_, v)| transferred_action_score(v, novelty_seed))
                             })
                             .unwrap_or(0.0),
                         q_row.is_some_and(|r| r.iter().any(|&(known, _)| known as usize == a))
-                            || general_row.is_some_and(|r| r.iter().any(|&(known, _)| known as usize == a)),
+                            || general_row.is_some_and(|r| r.iter().any(|&(known, _)| known as usize == a))
+                            || custom_row.is_some_and(|r| r.iter().any(|&(known, _)| known as usize == a)),
                     )
                 };
                 let learned = if tried { v } else { novelty_seed };
@@ -1732,7 +1748,7 @@ impl Organism {
                     }
                 }
             }
-            if let Some(r) = general_row {
+            for r in [general_row, custom_row].into_iter().flatten() {
                 for &(a, _) in r.iter() {
                     let ai = a as usize;
                     if ai < ACTION_ID_SPACE {

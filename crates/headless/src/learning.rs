@@ -27,6 +27,19 @@ pub(super) fn print_learning(sim: &Simulation) {
             )
         })
         .collect();
+    let situations: usize = sim.lineage_customs.values().map(|c| c.len()).sum();
+    let ways: usize = sim
+        .lineage_customs
+        .values()
+        .flat_map(|c| c.values())
+        .map(|row| row.len())
+        .sum();
+    println!(
+        "Tribe customs: {} tribes hold {} situations and {} ways of meeting them",
+        sim.lineage_customs.len(),
+        situations,
+        ways
+    );
     println!(
         "Tribes remembering a hungry winter: {} {:?}",
         remembering.len(),

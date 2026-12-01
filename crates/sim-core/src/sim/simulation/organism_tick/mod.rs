@@ -726,6 +726,15 @@ impl Simulation {
             },
         );
         for (p, best_next) in pending.into_iter().zip(best) {
+            let lineage = self.organisms[p.idx].lineage_id;
+            self.learn_custom(
+                lineage.as_str(),
+                &p.perception,
+                p.action,
+                p.reward,
+                best_next,
+                p.terminal,
+            );
             self.organisms[p.idx].learn_from_best_next(
                 &p.perception,
                 p.action,

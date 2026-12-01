@@ -1156,8 +1156,65 @@ fn think(
         None,
         None,
         &mut mind,
+        None,
     );
     (action, thought, mind)
+}
+
+#[test]
+fn someone_new_to_a_situation_follows_the_tribes_customs_until_they_know_better() {
+    use crate::organism::organism::generalization_key;
+    use crate::sim::agents::customs::Customs;
+    let mut rng = StdRng::seed_from_u64(0);
+    let mut grid = WorldGrid::new(4);
+    for x in 40..=60 {
+        for y in 40..=60 {
+            grid.set(x, y, Tile::Sand);
+        }
+    }
+    let mut org = learning_test_org(0.5, 0.5, 0.5, 0.5);
+    org.x = 50.0;
+    org.y = 50.0;
+    org.energy = 0.8;
+    org.hydration = 0.8;
+    org.health = 0.9;
+    org.age = 1500;
+    let state = "000000010000000000000";
+    let choose = |org: &Organism, rng: &mut StdRng, customs: Option<&Customs>| {
+        let mut mind = crate::organism::mind::IntentOp::Keep;
+        org.decide(
+            &grid,
+            &BuildingList::new(),
+            100,
+            0.0,
+            &[],
+            false,
+            0,
+            rng,
+            false,
+            state,
+            &[12, 24],
+            None,
+            None,
+            &mut mind,
+            customs,
+        )
+        .0
+    };
+    let key = generalization_key(state).unwrap();
+    let mut customs = Customs::new();
+    customs.insert(key.clone(), vec![(12, -0.4), (24, 0.3)]);
+    for _ in 0..20 {
+        assert_eq!(choose(&org, &mut rng, Some(&customs)), 24);
+    }
+    customs.insert(key, vec![(12, 0.3), (24, -0.4)]);
+    for _ in 0..20 {
+        assert_eq!(choose(&org, &mut rng, Some(&customs)), 12);
+    }
+    org.q_table.insert(state.into(), vec![(12, -1.0), (24, 2.0)]);
+    for _ in 0..20 {
+        assert_eq!(choose(&org, &mut rng, Some(&customs)), 24);
+    }
 }
 
 #[test]

@@ -129,6 +129,7 @@ impl Simulation {
             None => (None, None),
         };
         self.chronicle(lineage, "extinct", None, cause.as_deref(), place);
+        self.forget_customs(lineage);
     }
 
     /// A battle that has just begun: each side's history names the other and the place.
