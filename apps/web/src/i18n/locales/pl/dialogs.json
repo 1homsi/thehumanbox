@@ -767,6 +767,8 @@
   "opening": {
     "meet": "To jest plemię {tribe}. Żyją sami: nikt nie mówi im, co mają robić.",
     "powers": "Możesz się wtrącić. Twoje moce są na pasku poniżej: wybierz jedną i kliknij w pobliżu plemienia {tribe}.",
+    "powersTry": "Możesz się wtrącić. Zacznij od „{tool}”: wybierz to, a potem kliknij ludzi z {tribe}, aby dać im jedzenie.",
+    "powersHeld": "Teraz kliknij ludzi z {tribe}, aby dać im jedzenie. Resztę paska możesz poznać potem.",
     "powersPrayer": "Plemię {tribe} modli się do ciebie. Kliknij dymek nad ich wioską, aby odpowiedzieć.",
     "history": "Każde narodziny, śmierć i wojna zostają zapisane. Kronika na górze przechowuje ich historię.",
     "world": "{tribe} to tylko jedno z plemion na tym świecie (wszystkich: {count}). Patrz, jak się spotykają, handlują i walczą, i wtrącaj się, kiedy chcesz.",

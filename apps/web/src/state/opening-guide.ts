@@ -11,6 +11,12 @@ const DONE_KEY = 'thb-opening-done-v1'
 const OPENING_BEATS = ['meet', 'work', 'need', 'powers', 'history', 'world'] as const
 export type OpeningBeat = (typeof OPENING_BEATS)[number]
 
+/**
+ * The one power the powers beat suggests, so a new player meets a single tool with a reason to use it instead of
+ * the whole bar. Giving food helps any tribe and shows at once; the rest of the bar is theirs to explore after.
+ */
+export const OPENING_TOOL = 'gift_food'
+
 function wasDone(): boolean {
   try {
     return window.localStorage.getItem(DONE_KEY) === '1'
@@ -37,6 +43,8 @@ interface OpeningGuideState {
   beatSeconds: number
   /** The player used a power since the powers beat began. */
   acted: boolean
+  /** The tool the opening points at right now, for the dock to show; null when it points at none. */
+  suggested: string | null
   /** Starts the opening, unless the player has had it before. */
   start: () => void
   /** Starts it again from the top (Settings, command palette). */
@@ -45,6 +53,7 @@ interface OpeningGuideState {
   tick: () => void
   advance: () => void
   noteAction: () => void
+  suggest: (tool: string | null) => void
   /** Ends it for good: everything is shown again. */
   finish: () => void
 }
@@ -54,11 +63,12 @@ export const useOpeningGuide = create<OpeningGuideState>((set, get) => ({
   tribe: null,
   beatSeconds: 0,
   acted: false,
+  suggested: null,
   start: () => {
     if (get().beat || wasDone()) return
-    set({ beat: 'meet', tribe: null, beatSeconds: 0, acted: false })
+    set({ beat: 'meet', tribe: null, beatSeconds: 0, acted: false, suggested: null })
   },
-  replay: () => set({ beat: 'meet', tribe: null, beatSeconds: 0, acted: false }),
+  replay: () => set({ beat: 'meet', tribe: null, beatSeconds: 0, acted: false, suggested: null }),
   setTribe: (tribe) => set({ tribe }),
   tick: () => set((s) => (s.beat ? { beatSeconds: s.beatSeconds + 1 } : s)),
   advance: () => {
@@ -69,9 +79,10 @@ export const useOpeningGuide = create<OpeningGuideState>((set, get) => ({
     set({ beat: next, beatSeconds: 0 })
   },
   noteAction: () => set((s) => (s.beat ? { acted: true } : s)),
+  suggest: (tool) => set((s) => (s.suggested === tool ? s : { suggested: tool })),
   finish: () => {
     saveDone()
-    set({ beat: null, beatSeconds: 0 })
+    set({ beat: null, beatSeconds: 0, suggested: null })
   },
 }))
 

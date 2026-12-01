@@ -376,6 +376,12 @@
   margin: 0;
   animation: opening-line-in 600ms ease-out both;
 }
+.opening-try {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 .opening-skip {
   flex: none;
   padding: 0;

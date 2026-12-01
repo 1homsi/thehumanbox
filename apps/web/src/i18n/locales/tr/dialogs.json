@@ -731,6 +731,8 @@
   "opening": {
     "meet": "Bu, {tribe} kabilesi. Kendi başlarına yaşıyorlar: kimse onlara ne yapacaklarını söylemiyor.",
     "powers": "Araya girebilirsin. Güçlerin aşağıdaki çubukta: birini seç, sonra {tribe} yakınına tıkla.",
+    "powersTry": "Araya girebilirsin. “{tool}” ile başla: seç, sonra yiyecek vermek için {tribe} insanlarına tıkla.",
+    "powersHeld": "Şimdi yiyecek vermek için {tribe} insanlarına tıkla. Çubuğun geri kalanını sonra keşfedebilirsin.",
     "powersPrayer": "{tribe} sana dua ediyor. Cevap vermek için köylerinin üstündeki baloncuğa tıkla.",
     "history": "Her doğum, ölüm ve savaş kayda geçer. Üstteki Kronik onların hikâyesini saklar.",
     "world": "{tribe}, bu dünyadaki {count} kabileden yalnızca biri. Karşılaşmalarını, ticaretlerini ve savaşlarını izle; istediğinde araya gir.",

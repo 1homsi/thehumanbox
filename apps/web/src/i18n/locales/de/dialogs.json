@@ -734,6 +734,8 @@
   "opening": {
     "meet": "Das ist {tribe}. Sie leben für sich: Niemand sagt ihnen, was sie tun sollen.",
     "powers": "Du kannst eingreifen. Deine Kräfte sind in der Leiste unten: Wähle eine und klicke dann nahe {tribe}.",
+    "powersTry": "Du kannst eingreifen. Fang mit „{tool}“ an: Wähle es und klicke dann auf die Leute von {tribe}, um ihnen Nahrung zu geben.",
+    "powersHeld": "Klicke jetzt auf die Leute von {tribe}, um ihnen Nahrung zu geben. Den Rest der Leiste kannst du danach erkunden.",
     "powersPrayer": "{tribe} betet zu dir. Klicke auf die Blase über ihrem Dorf, um zu antworten.",
     "history": "Jede Geburt, jeder Tod und jeder Krieg wird festgehalten. Die Chronik oben bewahrt ihre Geschichte.",
     "world": "{tribe} ist nur einer von {count} Stämmen auf dieser Welt. Sieh zu, wie sie sich begegnen, handeln und kämpfen, und greif ein, wann du willst.",

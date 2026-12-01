@@ -97,6 +97,15 @@ export function groupLabel(group: SandboxCategory): string {
   return group.id === 'life' ? t('dock.peopleGroup') : groupName(group)
 }
 
+/** The tab and group a tool sits in on the bar, or null for a tool the bar does not show. */
+export function toolPlace(toolId: string): { tab: string; group: string } | null {
+  for (const tab of DOCK_TABS) {
+    const group = groupsFor(tab.id).find((g) => g.tools.some((tool) => tool.id === toolId))
+    if (group) return { tab: tab.id, group: group.id }
+  }
+  return null
+}
+
 /** The group a tab opens on: the remembered one while it is still in the tab, else its first. */
 export function resolveGroup(tabId: string, remembered: string | null | undefined): string {
   const groups = groupsFor(tabId)

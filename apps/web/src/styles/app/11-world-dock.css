@@ -242,6 +242,28 @@
 .sandbox-bar .dock-tile:focus-visible {
   outline-offset: -2px;
 }
+/* The one tool the first game's opening suggests: it glows, and the rest of the row steps back until the player acts. */
+.sandbox-bar.suggesting .dock-tile:not(.suggested, .active) {
+  opacity: 0.45;
+  filter: saturate(0.5);
+}
+.dock-tile.suggested {
+  border-color: var(--px-gold);
+  animation: dock-suggested 1.6s ease-in-out infinite;
+}
+@keyframes dock-suggested {
+  50% {
+    box-shadow:
+      0 0 0 2px var(--px-gold),
+      0 0 12px 2px rgba(243, 209, 122, 0.55);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock-tile.suggested {
+    animation: none;
+    box-shadow: 0 0 0 2px var(--px-gold);
+  }
+}
 
 .dock-corner {
   display: flex;

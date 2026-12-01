@@ -773,6 +773,8 @@
   "opening": {
     "meet": "This is {tribe}. They live on their own: nobody tells them what to do.",
     "powers": "You can step in. Your powers are in the bar below: pick one, then click near {tribe}.",
+    "powersTry": "You can step in. Start with “{tool}”: pick it, then click on {tribe}'s people to hand them food.",
+    "powersHeld": "Now click on {tribe}'s people to give them food. The rest of the bar is yours to explore after.",
     "powersPrayer": "{tribe} is praying to you. Click the bubble over their village to answer.",
     "history": "Every birth, death and war is written down. The Chronicle at the top keeps their story.",
     "world": "{tribe} is only one of {count} tribes on this world. Watch them meet, trade and fight, and step in when you like.",

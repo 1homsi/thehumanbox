@@ -734,6 +734,8 @@
   "opening": {
     "meet": "Esta es la tribu {tribe}. Viven por su cuenta: nadie les dice qué hacer.",
     "powers": "Puedes intervenir. Tus poderes están en la barra de abajo: elige uno y haz clic cerca de {tribe}.",
+    "powersTry": "Puedes intervenir. Empieza con «{tool}»: elígelo y haz clic sobre la gente de {tribe} para darles comida.",
+    "powersHeld": "Ahora haz clic sobre la gente de {tribe} para darles comida. Después podrás explorar el resto de la barra.",
     "powersPrayer": "{tribe} te está rezando. Haz clic en la burbuja sobre su aldea para responder.",
     "history": "Cada nacimiento, muerte y guerra queda escrito. La Crónica de arriba guarda su historia.",
     "world": "{tribe} es solo una de {count} tribus en este mundo. Mira cómo se encuentran, comercian y luchan, e interviene cuando quieras.",
