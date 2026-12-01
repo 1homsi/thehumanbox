@@ -89,8 +89,10 @@ impl Simulation {
         org_idx_by_id: &FxHashMap<crate::intern::Sym, usize>,
     ) -> Vec<SenseLook> {
         let count = end.saturating_sub(start);
+        let load = awake.iter().skip(start).take(count).filter(|&&on| on).count() * crate::sim::par::HEAVY;
         crate::sim::par::map_with(
             count,
+            load,
             || Vec::with_capacity(32),
             |buf, k| {
                 let i = start + k;

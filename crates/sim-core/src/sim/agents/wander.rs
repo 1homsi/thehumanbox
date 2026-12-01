@@ -56,8 +56,10 @@ impl Simulation {
         need: &[bool],
     ) -> Vec<Option<KinCrowd>> {
         let count = end.saturating_sub(start);
+        let load = need.iter().skip(start).take(count).filter(|&&on| on).count() * crate::sim::par::HEAVY;
         crate::sim::par::map_with(
             count,
+            load,
             || Vec::with_capacity(32),
             |buf, k| {
                 let i = start + k;

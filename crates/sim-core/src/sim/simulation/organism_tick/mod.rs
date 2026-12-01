@@ -550,8 +550,10 @@ impl Simulation {
         awake: &[bool],
     ) -> Vec<Option<String>> {
         let night = self.is_night();
+        let load = awake.iter().filter(|&&on| on).count() * crate::sim::par::HEAVY;
         crate::sim::par::map_with(
             self.organisms.len(),
+            load,
             || (Vec::with_capacity(32), Vec::with_capacity(32)),
             |(perception_buf, animal_buf), i| {
                 let org = &self.organisms[i];
@@ -611,8 +613,10 @@ impl Simulation {
         let tick = self.tick_count;
         let grid = &self.grid;
         let animals = &self.animals;
+        let load = dormant.iter().filter(|&&dt| dt > 0).count();
         let outcomes = crate::sim::par::map_mut(
             &mut self.organisms[..dormant.len()],
+            load,
             || (Vec::with_capacity(32), Vec::with_capacity(32)),
             |(animal_buf, spatial_buf), i, o| {
                 let dt = dormant[i];
@@ -690,6 +694,7 @@ impl Simulation {
         let sim = &*self;
         let best = crate::sim::par::map_with(
             pending.len(),
+            pending.len() * crate::sim::par::HEAVY,
             || (Vec::with_capacity(32), Vec::with_capacity(32)),
             |(perception_buf, spatial_buf), k| {
                 let p = &pending[k];
@@ -971,8 +976,14 @@ impl Simulation {
     ) -> Vec<Option<Choice>> {
         let people = crate::organism::people_index::PeopleIndex::build(&self.organisms);
         let hungry = spatial.subset(|i| self.organisms[i].energy < social::FOOD_RECIPIENT_ENERGY);
+        let load: usize = sensed
+            .iter()
+            .flatten()
+            .map(|s| if s.dormant { 1 } else { crate::sim::par::HEAVY })
+            .sum();
         crate::sim::par::map_with(
             sensed.len(),
+            load,
             || (Vec::with_capacity(256), Vec::with_capacity(32)),
             |(available, nearby), i| {
                 let s = sensed[i].as_ref()?;
