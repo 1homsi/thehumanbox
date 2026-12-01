@@ -181,8 +181,6 @@ impl Simulation {
                 if signal_reward > before {
                     self.organisms[idx].log_event(format!("challenged a stranger near ({},{})", ix, iy));
                 }
-            } else {
-                self.organisms[idx].think("challenging (nobody)", self.tick_count);
             }
         } else if action == 13 {
             let before = signal_reward;

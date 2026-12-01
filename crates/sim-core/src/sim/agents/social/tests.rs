@@ -295,3 +295,26 @@ fn knowledge_gift_between_non_ascii_lineages_does_not_panic() {
         events.iter().map(|e| e.detail.clone()).collect::<Vec<_>>()
     );
 }
+
+#[test]
+fn a_challenge_with_nobody_in_reach_leaves_no_trace() {
+    let mut organisms = vec![
+        test_org("guard", "Guard", "lineage-a", 10.0, 10.0),
+        test_org("far", "Far", "lineage-b", 30.0, 10.0),
+    ];
+    organisms[0].thought = "fishing".into();
+    let spatial = SpatialIndex::build(&organisms, 10);
+    let mut events = std::collections::VecDeque::new();
+    let mut history = History::default();
+    let reward = challenge_stranger(0, &mut organisms, &spatial, 500, &mut events, &mut history);
+    assert_eq!(reward, 0.0);
+    assert_eq!(organisms[0].thought, "fishing");
+    assert_eq!(organisms[0].last_challenged, 0);
+    assert!(events.is_empty());
+
+    organisms[1].x = 11.0;
+    let spatial = SpatialIndex::build(&organisms, 10);
+    challenge_stranger(0, &mut organisms, &spatial, 500, &mut events, &mut history);
+    assert_eq!(organisms[0].thought, "challenging alone");
+    assert_eq!(organisms[0].last_challenged, 500);
+}
