@@ -968,13 +968,16 @@ async function start(msg: StartMsg) {
   // A save from an older build was migrated as it was read. Keep its original before the first autosave, which
   // comes straight after startup, replaces it; while that cannot be done, nothing is saved over it.
   const original = restored && saved && sim ? migratedOriginal(saved, sim) : null
-  if (original && storageReady) {
+  if (original && storageRetry?.kind === 'restore') {
+    // A recovery the player asked for could not be restored yet, so nothing is being saved. Should it turn out to
+    // be gone, this original is kept before saving starts again.
+    recoveryFallbackRetry = original
+  } else if (original && storageReady) {
     try {
       await saveWorld(original.recoveryId, original.world)
     } catch (preserveError) {
       storageReady = false
-      if (storageRetry?.kind === 'restore') recoveryFallbackRetry = original
-      else rememberRetry(original)
+      rememberRetry(original)
       postError('preserve_failed', 'local save recovery copy failed; original preserved', {
         error: preserveError,
         retryable: true,

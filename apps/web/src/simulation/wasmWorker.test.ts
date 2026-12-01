@@ -938,6 +938,26 @@ describe('browser simulation scheduling', () => {
     )
   })
 
+  it('keeps the original of a migrated save before saving resumes after a requested recovery turns out gone', async () => {
+    const saved = { blob: new Uint8Array([1]), seed: '42', tick: 9, savedAt: 5 }
+    await restartWorker({})
+    model.loadWorld.mockImplementation(async (...args: unknown[]) => (args[0] === 'test' ? saved : null))
+    model.fromSerialized.mockReturnValue({ ...restoredSim(9n), migratedOnLoad: () => true })
+    send({ type: 'start', id: 'test', seed: '42', recoveryId: 'recovery:test:rec-1' })
+    await vi.waitFor(() =>
+      expect(worker.postMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'ready', restored: true, persistenceReady: false }),
+      ),
+    )
+    await vi.advanceTimersByTimeAsync(0)
+    expect(model.saveWorld).not.toHaveBeenCalled()
+
+    send({ type: 'retry_storage' })
+    await vi.waitFor(() => expect(model.saveWorld).toHaveBeenCalledWith('test', expect.anything()))
+    expect(model.saveWorld.mock.calls.map(([id]) => id)).toEqual(['recovery:test:5:before-update', 'test'])
+    expect(model.saveWorld.mock.calls[0][1]).toBe(saved)
+  })
+
   it('compresses old recovery saves in the background some time after the world starts', async () => {
     expect(model.removeMigrationLeftovers).toHaveBeenCalled()
     expect(model.migrateStoredWorlds).not.toHaveBeenCalled()
