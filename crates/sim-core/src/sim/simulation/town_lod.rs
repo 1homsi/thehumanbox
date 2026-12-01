@@ -418,7 +418,8 @@ impl Simulation {
             .flat_map(|v| v.occupants.iter().map(String::as_str))
             .collect();
         let phase = self.tick_count % DAY_LENGTH;
-        self.organisms
+        let placed: Vec<(Option<u32>, u64)> = self
+            .organisms
             .iter()
             .zip(&self.lod_units)
             .map(|(o, &unit)| {
@@ -437,12 +438,46 @@ impl Simulation {
                         r.activity_at(phase) != Activity::Work
                             || (o.energy >= WORK_WELL && !o.work.is_some_and(|plan| plan.skill.feeds()))
                     });
+                let Some(id) = unit.filter(|_| settled) else {
+                    return (None, 0);
+                };
+                let looking_for_work = o.work.is_none()
+                    && o.routine.is_some_and(|r| {
+                        r.group == crate::sim::agents::routine::Group::Worker
+                            && r.workshop.is_none()
+                            && r.activity_at(phase) == Activity::Work
+                    });
+                let step = if looking_for_work {
+                    TOWN_STEP
+                } else {
+                    self.coarse_step(id)
+                };
                 // An empty pocket on a long step drains through the meal they
                 // would have fetched. The 8-tick step is short enough that the
                 // floor still holds; longer ones need the food in hand.
-                unit.filter(|&id| settled && stores_cover(o, self.coarse_step(id)))
+                if stores_cover(o, step) {
+                    (Some(id), step)
+                } else {
+                    (None, 0)
+                }
             })
-            .collect()
+            .collect();
+        self.lod_steps = placed.iter().map(|&(_, step)| step).collect();
+        placed.into_iter().map(|(unit, _)| unit).collect()
+    }
+
+    pub(super) fn own_step(&self, idx: usize) -> u64 {
+        self.lod_steps
+            .get(idx)
+            .copied()
+            .filter(|&step| step > 0)
+            .unwrap_or_else(|| {
+                self.lod_units
+                    .get(idx)
+                    .copied()
+                    .flatten()
+                    .map_or(TOWN_STEP, |id| self.coarse_step(id))
+            })
     }
 
     fn home_units(&mut self) -> Vec<Option<u32>> {
@@ -515,9 +550,10 @@ impl Simulation {
         towns
             .iter()
             .zip(awake)
-            .map(|(town, &awake)| match town {
+            .enumerate()
+            .map(|(i, (town, &awake))| match town {
                 Some(id) if !awake => {
-                    if (tick + u64::from(*id)).is_multiple_of(self.coarse_step(*id)) {
+                    if (tick + u64::from(*id)).is_multiple_of(self.own_step(i)) {
                         Tier::Step
                     } else {
                         Tier::Idle
@@ -552,10 +588,7 @@ impl Simulation {
             if tier != Tier::Idle {
                 continue;
             }
-            let Some(id) = self.lod_units.get(i).copied().flatten() else {
-                continue;
-            };
-            if self.coarse_step(id) <= TOWN_STEP {
+            if self.lod_units.get(i).copied().flatten().is_none() || self.own_step(i) <= TOWN_STEP {
                 continue;
             }
             let o = &self.organisms[i];
@@ -719,14 +752,7 @@ impl Simulation {
                 // A work spot is one tile. The usual two-tile settle leaves a
                 // long step standing short of it, and the turn that would have
                 // closed the gap is the one being skipped.
-                let reach = if activity == Activity::Work
-                    && o.work.is_some()
-                    && self
-                        .lod_units
-                        .get(i)
-                        .copied()
-                        .flatten()
-                        .is_some_and(|id| self.coarse_step(id) > TOWN_STEP)
+                let reach = if activity == Activity::Work && o.work.is_some() && self.own_step(i) > TOWN_STEP
                 {
                     0
                 } else if o.has_no_work(activity) || activity == Activity::Sit {
@@ -798,11 +824,7 @@ impl Simulation {
             .filter(|&i| {
                 tiers[i] == Tier::Idle
                     && (tick + i as u64).is_multiple_of(TOWN_STEP)
-                    && self
-                        .lod_units
-                        .get(i)
-                        .and_then(|id| *id)
-                        .is_some_and(|id| self.coarse_step(id) > TOWN_STEP)
+                    && self.own_step(i) > TOWN_STEP
             })
             .filter(|&i| {
                 self.organisms
@@ -1030,6 +1052,72 @@ mod tests {
     }
 
     #[test]
+    fn a_worker_looking_for_work_keeps_the_short_step_in_a_long_calm() {
+        use crate::organism::skills::Skill;
+        use crate::sim::agents::daily_work::WorkPlan;
+        let mut sim = Simulation::new(42);
+        sim.tick_n(2_200);
+        while !(100..250).contains(&(sim.tick_count % DAY_LENGTH)) {
+            sim.tick();
+        }
+        sim.calm_towns = None;
+        sim.refresh_calm_towns();
+        sim.lod_units = sim.home_units();
+        if let Some(calm) = sim.calm_towns.as_mut() {
+            for started in calm.since.values_mut() {
+                *started = sim.tick_count.saturating_sub(2_000);
+            }
+        }
+        let phase = sim.tick_count % DAY_LENGTH;
+        let idx = (0..sim.organisms.len())
+            .find(|&i| {
+                sim.lod_units[i].is_some()
+                    && sim.organisms[i].alive
+                    && sim.organisms[i].routine.is_some_and(|r| {
+                        r.group == crate::sim::agents::routine::Group::Worker
+                            && r.workshop.is_none()
+                            && r.activity_at(phase) == Activity::Work
+                    })
+            })
+            .expect("a worker of a calm town");
+        let id = sim.lod_units[idx].expect("a calm home");
+        assert_eq!(sim.coarse_step(id), COARSE_MAX);
+        {
+            let o = &mut sim.organisms[idx];
+            o.journey = None;
+            o.mounted_vehicle = None;
+            o.water_ticks = 0;
+            o.last_action = Some(27);
+            o.energy = 0.95;
+            o.hydration = 0.95;
+            o.inv_food = 6;
+            o.inv_water = 3;
+            o.work = Some(WorkPlan {
+                skill: Skill::Woodcutting,
+                spot: (o.x as i32, o.y as i32),
+                until: sim.tick_count + 100,
+                harvest: false,
+                misses: 0,
+            });
+        }
+        for vehicle in &mut sim.vehicles {
+            vehicle.occupants.retain(|id| *id != sim.organisms[idx].id);
+        }
+        assert_eq!(sim.calm_town_of_each()[idx], Some(id));
+        assert_eq!(sim.own_step(idx), COARSE_MAX);
+        sim.organisms[idx].work = None;
+        assert_eq!(sim.calm_town_of_each()[idx], Some(id));
+        assert_eq!(sim.own_step(idx), TOWN_STEP);
+        sim.organisms[idx].inv_food = 0;
+        sim.organisms[idx].inv_water = 0;
+        assert_eq!(
+            sim.calm_town_of_each()[idx],
+            Some(id),
+            "the short step needs nothing in the pack"
+        );
+    }
+
+    #[test]
     fn an_empty_pocket_does_not_skip_a_long_step() {
         let mut sim = Simulation::new(42);
         sim.tick_n(2_200);
@@ -1059,7 +1147,13 @@ mod tests {
             o.inv_food = 4;
             o.inv_water = 4;
             o.tools.remove("winter_provisions");
-            o.work = None;
+            o.work = Some(crate::sim::agents::daily_work::WorkPlan {
+                skill: crate::organism::skills::Skill::Woodcutting,
+                spot: (o.x as i32, o.y as i32),
+                until: sim.tick_count + 100,
+                harvest: false,
+                misses: 0,
+            });
         }
         for vehicle in &mut sim.vehicles {
             vehicle.occupants.retain(|id| *id != sim.organisms[idx].id);
