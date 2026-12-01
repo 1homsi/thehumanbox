@@ -266,6 +266,18 @@ function guideText(line: GuideLine): string {
   }
 }
 
+const TRADE_KEYS: Record<string, MessageKey> = {
+  woodcutting: 'panels.tribe.history.crafts.woodcutting',
+  quarrying: 'panels.tribe.history.crafts.quarrying',
+  foraging: 'panels.tribe.history.crafts.foraging',
+  fishing: 'panels.tribe.history.crafts.fishing',
+  hunting: 'panels.tribe.history.crafts.hunting',
+  farming: 'panels.tribe.history.crafts.farming',
+  building: 'panels.tribe.history.crafts.building',
+  crafting: 'panels.tribe.history.crafts.crafting',
+  healing: 'panels.tribe.history.crafts.healing',
+}
+
 /** What a tribe known for each craft is said to be known for. */
 const CRAFT_KEYS: Record<string, MessageKey> = {
   woodcutting: 'panels.tribe.lore.craft.woodcutting',
@@ -320,6 +332,8 @@ export function TribeCard({ world, onAnswer, onTool, onRename, onTeach }: Props)
   const eldest = eldestByLineage(world.organisms)[status.id]
   const lore = world.lineage_lore?.[status.id]
   const craftKey = lore?.craft ? CRAFT_KEYS[lore.craft] : undefined
+  const favours = lore?.favours ? TRADE_KEYS[lore.favours] : undefined
+  const shuns = lore?.shuns ? TRADE_KEYS[lore.shuns] : undefined
   const help = peril ? PERIL_HELP[peril.cause] : null
   const lookAtTribe = (tool: string) => {
     const home = tribeHome(world, status.id)
@@ -439,6 +453,17 @@ export function TribeCard({ world, onAnswer, onTool, onRename, onTeach }: Props)
       {!!lore?.customs && (
         <div className="tribe-card-relations" title={t('panels.tribe.lore.customsTitle')}>
           {t('panels.tribe.lore.customs', { count: lore.customs })}
+        </div>
+      )}
+      {favours && (
+        <div className="tribe-card-relations" title={t('panels.tribe.lore.leaningTitle')}>
+          {t('panels.tribe.lore.favours', { craft: t(favours) })}
+          {shuns ? ` · ${t('panels.tribe.lore.shuns', { craft: t(shuns) })}` : ''}
+        </div>
+      )}
+      {!favours && shuns && (
+        <div className="tribe-card-relations" title={t('panels.tribe.lore.leaningTitle')}>
+          {t('panels.tribe.lore.shuns', { craft: t(shuns) })}
         </div>
       )}
       {eldest && (

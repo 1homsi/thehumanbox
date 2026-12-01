@@ -72,6 +72,17 @@ pub(super) fn print_learning(sim: &Simulation) {
         );
         println!("  Least valued: {}", show(&held[held.len().saturating_sub(3)..]));
     }
+    let mut leaning: BTreeMap<String, usize> = BTreeMap::new();
+    for customs in sim.lineage_customs.values() {
+        let (favoured, shunned) = sim_core::sim::agents::customs::leanings(customs);
+        if let Some(skill) = favoured {
+            *leaning.entry(format!("favour {}", skill.name())).or_default() += 1;
+        }
+        if let Some(skill) = shunned {
+            *leaning.entry(format!("shun {}", skill.name())).or_default() += 1;
+        }
+    }
+    println!("  Tribes by what their customs lean to: {leaning:?}");
     println!(
         "Tribes remembering a hungry winter: {} {:?}",
         remembering.len(),

@@ -1142,6 +1142,13 @@ fn lineage_lore(sim: &Simulation) -> serde_json::Value {
         }
         let entry = lore.entry(lineage.clone()).or_insert_with(|| json!({}));
         entry["customs"] = json!(customs.len());
+        let (favoured, shunned) = crate::sim::agents::customs::leanings(customs);
+        if let Some(skill) = favoured {
+            entry["favours"] = json!(skill.name());
+        }
+        if let Some(skill) = shunned {
+            entry["shuns"] = json!(skill.name());
+        }
     }
     serde_json::Value::Object(lore)
 }

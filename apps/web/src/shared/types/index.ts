@@ -810,7 +810,14 @@ export interface WorldState {
   /** What each tribe has learned as a people: the craft it is known for, the hungry winter it remembers. */
   lineage_lore?: Record<
     string,
-    { craft?: string; hungry_winter?: number; war_weary?: number; customs?: number }
+    {
+      craft?: string
+      hungry_winter?: number
+      war_weary?: number
+      customs?: number
+      favours?: string
+      shuns?: string
+    }
   >
   /** Each tribe's own history, oldest first, dead tribes included (sim `tribe_chronicle.rs`). Sent with the cold frames. */
   tribe_chronicle?: Record<string, TribeChronicleRow[]>
