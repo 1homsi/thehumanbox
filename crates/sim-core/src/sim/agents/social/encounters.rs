@@ -26,7 +26,6 @@ pub fn challenge_stranger(
         .map(|(i, _)| i);
 
     let Some(ti) = target_idx else {
-        organisms[org_idx].think("challenging (nobody)", tick);
         return 0.0;
     };
 
