@@ -56,6 +56,7 @@ impl Simulation {
             lineage_generations_reached: self.lineage_generations_reached.clone(),
             lineage_unrest: self.lineage_unrest.clone(),
             lineage_winter_memory: self.lineage_winter_memory.clone(),
+            lineage_customs: self.lineage_customs.clone(),
             lineage_war_weariness: self.lineage_war_weariness.clone(),
             lineage_crime: self.lineage_crime.clone(),
             goals: self.goals.clone(),

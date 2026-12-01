@@ -126,6 +126,15 @@ needs on entry and writes back the ones it changed.
    An exact learned value takes precedence. These rows use
    the existing Q-table persistence and inheritance, so this is deliberately
    limited generalization rather than a neural network or learned world model.
+   Each tribe also keeps **customs** (`sim/agents/customs.rs`): one shared
+   table, keyed by the same grouped perception, that every member's outcome
+   feeds. A person who has not met a situation themselves weighs the tribe's
+   values for it the way they weigh their own transferred scores, and their
+   own experience still comes first. A person makes a few hundred waking
+   choices in a lifetime, too few to fill a table alone; the tribe's table
+   gathers all of them and outlives its members. A band that splits off
+   takes a copy, and a tribe that dies out takes its customs with it. Customs
+   are saved with the world.
    Perception also distinguishes injured from healthy people, while healthy
    infection codes retain the old key format. Health lost during the person's
    own turn contributes a negative learning signal; modest recovery has a

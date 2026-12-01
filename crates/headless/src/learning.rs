@@ -27,6 +27,51 @@ pub(super) fn print_learning(sim: &Simulation) {
             )
         })
         .collect();
+    let situations: usize = sim.lineage_customs.values().map(|c| c.len()).sum();
+    let ways: usize = sim
+        .lineage_customs
+        .values()
+        .flat_map(|c| c.values())
+        .map(|row| row.len())
+        .sum();
+    println!(
+        "Tribe customs: {} tribes hold {} situations and {} ways of meeting them",
+        sim.lineage_customs.len(),
+        situations,
+        ways
+    );
+    if let Some((lineage, customs)) = sim
+        .lineage_customs
+        .iter()
+        .max_by_key(|(lineage, customs)| (customs.len(), std::cmp::Reverse(lineage.as_str())))
+    {
+        let mut held: Vec<(&str, u16, f32)> = customs
+            .iter()
+            .flat_map(|(situation, row)| {
+                row.iter()
+                    .map(move |&(action, value)| (situation.as_str(), action, value))
+            })
+            .collect();
+        held.sort_by(|a, b| b.2.total_cmp(&a.2).then(a.0.cmp(b.0)).then(a.1.cmp(&b.1)));
+        let show = |entries: &[(&str, u16, f32)]| {
+            entries
+                .iter()
+                .map(|(situation, action, value)| format!("{situation} action {action} {value:+.3}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
+        let name = sim
+            .lineage_names
+            .get(lineage.as_str())
+            .map_or(sim_core::text::prefix_chars(lineage, 6), |n| n.as_str());
+        println!(
+            "  {} holds the most ({} situations). Most valued: {}",
+            name,
+            customs.len(),
+            show(&held[..held.len().min(3)])
+        );
+        println!("  Least valued: {}", show(&held[held.len().saturating_sub(3)..]));
+    }
     println!(
         "Tribes remembering a hungry winter: {} {:?}",
         remembering.len(),

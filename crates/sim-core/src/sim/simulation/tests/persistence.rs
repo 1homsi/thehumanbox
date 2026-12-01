@@ -173,6 +173,30 @@ fn save_load_preserves_experiment_evidence() {
 }
 
 #[test]
+fn save_load_preserves_tribe_customs() {
+    let mut path = std::env::temp_dir();
+    path.push(format!("thehumanbox-customs-test-{}.json", std::process::id()));
+    let path_s = path.to_string_lossy().to_string();
+    let _ = std::fs::remove_file(&path_s);
+    let _ = std::fs::remove_file(format!("{}.tmp", path_s));
+
+    let mut sim = Simulation::new(7);
+    sim.tick_count = 100;
+    sim.learn_custom("river", "200000000000000000000", 8, 0.4, 0.0, false);
+    sim.learn_custom("river", "020000000000000000000", 9, 0.3, 0.1, false);
+    sim.learn_custom("hill", "200000000000000000000", 12, -0.2, 0.0, true);
+
+    sim.save_result(&path_s).unwrap();
+    let loaded = Simulation::load_or_new(999, &path_s);
+
+    assert_eq!(loaded.lineage_customs, sim.lineage_customs);
+    assert_eq!(loaded.lineage_customs["river"].len(), 2);
+
+    let _ = std::fs::remove_file(&path_s);
+    let _ = std::fs::remove_file(format!("{}.tmp", path_s));
+}
+
+#[test]
 fn save_load_preserves_in_progress_flood_tiles() {
     let mut path = std::env::temp_dir();
     path.push(format!("thehumanbox-flood-test-{}.json", std::process::id()));

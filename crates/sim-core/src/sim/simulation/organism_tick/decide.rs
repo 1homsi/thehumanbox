@@ -231,6 +231,7 @@ impl Simulation {
             Some(spatial_buf),
             people,
             &mut mind,
+            self.customs_of(org.lineage_id.as_str()),
         );
         let origin = if matches!(mind, crate::organism::mind::IntentOp::Set(_))
             || (org.intent.is_some() && mind == crate::organism::mind::IntentOp::Keep)
