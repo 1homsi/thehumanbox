@@ -506,12 +506,21 @@ impl Simulation {
             self.focus_points.retain(|&(_, _, until)| until > now);
             self.refresh_calm_towns();
             let towns = self.calm_town_of_each();
-            let (awake, strangers) = self.lod_awake(&animal_spatial, &mut buffers.spatial, &towns);
+            let (mut awake, strangers) = self.lod_awake(&animal_spatial, &mut buffers.spatial, &towns);
             let mut tiers = self.town_tiers(&towns, &awake);
+            let mut waiting = vec![false; n];
             if stride > 1 {
-                for tier in tiers.iter_mut() {
-                    if *tier == town_lod::Tier::Idle {
-                        *tier = town_lod::Tier::Step;
+                let round = self.tick_count / stride;
+                let every = self.turn_every() / stride;
+                for (i, tier) in tiers.iter_mut().enumerate() {
+                    if (round + i as u64).is_multiple_of(every) {
+                        if *tier == town_lod::Tier::Idle {
+                            *tier = town_lod::Tier::Step;
+                        }
+                    } else {
+                        *tier = town_lod::Tier::Idle;
+                        awake[i] = false;
+                        waiting[i] = self.organisms[i].alive;
                     }
                 }
             }
@@ -591,11 +600,12 @@ impl Simulation {
                 .map(|(i, s)| match s {
                     Some(s) if s.dormant => s.dt,
                     Some(_) => self.turn_gap(i) - 1,
+                    None if waiting[i] => stride,
                     None => 0,
                 })
                 .collect();
-            for (o, s) in self.organisms.iter_mut().zip(&sensed) {
-                if s.is_some() {
+            for (i, (o, s)) in self.organisms.iter_mut().zip(&sensed).enumerate() {
+                if s.is_some() || waiting[i] {
                     o.lod_turn = now;
                 }
             }

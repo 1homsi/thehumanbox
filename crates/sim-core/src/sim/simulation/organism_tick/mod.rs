@@ -1082,7 +1082,7 @@ impl Simulation {
             self.org_apply_choice(&mut f, choice);
             self.org_act(&mut f);
             let repeats = if !dormant && self.stride > 1 && CARRIED_WORK.contains(&f.action) {
-                self.stride
+                self.turn_every()
             } else {
                 f.dt
             };

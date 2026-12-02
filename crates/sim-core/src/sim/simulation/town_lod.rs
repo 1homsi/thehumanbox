@@ -76,6 +76,9 @@ const SEEK_AT_MOST: i32 = 40;
 const ROUTED_STEPS: u32 = 24;
 const REACH_MOST: usize = 2500;
 const KIN_REACH: i32 = 24;
+const CATCH_TICKS: u64 = 4;
+const CATCH_MOST: u64 = 10;
+const RACING_TURN_STRIDES: u64 = 4;
 const KIN_SPARE: u8 = 8;
 const KIN_KEEPS: u8 = 4;
 const KIN_MEALS: u8 = 6;
@@ -585,6 +588,14 @@ impl Simulation {
         due(self.tick_count, self.turn_dt.max(1), every, phase)
     }
 
+    pub(crate) fn turn_every(&self) -> u64 {
+        if self.stride > 1 {
+            self.stride * RACING_TURN_STRIDES
+        } else {
+            1
+        }
+    }
+
     pub(super) fn turn_gap(&self, idx: usize) -> u64 {
         let last = self.organisms[idx].lod_turn;
         if last == 0 || last >= self.tick_count {
@@ -968,10 +979,12 @@ impl Simulation {
                     Organism::best_remembered(&o.water_memory, o.x, o.y),
                 ))
             } else if starving {
-                Some((
-                    carried::Want::Food,
-                    Organism::best_remembered(&o.food_memory, o.x, o.y),
-                ))
+                let want = if o.discoveries.contains("fishing") {
+                    carried::Want::Catch
+                } else {
+                    carried::Want::Food
+                };
+                Some((want, Organism::best_remembered(&o.food_memory, o.x, o.y)))
             } else {
                 None
             };
@@ -992,6 +1005,12 @@ impl Simulation {
                 if way.found && taken == way.steps.len() {
                     o.rethink = true;
                     o.wander_target = None;
+                    if want == carried::Want::Catch && self.grid.get(o.x as i32, o.y as i32) != Tile::Food {
+                        let spare = (steps - taken as u64) / CATCH_TICKS;
+                        let catch = spare.clamp(1, CATCH_MOST) as u8;
+                        o.inv_food = o.inv_food.saturating_add(catch);
+                        o.think("caught a fish", tick);
+                    }
                     self.carried_meal(idx, steps, hungry, spatial);
                 } else if way.found {
                     o.wander_target = way.steps.last().copied();

@@ -12,6 +12,7 @@ const FORDABLE: f32 = 0.18;
 pub(super) enum Want {
     Food,
     Water,
+    Catch,
 }
 
 struct Scratch {
@@ -79,7 +80,7 @@ pub(super) fn way_to_nearest(
             if left < nearest.0 {
                 nearest = (left, (x, y));
             }
-            if want == Want::Food && grid.get(x, y) == Tile::Food {
+            if want != Want::Water && grid.get(x, y) == Tile::Food {
                 found = Some((x, y));
                 break;
             }
@@ -89,7 +90,7 @@ pub(super) fn way_to_nearest(
                 if (dx, dy) == (0, 0) || (nx - start.0).abs() > radius || (ny - start.1).abs() > radius {
                     continue;
                 }
-                if want == Want::Water && grid.get(nx, ny) == Tile::Water {
+                if want != Want::Food && grid.get(nx, ny) == Tile::Water {
                     beside_water = true;
                     break;
                 }
