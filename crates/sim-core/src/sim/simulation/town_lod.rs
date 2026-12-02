@@ -71,6 +71,8 @@ const GATHER_TICKS: u64 = 6;
 const GATHER_MOST: u64 = 4;
 const GATHER_REACH: i32 = 3;
 const ASHORE: i32 = 12;
+const FORDABLE: f32 = 0.18;
+const SEEK_AT_MOST: i32 = 40;
 
 const UNITS_EVERY: u64 = 8;
 
@@ -914,6 +916,7 @@ impl Simulation {
         let tick = self.tick_count;
         let hungry = (NEEDY + HUNGER_PER_TICK * steps as f32).min(HUNGRY_AT_MOST);
         let night = self.is_night();
+        let seek = (SEEK + (steps / 2) as i32).min(SEEK_AT_MOST);
         for idx in 0..self.organisms.len() {
             let o = &self.organisms[idx];
             if !o.alive || o.mounted_vehicle.is_some() {
@@ -953,12 +956,12 @@ impl Simulation {
             let thirsty = o.hydration < NEEDY && o.inv_water == 0 && o.hydration <= o.energy;
             let starving = o.energy < hungry && o.inv_food == 0;
             let need = if thirsty {
-                o.nearest_visible(&self.grid, Tile::Water, SEEK)
+                o.nearest_visible(&self.grid, Tile::Water, seek)
                     .or(o.wander_target)
                     .or(Organism::best_remembered(&o.water_memory, o.x, o.y))
                     .map(|target| (target, 1, true))
             } else if starving {
-                o.nearest_visible(&self.grid, Tile::Food, SEEK)
+                o.nearest_visible(&self.grid, Tile::Food, seek)
                     .or(o.wander_target)
                     .or(Organism::best_remembered(&o.food_memory, o.x, o.y))
                     .map(|target| (target, 0, true))
@@ -1016,7 +1019,8 @@ impl Simulation {
                     let ok = (dx, dy) != (0, 0)
                         && tile.walkable()
                         && tile != Tile::Fire
-                        && !self.grid.is_wet(tile, next.0, next.1);
+                        && !(self.grid.is_wet(tile, next.0, next.1)
+                            && self.grid.depth_at(next.0, next.1) > FORDABLE);
                     if ok {
                         let o = &mut self.organisms[idx];
                         o.x = next.0 as f32;
