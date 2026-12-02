@@ -18,6 +18,7 @@ use crate::world::grid::{TrailKind, ROAD_NONE};
 
 /// Ticks between passes that spawn carts.
 pub(crate) const CART_STEP: u64 = 120;
+const RACING_SPAWN_STEPS: u64 = 8;
 /// Ticks per tile a cart moves: one tile every `CART_STEP_TICKS` ticks.
 pub(crate) const CART_STEP_TICKS: u64 = 2;
 /// Measures of grain a cart carries in one trip.
@@ -131,7 +132,12 @@ pub(crate) fn haul_harvest(sim: &mut Simulation, lineage: &str, at: (i32, i32), 
 /// carts are capped per tribe. Then every cart moves one tile per `CART_STEP_TICKS` ticks.
 pub(crate) fn tick_carts(sim: &mut Simulation) {
     let now = sim.tick_count;
-    if crate::sim::simulation::on_beat(now, CART_STEP, crate::sim::simulation::CART_PHASE) {
+    let spawn_every = if crate::sim::beat::racing() {
+        CART_STEP * RACING_SPAWN_STEPS
+    } else {
+        CART_STEP
+    };
+    if crate::sim::simulation::on_beat(now, spawn_every, crate::sim::simulation::CART_PHASE) {
         spawn_carts(sim);
     }
     if crate::sim::beat::falls(now, CART_STEP_TICKS) {

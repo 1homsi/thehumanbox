@@ -28,6 +28,7 @@ use std::collections::VecDeque;
 /// Preserve population order while limiting lineage-wide reads to its members.
 mod animals;
 mod carcasses;
+mod carried;
 mod census;
 mod flocks;
 mod helpers;

@@ -470,6 +470,11 @@ impl Simulation {
         if people_turn {
             let mut population_slots_used = growth::population_slots_used(&self.organisms);
 
+            if stride > 1 {
+                self.organism_columns.sync_from(&self.organisms);
+                let before = SpatialIndex::build_columns(&self.organism_columns, 10);
+                self.carry_walks(stride - 1, &before);
+            }
             self.organism_columns.sync_from(&self.organisms);
             let spatial = SpatialIndex::build_columns(&self.organism_columns, 10);
             let animal_spatial = SpatialIndex::build_animals(&self.animals, 10);
@@ -638,9 +643,6 @@ impl Simulation {
             self.dormant_upkeep(&dormant, &spatial, &animal_spatial);
             self.hand_out_pastimes(&tiers);
             self.glide(&tiers);
-            if stride > 1 {
-                self.carry_walks(stride - 1, &spatial);
-            }
             self.coarse_conceptions(&tiers, population_slots_used, &mut lineage_counts, &org_idx_by_id);
             self.learn_from_the_tick(&spatial);
         }

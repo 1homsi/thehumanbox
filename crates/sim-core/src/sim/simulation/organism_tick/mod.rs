@@ -205,6 +205,8 @@ const CHALLENGE_COOLDOWN: u64 = 80;
 
 const DORMANT_CHALLENGE_PER_MILLE: u64 = 3;
 
+const CARRIED_WORK: [usize; 9] = [14, 27, 28, 29, 32, 34, 35, 121, 338];
+
 impl Simulation {
     pub(super) fn lod_awake(
         &self,
@@ -1079,8 +1081,13 @@ impl Simulation {
         if !f_holds {
             self.org_apply_choice(&mut f, choice);
             self.org_act(&mut f);
+            let repeats = if !dormant && self.stride > 1 && CARRIED_WORK.contains(&f.action) {
+                self.stride
+            } else {
+                f.dt
+            };
             if f.action >= 8 {
-                for _ in 1..f.dt {
+                for _ in 1..repeats {
                     self.org_act(&mut f);
                 }
             }

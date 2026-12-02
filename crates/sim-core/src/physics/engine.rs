@@ -320,10 +320,15 @@ impl PhysicsEngine {
             if steps <= 1 {
                 return chance;
             }
-            let miss = 1.0 - chance.clamp(0.0, 1.0);
+            let mut miss = 1.0 - chance.clamp(0.0, 1.0);
             let mut all_miss = 1.0f32;
-            for _ in 0..steps {
-                all_miss *= miss;
+            let mut left = steps;
+            while left > 0 {
+                if left & 1 == 1 {
+                    all_miss *= miss;
+                }
+                miss *= miss;
+                left >>= 1;
             }
             1.0 - all_miss
         };
