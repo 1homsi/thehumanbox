@@ -10,7 +10,7 @@ export const FAST_FORWARD_SPEED = 50
 export const FAST_FORWARD_EMIT_MS = 250
 
 export const RACING_SPEED = 5000
-export const RACING_STRIDE = 64
+export const RACING_STRIDE = 256
 
 export function strideFor(speed: number): number {
   return speed >= RACING_SPEED ? RACING_STRIDE : 1

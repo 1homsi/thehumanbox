@@ -584,9 +584,9 @@ describe('browser simulation scheduling', () => {
     const top = wasmSpeedConfig(5000)!
     send({ type: 'speed', ...top })
     await vi.advanceTimersByTimeAsync(400)
-    expect(model.setStride).toHaveBeenLastCalledWith(64)
+    expect(model.setStride).toHaveBeenLastCalledWith(RACING_STRIDE)
     expect(model.tick > 0n).toBe(true)
-    expect(model.tick % 64n).toBe(0n)
+    expect(model.tick % BigInt(RACING_STRIDE)).toBe(0n)
     const raced = model.tick
     send({ type: 'speed', tickMs: 24, stepsPerEmit: 10, speed: 50 })
     await vi.advanceTimersByTimeAsync(240)

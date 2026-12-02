@@ -114,17 +114,18 @@ at 8 cut skills by up to 40%. Compare worlds before widening it
 ## Racing at 5000×
 
 At the top speed the engine stops running one tick per call. One call moves
-the world 64 ticks (`Simulation::stride`, set by the worker when the speed is
-5000×), and what 5000× delivers is several times what it was.
+the world 256 ticks (`Simulation::stride`, set by the worker when the speed
+is 5000×), and what 5000× delivers is about ten times what it was.
 
 - Schedules count the beats inside the stride (`sim/beat.rs`), so a system
-  that runs every 240 ticks still runs every 240 ticks. Building work,
+  that runs every 600 ticks still runs every 600 ticks. Building work,
   research, crops, carts, trains, ferries, lava and weather run once for each
   of their beats in the stride. Other systems with a period shorter than the
   stride run once per call.
-- Each person takes a full turn on every fourth call. A job chosen on that
-  turn is done for the whole time until the next one.
-- On every call each person gets upkeep for the 64 ticks and a carried walk
+- Each person takes a full turn every 256 ticks, which at this stride is
+  every call (a shorter stride gives a full turn every few calls). A job
+  chosen on that turn is done for the whole time until the next one.
+- On every call each person gets upkeep for the stride and a carried walk
   (`carry_walks` in `town_lod.rs`): to water or food they can reach on foot
   (`simulation/carried.rs`), to a shore to fish if they know how, or to where
   their intent, journey or routine puts them. Someone with an empty pack is
@@ -134,10 +135,10 @@ the world 64 ticks (`Simulation::stride`, set by the worker when the speed is
 
 At every other speed the stride is 1 and none of this runs: the same seed
 gives the same world as before. A world that has raced does not match the
-same seed played slowly. Over 24 seeds and 21,000 raced ticks, people alive,
-births, deaths of old age, eras and buildings stay within 5% of normal play.
-Starvation is higher (about 36 against 10 per world), fights are rare (6
-against 41), and people practise crafting, healing and fishing less.
+same seed played slowly. Over 24 seeds and 21,000 raced ticks, people alive
+are 3% fewer, births 2% fewer, eras 7% and buildings 5% behind normal play.
+Starvation is higher (43 against 10 per world), fights are rare (8 against
+41), and lessons learned by watching drop by 16%.
 
 ## How an organism decides
 
