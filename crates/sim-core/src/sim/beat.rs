@@ -8,10 +8,6 @@ pub(crate) fn set_span(ticks: u64) {
     SPAN.set(ticks.max(1));
 }
 
-pub(crate) fn span() -> u64 {
-    SPAN.get()
-}
-
 pub(crate) fn beats(tick: u64, period: u64, phase: u64) -> u64 {
     if period == 0 {
         return u64::from(tick == 0);
