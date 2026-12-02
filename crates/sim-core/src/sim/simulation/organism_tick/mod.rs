@@ -324,7 +324,7 @@ impl Simulation {
     }
 
     pub(super) fn lineage_lore(&mut self, awake: &[bool]) {
-        if !self.tick_count.is_multiple_of(LORE_EVERY) {
+        if !due(self.tick_count, self.stride.max(1), LORE_EVERY, 0) {
             return;
         }
         let names = lore_in_order();

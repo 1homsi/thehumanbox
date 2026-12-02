@@ -909,6 +909,7 @@ impl Simulation {
         let phase = self.tick_count % DAY_LENGTH;
         let tick = self.tick_count;
         let hungry = (NEEDY + HUNGER_PER_TICK * steps as f32).min(HUNGRY_AT_MOST);
+        let night = self.is_night();
         for idx in 0..self.organisms.len() {
             let o = &self.organisms[idx];
             if !o.alive || o.mounted_vehicle.is_some() || o.water_ticks > 0 {
@@ -932,6 +933,14 @@ impl Simulation {
                     .map(|target| (target, 0, true)),
                 None => match (&o.journey, o.wander_target) {
                     (Some(journey), _) => Some((journey.target, 2, false)),
+                    (None, Some(target))
+                        if !night
+                            && o.is_rooted()
+                            && (4..=crate::organism::mind::ERRAND_REACH)
+                                .contains(&chebyshev(here, target)) =>
+                    {
+                        Some((target, 3, false))
+                    }
                     (None, _) => o.routine.and_then(|r| {
                         let activity = r.activity_at(phase);
                         match o.work {
@@ -973,6 +982,16 @@ impl Simulation {
             }
             if errand && arrived {
                 self.organisms[idx].rethink = true;
+            }
+            {
+                let o = &mut self.organisms[idx];
+                let at = (o.x as i32, o.y as i32);
+                if o.journey.is_none()
+                    && o.is_rooted()
+                    && o.wander_target.is_some_and(|t| chebyshev(at, t) <= 3)
+                {
+                    o.wander_target = None;
+                }
             }
             let o = &self.organisms[idx];
             let here = (o.x as i32, o.y as i32);
