@@ -119,10 +119,16 @@ impl Simulation {
         self.physics.food_season = crate::sim::seasons::food_season(season);
         self.physics.season_temp = self.season_temperature_now();
 
-        for _ in 0..crate::sim::beat::beats(self.tick_count, 5, 0) {
+        let physics_steps = crate::sim::beat::beats(self.tick_count, 5, 0);
+        if physics_steps > 0 {
             let wet = self.weather.is_wet(self.tick_count);
-            self.physics
-                .tick(&mut self.grid, &mut self.rng, self.weather.kind, wet);
+            self.physics.tick_span(
+                &mut self.grid,
+                &mut self.rng,
+                self.weather.kind,
+                wet,
+                physics_steps,
+            );
         }
 
         let _phase = self.tick_count % DAY_LENGTH;

@@ -301,9 +301,9 @@ impl Simulation {
                 // Off the coarse step a quiet neighbour stays asleep. Hunger, a
                 // command, a battle and a hostile animal have already been able
                 // to wake them on this tick.
-                if towns[i]
-                    .is_some_and(|town| !crate::sim::beat::falls(self.tick_count + u64::from(town), self.own_step(i)))
-                {
+                if towns[i].is_some_and(|town| {
+                    !crate::sim::beat::falls(self.tick_count + u64::from(town), self.own_step(i))
+                }) {
                     return false;
                 }
                 let war_near = ongoing

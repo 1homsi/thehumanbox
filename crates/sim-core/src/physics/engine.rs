@@ -102,10 +102,41 @@ impl PhysicsEngine {
         }
     }
 
+    pub fn tick_span(
+        &mut self,
+        grid: &mut WorldGrid,
+        rng: &mut impl Rng,
+        weather_kind: u8,
+        wet: bool,
+        steps: u64,
+    ) {
+        if steps <= 1 {
+            if steps == 1 {
+                self.tick(grid, rng, weather_kind, wet);
+            }
+            return;
+        }
+        let before = self.tick_count;
+        for _ in 0..steps {
+            if self.active_fire_tiles.is_empty() {
+                break;
+            }
+            self.update_fire(grid, rng, weather_kind, wet);
+        }
+        self.tick_count += steps;
+        self.grow_plants(grid, rng, steps.min(u64::from(u32::MAX)) as u32);
+        grid.decay_trails_times(self.tick_count / 3 - before / 3);
+        let interval = (150.0 / self.growth_mult.max(0.3)) as u64;
+        let interval = interval.max(80);
+        if !wet && weather_kind != 1 && weather_kind != 2 && self.tick_count / interval != before / interval {
+            self.lightning_strike(grid, rng);
+        }
+    }
+
     pub fn tick(&mut self, grid: &mut WorldGrid, rng: &mut impl Rng, weather_kind: u8, wet: bool) {
         self.tick_count += 1;
         self.update_fire(grid, rng, weather_kind, wet);
-        self.grow_plants(grid, rng);
+        self.grow_plants(grid, rng, 1);
         // Decay trails less often. Per audit, decay_trails iterates 3
         // full grid layers (~540k cells × 3 = ~1.6M float mul/add per
         // call) — the dominant CPU cost in this module. With food/water
@@ -270,7 +301,7 @@ impl PhysicsEngine {
         }
     }
 
-    fn grow_plants(&self, grid: &mut WorldGrid, rng: &mut impl Rng) {
+    fn grow_plants(&self, grid: &mut WorldGrid, rng: &mut impl Rng, steps: u32) {
         use crate::world::grid::WIDTH;
         use crate::world::tiles::Biome;
         // Wild food sprouts slowly enough that people eat into it, and not
@@ -285,21 +316,32 @@ impl PhysicsEngine {
             Tile::Scorched as i8,
         );
         let cells = grid.tiles.len();
+        let over = |chance: f32| {
+            if steps <= 1 {
+                return chance;
+            }
+            let miss = 1.0 - chance.clamp(0.0, 1.0);
+            let mut all_miss = 1.0f32;
+            for _ in 0..steps {
+                all_miss *= miss;
+            }
+            1.0 - all_miss
+        };
         let at = |i: usize| ((i % WIDTH) as i32, (i / WIDTH) as i32);
 
         let frost_ceiling = SNOWFALL * ((-season_temp - SNOW_LINE - SNOWFALL_FROST) / 8.0).clamp(0.0, 1.0);
         if season_temp < -SNOWFALL_FROST {
-            rare_cells(rng, cells, frost_ceiling, |rng, i, ceiling| {
+            rare_cells(rng, cells, over(frost_ceiling), |rng, i, ceiling| {
                 if grid.tiles[i] != grass {
                     return;
                 }
                 let chance = snowfall_chance(Biome::from_u8(grid.biome[i]), grid.temperature[i], season_temp);
-                if chance > 0.0 && rng.random::<f32>() * ceiling < chance {
+                if chance > 0.0 && rng.random::<f32>() * ceiling < over(chance) {
                     grid.tiles[i] = snow;
                 }
             });
         }
-        rare_cells(rng, cells, base_grow * GROWTH_CEILING, |rng, i, ceiling| {
+        rare_cells(rng, cells, over(base_grow * GROWTH_CEILING), |rng, i, ceiling| {
             if grid.tiles[i] != grass {
                 return;
             }
@@ -308,12 +350,12 @@ impl PhysicsEngine {
                 * Biome::from_u8(grid.biome[i]).food_growth_mult()
                 * trail_boost
                 * grid.fertility[i];
-            if rng.random::<f32>() * ceiling < grow_rate {
+            if rng.random::<f32>() * ceiling < over(grow_rate) {
                 grid.tiles[i] = Tile::Food as i8;
             }
         });
-        rare_cells(rng, cells, recover_rate, |rng, i, ceiling| {
-            if grid.tiles[i] == ash && rng.random::<f32>() * ceiling < recover_rate {
+        rare_cells(rng, cells, over(recover_rate), |rng, i, ceiling| {
+            if grid.tiles[i] == ash && rng.random::<f32>() * ceiling < over(recover_rate) {
                 grid.tiles[i] = grass;
                 let (x, y) = at(i);
                 grid.enrich_soil(x, y, ash_soil_bonus(Biome::from_u8(grid.biome[i])));
@@ -321,13 +363,13 @@ impl PhysicsEngine {
         });
         // Snow melts where the land is warm enough, and waters the soil
         // under it. Peaks and tundra keep theirs.
-        rare_cells(rng, cells, SNOW_MELT, |rng, i, ceiling| {
+        rare_cells(rng, cells, over(SNOW_MELT), |rng, i, ceiling| {
             if grid.tiles[i] != snow {
                 return;
             }
             let biome = Biome::from_u8(grid.biome[i]);
             let chance = snow_melt_chance(biome, grid.temperature[i], season_temp);
-            if chance > 0.0 && rng.random::<f32>() * ceiling < chance {
+            if chance > 0.0 && rng.random::<f32>() * ceiling < over(chance) {
                 grid.tiles[i] = thawed_tile(biome) as i8;
                 let (x, y) = at(i);
                 grid.restore_fertility(x, y, MELTWATER);
@@ -335,16 +377,21 @@ impl PhysicsEngine {
         });
         // Blighted and burned-black ground greens again as its soil comes
         // back: slowly, and slower still on poor soil.
-        rare_cells(rng, cells, recover_rate * SCORCHED_RECOVERY, |rng, i, ceiling| {
-            if grid.tiles[i] != scorched {
-                return;
-            }
-            let cap = Biome::from_u8(grid.biome[i]).base_fertility().max(0.05);
-            let health = (grid.fertility[i] / cap).clamp(0.15, 1.0);
-            if rng.random::<f32>() * ceiling < recover_rate * SCORCHED_RECOVERY * health {
-                grid.tiles[i] = grass;
-            }
-        });
+        rare_cells(
+            rng,
+            cells,
+            over(recover_rate * SCORCHED_RECOVERY),
+            |rng, i, ceiling| {
+                if grid.tiles[i] != scorched {
+                    return;
+                }
+                let cap = Biome::from_u8(grid.biome[i]).base_fertility().max(0.05);
+                let health = (grid.fertility[i] / cap).clamp(0.15, 1.0);
+                if rng.random::<f32>() * ceiling < over(recover_rate * SCORCHED_RECOVERY * health) {
+                    grid.tiles[i] = grass;
+                }
+            },
+        );
     }
 }
 
@@ -402,7 +449,7 @@ mod tests {
         engine.food_season = 0.0;
         patch(&mut grid, Tile::Ash, Biome::Volcanic, 0.1);
         for _ in 0..4000 {
-            engine.grow_plants(&mut grid, &mut rng);
+            engine.grow_plants(&mut grid, &mut rng, 1);
         }
         assert!(count(&grid, Tile::Ash) < 40, "ash never greened");
         let regrown = (10..30)
@@ -433,14 +480,14 @@ mod tests {
         // Deep winter: nothing melts, even on the meadow.
         engine.season_temp = -18.0;
         for _ in 0..2000 {
-            engine.grow_plants(&mut grid, &mut rng);
+            engine.grow_plants(&mut grid, &mut rng, 1);
         }
         assert_eq!(count(&grid, Tile::Snow), 400);
 
         // Summer: the meadow thaws to watered grass; the peak stays white.
         engine.season_temp = 3.0;
         for _ in 0..2000 {
-            engine.grow_plants(&mut grid, &mut rng);
+            engine.grow_plants(&mut grid, &mut rng, 1);
         }
         let meadow_snow = (20..30)
             .flat_map(|x| (10..30).map(move |y| (x, y)))
@@ -474,7 +521,7 @@ mod tests {
             engine.food_season = 0.0;
             engine.season_temp = 3.0;
             for _ in 0..300 {
-                engine.grow_plants(&mut grid, &mut rng);
+                engine.grow_plants(&mut grid, &mut rng, 1);
             }
             assert_eq!(snow(&grid), before, "seed {seed} lost its natural snow");
         }
@@ -511,7 +558,7 @@ mod tests {
         }
         engine.season_temp = -12.0;
         for _ in 0..400 {
-            engine.grow_plants(&mut grid, &mut rng);
+            engine.grow_plants(&mut grid, &mut rng, 1);
         }
         assert!(
             count(&grid, Tile::Snow) > 380,
@@ -519,7 +566,7 @@ mod tests {
         );
         engine.season_temp = -2.0;
         for _ in 0..1500 {
-            engine.grow_plants(&mut grid, &mut rng);
+            engine.grow_plants(&mut grid, &mut rng, 1);
         }
         assert!(count(&grid, Tile::Snow) < 20, "spring never melted the snow");
     }
@@ -602,7 +649,7 @@ mod tests {
                 }
             }
             for _ in 0..steps {
-                engine.grow_plants(&mut grid, &mut rng);
+                engine.grow_plants(&mut grid, &mut rng, 1);
             }
             let food = |xs: std::ops::Range<i32>| {
                 xs.flat_map(|x| (10..30).map(move |y| (x, y)))
@@ -633,7 +680,7 @@ mod tests {
         engine.food_season = 0.0;
         patch(&mut grid, Tile::Scorched, Biome::Grassland, 0.72);
         for _ in 0..6000 {
-            engine.grow_plants(&mut grid, &mut rng);
+            engine.grow_plants(&mut grid, &mut rng, 1);
         }
         let healthy_left = count(&grid, Tile::Scorched);
         assert!(
@@ -644,7 +691,7 @@ mod tests {
         // Blighted soil holds the scar much longer.
         patch(&mut grid, Tile::Scorched, Biome::Grassland, 0.05);
         for _ in 0..6000 {
-            engine.grow_plants(&mut grid, &mut rng);
+            engine.grow_plants(&mut grid, &mut rng, 1);
         }
         assert!(
             count(&grid, Tile::Scorched) > healthy_left,
