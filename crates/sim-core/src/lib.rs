@@ -139,6 +139,11 @@ mod wasm_facade {
             self.inner.tick();
         }
 
+        #[wasm_bindgen(js_name = setStride)]
+        pub fn set_stride(&mut self, ticks: u32) {
+            self.inner.stride = u64::from(ticks.max(1));
+        }
+
         #[wasm_bindgen(js_name = tickN)]
         pub fn tick_n(&mut self, n: u32) {
             for _ in 0..n {
