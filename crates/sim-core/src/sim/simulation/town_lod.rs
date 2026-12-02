@@ -67,6 +67,9 @@ const NEEDY: f32 = 0.5;
 const SEEK: i32 = 12;
 const HUNGER_PER_TICK: f32 = 0.006;
 const HUNGRY_AT_MOST: f32 = 0.8;
+const GATHER_TICKS: u64 = 6;
+const GATHER_MOST: u64 = 4;
+const GATHER_REACH: i32 = 3;
 
 const UNITS_EVERY: u64 = 8;
 
@@ -916,22 +919,32 @@ impl Simulation {
                 continue;
             }
             let here = (o.x as i32, o.y as i32);
-            let goal = match o.intent.filter(|intent| tick < intent.until) {
-                Some(intent) if !intent.arrived(here, &self.grid) => {
+            let thirsty = o.hydration < NEEDY && o.inv_water == 0 && o.hydration <= o.energy;
+            let starving = o.energy < hungry && o.inv_food == 0;
+            let need = if thirsty {
+                o.nearest_visible(&self.grid, Tile::Water, SEEK)
+                    .or(o.wander_target)
+                    .or(Organism::best_remembered(&o.water_memory, o.x, o.y))
+                    .map(|target| (target, 1, true))
+            } else if starving {
+                o.nearest_visible(&self.grid, Tile::Food, SEEK)
+                    .or(o.wander_target)
+                    .or(Organism::best_remembered(&o.food_memory, o.x, o.y))
+                    .map(|target| (target, 0, true))
+            } else {
+                None
+            };
+            let pressing = need.is_some();
+            let goal = match (need, o.intent.filter(|intent| tick < intent.until)) {
+                (_, Some(intent)) if intent.purpose.is_need() && !intent.arrived(here, &self.grid) => {
                     Some((intent.target, intent.reach.max(0), true))
                 }
-                Some(_) => None,
-                None if o.hydration < NEEDY && o.inv_water == 0 && o.hydration <= o.energy => o
-                    .nearest_visible(&self.grid, Tile::Water, SEEK)
-                    .or(Organism::best_remembered(&o.water_memory, o.x, o.y))
-                    .or(o.wander_target)
-                    .map(|target| (target, 1, true)),
-                None if o.energy < hungry && o.inv_food == 0 => o
-                    .nearest_visible(&self.grid, Tile::Food, SEEK)
-                    .or(Organism::best_remembered(&o.food_memory, o.x, o.y))
-                    .or(o.wander_target)
-                    .map(|target| (target, 0, true)),
-                None => match (&o.journey, o.wander_target) {
+                (Some(need), _) => Some(need),
+                (None, Some(intent)) if !intent.arrived(here, &self.grid) => {
+                    Some((intent.target, intent.reach.max(0), true))
+                }
+                (None, Some(_)) => None,
+                (None, None) => match (&o.journey, o.wander_target) {
                     (Some(journey), _) => Some((journey.target, 2, false)),
                     (None, Some(target))
                         if !night
@@ -953,6 +966,9 @@ impl Simulation {
             let Some((target, reach, errand)) = goal else {
                 continue;
             };
+            if pressing && self.organisms[idx].wander_target.is_none() {
+                self.organisms[idx].wander_target = Some(target);
+            }
             let mut arrived = false;
             for _ in 0..steps {
                 let o = &self.organisms[idx];
@@ -995,8 +1011,23 @@ impl Simulation {
             }
             let o = &self.organisms[idx];
             let here = (o.x as i32, o.y as i32);
-            if o.energy < hungry && o.inv_food == 0 {
-                self.eat_food_here(idx, spatial);
+            if o.energy < hungry && o.inv_food == 0 && self.eat_food_here(idx, spatial) {
+                let mut spare = (steps / GATHER_TICKS).min(GATHER_MOST);
+                'gather: for dy in -GATHER_REACH..=GATHER_REACH {
+                    for dx in -GATHER_REACH..=GATHER_REACH {
+                        if spare == 0 {
+                            break 'gather;
+                        }
+                        let at = (here.0 + dx, here.1 + dy);
+                        if self.grid.get(at.0, at.1) == Tile::Food {
+                            self.grid.set(at.0, at.1, Tile::Grass);
+                            self.grid.reduce_fertility(at.0, at.1, 0.05);
+                            let o = &mut self.organisms[idx];
+                            o.inv_food = o.inv_food.saturating_add(1);
+                            spare -= 1;
+                        }
+                    }
+                }
             }
             let o = &self.organisms[idx];
             if o.hydration < NEEDY
