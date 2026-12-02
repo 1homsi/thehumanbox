@@ -86,6 +86,8 @@ const DEEP_FULL_EVERY_MS = 300 * WASM_BASE_TICK_MS
 // 30 seconds.
 const DEFAULT_AUTOSAVE_MS = 5 * 60_000
 const FAST_BATCH_MS = 32
+const RACING_BATCH_MS = 120
+const RACING_BATCH_STRIDES = 8
 const MAX_CATCHUP_BATCHES = 2
 const TICK_EPSILON = 1e-6
 const COMMAND_FULL_FRAME_MS = 250
@@ -774,15 +776,17 @@ function tickOnce() {
     tickTimer = setTimeout(tickOnce, Math.max(250, tickMs))
     return
   }
-  const maxOwed = stepsPerEmit * MAX_CATCHUP_BATCHES
+  const stride = applyStride(running)
+  const racing = stride > 1
+  const maxOwed = Math.max(stepsPerEmit * MAX_CATCHUP_BATCHES, racing ? stride * RACING_BATCH_STRIDES : 0)
+  const batchMs = racing ? RACING_BATCH_MS : FAST_BATCH_MS
   owedTicks = Math.min(maxOwed, owedTicks + Math.max(0, startedAt - clockAt) / msPerTick())
   clockAt = startedAt
   let completed = 0
-  const stride = applyStride(running)
   while (
     owedTicks + TICK_EPSILON >= stride &&
     completed < maxOwed &&
-    (completed === 0 || performance.now() - startedAt < FAST_BATCH_MS)
+    (completed === 0 || performance.now() - startedAt < batchMs)
   ) {
     guarded(undefined, () => running.tickN(1))
     if (simFailed) return

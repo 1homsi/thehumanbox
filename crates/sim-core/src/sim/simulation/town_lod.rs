@@ -1011,7 +1011,7 @@ impl Simulation {
                         o.inv_food = o.inv_food.saturating_add(catch);
                         o.think("caught a fish", tick);
                     }
-                    self.carried_meal(idx, steps, hungry, spatial);
+                    self.carried_meal(idx, steps - taken as u64, hungry, spatial);
                 } else if way.found {
                     o.wander_target = way.steps.last().copied();
                 } else if o
