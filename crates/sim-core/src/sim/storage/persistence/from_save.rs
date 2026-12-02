@@ -320,6 +320,7 @@ impl Simulation {
             evening_places: Default::default(),
             calm_towns: None,
             lod_units: Vec::new(),
+            stride: 1,
             lod_steps: Vec::new(),
             turn_dt: 1,
             lod: true,

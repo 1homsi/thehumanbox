@@ -22,6 +22,8 @@ pub(super) struct Args {
     pub(super) load: Option<String>,
     /// `--save <path>`: write the world there when the run ends, to start later runs from.
     pub(super) save: Option<String>,
+    pub(super) stride: u64,
+    pub(super) stride_at: u64,
     pub(super) crowd: u32,
     pub(super) crowd_at: u64,
     pub(super) full: bool,
@@ -132,6 +134,10 @@ pub(super) fn parse() -> Args {
         .and_then(|i| args.get(i + 1))
         .and_then(|s| s.parse().ok())
         .unwrap_or(0);
+    let number_after =
+        |flag: &str, fallback: u64| path_after(flag).and_then(|s| s.parse().ok()).unwrap_or(fallback);
+    let stride = number_after("--stride", 1);
+    let stride_at = number_after("--stride-at", 0);
     let load = path_after("--load");
     let save = path_after("--save");
     let full = args.iter().any(|a| a == "--full");
@@ -155,6 +161,8 @@ pub(super) fn parse() -> Args {
         summon_at,
         load,
         save,
+        stride,
+        stride_at,
         crowd,
         crowd_at,
         full,

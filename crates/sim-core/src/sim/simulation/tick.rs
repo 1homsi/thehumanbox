@@ -58,6 +58,8 @@ impl Simulation {
 
     pub fn tick(&mut self) {
         self.tick_count += 1;
+        let stride = self.stride.max(1);
+        let people_turn = stride == 1 || self.tick_count.is_multiple_of(stride);
         // Homes move during the tick. The founding-site search rebuilds its
         // list on the next query.
         self.home_spots_ok = false;
@@ -461,173 +463,184 @@ impl Simulation {
             }
         }
 
-        let mut population_slots_used = growth::population_slots_used(&self.organisms);
+        let mut org_idx_by_id: FxHashMap<crate::intern::Sym, usize> = FxHashMap::default();
+        if people_turn {
+            let mut population_slots_used = growth::population_slots_used(&self.organisms);
 
-        self.organism_columns.sync_from(&self.organisms);
-        let spatial = SpatialIndex::build_columns(&self.organism_columns, 10);
-        let animal_spatial = SpatialIndex::build_animals(&self.animals, 10);
-        let mut buffers = TickBuffers::new();
-        let mut org_idx_by_id: FxHashMap<crate::intern::Sym, usize> =
-            FxHashMap::with_capacity_and_hasher(self.organisms.len(), Default::default());
-        let mut lineage_members = lineage_member_index(&self.organisms);
-        for (i, o) in self.organisms.iter().enumerate() {
-            if o.alive {
-                org_idx_by_id.insert(o.id, i);
-            }
-        }
-        for vehicle in &mut self.vehicles {
-            vehicle
-                .occupants
-                .retain(|id| org_idx_by_id.contains_key(id.as_str()));
-            // A fishing boat keeps its voyage with nobody aboard; a crossing ends when its passenger is gone.
-            if vehicle.occupants.is_empty() && vehicle.harbour.is_none() {
-                vehicle.route.clear();
-            }
-        }
-        self.separate_crowds_indexed();
-        // A person's turn runs in three passes over everyone. First they all look at once (kin, strangers,
-        // beasts, and the kin a wander would count — reads of the world, on all cores; see `sim::par`), then
-        // each is written in order from what they saw. A tribe that splits redoes those reads for the people
-        // after the founder, who are the only ones that split can change. Then they all choose at once, from
-        // the world as the choosing begins, and each acts on their choice, in order, as before.
-        let n = self.organisms.len();
-        let now = self.tick_count;
-        self.focus_points.retain(|&(_, _, until)| until > now);
-        self.refresh_calm_towns();
-        let towns = self.calm_town_of_each();
-        let (awake, strangers) = self.lod_awake(&animal_spatial, &mut buffers.spatial, &towns);
-        let tiers = self.town_tiers(&towns, &awake);
-        self.lineage_lore(&awake);
-        let mut perceived = self.perceive_all(&spatial, &animal_spatial, &awake);
-        let mut sensing = awake.clone();
-        for (on, tier) in sensing.iter_mut().zip(&tiers) {
-            if *tier == town_lod::Tier::Idle {
-                *on = false;
-            }
-        }
-        let mut looks = self.sense_looks(&sensing, &spatial, &animal_spatial, &org_idx_by_id);
-        // Who would count kin on this tick, judged before inner state moves a threshold. Anyone who only
-        // becomes eligible as their own state ticks scans inline, which is the same walk.
-        let mut scan = sensing.clone();
-        for (on, o) in scan.iter_mut().zip(&self.organisms) {
-            if *on
-                && (o.journey.is_some()
-                    || o.wander_target.is_some()
-                    || o.energy < 0.45
-                    || o.hydration < 0.45
-                    || o.age < 600
-                    || o.fear_level > 0.65)
-            {
-                *on = false;
-            }
-        }
-        let mut crowds = self.kin_crowds(&spatial, &lineage_members, &scan);
-        let mut sensed: Vec<Option<organism_tick::Sensed>> = Vec::with_capacity(n);
-        {
-            let cx = organism_tick::TurnContext {
-                lineage_counts: &lineage_counts,
-                spatial: &spatial,
-                animal_spatial: &animal_spatial,
-                org_idx_by_id: &org_idx_by_id,
-            };
-            for i in 0..n {
-                if tiers[i] == town_lod::Tier::Idle {
-                    sensed.push(None);
-                    continue;
+            self.organism_columns.sync_from(&self.organisms);
+            let spatial = SpatialIndex::build_columns(&self.organism_columns, 10);
+            let animal_spatial = SpatialIndex::build_animals(&self.animals, 10);
+            let mut buffers = TickBuffers::new();
+            org_idx_by_id = FxHashMap::with_capacity_and_hasher(self.organisms.len(), Default::default());
+            let mut lineage_members = lineage_member_index(&self.organisms);
+            for (i, o) in self.organisms.iter().enumerate() {
+                if o.alive {
+                    org_idx_by_id.insert(o.id, i);
                 }
-                if self.organisms[i].alive && !awake[i] {
-                    let dt = self.turn_gap(i);
-                    sensed.push(Some(self.dormant_sensed(i, strangers[i], dt)));
-                    continue;
+            }
+            for vehicle in &mut self.vehicles {
+                vehicle
+                    .occupants
+                    .retain(|id| org_idx_by_id.contains_key(id.as_str()));
+                // A fishing boat keeps its voyage with nobody aboard; a crossing ends when its passenger is gone.
+                if vehicle.occupants.is_empty() && vehicle.harbour.is_none() {
+                    vehicle.route.clear();
                 }
-                sensed.push(self.organisms[i].alive.then(|| {
-                    let before = self.organisms[i].lineage_id;
-                    let sensed = self.org_sense(
-                        i,
-                        population_slots_used,
-                        &cx,
-                        &mut buffers,
-                        &mut lineage_members,
-                        perceived[i].take(),
-                        &looks[i],
-                        crowds[i],
-                    );
-                    if self.organisms[i].lineage_id != before {
-                        self.refill_sense_looks(
-                            i + 1,
-                            &mut looks,
-                            &sensing,
-                            &spatial,
-                            &animal_spatial,
-                            &org_idx_by_id,
-                        );
-                        self.refill_kin_crowds(i + 1, &mut crowds, &spatial, &lineage_members, &scan);
+            }
+            self.separate_crowds_indexed();
+            // A person's turn runs in three passes over everyone. First they all look at once (kin, strangers,
+            // beasts, and the kin a wander would count — reads of the world, on all cores; see `sim::par`), then
+            // each is written in order from what they saw. A tribe that splits redoes those reads for the people
+            // after the founder, who are the only ones that split can change. Then they all choose at once, from
+            // the world as the choosing begins, and each acts on their choice, in order, as before.
+            let n = self.organisms.len();
+            let now = self.tick_count;
+            self.focus_points.retain(|&(_, _, until)| until > now);
+            self.refresh_calm_towns();
+            let towns = self.calm_town_of_each();
+            let (awake, strangers) = self.lod_awake(&animal_spatial, &mut buffers.spatial, &towns);
+            let mut tiers = self.town_tiers(&towns, &awake);
+            if stride > 1 {
+                for tier in tiers.iter_mut() {
+                    if *tier == town_lod::Tier::Idle {
+                        *tier = town_lod::Tier::Step;
                     }
-                    sensed
-                }));
+                }
             }
-        }
-        let dormant: Vec<u64> = sensed
-            .iter()
-            .enumerate()
-            .map(|(i, s)| match s {
-                Some(s) if s.dormant => s.dt,
-                Some(_) => self.turn_gap(i) - 1,
-                None => 0,
-            })
-            .collect();
-        for (o, s) in self.organisms.iter_mut().zip(&sensed) {
-            if s.is_some() {
-                o.lod_turn = now;
+            self.lineage_lore(&awake);
+            let mut perceived = self.perceive_all(&spatial, &animal_spatial, &awake);
+            let mut sensing = awake.clone();
+            for (on, tier) in sensing.iter_mut().zip(&tiers) {
+                if *tier == town_lod::Tier::Idle {
+                    *on = false;
+                }
             }
-        }
-        // Choosing and acting write positions, needs and life through the structs.
-        self.organism_columns.invalidate();
-        let tick_seed: u64 = self.rng.random();
-        self.choosing_tribes = Some(crate::sim::civ::fields::tribe_people_and_plots(self));
-        let mut choices = self.choose_all(&sensed, &spatial, tick_seed);
-        self.choosing_tribes = None;
-        for i in 0..n {
-            let (Some(sense), Some(choice)) = (sensed[i].take(), choices[i].take()) else {
-                continue;
-            };
-            // Someone killed earlier this tick, after they chose, takes no turn.
-            if self.organisms[i].alive {
-                let prev_len = self.organisms.len();
+            let mut looks = self.sense_looks(&sensing, &spatial, &animal_spatial, &org_idx_by_id);
+            // Who would count kin on this tick, judged before inner state moves a threshold. Anyone who only
+            // becomes eligible as their own state ticks scans inline, which is the same walk.
+            let mut scan = sensing.clone();
+            for (on, o) in scan.iter_mut().zip(&self.organisms) {
+                if *on
+                    && (o.journey.is_some()
+                        || o.wander_target.is_some()
+                        || o.energy < 0.45
+                        || o.hydration < 0.45
+                        || o.age < 600
+                        || o.fear_level > 0.65)
+                {
+                    *on = false;
+                }
+            }
+            let mut crowds = self.kin_crowds(&spatial, &lineage_members, &scan);
+            let mut sensed: Vec<Option<organism_tick::Sensed>> = Vec::with_capacity(n);
+            {
                 let cx = organism_tick::TurnContext {
                     lineage_counts: &lineage_counts,
                     spatial: &spatial,
                     animal_spatial: &animal_spatial,
                     org_idx_by_id: &org_idx_by_id,
                 };
-                self.org_turn(
-                    sense,
-                    choice,
-                    population_slots_used,
-                    &cx,
-                    &mut buffers,
-                    &mut lineage_members,
-                );
-
-                if self.organisms.len() > prev_len {
-                    let new_slots = self.organisms.len() - prev_len;
-                    population_slots_used += new_slots;
-                    for child in &self.organisms[prev_len..] {
-                        if growth::is_pending_birth(child) {
-                            *lineage_counts.entry(child.lineage_id).or_insert(0) += 1;
-                        }
+                for i in 0..n {
+                    if tiers[i] == town_lod::Tier::Idle {
+                        sensed.push(None);
+                        continue;
                     }
-                    self.pass_elder_memory(self.organisms.len() - 1, &org_idx_by_id);
+                    if self.organisms[i].alive && !awake[i] {
+                        let dt = self.turn_gap(i);
+                        sensed.push(Some(self.dormant_sensed(i, strangers[i], dt)));
+                        continue;
+                    }
+                    sensed.push(self.organisms[i].alive.then(|| {
+                        let before = self.organisms[i].lineage_id;
+                        let sensed = self.org_sense(
+                            i,
+                            population_slots_used,
+                            &cx,
+                            &mut buffers,
+                            &mut lineage_members,
+                            perceived[i].take(),
+                            &looks[i],
+                            crowds[i],
+                        );
+                        if self.organisms[i].lineage_id != before {
+                            self.refill_sense_looks(
+                                i + 1,
+                                &mut looks,
+                                &sensing,
+                                &spatial,
+                                &animal_spatial,
+                                &org_idx_by_id,
+                            );
+                            self.refill_kin_crowds(i + 1, &mut crowds, &spatial, &lineage_members, &scan);
+                        }
+                        sensed
+                    }));
                 }
             }
+            let dormant: Vec<u64> = sensed
+                .iter()
+                .enumerate()
+                .map(|(i, s)| match s {
+                    Some(s) if s.dormant => s.dt,
+                    Some(_) => self.turn_gap(i) - 1,
+                    None => 0,
+                })
+                .collect();
+            for (o, s) in self.organisms.iter_mut().zip(&sensed) {
+                if s.is_some() {
+                    o.lod_turn = now;
+                }
+            }
+            // Choosing and acting write positions, needs and life through the structs.
+            self.organism_columns.invalidate();
+            let tick_seed: u64 = self.rng.random();
+            self.choosing_tribes = Some(crate::sim::civ::fields::tribe_people_and_plots(self));
+            let mut choices = self.choose_all(&sensed, &spatial, tick_seed);
+            self.choosing_tribes = None;
+            for i in 0..n {
+                let (Some(sense), Some(choice)) = (sensed[i].take(), choices[i].take()) else {
+                    continue;
+                };
+                // Someone killed earlier this tick, after they chose, takes no turn.
+                if self.organisms[i].alive {
+                    let prev_len = self.organisms.len();
+                    let cx = organism_tick::TurnContext {
+                        lineage_counts: &lineage_counts,
+                        spatial: &spatial,
+                        animal_spatial: &animal_spatial,
+                        org_idx_by_id: &org_idx_by_id,
+                    };
+                    self.org_turn(
+                        sense,
+                        choice,
+                        population_slots_used,
+                        &cx,
+                        &mut buffers,
+                        &mut lineage_members,
+                    );
+
+                    if self.organisms.len() > prev_len {
+                        let new_slots = self.organisms.len() - prev_len;
+                        population_slots_used += new_slots;
+                        for child in &self.organisms[prev_len..] {
+                            if growth::is_pending_birth(child) {
+                                *lineage_counts.entry(child.lineage_id).or_insert(0) += 1;
+                            }
+                        }
+                        self.pass_elder_memory(self.organisms.len() - 1, &org_idx_by_id);
+                    }
+                }
+            }
+
+            self.dormant_upkeep(&dormant, &spatial, &animal_spatial);
+            self.hand_out_pastimes(&tiers);
+            self.glide(&tiers);
+            if stride > 1 {
+                self.carry_walks(stride - 1, &spatial);
+            }
+            self.coarse_conceptions(&tiers, population_slots_used, &mut lineage_counts, &org_idx_by_id);
+            self.learn_from_the_tick(&spatial);
         }
-
-        self.dormant_upkeep(&dormant, &spatial, &animal_spatial);
-        self.hand_out_pastimes(&tiers);
-        self.glide(&tiers);
-        self.coarse_conceptions(&tiers, population_slots_used, &mut lineage_counts, &org_idx_by_id);
-        self.learn_from_the_tick(&spatial);
-
         self.organism_columns.smooth_velocity(&mut self.organisms);
 
         if self.tick_count.is_multiple_of(1200) {

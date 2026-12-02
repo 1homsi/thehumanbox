@@ -57,6 +57,8 @@ fn main() {
         summon_at,
         load,
         save,
+        stride,
+        stride_at,
         crowd,
         crowd_at,
         full,
@@ -162,6 +164,9 @@ fn main() {
                     left -= batch;
                 }
             }
+        }
+        if stride > 1 && sim.tick_count >= stride_at {
+            sim.stride = stride;
         }
         sim.tick();
         if let Some(cause) = death_probe.as_deref() {
