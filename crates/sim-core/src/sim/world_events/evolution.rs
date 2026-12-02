@@ -334,7 +334,7 @@ pub fn tick_world_evolution(
         }
     }
 
-    if tick.is_multiple_of(600) {
+    if crate::sim::beat::falls(tick, 600) {
         for _ in 0..120 {
             let x = rng.random_range(1..WIDTH as i32 - 1);
             let y = rng.random_range(1..HEIGHT as i32 - 1);
@@ -355,7 +355,7 @@ pub fn tick_world_evolution(
         }
     }
 
-    if tick.is_multiple_of(6000) && tick >= 9000 {
+    if crate::sim::beat::falls(tick, 6000) && tick >= 9000 {
         let mut edge_water: Vec<(i32, i32)> = Vec::new();
         for _ in 0..2000 {
             let x = rng.random_range(1..WIDTH as i32 - 1);
@@ -410,32 +410,32 @@ pub fn tick_world_evolution(
 
     // Bumped from 18000 → 6000 so coastline drift is observable within
     // one session (~10 min real between events instead of ~30 min).
-    if tick.is_multiple_of(6000) && tick >= 6000 {
+    if crate::sim::beat::falls(tick, 6000) && tick >= 6000 {
         grid.tick_geology(rng);
     }
     // River meander: a single bank-flip per call, much faster cadence
     // than geology - gives mid-session lakes a visible "shifted" feel
     // without bulldozing them.
-    if tick.is_multiple_of(1800) && tick >= 1800 {
+    if crate::sim::beat::falls(tick, 1800) && tick >= 1800 {
         grid.tick_river_meander(rng);
     }
     // Forest spread: counterbalance to the shrink-only forest drift
     // already in the biome system. Closes the "forests spread or die"
     // loop the world-evolution spec asks for.
-    if tick.is_multiple_of(900) && tick >= 900 {
+    if crate::sim::beat::falls(tick, 900) && tick >= 900 {
         grid.tick_forest_spread(rng);
     }
     // Forest die-back: paired with the spread loop. Only fires under
     // active drought + low-fertility tiles, so the world's forests
     // shrink during sustained dry spells.
-    if tick.is_multiple_of(600) && tick >= 600 {
+    if crate::sim::beat::falls(tick, 600) && tick >= 600 {
         grid.tick_forest_dieback(drought_active, rng);
     }
     // Rare tectonic event: every 30k ticks, flip a coin. On average one
     // earthquake per ~60k ticks - uncommon enough that organisms can't
     // build a routine around it, frequent enough that long-running worlds
     // accumulate a few visible fault scars.
-    if tick.is_multiple_of(30000) && tick >= 30000 && rng.random_bool(0.5) {
+    if crate::sim::beat::falls(tick, 30000) && tick >= 30000 && rng.random_bool(0.5) {
         grid.tick_earthquake(rng);
         push_event(
             events,

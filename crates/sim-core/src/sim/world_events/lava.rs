@@ -41,7 +41,7 @@ pub fn tick_lava(
     events: &mut std::collections::VecDeque<crate::sim::simulation::Event>,
     rng: &mut impl Rng,
 ) {
-    if !tick.is_multiple_of(LAVA_EVERY) || !grid.tiles.contains(&(Tile::Lava as i8)) {
+    if !crate::sim::beat::falls(tick, LAVA_EVERY) || !grid.tiles.contains(&(Tile::Lava as i8)) {
         return;
     }
     let mut lava = Vec::new();

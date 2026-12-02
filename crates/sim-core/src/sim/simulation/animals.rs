@@ -81,7 +81,7 @@ impl Simulation {
         // the world animal-less forever, since reproduction requires
         // living parents. Every 600 ticks, if the population dipped
         // below the floor, drip-spawn some back.
-        if self.tick_count > 0 && self.tick_count.is_multiple_of(600) {
+        if self.tick_count > 0 && crate::sim::beat::falls(self.tick_count, 600) {
             let alive = self.animals.iter().filter(|a| a.alive).count();
             const ANIMAL_FLOOR: usize = 40;
             if alive < ANIMAL_FLOOR {

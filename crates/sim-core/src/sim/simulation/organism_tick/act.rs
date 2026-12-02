@@ -1,6 +1,38 @@
 use super::*;
 
 impl Simulation {
+    pub(in crate::sim::simulation) fn eat_food_here(&mut self, idx: usize, spatial: &SpatialIndex) -> bool {
+        let (cx, cy) = (self.organisms[idx].x as i32, self.organisms[idx].y as i32);
+        if self.grid.get(cx, cy) != Tile::Food {
+            return false;
+        }
+        let cooking_bonus = if self.organisms[idx].discoveries.has(Hot::Cooking) {
+            let near_fire = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+                .iter()
+                .any(|&(dx, dy)| matches!(self.grid.get(cx + dx, cy + dy), Tile::Campfire | Tile::Fire));
+            if near_fire {
+                0.12
+            } else {
+                0.0
+            }
+        } else {
+            0.0
+        };
+        self.organisms[idx].energy = (self.organisms[idx].energy + 0.35 + cooking_bonus).min(1.0);
+        let ms = self.organisms[idx].traits.memory_strength;
+        Organism::remember(&mut self.organisms[idx].food_memory, cx, cy, 1.0, ms);
+        self.grid.set(cx, cy, Tile::Grass);
+        self.grid.reduce_fertility(cx, cy, 0.07);
+        self.organisms[idx].think("food consumed here", self.tick_count);
+        self.organisms[idx].log_event(format!("found and ate food at ({},{})", cx, cy));
+        self.grid.leave_trail(cx, cy, TrailKind::Food, 2.0);
+        self.broadcast_discovery(idx, cx, cy, "food", 8, spatial);
+        if self.organisms[idx].infection > 0.01 {
+            self.organisms[idx].infection *= 0.88;
+        }
+        true
+    }
+
     /// Carry out the chosen action: a step in one of eight directions or one of the skill actions.
     pub(super) fn org_act(&mut self, f: &mut OrgFrame<'_>) {
         let action = f.action;
@@ -64,32 +96,8 @@ impl Simulation {
             }
         } else if action == 8 {
             let (cx, cy) = (self.organisms[idx].x as i32, self.organisms[idx].y as i32);
-            if self.grid.get(cx, cy) == Tile::Food {
+            if self.eat_food_here(idx, spatial) {
                 action_succeeded = true;
-                let cooking_bonus = if self.organisms[idx].discoveries.has(Hot::Cooking) {
-                    let near_fire = [(-1, 0), (1, 0), (0, -1), (0, 1)].iter().any(|&(dx, dy)| {
-                        matches!(self.grid.get(cx + dx, cy + dy), Tile::Campfire | Tile::Fire)
-                    });
-                    if near_fire {
-                        0.12
-                    } else {
-                        0.0
-                    }
-                } else {
-                    0.0
-                };
-                self.organisms[idx].energy = (self.organisms[idx].energy + 0.35 + cooking_bonus).min(1.0);
-                let ms = self.organisms[idx].traits.memory_strength;
-                Organism::remember(&mut self.organisms[idx].food_memory, cx, cy, 1.0, ms);
-                self.grid.set(cx, cy, Tile::Grass);
-                self.grid.reduce_fertility(cx, cy, 0.07);
-                self.organisms[idx].think("food consumed here", self.tick_count);
-                self.organisms[idx].log_event(format!("found and ate food at ({},{})", cx, cy));
-                self.grid.leave_trail(cx, cy, TrailKind::Food, 2.0);
-                self.broadcast_discovery(idx, cx, cy, "food", 8, spatial);
-                if self.organisms[idx].infection > 0.01 {
-                    self.organisms[idx].infection *= 0.88;
-                }
             } else {
                 for dx in -1i32..=1 {
                     for dy in -1i32..=1 {

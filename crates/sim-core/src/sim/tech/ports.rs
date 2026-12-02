@@ -158,7 +158,7 @@ pub(crate) fn unload_into_warehouse(sim: &mut Simulation, from: &str, quay: (i32
 /// raised beside it when the era allows, wood comes in from the quay, and hulls are laid and launched.
 pub(crate) fn tick_ports(sim: &mut Simulation) {
     let now = sim.tick_count;
-    if !now.is_multiple_of(PORT_CHECK_TICKS) {
+    if !crate::sim::beat::falls(now, PORT_CHECK_TICKS) {
         return;
     }
     let mut fleet_total = sim.vehicles.iter().filter(|v| v.harbour.is_some()).count();

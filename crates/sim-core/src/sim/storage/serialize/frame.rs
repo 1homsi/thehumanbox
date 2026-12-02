@@ -161,7 +161,8 @@ impl Simulation {
                 }
             }
         }
-        let include_all_entities = force_full || self.tick_count.is_multiple_of(120) || self.tick_count <= 1;
+        let include_all_entities =
+            force_full || crate::sim::beat::falls(self.tick_count, 120) || self.tick_count <= 1;
         // When the viewport spans the whole world (the current config),
         // the centroid-centered window can slide off the map and filter
         // out entities that are still on the canvas. Compute the actual

@@ -28,6 +28,7 @@ use std::collections::VecDeque;
 /// Preserve population order while limiting lineage-wide reads to its members.
 mod animals;
 mod carcasses;
+mod carried;
 mod census;
 mod flocks;
 mod helpers;
@@ -178,6 +179,7 @@ pub struct Simulation {
     pub(crate) evening_places: std::collections::BTreeMap<String, (i32, i32)>,
     pub(crate) calm_towns: Option<town_lod::CalmMap>,
     pub(crate) lod_units: Vec<Option<u32>>,
+    pub stride: u64,
     pub(crate) lod_steps: Vec<u64>,
     pub(crate) turn_dt: u64,
     pub lod: bool,
@@ -396,6 +398,7 @@ impl Simulation {
             evening_places: Default::default(),
             calm_towns: None,
             lod_units: Vec::new(),
+            stride: 1,
             lod_steps: Vec::new(),
             turn_dt: 1,
             lod: true,

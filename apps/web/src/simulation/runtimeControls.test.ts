@@ -2,12 +2,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   FAST_FORWARD_EMIT_MS,
   FAST_FORWARD_SPEED,
+  RACING_SPEED,
+  RACING_STRIDE,
   WASM_BASE_TICK_MS,
   fastEmitGapMs,
   fetchRuntimeControlState,
   nextRuntimeState,
   parseRuntimeControlResult,
   reconcileRuntimeState,
+  strideFor,
   wasmSpeedConfig,
   wasmTickDelay,
 } from './runtimeControls'
@@ -61,6 +64,14 @@ describe('parseRuntimeControlResult', () => {
     expect(parseRuntimeControlResult(true, { ok: false })).toEqual({ ok: false })
     expect(parseRuntimeControlResult(false, { ok: true })).toEqual({ ok: false })
     expect(parseRuntimeControlResult(true, null)).toEqual({ ok: false })
+  })
+})
+
+describe('strideFor', () => {
+  it('races only at the top speed', () => {
+    expect(strideFor(RACING_SPEED)).toBe(RACING_STRIDE)
+    expect(strideFor(RACING_SPEED - 1)).toBe(1)
+    expect(strideFor(1)).toBe(1)
   })
 })
 

@@ -330,6 +330,7 @@ struct SiteSearch<'a> {
     reserved: Vec<bool>,
     /// Positions of the lineage's workers who can work on a site.
     workers: Vec<(f32, f32)>,
+    within_reach: Option<(f32, f32, f32, f32)>,
 }
 
 impl<'a> SiteSearch<'a> {
@@ -380,12 +381,24 @@ impl<'a> SiteSearch<'a> {
                 }
             }
         }
-        let workers = sim
+        let workers: Vec<(f32, f32)> = sim
             .organisms
             .iter()
             .filter(|org| org.lineage_id == lineage && can_work_on_construction(org))
             .map(|org| (org.x, org.y))
             .collect();
+        let within_reach = workers.iter().fold(None, |bounds, &(x, y)| {
+            let (left, top, right, bottom) = bounds.unwrap_or((x, y, x, y));
+            Some((left.min(x), top.min(y), right.max(x), bottom.max(y)))
+        });
+        let within_reach = within_reach.map(|(left, top, right, bottom)| {
+            (
+                left - CONSTRUCTION_WORKER_REACH,
+                top - CONSTRUCTION_WORKER_REACH,
+                right + CONSTRUCTION_WORKER_REACH,
+                bottom + CONSTRUCTION_WORKER_REACH,
+            )
+        });
         Self {
             sim,
             kind,
@@ -398,6 +411,7 @@ impl<'a> SiteSearch<'a> {
             occupied,
             reserved,
             workers,
+            within_reach,
         }
     }
 
@@ -448,7 +462,10 @@ impl<'a> SiteSearch<'a> {
 
     /// Whether the search would start this kind at (x, y).
     fn accepts(&self, x: i32, y: i32) -> bool {
-        construction_terrain_is_valid(self.sim, self.kind, x, y)
+        let (fx, fy) = (x as f32, y as f32);
+        self.within_reach
+            .is_some_and(|(left, top, right, bottom)| fx >= left && fx <= right && fy >= top && fy <= bottom)
+            && construction_terrain_is_valid(self.sim, self.kind, x, y)
             && !self.touches_building(x, y, self.width, self.height)
             && !self.touches_reserved(x, y, self.width, self.height)
             && (clearance_exempt(self.kind)

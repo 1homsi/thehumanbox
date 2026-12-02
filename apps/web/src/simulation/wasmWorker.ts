@@ -32,6 +32,7 @@ import { FAILED_OUTCOME, parseCommandOutcome } from './command-outcome'
 import type { StartupPhase, WorkerErrorCode } from './worker-errors'
 import {
   MAX_RUNTIME_SPEED,
+  strideFor,
   MIN_RUNTIME_SPEED,
   MIN_WASM_TICK_MS,
   WASM_BASE_TICK_MS,
@@ -719,6 +720,21 @@ function msPerTick() {
   return tickMs / stepsPerEmit
 }
 
+let strideSet = 0
+let strideEngine: SimInstance | null = null
+
+function applyStride(running: SimInstance): number {
+  const stride = strideFor(speed)
+  if (stride !== strideSet || running !== strideEngine) {
+    const engine = running as unknown as { setStride?: (ticks: number) => void }
+    if (!engine.setStride) return 1
+    engine.setStride(stride)
+    strideSet = stride
+    strideEngine = running
+  }
+  return stride
+}
+
 /** Run the ticks a hidden world owes for the real time since the last wake-up. */
 function catchUpInBackground(running: SimInstance, startedAt: number) {
   const sinceLastMs = startedAt - backgroundClockAt
@@ -726,9 +742,10 @@ function catchUpInBackground(running: SimInstance, startedAt: number) {
   backgroundClockAt = startedAt
   // Work at most half the gap, so a throttled timer still leaves the CPU half idle.
   const sliceMs = Math.min(MAX_BACKGROUND_SLICE_MS, Math.max(MIN_BACKGROUND_SLICE_MS, sinceLastMs / 2))
-  while (backgroundOwedMs >= msPerTick() && performance.now() - startedAt < sliceMs) {
+  const stride = applyStride(running)
+  while (backgroundOwedMs >= msPerTick() * stride && performance.now() - startedAt < sliceMs) {
     running.tickN(1)
-    backgroundOwedMs -= msPerTick()
+    backgroundOwedMs -= msPerTick() * stride
   }
 }
 
@@ -761,15 +778,16 @@ function tickOnce() {
   owedTicks = Math.min(maxOwed, owedTicks + Math.max(0, startedAt - clockAt) / msPerTick())
   clockAt = startedAt
   let completed = 0
+  const stride = applyStride(running)
   while (
-    owedTicks + TICK_EPSILON >= 1 &&
+    owedTicks + TICK_EPSILON >= stride &&
     completed < maxOwed &&
     (completed === 0 || performance.now() - startedAt < FAST_BATCH_MS)
   ) {
     guarded(undefined, () => running.tickN(1))
     if (simFailed) return
-    completed += 1
-    owedTicks -= 1
+    completed += stride
+    owedTicks -= stride
   }
   if (completed > 0) {
     if (tickMs >= WASM_BASE_TICK_MS || performance.now() - lastEmittedAt >= fastEmitGapMs(speed)) {

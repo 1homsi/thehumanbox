@@ -9,6 +9,13 @@ export const WASM_YIELD_MS = 4
 export const FAST_FORWARD_SPEED = 50
 export const FAST_FORWARD_EMIT_MS = 250
 
+export const RACING_SPEED = 5000
+export const RACING_STRIDE = 256
+
+export function strideFor(speed: number): number {
+  return speed >= RACING_SPEED ? RACING_STRIDE : 1
+}
+
 export function fastEmitGapMs(speed: number): number {
   return speed >= FAST_FORWARD_SPEED ? FAST_FORWARD_EMIT_MS : WASM_BASE_TICK_MS
 }

@@ -507,6 +507,28 @@ impl WorldGrid {
         );
     }
 
+    pub fn decay_trails_times(&mut self, times: u64) {
+        if times == 0 {
+            return;
+        }
+        const F3: f32 = 0.964_426;
+        const P3: f32 = 0.991_026;
+        let (mut food, mut path) = (1.0f32, 1.0f32);
+        for _ in 0..times.min(4096) {
+            food *= F3;
+            path *= P3;
+        }
+        Self::decay_dirty(
+            &mut self.trail_dirty,
+            &mut self.food_trail,
+            &mut self.water_trail,
+            &mut self.path_trail,
+            food,
+            food,
+            path,
+        );
+    }
+
     /// Walks `trail_dirty`, decays each tile's three trail layers by
     /// the given factors, and removes the index from the dirty set
     /// once all three layers are within `TRAIL_EPS` of zero.

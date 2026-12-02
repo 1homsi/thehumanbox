@@ -59,203 +59,205 @@ use watches::*;
 pub fn tick_civ(sim: &mut Simulation, spatial: Option<&SpatialIndex>) {
     let tick = sim.tick_count;
 
-    if tick.is_multiple_of(crate::sim::cosmos::YEAR_LENGTH_TICKS) {
+    if crate::sim::beat::falls(tick, crate::sim::cosmos::YEAR_LENGTH_TICKS) {
         let gap = crate::sim::civ::society::inequality::average_wealth_gap(&sim.organisms);
         sim.history.record_wealth_gap(tick, gap);
     }
 
-    if tick.is_multiple_of(60) {
+    if crate::sim::beat::falls(tick, 60) {
         tick_age_stages(sim);
     }
-    if tick.is_multiple_of(120) {
+    if crate::sim::beat::falls(tick, 120) {
         tick_specialties(sim);
         tick_merchant_drift(sim);
         tick_apprenticeships(sim);
         tick_aspirations(sim);
     }
-    if tick.is_multiple_of(200) {
+    if crate::sim::beat::falls(tick, 200) {
         tick_governments(sim);
         tick_milestones(sim);
     }
-    if tick.is_multiple_of(300) {
+    if crate::sim::beat::falls(tick, 300) {
         tick_education(sim);
     }
     if crate::sim::simulation::on_beat(tick, 240, crate::sim::simulation::CONSTRUCT_PHASE) {
         tick_buildings_construct(sim);
     }
-    if tick.is_multiple_of(DISEASE_STEP) {
+    if crate::sim::beat::falls(tick, DISEASE_STEP) {
         tick_disease_spread(sim);
     }
-    if tick.is_multiple_of(150) {
+    if crate::sim::beat::falls(tick, 150) {
         tick_scatter_props(sim);
     }
-    if tick.is_multiple_of(400) {
+    if crate::sim::beat::falls(tick, 400) {
         tick_religion_founding(sim);
         tick_artwork(sim);
         tick_books(sim);
     }
-    if tick.is_multiple_of(1600) {
+    if crate::sim::beat::falls(tick, 1600) {
         tick_religion_schism(sim);
     }
-    if tick.is_multiple_of(240) {
+    if crate::sim::beat::falls(tick, 240) {
         tick_religion_adherents(sim);
         tick_religion_effects(sim);
     }
-    if tick.is_multiple_of(600) {
+    if crate::sim::beat::falls(tick, 600) {
         tick_leader_influence(sim);
     }
-    if tick.is_multiple_of(300) {
+    if crate::sim::beat::falls(tick, 300) {
         tick_dynasty_watch(sim);
         forget_vanished_tribes(sim);
     }
-    if tick > 0 && tick.is_multiple_of(crate::sim::civ::land::village_roads::ROAD_STEP) {
+    if tick > 0 && crate::sim::beat::falls(tick, crate::sim::civ::land::village_roads::ROAD_STEP) {
         sim.tick_road_net();
     }
-    if tick > 0 && tick.is_multiple_of(super::festivals::FESTIVAL_STEP) {
+    if tick > 0 && crate::sim::beat::falls(tick, super::festivals::FESTIVAL_STEP) {
         sim.tick_festivals();
     }
-    if tick > 0 && tick.is_multiple_of(super::graves::GRAVE_STEP) {
+    if tick > 0 && crate::sim::beat::falls(tick, super::graves::GRAVE_STEP) {
         sim.tick_graves();
     }
-    if tick > 0 && tick.is_multiple_of(super::orphans::ORPHAN_STEP) {
+    if tick > 0 && crate::sim::beat::falls(tick, super::orphans::ORPHAN_STEP) {
         sim.tick_orphans();
     }
-    if tick > 0 && tick.is_multiple_of(super::refugees::REFUGE_STEP) {
+    if tick > 0 && crate::sim::beat::falls(tick, super::refugees::REFUGE_STEP) {
         sim.tick_refugees();
     }
-    if tick > 0 && tick.is_multiple_of(super::peril::PERIL_STEP) {
+    if tick > 0 && crate::sim::beat::falls(tick, super::peril::PERIL_STEP) {
         sim.tick_tribe_peril();
     }
-    if tick > 0 && tick.is_multiple_of(900) {
+    if tick > 0 && crate::sim::beat::falls(tick, 900) {
         crate::sim::civ::land::land_memory::tick_forests(sim);
     }
-    if tick.is_multiple_of(800) {
+    if crate::sim::beat::falls(tick, 800) {
         tick_diplomacy(sim);
     }
-    if tick.is_multiple_of(1200) {
+    if crate::sim::beat::falls(tick, 1200) {
         tick_plague_watch(sim);
     }
     super::economy_tick::tick_economy(sim, tick);
-    if tick.is_multiple_of(1200) {
+    if crate::sim::beat::falls(tick, 1200) {
         tick_disease_introduce(sim);
     }
-    if tick.is_multiple_of(500) && tick > 0 {
+    if crate::sim::beat::falls(tick, 500) && tick > 0 {
         if let Some(spatial) = spatial {
             tick_cross_lineage_knowledge(sim, spatial);
         }
     }
-    if tick.is_multiple_of(180) && tick > 0 {
+    if crate::sim::beat::falls(tick, 180) && tick > 0 {
         tick_building_auras(sim);
     }
-    if tick.is_multiple_of(1200) && tick > 0 {
+    if crate::sim::beat::falls(tick, 1200) && tick > 0 {
         tick_home_furnishing(sim);
     }
-    if tick.is_multiple_of(60) && tick > 0 {
+    if crate::sim::beat::falls(tick, 60) && tick > 0 {
         tick_witnessed_events(sim);
     }
-    if tick.is_multiple_of(180) && tick > 0 {
+    if crate::sim::beat::falls(tick, 180) && tick > 0 {
         tick_sky_omens(sim);
     }
-    if tick.is_multiple_of(240) && tick > 0 {
+    if crate::sim::beat::falls(tick, 240) && tick > 0 {
         tick_reflections(sim);
     }
-    if tick > 0 && tick.is_multiple_of(crate::sim::cosmos::DAY_LENGTH) {
+    if tick > 0 && crate::sim::beat::falls(tick, crate::sim::cosmos::DAY_LENGTH) {
         tick_lunar_observation(sim);
         super::vacancy::tick_vacancy(sim);
     }
-    if tick > 0 && tick.is_multiple_of(crate::sim::cosmos::DAY_LENGTH * 6) {
+    if tick > 0 && crate::sim::beat::falls(tick, crate::sim::cosmos::DAY_LENGTH * 6) {
         tick_maybe_eclipse(sim);
     }
-    if tick > 0 && tick.is_multiple_of(90) && sim.is_night() {
+    if tick > 0 && crate::sim::beat::falls(tick, 90) && sim.is_night() {
         tick_dreams(sim);
     }
-    if tick > 0 && tick.is_multiple_of(300) {
+    if tick > 0 && crate::sim::beat::falls(tick, 300) {
         tick_anniversaries(sim);
     }
-    if tick > 0 && tick.is_multiple_of(60) {
+    if tick > 0 && crate::sim::beat::falls(tick, 60) {
         tick_mood_contagion(sim);
     }
-    if tick > 0 && tick.is_multiple_of(180) {
+    if tick > 0 && crate::sim::beat::falls(tick, 180) {
         tick_meteor_shower(sim);
     }
-    if tick > 0 && tick.is_multiple_of(360) {
+    if tick > 0 && crate::sim::beat::falls(tick, 360) {
         tick_aurora_sighting(sim);
     }
-    if tick > 0 && tick.is_multiple_of(240) {
+    if tick > 0 && crate::sim::beat::falls(tick, 240) {
         tick_teaching(sim);
     }
-    if tick > 0 && tick.is_multiple_of(80) {
+    if tick > 0 && crate::sim::beat::falls(tick, 80) {
         tick_friend_gravitation(sim);
     }
-    if tick > 0 && tick.is_multiple_of(20) {
-        tick_building_progress(sim);
+    if tick > 0 {
+        for _ in 0..crate::sim::beat::beats(tick, 20, 0) {
+            tick_building_progress(sim);
+        }
     }
-    if tick > 0 && tick.is_multiple_of(40) {
+    if tick > 0 && crate::sim::beat::falls(tick, 40) {
         tick_evening_gathering(sim);
     }
-    if tick > 0 && tick.is_multiple_of(6) {
+    if tick > 0 && crate::sim::beat::falls(tick, 6) {
         tick_birth_celebrations(sim);
     }
-    if tick > 0 && tick.is_multiple_of(6) {
+    if tick > 0 && crate::sim::beat::falls(tick, 6) {
         tick_coming_of_age(sim);
     }
-    if tick > 0 && tick.is_multiple_of(20) {
+    if tick > 0 && crate::sim::beat::falls(tick, 20) {
         tick_funerals(sim);
     }
-    if tick > 0 && tick.is_multiple_of(8) {
+    if tick > 0 && crate::sim::beat::falls(tick, 8) {
         tick_naming_ceremonies(sim);
     }
-    if tick > 0 && tick.is_multiple_of(1800) {
+    if tick > 0 && crate::sim::beat::falls(tick, 1800) {
         tick_festivals(sim);
     }
-    if tick > 0 && tick.is_multiple_of(60) {
+    if tick > 0 && crate::sim::beat::falls(tick, 60) {
         tick_awe_marvels(sim);
     }
-    if tick > 0 && tick.is_multiple_of(30) {
+    if tick > 0 && crate::sim::beat::falls(tick, 30) {
         tick_gratitude_sharing(sim);
     }
-    if tick > 0 && tick.is_multiple_of(50) {
+    if tick > 0 && crate::sim::beat::falls(tick, 50) {
         tick_anger_outbursts(sim);
     }
-    if tick > 0 && tick.is_multiple_of(90) {
+    if tick > 0 && crate::sim::beat::falls(tick, 90) {
         tick_spiritual_pilgrimage(sim);
     }
-    if tick > 0 && tick.is_multiple_of(300) {
+    if tick > 0 && crate::sim::beat::falls(tick, 300) {
         tick_hopeful_aspiration(sim);
     }
-    if tick > 0 && tick.is_multiple_of(100) {
+    if tick > 0 && crate::sim::beat::falls(tick, 100) {
         tick_jealousy_rivalries(sim);
     }
-    if tick > 0 && tick.is_multiple_of(200) {
+    if tick > 0 && crate::sim::beat::falls(tick, 200) {
         tick_curiosity_exploration(sim);
     }
-    if tick > 0 && tick.is_multiple_of(600) {
+    if tick > 0 && crate::sim::beat::falls(tick, 600) {
         tick_weddings(sim);
     }
-    if tick > 0 && tick.is_multiple_of(1200) {
+    if tick > 0 && crate::sim::beat::falls(tick, 1200) {
         tick_separations(sim);
     }
-    if tick > 0 && tick.is_multiple_of(120) {
+    if tick > 0 && crate::sim::beat::falls(tick, 120) {
         tick_dream_sharing(sim);
     }
-    if tick > 0 && tick.is_multiple_of(60) {
+    if tick > 0 && crate::sim::beat::falls(tick, 60) {
         tick_storyteller(sim);
     }
-    if tick > 0 && tick.is_multiple_of(90) {
+    if tick > 0 && crate::sim::beat::falls(tick, 90) {
         tick_arguments(sim);
     }
-    if tick > 0 && tick.is_multiple_of(240) {
+    if tick > 0 && crate::sim::beat::falls(tick, 240) {
         tick_reconciliations(sim);
     }
     tick_daily_summary(sim);
     tick_season_change(sim);
-    if tick > 0 && tick.is_multiple_of(600) && sim.is_night() {
+    if tick > 0 && crate::sim::beat::falls(tick, 600) && sim.is_night() {
         tick_partner_pillow_talk(sim);
     }
-    if tick > 0 && tick.is_multiple_of(240) {
+    if tick > 0 && crate::sim::beat::falls(tick, 240) {
         tick_grudge_recall(sim);
     }
-    if tick > 0 && tick.is_multiple_of(45) {
+    if tick > 0 && crate::sim::beat::falls(tick, 45) {
         tick_mood(sim);
     }
 }

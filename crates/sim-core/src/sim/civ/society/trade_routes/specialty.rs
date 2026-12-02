@@ -34,7 +34,7 @@ pub fn specialty_good_of<'a>(sim: &'a Simulation, lineage: &str) -> Option<&'a s
 /// A tribe that gains a specialty is named in the chronicle.
 pub(super) fn update_specialties(sim: &mut Simulation) {
     let tick = sim.tick_count;
-    if tick == 0 || !tick.is_multiple_of(SPECIALTY_TICKS) {
+    if tick == 0 || !crate::sim::beat::falls(tick, SPECIALTY_TICKS) {
         return;
     }
     let mut holdings: BTreeMap<String, BTreeMap<&'static str, u32>> = BTreeMap::new();

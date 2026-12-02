@@ -373,7 +373,7 @@ impl Simulation {
             self.organisms[idx].work = Some(WorkPlan {
                 skill,
                 spot,
-                until: tick + STINT,
+                until: tick + STINT.max(self.turn_every() + 1),
                 harvest,
                 misses: 0,
             });

@@ -10,7 +10,7 @@ pub const COMMAND_FOCUS_TICKS: u64 = 150;
 /// the player saw as everyone freezing at once. The phases below never coincide with each other or with a
 /// multiple of ten, where the light periodic systems run.
 pub(crate) fn on_beat(tick: u64, period: u64, phase: u64) -> bool {
-    tick % period == phase % period
+    crate::sim::beat::lands(tick, period, phase)
 }
 
 /// Phase of the era and water-depletion pass (every 600 ticks). Baseline discoveries stay on the multiples.

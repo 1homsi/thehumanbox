@@ -57,13 +57,15 @@ impl Simulation {
     }
 
     pub fn tick(&mut self) {
-        self.tick_count += 1;
+        let stride = self.stride.max(1);
+        self.tick_count += stride;
+        crate::sim::beat::set_span(stride);
         // Homes move during the tick. The founding-site search rebuilds its
         // list on the next query.
         self.home_spots_ok = false;
         self.tick_goals();
         self.resolve_strategy_objective_expirations();
-        if self.tick_count.is_multiple_of(60) {
+        if crate::sim::beat::falls(self.tick_count, 60) {
             self.resolve_extinct_strategy_objectives();
         }
 
@@ -71,7 +73,7 @@ impl Simulation {
         // Cross-lineage learning only runs every 500 ticks. Build the spatial
         // index on that cadence so contact lookup stays local instead of
         // comparing every living pair.
-        let civ_spatial = self.tick_count.is_multiple_of(500).then(|| {
+        let civ_spatial = crate::sim::beat::falls(self.tick_count, 500).then(|| {
             self.organism_columns.sync_from(&self.organisms);
             let index = SpatialIndex::build_columns(&self.organism_columns, 8);
             // World events below move people. The columns are stale until the next sync.
@@ -82,7 +84,7 @@ impl Simulation {
         self.tick_evening_gatherings();
         self.tick_school_places();
 
-        if self.tick_count.is_multiple_of(6000) {
+        if crate::sim::beat::falls(self.tick_count, 6000) {
             let alive = self.organisms.iter().filter(|o| o.alive).count();
             let q_rows: usize = self
                 .organisms
@@ -116,10 +118,16 @@ impl Simulation {
         self.physics.food_season = crate::sim::seasons::food_season(season);
         self.physics.season_temp = self.season_temperature_now();
 
-        if self.tick_count.is_multiple_of(5) {
+        let physics_steps = crate::sim::beat::beats(self.tick_count, 5, 0);
+        if physics_steps > 0 {
             let wet = self.weather.is_wet(self.tick_count);
-            self.physics
-                .tick(&mut self.grid, &mut self.rng, self.weather.kind, wet);
+            self.physics.tick_span(
+                &mut self.grid,
+                &mut self.rng,
+                self.weather.kind,
+                wet,
+                physics_steps,
+            );
         }
 
         let _phase = self.tick_count % DAY_LENGTH;
@@ -175,15 +183,17 @@ impl Simulation {
             &mut self.events,
             &mut self.rng,
         );
-        tick_lava(
-            &mut self.grid,
-            &mut self.physics,
-            &mut self.organisms,
-            &mut self.animals,
-            self.tick_count,
-            &mut self.events,
-            &mut self.rng,
-        );
+        for _ in 0..crate::sim::beat::beats(self.tick_count, crate::sim::world_events::LAVA_EVERY, 0) {
+            tick_lava(
+                &mut self.grid,
+                &mut self.physics,
+                &mut self.organisms,
+                &mut self.animals,
+                self.tick_count,
+                &mut self.events,
+                &mut self.rng,
+            );
+        }
         let temperature = self.season_temperature_now();
         tick_ice(&mut self.grid, temperature, self.tick_count, &mut self.rng);
         crate::sim::agriculture::tick_farm_weather(
@@ -194,9 +204,7 @@ impl Simulation {
             season_str,
         );
         if self.tick_count > 0
-            && self
-                .tick_count
-                .is_multiple_of(crate::sim::civ::fields::FIELD_STEP)
+            && crate::sim::beat::falls(self.tick_count, crate::sim::civ::fields::FIELD_STEP)
         {
             crate::sim::civ::fields::tick_fields(self);
         }
@@ -208,7 +216,7 @@ impl Simulation {
             crate::sim::civ::land::village_fields::tick_village_fields(self);
         }
 
-        if self.tick_count.is_multiple_of(300) {
+        if crate::sim::beat::falls(self.tick_count, 300) {
             let ignited_fires = tick_world_evolution(
                 &mut self.grid,
                 &mut self.organisms,
@@ -229,24 +237,24 @@ impl Simulation {
         // building's one-time completion effect. Operational wells and
         // bridges must remain usable world infrastructure across those
         // ecological changes; unfinished projects are deliberately ignored.
-        if drought_was_active != self.drought.active || self.tick_count.is_multiple_of(300) {
+        if drought_was_active != self.drought.active || crate::sim::beat::falls(self.tick_count, 300) {
             crate::sim::civ_tick::reconcile_operational_infrastructure(self);
         }
 
-        if self.tick_count.is_multiple_of(500) {
+        if crate::sim::beat::falls(self.tick_count, 500) {
             self.grid.decay_world_layers();
         }
 
         // `current_era` is the world's highest technological era. Ecological
         // state is already represented by seasons, drought, weather, and
         // population history, so it must not enter the era transition stream.
-        if self.tick_count % 1200 == 600 {
+        if crate::sim::beat::lands(self.tick_count, 1200, 600) {
             self.tick_settlements();
         }
 
         // Baseline discoveries keep the 600-tick multiples: their thresholds are absolute ticks (fire at 1200,
         // shelter at 2400, stone tools at 3600), and a later pass would hand each one out late.
-        if self.tick_count.is_multiple_of(600) {
+        if crate::sim::beat::falls(self.tick_count, 600) {
             crate::sim::tech_progress::seed_baseline_discoveries(&mut self.organisms, self.tick_count);
         }
         if on_beat(self.tick_count, 600, ERAS_PHASE) {
@@ -254,20 +262,20 @@ impl Simulation {
             self.tick_water_depletion();
         }
 
-        crate::sim::tech_progress::tick_tech_progress(
-            self.tick_count,
-            &mut self.rng,
-            &mut self.organisms,
-            &mut self.events,
-            &self.lineage_names,
-            &self.buildings,
-            &self.governments,
-        );
+        for _ in 0..crate::sim::beat::beats(self.tick_count, crate::sim::tech_progress::TICK_INTERVAL, 0) {
+            crate::sim::tech_progress::tick_tech_progress(
+                self.tick_count,
+                &mut self.rng,
+                &mut self.organisms,
+                &mut self.events,
+                &self.lineage_names,
+                &self.buildings,
+                &self.governments,
+            );
+        }
 
         {
-            let facts = if self
-                .tick_count
-                .is_multiple_of(crate::sim::warfare::RAID_CHECK_INTERVAL)
+            let facts = if crate::sim::beat::falls(self.tick_count, crate::sim::warfare::RAID_CHECK_INTERVAL)
             {
                 self.tribe_facts()
             } else {
@@ -376,7 +384,7 @@ impl Simulation {
         );
         self.note_generations(&born);
 
-        if self.tick_count.is_multiple_of(DAY_LENGTH) {
+        if crate::sim::beat::falls(self.tick_count, DAY_LENGTH) {
             let alive = self.organisms.iter().filter(|o| o.alive).count() as u64;
             self.pop_history.push_back([self.tick_count, alive]);
             if self.pop_history.len() > 1000 {
@@ -385,11 +393,11 @@ impl Simulation {
             self.sample_lineage_centroids();
         }
 
-        if self.tick_count.is_multiple_of(60) && !self.lineage_centroid_history.is_empty() {
+        if crate::sim::beat::falls(self.tick_count, 60) && !self.lineage_centroid_history.is_empty() {
             self.tick_ancestral_recognition();
         }
 
-        if self.tick_count.is_multiple_of(200) {
+        if crate::sim::beat::falls(self.tick_count, 200) {
             let mut candidates: HashMap<String, (String, u32)> = HashMap::default();
             for org in self.organisms.iter().filter(|o| o.alive) {
                 let e = candidates
@@ -463,6 +471,11 @@ impl Simulation {
 
         let mut population_slots_used = growth::population_slots_used(&self.organisms);
 
+        if stride > 1 {
+            self.organism_columns.sync_from(&self.organisms);
+            let before = SpatialIndex::build_columns(&self.organism_columns, 10);
+            self.carry_walks(stride - 1, &before);
+        }
         self.organism_columns.sync_from(&self.organisms);
         let spatial = SpatialIndex::build_columns(&self.organism_columns, 10);
         let animal_spatial = SpatialIndex::build_animals(&self.animals, 10);
@@ -495,8 +508,24 @@ impl Simulation {
         self.focus_points.retain(|&(_, _, until)| until > now);
         self.refresh_calm_towns();
         let towns = self.calm_town_of_each();
-        let (awake, strangers) = self.lod_awake(&animal_spatial, &mut buffers.spatial, &towns);
-        let tiers = self.town_tiers(&towns, &awake);
+        let (mut awake, strangers) = self.lod_awake(&animal_spatial, &mut buffers.spatial, &towns);
+        let mut tiers = self.town_tiers(&towns, &awake);
+        let mut waiting = vec![false; n];
+        if stride > 1 {
+            let round = self.tick_count / stride;
+            let every = self.turn_every() / stride;
+            for (i, tier) in tiers.iter_mut().enumerate() {
+                if (round + i as u64).is_multiple_of(every) {
+                    if *tier == town_lod::Tier::Idle {
+                        *tier = town_lod::Tier::Step;
+                    }
+                } else {
+                    *tier = town_lod::Tier::Idle;
+                    awake[i] = false;
+                    waiting[i] = self.organisms[i].alive;
+                }
+            }
+        }
         self.lineage_lore(&awake);
         let mut perceived = self.perceive_all(&spatial, &animal_spatial, &awake);
         let mut sensing = awake.clone();
@@ -573,11 +602,12 @@ impl Simulation {
             .map(|(i, s)| match s {
                 Some(s) if s.dormant => s.dt,
                 Some(_) => self.turn_gap(i) - 1,
+                None if waiting[i] => stride,
                 None => 0,
             })
             .collect();
-        for (o, s) in self.organisms.iter_mut().zip(&sensed) {
-            if s.is_some() {
+        for (i, (o, s)) in self.organisms.iter_mut().zip(&sensed).enumerate() {
+            if s.is_some() || waiting[i] {
                 o.lod_turn = now;
             }
         }
@@ -627,10 +657,9 @@ impl Simulation {
         self.glide(&tiers);
         self.coarse_conceptions(&tiers, population_slots_used, &mut lineage_counts, &org_idx_by_id);
         self.learn_from_the_tick(&spatial);
-
         self.organism_columns.smooth_velocity(&mut self.organisms);
 
-        if self.tick_count.is_multiple_of(1200) {
+        if crate::sim::beat::falls(self.tick_count, 1200) {
             let dead_count = self
                 .organisms
                 .iter()
@@ -691,7 +720,10 @@ impl Simulation {
         self.tick_ferries();
         self.tick_rails();
         crate::sim::civ::land::village_carts::tick_carts(self);
-        self.tick_plantings();
+        for _ in 0..crate::sim::beat::beats(self.tick_count, crate::sim::tech::plantings::PLANT_STEP_TICKS, 0)
+        {
+            self.tick_plantings();
+        }
         self.tick_prayers();
         self.tick_wards();
         self.tick_fallout();
@@ -716,7 +748,7 @@ impl Simulation {
             let mut promote = Vec::new();
             let mut demote = Vec::new();
             let mut to_remove = Vec::new();
-            if self.tick_count.is_multiple_of(STRUCTURE_SORT_EVERY) {
+            if crate::sim::beat::falls(self.tick_count, STRUCTURE_SORT_EVERY) {
                 self.active_structure_tiles.sort_unstable_by_key(|&(x, y)| (y, x));
             }
             for &(x, y) in &self.active_structure_tiles {

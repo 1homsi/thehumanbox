@@ -161,7 +161,7 @@ impl Simulation {
     /// Launches fleet boats for coastal tribes, sends trade boats out, and moves the unmanned ones.
     pub(crate) fn tick_fleet(&mut self) {
         crate::sim::tech::ports::tick_ports(self);
-        if self.tick_count.is_multiple_of(REFIT_TICKS) {
+        if crate::sim::beat::falls(self.tick_count, REFIT_TICKS) {
             self.refit_ships();
         }
         self.tick_trade();
@@ -189,7 +189,10 @@ impl Simulation {
     }
 
     fn tick_trade(&mut self) {
-        if !self.tick_count.is_multiple_of(TRADE_CHECK_TICKS) || self.is_night() || self.weather.kind == 2 {
+        if !crate::sim::beat::falls(self.tick_count, TRADE_CHECK_TICKS)
+            || self.is_night()
+            || self.weather.kind == 2
+        {
             return;
         }
         for i in 0..self.vehicles.len() {
@@ -311,7 +314,7 @@ impl Simulation {
             }
             let Some(harbour) = v.harbour else { continue };
             let (id, at) = (v.id, (v.x, v.y));
-            let may_plan = (now + id as u64).is_multiple_of(PLAN_TICKS);
+            let may_plan = crate::sim::beat::falls(now + id as u64, PLAN_TICKS);
             let on_water = self.grid.get(at.0, at.1) == Tile::Water;
             if home_bound {
                 // Storm or dusk: moor at the harbour and stay there until the weather and the light allow.
@@ -334,7 +337,7 @@ impl Simulation {
                     None => self.plan_loop(i, at, harbour),
                 }
             }
-            if (now + id as u64).is_multiple_of(STEP_TICKS) {
+            if crate::sim::beat::falls(now + id as u64, STEP_TICKS) {
                 if let Some(&next) = self.vehicles[i].route.last() {
                     let tile = self.grid.get(next.0, next.1);
                     if tile == Tile::Water || (tile.walkable() && tile != Tile::Fire) {

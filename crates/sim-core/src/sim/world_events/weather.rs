@@ -142,7 +142,9 @@ pub fn tick_weather(
     // "monsoon" / "dry" feel.
     weather.tick_wind(tick, season, rng);
     if weather.kind != 0 {
-        apply_weather(weather, grid, physics, organisms, tick, rng);
+        for _ in 0..crate::sim::beat::beats(tick, 20, 0).max(1) {
+            apply_weather(weather, grid, physics, organisms, tick, rng);
+        }
         let elapsed = tick.saturating_sub(weather.start_tick);
         if weather.kind == 2 && elapsed >= (weather.duration * 70 / 100) {
             weather.kind = 1;
@@ -196,7 +198,7 @@ pub(super) fn apply_wet_aftermath(
     tick: u64,
     rng: &mut impl Rng,
 ) {
-    if !tick.is_multiple_of(30) {
+    if !crate::sim::beat::falls(tick, 30) {
         return;
     }
     for _ in 0..3 {
@@ -207,7 +209,7 @@ pub(super) fn apply_wet_aftermath(
             *grid.fire_intensity_mut(x, y) = 0.0;
         }
     }
-    if tick.is_multiple_of(60) {
+    if crate::sim::beat::falls(tick, 60) {
         let _ = weather;
         for _ in 0..4 {
             let x = rng.random_range(1..WIDTH as i32 - 1);
@@ -229,7 +231,7 @@ pub(super) fn apply_weather(
     rng: &mut impl Rng,
 ) {
     use crate::world::grid::{HEIGHT, WIDTH};
-    if !tick.is_multiple_of(20) {
+    if !crate::sim::beat::falls(tick, 20) {
         return;
     }
 

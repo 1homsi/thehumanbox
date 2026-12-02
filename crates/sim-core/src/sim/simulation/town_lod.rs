@@ -63,6 +63,26 @@ fn stores_cover(o: &Organism, step: u64) -> bool {
     energy > STORE_FLOOR && hydration > STORE_FLOOR
 }
 
+const NEEDY: f32 = 0.5;
+const SEEK: i32 = 12;
+const HUNGER_PER_TICK: f32 = 0.006;
+const HUNGRY_AT_MOST: f32 = 0.8;
+const GATHER_TICKS: u64 = 6;
+const GATHER_MOST: u64 = 4;
+const GATHER_REACH: i32 = 3;
+const ASHORE: i32 = 12;
+const FORDABLE: f32 = 0.18;
+const SEEK_AT_MOST: i32 = 40;
+const ROUTED_STEPS: u32 = 24;
+const REACH_MOST: usize = 2500;
+const KIN_REACH: i32 = 24;
+const CATCH_TICKS: u64 = 4;
+const CATCH_MOST: u64 = 10;
+const RACING_TURN_TICKS: u64 = 256;
+const KIN_SPARE: u8 = 8;
+const KIN_KEEPS: u8 = 4;
+const KIN_MEALS: u8 = 6;
+
 const UNITS_EVERY: u64 = 8;
 
 const WAR_REACH: i32 = 48;
@@ -271,7 +291,7 @@ impl Simulation {
     pub(super) fn refresh_calm_towns(&mut self) {
         let stamp = self.hot_stamp();
         if self.calm_towns.as_ref().is_some_and(|c| c.stamp == stamp)
-            && !self.tick_count.is_multiple_of(CALM_EVERY)
+            && !crate::sim::beat::falls(self.tick_count, CALM_EVERY)
         {
             return;
         }
@@ -407,7 +427,7 @@ impl Simulation {
             return vec![None; n];
         }
         if self.lod_units.len() != n
-            || self.tick_count.is_multiple_of(UNITS_EVERY)
+            || crate::sim::beat::falls(self.tick_count, UNITS_EVERY)
             || self.tick_count % 1200 == 1
         {
             self.lod_units = self.home_units();
@@ -553,7 +573,7 @@ impl Simulation {
             .enumerate()
             .map(|(i, (town, &awake))| match town {
                 Some(id) if !awake => {
-                    if (tick + u64::from(*id)).is_multiple_of(self.own_step(i)) {
+                    if crate::sim::beat::falls(tick + u64::from(*id), self.own_step(i)) {
                         Tier::Step
                     } else {
                         Tier::Idle
@@ -566,6 +586,14 @@ impl Simulation {
 
     pub(crate) fn on_minute(&self, every: u64, phase: u64) -> bool {
         due(self.tick_count, self.turn_dt.max(1), every, phase)
+    }
+
+    pub(crate) fn turn_every(&self) -> u64 {
+        if self.stride > 1 {
+            self.stride * (RACING_TURN_TICKS / self.stride).max(1)
+        } else {
+            1
+        }
     }
 
     pub(super) fn turn_gap(&self, idx: usize) -> u64 {
@@ -823,7 +851,7 @@ impl Simulation {
         let due: Vec<usize> = (0..tiers.len())
             .filter(|&i| {
                 tiers[i] == Tier::Idle
-                    && (tick + i as u64).is_multiple_of(TOWN_STEP)
+                    && crate::sim::beat::falls(tick + i as u64, TOWN_STEP)
                     && self.own_step(i) > TOWN_STEP
             })
             .filter(|&i| {
@@ -872,7 +900,7 @@ impl Simulation {
             return;
         };
         for _ in 0..steps {
-            if !self.step_toward(idx, target) {
+            if !self.step_toward(idx, target, 2, false) {
                 break;
             }
         }
@@ -900,13 +928,250 @@ impl Simulation {
         }
     }
 
-    /// One greedy step toward `target`, the same step the idle glide takes.
-    /// Returns whether the person moved.
-    #[cfg(test)]
-    fn step_toward(&mut self, idx: usize, target: (i32, i32)) -> bool {
+    pub(super) fn carry_walks(&mut self, steps: u64, spatial: &SpatialIndex) {
+        let phase = self.tick_count % DAY_LENGTH;
+        let tick = self.tick_count;
+        let hungry = (NEEDY + HUNGER_PER_TICK * steps as f32).min(HUNGRY_AT_MOST);
+        let night = self.is_night();
+        let seek = (SEEK + (steps / 2) as i32).min(SEEK_AT_MOST);
+        let mut near = Vec::new();
+        for idx in 0..self.organisms.len() {
+            let o = &self.organisms[idx];
+            if !o.alive || o.mounted_vehicle.is_some() {
+                continue;
+            }
+            let at = (o.x as i32, o.y as i32);
+            if o.water_ticks > 0 || self.grid.is_wet(self.grid.get(at.0, at.1), at.0, at.1) {
+                if let Some(shore) = o.nearest_land(&self.grid, ASHORE) {
+                    let mut left = steps;
+                    while left > 0 {
+                        let o = &self.organisms[idx];
+                        let here = (o.x as i32, o.y as i32);
+                        if here == shore {
+                            break;
+                        }
+                        let next = (
+                            here.0 + (shore.0 - here.0).signum(),
+                            here.1 + (shore.1 - here.1).signum(),
+                        );
+                        if !self.grid.get(next.0, next.1).walkable() {
+                            break;
+                        }
+                        let o = &mut self.organisms[idx];
+                        o.x = next.0 as f32;
+                        o.y = next.1 as f32;
+                        left -= 1;
+                    }
+                    let o = &mut self.organisms[idx];
+                    let here = (o.x as i32, o.y as i32);
+                    if !self.grid.is_wet(self.grid.get(here.0, here.1), here.0, here.1) {
+                        o.water_ticks = 0;
+                    }
+                }
+                continue;
+            }
+            let here = (o.x as i32, o.y as i32);
+            let thirsty = o.hydration < NEEDY && o.inv_water == 0 && o.hydration <= o.energy;
+            let starving = o.energy < hungry && o.inv_food == 0;
+            let want = if thirsty {
+                Some((
+                    carried::Want::Water,
+                    Organism::best_remembered(&o.water_memory, o.x, o.y),
+                ))
+            } else if starving {
+                let want = if o.discoveries.contains("fishing") {
+                    carried::Want::Catch
+                } else {
+                    carried::Want::Food
+                };
+                Some((want, Organism::best_remembered(&o.food_memory, o.x, o.y)))
+            } else {
+                None
+            };
+            if starving && !thirsty && self.meal_from_kin(idx, spatial, &mut near) {
+                continue;
+            }
+            let o = &self.organisms[idx];
+            if let Some((want, remembered)) = want {
+                let otherwise = o.wander_target.or(remembered);
+                let way = carried::way_to_nearest(&self.grid, here, want, seek, REACH_MOST, otherwise);
+                let taken = way.steps.len().min(steps as usize);
+                if let Some(&(x, y)) = taken.checked_sub(1).and_then(|last| way.steps.get(last)) {
+                    let o = &mut self.organisms[idx];
+                    o.x = x as f32;
+                    o.y = y as f32;
+                }
+                let o = &mut self.organisms[idx];
+                if way.found && taken == way.steps.len() {
+                    o.rethink = true;
+                    o.wander_target = None;
+                    if want == carried::Want::Catch && self.grid.get(o.x as i32, o.y as i32) != Tile::Food {
+                        let spare = (steps - taken as u64) / CATCH_TICKS;
+                        let catch = spare.clamp(1, CATCH_MOST) as u8;
+                        o.inv_food = o.inv_food.saturating_add(catch);
+                        o.think("caught a fish", tick);
+                    }
+                    self.carried_meal(idx, steps, hungry, spatial);
+                } else if way.found {
+                    o.wander_target = way.steps.last().copied();
+                } else if o
+                    .wander_target
+                    .is_some_and(|t| chebyshev((o.x as i32, o.y as i32), t) <= 3)
+                {
+                    o.wander_target = None;
+                }
+                continue;
+            }
+            let goal = match o.intent.filter(|intent| tick < intent.until) {
+                Some(intent) if !intent.arrived(here, &self.grid) => {
+                    Some((intent.target, intent.reach.max(0), true))
+                }
+                Some(_) => None,
+                None => match (&o.journey, o.wander_target) {
+                    (Some(journey), _) => Some((journey.target, 2, false)),
+                    (None, Some(target))
+                        if !night
+                            && o.is_rooted()
+                            && (4..=crate::organism::mind::ERRAND_REACH)
+                                .contains(&chebyshev(here, target)) =>
+                    {
+                        Some((target, 3, false))
+                    }
+                    (None, _) => o.routine.and_then(|r| {
+                        let activity = r.activity_at(phase);
+                        match o.work {
+                            Some(plan) if activity == Activity::Work => Some((plan.spot, 0, false)),
+                            _ => o.post(activity).map(|(place, reach)| (place, reach, false)),
+                        }
+                    }),
+                },
+            };
+            let Some((target, reach, errand)) = goal else {
+                continue;
+            };
+            let mut arrived = false;
+            let mut routed = 0;
+            for _ in 0..steps {
+                let o = &self.organisms[idx];
+                let here = (o.x as i32, o.y as i32);
+                if chebyshev(here, target) <= reach {
+                    arrived = true;
+                    break;
+                }
+                let moved = if errand {
+                    if routed == 0 && self.step_toward(idx, target, reach, true) {
+                        continue;
+                    }
+                    if routed >= ROUTED_STEPS {
+                        break;
+                    }
+                    routed += 1;
+                    let o = &self.organisms[idx];
+                    let action = o.toward(target, &self.grid);
+                    let (dx, dy) = DIRECTIONS.get(action).copied().unwrap_or((0, 0));
+                    let next = (here.0 + dx, here.1 + dy);
+                    let tile = self.grid.get(next.0, next.1);
+                    let ok = (dx, dy) != (0, 0)
+                        && tile.walkable()
+                        && tile != Tile::Fire
+                        && !(self.grid.is_wet(tile, next.0, next.1)
+                            && self.grid.depth_at(next.0, next.1) > FORDABLE);
+                    if ok {
+                        let o = &mut self.organisms[idx];
+                        o.x = next.0 as f32;
+                        o.y = next.1 as f32;
+                    }
+                    ok
+                } else {
+                    self.step_toward(idx, target, reach, false)
+                };
+                if !moved {
+                    break;
+                }
+            }
+            if errand && arrived {
+                self.organisms[idx].rethink = true;
+            }
+            {
+                let o = &mut self.organisms[idx];
+                let at = (o.x as i32, o.y as i32);
+                if o.journey.is_none()
+                    && o.is_rooted()
+                    && o.wander_target.is_some_and(|t| chebyshev(at, t) <= 3)
+                {
+                    o.wander_target = None;
+                }
+            }
+            self.carried_meal(idx, steps, hungry, spatial);
+        }
+    }
+
+    fn meal_from_kin(&mut self, idx: usize, spatial: &SpatialIndex, near: &mut Vec<usize>) -> bool {
+        let o = &self.organisms[idx];
+        let lineage = o.lineage_id;
+        spatial.query_into(o.x as i32, o.y as i32, KIN_REACH, near);
+        let giver = near
+            .iter()
+            .copied()
+            .filter(|&i| {
+                let kin = &self.organisms[i];
+                i != idx && kin.alive && kin.lineage_id == lineage && kin.inv_food >= KIN_SPARE
+            })
+            .max_by_key(|&i| (self.organisms[i].inv_food, std::cmp::Reverse(i)));
+        let Some(giver) = giver else {
+            return false;
+        };
+        let meals = (self.organisms[giver].inv_food - KIN_KEEPS).min(KIN_MEALS);
+        self.organisms[giver].inv_food -= meals;
+        let tick = self.tick_count;
+        let o = &mut self.organisms[idx];
+        o.inv_food = o.inv_food.saturating_add(meals);
+        o.think("received food from kin", tick);
+        true
+    }
+
+    fn carried_meal(&mut self, idx: usize, steps: u64, hungry: f32, spatial: &SpatialIndex) {
+        let tick = self.tick_count;
         let o = &self.organisms[idx];
         let here = (o.x as i32, o.y as i32);
-        if chebyshev(here, target) <= 2 {
+        if o.energy < hungry && o.inv_food == 0 && self.eat_food_here(idx, spatial) {
+            let mut spare = (steps / GATHER_TICKS).min(GATHER_MOST);
+            'gather: for dy in -GATHER_REACH..=GATHER_REACH {
+                for dx in -GATHER_REACH..=GATHER_REACH {
+                    if spare == 0 {
+                        break 'gather;
+                    }
+                    let at = (here.0 + dx, here.1 + dy);
+                    if self.grid.get(at.0, at.1) == Tile::Food {
+                        self.grid.set(at.0, at.1, Tile::Grass);
+                        self.grid.reduce_fertility(at.0, at.1, 0.05);
+                        let o = &mut self.organisms[idx];
+                        o.inv_food = o.inv_food.saturating_add(1);
+                        spare -= 1;
+                    }
+                }
+            }
+        }
+        let o = &self.organisms[idx];
+        if o.hydration < NEEDY
+            && (self.grid.get(here.0, here.1) == Tile::Water
+                || self.grid.water_beside(here.0, here.1).is_some()
+                || self.grid.ice_beside(here.0, here.1).is_some())
+        {
+            let o = &mut self.organisms[idx];
+            o.hydration = 1.0;
+            let room = o.room_for(crate::organism::organism::Carried::Water).min(4) as u8;
+            o.inv_water = o.inv_water.saturating_add(room);
+            let ms = o.traits.memory_strength;
+            Organism::remember(&mut o.water_memory, here.0, here.1, 1.0, ms);
+            o.think("water consumed here", tick);
+        }
+    }
+
+    fn step_toward(&mut self, idx: usize, target: (i32, i32), near: i32, ford: bool) -> bool {
+        let o = &self.organisms[idx];
+        let here = (o.x as i32, o.y as i32);
+        if chebyshev(here, target) <= near {
             return false;
         }
         let reach = |p: (i32, i32)| {
@@ -920,7 +1185,9 @@ impl Simulation {
             .map(|&(dx, dy)| (here.0 + dx, here.1 + dy))
             .filter(|&(x, y)| {
                 let tile = self.grid.get(x, y);
-                tile.walkable() && !self.grid.is_wet(tile, x, y)
+                tile.walkable()
+                    && tile != Tile::Fire
+                    && (!self.grid.is_wet(tile, x, y) || (ford && self.grid.depth_at(x, y) <= FORDABLE))
             })
             .min_by_key(|&p| reach(p));
         if let Some(p) = best.filter(|&p| reach(p) < reach(here)) {
@@ -937,6 +1204,28 @@ impl Simulation {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_racing_world_moves_a_stride_a_turn_and_keeps_its_people() {
+        let mut sim = Simulation::new(42);
+        sim.tick_n(1300);
+        let living = |sim: &Simulation| sim.organisms.iter().filter(|o| o.alive).count();
+        let before = living(&sim);
+        let start = sim.tick_count;
+        sim.stride = 64;
+        for _ in 0..40 {
+            sim.tick();
+        }
+        assert_eq!(sim.tick_count, start + 40 * 64);
+        assert!(
+            living(&sim) * 10 >= before * 8,
+            "{} of {before} left",
+            living(&sim)
+        );
+        sim.stride = 1;
+        sim.tick();
+        assert_eq!(sim.tick_count, start + 40 * 64 + 1);
+    }
 
     #[test]
     fn a_window_of_one_tick_is_the_old_minute_check() {

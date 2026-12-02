@@ -205,6 +205,8 @@ const CHALLENGE_COOLDOWN: u64 = 80;
 
 const DORMANT_CHALLENGE_PER_MILLE: u64 = 3;
 
+const CARRIED_WORK: [usize; 9] = [14, 27, 28, 29, 32, 34, 35, 121, 338];
+
 impl Simulation {
     pub(super) fn lod_awake(
         &self,
@@ -247,17 +249,17 @@ impl Simulation {
                 if !self.lod
                     || (storm
                         && !weathering_storm(o, &self.grid)
-                        && (self.tick_count + i as u64).is_multiple_of(STORM_SLOT))
+                        && crate::sim::beat::falls(self.tick_count + i as u64, STORM_SLOT))
                     || match towns[i] {
                         _ if o.intent.is_some_and(|intent| self.tick_count < intent.until) => false,
-                        None => (self.tick_count + i as u64).is_multiple_of(LOD_EVERY),
+                        None => crate::sim::beat::falls(self.tick_count + i as u64, LOD_EVERY),
                         Some(town) => {
                             let step = self.own_step(i);
                             // A longer step is an aggregate update. Full turns wait for a
                             // wake reason (needs, a command, a battle, a storm) so a quiet
                             // region does not pay for a decision every minute.
                             step == TOWN_STEP
-                                && (self.tick_count + u64::from(town)).is_multiple_of(step)
+                                && crate::sim::beat::falls(self.tick_count + u64::from(town), step)
                                 && due(self.tick_count, step, LOD_EVERY, LOD_EVERY - i as u64 % LOD_EVERY)
                         }
                     }
@@ -301,9 +303,9 @@ impl Simulation {
                 // Off the coarse step a quiet neighbour stays asleep. Hunger, a
                 // command, a battle and a hostile animal have already been able
                 // to wake them on this tick.
-                if towns[i]
-                    .is_some_and(|town| !(self.tick_count + u64::from(town)).is_multiple_of(self.own_step(i)))
-                {
+                if towns[i].is_some_and(|town| {
+                    !crate::sim::beat::falls(self.tick_count + u64::from(town), self.own_step(i))
+                }) {
                     return false;
                 }
                 let war_near = ongoing
@@ -324,7 +326,7 @@ impl Simulation {
     }
 
     pub(super) fn lineage_lore(&mut self, awake: &[bool]) {
-        if !self.tick_count.is_multiple_of(LORE_EVERY) {
+        if !due(self.tick_count, self.stride.max(1), LORE_EVERY, 0) {
             return;
         }
         let names = lore_in_order();
@@ -1079,8 +1081,13 @@ impl Simulation {
         if !f_holds {
             self.org_apply_choice(&mut f, choice);
             self.org_act(&mut f);
+            let repeats = if !dormant && self.stride > 1 && CARRIED_WORK.contains(&f.action) {
+                self.turn_every()
+            } else {
+                f.dt
+            };
             if f.action >= 8 {
-                for _ in 1..f.dt {
+                for _ in 1..repeats {
                     self.org_act(&mut f);
                 }
             }

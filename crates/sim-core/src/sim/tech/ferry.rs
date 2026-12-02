@@ -26,6 +26,7 @@ const CARDINAL: [(i32, i32); 4] = [(0, -1), (0, 1), (-1, 0), (1, 0)];
 pub(crate) const WAIT_FOR_FERRY: &str = "going to the ferry";
 /// How often the land is surveyed and a new ferry line is planned, in ticks.
 const SURVEY_TICKS: u64 = 200;
+const RACING_SURVEYS: u64 = 8;
 /// A ferry moves one tile of water every this many ticks; the piers are served on the same beat.
 const STEP_TICKS: u64 = 3;
 /// Widest strait a ferry crosses, in tiles of water.
@@ -215,14 +216,21 @@ impl Simulation {
     /// the queues are kept, the ferries board and sail, and the people who need to cross join a queue.
     pub(crate) fn tick_ferries(&mut self) {
         let now = self.tick_count;
-        if now.is_multiple_of(SURVEY_TICKS) {
+        let survey_every = if crate::sim::beat::racing() {
+            SURVEY_TICKS * RACING_SURVEYS
+        } else {
+            SURVEY_TICKS
+        };
+        if crate::sim::beat::falls(now, survey_every) {
             self.survey_landmasses();
             self.plan_ferries();
         }
-        if now.is_multiple_of(STEP_TICKS) && !self.ferry_survey.landmass.is_empty() {
-            self.drop_stale_passengers();
-            self.board_and_sail();
-            self.admit_passengers();
+        if !self.ferry_survey.landmass.is_empty() {
+            for _ in 0..crate::sim::beat::beats(now, STEP_TICKS, 0) {
+                self.drop_stale_passengers();
+                self.board_and_sail();
+                self.admit_passengers();
+            }
         }
     }
 

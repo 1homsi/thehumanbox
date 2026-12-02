@@ -63,7 +63,7 @@ fn market_squares(sim: &Simulation) -> BTreeMap<String, [i32; 2]> {
 /// the chronicle.
 pub(super) fn market_days(sim: &mut Simulation) {
     let tick = sim.tick_count;
-    if tick == 0 || !tick.is_multiple_of(MARKET_DAY_TICKS) {
+    if tick == 0 || !crate::sim::beat::falls(tick, MARKET_DAY_TICKS) {
         return;
     }
     let owners: BTreeSet<String> = sim

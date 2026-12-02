@@ -56,7 +56,7 @@ impl Simulation {
     /// is broken up after a while, so the boats of a long-settled coast do not fill the fleet's space.
     pub(crate) fn tick_stranded_boats(&mut self) {
         let now = self.tick_count;
-        if !now.is_multiple_of(STRAND_CHECK_TICKS) {
+        if !crate::sim::beat::falls(now, STRAND_CHECK_TICKS) {
             return;
         }
         let mut claims: Vec<(usize, String)> = Vec::new();
