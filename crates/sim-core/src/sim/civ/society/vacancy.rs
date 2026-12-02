@@ -134,6 +134,12 @@ fn take_over(
     wanted: impl Fn(BuildingKind) -> bool,
     verb: &str,
 ) -> Option<BuildingKind> {
+    let standing = |b: &crate::sim::tech::buildings::Building| {
+        !b.decorative && b.is_complete() && !b.is_ruined() && wanted(b.kind)
+    };
+    if !sim.buildings.iter().any(standing) {
+        return None;
+    }
     let tribes = living_tribes(sim);
     let t = tribes.get(lineage)?;
     let (cx, cy) = crate::sim::civ::civ_tick::town::main_town(sim, lineage)
@@ -142,7 +148,7 @@ fn take_over(
         .buildings
         .iter()
         .enumerate()
-        .filter(|(_, b)| !b.decorative && b.is_complete() && !b.is_ruined() && wanted(b.kind))
+        .filter(|(_, b)| standing(b))
         .filter(|(_, b)| b.owner_lineage.as_deref().is_none_or(|l| !tribes.contains_key(l)))
         .map(|(i, b)| ((b.x as f32 - cx).det_hypot(b.y as f32 - cy), i))
         .filter(|(d, _)| *d <= MOVE_IN_RADIUS as f32)
