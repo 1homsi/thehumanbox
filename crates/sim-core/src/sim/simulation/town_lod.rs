@@ -65,6 +65,8 @@ fn stores_cover(o: &Organism, step: u64) -> bool {
 
 const NEEDY: f32 = 0.5;
 const SEEK: i32 = 12;
+const HUNGER_PER_TICK: f32 = 0.006;
+const HUNGRY_AT_MOST: f32 = 0.8;
 
 const UNITS_EVERY: u64 = 8;
 
@@ -906,6 +908,7 @@ impl Simulation {
     pub(super) fn carry_walks(&mut self, steps: u64, spatial: &SpatialIndex) {
         let phase = self.tick_count % DAY_LENGTH;
         let tick = self.tick_count;
+        let hungry = (NEEDY + HUNGER_PER_TICK * steps as f32).min(HUNGRY_AT_MOST);
         for idx in 0..self.organisms.len() {
             let o = &self.organisms[idx];
             if !o.alive || o.mounted_vehicle.is_some() || o.water_ticks > 0 {
@@ -922,7 +925,7 @@ impl Simulation {
                     .or(Organism::best_remembered(&o.water_memory, o.x, o.y))
                     .or(o.wander_target)
                     .map(|target| (target, 1, true)),
-                None if o.energy < NEEDY && o.inv_food == 0 => o
+                None if o.energy < hungry && o.inv_food == 0 => o
                     .nearest_visible(&self.grid, Tile::Food, SEEK)
                     .or(Organism::best_remembered(&o.food_memory, o.x, o.y))
                     .or(o.wander_target)
@@ -973,7 +976,7 @@ impl Simulation {
             }
             let o = &self.organisms[idx];
             let here = (o.x as i32, o.y as i32);
-            if o.energy < NEEDY && o.inv_food == 0 {
+            if o.energy < hungry && o.inv_food == 0 {
                 self.eat_food_here(idx, spatial);
             }
             let o = &self.organisms[idx];
