@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { wasmSpeedConfig, type WasmSpeedConfig } from './runtimeControls'
+import { RACING_STRIDE, wasmSpeedConfig, type WasmSpeedConfig } from './runtimeControls'
 
 const APPLIED_JSON = '{"applied":true,"code":"applied","count":0,"name":null}'
 const model = vi.hoisted(() => ({
   init: vi.fn(async () => {}),
   tick: 0n,
   tickN: vi.fn(),
+  stride: 1,
+  setStride: vi.fn(),
   deltaFrame: vi.fn(),
   fullFrame: vi.fn(),
   fromSerialized: vi.fn<(seed: bigint, bytes: Uint8Array) => unknown>(),
@@ -58,7 +60,11 @@ vi.mock('../wasm/sim-core/sim_core.js', () => ({
     }
     tickN(n: number) {
       model.tickN(n)
-      model.tick += BigInt(n)
+      model.tick += BigInt(n * model.stride)
+    }
+    setStride(ticks: number) {
+      model.setStride(ticks)
+      model.stride = ticks
     }
     tickCount() {
       return model.tick
@@ -206,6 +212,8 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   model.tickN.mockReset()
+  model.setStride.mockReset()
+  model.stride = 1
 })
 
 describe('browser simulation scheduling', () => {
@@ -572,6 +580,20 @@ describe('browser simulation scheduling', () => {
     expect(model.fullFrame).toHaveBeenCalledTimes(1)
   })
 
+  it('asks the engine for long strides at the top speed and single ticks below it', async () => {
+    const top = wasmSpeedConfig(5000)!
+    send({ type: 'speed', ...top })
+    await vi.advanceTimersByTimeAsync(400)
+    expect(model.setStride).toHaveBeenLastCalledWith(64)
+    expect(model.tick > 0n).toBe(true)
+    expect(model.tick % 64n).toBe(0n)
+    const raced = model.tick
+    send({ type: 'speed', tickMs: 24, stepsPerEmit: 10, speed: 50 })
+    await vi.advanceTimersByTimeAsync(240)
+    expect(model.setStride).toHaveBeenLastCalledWith(1)
+    expect(model.tick - raced).toBe(100n)
+  })
+
   it('refreshes cold world data by wall time even at 50x', async () => {
     vi.spyOn(performance, 'now').mockImplementation(() => Date.now())
     send({ type: 'command', json: '{}', requestId: 4 })
@@ -746,7 +768,7 @@ describe('browser simulation scheduling', () => {
   it('runs a world that cannot keep up at its maximum at the top speed, not below normal speed', async () => {
     const config = wasmSpeedConfig(5000)
     expect(config).not.toBeNull()
-    const achieved = await achievedSpeed(100, config!, 12_000)
+    const achieved = (await achievedSpeed(100, config!, 12_000)) / RACING_STRIDE
     expect(achieved).toBeGreaterThanOrEqual(1.1)
     expect(achieved).toBeLessThanOrEqual(1.2)
   })

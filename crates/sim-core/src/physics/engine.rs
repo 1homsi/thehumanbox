@@ -301,6 +301,83 @@ impl PhysicsEngine {
         }
     }
 
+    fn grow_plants_over(
+        &self,
+        grid: &mut WorldGrid,
+        rng: &mut impl Rng,
+        over: &impl Fn(f32) -> f32,
+        base_grow: f32,
+        recover_rate: f32,
+    ) {
+        use crate::world::grid::WIDTH;
+        use crate::world::tiles::Biome;
+        let season_temp = self.season_temp;
+        let (grass, ash, snow, scorched) = (
+            Tile::Grass as i8,
+            Tile::Ash as i8,
+            Tile::Snow as i8,
+            Tile::Scorched as i8,
+        );
+        let at = |i: usize| ((i % WIDTH) as i32, (i / WIDTH) as i32);
+        let ash_chance = over(recover_rate);
+        let mut green: Vec<u32> = Vec::new();
+        for i in 0..grid.tiles.len() {
+            let tile = grid.tiles[i];
+            if tile == grass {
+                green.push(i as u32);
+            } else if tile == ash {
+                if rng.random::<f32>() < ash_chance {
+                    grid.tiles[i] = grass;
+                    let (x, y) = at(i);
+                    grid.enrich_soil(x, y, ash_soil_bonus(Biome::from_u8(grid.biome[i])));
+                }
+            } else if tile == snow {
+                let biome = Biome::from_u8(grid.biome[i]);
+                let chance = snow_melt_chance(biome, grid.temperature[i], season_temp);
+                if chance > 0.0 && rng.random::<f32>() < over(chance) {
+                    grid.tiles[i] = thawed_tile(biome) as i8;
+                    let (x, y) = at(i);
+                    grid.restore_fertility(x, y, MELTWATER);
+                }
+            } else if tile == scorched {
+                let cap = Biome::from_u8(grid.biome[i]).base_fertility().max(0.05);
+                let health = (grid.fertility[i] / cap).clamp(0.15, 1.0);
+                if rng.random::<f32>() < over(recover_rate * SCORCHED_RECOVERY * health) {
+                    grid.tiles[i] = grass;
+                }
+            }
+        }
+        let frost_ceiling = SNOWFALL * ((-season_temp - SNOW_LINE - SNOWFALL_FROST) / 8.0).clamp(0.0, 1.0);
+        if season_temp < -SNOWFALL_FROST {
+            rare_cells(rng, green.len(), over(frost_ceiling), |rng, at, ceiling| {
+                let i = green[at] as usize;
+                let chance = snowfall_chance(Biome::from_u8(grid.biome[i]), grid.temperature[i], season_temp);
+                if chance > 0.0 && rng.random::<f32>() * ceiling < over(chance) {
+                    grid.tiles[i] = snow;
+                }
+            });
+        }
+        rare_cells(
+            rng,
+            green.len(),
+            over(base_grow * GROWTH_CEILING),
+            |rng, at, ceiling| {
+                let i = green[at] as usize;
+                if grid.tiles[i] != grass {
+                    return;
+                }
+                let trail_boost = 1.0 + grid.food_trail[i] * 1.2;
+                let grow_rate = base_grow
+                    * Biome::from_u8(grid.biome[i]).food_growth_mult()
+                    * trail_boost
+                    * grid.fertility[i];
+                if rng.random::<f32>() * ceiling < over(grow_rate) {
+                    grid.tiles[i] = Tile::Food as i8;
+                }
+            },
+        );
+    }
+
     fn grow_plants(&self, grid: &mut WorldGrid, rng: &mut impl Rng, steps: u32) {
         use crate::world::grid::WIDTH;
         use crate::world::tiles::Biome;
@@ -334,6 +411,10 @@ impl PhysicsEngine {
         };
         let at = |i: usize| ((i % WIDTH) as i32, (i / WIDTH) as i32);
 
+        if steps > 1 {
+            self.grow_plants_over(grid, rng, &over, base_grow, recover_rate);
+            return;
+        }
         let frost_ceiling = SNOWFALL * ((-season_temp - SNOW_LINE - SNOWFALL_FROST) / 8.0).clamp(0.0, 1.0);
         if season_temp < -SNOWFALL_FROST {
             rare_cells(rng, cells, over(frost_ceiling), |rng, i, ceiling| {

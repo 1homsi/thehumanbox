@@ -1206,6 +1206,28 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_racing_world_moves_a_stride_a_turn_and_keeps_its_people() {
+        let mut sim = Simulation::new(42);
+        sim.tick_n(1300);
+        let living = |sim: &Simulation| sim.organisms.iter().filter(|o| o.alive).count();
+        let before = living(&sim);
+        let start = sim.tick_count;
+        sim.stride = 64;
+        for _ in 0..40 {
+            sim.tick();
+        }
+        assert_eq!(sim.tick_count, start + 40 * 64);
+        assert!(
+            living(&sim) * 10 >= before * 8,
+            "{} of {before} left",
+            living(&sim)
+        );
+        sim.stride = 1;
+        sim.tick();
+        assert_eq!(sim.tick_count, start + 40 * 64 + 1);
+    }
+
+    #[test]
     fn a_window_of_one_tick_is_the_old_minute_check() {
         for tick in 0..200u64 {
             for phase in 0..7u64 {

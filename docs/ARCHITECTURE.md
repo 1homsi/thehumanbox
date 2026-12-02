@@ -110,6 +110,33 @@ ticks to the 8-tick step doubled starvation, and capping a step's job repeats
 at 8 cut skills by up to 40%. Compare worlds before widening it
 (`scripts/sim-compare.sh`).
 
+
+## Racing at 5000×
+
+At the top speed the engine stops running one tick per call. One call moves
+the world 64 ticks (`Simulation::stride`, set by the worker when the speed is
+5000×), and what 5000× delivers is several times what it was.
+
+- Schedules count the beats inside the stride (`sim/beat.rs`), so a system
+  that runs every 240 ticks still runs every 240 ticks. A system with a
+  shorter period than the stride runs once per call.
+- Each person takes a full turn on every fourth call. A job chosen on that
+  turn is done for the whole time until the next one.
+- On every call each person gets upkeep for the 64 ticks and a carried walk
+  (`carry_walks` in `town_lod.rs`): to water or food they can reach on foot
+  (`simulation/carried.rs`), to a shore to fish if they know how, or to where
+  their intent, journey or routine puts them. Someone with an empty pack is
+  given a few meals by kin nearby who have plenty.
+- Plants grow for the whole stride in one pass, and cart spawning and the
+  ferry survey run less often.
+
+At every other speed the stride is 1 and none of this runs: the same seed
+gives the same world as before. A world that has raced does not match the
+same seed played slowly. Over 24 seeds and 21,000 raced ticks, people alive,
+births and deaths of old age stay within 2% of normal play. Starvation is
+higher (34 against 10 per world), fights are rare, and eras and buildings
+come about 10 to 20% slower per tick.
+
 ## How an organism decides
 
 1. **Perceive** (`organism/organism/perception.rs`, called from the `threats`
