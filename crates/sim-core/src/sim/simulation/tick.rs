@@ -465,7 +465,6 @@ impl Simulation {
             }
         }
 
-        let mut org_idx_by_id: FxHashMap<crate::intern::Sym, usize> = FxHashMap::default();
         let mut population_slots_used = growth::population_slots_used(&self.organisms);
 
         if stride > 1 {
@@ -477,7 +476,8 @@ impl Simulation {
         let spatial = SpatialIndex::build_columns(&self.organism_columns, 10);
         let animal_spatial = SpatialIndex::build_animals(&self.animals, 10);
         let mut buffers = TickBuffers::new();
-        org_idx_by_id = FxHashMap::with_capacity_and_hasher(self.organisms.len(), Default::default());
+        let mut org_idx_by_id: FxHashMap<crate::intern::Sym, usize> =
+            FxHashMap::with_capacity_and_hasher(self.organisms.len(), Default::default());
         let mut lineage_members = lineage_member_index(&self.organisms);
         for (i, o) in self.organisms.iter().enumerate() {
             if o.alive {
