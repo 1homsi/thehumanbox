@@ -70,6 +70,7 @@ const HUNGRY_AT_MOST: f32 = 0.8;
 const GATHER_TICKS: u64 = 6;
 const GATHER_MOST: u64 = 4;
 const GATHER_REACH: i32 = 3;
+const ASHORE: i32 = 12;
 
 const UNITS_EVERY: u64 = 8;
 
@@ -915,7 +916,37 @@ impl Simulation {
         let night = self.is_night();
         for idx in 0..self.organisms.len() {
             let o = &self.organisms[idx];
-            if !o.alive || o.mounted_vehicle.is_some() || o.water_ticks > 0 {
+            if !o.alive || o.mounted_vehicle.is_some() {
+                continue;
+            }
+            let at = (o.x as i32, o.y as i32);
+            if o.water_ticks > 0 || self.grid.is_wet(self.grid.get(at.0, at.1), at.0, at.1) {
+                if let Some(shore) = o.nearest_land(&self.grid, ASHORE) {
+                    let mut left = steps;
+                    while left > 0 {
+                        let o = &self.organisms[idx];
+                        let here = (o.x as i32, o.y as i32);
+                        if here == shore {
+                            break;
+                        }
+                        let next = (
+                            here.0 + (shore.0 - here.0).signum(),
+                            here.1 + (shore.1 - here.1).signum(),
+                        );
+                        if !self.grid.get(next.0, next.1).walkable() {
+                            break;
+                        }
+                        let o = &mut self.organisms[idx];
+                        o.x = next.0 as f32;
+                        o.y = next.1 as f32;
+                        left -= 1;
+                    }
+                    let o = &mut self.organisms[idx];
+                    let here = (o.x as i32, o.y as i32);
+                    if !self.grid.is_wet(self.grid.get(here.0, here.1), here.0, here.1) {
+                        o.water_ticks = 0;
+                    }
+                }
                 continue;
             }
             let here = (o.x as i32, o.y as i32);
@@ -982,7 +1013,10 @@ impl Simulation {
                     let (dx, dy) = DIRECTIONS.get(action).copied().unwrap_or((0, 0));
                     let next = (here.0 + dx, here.1 + dy);
                     let tile = self.grid.get(next.0, next.1);
-                    let ok = (dx, dy) != (0, 0) && tile.walkable() && tile != Tile::Fire;
+                    let ok = (dx, dy) != (0, 0)
+                        && tile.walkable()
+                        && tile != Tile::Fire
+                        && !self.grid.is_wet(tile, next.0, next.1);
                     if ok {
                         let o = &mut self.organisms[idx];
                         o.x = next.0 as f32;
