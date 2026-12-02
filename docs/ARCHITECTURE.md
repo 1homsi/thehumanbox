@@ -134,8 +134,8 @@ At every other speed the stride is 1 and none of this runs: the same seed
 gives the same world as before. A world that has raced does not match the
 same seed played slowly. Over 24 seeds and 21,000 raced ticks, people alive,
 births and deaths of old age stay within 2% of normal play. Starvation is
-higher (34 against 10 per world), fights are rare, and eras and buildings
-come about 10 to 20% slower per tick.
+higher (36 against 10 per world), fights are rare (6 against 41), and eras
+and buildings come about 10 to 20% slower per tick.
 
 ## How an organism decides
 
