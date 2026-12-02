@@ -105,6 +105,18 @@ impl Town {
         self.on_plaza(x, y) || self.streets.contains(&[x, y])
     }
 
+    pub(crate) fn each_reserved_tile(&self, mut visit: impl FnMut(i32, i32)) {
+        let [cx, cy] = self.center;
+        for dy in -PLAZA_RADIUS..=PLAZA_RADIUS {
+            for dx in -PLAZA_RADIUS..=PLAZA_RADIUS {
+                visit(cx + dx, cy + dy);
+            }
+        }
+        for &[x, y] in &self.streets {
+            visit(x, y);
+        }
+    }
+
     pub(crate) fn reserved_tiles(&self) -> Vec<(i32, i32)> {
         let [cx, cy] = self.center;
         let mut tiles: Vec<(i32, i32)> = (-PLAZA_RADIUS..=PLAZA_RADIUS)

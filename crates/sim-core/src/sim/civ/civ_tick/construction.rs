@@ -372,14 +372,13 @@ impl<'a> SiteSearch<'a> {
         }
         let mut reserved = vec![false; occupied.len()];
         for town in &sim.towns {
-            let tiles = town.reserved_tiles();
-            for (x, y) in tiles {
+            town.each_reserved_tile(|x, y| {
                 if (window_x..window_x + window_width).contains(&x)
                     && (window_y..window_y + window_height).contains(&y)
                 {
                     reserved[((y - window_y) * window_width + (x - window_x)) as usize] = true;
                 }
-            }
+            });
         }
         let counted = HANDS.with_borrow(|hands| {
             hands.as_ref().map(|by_tribe| {
