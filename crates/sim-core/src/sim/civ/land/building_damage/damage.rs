@@ -178,7 +178,7 @@ pub(crate) fn quake_damage(sim: &mut Simulation, x: i32, y: i32, radius: i32) ->
 }
 
 pub(crate) fn tick_building_damage(sim: &mut Simulation) {
-    if sim.tick_count == 0 || !sim.tick_count.is_multiple_of(DAMAGE_TICK_INTERVAL) {
+    if sim.tick_count == 0 || !crate::sim::beat::falls(sim.tick_count, DAMAGE_TICK_INTERVAL) {
         return;
     }
     // Repairing is a short activity animation derived from timestamps rather
@@ -200,7 +200,7 @@ pub(crate) fn tick_building_damage(sim: &mut Simulation) {
         sim.building_state_revision = sim.building_state_revision.wrapping_add(1);
     }
     let exposed = apply_damage(sim);
-    if sim.tick_count % REPAIR_TICK_INTERVAL == REPAIR_TICK_OFFSET {
+    if crate::sim::beat::lands(sim.tick_count, REPAIR_TICK_INTERVAL, REPAIR_TICK_OFFSET) {
         apply_repairs(sim, &exposed);
     }
 }

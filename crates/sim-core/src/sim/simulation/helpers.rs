@@ -432,7 +432,7 @@ pub(super) fn reserve_inventory_feedback(
 
 pub(super) fn use_needed_reserves(org: &mut Organism, tick: u64) -> (bool, bool) {
     let urgent_water = org.hydration < 0.24;
-    let periodic_water = org.hydration < 0.55 && tick.is_multiple_of(8);
+    let periodic_water = org.hydration < 0.55 && crate::sim::beat::falls(tick, 8);
     let used_water = if org.inv_water > 0 && (urgent_water || periodic_water) {
         org.inv_water -= 1;
         org.hydration = (org.hydration + 0.18).min(1.0);
@@ -442,7 +442,7 @@ pub(super) fn use_needed_reserves(org: &mut Organism, tick: u64) -> (bool, bool)
     };
 
     let urgent_food = org.energy < 0.28;
-    let periodic_food = org.energy < 0.45 && tick.is_multiple_of(6);
+    let periodic_food = org.energy < 0.45 && crate::sim::beat::falls(tick, 6);
     let needs_food = urgent_food || periodic_food;
     let used_food = if org.inv_food > 0 && needs_food {
         org.inv_food -= 1;

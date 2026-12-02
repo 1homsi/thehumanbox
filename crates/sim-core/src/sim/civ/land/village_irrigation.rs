@@ -71,7 +71,7 @@ fn channel_cells(
 /// reach, the tribe cuts a channel from that shore to the field. Chronicled when it is dug.
 pub(crate) fn dig_for_fields(sim: &mut Simulation, tribe: &Tribe) {
     let now = sim.tick_count;
-    if !now.is_multiple_of(DIG_STEP) {
+    if !crate::sim::beat::falls(now, DIG_STEP) {
         return;
     }
     // The first dry field of the tribe, by id, so the same field is served every time.

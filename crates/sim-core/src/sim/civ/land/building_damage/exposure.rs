@@ -103,7 +103,7 @@ pub(super) fn exposure_for(
 
     // Calendar-based wear is batched once a day, not once per organism or frame.
     // Repairs subtract wear, so a maintained building can outlive its nominal life.
-    if sim.tick_count.is_multiple_of(crate::sim::cosmos::DAY_LENGTH)
+    if crate::sim::beat::falls(sim.tick_count, crate::sim::cosmos::DAY_LENGTH)
         && sim.tick_count.saturating_sub(building.built_at_tick) >= crate::sim::cosmos::DAY_LENGTH
         && !building.is_ruined()
     {

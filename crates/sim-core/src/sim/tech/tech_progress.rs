@@ -28,7 +28,7 @@ pub fn tick_tech_progress(
     buildings: &[Building],
     governments: &HashMap<String, Government>,
 ) {
-    if tick == 0 || !tick.is_multiple_of(TICK_INTERVAL) {
+    if tick == 0 || !crate::sim::beat::falls(tick, TICK_INTERVAL) {
         return;
     }
 
@@ -707,7 +707,7 @@ fn tick_tech_progress_reference(
     buildings: &[Building],
     governments: &HashMap<String, Government>,
 ) {
-    if tick == 0 || !tick.is_multiple_of(TICK_INTERVAL) {
+    if tick == 0 || !crate::sim::beat::falls(tick, TICK_INTERVAL) {
         return;
     }
 

@@ -120,13 +120,13 @@ impl Simulation {
         if tick == 0 {
             return;
         }
-        if tick.is_multiple_of(DAY_LENGTH)
+        if crate::sim::beat::falls(tick, DAY_LENGTH)
             && self.goals.lost_tick.is_none()
             && !self.organisms.iter().any(|o| o.alive)
         {
             self.goals.lost_tick = Some(tick);
         }
-        if !tick.is_multiple_of(YEAR_LENGTH_TICKS) {
+        if !crate::sim::beat::falls(tick, YEAR_LENGTH_TICKS) {
             return;
         }
         let mut people: BTreeMap<&str, usize> = BTreeMap::new();

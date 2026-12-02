@@ -497,7 +497,7 @@ impl Simulation {
 
     pub(crate) fn tick_wars(&mut self) -> Vec<Battle> {
         let mut out = Vec::new();
-        if self.tick_count == 0 || !self.tick_count.is_multiple_of(WAR_STEP) {
+        if self.tick_count == 0 || !crate::sim::beat::falls(self.tick_count, WAR_STEP) {
             return out;
         }
         let now = self.tick_count;

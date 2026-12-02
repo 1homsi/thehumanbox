@@ -196,7 +196,7 @@ pub(super) fn apply_wet_aftermath(
     tick: u64,
     rng: &mut impl Rng,
 ) {
-    if !tick.is_multiple_of(30) {
+    if !crate::sim::beat::falls(tick, 30) {
         return;
     }
     for _ in 0..3 {
@@ -207,7 +207,7 @@ pub(super) fn apply_wet_aftermath(
             *grid.fire_intensity_mut(x, y) = 0.0;
         }
     }
-    if tick.is_multiple_of(60) {
+    if crate::sim::beat::falls(tick, 60) {
         let _ = weather;
         for _ in 0..4 {
             let x = rng.random_range(1..WIDTH as i32 - 1);
@@ -229,7 +229,7 @@ pub(super) fn apply_weather(
     rng: &mut impl Rng,
 ) {
     use crate::world::grid::{HEIGHT, WIDTH};
-    if !tick.is_multiple_of(20) {
+    if !crate::sim::beat::falls(tick, 20) {
         return;
     }
 

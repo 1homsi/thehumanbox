@@ -56,7 +56,7 @@ pub fn try_spawn_raids(
 ) -> Vec<Battle> {
     use rand::RngExt;
     let mut out = Vec::new();
-    if !tick.is_multiple_of(RAID_CHECK_INTERVAL) {
+    if !crate::sim::beat::falls(tick, RAID_CHECK_INTERVAL) {
         return out;
     }
 
@@ -212,7 +212,7 @@ pub fn try_spawn_border_wars(
 ) -> Vec<Battle> {
     use rand::RngExt;
     let mut out = Vec::new();
-    if tick == 0 || !tick.is_multiple_of(BORDER_WAR_CHECK_INTERVAL) {
+    if tick == 0 || !crate::sim::beat::falls(tick, BORDER_WAR_CHECK_INTERVAL) {
         return out;
     }
 

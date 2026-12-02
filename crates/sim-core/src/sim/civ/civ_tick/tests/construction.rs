@@ -721,7 +721,7 @@ fn check_site_search_parity(seed: u64, from: u64, to: u64, every: u64) -> (usize
     let (mut compared, mut found, mut with_plazas) = (0, 0, 0);
     while sim.tick_count < to {
         sim.tick();
-        if sim.tick_count < from || !sim.tick_count.is_multiple_of(every) {
+        if sim.tick_count < from || !crate::sim::beat::falls(sim.tick_count, every) {
             continue;
         }
         if !sim.towns.is_empty() {

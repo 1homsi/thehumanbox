@@ -65,21 +65,21 @@ pub fn tick_economy(sim: &mut Simulation, tick: u64) {
     if tick == 0 {
         return;
     }
-    if tick.is_multiple_of(240) {
+    if crate::sim::beat::falls(tick, 240) {
         run_fiscal_cycle(sim, tick);
     }
-    if tick.is_multiple_of(crate::sim::cosmos::DAY_LENGTH) {
+    if crate::sim::beat::falls(tick, crate::sim::cosmos::DAY_LENGTH) {
         super::unrest::tick_unrest(sim, tick);
         super::crime::tick_crime(sim, tick);
         sim.tick_store_thefts(tick);
     }
-    if tick.is_multiple_of(180) {
+    if crate::sim::beat::falls(tick, 180) {
         run_barter(sim, tick);
     }
-    if tick.is_multiple_of(220) {
+    if crate::sim::beat::falls(tick, 220) {
         run_currency_trade(sim, tick);
     }
-    if tick.is_multiple_of(1200) {
+    if crate::sim::beat::falls(tick, 1200) {
         update_wealth_labels(sim);
     }
 }
@@ -397,7 +397,7 @@ fn fund_public_services(sim: &mut Simulation, policies: &HashMap<String, FiscalP
             .saturating_sub(spent.get(lid).copied().unwrap_or(0));
     }
 
-    if tick.is_multiple_of(2400) {
+    if crate::sim::beat::falls(tick, 2400) {
         for (lid, amount) in spent.iter().filter(|(_, amount)| **amount > 0) {
             push_event(
                 &mut sim.events,

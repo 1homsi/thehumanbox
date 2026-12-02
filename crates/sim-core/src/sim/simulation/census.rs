@@ -48,7 +48,7 @@ fn plural(kind: AnimalKind) -> &'static str {
 
 impl Simulation {
     pub(super) fn tick_animal_census(&mut self) {
-        if self.tick_count == 0 || !self.tick_count.is_multiple_of(CENSUS_EVERY) {
+        if self.tick_count == 0 || !crate::sim::beat::falls(self.tick_count, CENSUS_EVERY) {
             return;
         }
         let mut counts = vec![0u32; CENSUSED.len()];

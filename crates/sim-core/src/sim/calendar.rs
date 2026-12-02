@@ -67,7 +67,7 @@ impl Simulation {
     /// Each new year is announced in the chronicle and the headlines.
     pub(crate) fn tick_new_year(&mut self) {
         let tick = self.tick_count;
-        if tick == 0 || !tick.is_multiple_of(YEAR_TICKS) {
+        if tick == 0 || !crate::sim::beat::falls(tick, YEAR_TICKS) {
             return;
         }
         let year = date_at(tick).year;

@@ -276,7 +276,7 @@ impl Simulation {
     pub(super) fn refresh_calm_towns(&mut self) {
         let stamp = self.hot_stamp();
         if self.calm_towns.as_ref().is_some_and(|c| c.stamp == stamp)
-            && !self.tick_count.is_multiple_of(CALM_EVERY)
+            && !crate::sim::beat::falls(self.tick_count, CALM_EVERY)
         {
             return;
         }
@@ -412,7 +412,7 @@ impl Simulation {
             return vec![None; n];
         }
         if self.lod_units.len() != n
-            || self.tick_count.is_multiple_of(UNITS_EVERY)
+            || crate::sim::beat::falls(self.tick_count, UNITS_EVERY)
             || self.tick_count % 1200 == 1
         {
             self.lod_units = self.home_units();
@@ -558,7 +558,7 @@ impl Simulation {
             .enumerate()
             .map(|(i, (town, &awake))| match town {
                 Some(id) if !awake => {
-                    if (tick + u64::from(*id)).is_multiple_of(self.own_step(i)) {
+                    if crate::sim::beat::falls(tick + u64::from(*id), self.own_step(i)) {
                         Tier::Step
                     } else {
                         Tier::Idle
@@ -828,7 +828,7 @@ impl Simulation {
         let due: Vec<usize> = (0..tiers.len())
             .filter(|&i| {
                 tiers[i] == Tier::Idle
-                    && (tick + i as u64).is_multiple_of(TOWN_STEP)
+                    && crate::sim::beat::falls(tick + i as u64, TOWN_STEP)
                     && self.own_step(i) > TOWN_STEP
             })
             .filter(|&i| {

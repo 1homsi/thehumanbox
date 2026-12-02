@@ -125,19 +125,19 @@ pub(super) fn slow_caravans_in_snow(sim: &mut Simulation) {
 
 pub fn tick(sim: &mut Simulation) {
     slow_caravans_in_snow(sim);
-    if sim.tick_count.is_multiple_of(ROAD_MARK_TICKS) {
+    if crate::sim::beat::falls(sim.tick_count, ROAD_MARK_TICKS) {
         mark_caravan_roads(sim);
     }
-    if sim.tick_count.is_multiple_of(ROUTE_REFRESH_TICKS) {
+    if crate::sim::beat::falls(sim.tick_count, ROUTE_REFRESH_TICKS) {
         expire_stranded_caravans(sim);
         refresh_route_centers(sim);
     }
-    if sim.tick_count.is_multiple_of(MERCHANT_ROUTE_SCAN_TICKS) {
+    if crate::sim::beat::falls(sim.tick_count, MERCHANT_ROUTE_SCAN_TICKS) {
         open_merchant_routes(sim);
     }
     super::specialty::update_specialties(sim);
     market::market_days(sim);
-    if sim.tick_count.is_multiple_of(MERCHANT_DISPATCH_SCAN_TICKS) {
+    if crate::sim::beat::falls(sim.tick_count, MERCHANT_DISPATCH_SCAN_TICKS) {
         raid_embargoed_caravans(sim);
         run_merchant_caravans(sim);
     }

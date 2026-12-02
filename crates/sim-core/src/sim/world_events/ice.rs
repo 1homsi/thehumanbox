@@ -24,7 +24,7 @@ fn shore_beside(grid: &WorldGrid, x: i32, y: i32) -> bool {
 /// water. The RNG is only drawn for tiles that change, so a world with no water in the cold or no
 /// ice in the warm keeps its random sequence.
 pub fn tick_ice(grid: &mut WorldGrid, temperature: f32, tick: u64, rng: &mut impl Rng) {
-    if !tick.is_multiple_of(ICE_EVERY) {
+    if !crate::sim::beat::falls(tick, ICE_EVERY) {
         return;
     }
     let freezing = temperature < FREEZE_BELOW;

@@ -99,7 +99,7 @@ impl Simulation {
     /// Once a day: recompute the smoke, sour the soil under it, and wear on
     /// the people breathing it.
     pub(crate) fn tick_smog(&mut self) {
-        if !self.tick_count.is_multiple_of(DAY_LENGTH) {
+        if !crate::sim::beat::falls(self.tick_count, DAY_LENGTH) {
             return;
         }
         self.smog = self.smog_sources();

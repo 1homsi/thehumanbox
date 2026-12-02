@@ -247,17 +247,17 @@ impl Simulation {
                 if !self.lod
                     || (storm
                         && !weathering_storm(o, &self.grid)
-                        && (self.tick_count + i as u64).is_multiple_of(STORM_SLOT))
+                        && crate::sim::beat::falls(self.tick_count + i as u64, STORM_SLOT))
                     || match towns[i] {
                         _ if o.intent.is_some_and(|intent| self.tick_count < intent.until) => false,
-                        None => (self.tick_count + i as u64).is_multiple_of(LOD_EVERY),
+                        None => crate::sim::beat::falls(self.tick_count + i as u64, LOD_EVERY),
                         Some(town) => {
                             let step = self.own_step(i);
                             // A longer step is an aggregate update. Full turns wait for a
                             // wake reason (needs, a command, a battle, a storm) so a quiet
                             // region does not pay for a decision every minute.
                             step == TOWN_STEP
-                                && (self.tick_count + u64::from(town)).is_multiple_of(step)
+                                && crate::sim::beat::falls(self.tick_count + u64::from(town), step)
                                 && due(self.tick_count, step, LOD_EVERY, LOD_EVERY - i as u64 % LOD_EVERY)
                         }
                     }
@@ -302,7 +302,7 @@ impl Simulation {
                 // command, a battle and a hostile animal have already been able
                 // to wake them on this tick.
                 if towns[i]
-                    .is_some_and(|town| !(self.tick_count + u64::from(town)).is_multiple_of(self.own_step(i)))
+                    .is_some_and(|town| !crate::sim::beat::falls(self.tick_count + u64::from(town), self.own_step(i)))
                 {
                     return false;
                 }

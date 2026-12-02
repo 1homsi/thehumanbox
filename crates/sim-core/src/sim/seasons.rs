@@ -155,7 +155,9 @@ impl Simulation {
 
     pub(crate) fn tick_wild_food(&mut self) {
         self.tick_winter_omen();
-        if self.tick_count > 0 && self.tick_count.is_multiple_of(WILD_FOOD_STEP) && self.season() == "decline"
+        if self.tick_count > 0
+            && crate::sim::beat::falls(self.tick_count, WILD_FOOD_STEP)
+            && self.season() == "decline"
         {
             let eager = self.hard_winter_ahead;
             let tick = self.tick_count;
@@ -167,11 +169,11 @@ impl Simulation {
                 &mut self.rng,
             );
         }
-        if self.tick_count > 0 && self.tick_count.is_multiple_of(SPOIL_STEP) {
+        if self.tick_count > 0 && crate::sim::beat::falls(self.tick_count, SPOIL_STEP) {
             spoil_carried_food(&mut self.organisms);
             self.winter_sickness();
         }
-        if !self.tick_count.is_multiple_of(WILD_FOOD_STEP) || self.tick_count == 0 {
+        if !crate::sim::beat::falls(self.tick_count, WILD_FOOD_STEP) || self.tick_count == 0 {
             return;
         }
         let loss = match (self.season(), self.hard_winter) {

@@ -131,10 +131,11 @@ impl Simulation {
         if self.tick_count == 0 {
             return;
         }
-        if self.tick_count % MOVE_STEP == MOVE_PHASE && !self.land.migrations.is_empty() {
+        if crate::sim::beat::lands(self.tick_count, MOVE_STEP, MOVE_PHASE) && !self.land.migrations.is_empty()
+        {
             self.walk_migrations();
         }
-        if self.tick_count % MIGRATION_STEP == MIGRATION_PHASE {
+        if crate::sim::beat::lands(self.tick_count, MIGRATION_STEP, MIGRATION_PHASE) {
             self.start_migrations();
         }
     }

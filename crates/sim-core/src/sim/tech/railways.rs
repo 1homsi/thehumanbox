@@ -199,13 +199,13 @@ impl Simulation {
     /// Lays track on busy trade routes when the era allows it, and runs the trains every `TRAIN_STEP_TICKS`.
     pub(crate) fn tick_rails(&mut self) {
         let now = self.tick_count;
-        if now > 0 && now.is_multiple_of(RAIL_STEP) {
+        if now > 0 && crate::sim::beat::falls(now, RAIL_STEP) {
             self.plan_rail_lines();
         }
-        if now > 0 && now.is_multiple_of(crate::sim::cosmos::DAY_LENGTH) {
+        if now > 0 && crate::sim::beat::falls(now, crate::sim::cosmos::DAY_LENGTH) {
             self.tend_rail();
         }
-        if now.is_multiple_of(TRAIN_STEP_TICKS) && !self.vehicles.is_empty() {
+        if crate::sim::beat::falls(now, TRAIN_STEP_TICKS) && !self.vehicles.is_empty() {
             self.run_trains();
         }
     }

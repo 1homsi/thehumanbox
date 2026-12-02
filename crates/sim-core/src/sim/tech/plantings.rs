@@ -355,7 +355,7 @@ impl Simulation {
     }
 
     pub(crate) fn tick_plantings(&mut self) {
-        if self.plantings.is_empty() || !self.tick_count.is_multiple_of(PLANT_STEP_TICKS) {
+        if self.plantings.is_empty() || !crate::sim::beat::falls(self.tick_count, PLANT_STEP_TICKS) {
             return;
         }
         let wet = self.weather.kind >= 1 || self.tick_count < self.weather.wet_until;
@@ -471,7 +471,7 @@ impl Simulation {
         if changed {
             self.planting_revision = self.planting_revision.wrapping_add(1);
         }
-        if self.tick_count.is_multiple_of(BLOOM_STEP) {
+        if crate::sim::beat::falls(self.tick_count, BLOOM_STEP) {
             self.flowers_cheer();
         }
         if forests >= 6 {

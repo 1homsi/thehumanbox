@@ -215,11 +215,11 @@ impl Simulation {
     /// the queues are kept, the ferries board and sail, and the people who need to cross join a queue.
     pub(crate) fn tick_ferries(&mut self) {
         let now = self.tick_count;
-        if now.is_multiple_of(SURVEY_TICKS) {
+        if crate::sim::beat::falls(now, SURVEY_TICKS) {
             self.survey_landmasses();
             self.plan_ferries();
         }
-        if now.is_multiple_of(STEP_TICKS) && !self.ferry_survey.landmass.is_empty() {
+        if crate::sim::beat::falls(now, STEP_TICKS) && !self.ferry_survey.landmass.is_empty() {
             self.drop_stale_passengers();
             self.board_and_sail();
             self.admit_passengers();

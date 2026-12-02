@@ -136,11 +136,11 @@ impl Simulation {
         self.settle_rain_prayers(now);
         self.settle_fire_prayers(now);
         self.expire_prayers(now);
-        if now.is_multiple_of(MOOD_TICKS) {
+        if crate::sim::beat::falls(now, MOOD_TICKS) {
             self.tick_blessings(now);
             self.gather_to_pray();
         }
-        if !now.is_multiple_of(PRAYER_CHECK_TICKS) {
+        if !crate::sim::beat::falls(now, PRAYER_CHECK_TICKS) {
             return;
         }
         let mut needs: BTreeMap<String, Needs> = BTreeMap::new();

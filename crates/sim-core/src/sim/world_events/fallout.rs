@@ -64,7 +64,7 @@ impl Simulation {
         }
         let now = self.tick_count;
         self.fallout.retain(|f| now < f.until);
-        if !now.is_multiple_of(FALLOUT_STEP) {
+        if !crate::sim::beat::falls(now, FALLOUT_STEP) {
             return;
         }
         let zones = self.fallout.clone();
@@ -87,7 +87,7 @@ impl Simulation {
                 o.energy = (o.energy - 0.01 * strength).max(0.02);
                 o.fear_level = (o.fear_level + 0.05).min(1.0);
                 o.mark_harm(Harm::Sickness, now);
-                if now.is_multiple_of(FALLOUT_STEP * 20) {
+                if crate::sim::beat::falls(now, FALLOUT_STEP * 20) {
                     o.think("sick from the poisoned ground", now);
                 }
             }

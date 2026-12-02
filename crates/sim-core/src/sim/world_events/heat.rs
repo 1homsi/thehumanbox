@@ -36,7 +36,7 @@ pub fn tick_heat_wave(
         push_event(events, tick, "weather", "world", "the heat breaks");
         return;
     }
-    if tick.is_multiple_of(DRY_EVERY) {
+    if crate::sim::beat::falls(tick, DRY_EVERY) {
         for y in 1..HEIGHT as i32 - 1 {
             for x in 1..WIDTH as i32 - 1 {
                 if grid.get(x, y) == Tile::Water
@@ -48,7 +48,7 @@ pub fn tick_heat_wave(
             }
         }
     }
-    if tick.is_multiple_of(WILT_EVERY) {
+    if crate::sim::beat::falls(tick, WILT_EVERY) {
         for farm in farms.iter_mut() {
             farm.adjust_ready_tick(tick, WILT_DELAY);
         }
