@@ -183,15 +183,17 @@ impl Simulation {
             &mut self.events,
             &mut self.rng,
         );
-        tick_lava(
-            &mut self.grid,
-            &mut self.physics,
-            &mut self.organisms,
-            &mut self.animals,
-            self.tick_count,
-            &mut self.events,
-            &mut self.rng,
-        );
+        for _ in 0..crate::sim::beat::beats(self.tick_count, crate::sim::world_events::LAVA_EVERY, 0) {
+            tick_lava(
+                &mut self.grid,
+                &mut self.physics,
+                &mut self.organisms,
+                &mut self.animals,
+                self.tick_count,
+                &mut self.events,
+                &mut self.rng,
+            );
+        }
         let temperature = self.season_temperature_now();
         tick_ice(&mut self.grid, temperature, self.tick_count, &mut self.rng);
         crate::sim::agriculture::tick_farm_weather(
@@ -260,15 +262,17 @@ impl Simulation {
             self.tick_water_depletion();
         }
 
-        crate::sim::tech_progress::tick_tech_progress(
-            self.tick_count,
-            &mut self.rng,
-            &mut self.organisms,
-            &mut self.events,
-            &self.lineage_names,
-            &self.buildings,
-            &self.governments,
-        );
+        for _ in 0..crate::sim::beat::beats(self.tick_count, crate::sim::tech_progress::TICK_INTERVAL, 0) {
+            crate::sim::tech_progress::tick_tech_progress(
+                self.tick_count,
+                &mut self.rng,
+                &mut self.organisms,
+                &mut self.events,
+                &self.lineage_names,
+                &self.buildings,
+                &self.governments,
+            );
+        }
 
         {
             let facts = if crate::sim::beat::falls(self.tick_count, crate::sim::warfare::RAID_CHECK_INTERVAL)
@@ -716,7 +720,10 @@ impl Simulation {
         self.tick_ferries();
         self.tick_rails();
         crate::sim::civ::land::village_carts::tick_carts(self);
-        self.tick_plantings();
+        for _ in 0..crate::sim::beat::beats(self.tick_count, crate::sim::tech::plantings::PLANT_STEP_TICKS, 0)
+        {
+            self.tick_plantings();
+        }
         self.tick_prayers();
         self.tick_wards();
         self.tick_fallout();

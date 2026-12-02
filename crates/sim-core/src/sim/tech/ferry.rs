@@ -225,10 +225,12 @@ impl Simulation {
             self.survey_landmasses();
             self.plan_ferries();
         }
-        if crate::sim::beat::falls(now, STEP_TICKS) && !self.ferry_survey.landmass.is_empty() {
-            self.drop_stale_passengers();
-            self.board_and_sail();
-            self.admit_passengers();
+        if !self.ferry_survey.landmass.is_empty() {
+            for _ in 0..crate::sim::beat::beats(now, STEP_TICKS, 0) {
+                self.drop_stale_passengers();
+                self.board_and_sail();
+                self.admit_passengers();
+            }
         }
     }
 

@@ -205,8 +205,10 @@ impl Simulation {
         if now > 0 && crate::sim::beat::falls(now, crate::sim::cosmos::DAY_LENGTH) {
             self.tend_rail();
         }
-        if crate::sim::beat::falls(now, TRAIN_STEP_TICKS) && !self.vehicles.is_empty() {
-            self.run_trains();
+        if !self.vehicles.is_empty() {
+            for _ in 0..crate::sim::beat::beats(now, TRAIN_STEP_TICKS, 0) {
+                self.run_trains();
+            }
         }
     }
 

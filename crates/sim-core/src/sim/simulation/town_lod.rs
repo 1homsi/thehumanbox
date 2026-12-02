@@ -78,7 +78,7 @@ const REACH_MOST: usize = 2500;
 const KIN_REACH: i32 = 24;
 const CATCH_TICKS: u64 = 4;
 const CATCH_MOST: u64 = 10;
-const RACING_TURN_STRIDES: u64 = 4;
+const RACING_TURN_TICKS: u64 = 256;
 const KIN_SPARE: u8 = 8;
 const KIN_KEEPS: u8 = 4;
 const KIN_MEALS: u8 = 6;
@@ -590,7 +590,7 @@ impl Simulation {
 
     pub(crate) fn turn_every(&self) -> u64 {
         if self.stride > 1 {
-            self.stride * RACING_TURN_STRIDES
+            self.stride * (RACING_TURN_TICKS / self.stride).max(1)
         } else {
             1
         }

@@ -142,7 +142,9 @@ pub fn tick_weather(
     // "monsoon" / "dry" feel.
     weather.tick_wind(tick, season, rng);
     if weather.kind != 0 {
-        apply_weather(weather, grid, physics, organisms, tick, rng);
+        for _ in 0..crate::sim::beat::beats(tick, 20, 0).max(1) {
+            apply_weather(weather, grid, physics, organisms, tick, rng);
+        }
         let elapsed = tick.saturating_sub(weather.start_tick);
         if weather.kind == 2 && elapsed >= (weather.duration * 70 / 100) {
             weather.kind = 1;

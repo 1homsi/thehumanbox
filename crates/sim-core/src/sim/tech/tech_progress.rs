@@ -11,7 +11,7 @@ use crate::sim::simulation::Event;
 use crate::sim::tech::buildings::{Building, BuildingKind};
 use crate::sim::world_events::push_event;
 
-const TICK_INTERVAL: u64 = 40;
+pub(crate) const TICK_INTERVAL: u64 = 40;
 
 const BASE_RATE: f32 = 0.012;
 /// Tiles between a tribe's dwellings and a farming tribe's dwellings for the farming to carry over.

@@ -187,8 +187,10 @@ pub fn tick_civ(sim: &mut Simulation, spatial: Option<&SpatialIndex>) {
     if tick > 0 && crate::sim::beat::falls(tick, 80) {
         tick_friend_gravitation(sim);
     }
-    if tick > 0 && crate::sim::beat::falls(tick, 20) {
-        tick_building_progress(sim);
+    if tick > 0 {
+        for _ in 0..crate::sim::beat::beats(tick, 20, 0) {
+            tick_building_progress(sim);
+        }
     }
     if tick > 0 && crate::sim::beat::falls(tick, 40) {
         tick_evening_gathering(sim);

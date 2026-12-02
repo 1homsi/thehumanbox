@@ -118,8 +118,10 @@ the world 64 ticks (`Simulation::stride`, set by the worker when the speed is
 5000×), and what 5000× delivers is several times what it was.
 
 - Schedules count the beats inside the stride (`sim/beat.rs`), so a system
-  that runs every 240 ticks still runs every 240 ticks. A system with a
-  shorter period than the stride runs once per call.
+  that runs every 240 ticks still runs every 240 ticks. Building work,
+  research, crops, carts, trains, ferries, lava and weather run once for each
+  of their beats in the stride. Other systems with a period shorter than the
+  stride run once per call.
 - Each person takes a full turn on every fourth call. A job chosen on that
   turn is done for the whole time until the next one.
 - On every call each person gets upkeep for the 64 ticks and a carried walk
@@ -133,9 +135,9 @@ the world 64 ticks (`Simulation::stride`, set by the worker when the speed is
 At every other speed the stride is 1 and none of this runs: the same seed
 gives the same world as before. A world that has raced does not match the
 same seed played slowly. Over 24 seeds and 21,000 raced ticks, people alive,
-births and deaths of old age stay within 2% of normal play. Starvation is
-higher (36 against 10 per world), fights are rare (6 against 41), and eras
-and buildings come about 10 to 20% slower per tick.
+births, deaths of old age, eras and buildings stay within 5% of normal play.
+Starvation is higher (about 36 against 10 per world), fights are rare (6
+against 41), and people practise crafting, healing and fishing less.
 
 ## How an organism decides
 

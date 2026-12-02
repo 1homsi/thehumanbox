@@ -140,7 +140,7 @@ pub(crate) fn tick_carts(sim: &mut Simulation) {
     if crate::sim::simulation::on_beat(now, spawn_every, crate::sim::simulation::CART_PHASE) {
         spawn_carts(sim);
     }
-    if crate::sim::beat::falls(now, CART_STEP_TICKS) {
+    for _ in 0..crate::sim::beat::beats(now, CART_STEP_TICKS, 0) {
         run_carts(sim);
     }
 }
