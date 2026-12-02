@@ -381,12 +381,20 @@ impl<'a> SiteSearch<'a> {
                 }
             }
         }
-        let workers: Vec<(f32, f32)> = sim
-            .organisms
-            .iter()
-            .filter(|org| org.lineage_id == lineage && can_work_on_construction(org))
-            .map(|org| (org.x, org.y))
-            .collect();
+        let counted = HANDS.with_borrow(|hands| {
+            hands.as_ref().map(|by_tribe| {
+                crate::intern::Sym::existing(lineage)
+                    .and_then(|tribe| by_tribe.get(&tribe).cloned())
+                    .unwrap_or_default()
+            })
+        });
+        let workers: Vec<(f32, f32)> = counted.unwrap_or_else(|| {
+            sim.organisms
+                .iter()
+                .filter(|org| org.lineage_id == lineage && can_work_on_construction(org))
+                .map(|org| (org.x, org.y))
+                .collect()
+        });
         let within_reach = workers.iter().fold(None, |bounds, &(x, y)| {
             let (left, top, right, bottom) = bounds.unwrap_or((x, y, x, y));
             Some((left.min(x), top.min(y), right.max(x), bottom.max(y)))
@@ -1204,7 +1212,23 @@ pub(super) fn at_war(sim: &Simulation, lineage: &str) -> bool {
     })
 }
 
+type Hands = HashMap<crate::intern::Sym, Vec<(f32, f32)>>;
+
+thread_local! {
+    static HANDS: std::cell::RefCell<Option<Hands>> = const { std::cell::RefCell::new(None) };
+}
+
 pub(super) fn tick_buildings_construct(sim: &mut Simulation) {
+    let mut hands = Hands::default();
+    for org in sim.organisms.iter().filter(|org| can_work_on_construction(org)) {
+        hands.entry(org.lineage_id).or_default().push((org.x, org.y));
+    }
+    HANDS.set(Some(hands));
+    crate::sim::civ::vacancy::with_one_census(sim, construct_buildings);
+    HANDS.set(None);
+}
+
+fn construct_buildings(sim: &mut Simulation) {
     super::town::tick_towns(sim);
     abandon_stalled_palisade(sim);
     let functional_count = sim

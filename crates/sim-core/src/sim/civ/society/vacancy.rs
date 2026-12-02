@@ -43,6 +43,22 @@ struct Tribe {
     y: f32,
 }
 
+thread_local! {
+    static CENSUS: std::cell::RefCell<Option<FxHashMap<String, (f32, f32)>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+pub(crate) fn with_one_census<R>(sim: &mut Simulation, run: impl FnOnce(&mut Simulation) -> R) -> R {
+    let census = living_tribes(sim)
+        .into_iter()
+        .map(|(lineage, t)| (lineage.to_string(), (t.x, t.y)))
+        .collect();
+    CENSUS.set(Some(census));
+    let out = run(sim);
+    CENSUS.set(None);
+    out
+}
+
 fn living_tribes(sim: &Simulation) -> FxHashMap<&str, Tribe> {
     let mut tribes: FxHashMap<&str, Tribe> = FxHashMap::default();
     for o in sim.organisms.iter().filter(|o| o.alive) {
@@ -140,20 +156,32 @@ fn take_over(
     if !sim.buildings.iter().any(standing) {
         return None;
     }
-    let tribes = living_tribes(sim);
-    let t = tribes.get(lineage)?;
-    let (cx, cy) = crate::sim::civ::civ_tick::town::main_town(sim, lineage)
-        .map_or((t.x, t.y), |town| (town.center[0] as f32, town.center[1] as f32));
-    let best = sim
-        .buildings
-        .iter()
-        .enumerate()
-        .filter(|(_, b)| standing(b))
-        .filter(|(_, b)| b.owner_lineage.as_deref().is_none_or(|l| !tribes.contains_key(l)))
-        .map(|(i, b)| ((b.x as f32 - cx).det_hypot(b.y as f32 - cy), i))
-        .filter(|(d, _)| *d <= MOVE_IN_RADIUS as f32)
-        .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
-    drop(tribes);
+    let nearest = |centre: (f32, f32), living: &dyn Fn(&str) -> bool| {
+        let (cx, cy) = crate::sim::civ::civ_tick::town::main_town(sim, lineage)
+            .map_or(centre, |town| (town.center[0] as f32, town.center[1] as f32));
+        sim.buildings
+            .iter()
+            .enumerate()
+            .filter(|(_, b)| standing(b))
+            .filter(|(_, b)| b.owner_lineage.as_deref().is_none_or(|l| !living(l)))
+            .map(|(i, b)| ((b.x as f32 - cx).det_hypot(b.y as f32 - cy), i))
+            .filter(|(d, _)| *d <= MOVE_IN_RADIUS as f32)
+            .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
+    };
+    let counted = CENSUS.with_borrow(|census| {
+        census.as_ref().map(|c| {
+            c.get(lineage)
+                .map(|&centre| nearest(centre, &|l| c.contains_key(l)))
+        })
+    });
+    let best = match counted {
+        Some(found) => found?,
+        None => {
+            let tribes = living_tribes(sim);
+            let t = tribes.get(lineage)?;
+            nearest((t.x, t.y), &|l| tribes.contains_key(l))
+        }
+    };
     let (_, i) = best?;
     let kind = sim.buildings[i].kind;
     sim.buildings[i].owner_lineage = Some(lineage.to_string().into());
