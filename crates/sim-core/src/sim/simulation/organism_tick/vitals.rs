@@ -610,13 +610,9 @@ pub(super) fn upkeep_chunk(
     roll: f32,
 ) {
     let k = ticks as f32;
-    let over = |rate: f32| (0..ticks).fold(1.0f32, |left, _| left * rate);
     if shelter > 0.0 {
         o.energy = (o.energy + k * (0.0008 + shelter * 0.0022)).min(1.0);
         o.health = (o.health + k * (0.0006 + shelter * 0.0010)).min(1.0);
-        if o.infection > 0.01 {
-            o.infection = (o.infection * over((0.992 - shelter * 0.006).max(0.980))).max(0.0);
-        }
         if o.fear_level > 0.0 {
             o.fear_level = (o.fear_level - k * shelter * 0.008).max(0.0);
         }
@@ -694,13 +690,19 @@ pub(super) fn upkeep_chunk(
         } else {
             0.997
         };
+        let sheltered = (0.992 - shelter * 0.006).max(0.980);
         let (mut level, mut tired, mut hurt) = (inf, 0.0f32, 0.0f32);
         for _ in 0..ticks {
-            tired += 0.001 * level;
-            if level > 0.6 {
-                hurt += 0.001 * (level - 0.6);
+            if shelter > 0.0 && level > 0.01 {
+                level *= sheltered;
             }
-            level *= med_mult;
+            if level > 0.01 {
+                tired += 0.001 * level;
+                if level > 0.6 {
+                    hurt += 0.001 * (level - 0.6);
+                }
+                level *= med_mult;
+            }
         }
         o.energy = (o.energy - tired).max(0.0);
         if hurt > 0.0 {
@@ -978,6 +980,64 @@ mod closed_form {
         );
         assert!(
             (fast.health - slow.health).abs() < 0.03,
+            "health {} vs {}",
+            fast.health,
+            slow.health
+        );
+    }
+
+    #[test]
+    fn a_sheltered_sick_body_in_one_chunk_pays_what_eight_ticks_would() {
+        let grid = WorldGrid::new(1);
+        let body = || {
+            let mut o = Organism::new(
+                "sick",
+                "Sick".into(),
+                40.0,
+                40.0,
+                1,
+                String::new(),
+                "clan",
+                20_000,
+                Traits::default(),
+            );
+            o.energy = 0.9;
+            o.hydration = 0.9;
+            o.health = 0.8;
+            o.age = 2_000;
+            o.infection = 0.65;
+            o
+        };
+        let (mut fast, mut slow) = (body(), body());
+        let climate = Climate {
+            night: false,
+            heat_thirst: 1.0,
+            heat_tire: 1.0,
+            hunger: 1.0,
+            season_temp: 0.0,
+            tick: 8_000,
+        };
+        let (cx, cy, tick) = (40, 40, 8_000u64);
+        upkeep_chunk(
+            &mut fast, 8, tick, 1.0, false, false, false, &climate, &grid, cx, cy, 0.5,
+        );
+        for back in (0..8u64).rev() {
+            let at = tick - back;
+            let step = climate.at(at);
+            shelter_comfort(&mut slow, 1.0, || super::super::upkeep_roll(at, 0));
+            drain_and_eat(&mut slow, false, &step, 1.0);
+            weather_and_sickness(&mut slow, &grid, &step, cx, cy, 1.0);
+            super::super::ageing::body_ageing(&mut slow, false, at);
+        }
+        assert!(
+            (fast.infection - slow.infection).abs() < 1e-4,
+            "{} vs {}",
+            fast.infection,
+            slow.infection
+        );
+        assert!(slow.health < 0.8 + 8.0 * 0.0016);
+        assert!(
+            (fast.health - slow.health).abs() < 2e-3,
             "health {} vs {}",
             fast.health,
             slow.health
