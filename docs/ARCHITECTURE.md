@@ -126,7 +126,9 @@ is 5000×), and what 5000× delivers is about ten times what it was.
   every second call. A job chosen on that turn is done for the whole time
   until the next one, and the chances rolled on a turn (pairing, teaching,
   falling ill) cover the whole gap.
-- On every call each person gets upkeep for the stride and a carried walk
+- On every call each person gets upkeep for the stride, in steps of eight
+  ticks (hunger, thirst, meals from the pack, weather, sickness, age), and a
+  carried walk
   (`carry_walks` in `town_lod.rs`): to water or food they can reach on foot
   (`simulation/carried.rs`), to a shore to fish if they know how, or to where
   their intent, journey or routine puts them. Someone with an empty pack is
