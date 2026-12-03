@@ -91,6 +91,50 @@ describe('setOwnWorldSeed', () => {
   })
 })
 
+describe('getOwnWorldSeed', () => {
+  function installCrypto(fill: (words: Uint32Array) => void) {
+    vi.stubGlobal('crypto', {
+      getRandomValues: vi.fn((array: ArrayBufferView) => {
+        if (!(array instanceof Uint32Array)) throw new DOMException('unsupported', 'TypeMismatchError')
+        fill(array)
+        return array
+      }),
+    })
+  }
+
+  it('makes a seed on a browser whose random source rejects 64-bit arrays', () => {
+    const storage = memoryStorage()
+    installReloadWindow(storage)
+    installCrypto((words) => words.set([0x12345678, 0x9abcdef0]))
+    expect(getOwnWorldSeed()).toBe(0x123456789abcdef0n.toString())
+  })
+
+  it('covers the whole unsigned 64-bit range', () => {
+    installReloadWindow(memoryStorage())
+    installCrypto((words) => words.fill(0xffffffff))
+    expect(getOwnWorldSeed()).toBe('18446744073709551615')
+  })
+
+  it('keeps the new seed across reloads', () => {
+    const storage = memoryStorage()
+    installReloadWindow(storage)
+    installCrypto((words) => words.set([1, 2]))
+    const seed = getOwnWorldSeed()
+    installCrypto((words) => words.set([3, 4]))
+    expect(getOwnWorldSeed()).toBe(seed)
+    expect(storage.getItem('thb-wasm-seed')).toBe(seed)
+  })
+
+  it('leaves an existing seed alone without asking for random numbers', () => {
+    installReloadWindow(memoryStorage({ 'thb-wasm-seed': '987654321' }))
+    installCrypto(() => {
+      throw new Error('not needed')
+    })
+    expect(getOwnWorldSeed()).toBe('987654321')
+    expect(crypto.getRandomValues).not.toHaveBeenCalled()
+  })
+})
+
 describe('resolvePlayerWorldKind', () => {
   it('identifies browser-owned and fallback simulations as local', () => {
     expect(resolvePlayerWorldKind('wasm', { desktop: false, localServer: false })).toBe('local')
