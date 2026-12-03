@@ -182,7 +182,11 @@ impl Simulation {
             ("scarcity", false) => WINTER_DIEBACK,
             _ => ROT,
         };
-        let loss = 1.0 - (0..rot_steps).fold(1.0f32, |kept, _| kept * (1.0 - loss));
+        let loss = if rot_steps > 1 {
+            1.0 - (0..rot_steps).fold(1.0f32, |kept, _| kept * (1.0 - loss))
+        } else {
+            loss
+        };
         // A god's fields and orchards keep to their own season.
         for i in 0..WIDTH * HEIGHT {
             if self.grid.tiles[i] != Tile::Food as i8 || self.plantings.contains_key(&(i as u32)) {
