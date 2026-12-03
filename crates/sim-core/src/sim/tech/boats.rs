@@ -100,7 +100,7 @@ impl Simulation {
     pub(crate) fn tick_colonization(&mut self) {
         if !crate::sim::simulation::on_beat(
             self.tick_count,
-            COLONY_CHECK_TICKS,
+            crate::sim::beat::sparse(COLONY_CHECK_TICKS).0,
             crate::sim::simulation::COLONY_PHASE,
         ) {
             return;

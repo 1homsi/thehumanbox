@@ -672,6 +672,40 @@ impl WorldGrid {
         .min_by(|a, b| self.depth_at(a.0, a.1).total_cmp(&self.depth_at(b.0, b.1)))
     }
 
+    pub fn decay_world_layers_times(&mut self, times: u32) {
+        if times <= 1 {
+            self.decay_world_layers();
+            return;
+        }
+        let n = times as f32;
+        for (i, v) in self.fertility.iter_mut().enumerate() {
+            let cap = Biome::from_u8(self.biome[i]).base_fertility();
+            if *v < cap {
+                let rate = if self.pressure[i] > 5.0 {
+                    0.000040
+                } else if self.pressure[i] > 2.5 {
+                    0.000120
+                } else {
+                    0.000300
+                };
+                *v = (*v + rate * n).min(cap);
+            } else if *v > cap {
+                *v = (*v - SOIL_SETTLE * n).max(cap);
+            }
+        }
+        let (mut hazard, mut pressure) = (1.0f32, 1.0f32);
+        for _ in 0..times {
+            hazard *= 0.9997;
+            pressure *= 0.9992;
+        }
+        for v in &mut self.hazard {
+            *v *= hazard;
+        }
+        for v in &mut self.pressure {
+            *v *= pressure;
+        }
+    }
+
     pub fn decay_world_layers(&mut self) {
         // Fertility regrowth rates bumped ~5× from the original numbers
         // so heavily-used tiles can actually recover within a session
@@ -1452,6 +1486,29 @@ pub fn structure_delta(prev: &[[u16; 3]], cur: &[[u16; 3]]) -> Vec<[u16; 3]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn four_soil_steps_at_once_match_four_single_steps() {
+        let worn = || {
+            let mut grid = WorldGrid::new(5);
+            for i in 0..grid.fertility.len() {
+                grid.fertility[i] *= if i % 3 == 0 { 0.4 } else { 1.3 };
+                grid.pressure[i] = (i % 7) as f32;
+                grid.hazard[i] = 0.5;
+            }
+            grid
+        };
+        let (mut once, mut stepped) = (worn(), worn());
+        once.decay_world_layers_times(4);
+        for _ in 0..4 {
+            stepped.decay_world_layers();
+        }
+        for i in (0..once.fertility.len()).step_by(977) {
+            assert!((once.fertility[i] - stepped.fertility[i]).abs() < 1e-4);
+            assert!((once.pressure[i] - stepped.pressure[i]).abs() < 1e-4);
+            assert!((once.hazard[i] - stepped.hazard[i]).abs() < 1e-5);
+        }
+    }
     use std::collections::VecDeque;
 
     #[test]

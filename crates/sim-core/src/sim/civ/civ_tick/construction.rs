@@ -372,14 +372,13 @@ impl<'a> SiteSearch<'a> {
         }
         let mut reserved = vec![false; occupied.len()];
         for town in &sim.towns {
-            let tiles = town.reserved_tiles();
-            for (x, y) in tiles {
+            town.each_reserved_tile(|x, y| {
                 if (window_x..window_x + window_width).contains(&x)
                     && (window_y..window_y + window_height).contains(&y)
                 {
                     reserved[((y - window_y) * window_width + (x - window_x)) as usize] = true;
                 }
-            }
+            });
         }
         let counted = HANDS.with_borrow(|hands| {
             hands.as_ref().map(|by_tribe| {
@@ -1278,11 +1277,11 @@ fn construct_buildings(sim: &mut Simulation) {
         }
         // Finish a manageable number of projects before reserving more land
         // and materials. Children and exhausted residents are not a workforce.
-        let workers = sim
-            .organisms
-            .iter()
-            .filter(|o| o.lineage_id == lid && can_work_on_construction(o))
-            .count();
+        let workers = HANDS.with_borrow(|hands| {
+            crate::intern::Sym::existing(&lid)
+                .and_then(|tribe| hands.as_ref()?.get(&tribe).map(Vec::len))
+                .unwrap_or(0)
+        });
         let project_limit = workers.div_ceil(6).clamp(1, 3);
         relocate_stalled_projects(sim, &lid);
         // Palisade pieces have their own small batch (PALISADE_ACTIVE_PIECES), so an unfinished

@@ -173,13 +173,19 @@ impl Simulation {
             spoil_carried_food(&mut self.organisms);
             self.winter_sickness();
         }
-        if !crate::sim::beat::falls(self.tick_count, WILD_FOOD_STEP) || self.tick_count == 0 {
+        let (rot_every, rot_steps) = crate::sim::beat::sparse(WILD_FOOD_STEP);
+        if !crate::sim::beat::falls(self.tick_count, rot_every) || self.tick_count == 0 {
             return;
         }
         let loss = match (self.season(), self.hard_winter) {
             ("scarcity", true) => WINTER_DIEBACK * 2.0,
             ("scarcity", false) => WINTER_DIEBACK,
             _ => ROT,
+        };
+        let loss = if rot_steps > 1 {
+            1.0 - (0..rot_steps).fold(1.0f32, |kept, _| kept * (1.0 - loss))
+        } else {
+            loss
         };
         // A god's fields and orchards keep to their own season.
         for i in 0..WIDTH * HEIGHT {

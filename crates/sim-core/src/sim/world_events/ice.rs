@@ -32,15 +32,24 @@ pub fn tick_ice(grid: &mut WorldGrid, temperature: f32, tick: u64, rng: &mut imp
     if !freezing && !thawing {
         return;
     }
+    let beats = crate::sim::beat::beats(tick, ICE_EVERY, 0).max(1);
+    let over = |chance: f32| {
+        if beats > 1 {
+            1.0 - (0..beats).fold(1.0f32, |kept, _| kept * (1.0 - chance))
+        } else {
+            chance
+        }
+    };
+    let (freeze, thaw) = (over(FREEZE_CHANCE), over(THAW_CHANCE));
     for y in 0..HEIGHT as i32 {
         for x in 0..WIDTH as i32 {
             match grid.get(x, y) {
                 Tile::Water if freezing && shore_beside(grid, x, y) => {
-                    if rng.random::<f32>() < FREEZE_CHANCE {
+                    if rng.random::<f32>() < freeze {
                         grid.set(x, y, Tile::Ice);
                     }
                 }
-                Tile::Ice if thawing && rng.random::<f32>() < THAW_CHANCE => {
+                Tile::Ice if thawing && rng.random::<f32>() < thaw => {
                     grid.set(x, y, Tile::Water);
                 }
                 _ => {}
