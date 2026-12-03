@@ -163,9 +163,9 @@ export function getOwnWorldSeed(): string {
   } catch {
     return '42'
   }
-  const buf = new BigUint64Array(1)
-  crypto.getRandomValues(buf)
-  const seed = buf[0].toString()
+  const words = new Uint32Array(2)
+  crypto.getRandomValues(words)
+  const seed = ((BigInt(words[0]!) << 32n) | BigInt(words[1]!)).toString()
   try {
     window.localStorage.setItem(SEED_KEY, seed)
   } catch {
