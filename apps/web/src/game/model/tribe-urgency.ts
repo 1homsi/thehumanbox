@@ -32,6 +32,8 @@ const PERIL_KIND: Partial<Record<PerilCause, UrgencyKind>> = {
   sickness: 'plague',
 }
 
+const KIND_ORDER: UrgencyKind[] = ['famine', 'thirst', 'plague', 'war', 'danger']
+
 export interface UrgencyInput {
   peril: Pick<TribePeril, 'cause'> | null
   losses: Record<string, number> | undefined
@@ -47,14 +49,21 @@ export function tribeUrgency({ peril, losses, alive, food }: UrgencyInput): Trib
   const starving = (losses?.starvation ?? 0) > 0 || food < FAMINE_RISK_FOOD
   const heavyLosses = harm >= HARM_MIN && harm >= total * HARM_SHARE
   if (!peril && !starving && !heavyLosses) return null
-  const worst = rows
-    .filter(([cause]) => cause !== 'old_age')
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]
+  const perilKind = peril ? PERIL_KIND[peril.cause] : undefined
+  const deaths = new Map<UrgencyKind, number>()
+  for (const [cause, n] of rows) {
+    if (cause === 'old_age') continue
+    const k = CAUSE_KIND[cause] ?? 'danger'
+    deaths.set(k, (deaths.get(k) ?? 0) + n)
+  }
+  const most = Math.max(0, ...deaths.values())
+  const deadliest = KIND_ORDER.filter((k) => deaths.get(k) === most)
   const kind =
-    (peril && PERIL_KIND[peril.cause]) ??
-    (starving ? 'famine' : undefined) ??
-    (worst && CAUSE_KIND[worst[0]]) ??
-    'danger'
+    most > 0
+      ? perilKind && deadliest.includes(perilKind)
+        ? perilKind
+        : deadliest[0]!
+      : (perilKind ?? (food < FAMINE_RISK_FOOD ? 'famine' : 'danger'))
   const level = total > 0 ? Math.min(1, lost / total / RED_SHARE) : 0
   return { kind, lost, alive, total, level }
 }

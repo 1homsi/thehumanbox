@@ -147,30 +147,55 @@ describe('lossTrend', () => {
   })
 })
 
-describe('famine and violent losses together', () => {
-  it('names famine first and counts every death of the season', () => {
+describe('several causes at once', () => {
+  it('names the cause with the most deaths this season and counts every death', () => {
     const u = tribeUrgency({ ...calm, alive: 20, losses: { starvation: 3, war: 4 } })
-    expect(u).toMatchObject({ kind: 'famine', lost: 7, alive: 20, total: 27 })
+    expect(u).toMatchObject({ kind: 'war', lost: 7, alive: 20, total: 27 })
     expect(u!.level).toBeCloseTo(7 / 27 / 0.4)
+    expect(tribeUrgency({ ...calm, alive: 20, losses: { starvation: 5, war: 4 } })?.kind).toBe('famine')
   })
 
-  it('names famine when food runs low even if war has killed more', () => {
+  it('adds up causes that share a kind', () => {
+    expect(tribeUrgency({ ...calm, alive: 20, losses: { starvation: 3, war: 2, combat: 2 } })?.kind).toBe(
+      'war',
+    )
+    expect(tribeUrgency({ ...calm, alive: 20, losses: { sickness: 3, fire: 2, beasts: 2 } })?.kind).toBe(
+      'danger',
+    )
+  })
+
+  it('does not let low food outrank a cause that has killed', () => {
     expect(tribeUrgency({ ...calm, alive: 20, food: 0.1, losses: { war: 6, combat: 2 } })).toMatchObject({
-      kind: 'famine',
+      kind: 'war',
       lost: 8,
     })
+    expect(tribeUrgency({ ...calm, alive: 20, food: 0.1, losses: { sickness: 1 } })?.kind).toBe('plague')
   })
 
-  it('lets the peril cause outrank both', () => {
-    expect(
-      tribeUrgency({
-        ...calm,
-        alive: 6,
-        food: 0.1,
-        peril: { cause: 'war' },
-        losses: { starvation: 2, war: 3 },
-      })?.kind,
-    ).toBe('war')
+  it('falls back to low food when nobody has died, or only of old age', () => {
+    expect(tribeUrgency({ ...calm, food: 0.1 })?.kind).toBe('famine')
+    expect(tribeUrgency({ ...calm, food: 0.1, losses: { old_age: 4 } })?.kind).toBe('famine')
+  })
+
+  it('lets the body count outrank the peril cause', () => {
+    const both = { ...calm, alive: 6, food: 0.1, losses: { starvation: 2, war: 3 } }
+    expect(tribeUrgency({ ...both, peril: { cause: 'war' } })?.kind).toBe('war')
+    expect(tribeUrgency({ ...both, peril: { cause: 'hunger' } })?.kind).toBe('war')
+    expect(tribeUrgency({ ...both, peril: { cause: 'thirst' } })?.kind).toBe('war')
+  })
+
+  it('breaks a tie with the peril cause, then in a fixed order', () => {
+    const tied = { ...calm, alive: 6, losses: { starvation: 3, war: 3 } }
+    expect(tribeUrgency({ ...tied, peril: { cause: 'war' } })?.kind).toBe('war')
+    expect(tribeUrgency({ ...tied, peril: { cause: 'thirst' } })?.kind).toBe('famine')
+    expect(tribeUrgency(tied)?.kind).toBe('famine')
+  })
+
+  it('names the peril cause before low food while nobody has died', () => {
+    expect(tribeUrgency({ ...calm, alive: 4, food: 0.1, peril: { cause: 'thirst' } })?.kind).toBe('thirst')
+    expect(tribeUrgency({ ...calm, alive: 4, food: 0.1, peril: { cause: 'no_children' } })?.kind).toBe(
+      'famine',
+    )
   })
 })
 
