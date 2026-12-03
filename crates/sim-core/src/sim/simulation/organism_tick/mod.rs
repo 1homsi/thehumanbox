@@ -1094,6 +1094,9 @@ impl Simulation {
         } else if let Some(thought) = choice.thought.as_deref() {
             self.organisms[f.idx].think(thought, self.tick_count);
         }
+        if !dormant && self.stride > 1 {
+            f.dt = self.turn_every();
+        }
         self.org_vitals(&mut f);
         if dormant {
             let tick = self.tick_count;

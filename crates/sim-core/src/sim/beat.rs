@@ -8,6 +8,16 @@ pub(crate) fn set_span(ticks: u64) {
     SPAN.set(ticks.max(1));
 }
 
+pub(crate) const RACING_SPARSE: u64 = 4;
+
+pub(crate) fn sparse(period: u64) -> (u64, u32) {
+    if racing() {
+        (period * RACING_SPARSE, RACING_SPARSE as u32)
+    } else {
+        (period, 1)
+    }
+}
+
 pub(crate) fn racing() -> bool {
     SPAN.get() > 1
 }
@@ -37,6 +47,15 @@ pub(crate) fn falls(tick: u64, period: u64) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sparse_passes_keep_their_period_until_the_world_races() {
+        set_span(1);
+        assert_eq!(sparse(500), (500, 1));
+        set_span(256);
+        assert_eq!(sparse(500), (500 * RACING_SPARSE, RACING_SPARSE as u32));
+        set_span(1);
+    }
 
     #[test]
     fn a_single_tick_span_is_the_plain_remainder_check() {

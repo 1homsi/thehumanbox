@@ -122,23 +122,26 @@ is 5000×), and what 5000× delivers is about ten times what it was.
   research, crops, carts, trains, ferries, lava and weather run once for each
   of their beats in the stride. Other systems with a period shorter than the
   stride run once per call.
-- Each person takes a full turn every 256 ticks, which at this stride is
-  every call (a shorter stride gives a full turn every few calls). A job
-  chosen on that turn is done for the whole time until the next one.
+- Each person takes a full turn every 512 ticks, which at this stride is
+  every second call. A job chosen on that turn is done for the whole time
+  until the next one, and the chances rolled on a turn (pairing, teaching,
+  falling ill) cover the whole gap.
 - On every call each person gets upkeep for the stride and a carried walk
   (`carry_walks` in `town_lod.rs`): to water or food they can reach on foot
   (`simulation/carried.rs`), to a shore to fish if they know how, or to where
   their intent, journey or routine puts them. Someone with an empty pack is
   given a few meals by kin nearby who have plenty.
-- Plants grow for the whole stride in one pass, and cart spawning and the
-  ferry survey run less often.
+- Plants grow for the whole stride in one pass. Cart spawning, the ferry
+  survey, the colonization check, soil recovery and food rot run less often,
+  the last two with their rates made up, and ice forms and thaws at the
+  chance of all its beats in the stride.
 
 At every other speed the stride is 1 and none of this runs: the same seed
 gives the same world as before. A world that has raced does not match the
 same seed played slowly. Over 24 seeds and 21,000 raced ticks, people alive
-are 3% fewer, births 2% fewer, eras 7% and buildings 5% behind normal play.
-Starvation is higher (43 against 10 per world), fights are rare (8 against
-41), and lessons learned by watching drop by 16%.
+are 3% fewer, births 4% fewer, eras 5% and buildings 3% behind normal play.
+Starvation is higher (35 against 10 per world), fights are rare (6 against
+41), and lessons learned by watching drop by 7%.
 
 ## How an organism decides
 

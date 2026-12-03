@@ -241,8 +241,9 @@ impl Simulation {
             crate::sim::civ_tick::reconcile_operational_infrastructure(self);
         }
 
-        if crate::sim::beat::falls(self.tick_count, 500) {
-            self.grid.decay_world_layers();
+        let (layers_every, layer_steps) = crate::sim::beat::sparse(500);
+        if crate::sim::beat::falls(self.tick_count, layers_every) {
+            self.grid.decay_world_layers_times(layer_steps);
         }
 
         // `current_era` is the world's highest technological era. Ecological
