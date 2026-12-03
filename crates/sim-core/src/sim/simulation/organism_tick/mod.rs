@@ -205,6 +205,7 @@ const CHALLENGE_COOLDOWN: u64 = 80;
 
 const DORMANT_CHALLENGE_PER_MILLE: u64 = 3;
 
+const UPKEEP_CHUNK: u64 = 8;
 const CARRIED_WORK: [usize; 9] = [14, 27, 28, 29, 32, 34, 35, 121, 338];
 
 impl Simulation {
@@ -630,6 +631,7 @@ impl Simulation {
         let contagious = spatial.subset(|j| neighbours[j].3 && neighbours[j].2 >= 0.15);
         let climate = self.climate(self.is_night());
         let tick = self.tick_count;
+        let racing = self.stride > 1;
         let grid = &self.grid;
         let animals = &self.animals;
         let load = dormant.iter().filter(|&&dt| dt > 0).count();
@@ -677,7 +679,34 @@ impl Simulation {
                         cx,
                         cy,
                     );
-                if !closed {
+                if !closed && racing {
+                    let mut left = dt;
+                    while left > 0 {
+                        let ticks = left.min(UPKEEP_CHUNK);
+                        left -= ticks;
+                        let at = tick - left;
+                        vitals::upkeep_chunk(
+                            o,
+                            ticks,
+                            at,
+                            shelter,
+                            water_near,
+                            tile == Tile::Fire,
+                            ritual && fire_near,
+                            &climate.at(at),
+                            grid,
+                            cx,
+                            cy,
+                            upkeep_roll(at, i),
+                        );
+                        if o.infection < 0.8 && !spatial_buf.is_empty() {
+                            for _ in 0..ticks {
+                                let caught = vitals::caught_infection(o, i, spatial_buf, |j| neighbours[j]);
+                                fell_sick |= vitals::set_infection(o, caught);
+                            }
+                        }
+                    }
+                } else if !closed {
                     for back in (0..dt).rev() {
                         let at = tick - back;
                         let climate = climate.at(at);

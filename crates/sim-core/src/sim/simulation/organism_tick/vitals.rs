@@ -594,6 +594,146 @@ pub(super) fn set_infection(o: &mut Organism, infection: f32) -> bool {
     fell_sick
 }
 
+#[allow(clippy::too_many_arguments)]
+pub(super) fn upkeep_chunk(
+    o: &mut Organism,
+    ticks: u64,
+    tick: u64,
+    shelter: f32,
+    water_near: bool,
+    on_fire: bool,
+    ritual_fire: bool,
+    climate: &Climate,
+    grid: &WorldGrid,
+    cx: i32,
+    cy: i32,
+    roll: f32,
+) {
+    let k = ticks as f32;
+    let over = |rate: f32| (0..ticks).fold(1.0f32, |left, _| left * rate);
+    if shelter > 0.0 {
+        o.energy = (o.energy + k * (0.0008 + shelter * 0.0022)).min(1.0);
+        o.health = (o.health + k * (0.0006 + shelter * 0.0010)).min(1.0);
+        if o.infection > 0.01 {
+            o.infection = (o.infection * over((0.992 - shelter * 0.006).max(0.980))).max(0.0);
+        }
+        if o.fear_level > 0.0 {
+            o.fear_level = (o.fear_level - k * shelter * 0.008).max(0.0);
+        }
+        if o.grief_ticks > 0 {
+            let eased = k * shelter * 0.12;
+            let times = eased as u32 + u32::from(roll < eased.fract());
+            o.grief_ticks = o.grief_ticks.saturating_sub(3 * times);
+        }
+    }
+    let hydration_mult = if water_near { 0.5 } else { 1.0 };
+    o.energy = (o.energy - k * 0.0022 * drain_mult(shelter) * climate.heat_tire * climate.hunger).max(0.0);
+    o.hydration = (o.hydration - k * 0.0014 * hydration_mult * climate.heat_thirst).max(0.0);
+    let mut drinks = ticks.div_ceil(8);
+    while o.inv_water > 0 && (o.hydration < 0.24 || (o.hydration < 0.55 && drinks > 0)) {
+        o.inv_water -= 1;
+        o.hydration = (o.hydration + 0.18).min(1.0);
+        drinks = drinks.saturating_sub(1);
+    }
+    let mut meals = ticks.div_ceil(6);
+    let mut ate = false;
+    while o.energy < 0.28 || (o.energy < 0.45 && meals > 0) {
+        if o.inv_food > 0 {
+            o.inv_food -= 1;
+        } else {
+            let stored = o.tools.get("winter_provisions").copied().unwrap_or(0);
+            match stored {
+                0 => break,
+                1 => {
+                    o.tools.remove("winter_provisions");
+                }
+                _ => {
+                    o.tools.insert("winter_provisions".into(), stored - 1);
+                }
+            }
+        }
+        o.energy = (o.energy + 0.30).min(1.0);
+        meals = meals.saturating_sub(1);
+        ate = true;
+    }
+    if ate {
+        o.think("eating stored food", tick);
+    }
+    if climate.night {
+        let night_base = if o.discoveries.has(Hot::Torch) {
+            0.0002
+        } else {
+            0.0005
+        };
+        o.energy = (o.energy - k * night_base * drain_mult(shelter)).max(0.0);
+    }
+    let temp = grid.temp_at(cx, cy) + climate.season_temp;
+    if !(10.0..=30.0).contains(&temp) {
+        let stress = if temp < 10.0 {
+            (10.0 - temp) / 40.0
+        } else {
+            (temp - 30.0) / 70.0
+        };
+        let drain = k * stress * 0.003 * (1.1 - o.traits.resilience * 0.2) * (1.0 - shelter * 0.60);
+        o.energy = (o.energy - drain).max(0.0);
+        if temp > 40.0 {
+            o.hydration = (o.hydration - drain * 0.5).max(0.0);
+        }
+    }
+    let inf = o.infection;
+    if inf > 0.01 {
+        o.energy = (o.energy - k * 0.001 * inf).max(0.0);
+        if inf > 0.6 {
+            o.health = (o.health - k * 0.001 * (inf - 0.6)).max(0.0);
+            o.mark_harm(crate::organism::organism::Harm::Sickness, tick);
+        }
+        let d = &o.discoveries;
+        let med_mult = if d.has(Hot::Antibiotics) {
+            0.970
+        } else if d.has(Hot::Alchemy) {
+            0.982
+        } else if d.has(Hot::Medicine) || d.has(Hot::MedicineLore) {
+            0.988
+        } else if d.has(Hot::Poultice) || d.has(Hot::Herbalism) {
+            0.992
+        } else {
+            0.997
+        };
+        o.infection = (o.infection * over(med_mult)).max(0.0);
+    }
+    if ritual_fire {
+        o.comfort = (o.comfort + k * 0.003).min(1.0);
+        o.loneliness = (o.loneliness - k * 0.005).max(0.0);
+    }
+    let senescence_start = if o.max_age > 0 {
+        (o.max_age as f32 * 0.65) as u32
+    } else {
+        u32::MAX
+    };
+    if o.energy > 0.6 && o.hydration > 0.6 && !on_fire && o.infection < 0.3 {
+        let regen = if o.age < senescence_start { 0.001 } else { 0.0003 };
+        o.health = (o.health + k * regen).min(1.0);
+    }
+    if o.max_age > 0 && o.age > senescence_start {
+        let decline =
+            ((o.age - senescence_start) as f32 / (o.max_age - senescence_start).max(1) as f32).min(1.0);
+        o.energy = (o.energy - k * 0.001 * decline).max(0.0);
+    }
+    let age0 = o.age;
+    o.age = age0.saturating_add(ticks as u32);
+    if o.age / 100 != age0 / 100 {
+        o.decay_memory(tick);
+    }
+    if o.nursing_until > tick {
+        if o.energy < 0.85 {
+            o.energy = (o.energy + k * 0.012).min(0.862);
+        }
+        if o.hydration < 0.85 {
+            o.hydration = (o.hydration + k * 0.010).min(0.86);
+        }
+    }
+}
+
 /// Advance a calm body by `dt` ticks in closed form.
 ///
 /// The per-tick upkeep is a constant drain plus a constant rest, so long as the
@@ -733,6 +873,98 @@ fn passive_rates(
 mod closed_form {
     use super::*;
     use crate::organism::traits::Traits;
+
+    #[test]
+    fn a_hungry_body_in_eight_tick_chunks_stays_close_to_single_ticks() {
+        let grid = WorldGrid::new(1);
+        let body = || {
+            let mut o = Organism::new(
+                "chunk",
+                "Chunk".into(),
+                40.0,
+                40.0,
+                1,
+                String::new(),
+                "clan",
+                20_000,
+                Traits::default(),
+            );
+            o.energy = 0.52;
+            o.hydration = 0.58;
+            o.health = 0.8;
+            o.age = 2_000;
+            o.inv_food = 6;
+            o.inv_water = 3;
+            o
+        };
+        let (mut fast, mut slow) = (body(), body());
+        let climate = Climate {
+            night: true,
+            heat_thirst: 1.0,
+            heat_tire: 1.0,
+            hunger: 1.0,
+            season_temp: 0.0,
+            tick: 8_000,
+        };
+        let (cx, cy) = (40, 40);
+        let (span, tick) = (256u64, 8_000u64);
+        let mut left = span;
+        while left > 0 {
+            left -= 8;
+            let at = tick - left;
+            upkeep_chunk(
+                &mut fast,
+                8,
+                at,
+                0.0,
+                false,
+                false,
+                false,
+                &climate.at(at),
+                &grid,
+                cx,
+                cy,
+                0.5,
+            );
+        }
+        for back in (0..span).rev() {
+            let at = tick - back;
+            let step = climate.at(at);
+            shelter_comfort(&mut slow, 0.0, || super::super::upkeep_roll(at, 0));
+            drain_and_eat(&mut slow, false, &step, 0.0);
+            weather_and_sickness(&mut slow, &grid, &step, cx, cy, 0.0);
+            super::super::ageing::body_ageing(&mut slow, false, at);
+        }
+        assert_eq!(fast.age, slow.age);
+        let eaten = |o: &Organism| i32::from(6 - o.inv_food);
+        let drunk = |o: &Organism| i32::from(3 - o.inv_water);
+        assert!(
+            (eaten(&fast) - eaten(&slow)).abs() <= 1,
+            "{} vs {} meals",
+            eaten(&fast),
+            eaten(&slow)
+        );
+        assert!(
+            (drunk(&fast) - drunk(&slow)).abs() <= 1,
+            "{} vs {} drinks",
+            drunk(&fast),
+            drunk(&slow)
+        );
+        assert!(eaten(&slow) >= 1);
+        let fed = |o: &Organism, meals: i32| o.energy - 0.30 * meals as f32;
+        assert!(
+            (fed(&fast, eaten(&fast)) - fed(&slow, eaten(&slow))).abs() < 0.02,
+            "energy {} vs {}",
+            fast.energy,
+            slow.energy
+        );
+        assert!(
+            (fast.health - slow.health).abs() < 0.03,
+            "health {} vs {}",
+            fast.health,
+            slow.health
+        );
+    }
 
     #[test]
     fn a_well_body_matches_replaying_each_tick_of_a_coarse_step() {
