@@ -682,11 +682,6 @@ pub(super) fn upkeep_chunk(
     }
     let inf = o.infection;
     if inf > 0.01 {
-        o.energy = (o.energy - k * 0.001 * inf).max(0.0);
-        if inf > 0.6 {
-            o.health = (o.health - k * 0.001 * (inf - 0.6)).max(0.0);
-            o.mark_harm(crate::organism::organism::Harm::Sickness, tick);
-        }
         let d = &o.discoveries;
         let med_mult = if d.has(Hot::Antibiotics) {
             0.970
@@ -699,7 +694,28 @@ pub(super) fn upkeep_chunk(
         } else {
             0.997
         };
-        o.infection = (o.infection * over(med_mult)).max(0.0);
+        let (mut level, mut tired, mut hurt) = (inf, 0.0f32, 0.0f32);
+        for _ in 0..ticks {
+            tired += 0.001 * level;
+            if level > 0.6 {
+                hurt += 0.001 * (level - 0.6);
+            }
+            level *= med_mult;
+        }
+        o.energy = (o.energy - tired).max(0.0);
+        if hurt > 0.0 {
+            o.health = (o.health - hurt).max(0.0);
+            o.mark_harm(crate::organism::organism::Harm::Sickness, tick);
+        }
+        if inf > 0.25
+            && matches!(
+                o.thought.as_str(),
+                "exploring" | "observing" | "satisfied" | "on path"
+            )
+        {
+            o.think("feeling weak", tick);
+        }
+        o.infection = level.max(0.0);
     }
     if ritual_fire {
         o.comfort = (o.comfort + k * 0.003).min(1.0);
@@ -724,12 +740,14 @@ pub(super) fn upkeep_chunk(
     if o.age / 100 != age0 / 100 {
         o.decay_memory(tick);
     }
-    if o.nursing_until > tick {
+    let first = (tick + 1).saturating_sub(ticks);
+    let nursed = o.nursing_until.saturating_sub(first).min(ticks) as f32;
+    if nursed > 0.0 {
         if o.energy < 0.85 {
-            o.energy = (o.energy + k * 0.012).min(0.862);
+            o.energy = (o.energy + nursed * 0.012).min(0.862);
         }
         if o.hydration < 0.85 {
-            o.hydration = (o.hydration + k * 0.010).min(0.86);
+            o.hydration = (o.hydration + nursed * 0.010).min(0.86);
         }
     }
 }

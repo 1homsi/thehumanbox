@@ -699,8 +699,11 @@ impl Simulation {
                             cy,
                             upkeep_roll(at, i),
                         );
-                        if o.infection < 0.8 && !spatial_buf.is_empty() {
+                        if !spatial_buf.is_empty() {
                             for _ in 0..ticks {
+                                if o.infection >= 0.8 {
+                                    break;
+                                }
                                 let caught = vitals::caught_infection(o, i, spatial_buf, |j| neighbours[j]);
                                 fell_sick |= vitals::set_infection(o, caught);
                             }
