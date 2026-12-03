@@ -5,6 +5,7 @@ import { isPhoneViewport } from './phone'
 import { readLowPerf } from './perf-mode'
 import { analyticsHost } from './analytics-host'
 import { scrubEventUrls } from './analytics-url'
+import { milestonesCrossed, visitInfo, visitProps } from './visits'
 
 declare const __APP_VERSION__: string | undefined
 
@@ -34,6 +35,8 @@ interface Segment {
 }
 let segment: Segment = newSegment()
 let lastInputAt = 0
+/** Visible time over the whole page load, for the play-time milestones (segments reset; this does not). */
+let pageVisibleMs = 0
 /** When the page last became visible (or was last accounted), null while hidden. */
 let visibleSince: number | null = null
 
@@ -56,6 +59,8 @@ function contextProps(): Record<string, unknown> {
     viewport_w: window.innerWidth,
     viewport_h: window.innerHeight,
     pixel_ratio: window.devicePixelRatio,
+    // First visit or a return, and how long since: every chart can split new players from returning ones.
+    ...visitProps(visitInfo()),
   }
 }
 
@@ -172,6 +177,12 @@ function accrueVisible(): void {
   const start = visibleSince
   visibleSince = now
   segment.visibleMs += now - start
+  const pageBefore = pageVisibleMs
+  pageVisibleMs += now - start
+  // "Reached 3 minutes" survives an abrupt exit, which a summary sent on the way out may not.
+  for (const minutes of milestonesCrossed(pageBefore, pageVisibleMs)) {
+    trackEvent('play_time_reached', { minutes, first_session: visitInfo().firstVisit })
+  }
   // Only the part of this stretch before the active window ran out counts.
   segment.activeMs += Math.max(0, Math.min(now, lastInputAt + ACTIVE_WINDOW_MS) - start)
   if (segment.startTick === null) segment.startTick = worldTick(readWorld())

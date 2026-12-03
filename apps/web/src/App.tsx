@@ -102,6 +102,7 @@ import { OpeningGuide } from './ui/opening/OpeningGuide'
 import { TutorialGuide } from './ui/opening/TutorialGuide'
 import { FirstLook } from './ui/opening/FirstLook'
 import { useOpeningGuide } from './state/opening-guide'
+import { ReturnHint } from './ui/opening/ReturnHint'
 import { useTutorial } from './state/tutorial'
 import { openPrayerOnMap } from './game/render/open-prayer'
 import { UpdateToast } from './ui/toasts/UpdateToast'
@@ -546,7 +547,10 @@ function LiveApp() {
         pairFirstRef.current = null
         const pairId = armedTool.id
         void sendCommand(pair.build(first, { x: wx, y: wy })).then((outcome) => {
-          if (outcome.applied) countToolApply(pairId)
+          if (outcome.applied) {
+            countToolApply(pairId)
+            useOpeningGuide.getState().noteResult({ tool: pairId, code: outcome.code, name: outcome.name })
+          }
           setTemporarySandboxStatus(describeOutcome(outcome) ?? t(outcome.applied ? pair.done : pair.failed))
         })
         return
@@ -561,6 +565,7 @@ function LiveApp() {
         if (outcome.applied) {
           countToolApply(tool.id)
           useTutorial.getState().noteTool(tool.id)
+          useOpeningGuide.getState().noteResult({ tool: tool.id, code: outcome.code, name: outcome.name })
         }
         setTemporarySandboxStatus(
           describeOutcome(outcome) ??
@@ -1098,6 +1103,11 @@ function LiveApp() {
           world={world ?? null}
           armedToolId={armedTool?.id ?? null}
           onPickTool={sandboxControlsEnabled ? onPickTool : undefined}
+        />
+        <ReturnHint
+          world={world ?? null}
+          resumed={startMode === 'resume'}
+          onPickToolAt={sandboxControlsEnabled ? handlePickToolAt : undefined}
         />
         {sandboxControlsEnabled && (
           <TutorialGuide world={world ?? null} armedToolId={armedTool?.id ?? null} onPickTool={onPickTool} />

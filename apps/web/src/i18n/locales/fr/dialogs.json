@@ -737,10 +737,23 @@
     "powersTry": "Vous pouvez intervenir. Commencez par « {tool} » : choisissez-le, puis cliquez sur les gens de {tribe} pour leur donner à manger.",
     "powersHeld": "Cliquez maintenant sur les gens de {tribe} pour leur donner à manger. Le reste de la barre est à vous ensuite.",
     "powersPrayer": "{tribe} vous adresse une prière. Cliquez sur la bulle au-dessus de leur village pour répondre.",
+    "powersFed": "{name} porte maintenant votre nourriture et la mangera quand il aura faim. Chaque pouvoir de la barre change le monde ainsi.",
+    "powersDone": "C'était votre pouvoir à l'œuvre. Chaque pouvoir de la barre change le monde ainsi.",
     "history": "Chaque naissance, chaque mort et chaque guerre est consignée. La Chronique, en haut, garde leur histoire.",
     "world": "{tribe} n'est qu'une des {count} tribus de ce monde. Regardez-les se rencontrer, commercer et se battre, et intervenez quand vous voulez.",
+    "worldSaved": "Votre monde est enregistré ici et vous attendra tel que vous l'avez laissé.",
     "skip": "Passer l'intro",
     "done": "Compris"
+  },
+  "returning": {
+    "title": "Bon retour en l'an {year}.",
+    "peril": "{tribe} est au bord du gouffre : {remaining}, {reason}. Vous pourriez : {action}.",
+    "campaign": "{tribe} poursuit la tâche que vous lui avez confiée. {progress}.",
+    "goal": "Votre prochain objectif : {goal} ({progress}).",
+    "age": "{tribe} avance vers {era}. Il lui faut ensuite {secret}.",
+    "tribe": "{tribe} est là où vous l'avez laissée. Regardez-la, ou intervenez avec un pouvoir.",
+    "empty": "Plus personne n'est en vie. Ajoutez des gens avec la barre en bas, ou commencez un nouveau monde dans les Paramètres.",
+    "show": "Aller à {tribe}"
   },
   "tutorial": {
     "count": "Tutoriel · {step} sur {total}",

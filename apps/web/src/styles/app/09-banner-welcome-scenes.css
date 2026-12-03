@@ -396,6 +396,11 @@
 .opening-skip:hover {
   color: var(--px-gold-text, #f3d17a);
 }
+/* A returning player's line: the year they come back to, then the one thing worth doing next. */
+.return-hint-year {
+  color: var(--px-gold-text, #f3d17a);
+  font-weight: 700;
+}
 @keyframes opening-line-in {
   from {
     opacity: 0;

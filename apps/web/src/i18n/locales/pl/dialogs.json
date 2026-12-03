@@ -770,10 +770,23 @@
     "powersTry": "Możesz się wtrącić. Zacznij od „{tool}”: wybierz to, a potem kliknij ludzi z {tribe}, aby dać im jedzenie.",
     "powersHeld": "Teraz kliknij ludzi z {tribe}, aby dać im jedzenie. Resztę paska możesz poznać potem.",
     "powersPrayer": "Plemię {tribe} modli się do ciebie. Kliknij dymek nad ich wioską, aby odpowiedzieć.",
+    "powersFed": "{name} niesie teraz twoje jedzenie i zje je, gdy zgłodnieje. Każda moc z paska zmienia świat w ten sposób.",
+    "powersDone": "To była twoja moc w działaniu. Każda moc z paska zmienia świat w ten sposób.",
     "history": "Każde narodziny, śmierć i wojna zostają zapisane. Kronika na górze przechowuje ich historię.",
     "world": "{tribe} to tylko jedno z plemion na tym świecie (wszystkich: {count}). Patrz, jak się spotykają, handlują i walczą, i wtrącaj się, kiedy chcesz.",
+    "worldSaved": "Twój świat jest tu zapisany i poczeka na ciebie taki, jakim go zostawiłeś.",
     "skip": "Pomiń wstęp",
     "done": "Rozumiem"
+  },
+  "returning": {
+    "title": "Witaj z powrotem w roku {year}.",
+    "peril": "{tribe} jest na krawędzi: {remaining}, {reason}. Możesz: {action}.",
+    "campaign": "{tribe} wciąż wykonuje zadanie, które mu dałeś. {progress}.",
+    "goal": "Twój następny cel: {goal} ({progress}).",
+    "age": "{tribe} zmierza ku epoce: {era}. Następnie potrzebuje: {secret}.",
+    "tribe": "{tribe} jest tam, gdzie go zostawiłeś. Obserwuj albo wkrocz z mocą.",
+    "empty": "Nikt nie pozostał przy życiu. Dodaj ludzi paskiem na dole albo zacznij nowy świat w Ustawieniach.",
+    "show": "Idź do {tribe}"
   },
   "tutorial": {
     "count": "Samouczek · {step} z {total}",

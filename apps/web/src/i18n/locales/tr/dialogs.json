@@ -734,10 +734,23 @@
     "powersTry": "Araya girebilirsin. “{tool}” ile başla: seç, sonra yiyecek vermek için {tribe} insanlarına tıkla.",
     "powersHeld": "Şimdi yiyecek vermek için {tribe} insanlarına tıkla. Çubuğun geri kalanını sonra keşfedebilirsin.",
     "powersPrayer": "{tribe} sana dua ediyor. Cevap vermek için köylerinin üstündeki baloncuğa tıkla.",
+    "powersFed": "{name} artık yiyeceğini taşıyor ve acıkınca yiyecek. Çubuktaki her güç dünyayı böyle değiştirir.",
+    "powersDone": "İşte gücün iş başında. Çubuktaki her güç dünyayı böyle değiştirir.",
     "history": "Her doğum, ölüm ve savaş kayda geçer. Üstteki Kronik onların hikâyesini saklar.",
     "world": "{tribe}, bu dünyadaki {count} kabileden yalnızca biri. Karşılaşmalarını, ticaretlerini ve savaşlarını izle; istediğinde araya gir.",
+    "worldSaved": "Dünyan burada kayıtlı ve seni bıraktığın gibi bekleyecek.",
     "skip": "Girişi geç",
     "done": "Anladım"
+  },
+  "returning": {
+    "title": "{year}. yıla tekrar hoş geldin.",
+    "peril": "{tribe} tükenmenin eşiğinde: {remaining}, {reason}. Yapabileceğin: {action}.",
+    "campaign": "{tribe} verdiğin görev üzerinde hâlâ çalışıyor. {progress}.",
+    "goal": "Sıradaki hedefin: {goal} ({progress}).",
+    "age": "{tribe}, {era} yolunda. Sırada gereken: {secret}.",
+    "tribe": "{tribe} onları bıraktığın yerde. İzle ya da bir güçle araya gir.",
+    "empty": "Hayatta kimse kalmadı. Aşağıdaki çubukla insan ekle ya da Ayarlar'dan yeni bir dünya başlat.",
+    "show": "{tribe} kabilesine git"
   },
   "tutorial": {
     "count": "Eğitim · {step}/{total}",
