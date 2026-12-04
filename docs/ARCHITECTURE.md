@@ -133,6 +133,9 @@ is 5000×), and what 5000× delivers is about ten times what it was.
   (`simulation/carried.rs`), to a shore to fish if they know how, or to where
   their intent, journey or routine puts them. Someone with an empty pack is
   given a few meals by kin nearby who have plenty.
+- Memories of food, water and danger, trust, attitudes and unused words fade
+  once a day of a person's age, by a day's worth. Normal play fades them
+  every hundred ticks.
 - Plants grow for the whole stride in one pass. Cart spawning, the ferry
   survey, the colonization check, soil recovery and food rot run less often,
   the last two with their rates made up, and ice forms and thaws at the

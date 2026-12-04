@@ -739,8 +739,9 @@ pub(super) fn upkeep_chunk(
     }
     let age0 = o.age;
     o.age = age0.saturating_add(ticks as u32);
-    if o.age / 100 != age0 / 100 {
-        o.decay_memory(tick);
+    let fade = memory_fade_ticks();
+    if o.age / fade != age0 / fade {
+        o.decay_memory_over(tick, fade / 100);
     }
     let first = (tick + 1).saturating_sub(ticks);
     let nursed = o.nursing_until.saturating_sub(first).min(ticks) as f32;
@@ -834,17 +835,26 @@ pub(super) fn integrate_closed(
     }
     let age0 = o.age;
     o.age = age0.saturating_add(dt as u32);
-    let mut century = if age0.is_multiple_of(100) {
-        age0.saturating_add(100)
+    let fade = memory_fade_ticks();
+    let mut due = if age0.is_multiple_of(fade) {
+        age0.saturating_add(fade)
     } else {
-        (age0 / 100 + 1).saturating_mul(100)
+        (age0 / fade + 1).saturating_mul(fade)
     };
-    while century <= o.age && century > age0 {
-        let k = u64::from(century - age0);
-        o.decay_memory(tick.saturating_sub(dt).saturating_add(k));
-        century = century.saturating_add(100);
+    while due <= o.age && due > age0 {
+        let k = u64::from(due - age0);
+        o.decay_memory_over(tick.saturating_sub(dt).saturating_add(k), fade / 100);
+        due = due.saturating_add(fade);
     }
     true
+}
+
+fn memory_fade_ticks() -> u32 {
+    if crate::sim::beat::racing() {
+        crate::sim::cosmos::DAY_LENGTH as u32
+    } else {
+        100
+    }
 }
 
 /// Energy and hydration change of one upkeep tick, before the meal and before

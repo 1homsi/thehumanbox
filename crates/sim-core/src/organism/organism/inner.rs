@@ -282,14 +282,23 @@ impl Organism {
     }
 
     pub fn decay_memory(&mut self, tick: u64) {
+        self.decay_memory_over(tick, 1);
+    }
+
+    pub fn decay_memory_over(&mut self, tick: u64, hundreds: u32) {
+        let steps = hundreds.max(1) as i32;
+        let over = |rate: f32| if steps == 1 { rate } else { rate.powi(steps) };
         self.vocabulary.decay(tick, 5000);
         let preserves_food =
             self.discoveries.has(Hot::FoodPreservation) || self.discoveries.has(Hot::SaltHarvesting);
         let cartography = self.discoveries.has(Hot::Cartography);
         let star_charts = self.discoveries.has(Hot::StarCharts);
-        let food_decay = if preserves_food { 0.998 } else { 0.995 };
-        let water_decay = if cartography || star_charts { 0.998 } else { 0.995 };
-        let danger_decay = 0.995;
+        let food_decay = over(if preserves_food { 0.998 } else { 0.995 });
+        let water_decay = over(if cartography || star_charts { 0.998 } else { 0.995 });
+        let danger_decay = over(0.995);
+        let attitude_decay = over(0.998);
+        let trust_decay = over(0.9997);
+        let distrust_decay = over(0.999);
 
         self.food_memory.retain(|_, v| {
             *v *= food_decay;
@@ -316,11 +325,11 @@ impl Organism {
         trim_mem(&mut self.water_memory, 16);
         trim_mem(&mut self.danger_memory, 10);
         self.lineage_attitudes.retain(|_, v| {
-            *v *= 0.998;
+            *v *= attitude_decay;
             v.abs() >= 0.01
         });
         self.org_trust.retain(|_, v| {
-            *v *= if *v > 0.0 { 0.9997 } else { 0.999 };
+            *v *= if *v > 0.0 { trust_decay } else { distrust_decay };
             v.abs() >= 0.01
         });
 

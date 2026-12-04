@@ -204,3 +204,54 @@ fn similar_states_share_experience_but_changed_hazards_do_not() {
     assert!(org.q_table[&shared].get_q(24) > 0.1);
     assert!(!org.q_table.contains_key(&generalization_key(&hazardous).unwrap()));
 }
+
+#[test]
+fn a_day_of_fading_at_once_leaves_what_six_hundreds_leave() {
+    let remembering = || {
+        let mut org = learning_test_org(0.5, 0.5, 0.5, 0.5);
+        org.food_memory.insert((3, 4), 0.9);
+        org.food_memory.insert((5, 6), 0.041);
+        org.water_memory.insert((7, 8), 0.6);
+        org.danger_memory.insert((9, 10), 0.3);
+        org.lineage_attitudes.insert("other".into(), -0.4);
+        org.org_trust.insert("friend".into(), 0.5);
+        org.org_trust.insert("rival".into(), -0.5);
+        org
+    };
+    let (mut slow, mut fast) = (remembering(), remembering());
+    for hundred in 1..=6u64 {
+        slow.decay_memory(1_000 + hundred * 100);
+    }
+    fast.decay_memory_over(1_600, 6);
+    assert_eq!(
+        slow.food_memory.keys().collect::<Vec<_>>(),
+        fast.food_memory.keys().collect::<Vec<_>>()
+    );
+    assert!(!fast.food_memory.contains_key(&(5, 6)));
+    let close = |a: f32, b: f32| (a - b).abs() < 1e-4;
+    assert!(close(slow.food_memory[&(3, 4)], fast.food_memory[&(3, 4)]));
+    assert!(close(slow.water_memory[&(7, 8)], fast.water_memory[&(7, 8)]));
+    assert!(close(slow.danger_memory[&(9, 10)], fast.danger_memory[&(9, 10)]));
+    assert!(close(
+        slow.lineage_attitudes["other"],
+        fast.lineage_attitudes["other"]
+    ));
+    assert!(close(slow.org_trust["friend"], fast.org_trust["friend"]));
+    assert!(close(slow.org_trust["rival"], fast.org_trust["rival"]));
+}
+
+#[test]
+fn one_hundred_of_fading_is_the_plain_fade() {
+    let remembering = || {
+        let mut org = learning_test_org(0.5, 0.5, 0.5, 0.5);
+        org.food_memory.insert((3, 4), 0.9);
+        org
+    };
+    let (mut plain, mut over) = (remembering(), remembering());
+    plain.decay_memory(1_100);
+    over.decay_memory_over(1_100, 1);
+    assert_eq!(
+        plain.food_memory[&(3, 4)].to_bits(),
+        over.food_memory[&(3, 4)].to_bits()
+    );
+}
