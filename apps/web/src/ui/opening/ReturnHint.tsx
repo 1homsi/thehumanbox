@@ -72,6 +72,13 @@ export function ReturnHint({ world, resumed, onPickToolAt, hoursAway = visitInfo
     return () => window.clearInterval(id)
   }, [showing])
 
+  // An opening replayed from Settings, or the tutorial, takes over the same spot: the hint gives way for good.
+  useEffect(() => {
+    if (!hint || closed || !(opening || tutorial)) return
+    setClosed(true)
+    trackEvent('return_hint_closed', { kind: hint.kind, how: 'replaced' })
+  }, [hint, closed, opening, tutorial])
+
   useEffect(() => {
     if (!hint || closed || seconds < RETURN_HINT_SECONDS) return
     setClosed(true)
@@ -104,10 +111,14 @@ export function ReturnHint({ world, resumed, onPickToolAt, hoursAway = visitInfo
           label: toolName(tool),
           icon: tool.icon,
           run: () => {
+            // The tribe may have died out since the line appeared: then there is nobody to help, so the button
+            // only goes to where they lived (or does nothing when nothing is left of them).
             const w = worldRef.current
-            const home = w ? tribeHome(w, hint.tribe) : null
+            const living = !!w?.organisms.some((o) => o.alive !== false && o.lineage_id === hint.tribe)
+            const home = w && living ? tribeHome(w, hint.tribe) : null
+            if (!home) return goTo(hint.tribe)
             useUIStore.getState().setFocus(`lineage:${hint.tribe}`)
-            if (home) onPickToolAt!(tool.id, { x: Math.round(home.x), y: Math.round(home.y) })
+            onPickToolAt!(tool.id, { x: Math.round(home.x), y: Math.round(home.y) })
           },
         }
       : { label: t('dialogs.returning.show', { tribe: hint.name }), run: () => goTo(hint.tribe) }

@@ -51,6 +51,7 @@ export function OpeningGuide({ world, armedToolId = null, onPickTool }: Props) {
   const tribe = useOpeningGuide((s) => s.tribe)
   const beatSeconds = useOpeningGuide((s) => s.beatSeconds)
   const acted = useOpeningGuide((s) => s.acted)
+  const actedAt = useOpeningGuide((s) => s.actedAt)
   const result = useOpeningGuide((s) => s.result)
 
   // Pick the tribe once the world has people, and pick again if it dies out during the opening.
@@ -95,9 +96,10 @@ export function OpeningGuide({ world, armedToolId = null, onPickTool }: Props) {
 
   useEffect(() => {
     if (!beat) return
-    const due = beat === 'powers' && acted ? AFTER_ACTING_SECONDS : BEAT_SECONDS[beat]
+    // After acting, the powers beat stays long enough to read what the power did, counted from the action.
+    const due = beat === 'powers' && acted ? (actedAt ?? 0) + AFTER_ACTING_SECONDS : BEAT_SECONDS[beat]
     if (beatSeconds >= due) useOpeningGuide.getState().advance()
-  }, [beat, beatSeconds, acted])
+  }, [beat, beatSeconds, acted, actedAt])
 
   useEffect(() => {
     if (!beat) return

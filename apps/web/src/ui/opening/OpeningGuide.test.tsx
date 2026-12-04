@@ -157,6 +157,16 @@ describe('opening guide', () => {
     expect(useOpeningGuide.getState().beat).toBe('history')
   })
 
+  it('counts the wait after acting from the action, not from the start of the beat', () => {
+    useOpeningGuide.setState({ beat: 'powers', tribe: 'b', beatSeconds: 20, acted: false, actedAt: null })
+    render(world)
+    act(() => useOpeningGuide.getState().noteAction())
+    act(() => vi.advanceTimersByTime(5000))
+    expect(useOpeningGuide.getState().beat).toBe('powers')
+    act(() => vi.advanceTimersByTime(4000))
+    expect(useOpeningGuide.getState().beat).toBe('history')
+  })
+
   it('says what the first power did, naming who got the food', () => {
     useOpeningGuide.setState({ beat: 'powers', tribe: 'b', beatSeconds: 0, acted: false })
     const host = render(world, { armedToolId: OPENING_TOOL, onPickTool: vi.fn() })

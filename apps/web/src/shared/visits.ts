@@ -122,7 +122,11 @@ export function visitInfo(): VisitInfo {
     : { firstVisit: true, daysSinceFirst: 0, daysSinceLast: null, hoursSinceLast: null, visitDays: 1 }
   if (store && typeof window !== 'undefined') {
     const seen = () => markSeen(Date.now(), store)
-    window.addEventListener('pagehide', seen)
+    // A page closed while already hidden was last on screen when it was hidden, which the visibility change below
+    // already stamped; closing it later must not move that time on.
+    window.addEventListener('pagehide', () => {
+      if (document.visibilityState === 'visible') seen()
+    })
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') seen()
     })

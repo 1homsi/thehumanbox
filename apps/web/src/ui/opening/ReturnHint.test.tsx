@@ -103,6 +103,31 @@ describe('ReturnHint', () => {
     expect(host.querySelector('.return-hint')).toBeNull()
   })
 
+  it('gives way for good when the opening is replayed', () => {
+    const host = render()
+    settle()
+    act(() => useOpeningGuide.setState({ beat: 'meet' }))
+    expect(host.querySelector('.return-hint')).toBeNull()
+    expect(track).toHaveBeenCalledWith('return_hint_closed', { kind: 'peril', how: 'replaced' })
+    act(() => useOpeningGuide.setState({ beat: null }))
+    settle()
+    expect(host.querySelector('.return-hint')).toBeNull()
+  })
+
+  it('picks up no power when the tribe died out before the click', () => {
+    const onPickToolAt = vi.fn()
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    roots.push(root)
+    act(() => root.render(<ReturnHint world={world} resumed hoursAway={20} onPickToolAt={onPickToolAt} />))
+    settle()
+    const gone = { ...world, organisms: world.organisms.map((o) => ({ ...o, alive: false })) } as WorldState
+    act(() => root.render(<ReturnHint world={gone} resumed hoursAway={20} onPickToolAt={onPickToolAt} />))
+    act(() => host.querySelector<HTMLButtonElement>('.opening-try')!.click())
+    expect(onPickToolAt).not.toHaveBeenCalled()
+  })
+
   it('takes the camera to the tribe when there are no powers to pick', () => {
     const host = render()
     settle()
