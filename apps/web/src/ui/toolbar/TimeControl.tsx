@@ -2,9 +2,8 @@ import clsx from 'clsx'
 import { useEffect, useRef, useState } from 'react'
 import { typingTarget } from '../../game/model/shortcuts'
 import type { SandboxTool } from '../../simulation/sandbox'
-import { WASM_BASE_TICK_MS } from '../../simulation/runtimeControls'
 import { formatAchievedSpeed, formatSpeed, nextSpeedStep } from '../../simulation/speedSteps'
-import { useWorldStore } from '../../state/worldStore'
+import { useAchievedSpeed } from '../../state/achievedSpeed'
 import { t } from '../../i18n'
 import { speedTools } from './dock-tabs'
 import { ToolSprite } from './ToolSprite'
@@ -24,33 +23,6 @@ const LAGGING_SHARE = 0.8
 /** Keys that step the speed. `[` and `]` already walk through people, so these sit beside them. */
 const SLOWER_KEY = ','
 const FASTER_KEY = '.'
-
-/**
- * Speed the world is really running at, from how fast its tick advances
- * (1× is one tick per base interval). Null until there are samples.
- */
-function useAchievedSpeed(paused: boolean): number | null {
-  const tick = useWorldStore((s) => s.world?.tick ?? 0)
-  const samples = useRef<[number, number][]>([])
-  const [speed, setSpeed] = useState<number | null>(null)
-  useEffect(() => {
-    if (paused) {
-      samples.current = []
-      // The speed from before the pause says nothing about the run after it: forget it.
-      setSpeed(null)
-      return
-    }
-    const now = performance.now()
-    const list = samples.current
-    list.push([now, tick])
-    while (list.length > 2 && now - list[0][0] > 3000) list.shift()
-    const [t0, k0] = list[0]
-    if (now - t0 >= 1000 && tick > k0) {
-      setSpeed(((tick - k0) / ((now - t0) / 1000)) * (WASM_BASE_TICK_MS / 1000))
-    }
-  }, [tick, paused])
-  return speed
-}
 
 function Tip({ title, body, how }: { title: string; body?: string; how?: string }) {
   return (
