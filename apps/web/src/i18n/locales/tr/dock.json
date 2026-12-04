@@ -702,6 +702,13 @@
     "empty": "Eşleşen araç yok. Bir arazi türü, hayvan, harita katmanı ya da zaman kontrolü deneyin."
   },
   "tapAgain": "{tool}: başlatmak için tekrar dokun",
+  "sheet": {
+    "tools": "araçlar",
+    "open": "Araçları aç",
+    "close": "Araçları kapat",
+    "drop": "{name} aracını bırak",
+    "tapMap": "haritaya dokun"
+  },
   "count": {
     "tribe": {
       "one": "Kabileyi {count} kişiyle kur",

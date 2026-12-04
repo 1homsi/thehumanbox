@@ -702,6 +702,13 @@
     "empty": "Keine passenden Werkzeuge. Versuche einen Geländetyp, ein Tier, eine Kartenebene oder eine Zeitsteuerung."
   },
   "tapAgain": "{tool}: zum Starten noch einmal tippen",
+  "sheet": {
+    "tools": "Werkzeuge",
+    "open": "Werkzeuge öffnen",
+    "close": "Werkzeuge schließen",
+    "drop": "{name} ablegen",
+    "tapMap": "tippe auf die Karte"
+  },
   "count": {
     "tribe": {
       "one": "Den Stamm mit {count} Person gründen",

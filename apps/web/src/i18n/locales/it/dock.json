@@ -702,6 +702,13 @@
     "empty": "Nessuno strumento corrispondente. Prova con un tipo di terreno, un animale, un livello della mappa o un controllo del tempo."
   },
   "tapAgain": "{tool}: tocca di nuovo per avviare",
+  "sheet": {
+    "tools": "strumenti",
+    "open": "Apri gli strumenti",
+    "close": "Chiudi gli strumenti",
+    "drop": "Posa {name}",
+    "tapMap": "tocca la mappa"
+  },
   "count": {
     "tribe": {
       "one": "Fonda la tribù con {count} persona",

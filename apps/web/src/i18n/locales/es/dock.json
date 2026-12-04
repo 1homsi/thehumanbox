@@ -702,6 +702,13 @@
     "empty": "No hay herramientas que coincidan. Prueba con un tipo de terreno, un animal, una capa del mapa o un control de tiempo."
   },
   "tapAgain": "{tool}: toca otra vez para empezar",
+  "sheet": {
+    "tools": "herramientas",
+    "open": "Abrir las herramientas",
+    "close": "Cerrar las herramientas",
+    "drop": "Soltar {name}",
+    "tapMap": "toca el mapa"
+  },
   "count": {
     "tribe": {
       "one": "Fundar la tribu con {count} persona",

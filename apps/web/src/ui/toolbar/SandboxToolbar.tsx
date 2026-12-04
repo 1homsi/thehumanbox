@@ -51,6 +51,7 @@ import { typingTarget } from '../../game/model/shortcuts'
 import { formatNumber, t } from '../../i18n'
 import { openingHides, useOpeningGuide } from '../../state/opening-guide'
 import { DOCK_TAB_STORAGE_KEY } from '../../shared/empty-world'
+import { useIsPhoneSheetViewport } from '../../shared/hooks/useIsPhoneSheetViewport'
 
 interface Props {
   armedToolId: string | null
@@ -377,6 +378,26 @@ export function SandboxToolbar({
       document.documentElement.style.removeProperty('--dock-h')
     }
   }, [])
+  // On a phone the bar is one row (the held tool and the time control), and the categories, groups and tools
+  // open above it as a sheet of large, named tiles.
+  const phone = useIsPhoneSheetViewport()
+  const [sheetWanted, setSheetOpen] = useState(false)
+  const sheetOpen = phone && sheetWanted && !locked
+  useEffect(() => {
+    if (!sheetOpen) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !barRef.current?.contains(event.target)) setSheetOpen(false)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSheetOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown, true)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [sheetOpen])
   const groups = groupsFor(tabId)
   const group = groups.find((g) => g.id === groupId) ?? groups[0]
   const worldGrid = useWorldStore((s) => s.world?.grid)
@@ -439,6 +460,8 @@ export function SandboxToolbar({
         return onPick(off)
       }
     }
+    // A tool picked up for the map needs the map, so the phone's sheet gets out of its way.
+    if (tool.mode === 'point' && !tool.view) setSheetOpen(false)
     onPick(tool)
   }
 
@@ -515,13 +538,13 @@ export function SandboxToolbar({
     navRef.current
       ?.querySelectorAll<HTMLElement>('.dock-tab.active, .dock-group-chip.active')
       .forEach(revealInLine)
-  }, [tabId, groupId])
+  }, [tabId, groupId, sheetOpen])
 
   // A long row is scrolled until the suggested tool is in sight.
   useLayoutEffect(() => {
     const tile = suggested ? toolsRef.current?.querySelector<HTMLElement>(`[data-tool="${suggested}"]`) : null
     if (tile) revealInLine(tile)
-  }, [suggested, groupId])
+  }, [suggested, groupId, sheetOpen])
 
   // One tool on the row: a click arms or fires it.
   const showNames = useUIStore((st) => st.viewFlags.toolNames)
@@ -541,7 +564,7 @@ export function SandboxToolbar({
         hotkey={hotkeys.get(tool.id)}
         body={toolTip(tool)}
         how={how}
-        showName={showNames}
+        showName={showNames || phone}
         suggested={tool.id === suggested}
         onPick={pickStable}
       />
@@ -555,9 +578,82 @@ export function SandboxToolbar({
   const countSlot = sized ? undefined : armedTool?.count
   const showLarge = largeChoice ?? isLargeBrush(brush)
   const sizes = showLarge ? LARGE_BRUSH_SIZES : BRUSH_SIZES
+  // The brush or count control and the time control: at the row's end, or on the phone's bar.
+  const corner = (
+    <div className="dock-corner">
+      {countSlot && onCount ? (
+        <CountControl
+          slot={countSlot}
+          value={count ?? countSlot.default}
+          onChange={(n) => onCount(Math.min(countSlot.max, Math.max(countSlot.min, n)))}
+        />
+      ) : (
+        <div
+          className={clsx('dock-size', !sized && 'idle', showLarge && 'large')}
+          role="group"
+          aria-label={t('dock.aria.brushSizes')}
+          aria-hidden={!sized || undefined}
+          inert={!sized}
+          title={`${t('dock.aria.brushTitle')} · ${t('dock.aria.brushWheel')}`}
+        >
+          <button
+            type="button"
+            className="dock-size-nudge"
+            aria-label={t('dock.aria.smallerBrush')}
+            title={smaller === null ? t('dock.aria.smallestBrush') : undefined}
+            disabled={smaller === null}
+            onClick={() => smaller !== null && onBrush(smaller)}
+          >
+            −
+          </button>
+          {sizes.map(([size, value], step) => (
+            <button
+              key={size}
+              type="button"
+              className={clsx('dock-size-step', brush === value && 'active')}
+              title={sizeTitle(armedTool, size, value)}
+              aria-label={t('dock.aria.brushSize', { size })}
+              aria-pressed={brush === value}
+              onClick={() => onBrush(value)}
+            >
+              {showLarge ? (
+                <PixelRing size={SIZE_RINGS[step] ?? SIZE_RINGS[SIZE_RINGS.length - 1]} />
+              ) : (
+                <PixelDisc size={SIZE_DISCS[step] ?? SIZE_DISCS[SIZE_DISCS.length - 1]} />
+              )}
+            </button>
+          ))}
+          {LARGE_BRUSH_SIZES.length > 0 && (
+            <button
+              type="button"
+              className={clsx('dock-size-step dock-size-more', showLarge && 'on')}
+              aria-label={t(showLarge ? 'dock.aria.smallBrushes' : 'dock.aria.largeBrushes')}
+              title={t(showLarge ? 'dock.aria.smallBrushes' : 'dock.aria.largeBrushes')}
+              aria-pressed={showLarge}
+              onClick={() => setLargeChoice(!showLarge)}
+            >
+              {showLarge ? '−' : '+'}
+            </button>
+          )}
+          <button
+            type="button"
+            className="dock-size-nudge"
+            aria-label={t('dock.aria.largerBrush')}
+            title={larger === null ? t('dock.aria.largestBrush') : undefined}
+            disabled={larger === null}
+            onClick={() => larger !== null && onBrush(larger)}
+          >
+            +
+          </button>
+        </div>
+      )}
+      <TimeControl paused={runtimePaused} speed={runtimeSpeed} onPick={onPick} />
+    </div>
+  )
+  const openTab = DOCK_TABS.find((tab) => tab.id === tabId)
   return (
     <section
-      className={clsx('sandbox-bar', suggesting && 'suggesting')}
+      className={clsx('sandbox-bar', suggesting && 'suggesting', phone && 'phone', sheetOpen && 'sheet-open')}
       aria-label={t('dock.aria.world')}
       aria-disabled={locked || undefined}
       inert={locked}
@@ -577,148 +673,125 @@ export function SandboxToolbar({
         {status && <span>{status}</span>}
       </div>
 
-      <div className="dock-nav" ref={navRef}>
-        <nav className="dock-tabs" aria-label={t('dock.aria.worldTools')}>
-          {DOCK_TABS.map((tab) => (
-            <Tooltip
-              key={tab.id}
-              tip={
-                <TipCard
-                  title={t(tab.label)}
-                  body={t(tab.tip)}
-                  how={tabEngaged(tab.id) ? t('dock.how.engaged') : undefined}
-                />
-              }
-            >
-              <button
-                type="button"
-                className={clsx('dock-tab', tab.id === tabId && 'active', tabEngaged(tab.id) && 'engaged')}
-                aria-pressed={tab.id === tabId}
-                onClick={() => selectTab(tab.id)}
+      <div className="dock-sheet" id="dock-sheet">
+        <div className="dock-nav" ref={navRef}>
+          <nav className="dock-tabs" aria-label={t('dock.aria.worldTools')}>
+            {DOCK_TABS.map((tab) => (
+              <Tooltip
+                key={tab.id}
+                tip={
+                  <TipCard
+                    title={t(tab.label)}
+                    body={t(tab.tip)}
+                    how={tabEngaged(tab.id) ? t('dock.how.engaged') : undefined}
+                  />
+                }
               >
-                {t(tab.label)}
-                {unseenNewTools(tab.id, seenNew).length > 0 && (
-                  <span className="dock-new" aria-label={t('dock.aria.newTools')} />
-                )}
-              </button>
-            </Tooltip>
-          ))}
-        </nav>
-        {groups.length > 1 && (
-          <div
-            className="dock-groups"
-            role="group"
-            aria-label={t('dock.aria.groups', { name: tabLabel(tabId) })}
-          >
-            {groups.map((g) => (
-              <button
-                key={g.id}
-                type="button"
-                className={clsx(
-                  'dock-group-chip',
-                  g.id === group?.id && 'active',
-                  engaged(g.tools) && 'engaged',
-                )}
-                aria-pressed={g.id === group?.id}
-                onClick={() => openGroup(tabId, g.id)}
-              >
-                {groupLabel(g)}
-                {unseenNewToolsInGroup(g.id, seenNew).length > 0 && (
-                  <span className="dock-new" aria-label={t('dock.aria.newTools')} />
-                )}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="dock-row">
-        <div
-          className={clsx('dock-tools', edges.before && 'more-before', edges.after && 'more-after')}
-          role="group"
-          aria-label={t('dock.aria.tools', { name: group ? groupLabel(group) : tabLabel(tabId) })}
-          style={{ '--dock-cols': Math.max(1, Math.ceil(rowTools.length / 2)) } as CSSProperties}
-          ref={toolsRef}
-          onScroll={measureRow}
-          onWheel={(e) => {
-            // A mouse wheel scrolls the row sideways when it overflows.
-            const el = e.currentTarget
-            if (el.scrollWidth > el.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX))
-              el.scrollLeft += e.deltaY
-          }}
-        >
-          {rowTools.map(renderTile)}
-        </div>
-        <div className="dock-corner">
-          {countSlot && onCount ? (
-            <CountControl
-              slot={countSlot}
-              value={count ?? countSlot.default}
-              onChange={(n) => onCount(Math.min(countSlot.max, Math.max(countSlot.min, n)))}
-            />
-          ) : (
-            <div
-              className={clsx('dock-size', !sized && 'idle', showLarge && 'large')}
-              role="group"
-              aria-label={t('dock.aria.brushSizes')}
-              aria-hidden={!sized || undefined}
-              inert={!sized}
-              title={`${t('dock.aria.brushTitle')} · ${t('dock.aria.brushWheel')}`}
-            >
-              <button
-                type="button"
-                className="dock-size-nudge"
-                aria-label={t('dock.aria.smallerBrush')}
-                title={smaller === null ? t('dock.aria.smallestBrush') : undefined}
-                disabled={smaller === null}
-                onClick={() => smaller !== null && onBrush(smaller)}
-              >
-                −
-              </button>
-              {sizes.map(([size, value], step) => (
                 <button
-                  key={size}
                   type="button"
-                  className={clsx('dock-size-step', brush === value && 'active')}
-                  title={sizeTitle(armedTool, size, value)}
-                  aria-label={t('dock.aria.brushSize', { size })}
-                  aria-pressed={brush === value}
-                  onClick={() => onBrush(value)}
+                  className={clsx('dock-tab', tab.id === tabId && 'active', tabEngaged(tab.id) && 'engaged')}
+                  aria-pressed={tab.id === tabId}
+                  onClick={() => selectTab(tab.id)}
                 >
-                  {showLarge ? (
-                    <PixelRing size={SIZE_RINGS[step] ?? SIZE_RINGS[SIZE_RINGS.length - 1]} />
-                  ) : (
-                    <PixelDisc size={SIZE_DISCS[step] ?? SIZE_DISCS[SIZE_DISCS.length - 1]} />
+                  {t(tab.label)}
+                  {unseenNewTools(tab.id, seenNew).length > 0 && (
+                    <span className="dock-new" aria-label={t('dock.aria.newTools')} />
+                  )}
+                </button>
+              </Tooltip>
+            ))}
+          </nav>
+          {groups.length > 1 && (
+            <div
+              className="dock-groups"
+              role="group"
+              aria-label={t('dock.aria.groups', { name: tabLabel(tabId) })}
+            >
+              {groups.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  className={clsx(
+                    'dock-group-chip',
+                    g.id === group?.id && 'active',
+                    engaged(g.tools) && 'engaged',
+                  )}
+                  aria-pressed={g.id === group?.id}
+                  onClick={() => openGroup(tabId, g.id)}
+                >
+                  {groupLabel(g)}
+                  {unseenNewToolsInGroup(g.id, seenNew).length > 0 && (
+                    <span className="dock-new" aria-label={t('dock.aria.newTools')} />
                   )}
                 </button>
               ))}
-              {LARGE_BRUSH_SIZES.length > 0 && (
-                <button
-                  type="button"
-                  className={clsx('dock-size-step dock-size-more', showLarge && 'on')}
-                  aria-label={t(showLarge ? 'dock.aria.smallBrushes' : 'dock.aria.largeBrushes')}
-                  title={t(showLarge ? 'dock.aria.smallBrushes' : 'dock.aria.largeBrushes')}
-                  aria-pressed={showLarge}
-                  onClick={() => setLargeChoice(!showLarge)}
-                >
-                  {showLarge ? '−' : '+'}
-                </button>
-              )}
-              <button
-                type="button"
-                className="dock-size-nudge"
-                aria-label={t('dock.aria.largerBrush')}
-                title={larger === null ? t('dock.aria.largestBrush') : undefined}
-                disabled={larger === null}
-                onClick={() => larger !== null && onBrush(larger)}
-              >
-                +
-              </button>
             </div>
           )}
-          <TimeControl paused={runtimePaused} speed={runtimeSpeed} onPick={onPick} />
+        </div>
+
+        <div className="dock-row">
+          <div
+            className={clsx('dock-tools', edges.before && 'more-before', edges.after && 'more-after')}
+            role="group"
+            aria-label={t('dock.aria.tools', { name: group ? groupLabel(group) : tabLabel(tabId) })}
+            style={{ '--dock-cols': Math.max(1, Math.ceil(rowTools.length / 2)) } as CSSProperties}
+            ref={toolsRef}
+            onScroll={measureRow}
+            onWheel={(e) => {
+              // A mouse wheel scrolls the row sideways when it overflows.
+              const el = e.currentTarget
+              if (el.scrollWidth > el.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX))
+                el.scrollLeft += e.deltaY
+            }}
+          >
+            {rowTools.map(renderTile)}
+          </div>
+          {!phone && corner}
         </div>
       </div>
+      {phone && (
+        <div className="dock-thumb">
+          <button
+            type="button"
+            className={clsx(
+              'dock-thumb-open',
+              sheetOpen && 'open',
+              armedTool && 'holding',
+              suggesting && !sheetOpen && 'suggested',
+            )}
+            aria-expanded={sheetOpen}
+            aria-controls="dock-sheet"
+            aria-label={t(sheetOpen ? 'dock.sheet.close' : 'dock.sheet.open')}
+            onClick={() => setSheetOpen(!sheetOpen)}
+          >
+            <ToolSprite icon={armedTool?.icon ?? openTab?.icon ?? 'cursor'} size={30} />
+            <span className="dock-thumb-text">
+              <span className="dock-thumb-title">{heldName ?? t('dock.sheet.tools')}</span>
+              <span className="dock-thumb-sub">
+                {heldName
+                  ? t('dock.sheet.tapMap')
+                  : [tabLabel(tabId), group && groups.length > 1 ? groupLabel(group) : null]
+                      .filter(Boolean)
+                      .join(' · ')}
+              </span>
+            </span>
+            <span className="dock-thumb-caret" aria-hidden="true">
+              {sheetOpen ? '▾' : '▴'}
+            </span>
+          </button>
+          {armedToolId && heldName && (
+            <button
+              type="button"
+              className="dock-thumb-drop"
+              aria-label={t('dock.sheet.drop', { name: heldName })}
+              onClick={onClearArmed}
+            >
+              ×
+            </button>
+          )}
+          {corner}
+        </div>
+      )}
     </section>
   )
 }

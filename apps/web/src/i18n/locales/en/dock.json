@@ -708,6 +708,13 @@
     "empty": "No matching tools. Try a terrain type, animal, map layer, or time control."
   },
   "tapAgain": "{tool}: tap again to start",
+  "sheet": {
+    "tools": "tools",
+    "open": "Open the tools",
+    "close": "Close the tools",
+    "drop": "Put {name} down",
+    "tapMap": "tap the map"
+  },
   "count": {
     "tribe": {
       "one": "Start the tribe with {count} person",

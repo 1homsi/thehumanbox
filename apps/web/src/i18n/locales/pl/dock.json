@@ -702,6 +702,13 @@
     "empty": "Brak pasujących narzędzi. Spróbuj typu terenu, zwierzęcia, warstwy mapy lub sterowania czasem."
   },
   "tapAgain": "{tool}: dotknij ponownie, aby zacząć",
+  "sheet": {
+    "tools": "narzędzia",
+    "open": "Otwórz narzędzia",
+    "close": "Zamknij narzędzia",
+    "drop": "Odłóż: {name}",
+    "tapMap": "dotknij mapy"
+  },
   "count": {
     "tribe": {
       "one": "Załóż plemię, osób: {count}",

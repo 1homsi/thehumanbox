@@ -702,6 +702,13 @@
     "empty": "没有匹配的工具。试试某种地形、动物、地图图层或时间控制。"
   },
   "tapAgain": "{tool}：再点一次开始",
+  "sheet": {
+    "tools": "工具",
+    "open": "打开工具",
+    "close": "关闭工具",
+    "drop": "放下{name}",
+    "tapMap": "点按地图"
+  },
   "count": {
     "tribe": {
       "one": "以 {count} 人建立部落",
