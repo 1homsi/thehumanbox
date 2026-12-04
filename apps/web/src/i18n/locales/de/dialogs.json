@@ -737,10 +737,23 @@
     "powersTry": "Du kannst eingreifen. Fang mit „{tool}“ an: Wähle es und klicke dann auf die Leute von {tribe}, um ihnen Nahrung zu geben.",
     "powersHeld": "Klicke jetzt auf die Leute von {tribe}, um ihnen Nahrung zu geben. Den Rest der Leiste kannst du danach erkunden.",
     "powersPrayer": "{tribe} betet zu dir. Klicke auf die Blase über ihrem Dorf, um zu antworten.",
+    "powersFed": "{name} trägt jetzt deine Nahrung und isst sie bei Hunger. Jede Kraft in der Leiste verändert die Welt auf diese Weise.",
+    "powersDone": "Das war deine Kraft. Jede Kraft in der Leiste verändert die Welt auf diese Weise.",
     "history": "Jede Geburt, jeder Tod und jeder Krieg wird festgehalten. Die Chronik oben bewahrt ihre Geschichte.",
     "world": "{tribe} ist nur einer von {count} Stämmen auf dieser Welt. Sieh zu, wie sie sich begegnen, handeln und kämpfen, und greif ein, wann du willst.",
+    "worldSaved": "Deine Welt ist hier gespeichert und wartet auf dich, so wie du sie verlassen hast.",
     "skip": "Einführung überspringen",
     "done": "Verstanden"
+  },
+  "returning": {
+    "title": "Willkommen zurück im Jahr {year}.",
+    "peril": "{tribe} steht am Abgrund: {remaining}, {reason}. Du könntest: {action}.",
+    "campaign": "{tribe} arbeitet noch an der Aufgabe, die du ihnen gegeben hast. {progress}.",
+    "goal": "Dein nächstes Ziel: {goal} ({progress}).",
+    "age": "{tribe} arbeitet auf {era} hin. Als Nächstes brauchen sie {secret}.",
+    "tribe": "{tribe} ist da, wo du sie verlassen hast. Sieh zu oder greif mit einer Kraft ein.",
+    "empty": "Niemand ist mehr am Leben. Füge mit der Leiste unten Menschen hinzu oder starte in den Einstellungen eine neue Welt.",
+    "show": "Zu {tribe}"
   },
   "tutorial": {
     "count": "Tutorial · {step} von {total}",

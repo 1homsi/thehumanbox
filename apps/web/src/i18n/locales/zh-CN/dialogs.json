@@ -734,10 +734,23 @@
     "powersTry": "你可以插手。先从“{tool}”开始：选中它，然后点击{tribe}的人，给他们食物。",
     "powersHeld": "现在点击{tribe}的人，给他们食物。工具栏里的其他神力，之后可以慢慢探索。",
     "powersPrayer": "{tribe}正在向你祈祷。点击他们村庄上方的气泡来回应。",
+    "powersFed": "{name}现在带着你给的食物，饿了就会吃。工具栏里的每种神力都会这样改变世界。",
+    "powersDone": "这就是你的神力在起作用。工具栏里的每种神力都会这样改变世界。",
     "history": "每一次出生、死亡和战争都会被记下。顶部的编年史保存着他们的故事。",
     "world": "{tribe}只是这个世界上{count}个部落之一。看他们相遇、交易、争斗，想插手时随时插手。",
+    "worldSaved": "你的世界已保存在这里，会保持你离开时的样子等你回来。",
     "skip": "跳过介绍",
     "done": "知道了"
+  },
+  "returning": {
+    "title": "欢迎回来，现在是第{year}年。",
+    "peril": "{tribe}濒临灭亡：{remaining}，{reason}。你可以{action}。",
+    "campaign": "{tribe}还在完成你交给他们的任务。{progress}。",
+    "goal": "下一个目标：{goal}（{progress}）。",
+    "age": "{tribe}正迈向{era}。接下来需要{secret}。",
+    "tribe": "{tribe}还在你离开时的地方。继续观看，或用神力介入。",
+    "empty": "已经没有人活着了。用下方的工具栏添加人口，或在设置中开始新世界。",
+    "show": "前往{tribe}"
   },
   "tutorial": {
     "count": "教程 · {step}/{total}",

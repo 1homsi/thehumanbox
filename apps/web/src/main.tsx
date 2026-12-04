@@ -7,8 +7,11 @@ import { reloadAppSafely } from './simulation/worldSource'
 import { isDesktopStartupPending } from './shared/desktopStartup'
 import { getLocale, initI18n } from './i18n'
 import { openEmptyWorldTabFromUrl } from './shared/empty-world'
+import { visitInfo } from './shared/visits'
 
 openEmptyWorldTabFromUrl(window.location.search)
+// Before anything marks the game as seen (the welcome card does on its first click), so a first visit reads as one.
+visitInfo()
 initAnalytics()
 
 // The chosen language loads before the first render; it never blocks for long

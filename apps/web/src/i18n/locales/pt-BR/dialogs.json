@@ -737,10 +737,23 @@
     "powersTry": "Você pode intervir. Comece com “{tool}”: escolha e clique no povo de {tribe} para dar comida a eles.",
     "powersHeld": "Agora clique no povo de {tribe} para dar comida a eles. O resto da barra é seu para explorar depois.",
     "powersPrayer": "{tribe} está rezando para você. Clique no balão sobre a aldeia para responder.",
+    "powersFed": "{name} agora carrega sua comida e vai comê-la quando tiver fome. Cada poder da barra muda o mundo assim.",
+    "powersDone": "Esse foi o seu poder em ação. Cada poder da barra muda o mundo assim.",
     "history": "Cada nascimento, morte e guerra fica registrado. A Crônica no topo guarda a história deles.",
     "world": "{tribe} é só uma das {count} tribos deste mundo. Veja-as se encontrar, negociar e lutar, e intervenha quando quiser.",
+    "worldSaved": "Seu mundo fica salvo aqui e vai esperar por você do jeito que você deixou.",
     "skip": "Pular introdução",
     "done": "Entendi"
+  },
+  "returning": {
+    "title": "Bem-vindo de volta ao ano {year}.",
+    "peril": "{tribe} está à beira do fim: {remaining}, {reason}. Você pode: {action}.",
+    "campaign": "{tribe} continua na tarefa que você deu. {progress}.",
+    "goal": "Seu próximo objetivo: {goal} ({progress}).",
+    "age": "{tribe} caminha para {era}. Agora precisa de {secret}.",
+    "tribe": "{tribe} está onde você deixou. Observe, ou intervenha com um poder.",
+    "empty": "Não resta ninguém vivo. Adicione pessoas com a barra abaixo ou comece um mundo novo em Configurações.",
+    "show": "Ir para {tribe}"
   },
   "tutorial": {
     "count": "Tutorial · {step} de {total}",

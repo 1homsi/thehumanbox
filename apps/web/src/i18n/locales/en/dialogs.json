@@ -776,10 +776,23 @@
     "powersTry": "You can step in. Start with “{tool}”: pick it, then click on {tribe}'s people to hand them food.",
     "powersHeld": "Now click on {tribe}'s people to give them food. The rest of the bar is yours to explore after.",
     "powersPrayer": "{tribe} is praying to you. Click the bubble over their village to answer.",
+    "powersFed": "{name} now carries your food and will eat it when hungry. Every power in the bar changes the world like this.",
+    "powersDone": "That was your power at work. Every power in the bar changes the world like this.",
     "history": "Every birth, death and war is written down. The Chronicle at the top keeps their story.",
     "world": "{tribe} is only one of {count} tribes on this world. Watch them meet, trade and fight, and step in when you like.",
+    "worldSaved": "Your world is saved here and will wait for you as you left it.",
     "skip": "Skip intro",
     "done": "Got it"
+  },
+  "returning": {
+    "title": "Welcome back to year {year}.",
+    "peril": "{tribe} is on the brink: {remaining}, {reason}. You could {action}.",
+    "campaign": "{tribe} is still on the task you gave them. {progress}.",
+    "goal": "Your next goal: {goal} ({progress}).",
+    "age": "{tribe} is working toward the {era}. Next they need {secret}.",
+    "tribe": "{tribe} is where you left them. Watch them, or step in with a power.",
+    "empty": "No one is left alive. Add people with the bar below, or start a new world in Settings.",
+    "show": "Go to {tribe}"
   },
   "tutorial": {
     "count": "Tutorial · {step} of {total}",

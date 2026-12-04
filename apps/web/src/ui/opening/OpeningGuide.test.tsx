@@ -12,6 +12,9 @@ import { useFirstLook } from '../../state/first-look'
 import { t } from '../../i18n'
 import type { WorldState } from '../../shared/types'
 
+const track = vi.hoisted(() => vi.fn())
+vi.mock('../../shared/observability', () => ({ trackEvent: track }))
+
 beforeAll(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true))
 afterAll(() => vi.unstubAllGlobals())
 const roots: Root[] = []
@@ -32,7 +35,15 @@ function memoryStorage(): Storage {
 beforeEach(() => {
   vi.useFakeTimers()
   Object.defineProperty(window, 'localStorage', { value: memoryStorage(), configurable: true })
-  useOpeningGuide.setState({ beat: null, tribe: null, beatSeconds: 0, acted: false, suggested: null })
+  useOpeningGuide.setState({
+    beat: null,
+    tribe: null,
+    beatSeconds: 0,
+    acted: false,
+    suggested: null,
+    result: null,
+  })
+  track.mockClear()
   useCameraFocus.setState({ request: null })
   useFirstLook.setState({ tribe: null })
 })
@@ -142,8 +153,77 @@ describe('opening guide', () => {
     useOpeningGuide.setState({ beat: 'powers', tribe: 'b', beatSeconds: 0, acted: false })
     render(world)
     act(() => useOpeningGuide.getState().noteAction())
-    act(() => vi.advanceTimersByTime(6000))
+    act(() => vi.advanceTimersByTime(9000))
     expect(useOpeningGuide.getState().beat).toBe('history')
+  })
+
+  it('counts the wait after acting from the action, not from the start of the beat', () => {
+    useOpeningGuide.setState({ beat: 'powers', tribe: 'b', beatSeconds: 20, acted: false, actedAt: null })
+    render(world)
+    act(() => useOpeningGuide.getState().noteAction())
+    act(() => vi.advanceTimersByTime(5000))
+    expect(useOpeningGuide.getState().beat).toBe('powers')
+    act(() => vi.advanceTimersByTime(4000))
+    expect(useOpeningGuide.getState().beat).toBe('history')
+  })
+
+  it('says what the first power did, naming who got the food', () => {
+    useOpeningGuide.setState({ beat: 'powers', tribe: 'b', beatSeconds: 0, acted: false })
+    const host = render(world, { armedToolId: OPENING_TOOL, onPickTool: vi.fn() })
+    act(() => useOpeningGuide.getState().noteResult({ tool: OPENING_TOOL, code: 'gifted_food', name: 'Ivo' }))
+    expect(host.textContent).toContain(t('dialogs.opening.powersFed', { name: 'Ivo' }))
+    // A second power does not replace the first one's line.
+    act(() => useOpeningGuide.getState().noteResult({ tool: 'rain', code: 'applied', name: null }))
+    expect(useOpeningGuide.getState().result?.tool).toBe(OPENING_TOOL)
+    expect(track).toHaveBeenCalledWith('first_prompt_used', {
+      kind: 'tool',
+      tool: OPENING_TOOL,
+      suggested: true,
+      outcome: 'gifted_food',
+    })
+  })
+
+  it('says a power worked without naming anyone when it did not reach one person', () => {
+    useOpeningGuide.setState({ beat: 'powers', tribe: 'b', beatSeconds: 0, acted: false })
+    const host = render(world, { onPickTool: vi.fn() })
+    act(() => useOpeningGuide.getState().noteResult({ tool: 'rain', code: 'applied', name: null }))
+    expect(host.textContent).toContain(t('dialogs.opening.powersDone'))
+  })
+
+  it('keeps no result outside the powers beat', () => {
+    useOpeningGuide.setState({ beat: 'history', tribe: 'b' })
+    useOpeningGuide.getState().noteResult({ tool: OPENING_TOOL, code: 'gifted_food', name: 'Ivo' })
+    expect(useOpeningGuide.getState().result).toBeNull()
+  })
+
+  it('reports once that the prompt was shown and when its button is used', () => {
+    useOpeningGuide.setState({ beat: 'powers', tribe: 'b', beatSeconds: 0, acted: false })
+    const host = render(world, { onPickTool: vi.fn() })
+    act(() => vi.advanceTimersByTime(3000))
+    const shown = track.mock.calls.filter(([name]) => name === 'first_prompt_shown')
+    expect(shown).toEqual([['first_prompt_shown', { kind: 'tool', tool: OPENING_TOOL }]])
+    act(() => host.querySelector<HTMLButtonElement>('.opening-try')!.click())
+    expect(track).toHaveBeenCalledWith('first_prompt_picked', { tool: OPENING_TOOL })
+  })
+
+  it('counts a prayer answered during the powers beat as acting, but not one answered before it', () => {
+    const answered = (n: number) =>
+      ({ ...world, faith: { ...world.faith, answered: n } }) as unknown as WorldState
+    useOpeningGuide.setState({ beat: 'powers', tribe: 'b', beatSeconds: 0, acted: false })
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    roots.push(root)
+    act(() => root.render(<OpeningGuide world={answered(4)} />))
+    expect(useOpeningGuide.getState().acted).toBe(false)
+    act(() => root.render(<OpeningGuide world={answered(5)} />))
+    expect(useOpeningGuide.getState().acted).toBe(true)
+    expect(track).toHaveBeenCalledWith('first_prompt_used', {
+      kind: 'prayer',
+      tool: null,
+      suggested: false,
+      outcome: null,
+    })
   })
 
   it('suggests one power by name, with a button that picks it up, instead of the whole bar', () => {

@@ -34,6 +34,15 @@ function saveDone() {
   }
 }
 
+/** What a power did when the player used it during the powers beat, as the simulation reported it. */
+export interface OpeningResult {
+  tool: string
+  /** The outcome code (see command-outcome.ts), e.g. `gifted_food`. */
+  code: string
+  /** Who it reached, when it reached one person. */
+  name: string | null
+}
+
 interface OpeningGuideState {
   /** The beat on screen, or null when no opening is running. */
   beat: OpeningBeat | null
@@ -43,8 +52,12 @@ interface OpeningGuideState {
   beatSeconds: number
   /** The player used a power since the powers beat began. */
   acted: boolean
+  /** The beat's second count when the player first acted, so the beat can stay a while after it; null before. */
+  actedAt: number | null
   /** The tool the opening points at right now, for the dock to show; null when it points at none. */
   suggested: string | null
+  /** What the player's first power in the powers beat did, so the caption can name it. */
+  result: OpeningResult | null
   /** Starts the opening, unless the player has had it before. */
   start: () => void
   /** Starts it again from the top (Settings, command palette). */
@@ -53,6 +66,8 @@ interface OpeningGuideState {
   tick: () => void
   advance: () => void
   noteAction: () => void
+  /** Keeps the first power that changed the world during the powers beat; later ones do not replace it. */
+  noteResult: (result: OpeningResult) => void
   suggest: (tool: string | null) => void
   /** Ends it for good: everything is shown again. */
   finish: () => void
@@ -63,12 +78,31 @@ export const useOpeningGuide = create<OpeningGuideState>((set, get) => ({
   tribe: null,
   beatSeconds: 0,
   acted: false,
+  actedAt: null,
   suggested: null,
+  result: null,
   start: () => {
     if (get().beat || wasDone()) return
-    set({ beat: 'meet', tribe: null, beatSeconds: 0, acted: false, suggested: null })
+    set({
+      beat: 'meet',
+      tribe: null,
+      beatSeconds: 0,
+      acted: false,
+      actedAt: null,
+      suggested: null,
+      result: null,
+    })
   },
-  replay: () => set({ beat: 'meet', tribe: null, beatSeconds: 0, acted: false, suggested: null }),
+  replay: () =>
+    set({
+      beat: 'meet',
+      tribe: null,
+      beatSeconds: 0,
+      acted: false,
+      actedAt: null,
+      suggested: null,
+      result: null,
+    }),
   setTribe: (tribe) => set({ tribe }),
   tick: () => set((s) => (s.beat ? { beatSeconds: s.beatSeconds + 1 } : s)),
   advance: () => {
@@ -76,9 +110,13 @@ export const useOpeningGuide = create<OpeningGuideState>((set, get) => ({
     if (!beat) return
     const next = OPENING_BEATS[OPENING_BEATS.indexOf(beat) + 1]
     if (!next) return get().finish()
-    set({ beat: next, beatSeconds: 0 })
+    set({ beat: next, beatSeconds: 0, actedAt: null })
   },
-  noteAction: () => set((s) => (s.beat ? { acted: true } : s)),
+  noteAction: () => set((s) => (s.beat ? { acted: true, actedAt: s.actedAt ?? s.beatSeconds } : s)),
+  noteResult: (result) =>
+    set((s) =>
+      s.beat === 'powers' && !s.result ? { acted: true, actedAt: s.actedAt ?? s.beatSeconds, result } : s,
+    ),
   suggest: (tool) => set((s) => (s.suggested === tool ? s : { suggested: tool })),
   finish: () => {
     saveDone()
