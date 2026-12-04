@@ -578,24 +578,49 @@
   outline-offset: -2px;
 }
 
-/* Phones: the same bar with taller hit areas, the categories and groups on lines of their own. Both
- * lines and the tool row scroll sideways; the time control stays in view at the right end. */
+/* The categories, groups and tools. On a wide screen the wrapper adds nothing; on a phone it is the sheet. */
+.dock-sheet {
+  display: contents;
+}
+
+/* Phones: the bar is one row, a button that names the held tool (or the open group) beside the time control.
+ * The button opens the sheet above the bar: categories, groups, then the group's tools as large named tiles,
+ * four across. The sheet lies over the map, so the bar itself stays one row tall (--dock-h). */
 @media (max-width: 767px) {
   .sandbox-bar {
-    --bar-tool: 40px;
+    --bar-tool: 56px;
     gap: 0;
-    padding: 0 calc(8px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(10px + var(--safe-left));
+    padding: 8px calc(10px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(10px + var(--safe-left));
+  }
+  .dock-sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    display: none;
+    flex-direction: column;
+    max-height: min(60vh, 470px);
+    padding: 4px calc(12px + var(--safe-right)) 12px calc(12px + var(--safe-left));
+    background: var(--px-grain);
+    border-top: 2px solid var(--px-ink);
+    box-shadow:
+      inset 0 2px 0 var(--px-brass),
+      0 -10px 24px rgba(0, 0, 0, 0.45);
+  }
+  .sandbox-bar.sheet-open .dock-sheet {
+    display: flex;
   }
   /* Categories and groups each get a line of their own, so the groups never hide off the edge. */
   .dock-nav {
+    flex: 0 0 auto;
     flex-direction: column;
     align-items: stretch;
     gap: 0;
+    padding: 0;
     overflow: visible;
   }
   .dock-tabs,
   .dock-groups {
-    padding-bottom: 6px;
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
@@ -605,50 +630,170 @@
     display: none;
   }
   .dock-tabs {
-    gap: 12px;
+    justify-content: space-between;
+    gap: 14px;
+    padding-bottom: 4px;
   }
   .dock-groups {
-    gap: 4px;
-    padding-left: 0;
+    gap: 6px;
+    padding: 0 0 10px;
     border-left: 0;
     box-shadow: none;
   }
-  /* Taller hit areas for thumbs, without making the words any bigger. */
-  .dock-row {
-    gap: 6px;
-    min-height: 0;
-  }
-  .dock-tools {
-    display: flex;
-  }
-  .dock-tab {
-    padding: 9px 0 6px;
+  /* `.sandbox-bar button` sets `font: inherit`, so a size on a button needs the bar's class to count. */
+  .sandbox-bar .dock-tab {
+    padding: 12px 0 10px;
     border-bottom-width: 0;
-    background: linear-gradient(var(--px-gold), var(--px-gold)) no-repeat center bottom 4px / 0 2px;
+    background: linear-gradient(var(--px-gold), var(--px-gold)) no-repeat center bottom 4px / 0 3px;
+    color: #b9a67c;
+    font-size: 14px;
+    letter-spacing: 0.08em;
   }
   .dock-tab.active {
-    background-size: 100% 2px;
-  }
-  .dock-group-chip {
-    padding: 4px 8px;
+    background-size: 100% 3px;
   }
   .dock-tab .dock-new {
-    top: 8px;
+    top: 10px;
   }
-  .dock-held,
+  .sandbox-bar .dock-group-chip {
+    padding: 8px 13px;
+    font-size: 15px;
+    opacity: 0.85;
+  }
+  .dock-row {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .dock-tools,
+  .dock-tools.more-before,
+  .dock-tools.more-after {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: 82px;
+    align-content: start;
+    gap: 6px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    mask-image: none;
+  }
+  .dock-tile.named {
+    gap: 5px;
+    width: auto;
+    min-width: 0;
+    height: 100%;
+    padding: 8px 3px 6px;
+  }
+  .dock-tile svg {
+    width: 40px;
+    height: 40px;
+  }
+  .dock-tile-name {
+    display: -webkit-box;
+    max-width: 100%;
+    color: var(--bar-cream);
+    font-size: 12.5px;
+    line-height: 1.05;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .dock-tile.active .dock-tile-name {
+    color: var(--px-gold-text);
+  }
+  /* The bar's button names the held tool, so the tag over the bar is not needed. */
+  .dock-held {
+    display: none;
+  }
   .dock-hint {
+    z-index: 1;
     bottom: calc(100% + 8px);
-  }
-  .dock-hint {
     max-width: 70%;
+  }
+
+  .dock-thumb {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    height: var(--bar-tool);
+  }
+  .dock-thumb-open {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 10px;
+    background: var(--px-raised);
+    border: 2px solid var(--px-ink);
+    box-shadow: var(--px-raised-shadow);
+    clip-path: var(--px-notch);
+    color: var(--bar-cream);
+    text-align: left;
+  }
+  .dock-thumb-open.holding {
+    border-color: var(--px-gold);
+  }
+  .dock-thumb-open.open {
+    background: var(--px-active);
+    border-color: var(--px-gold);
+    box-shadow: var(--px-pressed-shadow);
+  }
+  .dock-thumb-open.suggested {
+    border-color: var(--px-gold);
+    animation: dock-suggested 1.6s ease-in-out infinite;
+  }
+  .dock-thumb-open svg {
+    filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.5));
+  }
+  .dock-thumb-text {
+    display: grid;
+    gap: 3px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .dock-thumb-title,
+  .dock-thumb-sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dock-thumb-title {
+    color: var(--px-gold-text);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1.1;
+    text-transform: uppercase;
+  }
+  .dock-thumb-sub {
+    color: var(--bar-dim);
+    font-size: 12px;
+    line-height: 1.1;
+  }
+  .dock-thumb-caret {
+    flex: 0 0 auto;
+    color: var(--bar-dim);
+    font-size: 14px;
+  }
+  .sandbox-bar .dock-thumb-drop {
+    flex: 0 0 auto;
+    width: 40px;
+    padding: 0;
+    background: var(--px-raised);
+    border: 2px solid var(--px-ink);
+    box-shadow: var(--px-raised-shadow);
+    clip-path: var(--px-notch);
+    color: var(--bar-cream);
+    font-size: 22px;
+    line-height: 1;
   }
   .dock-corner {
     flex-direction: row;
-    align-items: center;
+    align-items: stretch;
     gap: 6px;
   }
   .dock-size {
-    height: var(--bar-tool);
+    height: 100%;
     padding: 2px 4px;
   }
   .dock-size.idle {
@@ -660,15 +805,15 @@
   .dock-size-step {
     min-width: 28px;
   }
-  .dock-size-nudge {
+  .sandbox-bar .dock-size-nudge {
     display: block;
-    min-width: 26px;
+    min-width: 28px;
     height: 100%;
     padding: 0;
     background: none;
     border: 0;
     color: var(--bar-cream);
-    font-size: 16px;
+    font-size: 18px;
   }
   .dock-size-nudge:disabled {
     opacity: 0.35;
@@ -677,18 +822,33 @@
   .dock-count-pick {
     display: none;
   }
-  .time-step {
-    width: 20px;
+  /* Pause and the speed; the speed opens its list, so the two arrows are left out. */
+  .time-control {
+    height: 100%;
   }
-  .time-speed-value {
-    min-width: 40px;
+  .time-pause {
+    width: 50px;
+  }
+  .time-step {
+    display: none;
+  }
+  .sandbox-bar .time-speed-value {
+    min-width: 50px;
+    height: 100%;
+    font-size: 18px;
   }
   .time-speed-list {
     width: 190px;
   }
-  .time-speed-list button {
-    padding: 7px 10px;
-    font-size: 13px;
+  .sandbox-bar .time-speed-list button {
+    padding: 9px 10px;
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock-thumb-open.suggested {
+    animation: none;
+    box-shadow: 0 0 0 2px var(--px-gold);
   }
 }
 @media (prefers-reduced-motion: reduce) {

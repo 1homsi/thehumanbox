@@ -702,6 +702,13 @@
     "empty": "Aucun outil correspondant. Essayez un type de terrain, un animal, un calque de carte ou une commande de temps."
   },
   "tapAgain": "{tool} : touchez encore pour lancer",
+  "sheet": {
+    "tools": "outils",
+    "open": "Ouvrir les outils",
+    "close": "Fermer les outils",
+    "drop": "Poser {name}",
+    "tapMap": "touchez la carte"
+  },
   "count": {
     "tribe": {
       "one": "Fonder la tribu avec {count} personne",
