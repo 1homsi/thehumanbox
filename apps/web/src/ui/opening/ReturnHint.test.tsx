@@ -114,7 +114,7 @@ describe('ReturnHint', () => {
     expect(host.querySelector('.return-hint')).toBeNull()
   })
 
-  it('picks up no power when the tribe died out before the click', () => {
+  it('picks up no power when the tribe died out before the click, and goes to where they lived', () => {
     const onPickToolAt = vi.fn()
     const host = document.createElement('div')
     document.body.appendChild(host)
@@ -126,6 +126,8 @@ describe('ReturnHint', () => {
     act(() => root.render(<ReturnHint world={gone} resumed hoursAway={20} onPickToolAt={onPickToolAt} />))
     act(() => host.querySelector<HTMLButtonElement>('.opening-try')!.click())
     expect(onPickToolAt).not.toHaveBeenCalled()
+    // They had no village, so the camera goes to where they were when the hint appeared.
+    expect(useCameraFocus.getState().request).toMatchObject({ x: 10, y: 20 })
   })
 
   it('takes the camera to the tribe when there are no powers to pick', () => {

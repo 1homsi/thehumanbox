@@ -43,6 +43,8 @@ interface Props {
 export function ReturnHint({ world, resumed, onPickToolAt, hoursAway = visitInfo().hoursSinceLast }: Props) {
   const [hint, setHint] = useState<Hint | null>(null)
   const [closed, setClosed] = useState(false)
+  /** Where the hint's tribe lived when the hint appeared, for "go to" after they have died out. */
+  const [savedHome, setSavedHome] = useState<{ x: number; y: number } | null>(null)
   const [seconds, setSeconds] = useState(0)
   const opening = useOpeningGuide((s) => s.beat !== null)
   const tutorial = useTutorial((s) => s.step !== null)
@@ -58,6 +60,7 @@ export function ReturnHint({ world, resumed, onPickToolAt, hoursAway = visitInfo
       if (!w || screenBusy(SELF)) return
       const picked = returnHint(w)
       setHint(picked)
+      setSavedHome('tribe' in picked ? tribeHome(w, picked.tribe) : null)
       trackEvent('return_hint_shown', { kind: picked.kind, hours_away: Math.round(hoursAway ?? 0) })
     }, CHECK_MS)
     return () => window.clearInterval(id)
@@ -98,7 +101,7 @@ export function ReturnHint({ world, resumed, onPickToolAt, hoursAway = visitInfo
   }
   const goTo = (tribe: string) => {
     const w = worldRef.current
-    const home = w ? tribeHome(w, tribe) : null
+    const home = (w ? tribeHome(w, tribe) : null) ?? savedHome
     useUIStore.getState().setFocus(`lineage:${tribe}`)
     if (home) useCameraFocus.getState().focusTile(Math.round(home.x), Math.round(home.y))
   }
