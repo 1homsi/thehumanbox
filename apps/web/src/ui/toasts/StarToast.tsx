@@ -11,9 +11,11 @@ import { t } from '../../i18n'
 export const STAR_PROMPT_KEY = 'thb-star-prompt-v2'
 /** v1 stored a bare 'shown' | 'dismissed' | 'starred'; a star or a dismissal is carried over. */
 export const LEGACY_STAR_PROMPT_KEY = 'thb-star-prompt-v1'
-// A one-minute floor keeps the prompt off the opening beat. After that, a first invented
-// word, settlement, war or coup may ask at once; one that happens sooner waits for the floor.
-// Otherwise the timer asks at five minutes, around the median session length.
+// A one-minute floor keeps the prompt off the opening beat. After that, a first settlement may
+// ask at once; one that happens sooner waits for the floor. Otherwise the timer asks at five
+// minutes, around the median session length, and borrows the title of a first invented word,
+// coup or war if one happened. Those come too early and too often to own the only ask: a first
+// word nearly always beat the first camp to it.
 export const STAR_MIN_PLAY_MS = 60_000
 export const STAR_DELAY_MIN_MS = 5 * 60_000
 // One ask per player, kept in localStorage. A dismissal, a star, or a prompt that was
@@ -94,11 +96,19 @@ function hasSettlement(world: WorldState): boolean {
   return world.settlements?.some((settlement) => settlement.tier >= 1) ?? false
 }
 
+/** Tribes with a standing camp (tier one or more). The census holds one settlement per tribe. */
 function settlementLineages(world: WorldState): Set<string> {
-  return new Set((world.settlements ?? []).map((settlement) => settlement.lineage_id))
+  return new Set(
+    (world.settlements ?? [])
+      .filter((settlement) => settlement.tier >= 1)
+      .map((settlement) => settlement.lineage_id),
+  )
 }
 
-/** A settlement founded by a tribe that had none when the session began. */
+/**
+ * A camp standing for a tribe that had none when the session began: a new tribe founding one,
+ * or a starting tribe that opened without a camp building its first.
+ */
 function hasNewSettlement(world: WorldState, startingLineages: Set<string>): boolean {
   return (
     world.settlements?.some(
@@ -168,23 +178,30 @@ function snapshotMoments(world: WorldState): MomentWatch {
   }
 }
 
-/** Prefer the game's own hook (a first word) over a coup, a war or a settlement. */
-function momentTrigger(
+/** The one moment that may ask before the timer. */
+function isFirstSettlement(
   world: WorldState,
   previous: MomentWatch,
   startMode: WorldStartMode | null,
-): StarPromptTrigger | null {
+): boolean {
+  const headStart = startMode !== null && freshWorldUsesHeadStart(startMode)
+  return headStart
+    ? hasNewSettlement(world, previous.startingLineages)
+    : previous.hasSettlementData && !previous.seenSettlement && hasSettlement(world)
+}
+
+type FallbackTrigger = 'first_word' | 'first_coup' | 'first_war'
+
+/** Moments that only title the timer's ask. The game's own hook (a first word) ranks first. */
+const FALLBACK_RANK: Record<FallbackTrigger, number> = { first_word: 3, first_coup: 2, first_war: 1 }
+
+function fallbackTrigger(world: WorldState, previous: MomentWatch): FallbackTrigger | null {
   const words = wordSignatures(world)
   if (previous.words.hasData && words && hasNewSignature(words, previous.words.starting)) return 'first_word'
   const coups = coupSignatures(world)
   if (previous.coups.hasData && coups && hasNewSignature(coups, previous.coups.starting)) return 'first_coup'
   const wars = warSignatures(world)
   if (previous.wars.hasData && wars && hasNewSignature(wars, previous.wars.starting)) return 'first_war'
-  const headStart = startMode !== null && freshWorldUsesHeadStart(startMode)
-  const firstSettlement = headStart
-    ? hasNewSettlement(world, previous.startingLineages)
-    : previous.hasSettlementData && !previous.seenSettlement && hasSettlement(world)
-  if (firstSettlement) return 'first_settlement'
   return null
 }
 
@@ -208,13 +225,13 @@ function titleKey(
 }
 
 /**
- * Asks once per player for a star on GitHub. After a one-minute floor, a first invented word,
- * a first war or coup, or the first settlement may ask; otherwise a timer asks at five minutes. The ask is written
- * to localStorage before the toast appears and checked before every new world, so a restart,
- * a new world, a reload or another tab never asks again. Nothing is shown before the floor,
- * before a world exists, or while another card is on screen. A head-start world opens with settlements
- * already standing, so there the settlement moment is the first one a new tribe founds
- * after the session began.
+ * Asks once per player for a star on GitHub. After a one-minute floor, the first settlement may
+ * ask; otherwise a timer asks at five minutes, titled by a first invented word, coup or war seen
+ * this world, if any. The ask is written to localStorage before the toast appears and checked
+ * before every new world, so a restart, a new world, a reload or another tab never asks again.
+ * Nothing is shown before the floor, before a world exists, or while another card is on screen.
+ * A head-start world opens with settlements already standing, so there the settlement moment is
+ * a camp for any tribe that had none when the session began.
  */
 export function StarToast({
   world = null,
@@ -227,6 +244,7 @@ export function StarToast({
   const [shownTrigger, setShownTrigger] = useState<StarPromptTrigger | null>(null)
   const requestMoment = useRef<(trigger: StarPromptTrigger) => void>(() => undefined)
   const momentWatch = useRef<MomentWatch | null>(null)
+  const fallbackMoment = useRef<FallbackTrigger | null>(null)
   const startModeRef = useRef(startMode)
   // Declared before the effects that read it, so they see this render's mode.
   useEffect(() => {
@@ -304,7 +322,7 @@ export function StarToast({
 
     requestMoment.current = request
     window.addEventListener('storage', onStorage)
-    timer = window.setTimeout(() => request('timer'), STAR_DELAY_MIN_MS)
+    timer = window.setTimeout(() => request(fallbackMoment.current ?? 'timer'), STAR_DELAY_MIN_MS)
     return () => {
       disposed = true
       requestMoment.current = () => undefined
@@ -316,6 +334,7 @@ export function StarToast({
   useEffect(() => {
     if (!world) {
       momentWatch.current = null
+      fallbackMoment.current = null
       return
     }
     const previous = momentWatch.current
@@ -325,6 +344,7 @@ export function StarToast({
     // that was already running when the page opened) from immediately producing a star prompt.
     if (previous === null || world.tick < previous.tick) {
       momentWatch.current = snapshotMoments(world)
+      fallbackMoment.current = null
       return
     }
     const next: MomentWatch = {
@@ -341,13 +361,17 @@ export function StarToast({
     const coups = coupSignatures(world)
     if (!previous.coups.hasData && coups !== null) next.coups = { hasData: true, starting: coups }
 
-    const trigger = momentTrigger(world, previous, startModeRef.current)
+    const settled = isFirstSettlement(world, previous, startModeRef.current)
+    const fallback = fallbackTrigger(world, previous)
     // Once a field has been seen, later arrivals still use the original baseline.
     if (previous.words.hasData && words) next.words = previous.words
     if (previous.wars.hasData && wars) next.wars = previous.wars
     if (previous.coups.hasData && coups) next.coups = previous.coups
     momentWatch.current = next
-    if (trigger) requestMoment.current(trigger)
+    const kept = fallbackMoment.current
+    if (fallback && (!kept || FALLBACK_RANK[fallback] > FALLBACK_RANK[kept]))
+      fallbackMoment.current = fallback
+    if (settled) requestMoment.current('first_settlement')
   }, [world])
 
   if (!visible || !shownTrigger) return null

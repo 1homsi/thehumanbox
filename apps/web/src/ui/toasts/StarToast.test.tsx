@@ -443,10 +443,24 @@ describe('StarToast', () => {
     for (const mode of ['head_start', 'head_start_reddit'] as const) {
       it(`asks at the first settlement founded after the session starts (${mode})`, () => {
         const update = mountAs(mode, opening())
-        // The opening settlements growing, and a starting tribe's camp reaching tier one, are not news.
-        update(worldWith([tribe('a', 2), tribe('b'), tribe('c', 1)], 300))
-        update(worldWith([tribe('a', 2), tribe('b'), tribe('c', 1), tribe('d', 0)], 400))
-        update(worldWith([tribe('a', 2), tribe('b'), tribe('c', 1), tribe('d', 1)], 500))
+        // The opening camps growing, and a new tribe without a camp yet, are not news.
+        update(worldWith([tribe('a', 2), tribe('b'), tribe('c', 0)], 300))
+        update(worldWith([tribe('a', 2), tribe('b'), tribe('c', 0), tribe('d', 0)], 400))
+        wait(STAR_MIN_PLAY_MS)
+        expect(toast()).toBeNull()
+        update(worldWith([tribe('a', 2), tribe('b'), tribe('c', 0), tribe('d', 1)], 500))
+        expect(toast()?.textContent).toContain('Your first settlement!')
+        expect(trackEvent).toHaveBeenCalledWith('star_prompt_shown', {
+          trigger: 'first_settlement',
+          play_ms: STAR_MIN_PLAY_MS,
+          ask_number: 1,
+          start_mode: mode,
+        })
+      })
+
+      it(`asks when a starting tribe without a camp builds its first (${mode})`, () => {
+        const update = mountAs(mode, opening())
+        update(worldWith([tribe('a', 2), tribe('b'), tribe('c', 1)], 500))
         wait(STAR_MIN_PLAY_MS - 1)
         expect(toast()).toBeNull()
         wait(1)
@@ -466,9 +480,34 @@ describe('StarToast', () => {
       })
     }
 
+    it('lets a first camp win over a first word that came earlier (head_start_reddit)', () => {
+      const update = mountAs('head_start_reddit', { ...opening(), lineage_words: {} } as WorldState)
+      update(
+        worldWith([tribe('a'), tribe('b'), tribe('c', 0)], 200, { lineage_words: { a: { water: 'miku' } } }),
+      )
+      wait(STAR_MIN_PLAY_MS + 30_000)
+      expect(shownCalls()).toHaveLength(0)
+      update(
+        worldWith([tribe('a'), tribe('b'), tribe('c', 0), tribe('e')], 900, {
+          lineage_words: { a: { water: 'miku' } },
+        }),
+      )
+      expect(shownCalls()).toEqual([
+        [
+          'star_prompt_shown',
+          {
+            trigger: 'first_settlement',
+            play_ms: STAR_MIN_PLAY_MS + 30_000,
+            ask_number: 1,
+            start_mode: 'head_start_reddit',
+          },
+        ],
+      ])
+    })
+
     it('does not count the settlements it starts with, and falls back to the five-minute timer', () => {
       const update = mountAs('head_start', opening())
-      update(worldWith([tribe('a', 3), tribe('b', 2), tribe('c', 1)], 2_000))
+      update(worldWith([tribe('a', 3), tribe('b', 2), tribe('c', 0)], 2_000))
       wait(STAR_DELAY_MIN_MS - 1)
       expect(toast()).toBeNull()
       wait(1)
@@ -524,27 +563,27 @@ describe('StarToast', () => {
       initial_d: 4,
     }
 
-    it('holds a war that breaks out early until one minute', () => {
+    it('lets a war title the five-minute ask instead of asking early', () => {
       const update = mount(worldWith([], 0, { battles: [] }))
       update(worldWith([], 400, { battles: [battle] }))
-      wait(STAR_MIN_PLAY_MS - 1)
+      wait(STAR_DELAY_MIN_MS - 1)
       expect(toast()).toBeNull()
       expect(shownCalls()).toHaveLength(0)
       wait(1)
       expect(shownCalls()).toEqual([
-        ['star_prompt_shown', { trigger: 'first_war', play_ms: STAR_MIN_PLAY_MS, ask_number: 1 }],
+        ['star_prompt_shown', { trigger: 'first_war', play_ms: STAR_DELAY_MIN_MS, ask_number: 1 }],
       ])
       expect(toast()?.textContent).toContain('War has broken out!')
     })
 
-    it('holds a coup that happens early until one minute', () => {
+    it('lets a coup title the five-minute ask instead of asking early', () => {
       const update = mount(worldWith([], 0, { headlines: [] }))
       update(worldWith([], 800, { headlines: [{ tick: 800, text: 'Mira seized power in a coup' }] }))
-      wait(STAR_MIN_PLAY_MS - 1)
+      wait(STAR_DELAY_MIN_MS - 1)
       expect(toast()).toBeNull()
       wait(1)
       expect(shownCalls()).toEqual([
-        ['star_prompt_shown', { trigger: 'first_coup', play_ms: STAR_MIN_PLAY_MS, ask_number: 1 }],
+        ['star_prompt_shown', { trigger: 'first_coup', play_ms: STAR_DELAY_MIN_MS, ask_number: 1 }],
       ])
       expect(toast()?.textContent).toContain('A coup!')
     })
@@ -560,15 +599,15 @@ describe('StarToast', () => {
       ])
     })
 
-    it('asks at a first invented word at the one-minute floor', () => {
+    it('uses a first invented word only as the five-minute fallback', () => {
       const update = mount(worldWith([], 0, { lineage_words: {} }))
       update(worldWith([], 200, { lineage_words: { a: { water: 'miku' } } }))
-      wait(STAR_MIN_PLAY_MS - 1)
+      wait(STAR_DELAY_MIN_MS - 1)
       expect(toast()).toBeNull()
       expect(shownCalls()).toHaveLength(0)
       wait(1)
       expect(shownCalls()).toEqual([
-        ['star_prompt_shown', { trigger: 'first_word', play_ms: ONE_MINUTE_MS, ask_number: 1 }],
+        ['star_prompt_shown', { trigger: 'first_word', play_ms: FIVE_MINUTES_MS, ask_number: 1 }],
       ])
       expect(toast()?.textContent).toContain('They invented a word!')
       const link = toast()?.querySelector('a') as HTMLAnchorElement
@@ -584,7 +623,7 @@ describe('StarToast', () => {
       expect(shownCalls()[0]?.[1]).toMatchObject({ trigger: 'timer' })
     })
 
-    it('prefers a first word over a coup, a war and a settlement in the same update', () => {
+    it('prefers a settlement over a first word, a coup and a war in the same update', () => {
       const update = mount(worldWith([], 0, { lineage_words: {}, battles: [], headlines: [] }))
       update(
         worldWith([settlement()], 200, {
@@ -595,14 +634,41 @@ describe('StarToast', () => {
       )
       wait(STAR_MIN_PLAY_MS)
       expect(shownCalls()).toEqual([
-        ['star_prompt_shown', { trigger: 'first_word', play_ms: STAR_MIN_PLAY_MS, ask_number: 1 }],
+        ['star_prompt_shown', { trigger: 'first_settlement', play_ms: STAR_MIN_PLAY_MS, ask_number: 1 }],
       ])
+    })
+
+    it('waits past an early first word for a first settlement', () => {
+      const update = mount(worldWith([], 0, { lineage_words: {} }))
+      update(worldWith([], 200, { lineage_words: { a: { water: 'miku' } } }))
+      wait(2 * ONE_MINUTE_MS)
+      expect(shownCalls()).toHaveLength(0)
+      update(worldWith([settlement()], 900, { lineage_words: { a: { water: 'miku' } } }))
+      expect(shownCalls()).toEqual([
+        ['star_prompt_shown', { trigger: 'first_settlement', play_ms: 2 * ONE_MINUTE_MS, ask_number: 1 }],
+      ])
+    })
+
+    it('ranks a first word over a war that came before it for the fallback title', () => {
+      const update = mount(worldWith([], 0, { lineage_words: {}, battles: [] }))
+      update(worldWith([], 200, { lineage_words: {}, battles: [battle] }))
+      update(worldWith([], 400, { lineage_words: { a: { water: 'miku' } }, battles: [battle] }))
+      wait(STAR_DELAY_MIN_MS)
+      expect(shownCalls()[0]?.[1]).toMatchObject({ trigger: 'first_word' })
+    })
+
+    it('forgets a fallback moment from a world that was restarted', () => {
+      const update = mount(worldWith([], 0, { lineage_words: {} }))
+      update(worldWith([], 200, { lineage_words: { a: { water: 'miku' } } }))
+      update(worldWith([], 0, { lineage_words: {} }))
+      wait(STAR_DELAY_MIN_MS)
+      expect(shownCalls()[0]?.[1]).toMatchObject({ trigger: 'timer' })
     })
 
     it('records the first word and does not ask again after a restart', () => {
       const update = mount(worldWith([], 0, { lineage_words: {} }))
       update(worldWith([], 200, { lineage_words: { a: { water: 'miku' } } }))
-      wait(STAR_MIN_PLAY_MS)
+      wait(STAR_DELAY_MIN_MS)
       expect(shownCalls()).toHaveLength(1)
       expect(state()).toMatchObject({ asks: 1 })
 
