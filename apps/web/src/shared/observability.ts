@@ -3,7 +3,7 @@ import { getWorldSource } from '../simulation/worldSource'
 import { getLocale } from '../i18n'
 import { isPhoneViewport } from './phone'
 import { readLowPerf } from './perf-mode'
-import { analyticsHost } from './analytics-host'
+import { analyticsHost, isAutomationSandbox } from './analytics-host'
 import { scrubEventUrls } from './analytics-url'
 import { milestonesCrossed, visitInfo, visitProps } from './visits'
 
@@ -71,6 +71,7 @@ export function initAnalytics(): void {
   if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
     return
   }
+  if (isAutomationSandbox({ desktop: !!window.thbDesktop, pathname: window.location.pathname })) return
   loading = true
   void import('posthog-js')
     .then(({ default: posthog }) => {

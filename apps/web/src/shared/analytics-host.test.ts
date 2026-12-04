@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { POSTHOG_PROXY_PATH, POSTHOG_UI_HOST, POSTHOG_US_HOST, analyticsHost } from './analytics-host'
+import {
+  POSTHOG_PROXY_PATH,
+  POSTHOG_UI_HOST,
+  POSTHOG_US_HOST,
+  analyticsHost,
+  isAutomationSandbox,
+} from './analytics-host'
 
 const ORIGIN = 'https://thehumanbox.com'
 
@@ -22,5 +28,25 @@ describe('analyticsHost', () => {
     expect(analyticsHost({ override: '  ', desktop: true, origin: 'null' })).toEqual({
       api_host: POSTHOG_US_HOST,
     })
+  })
+})
+
+describe('isAutomationSandbox', () => {
+  const sandbox =
+    '/home/user/.cua-apps/the-human-box/squashfs-root/resources/app.asar/dist/renderer/index.html'
+
+  it('spots the desktop app running from an automation sandbox', () => {
+    expect(isAutomationSandbox({ desktop: true, pathname: sandbox })).toBe(true)
+  })
+
+  it("leaves a player's installed desktop app and the website alone", () => {
+    expect(
+      isAutomationSandbox({
+        desktop: true,
+        pathname: '/Applications/The Human Box.app/Contents/Resources/app.asar/dist/renderer/index.html',
+      }),
+    ).toBe(false)
+    expect(isAutomationSandbox({ desktop: false, pathname: sandbox })).toBe(false)
+    expect(isAutomationSandbox({ desktop: false, pathname: '/' })).toBe(false)
   })
 })

@@ -22,3 +22,7 @@ export function analyticsHost(input: { override?: string; desktop: boolean; orig
   if (input.desktop) return { api_host: POSTHOG_US_HOST }
   return { api_host: input.origin + POSTHOG_PROXY_PATH, ui_host: POSTHOG_UI_HOST }
 }
+
+export function isAutomationSandbox(input: { desktop: boolean; pathname: string }): boolean {
+  return input.desktop && input.pathname.includes('/.cua-apps/')
+}
