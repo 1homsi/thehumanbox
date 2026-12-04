@@ -207,6 +207,16 @@ const DORMANT_CHALLENGE_PER_MILLE: u64 = 3;
 
 const UPKEEP_CHUNK: u64 = 8;
 const CARRIED_WORK: [usize; 9] = [14, 27, 28, 29, 32, 34, 35, 121, 338];
+const DRINK: usize = 9;
+const RACING_DRINKS: u64 = 32;
+
+fn drinks_spared(stride: u64, action: usize, repeats: u64) -> u64 {
+    if stride > 1 && action == DRINK {
+        repeats.saturating_sub(RACING_DRINKS)
+    } else {
+        0
+    }
+}
 
 impl Simulation {
     pub(super) fn lod_awake(
@@ -1118,9 +1128,21 @@ impl Simulation {
             } else {
                 f.dt
             };
+            let spared = drinks_spared(self.stride, f.action, repeats);
             if f.action >= 8 {
-                for _ in 1..repeats {
+                for _ in 1..repeats - spared {
                     self.org_act(&mut f);
+                }
+            }
+            if spared > 0 {
+                let (x, y) = (self.organisms[f.idx].x as i32, self.organisms[f.idx].y as i32);
+                let water = if self.grid.get(x, y) == Tile::Water {
+                    Some((x, y))
+                } else {
+                    self.grid.water_beside(x, y)
+                };
+                if let Some(water) = water {
+                    *self.water_use.entry(water).or_insert(0) += spared as u32;
                 }
             }
         } else if let Some(thought) = choice.thought.as_deref() {
@@ -1244,6 +1266,20 @@ mod lore_tests {
             .filter(|d| LORE.contains(d))
             .collect();
         assert_eq!(from_mask, plain);
+    }
+}
+
+#[cfg(test)]
+mod drink_tests {
+    use super::*;
+
+    #[test]
+    fn only_a_racing_drink_past_the_limit_is_spared() {
+        assert_eq!(drinks_spared(1, DRINK, 512), 0);
+        assert_eq!(drinks_spared(256, DRINK, 512), 512 - RACING_DRINKS);
+        assert_eq!(drinks_spared(256, DRINK, RACING_DRINKS), 0);
+        assert_eq!(drinks_spared(256, DRINK, 8), 0);
+        assert_eq!(drinks_spared(256, CARRIED_WORK[0], 512), 0);
     }
 }
 
