@@ -188,6 +188,34 @@ describe('the lagging mark', () => {
     expect(q('.time-actual')).toBeNull()
   })
 
+  it('keeps measuring through frames that arrive before React gets to its scheduled renders', async () => {
+    const props = render({ speed: 40 })
+    const now = vi.mocked(performance.now)
+    const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+    env.IS_REACT_ACT_ENVIRONMENT = false
+    let tick = 0
+    try {
+      for (let frame = 1; frame <= 120; frame++) {
+        now.mockReturnValue(frame * 500)
+        tick += 20 + (frame % 7)
+        useWorldStore.setState({ world: { tick } as WorldState })
+        await Promise.resolve()
+        await Promise.resolve()
+      }
+    } finally {
+      env.IS_REACT_ACT_ENVIRONMENT = true
+    }
+    await act(async () => {})
+    expect(q('.time-actual')?.textContent).toMatch(/^≈\d/)
+    expect(q('.time-control')?.classList.contains('lagging')).toBe(true)
+    expect(useWorldStore.getState().world?.tick).toBe(tick)
+    click(q('[aria-label="Pause simulation"]'))
+    expect(props.onPick).toHaveBeenLastCalledWith(expect.objectContaining({ time: { control: 'pause' } }))
+    render({ ...props, paused: true })
+    expect(q('[aria-label="Resume simulation"]')).not.toBeNull()
+    expect(q('.time-actual')).toBeNull()
+  })
+
   it('holds faster back while the world is behind, and flashes the real speed instead', () => {
     const props = render({ speed: 40 })
     runTicks([
