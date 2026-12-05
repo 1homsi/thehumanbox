@@ -210,18 +210,30 @@ function sizeTitle(tool: SandboxTool | undefined, size: number, value: number): 
   return `${label} · ${t('dock.how.reachTiles', { tiles: Math.round(commandReach(built)) })}`
 }
 
-/** Scrolls the nearest sideways-scrolling line that holds `el` just far enough to show it. */
+/**
+ * Scrolls the nearest scrolling line that holds `el` just far enough to show it: sideways along the bar, and up
+ * or down in the phone's sheet, where the tools are a grid that scrolls.
+ */
 function revealInLine(el: HTMLElement) {
   for (
     let line = el.parentElement;
     line && !line.classList.contains('sandbox-bar');
     line = line.parentElement
   ) {
-    if (line.scrollWidth <= line.clientWidth) continue
+    const wide = line.scrollWidth > line.clientWidth
+    // A line that only clips its overflow (the bar's own lines, around the dot under a word) does not scroll.
+    const tall = line.scrollHeight > line.clientHeight && /auto|scroll/.test(getComputedStyle(line).overflowY)
+    if (!wide && !tall) continue
     const a = el.getBoundingClientRect()
     const b = line.getBoundingClientRect()
-    if (a.left < b.left) line.scrollLeft -= b.left - a.left + 8
-    else if (a.right > b.right) line.scrollLeft += a.right - b.right + 8
+    if (wide) {
+      if (a.left < b.left) line.scrollLeft -= b.left - a.left + 8
+      else if (a.right > b.right) line.scrollLeft += a.right - b.right + 8
+    }
+    if (tall) {
+      if (a.top < b.top) line.scrollTop -= b.top - a.top + 8
+      else if (a.bottom > b.bottom) line.scrollTop += a.bottom - b.bottom + 8
+    }
     return
   }
 }
