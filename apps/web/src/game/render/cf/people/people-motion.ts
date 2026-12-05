@@ -8,6 +8,21 @@ export const TURN_AFTER_TILES = 0.2
 export const AIM_MIN_TILES = 0.6
 export const GLANCE_MS = 700
 export const GLANCE_AFTER_MS = 1500
+/**
+ * Past this many ticks arriving a second (about a game day a second, near 72×) people drift. A frame is
+ * then hours or days after the last one and most people are somewhere else, so walking each of them in a
+ * straight line to the new place makes everyone dart to and fro four times a second. Drifting follows the
+ * same path through a slow filter: no sudden starts, stops or turns.
+ */
+export const DRIFT_TICKS_PER_SECOND = 600
+/** How fast a drifting figure closes on where its frames put it (the usual glide takes `GLIDE_MS`). */
+export const DRIFT_GLIDE_MS = 280
+/** A drifting figure this far from where its frames put it has left for another place: it is put there. */
+export const DRIFT_JUMP_TILES = 64
+/** A drifting figure turns round after this much travel the other way, so a wobble does not flip it. */
+export const DRIFT_TURN_TILES = 1.5
+/** A drifting figure's legs step on the clock: by distance they would change many times a frame. */
+export const DRIFT_STEP_MS = 130
 export const SCATTER_X = 3
 export const SCATTER_Y = 2
 
@@ -21,9 +36,9 @@ const GLANCE_EVERY_MS = [11000, 7000, 3200] as const
 const STRIDE = { infant: 7, child: 6, teen: 4.5, adult: 4, elder: 5.5 } as const
 const WEARY_STRIDE = 5
 
-export function glideFactor(dt: number): number {
+export function glideFactor(dt: number, glideMs: number = GLIDE_MS): number {
   if (!(dt > 0) || dt > GLIDE_SNAP_MS) return 1
-  return 1 - Math.exp(-dt / GLIDE_MS)
+  return 1 - Math.exp(-dt / glideMs)
 }
 
 export function paceOf(phase: number): number {
@@ -34,10 +49,10 @@ export function personGlide(k: number, phase: number): number {
   return k >= 1 ? 1 : k * paceOf(phase)
 }
 
-export function glideToward(from: number, to: number, k: number): number {
+export function glideToward(from: number, to: number, k: number, jump: number = JUMP_TILES): number {
   const d = to - from
   const far = d < 0 ? -d : d
-  return k >= 1 || far > JUMP_TILES || far < SETTLE_TILES ? to : from + d * k
+  return k >= 1 || far > jump || far < SETTLE_TILES ? to : from + d * k
 }
 
 export function scatterX(phase: number): number {
@@ -61,6 +76,11 @@ export function strideOf(stage: AgeStage, pep: number): number {
 
 export function walkFrame(distance: number, stride: number, phase: number, frames: number): number {
   return Math.floor(distance * stride + phase / 200) % frames
+}
+
+/** The walk frame of a drifting figure: a steady step on the clock, out of step with its neighbours. */
+export function driftWalkFrame(now: number, phase: number, frames: number): number {
+  return Math.floor(now / DRIFT_STEP_MS + phase / 200) % frames
 }
 
 export const BREATH_SHIFT = 41
@@ -135,16 +155,16 @@ export class GaitStore {
     this.flipped[i] = from.flipped[fromIndex]
   }
 
-  glide(i: number, tx: number, ty: number, k: number): number {
+  glide(i: number, tx: number, ty: number, k: number, jump: number = JUMP_TILES): number {
     const before = this.x[i]
-    const x = glideToward(before, tx, k)
+    const x = glideToward(before, tx, k, jump)
     this.x[i] = x
-    this.y[i] = glideToward(this.y[i], ty, k)
+    this.y[i] = glideToward(this.y[i], ty, k, jump)
     const dx = x - before
-    return dx > JUMP_TILES || dx < -JUMP_TILES ? 0 : dx
+    return dx > jump || dx < -jump ? 0 : dx
   }
 
-  face(i: number, dx: number): void {
+  face(i: number, dx: number, after: number = TURN_AFTER_TILES): void {
     if (dx === 0) return
     const against = this.flipped[i] === 1 ? dx > 0 : dx < 0
     if (!against) {
@@ -152,7 +172,7 @@ export class GaitStore {
       return
     }
     const turned = this.turn[i] + (dx < 0 ? -dx : dx)
-    if (turned >= TURN_AFTER_TILES) {
+    if (turned >= after) {
       this.flipped[i] = dx < 0 ? 1 : 0
       this.turn[i] = 0
     } else this.turn[i] = turned

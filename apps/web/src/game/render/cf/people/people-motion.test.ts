@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   AIM_MIN_TILES,
+  DRIFT_GLIDE_MS,
+  DRIFT_JUMP_TILES,
+  DRIFT_STEP_MS,
+  DRIFT_TURN_TILES,
   GLANCE_MS,
   GLIDE_MS,
   GLIDE_SNAP_MS,
@@ -14,6 +18,7 @@ import {
   TURN_AFTER_TILES,
   aimOf,
   breathDown,
+  driftWalkFrame,
   glancing,
   glideFactor,
   glideToward,
@@ -240,5 +245,93 @@ describe('stride and scatter', () => {
       seen.add(`${x},${y}`)
     }
     expect(seen.size).toBe((2 * SCATTER_X + 1) * (2 * SCATTER_Y + 1))
+  })
+})
+
+describe('drifting while the world races', () => {
+  /**
+   * One figure drawn at 60 frames a second while simulation frames arrive every 250 ms, each putting the
+   * person 20 tiles from the last place, to and fro (what a racing world does to most people), with every
+   * third frame 120 ms late. Returns the step drawn on each display frame.
+   */
+  function replay(glideMs: number, jump: number): number[] {
+    const gait = new GaitStore()
+    gait.reserve(1)
+    gait.init(0, 0, 0)
+    const steps: number[] = []
+    let from = 0
+    let to = 20
+    let arrived = 0
+    let gap = 250
+    let frame = 0
+    for (let now = 0; now < 6000; now += 1000 / 60) {
+      const due = arrived + (frame % 3 === 2 ? 370 : 250)
+      if (now >= due) {
+        gap = due - arrived
+        arrived = due
+        frame += 1
+        from = to
+        to = frame % 2 === 0 ? 20 : 0
+      }
+      const t = Math.min(1, (now - arrived) / gap)
+      const before = gait.x[0]
+      gait.glide(0, from + (to - from) * t, 0, glideFactor(1000 / 60, glideMs), jump)
+      steps.push(gait.x[0] - before)
+    }
+    return steps.slice(60)
+  }
+  const sharpestChange = (steps: number[]) =>
+    Math.max(...steps.slice(1).map((step, i) => Math.abs(step - steps[i])))
+
+  it('follows a fast path without the jumps the usual glide makes', () => {
+    const usual = replay(GLIDE_MS, JUMP_TILES)
+    const drift = replay(DRIFT_GLIDE_MS, DRIFT_JUMP_TILES)
+    // The usual glide trails a path this fast by more than `JUMP_TILES`, is put back on it, and trails again:
+    // several tiles in one display frame, over and over.
+    expect(Math.max(...usual.map(Math.abs))).toBeGreaterThan(JUMP_TILES)
+    expect(sharpestChange(usual)).toBeGreaterThan(JUMP_TILES)
+    expect(Math.max(...drift.map(Math.abs))).toBeLessThan(1)
+    expect(sharpestChange(drift)).toBeLessThan(0.5)
+  })
+
+  it('still moves all through a late frame', () => {
+    const drift = replay(DRIFT_GLIDE_MS, DRIFT_JUMP_TILES)
+    expect(drift.filter((step) => Math.abs(step) < 0.002).length).toBeLessThan(drift.length / 20)
+  })
+
+  it('still puts someone who left for a far place straight there', () => {
+    expect(glideToward(10, 10 + DRIFT_JUMP_TILES + 1, 0.05, DRIFT_JUMP_TILES)).toBe(10 + DRIFT_JUMP_TILES + 1)
+    expect(glideToward(10, 10 + DRIFT_JUMP_TILES - 1, 0.5, DRIFT_JUMP_TILES)).toBeCloseTo(41.5, 9)
+  })
+
+  it('closes on its place more slowly than the usual glide, at any display rate', () => {
+    expect(glideFactor(DRIFT_GLIDE_MS / 2, DRIFT_GLIDE_MS)).toBeCloseTo(1 - Math.exp(-0.5), 9)
+    expect(glideFactor(16, DRIFT_GLIDE_MS)).toBeLessThan(glideFactor(16))
+    expect(glideFactor(16)).toBe(glideFactor(16, GLIDE_MS))
+  })
+
+  it('does not turn round for a wobble the usual glide would turn for', () => {
+    const turns = (after?: number) => {
+      const gait = new GaitStore()
+      gait.reserve(1)
+      gait.init(0, 0, 0)
+      gait.face(0, 1, after)
+      gait.face(0, -(TURN_AFTER_TILES + 0.1), after)
+      return gait.flipped[0]
+    }
+    expect(turns()).toBe(1)
+    expect(turns(DRIFT_TURN_TILES)).toBe(0)
+  })
+
+  it('steps on the clock, a frame at a time, whatever the ground covered', () => {
+    const frames = 4
+    const seen = new Set<number>()
+    for (let now = 0; now < DRIFT_STEP_MS * frames; now += DRIFT_STEP_MS) {
+      const frame = driftWalkFrame(now, 0, frames)
+      expect(driftWalkFrame(now + DRIFT_STEP_MS - 1, 0, frames)).toBe(frame)
+      seen.add(frame)
+    }
+    expect(seen.size).toBe(frames)
+    expect(driftWalkFrame(0, 200, frames)).not.toBe(driftWalkFrame(0, 0, frames))
   })
 })

@@ -25,6 +25,11 @@ export function racingNow(): boolean {
   return rate > RACING_TICKS_PER_SECOND
 }
 
+/** Ticks arriving a second, as last measured by `worldPace`. */
+export function paceNow(): number {
+  return rate
+}
+
 export function resetWorldPace(): void {
   lastTick = -1
   lastAt = 0

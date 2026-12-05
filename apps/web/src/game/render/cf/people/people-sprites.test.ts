@@ -154,6 +154,26 @@ describe('PeopleSprites', () => {
     expect(sprites.slotOf('gone')).toBe(-1)
   })
 
+  it('while the world races a far hop is drifted along, not jumped along in strides of several tiles', () => {
+    // One simulation frame 250 ms after the last, with the person 20 tiles away, drawn at 60 frames a second.
+    const widestStep = (drifting: boolean) => {
+      const { sprites } = setup()
+      sprites.rebuild(input([org('a', 10, 5)]))
+      sprites.animate(1000, 1)
+      sprites.rebuild(input([org('a', 30, 5)], { prevOrgs: [org('a', 10, 5)] }))
+      let widest = 0
+      let before = sprites.px[0]
+      for (let k = 1; k <= 15; k++) {
+        sprites.animate(1000 + (k * 1000) / 60, k / 15, drifting)
+        widest = Math.max(widest, Math.abs(sprites.px[0] - before) / 8)
+        before = sprites.px[0]
+      }
+      return widest
+    }
+    expect(widestStep(false)).toBeGreaterThan(4)
+    expect(widestStep(true)).toBeLessThan(1.5)
+  })
+
   it('walks between frames, faces the way it walks and cycles the walk frames', () => {
     const { body, sprites } = setup()
     const from = [org('a', 10, 5)]
