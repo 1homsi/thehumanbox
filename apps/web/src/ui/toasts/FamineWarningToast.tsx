@@ -83,7 +83,10 @@ export function FamineWarningToast({ world }: { world: WorldState | null }) {
     const result = watchFamine(watch.current, world)
     watch.current = result.watch
     const { warnFollowedOnly, followed } = useTribeFollow.getState()
-    const due = result.warnings.filter((w) => !warnFollowedOnly || followed.includes(w.lineage))
+    // A warning names its tribe and offers a jump to it, so one with no tribe id is never queued.
+    const due = result.warnings.filter(
+      (w) => typeof w.lineage === 'string' && (!warnFollowedOnly || followed.includes(w.lineage)),
+    )
     if (due.length === 0) return
     const added = due.map((w) => ({ id: nextId.current++, lineage: w.lineage, stage: w.stage, count: 1 }))
     setQueue((q) => enqueueFamine(q, added, MAX_QUEUED))
@@ -124,7 +127,7 @@ export function FamineWarningToast({ world }: { world: WorldState | null }) {
 
   if (!shown) return null
   const dismiss = () => setQueue((q) => q.filter((x) => x.id !== shown.id))
-  if (shown.lineage === null) {
+  if (typeof shown.lineage !== 'string') {
     return (
       <div className="famine-toast famine-risk" role="status" aria-live="polite">
         <span className="famine-toast-text">{t('panels.famine.more', { count: shown.count })}</span>
