@@ -1719,9 +1719,13 @@ pub(super) fn cap_buildings(sim: &mut Simulation) {
 }
 
 pub(super) fn tick_building_progress(sim: &mut Simulation) {
-    if sim.buildings.is_empty() {
+    let mut order: Vec<usize> = (0..sim.buildings.len())
+        .filter(|&i| !sim.buildings[i].is_complete() && !sim.buildings[i].decorative)
+        .collect();
+    if order.is_empty() {
         return;
     }
+    order.sort_by_key(|&i| (crew_rank(sim.buildings[i].kind), i));
     #[derive(Clone, Copy)]
     struct Worker {
         index: usize,
@@ -1764,8 +1768,6 @@ pub(super) fn tick_building_progress(sim: &mut Simulation) {
         // never learns anything past the Industrial age. Craft and civic
         // projects come next, so a market or temple is finished before the
         // walls and houses started after it take the workers.
-        let mut order: Vec<usize> = (0..sim.buildings.len()).collect();
-        order.sort_by_key(|&i| (crew_rank(sim.buildings[i].kind), i));
         for building_index in order {
             let building = &mut sim.buildings[building_index];
             if building.is_complete() || building.decorative {
