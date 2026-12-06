@@ -53,10 +53,17 @@ import {
   GLANCE_MS,
   GLANCE_SHIFT,
   GaitStore,
+  DRIFT_GLIDE_MS,
+  DRIFT_JUMP_TILES,
+  DRIFT_TURN_TILES,
+  GLIDE_MS,
+  JUMP_TILES,
   PEP_CALM,
+  TURN_AFTER_TILES,
   aimOf,
   breathDownMs,
   breathPeriod,
+  driftWalkFrame,
   glancePeriod,
   glideFactor,
   idleClock,
@@ -797,8 +804,11 @@ export class PeopleSprites {
     this.still = detail === 'overview'
   }
 
-  /** Walk everyone to `t` (0..1 between the previous frame and this one) at wall time `now` (ms). */
-  animate(now: number, t: number): boolean {
+  /**
+   * Walk everyone to `t` (0..1 between the previous frame and this one) at wall time `now` (ms). With
+   * `drifting` (the world is racing, see `DRIFT_TICKS_PER_SECOND`) they follow that path slowly instead.
+   */
+  animate(now: number, t: number, drifting = false): boolean {
     const n = this.n
     const body = this.body
     const { fromX, fromY, toX, toY, px, py, size, row, column, phase, restCandidate, hidden, boatIdx } = this
@@ -812,7 +822,9 @@ export class PeopleSprites {
     const bkey = body.sortKey
     const touchAll = this.touchAll
     const { gait, act, stride, pace, breathMs, breathDown, glanceMs, aim, offX, offY, facing, still } = this
-    const glide = glideFactor(now - this.lastAnimate)
+    const glide = glideFactor(now - this.lastAnimate, drifting ? DRIFT_GLIDE_MS : GLIDE_MS)
+    const jump = drifting ? DRIFT_JUMP_TILES : JUMP_TILES
+    const turnAfter = drifting ? DRIFT_TURN_TILES : TURN_AFTER_TILES
     this.lastAnimate = now
     if (this.epoch !== this.epoch) this.epoch = now
     const clock = idleClock(now, this.epoch)
@@ -828,11 +840,12 @@ export class PeopleSprites {
         fromX[j] + (toX[j] - fromX[j]) * t,
         fromY[j] + (toY[j] - fromY[j]) * t,
         glide >= 1 ? 1 : 1 - Math.pow(1 - glide, pace[j]),
+        jump,
       )
       const x = gait.x[j]
       const y = gait.y[j]
       if (motion.step(j, x, y, now)) anyMoved = true
-      gait.face(j, turn)
+      gait.face(j, turn, turnAfter)
       const rider = boatIdx[j]
       const shiftY = rider < 0 ? offY[j] : 0
       const cx = (x - ox) * TILE + TILE / 2 + (rider < 0 ? offX[j] : 0)
@@ -847,7 +860,10 @@ export class PeopleSprites {
       let flip = gait.flipped[j]
       let walk = 0
       if (rider < 0) {
-        if (recent) walk = walkFrame(motion.distance[j], stride[j], ph, HUMAN_ATLAS_FRAMES)
+        if (recent)
+          walk = drifting
+            ? driftWalkFrame(now, ph, HUMAN_ATLAS_FRAMES)
+            : walkFrame(motion.distance[j], stride[j], ph, HUMAN_ATLAS_FRAMES)
         else if (!still) {
           const period = BEAT_PERIOD[act[j]]
           if (period > 0) {

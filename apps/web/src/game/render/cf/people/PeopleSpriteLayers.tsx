@@ -11,6 +11,8 @@ import { useSpriteClock, wakeEngine } from '../frame-clock'
 import { wakeRenderLoops } from '../render-loop'
 import { hoveredPerson, registerPeopleLayer } from '../picking'
 import { PeopleSprites } from './people-sprites'
+import { DRIFT_TICKS_PER_SECOND } from './people-motion'
+import { paceNow } from '../../world-pace'
 import { PEOPLE_Z } from './z-order'
 import { OccluderMirror, setOccludersClose, walkerAtlases } from '../depth/occluders'
 import { HUMAN_ATLAS_CELL } from '../../character-visuals'
@@ -224,7 +226,7 @@ export function PeopleSpriteLayers({
     // Zoomed out, a person moves a few pixels a second: 20 updates a second are as smooth as 60.
     if (!stale && detail === 'overview' && frame.now - lastAnimate.current < 50) return true
     lastAnimate.current = frame.now
-    sprites.animate(frame.now, frame.t)
+    sprites.animate(frame.now, frame.t, paceNow() > DRIFT_TICKS_PER_SECOND)
     wakeEngine(engine, detail === 'overview' ? 20 : 60)
     return true
   })
