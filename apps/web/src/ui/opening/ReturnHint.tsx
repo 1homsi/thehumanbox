@@ -59,6 +59,7 @@ export function ReturnHint({ world, resumed, onPickToolAt, hoursAway = visitInfo
       const w = worldRef.current
       if (!w || screenBusy(SELF)) return
       const picked = returnHint(w)
+      if (!picked) return
       setHint(picked)
       setSavedHome('tribe' in picked ? tribeHome(w, picked.tribe) : null)
       trackEvent('return_hint_shown', { kind: picked.kind, hours_away: Math.round(hoursAway ?? 0) })
