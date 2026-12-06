@@ -207,6 +207,26 @@ const DORMANT_CHALLENGE_PER_MILLE: u64 = 3;
 
 const UPKEEP_CHUNK: u64 = 8;
 const CARRIED_WORK: [usize; 9] = [14, 27, 28, 29, 32, 34, 35, 121, 338];
+const DRINK: usize = 9;
+const RACING_DRINKS: u64 = 32;
+
+fn drinks_spared(stride: u64, action: usize, repeats: u64) -> u64 {
+    if stride > 1 && action == DRINK {
+        repeats.saturating_sub(RACING_DRINKS)
+    } else {
+        0
+    }
+}
+
+fn infection_after_drinks(mut infection: f32, drinks: u64) -> f32 {
+    for _ in 0..drinks {
+        if infection <= 0.01 {
+            break;
+        }
+        infection *= 0.94;
+    }
+    infection
+}
 
 impl Simulation {
     pub(super) fn lod_awake(
@@ -1118,9 +1138,23 @@ impl Simulation {
             } else {
                 f.dt
             };
+            let spared = drinks_spared(self.stride, f.action, repeats);
             if f.action >= 8 {
-                for _ in 1..repeats {
+                for _ in 1..repeats - spared {
                     self.org_act(&mut f);
+                }
+            }
+            if spared > 0 {
+                let (x, y) = (self.organisms[f.idx].x as i32, self.organisms[f.idx].y as i32);
+                let water = if self.grid.get(x, y) == Tile::Water {
+                    Some((x, y))
+                } else {
+                    self.grid.water_beside(x, y)
+                };
+                if let Some(water) = water {
+                    *self.water_use.entry(water).or_insert(0) += spared as u32;
+                    let o = &mut self.organisms[f.idx];
+                    o.infection = infection_after_drinks(o.infection, spared);
                 }
             }
         } else if let Some(thought) = choice.thought.as_deref() {
@@ -1244,6 +1278,36 @@ mod lore_tests {
             .filter(|d| LORE.contains(d))
             .collect();
         assert_eq!(from_mask, plain);
+    }
+}
+
+#[cfg(test)]
+mod drink_tests {
+    use super::*;
+
+    #[test]
+    fn only_a_racing_drink_past_the_limit_is_spared() {
+        assert_eq!(drinks_spared(1, DRINK, 512), 0);
+        assert_eq!(drinks_spared(256, DRINK, 512), 512 - RACING_DRINKS);
+        assert_eq!(drinks_spared(256, DRINK, RACING_DRINKS), 0);
+        assert_eq!(drinks_spared(256, DRINK, 8), 0);
+        assert_eq!(drinks_spared(256, CARRIED_WORK[0], 512), 0);
+    }
+
+    #[test]
+    fn spared_drinks_still_clear_an_infection_down_to_its_floor() {
+        let mut one_by_one = 0.3f32;
+        for _ in 0..480 {
+            if one_by_one > 0.01 {
+                one_by_one *= 0.94;
+            }
+        }
+        let cleared = infection_after_drinks(0.3, 480);
+        assert_eq!(cleared.to_bits(), one_by_one.to_bits());
+        assert!(cleared <= 0.01 && cleared > 0.0094);
+        assert_eq!(infection_after_drinks(0.3, 2), 0.3 * 0.94 * 0.94);
+        assert_eq!(infection_after_drinks(0.005, 480), 0.005);
+        assert_eq!(infection_after_drinks(0.3, 0), 0.3);
     }
 }
 

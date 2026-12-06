@@ -126,6 +126,9 @@ is 5000×), and what 5000× delivers is about ten times what it was.
   every second call. A job chosen on that turn is done for the whole time
   until the next one, and the chances rolled on a turn (pairing, teaching,
   falling ill) cover the whole gap.
+  A drink is repeated at most 32 times, since by then the drinker's and
+  the neighbours' memory of the water is full; the rest of the gap only
+  adds to the count of water drawn there.
 - On every call each person gets upkeep for the stride, in steps of eight
   ticks (hunger, thirst, meals from the pack, weather, sickness, age), and a
   carried walk
