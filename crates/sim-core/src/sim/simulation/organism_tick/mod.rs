@@ -218,6 +218,16 @@ fn drinks_spared(stride: u64, action: usize, repeats: u64) -> u64 {
     }
 }
 
+fn infection_after_drinks(mut infection: f32, drinks: u64) -> f32 {
+    for _ in 0..drinks {
+        if infection <= 0.01 {
+            break;
+        }
+        infection *= 0.94;
+    }
+    infection
+}
+
 impl Simulation {
     pub(super) fn lod_awake(
         &self,
@@ -1143,6 +1153,8 @@ impl Simulation {
                 };
                 if let Some(water) = water {
                     *self.water_use.entry(water).or_insert(0) += spared as u32;
+                    let o = &mut self.organisms[f.idx];
+                    o.infection = infection_after_drinks(o.infection, spared);
                 }
             }
         } else if let Some(thought) = choice.thought.as_deref() {
@@ -1280,6 +1292,22 @@ mod drink_tests {
         assert_eq!(drinks_spared(256, DRINK, RACING_DRINKS), 0);
         assert_eq!(drinks_spared(256, DRINK, 8), 0);
         assert_eq!(drinks_spared(256, CARRIED_WORK[0], 512), 0);
+    }
+
+    #[test]
+    fn spared_drinks_still_clear_an_infection_down_to_its_floor() {
+        let mut one_by_one = 0.3f32;
+        for _ in 0..480 {
+            if one_by_one > 0.01 {
+                one_by_one *= 0.94;
+            }
+        }
+        let cleared = infection_after_drinks(0.3, 480);
+        assert_eq!(cleared.to_bits(), one_by_one.to_bits());
+        assert!(cleared <= 0.01 && cleared > 0.0094);
+        assert_eq!(infection_after_drinks(0.3, 2), 0.3 * 0.94 * 0.94);
+        assert_eq!(infection_after_drinks(0.005, 480), 0.005);
+        assert_eq!(infection_after_drinks(0.3, 0), 0.3);
     }
 }
 
