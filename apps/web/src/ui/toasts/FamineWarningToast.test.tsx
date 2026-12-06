@@ -74,6 +74,23 @@ describe('FamineWarningToast', () => {
     expect(host.querySelector('.famine-toast')).toBeNull()
   })
 
+  it('a hungry person with no tribe id brings no warning and does not break the next real one', () => {
+    const stray = (w: WorldState): WorldState => ({
+      ...w,
+      organisms: [...w.organisms, { id: '9', alive: true, energy: 0.05, x: 9, y: 9 } as never],
+    })
+    const { host, rerender } = mount(world(100, 0.8))
+    expect(() => rerender(stray(world(200, 0.8)))).not.toThrow()
+    expect(host.querySelector('.famine-toast')).toBeNull()
+    expect(host.querySelector('.famine-toast-go')).toBeNull()
+
+    rerender(stray(world(300, 0.1)))
+    expect(host.querySelector('.famine-toast')?.textContent).toContain(
+      t('panels.famine.risk', { name: 'Ash' }),
+    )
+    expect(host.querySelectorAll('.famine-toast')).toHaveLength(1)
+  })
+
   it('with warnings limited to followed tribes, an unfollowed tribe gets no warning', () => {
     useTribeFollow.setState({ followed: [], warnFollowedOnly: true })
     const { host, rerender } = mount(world(100, 0.8))

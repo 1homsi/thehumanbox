@@ -32,6 +32,25 @@ function frame(
 }
 
 describe('famineStages', () => {
+  it('leaves out a living, hungry person with no tribe id, and still stages the tribes beside them', () => {
+    const world = frame(100, { hungry: FAMINE_RISK_FOOD - 0.1, fed: 0.9 })
+    for (const lineage_id of [undefined, null, '', 7]) {
+      world.organisms.push({ lineage_id, energy: 0.05, alive: true } as never)
+    }
+    const stages = famineStages(world)
+    expect([...stages]).toEqual([['hungry', 'risk']])
+  })
+
+  it('ignores a tribe on the brink of hunger, and a starved-out chronicle, that carry no tribe id', () => {
+    const stages = famineStages(
+      frame(100, { fed: 0.9 }, {
+        tribes_in_peril: [{ cause: 'hunger' }, { lineage_id: '', cause: 'hunger' }],
+        tribe_chronicle: { '': [row(90, 'extinct', 'starvation')] },
+      } as never),
+    )
+    expect(stages.size).toBe(0)
+  })
+
   it('puts a tribe at risk when its average food is low, and leaves a fed tribe out', () => {
     const stages = famineStages(frame(100, { hungry: FAMINE_RISK_FOOD - 0.1, fed: 0.9 }))
     expect(stages.get('hungry')).toBe('risk')
@@ -73,6 +92,15 @@ describe('famineStages', () => {
 })
 
 describe('watchFamine', () => {
+  it('warns only about real tribes when a hungry person arrives with no tribe id, and does not throw', () => {
+    const first = watchFamine(null, frame(100, { a: 0.9 }))
+    const next = frame(200, { a: FAMINE_RISK_FOOD - 0.1 })
+    next.organisms.push({ lineage_id: undefined, energy: 0.05, alive: true } as never)
+    const second = watchFamine(first.watch, next)
+    expect(second.warnings).toEqual([{ lineage: 'a', stage: 'risk' }])
+    expect(second.watch.announced.has(undefined as never)).toBe(false)
+  })
+
   it('learns the state on the first look without warning about what was already true', () => {
     const result = watchFamine(null, frame(100, { hungry: 0.1 }))
     expect(result.warnings).toEqual([])

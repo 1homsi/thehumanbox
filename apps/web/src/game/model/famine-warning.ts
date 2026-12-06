@@ -20,6 +20,14 @@ function extinctionCause(
   return last?.word
 }
 
+/**
+ * True for a tribe id the warnings can name and jump to. A frame can carry a person with no tribe id (the wire
+ * does not check the field); they belong to no tribe a warning could be about.
+ */
+function isTribeId(id: unknown): id is string {
+  return typeof id === 'string' && id !== ''
+}
+
 /** A warning: a tribe has reached a stage it had not yet been warned about. */
 export interface FamineWarning {
   lineage: string
@@ -45,14 +53,16 @@ type FamineWorld = Pick<
 export function famineStages(world: Omit<FamineWorld, 'tick'>): Map<string, FamineStage> {
   const energy = new Map<string, { sum: number; count: number }>()
   for (const o of world.organisms) {
-    if (o.alive === false) continue
+    if (o.alive === false || !isTribeId(o.lineage_id)) continue
     const e = energy.get(o.lineage_id) ?? { sum: 0, count: 0 }
     e.sum += o.energy
     e.count += 1
     energy.set(o.lineage_id, e)
   }
   const hungry = new Set(
-    (world.tribes_in_peril ?? []).filter((p) => p.cause === 'hunger').map((p) => p.lineage_id),
+    (world.tribes_in_peril ?? [])
+      .filter((p) => p.cause === 'hunger' && isTribeId(p.lineage_id))
+      .map((p) => p.lineage_id),
   )
   const stages = new Map<string, FamineStage>()
   for (const [lineage, e] of energy) {
@@ -61,7 +71,7 @@ export function famineStages(world: Omit<FamineWorld, 'tick'>): Map<string, Fami
     else if (e.sum / e.count < FAMINE_RISK_FOOD) stages.set(lineage, 'risk')
   }
   for (const [lineage, rows] of Object.entries(world.tribe_chronicle ?? {})) {
-    if (energy.has(lineage)) continue
+    if (!isTribeId(lineage) || energy.has(lineage)) continue
     if (extinctionCause(rows) === 'starvation') stages.set(lineage, 'gone')
   }
   return stages
