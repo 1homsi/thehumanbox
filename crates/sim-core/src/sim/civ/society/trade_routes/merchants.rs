@@ -118,11 +118,15 @@ pub(super) fn open_merchant_routes(sim: &mut Simulation) {
         .filter(|(_, org)| is_merchant(org))
         .map(|(idx, _)| idx)
         .collect();
+    let mut without_partner: Vec<crate::intern::Sym> = Vec::new();
     for merchant_idx in merchants {
         if sim.trade_routes.len() >= MAX_TRADE_ROUTES {
             break;
         }
         let lineage = sim.organisms[merchant_idx].lineage_id;
+        if without_partner.contains(&lineage) {
+            continue;
+        }
         let Some(&center) = centers.get(lineage.as_str()) else {
             continue;
         };
@@ -149,6 +153,7 @@ pub(super) fn open_merchant_routes(sim: &mut Simulation) {
             }
         }
         let Some((_, partner)) = best else {
+            without_partner.push(lineage);
             continue;
         };
         let partner = partner.clone();
