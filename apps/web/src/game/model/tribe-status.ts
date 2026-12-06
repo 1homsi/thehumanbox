@@ -3,6 +3,10 @@ import type { OrganismState, PrayerInfo, WorldState } from '../../shared/types'
 /** At or below this faith a tribe has given up on its gods (matches the sim). */
 const LOST_FAITH = -6
 
+export function isTribeId(id: unknown): id is string {
+  return typeof id === 'string' && id !== ''
+}
+
 export interface TribeStatus {
   id: string
   name: string
@@ -89,6 +93,7 @@ function nextAgeOf(world: WorldState, id: string): NextAge | null {
 
 /** What a tribe needs right now, from its living members. */
 export function tribeStatus(world: WorldState, id: string): TribeStatus | null {
+  if (!isTribeId(id)) return null
   const members: OrganismState[] = world.organisms.filter((o) => o.alive && o.lineage_id === id)
   if (members.length === 0) return null
   const avg = (f: (o: OrganismState) => number) => members.reduce((s, o) => s + f(o), 0) / members.length

@@ -25,6 +25,36 @@ const progress = (lineage: string, missing: string[]) => ({
   missing,
 })
 
+describe('people with no tribe id', () => {
+  const stray = (id: string) => person(id, undefined as unknown as string)
+
+  it('picks the real tribe when strays tie it in number, and never offers the strays as a tribe', () => {
+    const w = world({
+      organisms: [person('1', 'a'), person('2', 'a'), stray('3'), stray('4')],
+      tribe_era_progress: [],
+    })
+    expect(returnHint(w)).toEqual({ kind: 'tribe', tribe: 'a', name: 'Ash' })
+  })
+
+  it('still puts the usual hints first with strays about', () => {
+    const w = world({
+      organisms: [person('1', 'a'), person('2', 'b'), stray('3'), stray('4'), stray('5')],
+      tribes_in_peril: [{ lineage_id: 'b', tribe: 'Bren', cause: 'hunger', population: 1 }],
+    })
+    expect(returnHint(w)).toMatchObject({ kind: 'peril', tribe: 'b' })
+  })
+
+  it('gives no hint, and does not say everyone died, when only strays are alive', () => {
+    const w = world({ organisms: [stray('1'), stray('2'), person('3', 'a', false)] })
+    expect(returnHint(w)).toBeNull()
+  })
+
+  it('treats an empty tribe id the same way', () => {
+    const w = world({ organisms: [person('1', ''), person('2', 'b')] })
+    expect(returnHint(w)).toEqual({ kind: 'tribe', tribe: 'b', name: 'Bren' })
+  })
+})
+
 describe('returnHint', () => {
   it('says so when nobody is left alive', () => {
     const w = world({ organisms: [person('1', 'a', false)] })
@@ -50,7 +80,7 @@ describe('returnHint', () => {
 
   it('skips a peril reported for a tribe that has since died out', () => {
     const w = world({ tribes_in_peril: [{ lineage_id: 'gone', tribe: 'Gone', cause: 'war', population: 1 }] })
-    expect(returnHint(w).kind).not.toBe('peril')
+    expect(returnHint(w)).toEqual({ kind: 'tribe', tribe: 'a', name: 'Ash' })
   })
 
   it('reminds the player of a campaign they started that is still running', () => {
@@ -72,7 +102,7 @@ describe('returnHint', () => {
         b: { strategy: 'expand', expires_tick: 500, status: 'completed' },
       },
     })
-    expect(returnHint(w).kind).toBe('tribe')
+    expect(returnHint(w)?.kind).toBe('tribe')
   })
 
   it('offers the unmet goal closest to done', () => {

@@ -1,4 +1,5 @@
 import type { WorldState } from '../../shared/types'
+import { isTribeId } from './tribe-status'
 
 /** A tribe's average food (0..1, as its card's food bar) below this is at risk of famine. */
 export const FAMINE_RISK_FOOD = 0.3
@@ -18,14 +19,6 @@ function extinctionCause(
   let last: { tick: number; kind: string; word: string | null } | null = null
   for (const row of rows) if (row.kind === 'extinct' && (last === null || row.tick >= last.tick)) last = row
   return last?.word
-}
-
-/**
- * True for a tribe id the warnings can name and jump to. A frame can carry a person with no tribe id (the wire
- * does not check the field); they belong to no tribe a warning could be about.
- */
-function isTribeId(id: unknown): id is string {
-  return typeof id === 'string' && id !== ''
 }
 
 /** A warning: a tribe has reached a stage it had not yet been warned about. */

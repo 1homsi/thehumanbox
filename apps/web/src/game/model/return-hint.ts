@@ -2,7 +2,7 @@ import type { GoalStatus, PerilCause, WorldState } from '../../shared/types'
 import { goalFraction } from './goals'
 import { PERIL_HELP } from './tribe-peril'
 import { objectiveOf, type Objective } from './tribe-reasoning'
-import { tribeStatus } from './tribe-status'
+import { isTribeId, tribeStatus } from './tribe-status'
 
 /**
  * The one thing worth telling a player who comes back to their world: what is going wrong, what they left
@@ -22,7 +22,7 @@ const nameOf = (world: WorldState, id: string) => world.lineage_names?.[id] ?? i
 function tribesBySize(world: WorldState): string[] {
   const counts = new Map<string, number>()
   for (const o of world.organisms) {
-    if (o.alive === false) continue
+    if (o.alive === false || !isTribeId(o.lineage_id)) continue
     counts.set(o.lineage_id, (counts.get(o.lineage_id) ?? 0) + 1)
   }
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([id]) => id)
@@ -37,9 +37,9 @@ function tribesBySize(world: WorldState): string[] {
  * - the tribe nearest its next age, and the secret it needs next;
  * - otherwise the largest tribe.
  */
-export function returnHint(world: WorldState): ReturnHint {
+export function returnHint(world: WorldState): ReturnHint | null {
   const tribes = tribesBySize(world)
-  if (tribes.length === 0) return { kind: 'empty' }
+  if (tribes.length === 0) return world.organisms.some((o) => o.alive !== false) ? null : { kind: 'empty' }
   const alive = new Set(tribes)
 
   const peril = [...(world.tribes_in_peril ?? [])]
