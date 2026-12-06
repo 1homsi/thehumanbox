@@ -80,7 +80,7 @@ describe('returnHint', () => {
 
   it('skips a peril reported for a tribe that has since died out', () => {
     const w = world({ tribes_in_peril: [{ lineage_id: 'gone', tribe: 'Gone', cause: 'war', population: 1 }] })
-    expect(returnHint(w)?.kind).not.toBe('peril')
+    expect(returnHint(w)).toEqual({ kind: 'tribe', tribe: 'a', name: 'Ash' })
   })
 
   it('reminds the player of a campaign they started that is still running', () => {
