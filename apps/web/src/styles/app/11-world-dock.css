@@ -222,7 +222,7 @@
 }
 .dock-tile-confirm {
   position: fixed;
-  z-index: 60;
+  z-index: 62;
   padding: 4px 8px;
   transform: translate(-50%, -100%);
   background: var(--px-ink);
@@ -599,7 +599,8 @@
     bottom: 100%;
     display: none;
     flex-direction: column;
-    max-height: min(60vh, 470px);
+    max-height: min(70vh, 470px);
+    max-height: min(70dvh, 470px);
     padding: 4px calc(12px + var(--safe-right)) 12px calc(12px + var(--safe-left));
     background: var(--px-grain);
     border-top: 2px solid var(--px-ink);
@@ -608,34 +609,39 @@
       0 -10px 24px rgba(0, 0, 0, 0.45);
   }
   .sandbox-bar.sheet-open .dock-sheet {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, auto) minmax(88px, 1fr);
   }
-  /* Categories and groups each get a line of their own, so the groups never hide off the edge. */
+  /* The open sheet is what the player is using: it goes over the notices that sit above the bar (the opening's
+   * caption, the welcome-back line), which share the bar's level and would otherwise cover its lower rows. */
+  .sandbox-bar.sheet-open {
+    z-index: 61;
+  }
+  /* Categories and groups each get lines of their own and wrap onto another when they do not fit, so every
+   * one of them is on screen: none waits off the edge of a line that scrolls. */
   .dock-nav {
     flex: 0 0 auto;
+    min-height: 0;
     flex-direction: column;
     align-items: stretch;
     gap: 0;
     padding: 0;
-    overflow: visible;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    white-space: normal;
   }
   .dock-tabs,
   .dock-groups {
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-  }
-  .dock-tabs::-webkit-scrollbar,
-  .dock-groups::-webkit-scrollbar {
-    display: none;
+    flex-wrap: wrap;
   }
   .dock-tabs {
-    justify-content: space-between;
-    gap: 14px;
+    gap: 0 12px;
     padding-bottom: 4px;
   }
   .dock-groups {
-    gap: 6px;
+    gap: 4px 6px;
     padding: 0 0 10px;
     border-left: 0;
     box-shadow: none;
@@ -646,8 +652,8 @@
     border-bottom-width: 0;
     background: linear-gradient(var(--px-gold), var(--px-gold)) no-repeat center bottom 4px / 0 3px;
     color: #b9a67c;
-    font-size: 14px;
-    letter-spacing: 0.08em;
+    font-size: clamp(12px, 3.9vw, 14px);
+    letter-spacing: 0.04em;
   }
   .dock-tab.active {
     background-size: 100% 3px;
@@ -660,7 +666,10 @@
     font-size: 15px;
     opacity: 0.85;
   }
+  /* The row takes the height the sheet has left and the tools scroll inside it. Centred, as on a wide screen,
+   * a grid taller than the row spilled over the group words above it and under the bar below. */
   .dock-row {
+    align-items: stretch;
     flex: 1 1 auto;
     min-height: 0;
   }
@@ -671,8 +680,10 @@
     grid-auto-rows: 82px;
     align-content: start;
     gap: 6px;
+    min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
+    overscroll-behavior: contain;
     mask-image: none;
   }
   .dock-tile.named {
