@@ -100,8 +100,8 @@ jobs:
       # The wasm is platform independent and the pipeline already built it;
       # rebuilding it here cost 5 to 9 minutes per OS. A manual dispatch has
       # no pipeline run, so it falls back to building.
-      # The pipeline uploads one artifact per package (sim-core-wasm-single,
-      # -threads; older runs one sim-core-wasm with both).
+      # The pipeline uploads one artifact per module (sim-core-wasm-single,
+      # -scalar, -threads; older runs fewer, with the same folders inside).
       - name: Download wasm sim-core from the pipeline
         if: ${{ inputs.pipeline_run_id != '' }}
         continue-on-error: true
