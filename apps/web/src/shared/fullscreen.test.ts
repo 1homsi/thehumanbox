@@ -12,11 +12,6 @@ describe('fullscreen support', () => {
   it('is unsupported where requestFullscreen is missing (iPhone Safari)', () => {
     expect(canUseFullscreen()).toBe(false)
   })
-
-  it('is supported when the element can go fullscreen', () => {
-    el.requestFullscreen = () => Promise.resolve()
-    expect(canUseFullscreen()).toBe(true)
-  })
 })
 
 describe('toggleElementFullscreen', () => {

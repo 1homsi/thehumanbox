@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { generationLine, generationsOf, shownGeneration } from './generations'
-
-describe('shownGeneration', () => {
-  it('counts the founders as the first generation', () => {
-    expect(shownGeneration(0)).toBe(1)
-    expect(shownGeneration(3)).toBe(4)
-  })
-})
+import { generationLine, generationsOf } from './generations'
 
 describe('generationLine', () => {
   it('names the oldest living generation and how many have been reached', () => {

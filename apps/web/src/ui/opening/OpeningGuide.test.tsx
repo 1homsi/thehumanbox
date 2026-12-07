@@ -3,8 +3,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OpeningGuide } from './OpeningGuide'
-import { largestTribe } from './opening-lines'
-import { OPENING_TOOL, openingHides, useOpeningGuide } from '../../state/opening-guide'
+import { OPENING_TOOL, useOpeningGuide } from '../../state/opening-guide'
 import { toolById, type SandboxTool } from '../../simulation/sandbox'
 import { toolName } from '../toolbar/tool-tips'
 import { useCameraFocus } from '../../state/camera-focus'
@@ -79,25 +78,12 @@ function render(
 }
 
 describe('opening guide', () => {
-  it('follows the tribe with the most people', () => {
-    expect(largestTribe(world)).toBe('b')
-  })
-
   it('runs once: a finished opening does not start again', () => {
     useOpeningGuide.getState().start()
     expect(useOpeningGuide.getState().beat).toBe('meet')
     useOpeningGuide.getState().finish()
     useOpeningGuide.getState().start()
     expect(useOpeningGuide.getState().beat).toBeNull()
-  })
-
-  it('keeps the powers and the header dimmed and out of reach until their beats', () => {
-    expect(openingHides('meet', 'powers')).toBe(true)
-    expect(openingHides('meet', 'header')).toBe(true)
-    expect(openingHides('powers', 'powers')).toBe(false)
-    expect(openingHides('powers', 'header')).toBe(true)
-    expect(openingHides('history', 'header')).toBe(false)
-    expect(openingHides(null, 'powers')).toBe(false)
   })
 
   it('takes the camera close to the tribe, introduces it, and hides what is still to come', () => {

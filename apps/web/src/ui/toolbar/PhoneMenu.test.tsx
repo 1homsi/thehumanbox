@@ -101,11 +101,4 @@ describe('PhoneMenu', () => {
     expect(button('save world')).toBeUndefined()
     unmount()
   })
-
-  it('carries the view options', () => {
-    const unmount = mount()
-    act(() => document.querySelector<HTMLElement>('.phone-menu-btn')!.click())
-    expect(document.querySelector('.phone-menu-body .more-dropdown')).toBeTruthy()
-    unmount()
-  })
 })

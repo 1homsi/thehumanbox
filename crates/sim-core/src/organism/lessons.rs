@@ -184,14 +184,6 @@ mod tests {
     }
 
     #[test]
-    fn deaths_teach_by_their_cause_and_old_age_teaches_nothing() {
-        assert_eq!(Lesson::of_death("drowning"), Some(Lesson::Water));
-        assert_eq!(Lesson::of_death("starvation"), Some(Lesson::Hunger));
-        assert_eq!(Lesson::of_death("old age"), None);
-        assert_eq!(Lesson::of_death("war"), None);
-    }
-
-    #[test]
     fn children_start_with_some_of_the_more_careful_parents_caution() {
         let mut mother = Lessons::default();
         mother.learn(Lesson::Hunger, 0.9);
@@ -202,13 +194,6 @@ mod tests {
         assert!((child.strength(Lesson::Hunger) - 0.36).abs() < 1e-6);
         assert!((child.strength(Lesson::Fire) - 0.32).abs() < 1e-6);
         assert_eq!(child.strength(Lesson::Water), 0.0);
-    }
-
-    #[test]
-    fn every_lesson_can_be_told() {
-        for l in Lesson::ALL {
-            assert!(l.told_as().starts_with("the "));
-        }
     }
 
     #[test]

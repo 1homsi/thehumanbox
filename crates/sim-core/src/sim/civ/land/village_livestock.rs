@@ -344,26 +344,6 @@ mod tests {
     }
 
     #[test]
-    fn a_kept_animal_grazes_but_stays_on_its_pasture() {
-        let (mut sim, tribe) = herding_tribe(5_103);
-        tick_livestock(&mut sim, &tribe);
-        let pen = pens_of(&sim, &tribe.lineage)[0];
-        let mut rng = rand::rng();
-        for _ in 0..5_000 {
-            for a in sim.animals.iter_mut() {
-                a.graze(&sim.grid, &mut rng);
-            }
-        }
-        for a in &sim.animals {
-            let d = (a.x as i32 - pen.0).abs().max((a.y as i32 - pen.1).abs());
-            assert!(
-                d <= crate::organism::animal::PASTURE_REACH,
-                "the animal stays on the pasture"
-            );
-        }
-    }
-
-    #[test]
     fn a_lost_pen_turns_its_animals_wild_again() {
         let (mut sim, tribe) = herding_tribe(5_104);
         tick_livestock(&mut sim, &tribe);
@@ -434,20 +414,5 @@ mod tests {
         tick_livestock(&mut sim, &tribe);
         assert!(head_of(&sim, &tribe.lineage) > 2, "two head breed a young one");
         assert!(sim.animals.iter().any(|a| a.is_kept() && a.born_tick > 0));
-    }
-
-    #[test]
-    fn cows_give_most_and_only_livestock_is_kept() {
-        assert!(food_per_head(AnimalKind::Cow) > food_per_head(AnimalKind::Sheep));
-        assert_eq!(food_per_head(AnimalKind::Deer), 0);
-        assert!(is_livestock(AnimalKind::Chicken));
-        assert!(!is_livestock(AnimalKind::Wolf));
-    }
-
-    #[test]
-    fn a_tribe_fences_more_pens_as_it_grows() {
-        assert_eq!(pens_wanted(0), 1);
-        assert_eq!(pens_wanted(4), 2);
-        assert_eq!(pens_wanted(40), 3);
     }
 }

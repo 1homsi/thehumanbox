@@ -56,19 +56,6 @@ impl Simulation {
         }
     }
 
-    #[cfg(test)]
-    pub(super) fn current_nearby_organisms(&self, x: i32, y: i32, radius: i32) -> Vec<usize> {
-        let spatial = SpatialIndex::build(&self.organisms, 10);
-        spatial
-            .query(x, y, radius)
-            .into_iter()
-            .filter(|&i| {
-                let o = &self.organisms[i];
-                o.alive && ((o.x as i32 - x).abs() + (o.y as i32 - y).abs()) <= radius
-            })
-            .collect()
-    }
-
     pub(super) fn tick_ancestral_recognition(&mut self) {
         const ANCIENT_AFTER_DAYS: u64 = 10;
         const RECOG_RADIUS: f32 = 5.0;

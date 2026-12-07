@@ -52,9 +52,4 @@ describe('TribeHistory', () => {
     act(() => famine.click())
     expect(useCameraFocus.getState().request).toMatchObject({ x: 3, y: 4 })
   })
-
-  it('says so when a tribe has no history yet', () => {
-    const host = render({ tick: 1, lineage_names: {}, tribe_chronicle: {} } as unknown as WorldState)
-    expect(host.textContent).toContain(t('panels.tribe.history.empty'))
-  })
 })

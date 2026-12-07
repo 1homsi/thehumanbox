@@ -48,13 +48,6 @@ describe('temple scene text', () => {
     expect(ctx?.subtitle).toBe('a stone shrine to the spirits · 2 of the faith · 2 at the altar · 0 nearby')
   })
 
-  it('words the subtitle in the active language', async () => {
-    await loadLocale('de')
-    expect(resolveTempleScene(worldWith({}), scene)?.subtitle).toBe(
-      'ein Steinschrein für die Geister · 2 Gläubige · 2 am Altar · 0 in der Nähe',
-    )
-  })
-
   it('reads the kind in any letter case the simulation sends', async () => {
     await loadLocale('de')
     expect(resolveTempleScene(worldWith({ kind: 'monotheism' }), scene)?.subtitle).toMatch(

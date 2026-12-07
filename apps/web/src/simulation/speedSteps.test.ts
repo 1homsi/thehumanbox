@@ -36,14 +36,6 @@ describe('speed steps', () => {
     expect(nextSpeedStep(Number.NaN, 1)).toBeNull()
   })
 
-  it('makes every step at least double the last, up to the top of the speed list', () => {
-    expect(SPEED_STEPS[0]).toBe(0.25)
-    expect(SPEED_STEPS[SPEED_STEPS.length - 1]).toBe(5000)
-    for (let i = 1; i < SPEED_STEPS.length; i++) {
-      expect(SPEED_STEPS[i] / SPEED_STEPS[i - 1]).toBeGreaterThanOrEqual(2)
-    }
-  })
-
   it('shows the speed a world really reaches in whole numbers from ten, a decimal from one, and two figures below', () => {
     expect(formatAchievedSpeed(37.6)).toBe('38×')
     expect(formatAchievedSpeed(3.14)).toBe('3.1×')

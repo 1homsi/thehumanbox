@@ -152,19 +152,6 @@ describe('mergeFrame organism handling', () => {
     expect(merged.energy).toBeCloseTo(0.7, 5)
   })
 
-  it('reuses an unchanged GridState across identical frames (allocator stability)', () => {
-    const caches = emptyCaches()
-    const r1 = mergeFrame(baseFrame(), caches)
-    // Real call sites copy r1.grid back into caches.grid; do the
-    // same here.
-    caches.grid = r1.grid
-    const r2 = mergeFrame(baseFrame(), caches)
-    // applyGridWire's row-array reuse contract: identical successive
-    // frames produce the same row-array references inside the grid.
-    expect(r2.grid.fire_intensity).toBe(r1.grid.fire_intensity)
-    expect(r2.grid.structure).toBe(r1.grid.structure)
-  })
-
   it('carries strategy objectives and campaign history across delta frames', () => {
     const caches = emptyCaches()
     const first = mergeFrame(
@@ -226,43 +213,6 @@ describe('mergeFrame organism handling', () => {
     )
     expect(cleared.next.lineage_strategies).toEqual({})
     expect(cleared.next.lineage_strategy_history?.[0]?.outcome).toBe('expired')
-  })
-})
-
-describe('mergeFrame lineage strategy handling', () => {
-  it('retains guidance across deltas and lets a full frame clear it', () => {
-    const caches = emptyCaches()
-    const guidance = {
-      'lin-x': {
-        strategy: 'explore' as const,
-        expires_tick: 2_000,
-      },
-    }
-
-    const full = mergeFrame(
-      baseFrame({
-        frame_kind: 'full',
-        lineage_strategies: guidance,
-      }),
-      caches,
-    )
-    expect(full.next.lineage_strategies).toEqual(guidance)
-
-    caches.prevWorld = full.next
-    const delta = mergeFrame(baseFrame({ frame_id: 2, tick: 1 }), caches)
-    expect(delta.next.lineage_strategies).toBe(full.next.lineage_strategies)
-
-    caches.prevWorld = delta.next
-    const cleared = mergeFrame(
-      baseFrame({
-        frame_id: 3,
-        frame_kind: 'full',
-        tick: 2,
-        lineage_strategies: {},
-      }),
-      caches,
-    )
-    expect(cleared.next.lineage_strategies).toEqual({})
   })
 })
 

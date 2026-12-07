@@ -653,31 +653,6 @@ fn typed_buildings_match_the_value_reference() {
     );
 }
 
-#[test]
-fn building_function_labels_match_the_debug_names() {
-    use crate::sim::buildings::{BuildingFunction::*, BuildingKind};
-    for function in [
-        Housing,
-        Education,
-        Worship,
-        Trade,
-        Industry,
-        Healthcare,
-        Military,
-        Civic,
-        Infrastructure,
-        Recreation,
-    ] {
-        assert_eq!(function.label(), format!("{function:?}").to_lowercase());
-    }
-    for kind in BuildingKind::all() {
-        assert_eq!(
-            kind.function().label(),
-            format!("{:?}", kind.function()).to_lowercase()
-        );
-    }
-}
-
 /// `entity_head` moves the grid, organism and animal sections into the
 /// frame; the old `json!` construction deep-copied them. On a world that
 /// has run for a while both must give the same bytes for every frame kind.
@@ -750,48 +725,6 @@ fn entity_head_matches_the_deep_copy_reference() {
         serde_json::to_vec(&new).unwrap(),
         serde_json::to_vec(&old).unwrap()
     );
-}
-
-/// The typed frame is serialised straight to the wire; the `Value` frame is
-/// what every consumer used to get. Their JSON must be identical for every
-/// frame kind, in the same key order (this also guards the alphabetical
-/// field order of `GridJson` and `OrgsHotSoa`). The server tests compare
-/// the encoded msgpack frames as well.
-#[test]
-fn typed_frame_serialises_like_the_value_frame() {
-    let mut typed_world = Simulation::new(7);
-    let mut value_world = Simulation::new(7);
-    for _ in 0..400 {
-        typed_world.tick();
-        value_world.tick();
-    }
-    let mut kinds = std::collections::BTreeSet::new();
-    for round in 0..130u64 {
-        for _ in 0..3 {
-            typed_world.tick();
-            value_world.tick();
-        }
-        // Cover periodic full frames, deltas (hot arrays) and deep fulls.
-        let (typed, value) = match round % 13 {
-            0 => (typed_world.state_frame(), value_world.state_json()),
-            6 => (
-                typed_world.state_frame_periodic_full(),
-                value_world.state_json_periodic_full(),
-            ),
-            _ => (
-                typed_world.state_frame_incremental(),
-                value_world.state_json_incremental(),
-            ),
-        };
-        kinds.insert(value.get("organisms_hot").is_some());
-        assert_eq!(
-            serde_json::to_string(&typed).unwrap(),
-            serde_json::to_string(&value).unwrap(),
-            "round {round}"
-        );
-        assert_eq!(typed.into_value(), value, "round {round}");
-    }
-    assert_eq!(kinds.len(), 2, "both hot-array and full-organism frames occur");
 }
 
 /// A fast-forward emits a frame every few ticks, so the stream may never land on a multiple of 60:

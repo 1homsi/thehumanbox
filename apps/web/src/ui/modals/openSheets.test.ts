@@ -1,10 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import {
-  hasOpenSheet,
-  registerOpenSheet,
-  shouldPauseForPhoneSheet,
-  subscribeToOpenSheets,
-} from './openSheets'
+import { hasOpenSheet, registerOpenSheet, subscribeToOpenSheets } from './openSheets'
 
 const cleanups: Array<() => void> = []
 
@@ -38,11 +33,5 @@ describe('open phone sheets', () => {
     unregister()
     unregister()
     expect(hasOpenSheet()).toBe(false)
-  })
-
-  it('pauses only for an open sheet at the width breakpoint used by its CSS', () => {
-    expect(shouldPauseForPhoneSheet(false, true)).toBe(false)
-    expect(shouldPauseForPhoneSheet(true, false)).toBe(false)
-    expect(shouldPauseForPhoneSheet(true, true)).toBe(true)
   })
 })

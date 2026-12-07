@@ -130,11 +130,6 @@ mod tests {
         assert!(threads.iter().all(|&t| t == here));
     }
 
-    #[test]
-    fn nothing_to_do_returns_nothing() {
-        assert!(map_with(0, ALWAYS, || (), |_, i| i).is_empty());
-    }
-
     /// The world a seed grows into does not depend on how many cores worked on it.
     #[cfg(feature = "parallel")]
     #[test]

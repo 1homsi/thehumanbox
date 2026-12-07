@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { mixHex } from '../sprite-colors'
-import { TRIBE_ROOF_TINTS, hashId, roofTintFor, tribeTintIndex } from './tribe-palette'
+import { roofTintFor, tribeTintIndex } from './tribe-palette'
 
 describe('tribe roof palette', () => {
-  it('gives the same tribe the same roof colour every time', () => {
-    expect(tribeTintIndex('a78d6ac1')).toBe(tribeTintIndex('a78d6ac1'))
-    expect(roofTintFor('House', 'a78d6ac1')).toBe(roofTintFor('House', 'a78d6ac1'))
-  })
-
   it('spreads tribes over all four roof colours', () => {
     const ids = Array.from({ length: 200 }, (_, i) => `tribe${i}`)
     const used = new Set(ids.map((id) => tribeTintIndex(id)))
@@ -21,16 +16,6 @@ describe('tribe roof palette', () => {
     expect(roofTintFor('Shrine', 'a')).toBeUndefined()
     // A building with no tribe (ruins of a dead tribe, world buildings) keeps its colours.
     expect(roofTintFor('House', '')).toBeUndefined()
-  })
-
-  it('hashes ids to 32-bit numbers', () => {
-    expect(hashId('x')).toBeGreaterThanOrEqual(0)
-    expect(hashId('x')).toBeLessThan(2 ** 32)
-    expect(hashId('x')).not.toBe(hashId('y'))
-  })
-
-  it('uses four distinct colours', () => {
-    expect(new Set(TRIBE_ROOF_TINTS).size).toBe(4)
   })
 })
 

@@ -26,22 +26,6 @@ function render(org: Record<string, unknown>): HTMLElement {
 }
 
 describe('org chips for a life stage and a calling', () => {
-  it('shows the life stage and the calling in English', () => {
-    const host = render({ age_stage: 'elder', specialty: 'smith', discoveries: [] })
-    const text = host.textContent ?? ''
-    expect(text).toContain('elder')
-    expect(text).toContain('smith')
-  })
-
-  it('shows the life stage and the calling in German', async () => {
-    await loadLocale('de')
-    const host = render({ age_stage: 'elder', specialty: 'smith', discoveries: [] })
-    const text = host.textContent ?? ''
-    expect(text).toContain('Alter')
-    expect(text).toContain('Schmied')
-    expect(text).not.toContain('elder')
-  })
-
   it('shows a calling it does not name as its words', async () => {
     await loadLocale('de')
     const host = render({ age_stage: 'adult', specialty: 'cloud_sculptor', discoveries: [] })

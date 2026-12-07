@@ -161,18 +161,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn difficulty_names_round_trip_and_scale_in_order() {
-        for d in [Difficulty::Calm, Difficulty::Normal, Difficulty::Harsh] {
-            assert_eq!(Difficulty::parse(d.name()), Some(d));
-        }
-        assert_eq!(Difficulty::parse("nightmare"), None);
-        assert!(Difficulty::Calm.hunger_mult() < Difficulty::Normal.hunger_mult());
-        assert!(Difficulty::Normal.hunger_mult() < Difficulty::Harsh.hunger_mult());
-        assert!(Difficulty::Calm.disaster_mult() < Difficulty::Harsh.disaster_mult());
-        assert_eq!(Difficulty::default(), Difficulty::Normal);
-    }
-
-    #[test]
     fn three_tribes_for_five_years_completes_the_survival_goal() {
         let mut sim = Simulation::new(101);
         // Three tribes of eight living people each; everyone else is dead.

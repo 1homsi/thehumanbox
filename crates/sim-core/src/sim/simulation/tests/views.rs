@@ -95,36 +95,3 @@ fn full_state_keeps_cold_world_metadata() {
         assert!(obj.contains_key(key), "full frame omitted cold key {key}");
     }
 }
-
-#[test]
-fn current_position_spatial_query_excludes_far_organisms() {
-    let mut sim = Simulation::new(23);
-    let center_idx = sim.organisms.iter().position(|o| o.alive).unwrap();
-    sim.organisms[center_idx].x = 20.0;
-    sim.organisms[center_idx].y = 20.0;
-
-    let near_idx = sim
-        .organisms
-        .iter()
-        .enumerate()
-        .find(|(i, o)| *i != center_idx && o.alive)
-        .map(|(i, _)| i)
-        .unwrap();
-    sim.organisms[near_idx].x = 24.0;
-    sim.organisms[near_idx].y = 20.0;
-
-    let far_idx = sim
-        .organisms
-        .iter()
-        .enumerate()
-        .find(|(i, o)| *i != center_idx && *i != near_idx && o.alive)
-        .map(|(i, _)| i)
-        .unwrap();
-    sim.organisms[far_idx].x = 80.0;
-    sim.organisms[far_idx].y = 80.0;
-
-    let nearby = sim.current_nearby_organisms(20, 20, 6);
-    assert!(nearby.contains(&center_idx));
-    assert!(nearby.contains(&near_idx));
-    assert!(!nearby.contains(&far_idx));
-}

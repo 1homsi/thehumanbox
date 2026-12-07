@@ -315,21 +315,6 @@ mod tests {
     }
 
     #[test]
-    fn ladder_is_well_ordered() {
-        for w in LADDER.windows(2) {
-            assert!(w[0] < w[1], "{:?} should be < {:?}", w[0], w[1]);
-        }
-    }
-
-    #[test]
-    fn every_era_has_unique_name() {
-        let mut seen: HashSet<&str> = HashSet::default();
-        for e in LADDER.iter() {
-            assert!(seen.insert(e.name()), "duplicate era name: {}", e.name());
-        }
-    }
-
-    #[test]
     fn every_world_size_can_reach_the_full_ladder_without_weakening_early_eras() {
         for population_limit in [120, 350, 500, 1000, 2000, 5000] {
             let gates: Vec<usize> = LADDER

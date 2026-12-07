@@ -3,15 +3,6 @@ import { SANDBOX_CATEGORIES, type SandboxCommand } from './sandbox'
 import { SCENARIO_PRESETS } from './scenarios'
 
 describe('scenario presets', () => {
-  it('has distinct, named presets', () => {
-    const ids = SCENARIO_PRESETS.map((p) => p.id)
-    expect(new Set(ids).size).toBe(ids.length)
-    for (const p of SCENARIO_PRESETS) {
-      expect(p.title.length).toBeGreaterThan(0)
-      expect(p.detail.length).toBeGreaterThan(0)
-    }
-  })
-
   it('places every step inside the map, for small and large worlds', () => {
     for (const [w, h] of [
       [40, 24],

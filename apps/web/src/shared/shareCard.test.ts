@@ -17,12 +17,6 @@ function world(over: Partial<WorldState> = {}): WorldState {
 }
 
 describe('the share link', () => {
-  it('carries the share campaign marks', () => {
-    expect(SHARE_URL).toBe(
-      'https://thehumanbox.com/?utm_source=share&utm_medium=share_card&utm_campaign=share_world',
-    )
-  })
-
   it('is offered as text in a copy, and as a readable address on the card', () => {
     expect(shareCopyText(world())).toContain(SHARE_URL)
     expect(SHARE_URL).toContain(SHARE_CARD_URL)

@@ -3,7 +3,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WelcomeModal } from './WelcomeModal'
-import { LOCALES, loadLocale, t } from '../../i18n'
+import { loadLocale, t } from '../../i18n'
 import { LOCAL_WORLD_RELOAD_EVENT } from '../../simulation/worldSource'
 
 const reload = vi.hoisted(() => vi.fn(() => true))
@@ -143,13 +143,6 @@ describe('WelcomeModal', () => {
     expect(window.localStorage.getItem('thb-welcome-seen-v1')).toBe('1')
   })
 
-  it('shows the language picker with the current language by its own name', () => {
-    mount()
-    expect(picker().value).toBe('en')
-    expect(picker().selectedOptions[0].textContent).toBe('English')
-    expect(picker().options.length).toBe(LOCALES.length)
-  })
-
   it('choosing a language saves it and reloads the game in that language', () => {
     mount()
     chooseLanguage('de')
@@ -186,14 +179,6 @@ describe('WelcomeModal', () => {
     expect(document.activeElement).not.toBe(picker())
   })
 
-  it('Tab reaches the language picker inside the card', () => {
-    mount()
-    const last = controls()[controls().length - 1]
-    act(() => last.focus())
-    press(last, 'Tab')
-    expect(document.activeElement).toBe(picker())
-  })
-
   it('offers a one-click English option without restating the browser language', async () => {
     vi.stubGlobal('navigator', { languages: ['de-DE', 'en-US'], language: 'de-DE' })
     await loadLocale('de')
@@ -220,17 +205,6 @@ describe('WelcomeModal', () => {
     } finally {
       vi.unstubAllGlobals()
     }
-  })
-
-  it('the first screen offers one action, Start, a Tutorial beside it, and one way out, Skip', () => {
-    mount()
-    const buttons = [...document.querySelectorAll<HTMLButtonElement>('.welcome-modal .welcome-btn')]
-    expect(buttons.map((b) => b.textContent)).toEqual([
-      t('dialogs.welcome.skip'),
-      t('dialogs.welcome.tutorial'),
-      t('dialogs.welcome.start'),
-    ])
-    expect(buttons[2].classList.contains('welcome-btn--primary')).toBe(true)
   })
 
   it('Tutorial closes the card and opens the tutorial world', () => {

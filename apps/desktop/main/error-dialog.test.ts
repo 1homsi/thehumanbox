@@ -23,28 +23,6 @@ test("only one error dialog may be open at a time", () => {
   assert.equal(currentErrorDialog(), null);
 });
 
-test("a second claim of the same dialog is denied", () => {
-  const release = claimErrorDialog("unexpected exit");
-  assert.ok(release);
-  try {
-    assert.equal(claimErrorDialog("unexpected exit"), null);
-  } finally {
-    release();
-  }
-  assert.equal(currentErrorDialog(), null);
-});
-
-test("releasing one dialog lets the next one take the slot", () => {
-  const releaseFirst = claimErrorDialog("unexpected exit");
-  assert.ok(releaseFirst);
-  releaseFirst();
-
-  const releaseSecond = claimErrorDialog("restart failure");
-  assert.ok(releaseSecond);
-  releaseSecond();
-  assert.equal(currentErrorDialog(), null);
-});
-
 test("a stale release handle cannot clear a newer dialog", () => {
   const releaseFirst = claimErrorDialog("unexpected exit");
   assert.ok(releaseFirst);

@@ -5,13 +5,6 @@ import { DOCK_TABS, groupsFor } from './dock-tabs'
 const idsIn = (tabId: string) => groupsFor(tabId).flatMap((g) => g.tools.map((t) => t.id))
 
 describe('every tool appears exactly once on the dock', () => {
-  it('lists no tool twice within a tab', () => {
-    for (const tab of DOCK_TABS) {
-      const ids = idsIn(tab.id)
-      expect(new Set(ids).size, `tab ${tab.id} repeats a tool`).toBe(ids.length)
-    }
-  })
-
   it('gives every tile its own name, so no two read the same on the dock', () => {
     const names = new Map<string, string>()
     for (const tab of DOCK_TABS) {

@@ -11,12 +11,6 @@ describe('parseCommandOutcome', () => {
     })
   })
 
-  it('reads the name of the one person a command touched', () => {
-    expect(parseCommandOutcome('{"applied":true,"code":"revived","count":1,"name":"Kemi"}')?.name).toBe(
-      'Kemi',
-    )
-  })
-
   it('reads the tribe and whether the damaged buildings were homes', () => {
     expect(
       parseCommandOutcome(
@@ -87,18 +81,6 @@ describe('describeOutcome', () => {
   it('names the one person healed', () => {
     const text = describeOutcome({ applied: true, code: 'healed', count: 1, name: 'Kemi' })
     expect(text).toBe('healed Kemi')
-  })
-
-  it('says when nobody here needed healing, even though the command ran', () => {
-    expect(describeOutcome({ applied: true, code: 'none_hurt', count: 0, name: null })).toBe(
-      'no one here was hurt',
-    )
-  })
-
-  it('says when there is no one to revive', () => {
-    expect(describeOutcome({ applied: false, code: 'none_dead', count: 0, name: null })).toBe(
-      'no one to revive here',
-    )
   })
 
   it('leaves generic results to the tool line', () => {

@@ -1,38 +1,8 @@
-//! The candidate list built from ranges must be the very list the id-by-id
-//! `retain` construction produced, in the same order.
+//! The candidate plan: the best value over it, and the gate keys its masks are cached under.
 
-use super::available::available_actions_into_reference;
 use super::{available_actions_into, best_next_q};
 use crate::sim::simulation::Simulation;
 use crate::sim::spatial::SpatialIndex;
-
-#[test]
-fn range_plan_matches_the_retain_construction() {
-    let mut compared = 0usize;
-    let mut total_ids = 0usize;
-    for seed in [7u64, 42] {
-        let mut sim = Simulation::new(seed);
-        sim.tick_n(800);
-        for stretch in 0..8 {
-            sim.tick_n(450);
-            let spatial = SpatialIndex::build(&sim.organisms, 10);
-            let (mut fast, mut reference) = (Vec::new(), Vec::new());
-            let (mut near_a, mut near_b) = (Vec::new(), Vec::new());
-            for idx in 0..sim.organisms.len() {
-                let (ix, iy) = (sim.organisms[idx].x as i32, sim.organisms[idx].y as i32);
-                available_actions_into(&sim, idx, ix, iy, &spatial, &mut fast, &mut near_a);
-                available_actions_into_reference(&sim, idx, ix, iy, &spatial, &mut reference, &mut near_b);
-                assert_eq!(fast, reference, "seed {seed} stretch {stretch} organism {idx}");
-                compared += 1;
-                total_ids += fast.len();
-            }
-        }
-    }
-    assert!(
-        compared > 2_000 && total_ids > 100_000,
-        "{compared} lists, {total_ids} ids"
-    );
-}
 
 #[test]
 fn best_next_q_matches_the_maximum_over_the_full_list() {

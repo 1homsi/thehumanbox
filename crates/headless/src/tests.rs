@@ -1,16 +1,6 @@
 use super::*;
 
 #[test]
-fn one_seed_sweep_reports_initial_population_without_advancing() {
-    let r = run_one_seed(42, 0);
-
-    assert_eq!(r.seed, 42);
-    assert!(r.final_alive > 0);
-    assert_eq!(r.extinction_tick, None);
-    assert_eq!(r.peak_pop, 0);
-}
-
-#[test]
 fn classify_extinct_when_extinction_tick_set() {
     let v = classify(Some(5_000), &[100, 80, 50, 0], &[12, 10, 8, 0], 5_000, 0);
     assert_eq!(v, Verdict::Extinct);

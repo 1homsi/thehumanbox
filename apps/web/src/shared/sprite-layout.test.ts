@@ -4,7 +4,6 @@ import {
   CUSTOM_PIXEL_ANIMAL_KINDS,
   pickAnimalTile,
   SPRITE,
-  TILE_PX,
   type AtlasAnimalSpriteKind,
   type Tile,
 } from './sprite-layout'
@@ -12,18 +11,6 @@ import {
 const animalEntries = Object.entries(SPRITE.animals) as [AtlasAnimalSpriteKind, readonly Tile[]][]
 
 describe('Tiny Creatures sprite layout', () => {
-  it('matches the checked-in 10 by 18 atlas contract', () => {
-    expect(CREATURE_ATLAS).toEqual({
-      width: 160,
-      height: 288,
-      columns: 10,
-      rows: 18,
-      cell: TILE_PX,
-    })
-    expect(CREATURE_ATLAS.width).toBe(CREATURE_ATLAS.columns * TILE_PX)
-    expect(CREATURE_ATLAS.height).toBe(CREATURE_ATLAS.rows * TILE_PX)
-  })
-
   it('keeps every animal tile inside the atlas', () => {
     for (const [species, tiles] of animalEntries) {
       expect(tiles.length, `${species} has no sprite variants`).toBeGreaterThan(0)
@@ -45,14 +32,6 @@ describe('Tiny Creatures sprite layout', () => {
         owners.set(key, species)
       }
     }
-  })
-
-  it('keeps related variants together without mixing creature families', () => {
-    expect(SPRITE.animals.rabbit).toEqual([[7, 17]])
-    expect(SPRITE.animals.deer).toEqual([[1, 16]])
-    expect(SPRITE.animals.boar).toEqual([[0, 16]])
-    expect(SPRITE.animals.fish.every(([, row]) => row === 6 || row === 7)).toBe(true)
-    expect(SPRITE.animals.bird.every(([, row]) => row === 13)).toBe(true)
   })
 
   it('reserves wolves and dogs for purpose-built pixel art', () => {

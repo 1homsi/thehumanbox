@@ -1,3 +1,4 @@
+/// <reference types="node" />
 // @vitest-environment happy-dom
 import { readFileSync } from 'node:fs'
 import path from 'node:path'

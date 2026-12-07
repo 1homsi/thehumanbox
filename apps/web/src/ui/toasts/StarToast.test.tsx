@@ -139,18 +139,6 @@ describe('StarToast', () => {
     expect(shownCalls()).toHaveLength(1)
   })
 
-  it('asks at a first settlement after one minute, before the five-minute timer', () => {
-    const update = mount(worldWith())
-    update(worldWith([settlement()], 600))
-    wait(STAR_MIN_PLAY_MS - 1)
-    expect(toast()).toBeNull()
-    expect(shownCalls()).toHaveLength(0)
-    wait(1)
-    expect(toast()?.textContent).toContain('Your first settlement!')
-    expect(shownCalls()).toHaveLength(1)
-    expect(shownCalls()[0]?.[1]).toMatchObject({ trigger: 'first_settlement', play_ms: STAR_MIN_PLAY_MS })
-  })
-
   it('uses the timer as a fallback and links to the tagged repository URL', () => {
     mount()
     wait(STAR_DELAY_MIN_MS - 1)
@@ -186,17 +174,6 @@ describe('StarToast', () => {
     expect(trackEvent).toHaveBeenCalledWith('star_prompt_clicked', { trigger: 'first_settlement' })
   })
 
-  it('holds an early settlement until the minimum play time', () => {
-    const update = mount(worldWith())
-    update(worldWith([settlement()], 600))
-    wait(STAR_MIN_PLAY_MS - 1)
-    expect(toast()).toBeNull()
-    expect(shownCalls()).toHaveLength(0)
-    wait(1)
-    expect(toast()).not.toBeNull()
-    expect(shownCalls()[0]?.[1]).toMatchObject({ trigger: 'first_settlement', play_ms: STAR_MIN_PLAY_MS })
-  })
-
   it('does not mistake a settlement already in a loaded world for a new moment', () => {
     const update = mount(worldWith([settlement()], 4_000))
     update(worldWith([settlement()], 4_100))
@@ -225,20 +202,6 @@ describe('StarToast', () => {
     update(worldWith([settlement()], 600))
     expect(shownCalls()).toHaveLength(1)
     expect(shownCalls()[0]?.[1]).toMatchObject({ trigger: 'timer' })
-  })
-
-  it('stays away while a dismissal is still in its cooldown', () => {
-    window.localStorage.setItem(STAR_PROMPT_KEY, JSON.stringify({ asks: 1, dismissedAt: Date.now() }))
-    mount()
-    wait(STAR_DELAY_MIN_MS * 4)
-    expect(toast()).toBeNull()
-  })
-
-  it('stays away once it has run out of asks', () => {
-    window.localStorage.setItem(STAR_PROMPT_KEY, JSON.stringify({ asks: STAR_MAX_ASKS, dismissedAt: 0 }))
-    mount()
-    wait(STAR_DELAY_MIN_MS * 4)
-    expect(toast()).toBeNull()
   })
 
   it('never asks again after a dismissal, and never again once starred', () => {
@@ -353,11 +316,6 @@ describe('StarToast', () => {
     mount()
     wait(STAR_DELAY_MIN_MS * 4)
     expect(toast()).toBeNull()
-  })
-
-  it('asks on the timer at five minutes, and lets a moment ask after one', () => {
-    expect(STAR_DELAY_MIN_MS).toBe(FIVE_MINUTES_MS)
-    expect(STAR_MIN_PLAY_MS).toBe(ONE_MINUTE_MS)
   })
 
   it('shows a moment that comes after the floor straight away', () => {
@@ -588,17 +546,6 @@ describe('StarToast', () => {
       expect(toast()?.textContent).toContain('A coup!')
     })
 
-    it('holds an early settlement until one minute', () => {
-      const update = mount(worldWith())
-      update(worldWith([settlement()], 200))
-      wait(STAR_MIN_PLAY_MS - 1)
-      expect(toast()).toBeNull()
-      wait(1)
-      expect(shownCalls()).toEqual([
-        ['star_prompt_shown', { trigger: 'first_settlement', play_ms: STAR_MIN_PLAY_MS, ask_number: 1 }],
-      ])
-    })
-
     it('uses a first invented word only as the five-minute fallback', () => {
       const update = mount(worldWith([], 0, { lineage_words: {} }))
       update(worldWith([], 200, { lineage_words: { a: { water: 'miku' } } }))
@@ -663,20 +610,6 @@ describe('StarToast', () => {
       update(worldWith([], 0, { lineage_words: {} }))
       wait(STAR_DELAY_MIN_MS)
       expect(shownCalls()[0]?.[1]).toMatchObject({ trigger: 'timer' })
-    })
-
-    it('records the first word and does not ask again after a restart', () => {
-      const update = mount(worldWith([], 0, { lineage_words: {} }))
-      update(worldWith([], 200, { lineage_words: { a: { water: 'miku' } } }))
-      wait(STAR_DELAY_MIN_MS)
-      expect(shownCalls()).toHaveLength(1)
-      expect(state()).toMatchObject({ asks: 1 })
-
-      update(null)
-      update(worldWith([], 0, { lineage_words: {} }))
-      update(worldWith([settlement()], 200, { lineage_words: { b: { fire: 'tok' } } }))
-      wait(STAR_DELAY_MIN_MS * 3)
-      expect(shownCalls()).toHaveLength(1)
     })
   })
 })

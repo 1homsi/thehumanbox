@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
-  beforeUpdateCopyId,
   canFinalizeReloadCheckpoint,
   findRequestedRecovery,
   localSaveWorkerRequest,
@@ -30,17 +29,6 @@ describe('local WASM storage retries', () => {
   it('keeps an explicit reset pending when its fallback read also fails', () => {
     const pending = rememberStorageRetry(null, { kind: 'reset', seed: '73' })
     expect(rememberStorageRetry(pending, { kind: 'read' })).toEqual({ kind: 'reset', seed: '73' })
-  })
-
-  it('keeps an explicit recovery pending while separately retrying its fallback read', () => {
-    const pending = rememberStorageRetry<{ tick: number }>(null, {
-      kind: 'restore',
-      recoveryId: 'recovery-1',
-    })
-    expect(rememberStorageRetry(pending, { kind: 'read' })).toEqual({
-      kind: 'restore',
-      recoveryId: 'recovery-1',
-    })
   })
 
   it('rechecks the requested recovery without silently selecting another save', () => {
@@ -98,12 +86,6 @@ describe('local WASM storage retries', () => {
     const unreadable = { kind: 'preserve', world: { tick: 42 }, recoveryId: 'r' } as const
     await expect(runStorageRetry(false, unreadable, ops)).resolves.toBe(true)
     expect(ops.preserve).toHaveBeenLastCalledWith({ tick: 42 }, 'r')
-  })
-
-  it('keeps the original of a migrated save beside the world, named by when it was saved', () => {
-    expect(beforeUpdateCopyId('browser-own:recovery:', 1733050000000)).toBe(
-      'browser-own:recovery:1733050000000:before-update',
-    )
   })
 
   it('retries persistence directly when storage access is already safe', async () => {

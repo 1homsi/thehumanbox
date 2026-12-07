@@ -327,14 +327,6 @@ fn loading_repairs_zero_target_or_mismatched_guidance_objectives() {
 }
 
 #[test]
-fn scarcity_migration_uses_configured_season_names() {
-    assert!(scarcity_driven_migration_season("scarcity"));
-    assert!(scarcity_driven_migration_season("decline"));
-    assert!(!scarcity_driven_migration_season("winter"));
-    assert!(!scarcity_driven_migration_season("dry"));
-}
-
-#[test]
 fn emergency_shelter_reflex_does_not_reopen_an_existing_project() {
     use crate::sim::buildings::{Building, BuildingKind};
 

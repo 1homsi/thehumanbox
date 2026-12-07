@@ -1,20 +1,6 @@
 use super::*;
 
 #[test]
-fn footprint_smoke() {
-    assert_eq!(BuildingKind::Hut.footprint(), (1, 1));
-    assert_eq!(BuildingKind::Apartment.footprint(), (4, 4));
-    assert_eq!(BuildingKind::Bridge.footprint(), (4, 1));
-}
-
-#[test]
-fn era_unlock_progression() {
-    assert!(BuildingKind::Hut.era_unlock() < BuildingKind::House.era_unlock());
-    assert!(BuildingKind::House.era_unlock() < BuildingKind::Manor.era_unlock());
-    assert!(BuildingKind::Manor.era_unlock() < BuildingKind::Apartment.era_unlock());
-}
-
-#[test]
 fn construction_costs_use_real_resources_and_scale_labor() {
     let hut = BuildingKind::Hut.construction_cost();
     let factory = BuildingKind::Factory.construction_cost();

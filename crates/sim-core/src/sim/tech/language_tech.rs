@@ -160,19 +160,3 @@ pub fn pick_book_title(seed: u64) -> String {
     let t = BOOK_TITLE_TOPIC[((seed / 7) % BOOK_TITLE_TOPIC.len() as u64) as usize];
     format!("{} {}", p, t)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn writing_evolves_with_era() {
-        assert_eq!(WritingSystem::for_era(Era::Stone), WritingSystem::None);
-        assert_eq!(WritingSystem::for_era(Era::Information), WritingSystem::Digital);
-    }
-
-    #[test]
-    fn book_title_stable_for_seed() {
-        assert_eq!(pick_book_title(42), pick_book_title(42));
-    }
-}

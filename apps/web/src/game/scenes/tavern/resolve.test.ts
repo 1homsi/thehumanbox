@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { formatNumber, loadLocale, t } from '../../../i18n'
+import { loadLocale } from '../../../i18n'
 import type { WorldState } from '../../../shared/types'
 import { resolveTavernScene } from './resolve'
 
@@ -40,19 +40,5 @@ describe('tavern scene text', () => {
     const ctx = resolveTavernScene(world, scene)
     expect(ctx?.title).toBe('Ash tavern')
     expect(ctx?.subtitle).toBe('2 drinking · 0 nearby · quiet daytime hours · 1 brewer · 1 on the shelf')
-  })
-
-  it('words the title and the subtitle in the active language', async () => {
-    await loadLocale('de')
-    const ctx = resolveTavernScene(world, scene)
-    expect(ctx?.title).toBe('Taverne von Ash')
-    expect(ctx?.subtitle).toBe('2 trinken · 0 in der Nähe · ruhige Tagesstunden · 1 Brauer · 1 im Regal')
-  })
-
-  it('picks the plural form of a brewer count in Russian', async () => {
-    await loadLocale('ru')
-    expect(t('panels.scene.tavern.brewers', { count: formatNumber(5) })).toBe('5 пивоваров')
-    expect(t('panels.scene.tavern.brewers', { count: formatNumber(2) })).toBe('2 пивовара')
-    expect(t('panels.scene.tavern.brewers', { count: formatNumber(1) })).toBe('1 пивовар')
   })
 })

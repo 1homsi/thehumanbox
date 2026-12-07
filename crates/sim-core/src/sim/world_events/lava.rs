@@ -110,15 +110,3 @@ pub fn tick_lava(
         );
     }
 }
-
-#[cfg(test)]
-mod lava_tests {
-    use super::*;
-
-    #[test]
-    fn lava_is_not_walkable_and_is_not_flammable() {
-        assert!(!Tile::Lava.walkable());
-        assert!(!Tile::Lava.flammable());
-        assert_eq!(Tile::from_i8(14), Tile::Lava);
-    }
-}

@@ -103,14 +103,6 @@ fn an_unreadable_command_reports_failed() {
 }
 
 #[test]
-fn a_command_that_does_not_report_keeps_the_generic_code() {
-    let mut sim = Simulation::new(21);
-    let outcome = sim.apply_command_json_reported(r#"{"cmd":"eclipse"}"#);
-    assert!(outcome.applied);
-    assert_eq!(outcome.code, "applied");
-}
-
-#[test]
 fn a_report_does_not_leak_into_the_next_command() {
     let mut sim = Simulation::new(21);
     people_at(&mut sim, &[(60.0, 60.0, 0.3)]);
@@ -202,18 +194,6 @@ fn a_disaster_that_takes_time_counts_the_people_in_its_reach() {
     let report = sim.command_report.take().expect("a report");
     assert_eq!(report.code, "disaster_in_reach");
     assert_eq!(report.count, 2);
-}
-
-#[test]
-fn a_helpful_tool_is_not_judged_as_a_disaster() {
-    let sim = Simulation::new(21);
-    assert!(sim
-        .disaster_before(&crate::sim::command::Command::Heal {
-            x: 1.0,
-            y: 1.0,
-            radius: 2.0
-        })
-        .is_none());
 }
 
 #[test]

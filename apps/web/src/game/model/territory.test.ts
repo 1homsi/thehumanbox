@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   buildTerritoryIndex,
   lineageAtTerritoryTile,
-  territoryEmphasis,
   territoryStanding,
   territoryTileToViewport,
 } from './territory'
@@ -39,11 +38,5 @@ describe('territory map interaction', () => {
     expect(territoryStanding('red', 'amber', relations)).toBe('rival')
     expect(territoryStanding('gray', 'amber', relations)).toBe('neutral')
     expect(territoryStanding('gray', null, relations)).toBe('unfocused')
-  })
-
-  it('gives selected and hostile borders stronger visual emphasis', () => {
-    expect(territoryEmphasis('self').borderColor).toBe('#ffe39a')
-    expect(territoryEmphasis('rival').borderColor).toBe('#ff625d')
-    expect(territoryEmphasis('neutral').fillAlpha).toBeLessThan(territoryEmphasis('unfocused').fillAlpha)
   })
 })

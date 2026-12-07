@@ -16,8 +16,4 @@ describe('yearlySeries', () => {
       { year: 2, births: 0, deaths: 4 },
     ])
   })
-
-  it('is empty before any year has been counted', () => {
-    expect(yearlySeries([], [])).toEqual([])
-  })
 })

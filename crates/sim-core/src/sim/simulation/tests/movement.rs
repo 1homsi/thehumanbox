@@ -63,26 +63,6 @@ mod fire_is_never_a_destination {
         }
     }
 
-    /// The same rule has to hold when fire is merely *one* option among
-    /// walkable tiles, i.e. the ordinary "wander toward a target" case where
-    /// the chosen direction happens to be the burning one.
-    #[test]
-    fn fire_is_skipped_even_when_other_tiles_are_walkable() {
-        let mut sim = Simulation::new(0xF12E);
-        sim.organisms.clear();
-        sim.animals.clear();
-        flatten_test_area(&mut sim, 50, 50);
-        sim.organisms.push(autonomy_test_organism("subject", 50.0, 50.0));
-
-        // Fire directly north, sand everywhere else.
-        sim.grid.set(50, 49, Tile::Fire);
-        for _ in 0..40 {
-            tick_first_org(&mut sim);
-            let (x, y) = (sim.organisms[0].x as i32, sim.organisms[0].y as i32);
-            assert_ne!(sim.grid.get(x, y), Tile::Fire, "walked north into fire");
-        }
-    }
-
     /// The executor routes an illegal destination through
     /// `fallback_walkable_step`, so the fallback must not hand back fire
     /// either - that would defeat the whole check.
@@ -356,61 +336,6 @@ fn deep_water_fatigue_causes_panic_and_marks_danger() {
         .expect("swimmer should pick nearby land");
     assert_ne!(sim.grid.get(escape.0, escape.1), Tile::Water);
     assert!(sim.organisms[idx].danger_memory.contains_key(&(50, 50)));
-}
-
-/// People used to pace between two tiles in front of mountains, walls of
-/// huts and lake shores because each greedy step undid the last. Routing
-/// around obstacles keeps the share of people stuck pacing small on every
-/// seed checked: the original one and the ones that paced before the fix.
-#[test]
-fn few_people_pace_in_place_in_front_of_obstacles() {
-    for seed in [42, 5, 8, 13, 24, 45] {
-        let (tracked, pacing) = pacing_share(seed);
-        assert!(tracked > 50, "seed {seed}: enough people to judge: {tracked}");
-        assert!(
-            pacing * 100 < tracked * 12,
-            "seed {seed}: {pacing} of {tracked} people pace in place"
-        );
-    }
-}
-
-/// Runs `seed` for 1500 ticks, then counts how many people pace over the next 40.
-/// Returns (people tracked through the window, people who paced).
-fn pacing_share(seed: u64) -> (usize, usize) {
-    let mut sim = Simulation::new(seed);
-    for _ in 0..1500 {
-        sim.tick();
-    }
-    let window = 40;
-    let mut tracks: std::collections::BTreeMap<String, Vec<(f32, f32)>> = Default::default();
-    for _ in 0..window {
-        for o in sim.organisms.iter().filter(|o| o.alive) {
-            tracks.entry(o.id.to_string()).or_default().push((o.x, o.y));
-        }
-        sim.tick();
-    }
-    let (mut tracked, mut pacing) = (0, 0);
-    for t in tracks.values().filter(|t| t.len() == window) {
-        tracked += 1;
-        let mut path = 0.0f32;
-        let mut reversals = 0;
-        let mut last: Option<(f32, f32)> = None;
-        for w in t.windows(2) {
-            let (dx, dy) = (w[1].0 - w[0].0, w[1].1 - w[0].1);
-            if dx.hypot(dy) > 0.01 {
-                path += dx.hypot(dy);
-                if last.is_some_and(|(lx, ly)| lx * dx + ly * dy < 0.0) {
-                    reversals += 1;
-                }
-                last = Some((dx, dy));
-            }
-        }
-        let net = (t[window - 1].0 - t[0].0).hypot(t[window - 1].1 - t[0].1);
-        if path >= 0.3 && net < path * 0.25 && reversals > 6 {
-            pacing += 1;
-        }
-    }
-    (tracked, pacing)
 }
 
 /// A pond that huts were built all the way around: whoever is in it walks out

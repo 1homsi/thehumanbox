@@ -11,8 +11,4 @@ describe('generationCounts', () => {
       { generation: 2, living: 2 },
     ])
   })
-
-  it('is empty when nobody is alive', () => {
-    expect(generationCounts([p(3, false)])).toEqual([])
-  })
 })

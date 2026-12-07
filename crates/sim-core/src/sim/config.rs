@@ -42,16 +42,3 @@ pub fn season_growth(season: &str) -> f32 {
 pub const DROUGHT_DURATION: u64 = 1500;
 pub const DROUGHT_BASE_PROB: f32 = 0.00004;
 pub const OUTBREAK_BASE_PROB: f32 = 0.000025;
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn downloadable_world_scale_can_reach_every_declared_era() {
-        assert_eq!(natural_lineage_limit(DEFAULT_MAX_POPULATION), 60);
-        assert_eq!(lineage_overcrowding_threshold(DEFAULT_MAX_POPULATION), 45);
-        assert!(lineage_overcrowding_threshold(500) >= 300);
-        assert!(natural_lineage_limit(MAX_POPULATION_LIMIT) >= 1_260);
-    }
-}

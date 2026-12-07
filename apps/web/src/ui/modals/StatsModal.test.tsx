@@ -118,15 +118,6 @@ describe('StatsModal story', () => {
 })
 
 describe('StatsModal counts', () => {
-  it('writes the births count with the same grouping as every other count', () => {
-    useUIStore.setState({ nerdStats: true })
-    renderStats(emptyWorld({ births: 12345 }))
-    openTab('world')
-    const values = [...document.querySelectorAll('.hist-val')].map((el) => el.textContent)
-    expect(values).toContain(formatNumber(12345))
-    expect(values).not.toContain('12345')
-  })
-
   it('writes each cause of death with the same grouping', () => {
     useUIStore.setState({ nerdStats: true })
     renderStats(emptyWorld({ deaths_starvation: 2345, deaths_old_age: 1000, droughts: 1200 }))

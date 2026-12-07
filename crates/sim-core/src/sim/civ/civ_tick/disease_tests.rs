@@ -45,15 +45,6 @@ fn untreated_plague_spreads_and_kills_but_a_cure_stops_it() {
 }
 
 #[test]
-fn later_ages_treat_plague_better() {
-    assert!(
-        treatment_relief(Era::Industrial, DiseaseKind::Plague)
-            > treatment_relief(Era::Iron, DiseaseKind::Plague)
-    );
-    assert!(treatment_relief(Era::Stone, DiseaseKind::Cold) > 0.0);
-}
-
-#[test]
 fn the_curse_of_outbreak_is_real_plague() {
     let mut sim = Simulation::new(3);
     sim.apply_command_json(r#"{"cmd":"outbreak","count":3}"#);

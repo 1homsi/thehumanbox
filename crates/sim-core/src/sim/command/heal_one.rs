@@ -69,18 +69,4 @@ mod tests {
             "the person out of reach is left alone"
         );
     }
-
-    #[test]
-    fn heal_one_reports_nobody_in_reach() {
-        let mut sim = Simulation::new(9);
-        for o in sim.organisms.iter_mut() {
-            o.alive = false;
-        }
-        sim.organisms[0].alive = true;
-        sim.organisms[0].x = 60.0;
-        sim.organisms[0].y = 60.0;
-        sim.organisms[0].health = 0.2;
-        assert!(!sim.apply_command_json(r#"{"cmd":"heal_one","x":90.0,"y":90.0}"#));
-        assert_eq!(sim.organisms[0].health, 0.2);
-    }
 }

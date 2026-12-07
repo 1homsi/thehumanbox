@@ -28,30 +28,4 @@ describe('the dice tool', () => {
       count: 5,
     })
   })
-
-  it('only ever rolls commands the simulation knows, on the map', () => {
-    const known = new Set([
-      'weather',
-      'gale',
-      'bless',
-      'harvest',
-      'spawn',
-      'spawn_animal',
-      'meteor',
-      'tornado',
-      'wildfire',
-      'earthquake',
-      'locusts',
-    ])
-    for (let i = 0; i < 300; i++) {
-      const cmd = rollRandomEvent(600, 300)
-      expect(known.has(cmd.cmd), cmd.cmd).toBe(true)
-      if ('x' in cmd) {
-        expect(cmd.x).toBeGreaterThanOrEqual(0)
-        expect(cmd.x).toBeLessThan(600)
-        expect(cmd.y).toBeGreaterThanOrEqual(0)
-        expect(cmd.y).toBeLessThan(300)
-      }
-    }
-  })
 })

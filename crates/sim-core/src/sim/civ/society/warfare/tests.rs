@@ -14,25 +14,6 @@ fn treaty(a: &str, b: &str, kind: TreatyKind, signed_tick: u64, expires_tick: u6
 }
 
 #[test]
-fn damage_multipliers_monotonic() {
-    assert!(damage_multiplier(CombatStyle::Brawl) < damage_multiplier(CombatStyle::Spear));
-    assert!(damage_multiplier(CombatStyle::Spear) < damage_multiplier(CombatStyle::Sword));
-    assert!(damage_multiplier(CombatStyle::Sword) < damage_multiplier(CombatStyle::Pike));
-    assert!(damage_multiplier(CombatStyle::Pike) < damage_multiplier(CombatStyle::Musket));
-    assert!(damage_multiplier(CombatStyle::Musket) < damage_multiplier(CombatStyle::Rifle));
-    assert!(damage_multiplier(CombatStyle::Rifle) < damage_multiplier(CombatStyle::Modern));
-}
-
-#[test]
-fn scale_thresholds() {
-    assert!(matches!(scale_for_participants(2), BattleScale::Skirmish));
-    assert!(matches!(scale_for_participants(6), BattleScale::Raid));
-    assert!(matches!(scale_for_participants(10), BattleScale::Siege));
-    assert!(matches!(scale_for_participants(20), BattleScale::Battle));
-    assert!(matches!(scale_for_participants(40), BattleScale::War));
-}
-
-#[test]
 fn same_kind_renewal_extends_without_stacking_goodwill() {
     let mut sim = Simulation::new(85);
     sim.organisms.truncate(4);

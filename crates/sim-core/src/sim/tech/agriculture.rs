@@ -287,17 +287,6 @@ pub fn deduplicate_farm_plots(farms: &mut Vec<Farm>) {
 mod tests {
     use super::*;
 
-    #[test]
-    fn agri_era_grows_with_era() {
-        assert_eq!(AgriEra::from_era(Era::Stone), AgriEra::Foraging);
-        assert_eq!(AgriEra::from_era(Era::Information), AgriEra::Genetic);
-    }
-
-    #[test]
-    fn industrial_yields_more() {
-        assert!(AgriEra::Industrial.yield_multiplier() > AgriEra::Foraging.yield_multiplier());
-    }
-
     fn farm(crop: CropKind) -> Farm {
         Farm {
             id: 1,

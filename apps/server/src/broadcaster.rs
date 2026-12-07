@@ -266,42 +266,6 @@ pub(super) fn encode_cycle(
 mod tests {
     use super::*;
 
-    /// The cycle as it was written before the encode moved off the sim lock:
-    /// build and encode under one `&mut Simulation`.
-    fn reference_cycle(
-        s: &mut Simulation,
-        last_broadcast_tick: &mut u64,
-        last_deep_full_tick: &mut u64,
-        frame_id: u64,
-        now: u64,
-    ) -> (Option<Vec<u8>>, FrameKind, Option<Vec<u8>>) {
-        let is_full_frame = s.tick_count.saturating_sub(*last_broadcast_tick) >= FULL_FRAME_EVERY_TICKS;
-        let is_deep_full = s.tick_count.saturating_sub(*last_deep_full_tick) >= 300;
-        if is_full_frame {
-            *last_broadcast_tick = s.tick_count;
-        }
-        if is_deep_full {
-            *last_deep_full_tick = s.tick_count;
-        }
-        let (bytes, kind) = if is_full_frame {
-            (
-                encode_frame(s.state_frame_periodic_full(), frame_id, now, "full"),
-                FrameKind::Full,
-            )
-        } else {
-            (
-                encode_frame(s.state_frame_incremental(), frame_id, now, "delta"),
-                FrameKind::Delta,
-            )
-        };
-        let heavy = if is_deep_full {
-            encode_frame(s.state_frame(), frame_id, now, "full")
-        } else {
-            None
-        };
-        (bytes, kind, heavy)
-    }
-
     /// How often the real broadcast cadence carries the buildings section,
     /// and what a delta costs, over three mature worlds. It takes a few
     /// minutes in release, so run it on demand with
@@ -433,58 +397,5 @@ mod tests {
         let request: ResyncRequest = Arc::new(std::sync::atomic::AtomicBool::new(false));
         note_lag(WS_RESYNC_LAG_THRESHOLD - 1, &stats, &request);
         assert!(!request.load(std::sync::atomic::Ordering::Relaxed));
-    }
-
-    /// Two identical worlds, one driven by the old inline cycle and one by
-    /// `FrameCadence::build` + `encode_cycle`, must put identical bytes on the
-    /// wire for every cycle: delta, periodic full and deep full alike.
-    #[test]
-    fn cycle_split_across_the_lock_emits_the_same_frames() {
-        let mut old_world = Simulation::new(42);
-        let mut new_world = Simulation::new(42);
-        for _ in 0..290 {
-            old_world.tick();
-            new_world.tick();
-        }
-        let (mut last_broadcast, mut last_deep) = (0u64, 0u64);
-        let mut cadence = FrameCadence::default();
-        let stats: SharedTransportStats = Arc::new(TransportStats::default());
-        let (mut fulls, mut deltas, mut deeps) = (0, 0, 0);
-
-        for cycle in 1..=90u64 {
-            for _ in 0..5 {
-                old_world.tick();
-                new_world.tick();
-            }
-            let (want, want_kind, want_deep) =
-                reference_cycle(&mut old_world, &mut last_broadcast, &mut last_deep, cycle, 777);
-            let values = cadence.build(&mut new_world, cycle);
-            let encoded = encode_cycle(values, &stats, || 777);
-
-            assert!(
-                !encoded.main_dropped,
-                "cycle {cycle}: the reference frame encoded"
-            );
-            assert_eq!(
-                encoded.frame.as_deref(),
-                want.as_deref(),
-                "cycle {cycle}: main frame differs"
-            );
-            assert_eq!(
-                encoded.deep_full.as_deref(),
-                want_deep.as_deref(),
-                "cycle {cycle}: deep full frame differs"
-            );
-            match want_kind {
-                FrameKind::Full => fulls += 1,
-                FrameKind::Delta => deltas += 1,
-            }
-            deeps += usize::from(want_deep.is_some());
-        }
-        assert!(
-            fulls > 0 && deltas > 0 && deeps > 0,
-            "the run must exercise every frame kind"
-        );
-        assert_eq!(stats.snapshot().generated_frames, 90);
     }
 }

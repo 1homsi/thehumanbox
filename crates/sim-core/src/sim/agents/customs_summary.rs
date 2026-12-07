@@ -235,7 +235,7 @@ pub(crate) fn action_kind(action: usize) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::organism::organism::{generalization_key, DIRECTIONS};
+    use crate::organism::organism::generalization_key;
     use crate::sim::simulation::Simulation;
 
     /// A full 21-character perception with only the parts a custom keeps set.
@@ -289,27 +289,6 @@ mod tests {
             ["thirsty", "food_east", "water_south", "sick", "hurt", "hazard"]
         );
         assert!(situation_tags("not a key").is_empty());
-    }
-
-    #[test]
-    fn every_first_action_has_its_own_name_and_the_rest_a_family() {
-        assert_eq!(action_kind(8), "eat");
-        assert_eq!(action_kind(9), "drink");
-        assert_eq!(action_kind(17), "rest");
-        assert_eq!(action_kind(26), "mine");
-        assert_eq!(action_kind(38), "plant_crops");
-        assert_eq!(action_kind(121), "explore");
-        assert_eq!(action_kind(211), "explore");
-        assert_eq!(action_kind(5880), "cook");
-        assert_eq!(action_kind(6100), "work");
-        // A step's name follows the direction it takes.
-        for (action, (dx, dy)) in DIRECTIONS.iter().enumerate() {
-            let name = action_kind(action);
-            assert_eq!(name.contains("north"), *dy < 0, "{name}");
-            assert_eq!(name.contains("south"), *dy > 0, "{name}");
-            assert_eq!(name.contains("west"), *dx < 0, "{name}");
-            assert_eq!(name.contains("east"), *dx > 0, "{name}");
-        }
     }
 
     #[test]

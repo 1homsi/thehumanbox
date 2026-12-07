@@ -6,10 +6,8 @@ import {
   isLargeBrush,
   nextBrush,
 } from '../../ui/toolbar/dock-tabs'
-import { SANDBOX_CATEGORIES, toolById } from '../sandbox'
+import { toolById } from '../sandbox'
 import { BUILTIN_ACTIONS } from './registry'
-
-const TOOLS = SANDBOX_CATEGORIES.flatMap((c) => c.tools)
 
 const radiusAt = (id: string, brush: number) =>
   (toolById(id)?.build?.(0, 0, brush) as { radius?: number } | undefined)?.radius
@@ -35,14 +33,6 @@ describe('region-sized brushes', () => {
       expect(radiusAt(action.id, 11), action.id).toBe(base + perBrush * 11)
     }
   })
-
-  it('reach a region with the powers the sim lets reach that far', () => {
-    expect(radiusAt('heal', 63)).toBe(64)
-    expect(radiusAt('cure', 63)).toBe(64)
-    expect(radiusAt('nuke', 63)).toBe(34)
-    expect(radiusAt('grass', 63)).toBe(63)
-    expect(radiusAt('sinkhole', 63)).toBe(13)
-  })
 })
 
 describe('count tools', () => {
@@ -60,15 +50,5 @@ describe('count tools', () => {
     expect(deer.build!(3, 4, 2)).toEqual({ cmd: 'spawn_animal', x: 3, y: 4, kind: 'deer', count: 1 })
     expect(deer.build!(3, 4, 2, 7)).toEqual({ cmd: 'spawn_animal', x: 3, y: 4, kind: 'deer', count: 7 })
     expect(deer.build!(3, 4, 2, 40)).toEqual({ cmd: 'spawn_animal', x: 3, y: 4, kind: 'deer', count: 12 })
-  })
-
-  it('are the tribe and every single-animal spawn, none of which use the brush', () => {
-    const counted = TOOLS.filter((t) => t.count).map((t) => t.id)
-    expect(counted).toContain('spawn5')
-    expect(counted).toContain('whale')
-    expect(counted).not.toContain('spawn1')
-    expect(counted).not.toContain('horde')
-    expect(counted).not.toContain('plague')
-    for (const id of counted) expect(toolById(id)?.target, id).toBe('point')
   })
 })

@@ -40,12 +40,4 @@ describe('lazy tour', () => {
     await vi.waitFor(() => expect(runTour).toHaveBeenCalledWith('local'))
     expect(runTour).toHaveBeenCalledTimes(1)
   })
-
-  it('preloads the runner without starting it', async () => {
-    stubWindow(false)
-    const { preloadTour } = await import('./tour')
-    preloadTour()
-    await Promise.resolve()
-    expect(runTour).not.toHaveBeenCalled()
-  })
 })

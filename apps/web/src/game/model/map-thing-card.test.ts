@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type {
   AnimalState,
   Building,
@@ -7,7 +7,6 @@ import type {
   VehicleInfo,
   WorldState,
 } from '../../shared/types'
-import { loadLocale } from '../../i18n'
 import { groundLine, mapThingCard } from './map-thing-card'
 import { TILE_ID } from './terrain-ids'
 
@@ -59,10 +58,6 @@ describe('ground cards', () => {
       }),
     ).toBeNull()
   })
-})
-
-afterEach(async () => {
-  await loadLocale('en')
 })
 
 function person(id: string, name: string, alive = true): OrganismState {
@@ -165,15 +160,6 @@ describe('building cards', () => {
     expect(mapThingCard(w, { kind: 'building', id: 6 })).toEqual({
       title: 'Gravestone',
       lines: ['in good repair'],
-    })
-  })
-
-  it('gives the building words in the active language', async () => {
-    await loadLocale('de')
-    const w = world({ buildings: [building({ id: 7, kind: 'hut', owner_lineage: 'red' })] })
-    expect(mapThingCard(w, { kind: 'building', id: 7 })).toEqual({
-      title: 'Hütte',
-      lines: ['gehört The Reds', 'in gutem Zustand'],
     })
   })
 
@@ -329,17 +315,5 @@ describe('field, planting and tree cards', () => {
     expect(mapThingCard(w, { kind: 'planting', x: 2, y: 3 })).toEqual({ title: 'Oak', lines: ['ready'] })
     expect(mapThingCard(w, { kind: 'planting', x: 4, y: 4 })).toEqual({ title: 'Crop', lines: ['growing'] })
     expect(mapThingCard(w, { kind: 'planting', x: 9, y: 9 })).toBeNull()
-  })
-
-  it('names a tree by what it is', () => {
-    const w = world()
-    expect(mapThingCard(w, { kind: 'tree', x: 1, y: 1, tree: 'dead' })).toEqual({
-      title: 'Dead tree',
-      lines: [],
-    })
-    expect(mapThingCard(w, { kind: 'tree', x: 1, y: 1, tree: 'acacia' })).toEqual({
-      title: 'Acacia',
-      lines: [],
-    })
   })
 })

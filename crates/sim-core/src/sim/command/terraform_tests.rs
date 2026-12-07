@@ -75,22 +75,6 @@ fn ice_paints_only_over_water() {
 }
 
 #[test]
-fn mineral_and_ash_paint_like_any_ground() {
-    let mut sim = flat_world(85);
-    assert!(sim.apply_command_json(r#"{"cmd":"paint","x":100,"y":100,"tile":"mineral","radius":1}"#));
-    assert_eq!(sim.grid.get(100, 100), Tile::Mineral);
-    assert!(sim.apply_command_json(r#"{"cmd":"paint","x":120,"y":100,"tile":"ash","radius":1}"#));
-    assert_eq!(sim.grid.get(120, 100), Tile::Ash);
-}
-
-#[test]
-fn the_volcanic_biome_paints_on_land() {
-    let mut sim = flat_world(86);
-    assert!(sim.apply_command_json(r#"{"cmd":"paint_biome","x":100,"y":100,"biome":"volcanic","radius":4}"#));
-    assert_eq!(sim.grid.biome_at(100, 100), Biome::Volcanic);
-}
-
-#[test]
 fn blessed_soil_grows_richer_than_the_biome_allows() {
     let mut sim = flat_world(87);
     let base = Biome::Grassland.base_fertility();

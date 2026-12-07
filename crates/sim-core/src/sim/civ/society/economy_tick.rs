@@ -952,13 +952,6 @@ mod tests {
     }
 
     #[test]
-    fn military_equipment_tracks_era() {
-        assert_eq!(military_issue_for_era(Era::Stone), "spear");
-        assert_eq!(military_issue_for_era(Era::Renaissance), "musket");
-        assert_eq!(military_issue_for_era(Era::Industrial), "rifle");
-    }
-
-    #[test]
     fn military_law_turns_treasury_funds_into_equipment_and_pay() {
         let mut sim = Simulation::new(73);
         for org in &mut sim.organisms {

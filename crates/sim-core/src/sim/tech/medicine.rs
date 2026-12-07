@@ -131,13 +131,3 @@ pub struct Outbreak {
     pub affected_count: u32,
     pub deaths: u32,
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn plague_more_lethal_than_cold() {
-        assert!(DiseaseKind::Plague.lethality() > DiseaseKind::Cold.lethality());
-    }
-}

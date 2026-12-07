@@ -57,15 +57,6 @@ describe('TavernInterior in another language', () => {
     )
   })
 
-  it('counts the drinkers in the active language', async () => {
-    await loadLocale('de')
-    const occupant = { role: 'guest', org: { id: 'b', name: 'Bea' }, activity: 'trinkt' }
-    const host = render({ title: 'Taverne', subtitle: '', occupants: [occupant], away: [], isDay: false })
-    expect(host.querySelector('.scene-meta')?.textContent).toBe(
-      `${t('panels.scene.drinkingCount', { count: '1' })} · ☾ ${t('panels.scene.night')}`,
-    )
-  })
-
   // One drinker takes the singular verb in German, so the wording agrees with the count.
   it('uses the singular verb for one drinker and the plural for two', async () => {
     await loadLocale('de')

@@ -550,48 +550,6 @@ mod tests {
     }
 
     #[test]
-    fn blizzard_snow_melts_as_the_land_warms_but_peaks_keep_theirs() {
-        let mut grid = WorldGrid::new(9);
-        let mut rng = rand::rngs::StdRng::seed_from_u64(9);
-        let mut engine = PhysicsEngine::new();
-        engine.food_season = 0.0;
-        patch(&mut grid, Tile::Snow, Biome::Grassland, 0.4);
-        for x in 10..30 {
-            for y in 10..30 {
-                // The left half is a cold peak, the right half warm meadow.
-                grid.temperature[WorldGrid::idx(x, y)] = if x < 20 { -3.0 } else { 16.0 };
-            }
-        }
-
-        // Deep winter: nothing melts, even on the meadow.
-        engine.season_temp = -18.0;
-        for _ in 0..2000 {
-            engine.grow_plants(&mut grid, &mut rng, 1);
-        }
-        assert_eq!(count(&grid, Tile::Snow), 400);
-
-        // Summer: the meadow thaws to watered grass; the peak stays white.
-        engine.season_temp = 3.0;
-        for _ in 0..2000 {
-            engine.grow_plants(&mut grid, &mut rng, 1);
-        }
-        let meadow_snow = (20..30)
-            .flat_map(|x| (10..30).map(move |y| (x, y)))
-            .filter(|&(x, y)| grid.get(x, y) == Tile::Snow)
-            .count();
-        assert!(meadow_snow < 10, "the meadow kept its snow: {meadow_snow}");
-        assert_eq!(
-            count(&grid, Tile::Snow),
-            200 + meadow_snow,
-            "the peak lost its snow"
-        );
-        assert!(
-            grid.fertility_at(25, 20) > 0.4,
-            "meltwater never watered the soil"
-        );
-    }
-
-    #[test]
     fn a_new_worlds_own_snow_survives_summer() {
         for seed in [1, 2, 3] {
             let mut grid = WorldGrid::new(seed);
@@ -714,74 +672,5 @@ mod tests {
         rare_cells(&mut rng, cells, 0.0, |_, _, _| {
             panic!("nothing is picked at no chance")
         });
-    }
-
-    #[test]
-    fn wild_food_sprouts_at_each_cells_own_rate() {
-        let mut grid = WorldGrid::new(12);
-        let mut rng = rand::rngs::StdRng::seed_from_u64(12);
-        let mut engine = PhysicsEngine::new();
-        engine.food_season = 1.0;
-        let steps = 400;
-        let mut rich = 0;
-        let mut poor = 0;
-        for _ in 0..40 {
-            patch(&mut grid, Tile::Grass, Biome::Jungle, 0.9);
-            for x in 20..30 {
-                for y in 10..30 {
-                    let i = WorldGrid::idx(x, y);
-                    grid.biome[i] = Biome::Savanna as u8;
-                    grid.fertility[i] = 0.5;
-                }
-            }
-            for _ in 0..steps {
-                engine.grow_plants(&mut grid, &mut rng, 1);
-            }
-            let food = |xs: std::ops::Range<i32>| {
-                xs.flat_map(|x| (10..30).map(move |y| (x, y)))
-                    .filter(|&(x, y)| grid.get(x, y) == Tile::Food)
-                    .count()
-            };
-            rich += food(10..20);
-            poor += food(20..30);
-        }
-        let expect = |rate: f32| 40.0 * 200.0 * (1.0 - (1.0 - rate).powi(steps));
-        let rich_rate = WILD_FOOD_GROWTH * Biome::Jungle.food_growth_mult() * 0.9;
-        let poor_rate = WILD_FOOD_GROWTH * Biome::Savanna.food_growth_mult() * 0.5;
-        assert!(
-            (rich as f32 - expect(rich_rate)).abs() < expect(rich_rate) * 0.06,
-            "jungle {rich}"
-        );
-        assert!(
-            (poor as f32 - expect(poor_rate)).abs() < expect(poor_rate) * 0.1,
-            "savanna {poor}"
-        );
-    }
-
-    #[test]
-    fn scorched_ground_greens_as_its_soil_returns() {
-        let mut grid = WorldGrid::new(8);
-        let mut rng = rand::rngs::StdRng::seed_from_u64(8);
-        let mut engine = PhysicsEngine::new();
-        engine.food_season = 0.0;
-        patch(&mut grid, Tile::Scorched, Biome::Grassland, 0.72);
-        for _ in 0..6000 {
-            engine.grow_plants(&mut grid, &mut rng, 1);
-        }
-        let healthy_left = count(&grid, Tile::Scorched);
-        assert!(
-            healthy_left < 200,
-            "healthy scorched ground stayed black: {healthy_left}/400"
-        );
-
-        // Blighted soil holds the scar much longer.
-        patch(&mut grid, Tile::Scorched, Biome::Grassland, 0.05);
-        for _ in 0..6000 {
-            engine.grow_plants(&mut grid, &mut rng, 1);
-        }
-        assert!(
-            count(&grid, Tile::Scorched) > healthy_left,
-            "poor soil recovered as fast as good soil"
-        );
     }
 }

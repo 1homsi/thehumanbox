@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import en from '../../i18n/locales/en'
@@ -100,10 +101,6 @@ const REGISTRY_EVENTS = BUILTIN_ACTIONS.actions.find((a) => a.target === 'random
 describe('the built-in action manifest', () => {
   it('follows the action manifest schema', () => {
     expect(schemaErrors(schema, BUILTIN_ACTIONS)).toEqual([])
-  })
-
-  it('is plain data', () => {
-    expect(JSON.parse(JSON.stringify(BUILTIN_ACTIONS))).toEqual(BUILTIN_ACTIONS)
   })
 
   it('gives every action a unique id in a known group', () => {

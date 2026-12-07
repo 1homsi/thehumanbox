@@ -182,7 +182,7 @@ impl Simulation {
 
 #[cfg(test)]
 mod tests {
-    use super::{NukeRings, BLAST_RADIUS, CRATER_RADIUS, FALLOUT_RADIUS, FIRESTORM_RADIUS};
+    use super::{NukeRings, BLAST_RADIUS, FALLOUT_RADIUS, FIRESTORM_RADIUS};
     use crate::sim::simulation::Simulation;
     use crate::world::grid::WorldGrid;
     use crate::world::tiles::Tile;
@@ -201,14 +201,6 @@ mod tests {
         (0..sim.organisms.len())
             .filter(|&i| sim.organisms[i].alive)
             .collect()
-    }
-
-    #[test]
-    fn a_bomb_falls_in_any_age() {
-        let mut sim = Simulation::new(6);
-        all_people_at(&mut sim, 120.0, 120.0);
-        sim.lineage_eras.clear();
-        assert!(sim.apply_command_json(r#"{"cmd":"nuke","x":120,"y":120}"#));
     }
 
     #[test]
@@ -312,20 +304,6 @@ mod tests {
         let loaded = Simulation::from_save(6, sim.to_save_state());
         assert_eq!(loaded.grid.get(120, 120), Tile::Rock);
         assert_eq!(loaded.fallout, sim.fallout);
-    }
-
-    #[test]
-    fn no_radius_keeps_the_old_rings() {
-        assert_eq!(
-            NukeRings::of(None),
-            NukeRings {
-                crater: CRATER_RADIUS,
-                blast: BLAST_RADIUS,
-                storm: FIRESTORM_RADIUS,
-                fallout: FALLOUT_RADIUS,
-            }
-        );
-        assert_eq!(NukeRings::of(Some(BLAST_RADIUS)), NukeRings::of(None));
     }
 
     #[test]

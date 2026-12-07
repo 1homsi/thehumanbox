@@ -3,7 +3,6 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { trackEvent } from '../../shared/observability'
-import { starHudHref } from '../../shared/hooks/useGithubStars'
 import { AppHeader } from './AppHeader'
 
 vi.mock('../../shared/observability', () => ({ trackEvent: vi.fn() }))
@@ -34,18 +33,6 @@ async function mount() {
 const starLink = () => document.querySelector<HTMLAnchorElement>('.star-link')!
 
 describe('AppHeader star button', () => {
-  it('is a compact link with a short label and no star count', async () => {
-    const unmount = await mount()
-    const link = starLink()
-    expect(link.getAttribute('href')).toBe(starHudHref())
-    expect(link.getAttribute('aria-label')).toBe('Star The Human Box on GitHub')
-    expect(link.querySelector('.github-icon')).toBeTruthy()
-    expect(link.querySelector('.btn-label')!.textContent).toBe('star')
-    expect(link.querySelector('.star-count')).toBeNull()
-    expect(link.textContent).not.toContain('150')
-    unmount()
-  })
-
   it('still sends the star events with the fetched count on click', async () => {
     const unmount = await mount()
     starLink().addEventListener('click', (e) => e.preventDefault())

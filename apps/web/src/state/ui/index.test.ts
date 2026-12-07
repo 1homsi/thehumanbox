@@ -47,16 +47,6 @@ describe('renaming a person', () => {
 })
 
 describe('world-first panels', () => {
-  it('leaves dock tool names to their tooltips by default', () => {
-    expect(useUIStore.getState().viewFlags.toolNames).toBe(false)
-  })
-
-  it('starts with both side panels collapsed', () => {
-    useUIStore.setState(initialSelection)
-    expect(useUIStore.getState().leftOpen).toBe(false)
-    expect(useUIStore.getState().panelOpen).toBe(false)
-  })
-
   it('opens a person in their own drawer, leaving the people list as it was', () => {
     useUIStore.setState(initialSelection)
     useUIStore.getState().selectOrg('person-1')

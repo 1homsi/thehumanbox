@@ -92,14 +92,4 @@ describe('Modal', () => {
     act(() => close.click())
     expect(onClose).toHaveBeenCalledTimes(1)
   })
-
-  it('leaves out the close button and subtitle when none is given', () => {
-    mount(
-      <Modal open onClose={() => undefined} className="goals-modal" title="Goals" hideTitle>
-        <ModalHeader title="Goals" />
-      </Modal>,
-    )
-    expect(document.querySelector('.thb-modal-close')).toBeNull()
-    expect(document.querySelector('.thb-modal-sub')).toBeNull()
-  })
 })

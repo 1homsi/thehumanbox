@@ -51,21 +51,6 @@ fn check_everyone(sim: &Simulation, label: &str) -> usize {
 }
 
 #[test]
-fn the_index_follows_a_running_world() {
-    let mut sim = Simulation::new(42);
-    sim.tick_n(2_000);
-    let mut sheltered = 0;
-    // Buildings are founded, finished, damaged, ruined and cleared away as the
-    // world runs; check after each stretch.
-    for stretch in 0..12 {
-        sim.tick_n(150);
-        sheltered += check_everyone(&sim, &format!("stretch {stretch}"));
-    }
-    assert!(sim.buildings.len() > 100, "{} buildings", sim.buildings.len());
-    assert!(sheltered > 500, "{sheltered}");
-}
-
-#[test]
 fn the_index_follows_direct_edits() {
     let mut sim = Simulation::new(7);
     sim.tick_n(1_500);

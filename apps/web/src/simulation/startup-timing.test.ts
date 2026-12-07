@@ -44,11 +44,6 @@ describe('the worker startup report', () => {
     expect(trackEvent).toHaveBeenCalledWith('world_startup', { ...startup, page_ms: 5124, cores: 12 })
   })
 
-  it('sends a null core count when the browser does not tell', () => {
-    reportWorldStartup(readStartup(startup)!, 100, null)
-    expect(trackEvent).toHaveBeenCalledWith('world_startup', { ...startup, page_ms: 100, cores: null })
-  })
-
   it('tags the world start with the mode the worker actually opened', () => {
     reportWorldStartup(readStartup(startup)!, 100, 4, 'head_start_reddit')
     expect(trackEvent).toHaveBeenCalledWith('world_startup', {

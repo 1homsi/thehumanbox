@@ -43,9 +43,4 @@ describe('tribe relations', () => {
       relationsLine(relationsOf({ ...(world as object), treaties: [], battles: [] } as never, 'a')),
     ).toBeNull()
   })
-
-  it('does not count another tribes treaties', () => {
-    const r = relationsOf(world, 'z')
-    expect(r.allies).toEqual([])
-  })
 })

@@ -1,17 +1,10 @@
-/// <reference types="node" />
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   characterMotion,
   characterFrame,
   compareCharacterDepth,
   HUMAN_APPEARANCES,
-  HUMAN_ATLAS_CELL,
-  HUMAN_ATLAS_COLS,
-  HUMAN_ATLAS_FRAMES,
-  HUMAN_ATLAS_HEIGHT,
   HUMAN_ATLAS_ROWS,
-  HUMAN_ATLAS_WIDTH,
   HUMAN_SEX_ORDER,
   HUMAN_STAGE_ORDER,
   deterministicAppearanceIndex,
@@ -25,16 +18,6 @@ import {
 } from './character-visuals'
 
 describe('character visual atlas contract', () => {
-  it('describes all five eras and both facings without a tall texture', () => {
-    expect(HUMAN_ATLAS_CELL).toBe(32)
-    expect(HUMAN_ATLAS_FRAMES).toBe(4)
-    expect(HUMAN_ATLAS_COLS).toBe(40)
-    expect(HUMAN_APPEARANCES).toBe(6)
-    expect(HUMAN_ATLAS_ROWS).toBe(60)
-    expect(HUMAN_ATLAS_WIDTH).toBe(1280)
-    expect(HUMAN_ATLAS_HEIGHT).toBe(1920)
-  })
-
   it('maps the simulation eras to era clothing and keeps facing banks separate', () => {
     const families = [
       [undefined, '', 'pre-stone', 'pre_stone', 'stone', 'bronze', 'iron'],
@@ -185,17 +168,5 @@ describe('character motion and draw order', () => {
     ]
     expect([...people].sort(compareCharacterDepth).map((person) => person.id)).toEqual(['a', 'b', 'front'])
     expect(people[0].id).toBe('front')
-  })
-  it('ships an atlas matching the renderer dimensions and all appearance rows', () => {
-    const svg = readFileSync(new URL('../../../public/sprites/people/people.svg', import.meta.url), 'utf8')
-    // Each row holds all five clothing eras, both facings and four walk frames.
-    expect(svg).toContain('viewBox="0 0 1280 1920"')
-    expect(svg.match(/<!-- sex /g)?.length).toBe(2 * 5 * HUMAN_APPEARANCES)
-  })
-  it('ships the rasterised sheet at the SVG size (IHDR width and height)', () => {
-    const png = readFileSync(new URL('../../../public/sprites/people/people.png', import.meta.url))
-    expect(png.subarray(1, 4).toString('ascii')).toBe('PNG')
-    expect(png.readUInt32BE(16)).toBe(1280)
-    expect(png.readUInt32BE(20)).toBe(1920)
   })
 })

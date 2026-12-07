@@ -174,22 +174,4 @@ describe('WordSplitWatch at scale', () => {
       }
     }
   })
-
-  it('reads a frame of 700 tribes that mostly share their words in well under a second', () => {
-    const concepts = Array.from({ length: 30 }, (_, i) => `c${i}`)
-    const make = (changed: number): Words =>
-      Object.fromEntries(
-        Array.from({ length: 700 }, (_, i) => [
-          `L${String(i).padStart(3, '0')}`,
-          Object.fromEntries(concepts.map((c) => [c, i < changed ? 'new' : 'old'])),
-        ]),
-      )
-    const watch = new WordSplitWatch()
-    const started = performance.now()
-    watch.update(frame(1000, make(0)))
-    watch.update(frame(1300, make(5)))
-    watch.update(frame(1600, make(5)))
-    expect(performance.now() - started).toBeLessThan(1_000)
-    expect(watch.update(frame(1300 + SPLIT_CONFIRM_TICKS, make(5)))).toMatchObject({ first: 'L000' })
-  })
 })

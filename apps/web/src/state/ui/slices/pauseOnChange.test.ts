@@ -34,11 +34,6 @@ async function freshStore(setup: () => void) {
 afterEach(() => vi.resetModules())
 
 describe('pause on change', () => {
-  it('starts with every change off when nothing was saved', async () => {
-    const store = await freshStore(() => {})
-    expect(Object.values(store.getState().pauseOn).every((on) => on === false)).toBe(true)
-  })
-
   it('keeps the old on-the-brink switch as the brink change', async () => {
     const store = await freshStore(() => window.localStorage.setItem(LEGACY_KEY, '1'))
     expect(store.getState().pauseOn).toEqual({

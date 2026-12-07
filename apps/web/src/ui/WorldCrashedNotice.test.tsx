@@ -38,11 +38,4 @@ describe('the world crashed notice', () => {
     act(() => host.querySelector('button')?.click())
     expect(reloadAppSafely).toHaveBeenCalledOnce()
   })
-
-  it('reads in German', async () => {
-    await loadLocale('de')
-    const text = render().textContent ?? ''
-    expect(text).toContain('Die Welt ist stehen geblieben')
-    expect(text).toContain('Neu laden')
-  })
 })

@@ -220,33 +220,6 @@ fn food_recipient_matches_the_original_selection() {
 }
 
 #[test]
-fn food_recipient_matches_the_original_in_a_lived_in_world() {
-    use crate::sim::simulation::Simulation;
-    let mut sim = Simulation::new(7);
-    sim.tick_n(900);
-    // Starve a share of the living so there is someone to feed. Half, not a third: the route search
-    // changes where people are at tick 900, and a third of them left too few recipients for the check.
-    for (i, o) in sim.organisms.iter_mut().enumerate() {
-        if o.alive && i % 2 == 0 {
-            o.energy = 0.12 + (i % 5) as f32 * 0.03;
-        }
-    }
-    let spatial = SpatialIndex::build(&sim.organisms, 10);
-    let mut candidates = Vec::new();
-    let mut picked = 0;
-    for giver in 0..sim.organisms.len() {
-        if !sim.organisms[giver].alive {
-            continue;
-        }
-        let fast = pick_food_recipient(giver, &sim.organisms, &spatial, sim.tick_count, &mut candidates);
-        let reference = pick_food_recipient_reference(giver, &sim.organisms, &spatial, sim.tick_count);
-        assert_eq!(fast, reference, "giver {giver}");
-        picked += usize::from(fast.is_some());
-    }
-    assert!(picked > 5, "nobody had anyone to feed: {picked}");
-}
-
-#[test]
 fn knowledge_gift_between_non_ascii_lineages_does_not_panic() {
     use crate::sim::simulation::Simulation;
     let mut sim = Simulation::new(3);

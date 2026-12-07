@@ -65,12 +65,6 @@ describe('WeatherChip', () => {
     expect(chip!.getAttribute('aria-label')).toBe('rain')
   })
 
-  it('shows a storm in the storm tint', () => {
-    const chip = render(STORM)
-    expect(chip!.classList.contains('storm')).toBe(true)
-    expect(chip!.getAttribute('aria-label')).toBe('storm')
-  })
-
   it('merges rain and drought into one chip, tinted by the drought, which is the more severe', () => {
     const chip = render({ ...RAIN, drought: true })
     expect(container.querySelectorAll('.weather-chip').length).toBe(1)

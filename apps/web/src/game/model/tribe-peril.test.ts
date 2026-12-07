@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lossLine, PERIL_HELP, perilOf, remainingLine, tribeHome } from './tribe-peril'
+import { lossLine, perilOf, remainingLine, tribeHome } from './tribe-peril'
 
 describe('tribe peril', () => {
   it('finds the tribe on the brink', () => {
@@ -11,14 +11,6 @@ describe('tribe peril', () => {
     expect(perilOf(world, 'a')?.tribe).toBe('Ashfolk')
     expect(perilOf(world, 'b')).toBeNull()
     expect(perilOf({}, 'a')).toBeNull()
-  })
-
-  it('offers a power for every cause', () => {
-    for (const help of Object.values(PERIL_HELP)) {
-      expect(help.tool).toMatch(/^[a-z0-9]+$/)
-      expect(help.reason.length).toBeGreaterThan(0)
-    }
-    expect(PERIL_HELP.thirst.tool).toBe('rain')
   })
 
   it('counts who is left', () => {

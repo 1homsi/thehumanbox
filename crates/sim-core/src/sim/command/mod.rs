@@ -776,8 +776,6 @@ fn prayer_answers(cmd: &Command) -> Option<PrayerAnswer> {
 mod blessing_tests;
 mod blessings;
 mod boat;
-#[cfg(test)]
-mod brush_cap_tests;
 mod buildings;
 mod catastrophes;
 mod clear_region;

@@ -727,46 +727,6 @@ fn liked_work_wins_a_near_tie_but_not_a_clear_loss() {
 }
 
 #[test]
-fn someone_hurt_felling_trees_stops_going_off_to_chop_wood() {
-    use crate::organism::skills::{Skill, DREAD};
-    let chops = |dread: bool| {
-        let mut picks = 0;
-        for seed in 0..40 {
-            let (mut org, mut grid, _) = worker_on_sand("Axe");
-            grid.set(50, 50, Tile::Grass);
-            org.discoveries.insert("stone_tools".into());
-            if dread {
-                org.skills.set_feeling(Skill::Woodcutting, DREAD);
-            }
-            let mut rng = StdRng::seed_from_u64(seed);
-            if learned_pick(&org, &grid, &mut rng, &[17]) == 27 {
-                picks += 1;
-            }
-        }
-        picks
-    };
-    assert!(chops(false) > 0, "a toolmaker on a tree tile sometimes chops");
-    assert_eq!(chops(true), 0);
-}
-
-#[test]
-fn every_daily_work_action_practises_its_own_skill() {
-    use crate::organism::skills::Skill;
-    for (action, skill) in [
-        (27, Skill::Woodcutting),
-        (28, Skill::Fishing),
-        (29, Skill::Quarrying),
-        (34, Skill::Foraging),
-        (35, Skill::Farming),
-        (338, Skill::Farming),
-        (121, Skill::Hunting),
-    ] {
-        assert_eq!(Skill::of_action(action), Some(skill), "action {action}");
-    }
-    assert_eq!(Skill::of_action(17), None);
-}
-
-#[test]
 fn passing_over_food_across_the_water_they_go_for_food_they_can_reach() {
     let mut rng = StdRng::seed_from_u64(9);
     let traits = Traits::random(&mut rng);

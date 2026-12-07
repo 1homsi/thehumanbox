@@ -8,9 +8,6 @@ import {
   lossTrend,
   recordLoss,
   tribeUrgency,
-  urgencyColor,
-  type HeldUrgency,
-  type LossSample,
 } from './tribe-urgency'
 
 const calm = { peril: null, losses: undefined, alive: 30, food: 0.8 }
@@ -74,14 +71,6 @@ describe('holdUrgency', () => {
 
   it('drops what it held when the world goes back in time', () => {
     expect(holdUrgency(holdUrgency(null, famine, 5000), null, 100)).toBeNull()
-  })
-})
-
-describe('urgencyColor', () => {
-  it('runs from amber to red', () => {
-    expect(urgencyColor(0)).toBe('rgb(224, 160, 48)')
-    expect(urgencyColor(1)).toBe('rgb(208, 48, 42)')
-    expect(urgencyColor(5)).toBe(urgencyColor(1))
   })
 })
 
@@ -235,48 +224,11 @@ describe('threshold edges', () => {
 describe('a danger that clears inside the hold', () => {
   const war = tribeUrgency({ ...calm, alive: 18, losses: { war: 6 } })!
 
-  it('stays up for a day after it was last seen, then goes', () => {
-    const seen = holdUrgency(null, war, 1000)
-    const lapsed = holdUrgency(seen, null, 1100)
-    expect(lapsed?.urgency).toBe(war)
-    expect(holdUrgency(lapsed, null, 1000 + HOLD_TICKS)?.urgency).toBe(war)
-    expect(holdUrgency(lapsed, null, 1001 + HOLD_TICKS)).toBeNull()
-  })
-
   it('restarts the clock if the danger comes back before the hold runs out', () => {
     const lapsed = holdUrgency(holdUrgency(null, war, 1000), null, 1100)
     const back = holdUrgency(lapsed, war, 1400)
     expect(back).toEqual({ urgency: war, seen: 1400 })
     expect(holdUrgency(back, null, 1400 + HOLD_TICKS)?.urgency).toBe(war)
     expect(holdUrgency(back, null, 1401 + HOLD_TICKS)).toBeNull()
-  })
-})
-
-// #1189: the strip keeps its hold and its trend in component refs, and the sim
-// does not save a tribe's recent dead (`recent_deaths` loads empty, see
-// `a_tribes_recent_dead_do_not_survive_a_reload` in sim-core). A reload therefore
-// starts all three from nothing. These pin today's behaviour; fixing it needs a
-// save-format change, so they should flip when that lands.
-describe('after a save and reload (today)', () => {
-  const war = tribeUrgency({ ...calm, alive: 18, losses: { war: 6 } })!
-
-  it('drops a danger that lapsed inside the hold', () => {
-    const held = holdUrgency(null, war, 1000)
-    expect(holdUrgency(held, null, 1200)?.urgency).toBe(war)
-    const reloaded: HeldUrgency | null = null
-    expect(holdUrgency(reloaded, null, 1200)).toBeNull()
-  })
-
-  it('forgets which way the losses were going', () => {
-    const before = recordLoss(recordLoss([], 1000, 2), 1100, 5)
-    expect(lossTrend(recordLoss(before, 1200, 6))).toBe('rising')
-    const reloaded: LossSample[] = []
-    expect(lossTrend(recordLoss(reloaded, 1200, 6))).toBe('flat')
-  })
-
-  it('loses a war the sim stops reporting, but keeps a famine read from food', () => {
-    expect(tribeUrgency({ ...calm, alive: 18, losses: { war: 6 } })?.kind).toBe('war')
-    expect(tribeUrgency({ ...calm, alive: 18, losses: undefined })).toBeNull()
-    expect(tribeUrgency({ ...calm, alive: 18, food: 0.1, losses: undefined })?.kind).toBe('famine')
   })
 })

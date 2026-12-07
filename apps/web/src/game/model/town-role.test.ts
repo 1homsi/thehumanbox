@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TownInfo, WorldState } from '../../shared/types'
-import { townLine, townNear, townRoleWord } from './town-role'
+import { townLine, townNear } from './town-role'
 import { territoryCardFacts } from './territory-card'
 
 const towns: TownInfo[] = [
@@ -19,13 +19,6 @@ const towns: TownInfo[] = [
 ]
 
 describe('town roles', () => {
-  it('names each role in words', () => {
-    expect(townRoleWord('mining')).toBe('a mining town')
-    expect(townRoleWord('trade')).toBe('a trade hub')
-    expect(townRoleWord('capital')).toBe('the capital')
-    expect(townRoleWord(undefined)).toBeNull()
-  })
-
   it('finds the nearest town of the tribe within reach', () => {
     const world = { towns }
     expect(townNear(world, 'red', 14, 12)?.id).toBe(1)

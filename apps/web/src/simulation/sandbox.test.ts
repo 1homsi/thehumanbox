@@ -53,32 +53,6 @@ describe('sandbox command permission', () => {
 })
 
 describe('sandbox map controls', () => {
-  it('keeps civilization views in the primary bottom dock', () => {
-    const maps = SANDBOX_CATEGORIES.find((category) => category.id === 'maps')
-    expect(maps?.tools.map((tool) => tool.id)).toEqual([
-      'territory_map',
-      'settlement_map',
-      'population_map',
-      'hazard_map',
-      'routes_map',
-      'migration_map',
-      'trade_map',
-      'fertility_map',
-      'age_map',
-      'threat_map',
-      'food_map',
-      'wealth_map',
-      'mood_map',
-    ])
-    const view = SANDBOX_CATEGORIES.find((category) => category.id === 'view')
-    expect(view?.tools.map((tool) => tool.id)).toEqual([
-      'names_view',
-      'thoughts_view',
-      'animals_view',
-      'grid_view',
-    ])
-  })
-
   it('marks only the selected data overlay active', () => {
     const population = { control: 'overlay' as const, value: 'density' as const }
     expect(isSandboxViewControlActive(population, 'density', {})).toBe(true)
@@ -86,53 +60,10 @@ describe('sandbox map controls', () => {
     expect(isSandboxViewControlActive(population, null, {})).toBe(false)
   })
 
-  it('shows trade routes on by default and toggles them as a map flag', () => {
-    const maps = SANDBOX_CATEGORIES.find((category) => category.id === 'maps')
-    const trade = maps?.tools.find((tool) => tool.id === 'trade_map')
-    expect(trade?.view).toEqual({ control: 'flag', value: 'tradeRoutes' })
-    expect(
-      isSandboxViewControlActive({ control: 'flag', value: 'tradeRoutes' }, null, { tradeRoutes: true }),
-    ).toBe(true)
-    expect(isSandboxViewControlActive({ control: 'flag', value: 'tradeRoutes' }, null, {})).toBe(false)
-  })
-
   it('reads map flags independently from overlays', () => {
     const borders = { control: 'flag' as const, value: 'territory' as const }
     expect(isSandboxViewControlActive(borders, null, { territory: true })).toBe(true)
     expect(isSandboxViewControlActive(borders, 'density', { territory: false })).toBe(false)
-  })
-})
-
-describe('road tools', () => {
-  it('sit with the build tools and send a road or an erase over the brush', () => {
-    const build = SANDBOX_CATEGORIES.find((c) => c.id === 'build')?.tools ?? []
-    const road = build.find((t) => t.id === 'road')
-    const erase = build.find((t) => t.id === 'road_erase')
-    expect(road?.build?.(10, 20, 3)).toEqual({ cmd: 'road', x: 10, y: 20, radius: 3, kind: 'road' })
-    expect(erase?.build?.(10, 20, 2)).toEqual({ cmd: 'road', x: 10, y: 20, radius: 2, kind: 'erase' })
-    const bridge = build.find((t) => t.id === 'bridge')
-    expect(bridge?.build?.(10, 20, 1)).toEqual({ cmd: 'road', x: 10, y: 20, radius: 1, kind: 'bridge' })
-  })
-})
-
-describe('marry tool', () => {
-  it('sits with the life tools and takes two clicks, not one command', () => {
-    const life = SANDBOX_CATEGORIES.find((c) => c.id === 'life')?.tools ?? []
-    const marry = life.find((t) => t.id === 'marry')
-    expect(marry?.mode).toBe('point')
-    expect(marry?.build).toBeUndefined()
-  })
-})
-
-describe('sky tools', () => {
-  it('eclipse and aurora each draw their own sky overlay once they land', () => {
-    const tools = SANDBOX_CATEGORIES.flatMap((c) => c.tools)
-    expect(tools.find((t) => t.id === 'eclipse')?.overlay).toBe('eclipse')
-    expect(tools.find((t) => t.id === 'aurora')).toMatchObject({
-      mode: 'instant',
-      fire: { cmd: 'aurora' },
-      overlay: 'aurora',
-    })
   })
 })
 

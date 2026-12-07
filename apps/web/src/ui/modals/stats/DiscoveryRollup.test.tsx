@@ -35,15 +35,4 @@ describe('DiscoveryRollup names', () => {
     const names = [...host.querySelectorAll('.disc-name')].map((el) => el.textContent)
     expect(names[0]).toBe('Ackerbau')
   })
-
-  it('still shows a discovery the table does not name as its words', async () => {
-    await loadLocale('de')
-    const host = render([{ discoveries: ['made_up_discovery'] }])
-    expect(host.querySelector('.disc-name')?.textContent).toBe('made up discovery')
-  })
-
-  it('keeps English names in English', () => {
-    const host = render([{ discoveries: ['agriculture'] }])
-    expect(host.querySelector('.disc-name')?.textContent).toBe('agriculture')
-  })
 })

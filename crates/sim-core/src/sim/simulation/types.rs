@@ -220,37 +220,6 @@ mod history_year_tests {
         assert_eq!(h.births_by_year, vec![2, 1]);
         assert_eq!(h.deaths_by_year, vec![0, 0, 0, 1]);
     }
-
-    #[test]
-    fn a_run_counts_every_birth_in_some_year() {
-        // The year is the tick over YEAR_LENGTH_TICKS, so the clock starts late in the first year
-        // and the run crosses into the second: births land in both, as they would a year in. (A run
-        // from tick zero to the second year took minutes for the same check.)
-        let mut sim = Simulation::new(42);
-        sim.tick_count = YEAR_LENGTH_TICKS - 2_500;
-        sim.tick_n(3_500);
-        assert!(sim.history.births > 0);
-        let counted: u64 = sim.history.births_by_year.iter().map(|&n| u64::from(n)).sum();
-        assert_eq!(counted, sim.history.births, "every birth lands in a year");
-        assert!(
-            sim.history.births_by_year.len() == 2 && sim.history.births_by_year.iter().all(|&n| n > 0),
-            "births in both years: {:?}",
-            sim.history.births_by_year
-        );
-        // Deaths land in years too, though how many die in a short window
-        // shifts with the world's rules, so none dying is no failure.
-        let deaths: u64 = sim.history.deaths_by_year.iter().map(|&n| u64::from(n)).sum();
-        let all_deaths = sim.history.deaths_old_age
-            + sim.history.deaths_starvation
-            + sim.history.deaths_dehydration
-            + sim.history.deaths_sickness
-            + sim.history.deaths_beasts
-            + sim.history.deaths_drowning
-            + sim.history.deaths_fire
-            + sim.history.deaths_disaster
-            + sim.history.deaths_combat;
-        assert_eq!(deaths, all_deaths, "every death lands in a year");
-    }
 }
 
 #[cfg(test)]

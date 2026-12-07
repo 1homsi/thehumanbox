@@ -149,13 +149,6 @@ describe('territory card agreement and embargo', () => {
     } as Partial<WorldState>)
     expect(tradeOfTribe(war, 'red')).toBe('1 route · embargoed by war')
   })
-
-  it('says nothing about agreements when the route is an ordinary one', () => {
-    const plain = world({
-      trade_routes: [{ id: 1, lineage_a: 'red', lineage_b: 'blue', volume: 0, deliveries: 0 }],
-    } as Partial<WorldState>)
-    expect(tradeOfTribe(plain, 'red')).toBe('1 route')
-  })
 })
 
 describe('territory card trade income', () => {

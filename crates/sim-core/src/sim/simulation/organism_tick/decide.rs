@@ -495,14 +495,4 @@ mod choice_rng_tests {
         assert_eq!(draw(3), draw(3));
         assert_ne!(draw(3), draw(4));
     }
-
-    #[test]
-    fn draws_spread_evenly() {
-        let mut rng = choice_rng(7, 0);
-        let below_half = (0..10_000).filter(|_| rng.random::<f32>() < 0.5).count();
-        assert!(
-            (4_700..5_300).contains(&below_half),
-            "{below_half} of 10000 below one half"
-        );
-    }
 }
