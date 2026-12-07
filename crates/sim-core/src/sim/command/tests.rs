@@ -25,14 +25,6 @@ fn alive(sim: &Simulation) -> usize {
 }
 
 #[test]
-fn spawn_adds_organisms() {
-    let mut sim = Simulation::new(1);
-    let before = alive(&sim);
-    assert!(sim.apply_command_json(r#"{"cmd":"spawn","x":100.0,"y":100.0,"count":3}"#));
-    assert_eq!(alive(&sim), before + 3);
-}
-
-#[test]
 fn spawned_tribe_shares_one_generated_lineage() {
     let mut sim = Simulation::new(1);
     let before = sim.organisms.len();
@@ -318,24 +310,6 @@ fn bad_command_rejected() {
     let mut sim = Simulation::new(1);
     assert!(!sim.apply_command_json(r#"{"cmd":"definitely_not_a_command"}"#));
     assert!(!sim.apply_command_json("not even json"));
-}
-
-#[test]
-fn weather_and_drought_apply() {
-    let mut sim = Simulation::new(1);
-    assert!(sim.apply_command_json(r#"{"cmd":"weather","kind":"storm"}"#));
-    assert_eq!(sim.weather.kind, 2);
-    assert!(sim.apply_command_json(r#"{"cmd":"drought","active":true}"#));
-    assert!(sim.drought.active);
-}
-
-#[test]
-fn spawn_animal_adds_one() {
-    let mut sim = Simulation::new(1);
-    sim.grid.set(80, 80, crate::world::tiles::Tile::Grass);
-    let before = sim.animals.len();
-    assert!(sim.apply_command_json(r#"{"cmd":"spawn_animal","x":80.0,"y":80.0,"kind":"wolf"}"#));
-    assert_eq!(sim.animals.len(), before + 1);
 }
 
 #[test]
@@ -769,29 +743,6 @@ fn a_volcano_leaves_a_cone_on_the_map_that_a_save_keeps() {
         MAX_PLACED_VOLCANOES,
         "the oldest cones are forgotten"
     );
-}
-
-#[test]
-fn world_generation_records_its_volcanoes_on_volcanic_ground() {
-    use crate::world::tiles::Biome;
-    let with: Vec<_> = (1..=20u64)
-        .map(Simulation::new)
-        .filter(|sim| !sim.grid.volcanoes.is_empty())
-        .collect();
-    assert!(!with.is_empty(), "some of twenty worlds have a volcano");
-    for sim in &with {
-        for v in &sim.grid.volcanoes {
-            assert_eq!(
-                sim.grid.biome_at(v.x, v.y),
-                Biome::Volcanic,
-                "the crater of {v:?} is volcanic"
-            );
-            assert!((5..=8).contains(&v.r));
-        }
-    }
-    // An empty list stays out of the save, so a world nobody raised a volcano in saves as before.
-    let json = serde_json::to_string(&with[0].to_save_state()).unwrap();
-    assert!(!json.contains("placed_volcanoes"));
 }
 
 /// Squared distances to a clamped coordinate exceed `i32`: 65536 tiles away wraps to

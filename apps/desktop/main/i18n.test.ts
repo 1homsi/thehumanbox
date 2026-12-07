@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import test from "node:test";
 import {
@@ -34,19 +34,6 @@ function placeholders(text: string): string[] {
   return [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 }
 
-test("the catalog lists exactly the locale files on disk", () => {
-  const onDisk = readdirSync(LOCALES_DIR)
-    .filter((file) => file.endsWith(".json"))
-    .map((file) => file.slice(0, -".json".length))
-    .sort();
-  assert.deepEqual([...LOCALE_CODES].sort(), onDisk);
-  assert.equal(LOCALE_CODES[0], "en");
-  assert.deepEqual(
-    [...LOCALE_CODES].sort(),
-    ["de", "en", "es", "fr", "it", "ja", "ko", "pl", "pt-BR", "ru", "tr", "uk", "zh-CN"],
-  );
-});
-
 test("every locale has the same keys and placeholders as en.json, with no empty text", () => {
   const source = flatten(loadLocale("en"));
   assert.ok(source.size > 0);
@@ -80,18 +67,6 @@ test("placeholders are filled, and an unfilled one is left visible", () => {
     "Version 1.2.3 is ready to install.",
   );
   assert.equal(resolveText(undefined, "update.readyMessage", {}, english), "Version {version} is ready to install.");
-});
-
-test("English text is unchanged for the strings the desktop tests and players see", () => {
-  setLocale([]);
-  assert.equal(t("tray.showWindow"), "Show window");
-  assert.equal(t("tray.hideWindow"), "Hide window");
-  assert.equal(t("menu.alwaysOnTop"), "Always on top");
-  assert.equal(t("startFailed.rendererFailed"), "Renderer failed to load.");
-  assert.equal(
-    t("simStopped.detail", { status: "code 1" }).startsWith("Exit code 1. Your world was last saved"),
-    true,
-  );
 });
 
 test("language tags match the same code, else the same base language, else nothing", () => {

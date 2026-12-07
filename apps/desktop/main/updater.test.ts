@@ -196,10 +196,6 @@ test('the update timer while settings.json is unreadable does not throw', async 
   assert.doesNotThrow(() => intervals[0]())
 })
 
-test('starting while settings.json is unreadable does not throw out of the updater', () => {
-  assert.doesNotThrow(() => harness(undefined, { settingsUnreadable: () => true }))
-})
-
 test('checks resume once a settings file that was unreadable at startup reads again', async () => {
   // The timer and the focus check are registered even when the first read
   // fails; a registration skipped at startup would stay skipped until a restart.

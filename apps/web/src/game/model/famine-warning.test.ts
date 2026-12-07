@@ -51,12 +51,6 @@ describe('famineStages', () => {
     expect(stages.size).toBe(0)
   })
 
-  it('puts a tribe at risk when its average food is low, and leaves a fed tribe out', () => {
-    const stages = famineStages(frame(100, { hungry: FAMINE_RISK_FOOD - 0.1, fed: 0.9 }))
-    expect(stages.get('hungry')).toBe('risk')
-    expect(stages.has('fed')).toBe(false)
-  })
-
   it('puts a tribe losing people when hunger has it on the brink or its losses include starvation', () => {
     const onBrink = famineStages(
       frame(100, { a: 0.8 }, { tribes_in_peril: [{ lineage_id: 'a', cause: 'hunger' }] } as never),

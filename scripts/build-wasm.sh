@@ -17,6 +17,9 @@ set -euo pipefail
 # simd128 kernels only — the rest of the crate is not auto-vectorised). sim-core-scalar
 # has none of those opcodes, so a browser without WASM SIMD can still start.
 # Both worlds match the native save fingerprint.
+#
+# WASM_SIMD=0 or WASM_SCALAR=0 leaves that module out: CI builds each on a
+# runner of its own, since one after the other took ten minutes.
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 OUT_DIR=${1:-../../apps/web/src/wasm/sim-core}
 # Beside the SIMD package, including when the caller picks another output directory.
@@ -38,7 +41,9 @@ build() {
     --config 'profile.release.opt-level=2'
 }
 
-build "$OUT_DIR" sim_core --features wasm-simd
+if [ "${WASM_SIMD:-1}" = 1 ]; then
+  build "$OUT_DIR" sim_core --features wasm-simd
+fi
 if [ "${WASM_SCALAR:-1}" = 1 ]; then
   build "$SCALAR_DIR" sim_core_scalar
 fi

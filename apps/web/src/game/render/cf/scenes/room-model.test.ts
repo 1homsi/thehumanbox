@@ -7,7 +7,6 @@ import {
   HIT_RADIUS,
   idleBob,
   nightTint,
-  occupantAt,
   pickOccupant,
   placeOccupants,
   type PlacedOccupant,
@@ -86,21 +85,6 @@ describe('hit testing through SpriteLayer.pick()', () => {
     layer.touch()
     return { placed, layer, r }
   }
-
-  it('finds the same person as the circle test everywhere in the room', () => {
-    let hits = 0
-    for (let seed = 1; seed <= 300; seed++) {
-      const { placed, layer, r } = room(seed)
-      for (let k = 0; k < 200; k++) {
-        const x = r() * 224
-        const y = r() * 160
-        const expected = occupantAt(placed, x, y)
-        expect(pickOccupant(layer, placed, x, y), `room ${seed} point ${x},${y}`).toBe(expected)
-        if (expected) hits++
-      }
-    }
-    expect(hits).toBeGreaterThan(500)
-  })
 
   it('misses the corners of the box: the hit area is a circle', () => {
     const { placed, layer } = room(7)

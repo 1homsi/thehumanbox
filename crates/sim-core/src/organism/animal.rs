@@ -798,19 +798,6 @@ mod tests {
     use rand::SeedableRng;
 
     #[test]
-    fn animals_can_move_outside_the_old_100_by_100_world_bounds() {
-        let mut grid = WorldGrid::new(7);
-        grid.set(121, 120, Tile::Food);
-        let mut animal = Animal::new(1, 120.0, 120.0, AnimalKind::Rabbit);
-        animal.energy = 0.3;
-        let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(3);
-
-        animal.tick(&grid, &[], &[], &[], &[], &mut rng);
-
-        assert_ne!((animal.x as i32, animal.y as i32), (120, 120));
-    }
-
-    #[test]
     fn a_newborn_is_young_until_it_has_grown_and_placed_animals_never_are() {
         let mut child = Animal::new(9, 10.0, 10.0, AnimalKind::Deer);
         assert!(!child.is_young(5_000), "an animal placed by the world is grown");

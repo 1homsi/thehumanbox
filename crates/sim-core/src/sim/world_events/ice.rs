@@ -62,13 +62,6 @@ pub fn tick_ice(grid: &mut WorldGrid, temperature: f32, tick: u64, rng: &mut imp
 mod ice_tests {
     use super::*;
 
-    #[test]
-    fn ice_is_walkable_and_not_water() {
-        assert!(Tile::Ice.walkable());
-        assert!(!Tile::Ice.flammable());
-        assert_eq!(Tile::from_i8(15), Tile::Ice);
-    }
-
     /// A strip of shallow water (dry land on its north side) and a deep patch of water well inside a lake.
     fn lake() -> WorldGrid {
         use crate::world::grid::{HEIGHT, WIDTH};

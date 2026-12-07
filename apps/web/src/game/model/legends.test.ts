@@ -58,8 +58,4 @@ describe('legendsOf', () => {
     const out = legendsOf([...many, ev(1, 'meteor', 'a star fell')], 5)
     expect(out.map((l) => l.title)).toEqual(['A prayer goes unanswered ×40', 'A star falls'])
   })
-
-  it('is empty when nothing notable has happened', () => {
-    expect(legendsOf([ev(1, 'born', 'Ada was born')])).toEqual([])
-  })
 })

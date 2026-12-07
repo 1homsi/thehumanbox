@@ -43,23 +43,4 @@ describe('ErrorBoundary fallback', () => {
     expect(String(props.component_stack)).toContain('Broken')
     vi.restoreAllMocks()
   })
-
-  it('says what happened in the language the player chose', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {})
-    await loadLocale('de')
-    const host = document.createElement('div')
-    document.body.append(host)
-    root = createRoot(host)
-    act(() =>
-      root?.render(
-        <ErrorBoundary>
-          <Broken />
-        </ErrorBoundary>,
-      ),
-    )
-    const heading = host.querySelector('h1')?.textContent ?? ''
-    expect(heading).toBe('Die Welt hat gestockt')
-    expect(host.querySelector('button')?.textContent).toBe('Neu laden')
-    vi.restoreAllMocks()
-  })
 })

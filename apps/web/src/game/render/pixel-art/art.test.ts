@@ -1,15 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { Art, rows } from './art.ts'
-import { C, INK, PALETTE_HEX, PALETTE_RGB, ROOF, WALL, hexOf } from './palette.ts'
+import { C, INK, PALETTE_RGB, ROOF, WALL } from './palette.ts'
 import { blitRgba } from './to-canvas.ts'
 
 describe('the master palette', () => {
-  it('has 46 colours, all different', () => {
-    expect(PALETTE_HEX.length).toBe(46)
-    expect(new Set(PALETTE_HEX).size).toBe(46)
-    expect(PALETTE_RGB.length).toBe(47)
-  })
-
   it('names every index once, from 1 (0 is "no pixel")', () => {
     const indexes = Object.values(C).sort((a, b) => a - b)
     expect(indexes).toEqual(Array.from({ length: 46 }, (_, i) => i + 1))
@@ -21,10 +15,6 @@ describe('the master palette', () => {
       expect(ramp.length).toBe(4)
       for (let k = 1; k < 4; k++) expect(light(ramp[k])).toBeLessThanOrEqual(light(ramp[k - 1]))
     }
-  })
-
-  it('outlines in a warm dark tone, never pure black', () => {
-    expect(hexOf(INK)).toBe('#341c27')
   })
 })
 

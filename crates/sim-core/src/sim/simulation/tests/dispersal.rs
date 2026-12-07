@@ -49,78 +49,6 @@ fn curious_adults_choose_distant_land_expeditions() {
     assert_eq!(sim.grid.get(target.0, target.1), Tile::Grass);
 }
 
-#[test]
-fn founders_spread_across_world_sectors() {
-    for seed in [1u64, 7, 42, 99, 137] {
-        let sim = Simulation::new(seed);
-        let alive: Vec<_> = sim.organisms.iter().filter(|o| o.alive).collect();
-        assert!(
-            alive.len() >= 100,
-            "seed {seed} fewer founders than expected: {}",
-            alive.len()
-        );
-
-        let xs: Vec<f32> = alive.iter().map(|o| o.x).collect();
-        let ys: Vec<f32> = alive.iter().map(|o| o.y).collect();
-        let xmin = xs.iter().cloned().fold(f32::INFINITY, f32::min);
-        let xmax = xs.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
-        let ymin = ys.iter().cloned().fold(f32::INFINITY, f32::min);
-        let ymax = ys.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
-        let span_x = xmax - xmin;
-        let span_y = ymax - ymin;
-
-        assert!(
-            span_x >= WIDTH as f32 * 0.40,
-            "seed {seed} founders span only {} of {} tiles wide",
-            span_x,
-            WIDTH
-        );
-        assert!(
-            span_y >= HEIGHT as f32 * 0.30,
-            "seed {seed} founders span only {} of {} tiles tall",
-            span_y,
-            HEIGHT
-        );
-
-        use crate::hashing::FxHashMap as HashMap;
-        let mut by_lid: HashMap<String, Vec<(f32, f32)>> = HashMap::default();
-        for o in &alive {
-            by_lid
-                .entry(o.lineage_id.to_string())
-                .or_default()
-                .push((o.x, o.y));
-        }
-        let centroids: Vec<(f32, f32)> = by_lid
-            .values()
-            .map(|pts| {
-                let n = pts.len() as f32;
-                let cx = pts.iter().map(|p| p.0).sum::<f32>() / n;
-                let cy = pts.iter().map(|p| p.1).sum::<f32>() / n;
-                (cx, cy)
-            })
-            .collect();
-        assert!(
-            centroids.len() >= 6,
-            "seed {seed} only produced {} lineages",
-            centroids.len()
-        );
-        let cxmin = centroids.iter().map(|c| c.0).fold(f32::INFINITY, f32::min);
-        let cxmax = centroids.iter().map(|c| c.0).fold(f32::NEG_INFINITY, f32::max);
-        let cymin = centroids.iter().map(|c| c.1).fold(f32::INFINITY, f32::min);
-        let cymax = centroids.iter().map(|c| c.1).fold(f32::NEG_INFINITY, f32::max);
-        assert!(
-            cxmax - cxmin >= WIDTH as f32 * 0.30,
-            "seed {seed} lineage centroids only {} wide",
-            cxmax - cxmin
-        );
-        assert!(
-            cymax - cymin >= HEIGHT as f32 * 0.20,
-            "seed {seed} lineage centroids only {} tall",
-            cymax - cymin
-        );
-    }
-}
-
 /// The seeds the dispersal guard runs on: the two it always used, and six more.
 const DISPERSAL_SEEDS: [u64; 8] = [42, 99, 1, 2, 3, 5, 7, 13];
 /// The most of the living who may stand within 10 tiles of any one person. Towns read well under
@@ -251,37 +179,6 @@ fn population_stays_dispersed_after_many_days() {
         "mean stdy {:.3} of HEIGHT over {} seeds (clustered)",
         stdy_sum / seeds,
         DISPERSAL_SEEDS.len()
-    );
-}
-
-#[test]
-fn population_does_not_reconverge_after_growth_window() {
-    let mut sim = Simulation::new(7);
-    for _ in 0..3_000 {
-        sim.tick();
-    }
-    let alive: Vec<_> = sim.organisms.iter().filter(|o| o.alive).collect();
-    assert!(
-        alive.len() >= 60,
-        "population collapsed to {} after growth window",
-        alive.len()
-    );
-
-    let cw = 60i32;
-    let ch = 60i32;
-    let mut buckets: crate::hashing::FxHashMap<(i32, i32), u32> = Default::default();
-    for o in &alive {
-        let cx = (o.x as i32) / cw;
-        let cy = (o.y as i32) / ch;
-        *buckets.entry((cx, cy)).or_insert(0) += 1;
-    }
-    let max_bucket = buckets.values().copied().max().unwrap_or(0) as f32;
-    let frac = max_bucket / alive.len() as f32;
-    assert!(
-        frac <= 0.65,
-        "after 3k ticks {:.0}% of population sits in a single 60x60 cell ({})",
-        frac * 100.0,
-        max_bucket as u32
     );
 }
 

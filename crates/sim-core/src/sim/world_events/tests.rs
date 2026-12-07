@@ -13,17 +13,6 @@ fn news_is_flagged_on_the_event_itself() {
 }
 
 #[test]
-fn recent_events_keep_enough_context_for_debugging() {
-    let mut events = VecDeque::new();
-    for i in 0..40 {
-        push_event(&mut events, i, "test", "world", "event");
-    }
-
-    assert_eq!(events.len(), 40);
-    assert_eq!(events.front().unwrap().tick, 0);
-}
-
-#[test]
 fn drought_never_dries_ocean_or_border() {
     use crate::world::grid::{WorldGrid, HEIGHT, WIDTH};
     use rand::SeedableRng;

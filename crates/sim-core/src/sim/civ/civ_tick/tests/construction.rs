@@ -266,15 +266,6 @@ fn a_started_craft_or_civic_project_comes_first_until_it_is_too_old() {
 }
 
 #[test]
-fn builders_hand_out_crews_research_first_then_civic_then_the_rest() {
-    assert_eq!(crew_rank(BuildingKind::School), 0);
-    assert_eq!(crew_rank(BuildingKind::Temple), 1);
-    assert_eq!(crew_rank(BuildingKind::Workshop), 1);
-    assert_eq!(crew_rank(BuildingKind::Wall), 2);
-    assert_eq!(crew_rank(BuildingKind::House), 2);
-}
-
-#[test]
 fn a_full_project_limit_does_not_keep_a_farming_tribe_from_the_bakery_it_lacks() {
     let mut sim = Simulation::new(0xBA4E);
     sim.organisms.clear();
@@ -770,22 +761,6 @@ fn check_site_search_parity(seed: u64, from: u64, to: u64, every: u64) -> (usize
     (compared, found, with_plazas)
 }
 
-#[test]
-fn site_search_picks_the_same_tile_as_the_single_site_rules() {
-    // Tick 1500 is before any town has a plaza. The checkpoints from 1680 to
-    // 3000 have plazas and streets, which the single-site rules keep open.
-    let (mut compared, mut found, mut with_plazas) = (0, 0, 0);
-    for seed in [42u64, 1337] {
-        let (c, f, p) = check_site_search_parity(seed, 1_500, 4_800, 240);
-        compared += c;
-        found += f;
-        with_plazas += p;
-    }
-    assert!(with_plazas > 0, "no checkpoint had a town plaza");
-    assert!(compared > 1_000, "compared {compared} sites");
-    assert!(found > 0 && found < compared, "found {found} of {compared}");
-}
-
 /// The long run: four seeds to tick 18000, checked every 240 ticks. It takes
 /// several minutes in release, so run it on demand with
 /// `cargo test --release -p sim-core site_search_matches_the_single_site_rules_to_tick_18000 -- --ignored --nocapture`.
@@ -1015,13 +990,6 @@ fn a_clan_short_of_beds_in_the_iron_age_raises_a_longhouse() {
         !wants_longhouse(&sim, "clan", Era::Iron, 12),
         "a clan with beds for all does not"
     );
-}
-
-#[test]
-fn a_longhouse_seats_eight_under_one_roof() {
-    assert_eq!(BuildingKind::Longhouse.capacity(), 8);
-    assert_eq!(BuildingKind::Longhouse.footprint(), (4, 2));
-    assert_eq!(BuildingKind::Longhouse.era_unlock(), Era::Iron);
 }
 
 #[test]

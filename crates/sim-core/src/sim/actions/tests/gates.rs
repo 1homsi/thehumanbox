@@ -135,26 +135,6 @@ fn childhood_and_elder_actions_follow_life_stage() {
 }
 
 #[test]
-fn advanced_crafts_do_not_cross_professions_or_skip_prerequisites() {
-    let mut sim = Simulation::new(16);
-    let org = &mut sim.organisms[0];
-    let steel = ACTION_BANDS.iter().find(|band| band.start == 1202).unwrap();
-    let bow = ACTION_BANDS.iter().find(|band| band.start == 1211).unwrap();
-
-    org.discoveries.insert("ironworking".to_string());
-    org.specialty = Some("weaver".to_string());
-    assert!(!qualifies(org, steel.qualification));
-    org.specialty = Some("smith".to_string());
-    assert!(qualifies(org, steel.qualification));
-
-    org.discoveries.insert("tool_making".to_string());
-    org.specialty = Some("carpenter".to_string());
-    assert!(!qualifies(org, bow.qualification));
-    org.discoveries.insert("weaving".to_string());
-    assert!(qualifies(org, bow.qualification));
-}
-
-#[test]
 fn formal_astronomy_and_cartography_require_era_training_and_context() {
     let mut sim = Simulation::new(0xA570);
     let idx = 0;

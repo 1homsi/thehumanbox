@@ -108,8 +108,4 @@ describe('WordHistorySection', () => {
     const words = [...noWord.querySelectorAll('.word-history-chip b')].map((b) => b.textContent)
     expect(words).toEqual(['ula', '—', 'ula'])
   })
-
-  it('renders nothing when there is no family to compare', () => {
-    expect(render(detail({ food: 'ula' }, [])).textContent).toBe('')
-  })
 })

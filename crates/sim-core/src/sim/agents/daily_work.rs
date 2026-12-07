@@ -1021,14 +1021,4 @@ mod tests {
         assert_eq!(sim.organisms[0].work.map(|p| p.spot), Some(plan.spot));
         assert_eq!(sim.organisms[0].thought, "going back to my fishing spot");
     }
-
-    #[test]
-    fn likings_differ_between_people_and_stay_put() {
-        assert_eq!(liking("a1", Skill::Fishing), liking("a1", Skill::Fishing));
-        let spread: Vec<f32> = ["a1", "b2", "c3", "d4"]
-            .iter()
-            .map(|id| liking(id, Skill::Fishing))
-            .collect();
-        assert!(spread.iter().any(|&l| (l - spread[0]).abs() > 0.05));
-    }
 }

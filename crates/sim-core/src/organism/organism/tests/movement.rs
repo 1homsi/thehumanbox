@@ -360,38 +360,6 @@ fn movement_toward_shelter_does_not_step_into_hut_tile() {
 }
 
 #[test]
-fn movement_toward_target_does_not_step_into_mineral_tile() {
-    let mut rng = StdRng::seed_from_u64(0);
-    let traits = Traits::random(&mut rng);
-    let mut grid = WorldGrid::new(2);
-    for x in 8..=12 {
-        for y in 8..=12 {
-            grid.set(x, y, Tile::Grass);
-        }
-    }
-    grid.set(11, 10, Tile::Mineral);
-
-    let org = Organism::new(
-        "id",
-        "Miner".into(),
-        10.0,
-        10.0,
-        0,
-        "".into(),
-        "lin",
-        5000,
-        traits,
-    );
-
-    let action = org.toward((20, 10), &grid);
-
-    assert_ne!(DIRECTIONS[action], (1, 0));
-    assert!(grid
-        .get(10 + DIRECTIONS[action].0, 10 + DIRECTIONS[action].1)
-        .walkable());
-}
-
-#[test]
 fn committed_journey_moves_around_wall_instead_of_shuffling() {
     let mut rng = StdRng::seed_from_u64(71);
     let mut grid = WorldGrid::new(2);

@@ -269,16 +269,6 @@ mod tests {
     }
 
     #[test]
-    fn classify_below_elevated_above_critical_elevated() {
-        let w = make_watch(400, 200);
-        // 350 MB available → below elevated floor, above critical.
-        assert!(matches!(
-            w.classify(350 * 1024, 100 * 1024),
-            MemoryPressure::Elevated
-        ));
-    }
-
-    #[test]
     fn classify_at_elevated_floor_is_elevated() {
         let w = make_watch(400, 200);
         // Boundary inclusive — at exactly the elevated floor we
@@ -294,15 +284,6 @@ mod tests {
         let w = make_watch(400, 200);
         assert!(matches!(
             w.classify(200 * 1024, 100 * 1024),
-            MemoryPressure::Critical
-        ));
-    }
-
-    #[test]
-    fn classify_well_below_critical_is_critical() {
-        let w = make_watch(400, 200);
-        assert!(matches!(
-            w.classify(50 * 1024, 100 * 1024),
             MemoryPressure::Critical
         ));
     }

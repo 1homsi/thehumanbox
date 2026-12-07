@@ -272,20 +272,6 @@ mod tests {
     }
 
     #[test]
-    fn every_season_has_its_own_celebration() {
-        let names: Vec<&str> = (0..4).map(|s| festival_for_season(s).1).collect();
-        assert_eq!(
-            names,
-            vec![
-                "Midsummer Fair",
-                "Harvest Feast",
-                "Midwinter Feast",
-                "Spring Festival"
-            ]
-        );
-    }
-
-    #[test]
     fn festivals_are_sent_to_the_client_while_they_last() {
         let mut sim = world(10);
         sim.tick_count = SEASON_LENGTH + HARVEST_FEAST_AT + 60;

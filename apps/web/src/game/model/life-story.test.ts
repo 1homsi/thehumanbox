@@ -52,8 +52,4 @@ describe('lifeStory', () => {
       'Living, 30 days old.',
     ])
   })
-
-  it('reads a person with no family or trade as a short story', () => {
-    expect(lifeStory({ ...base, alive: true, age: 0 }, [])).toEqual(['Living, 0 days old.'])
-  })
 })

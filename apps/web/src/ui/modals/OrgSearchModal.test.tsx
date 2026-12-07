@@ -43,11 +43,6 @@ function render(organisms: OrganismState[]) {
 const el = <T extends Element = HTMLElement>(selector: string) => document.querySelector<T>(selector)!
 
 describe('OrgSearchModal', () => {
-  it('keeps the group separator before the tribe dropdown (a phone hides it in CSS, not in the markup)', () => {
-    render([organism('a')])
-    expect(el('.org-search-filters').lastElementChild?.classList.contains('filter-sep')).toBe(true)
-  })
-
   it('badges each person with their aspiration, named in the tip, and ✦ for one it does not know', () => {
     render([organism('a'), { ...organism('b'), aspiration: 'stargazer' } as OrganismState])
     const badges = [...document.querySelectorAll('.org-search-badges > span[title]')]

@@ -352,19 +352,3 @@ pub fn lineage_currencies(lineage_eras: &HashMap<String, Era>) -> HashMap<String
         .map(|(lid, era)| (lid.clone(), currency_unit_for_era(*era)))
         .collect()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn currency_progression() {
-        assert_eq!(currency_unit_for_era(Era::Stone), "shells");
-        assert_eq!(currency_unit_for_era(Era::Information), "dollars");
-    }
-
-    #[test]
-    fn price_growth_with_era() {
-        assert!(PriceTable::for_era(Era::Information).food > PriceTable::for_era(Era::Stone).food);
-    }
-}

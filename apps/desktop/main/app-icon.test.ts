@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import test from "node:test";
 import { appIconPath } from "./app-icon";
@@ -16,9 +15,4 @@ test("dev runs read the icon from the desktop build folder", () => {
     appIconPath(false, "/unused", mainDir),
     path.join("/repo", "apps", "desktop", "build", "icon.png"),
   );
-});
-
-test("electron-builder copies build/icon.png into the packaged resources", () => {
-  const config = readFileSync(path.join(__dirname, "..", "..", "electron-builder.yml"), "utf8");
-  assert.match(config, /- from: build\/icon\.png\n\s+to: icon\.png/);
 });

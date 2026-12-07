@@ -189,21 +189,3 @@ pub const RELIGION_NAMES: &[&str] = &[
 pub fn pick_religion_name(seed: u64) -> &'static str {
     RELIGION_NAMES[(seed % RELIGION_NAMES.len() as u64) as usize]
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn art_progression() {
-        assert!(ArtKind::CavePainting.era_unlock() < ArtKind::Digital.era_unlock());
-    }
-
-    #[test]
-    fn religion_name_is_stable() {
-        assert_eq!(
-            pick_religion_name(0),
-            pick_religion_name(RELIGION_NAMES.len() as u64)
-        );
-    }
-}

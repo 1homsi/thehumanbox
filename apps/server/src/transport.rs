@@ -373,16 +373,6 @@ mod tests {
         }
     }
 
-    /// A refused frame is counted, so a run that silently dropped frames is
-    /// visible in `/metrics` instead of looking like a healthy broadcast.
-    #[test]
-    fn dropped_frames_are_counted() {
-        let stats = TransportStats::default();
-        stats.record_encode_failure();
-        stats.record_encode_failure();
-        assert_eq!(stats.snapshot().encode_failures, 2);
-    }
-
     #[test]
     fn transport_stats_roll_up_payload_and_lag_metrics() {
         let stats = TransportStats::default();

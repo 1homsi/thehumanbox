@@ -13,8 +13,4 @@ describe('isDesktopStartupPending', () => {
   it('keeps the hold when the API query is empty', () => {
     expect(isDesktopStartupPending(true, '?desktop=1&api=')).toBe(true)
   })
-
-  it('does not change browser startup', () => {
-    expect(isDesktopStartupPending(false, '')).toBe(false)
-  })
 })

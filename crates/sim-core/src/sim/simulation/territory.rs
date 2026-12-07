@@ -77,58 +77,6 @@ impl Simulation {
         }
     }
 
-    /// The claim as it was before borrowing the lineage id and picking the
-    /// evicted tiles instead of sorting them all, kept to check the new one
-    /// against.
-    #[cfg(test)]
-    pub(super) fn claim_territory_reference(&mut self, lid: &str, cx: i32, cy: i32, radius: i32) {
-        const MAX_TERRITORY: usize = 400;
-        // Pre-compute the tile list so we can update both maps without
-        // holding two mutable borrows on `self` simultaneously.
-        let mut to_claim: Vec<(i32, i32)> = Vec::new();
-        for dy in -radius..=radius {
-            for dx in -radius..=radius {
-                if dx * dx + dy * dy > radius * radius {
-                    continue;
-                }
-                let tx = (cx + dx).clamp(0, crate::world::grid::WIDTH as i32 - 1);
-                let ty = (cy + dy).clamp(0, crate::world::grid::HEIGHT as i32 - 1);
-                if matches!(self.grid.get(tx, ty), Tile::Water | Tile::Void) {
-                    continue;
-                }
-                to_claim.push((tx, ty));
-            }
-        }
-        let tiles = self.territory.entry(lid.to_string().into()).or_default();
-        for p in &to_claim {
-            tiles.insert(*p);
-        }
-        let mut evicted: Vec<(i32, i32)> = Vec::new();
-        if tiles.len() > MAX_TERRITORY {
-            let mut sorted: Vec<(i32, i32)> = tiles.iter().copied().collect();
-            sorted.sort_by_key(|&(x, y)| (-((x - cx) * (x - cx) + (y - cy) * (y - cy)), x, y));
-            let excess = sorted.len() - MAX_TERRITORY;
-            for p in sorted.into_iter().take(excess) {
-                tiles.swap_remove(&p);
-                evicted.push(p);
-            }
-        }
-        // Update the inverse map. New claims overwrite (most-recent
-        // wins). Evictions only clear the inverse entry if it was
-        // owned by *this* lineage - another lineage may have a more
-        // recent claim on the same tile.
-        for p in to_claim {
-            self.tile_owner.insert(p, lid.into());
-        }
-        for p in evicted {
-            if let Some(owner) = self.tile_owner.get(&p) {
-                if owner == lid {
-                    self.tile_owner.swap_remove(&p);
-                }
-            }
-        }
-    }
-
     pub(super) fn apply_conquests(&mut self) {
         use crate::sim::warfare::BattleOutcome;
         let now = self.tick_count;

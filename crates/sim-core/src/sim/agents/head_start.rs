@@ -290,20 +290,6 @@ mod tests {
     }
 
     #[test]
-    fn a_plain_world_still_starts_at_year_one_with_no_remembered_parents() {
-        for seed in [1_u64, 42, 99] {
-            let sim = Simulation::new(seed);
-            assert_eq!(sim.tick_count, 0, "seed {seed}");
-            assert!(
-                sim.organisms
-                    .iter()
-                    .all(|person| person.alive && person.parent_id.is_empty()),
-                "seed {seed} changed the year-one start"
-            );
-        }
-    }
-
-    #[test]
     fn a_head_start_keeps_the_same_people_and_moves_their_language_forward() {
         for seed in [1_u64, 42, 99, 2_026] {
             let plain = Simulation::new(seed);

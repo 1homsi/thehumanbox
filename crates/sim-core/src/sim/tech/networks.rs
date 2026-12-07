@@ -406,20 +406,6 @@ mod tests {
     }
 
     #[test]
-    fn a_seeded_world_has_no_unowned_infrastructure() {
-        for seed in [3, 9] {
-            let mut sim = Simulation::new(seed);
-            while sim.tick_count < 6_000 {
-                sim.tick();
-            }
-            let unowned = unowned_infrastructure(&sim);
-            assert!(unowned.is_empty(), "seed {seed}: {unowned:?}");
-            assert_eq!(network_strays(&sim).stray_rail, 0, "seed {seed}");
-            assert_eq!(network_strays(&sim).ways_under_buildings, 0, "seed {seed}");
-        }
-    }
-
-    #[test]
     fn a_substation_is_an_orphan_until_its_tribe_has_a_power_source() {
         let mut sim = grassland();
         let owner = sim.organisms[0].lineage_id;

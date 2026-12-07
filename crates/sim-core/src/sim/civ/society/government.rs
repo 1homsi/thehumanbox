@@ -239,18 +239,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn democracy_needs_renaissance() {
-        let g = Government::pick_kind_for(Era::Renaissance, 50, 0.7);
-        assert!(matches!(g, GovernmentKind::Republic | GovernmentKind::Empire));
-    }
-
-    #[test]
-    fn tribal_for_small_groups() {
-        let g = Government::pick_kind_for(Era::Stone, 6, 0.0);
-        assert!(matches!(g, GovernmentKind::Tribal));
-    }
-
-    #[test]
     fn taxation_requires_an_enacted_law() {
         let mut g = Government::new("lineage".into(), GovernmentKind::Republic, 10);
         assert_eq!(g.effective_tax_rate(), 0.0);

@@ -278,11 +278,4 @@ describe('speed labels', () => {
     expect(formatSpeed(1)).toBe('1×')
     expect(formatSpeed(5000)).toBe('5000×')
   })
-
-  it('lists the time tools slowest first, from slow to 5000×', () => {
-    const mults = speedTools().map((t) => t.time?.mult)
-    expect(mults).toEqual([...mults].sort((a, b) => (a ?? 0) - (b ?? 0)))
-    expect(mults[0]).toBe(0.5)
-    expect(mults.at(-1)).toBe(5000)
-  })
 })

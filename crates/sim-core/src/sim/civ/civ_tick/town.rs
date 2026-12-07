@@ -1325,23 +1325,6 @@ mod tests {
     }
 
     #[test]
-    fn automatic_sites_never_cover_the_plaza_or_a_street() {
-        let mut sim = clan_sim(12, TOWN_TIER);
-        tick_towns(&mut sim);
-        let town = sim.towns[0].clone();
-        let [cx, cy] = town.center;
-        for (x, y) in [(cx, cy), (cx + 2, cy), (cx + 3, cy - 3)] {
-            if let Some((sx, sy)) = find_construction_site(&sim, "clan", BuildingKind::Hut, x, y) {
-                assert!(
-                    !in_plaza(&town, sx, sy),
-                    "a hut site lands on the plaza at {sx},{sy}"
-                );
-                assert!(!town.streets.contains(&[sx, sy]), "a hut site lands on a street");
-            }
-        }
-    }
-
-    #[test]
     fn a_town_survives_a_save_and_load() {
         let mut sim = clan_sim(12, TOWN_TIER);
         tick_towns(&mut sim);

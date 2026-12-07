@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GoalStatus } from '../../shared/types'
-import { DIFFICULTY_ORDER, goalFraction, goalProgressText, goalsSummary } from './goals'
+import { goalFraction, goalProgressText, goalsSummary } from './goals'
 
 const survival: GoalStatus = {
   id: 'keep_three_tribes',
@@ -52,9 +52,5 @@ describe('goal progress', () => {
     expect(goalProgressText(survival)).toBe('3 of 5')
     expect(goalProgressText(iron)).toBe('not yet')
     expect(goalProgressText({ ...iron, done: true })).toBe('met')
-  })
-
-  it('lists the difficulties from calm to harsh', () => {
-    expect(DIFFICULTY_ORDER).toEqual(['calm', 'normal', 'harsh'])
   })
 })

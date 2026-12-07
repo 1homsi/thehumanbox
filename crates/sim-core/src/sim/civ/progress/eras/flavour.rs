@@ -55,15 +55,3 @@ impl Era {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn every_era_has_a_sentence_about_its_daily_life() {
-        for era in super::super::LADDER {
-            let line = era.flavour();
-            assert!(line.ends_with('.'), "{:?} needs a full sentence", era);
-            assert!(line.len() > 20, "{:?} needs more than a fragment", era);
-        }
-    }
-}

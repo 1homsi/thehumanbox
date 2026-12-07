@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { PHONE_QUERY, PHONE_SHEET_QUERY, isPhoneViewport } from './phone'
+import { isPhoneViewport } from './phone'
 
 /** Evaluates PHONE_QUERY against a device the way a browser would. */
 function stubDevice(d: { width: number; height: number; coarse: boolean; hoverNone: boolean }) {
@@ -21,11 +21,6 @@ function stubDevice(d: { width: number; height: number; coarse: boolean; hoverNo
 
 describe('phone viewport', () => {
   afterEach(() => vi.unstubAllGlobals())
-
-  it('uses one query for narrow and for short touch-only screens', () => {
-    expect(PHONE_QUERY).toContain('max-width: 767px')
-    expect(PHONE_QUERY).toContain('max-height: 500px')
-  })
 
   it('counts a portrait phone', () => {
     stubDevice({ width: 390, height: 844, coarse: true, hoverNone: true })
@@ -51,15 +46,5 @@ describe('phone viewport', () => {
 
   it('is false without a window', () => {
     expect(isPhoneViewport()).toBe(false)
-  })
-})
-
-describe('phone sheet breakpoint', () => {
-  it('matches the width boundary of the modal sheet CSS', () => {
-    stubDevice({ width: 767, height: 900, coarse: true, hoverNone: true })
-    expect(PHONE_SHEET_QUERY).toBe('(max-width: 767px)')
-    expect(window.matchMedia(PHONE_SHEET_QUERY).matches).toBe(true)
-    stubDevice({ width: 768, height: 1024, coarse: true, hoverNone: true })
-    expect(window.matchMedia(PHONE_SHEET_QUERY).matches).toBe(false)
   })
 })

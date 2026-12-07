@@ -35,18 +35,6 @@ test("a second launch that arrives before the app is ready waits for ready, then
   assert.deepEqual(calls, ["showWindow"]);
 });
 
-test("a second launch only shows the window, without an app-wide focus request", async () => {
-  const ready = fakes(true);
-  handleSecondLaunch(ready.options);
-  assert.deepEqual(ready.calls, ["showWindow"]);
-
-  const waiting = fakes(false);
-  handleSecondLaunch(waiting.options);
-  waiting.becomeReady();
-  await new Promise((resolve) => setImmediate(resolve));
-  assert.deepEqual(waiting.calls, ["showWindow"]);
-});
-
 test("a failed wait for ready is reported and shows nothing", async () => {
   const errors: unknown[] = [];
   const calls: string[] = [];

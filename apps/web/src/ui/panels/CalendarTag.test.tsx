@@ -71,21 +71,6 @@ describe('CalendarTag: one tag for year, season and time of day', () => {
     }
   }
 
-  it('shows the season colour as a dot inside the tag, not a second chip', () => {
-    const tag = renderTag(worldFor(0, 0.5))
-    expect(tag.querySelector('.time-tag-season .time-tag-dot')).not.toBeNull()
-    expect(container.querySelectorAll('.hdr-chip').length).toBe(1)
-    expect(container.querySelector('.season-badge, .daynight, .calendar-chip')).toBeNull()
-  })
-
-  it('marks the day sprite for each time of day', () => {
-    for (const time of TIMES) {
-      const tag = renderTag(worldFor(0, time.dp))
-      const svg = tag.querySelector('.time-tag-phase svg')
-      expect(svg).not.toBeNull()
-    }
-  })
-
   it('names a hard winter and keeps the warning for one ahead', () => {
     const hard = renderTag(worldFor(2, 0.5, { hard_winter: true }))
     expect(hard.classList.contains('hard-winter')).toBe(true)

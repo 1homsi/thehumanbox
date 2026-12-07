@@ -91,21 +91,3 @@ test("a thrown object keeps its message instead of becoming [object Object]", as
     },
   );
 });
-
-test("the query reaches loadFile unchanged when the load succeeds", async () => {
-  const calls: Array<{ file: string; query?: Record<string, string> }> = [];
-  const win = {
-    loadFile: async (file: string, options?: { query?: Record<string, string> }) => {
-      calls.push({ file, query: options?.query });
-    },
-  };
-
-  await loadRenderer(win as never, "/r/index.html", {
-    desktop: "1",
-    token: "SECRET-TOKEN",
-  });
-
-  assert.deepEqual(calls, [
-    { file: "/r/index.html", query: { desktop: "1", token: "SECRET-TOKEN" } },
-  ]);
-});

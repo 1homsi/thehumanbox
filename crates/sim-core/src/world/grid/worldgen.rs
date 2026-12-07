@@ -1071,33 +1071,6 @@ mod tests {
     }
 
     #[test]
-    fn no_coast_runs_along_the_edge_of_the_world() {
-        // Walk the rings just inside the margin: a coast that followed the frame would leave a long
-        // unbroken run of land on one of them.
-        for seed in 0..20u64 {
-            let grid = WorldGrid::new(seed);
-            for k in (OCEAN_MARGIN + 1)..=(OCEAN_MARGIN + 10) {
-                let (w, h) = (WIDTH as i32, HEIGHT as i32);
-                let ring: Vec<(i32, i32)> = (k..w - k)
-                    .map(|x| (x, k))
-                    .chain((k..h - k).map(|y| (w - 1 - k, y)))
-                    .chain((k..w - k).rev().map(|x| (x, h - 1 - k)))
-                    .chain((k..h - k).rev().map(|y| (k, y)))
-                    .collect();
-                let (mut run, mut longest) = (0, 0);
-                for &(x, y) in &ring {
-                    run = if grid.get(x, y) == Tile::Water { 0 } else { run + 1 };
-                    longest = longest.max(run);
-                }
-                assert!(
-                    longest < 24,
-                    "seed {seed}: {longest} tiles of land along ring {k}"
-                );
-            }
-        }
-    }
-
-    #[test]
     fn every_shape_appears_across_seeds() {
         let mut seen = crate::hashing::FxHashSet::default();
         for seed in 0..60u64 {

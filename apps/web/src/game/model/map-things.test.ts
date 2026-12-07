@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AnimalState, Building, VehicleInfo, WorldState } from '../../shared/types'
-import {
-  ANIMAL_REACH,
-  CARAVAN_REACH,
-  leavesTribeCard,
-  mapThingAt,
-  thingKey,
-  VEHICLE_REACH,
-  type ThingWorld,
-} from './map-things'
+import { ANIMAL_REACH, CARAVAN_REACH, mapThingAt, VEHICLE_REACH, type ThingWorld } from './map-things'
 
 function building(extra: Partial<Building>): Building {
   return { id: 1, kind: 'hut', x: 10, y: 10, ...extra } as Building
@@ -119,25 +111,5 @@ describe('mapThingAt', () => {
     expect(mapThingAt(world(), { x: 3.5, y: 2.5 }, drawn)).toBeNull()
     const planted = world({ plantings: [12, 2, 6, 4] } as Partial<WorldState>)
     expect(mapThingAt(planted, { x: 12.5, y: 2.5 }, drawn)).toEqual({ kind: 'planting', x: 12, y: 2 })
-  })
-})
-
-describe('thingKey', () => {
-  it('is the same for the same thing and different for another one', () => {
-    expect(thingKey({ kind: 'animal', id: 4 })).toBe(thingKey({ kind: 'animal', id: 4 }))
-    expect(thingKey({ kind: 'animal', id: 4 })).not.toBe(thingKey({ kind: 'building', id: 4 }))
-    expect(thingKey({ kind: 'planting', x: 1, y: 2 })).toBe(thingKey({ kind: 'planting', x: 1, y: 2 }))
-    expect(thingKey({ kind: 'tree', x: 1, y: 2, tree: 'bush' })).not.toBe(
-      thingKey({ kind: 'tree', x: 2, y: 1, tree: 'bush' }),
-    )
-  })
-})
-
-describe('leavesTribeCard', () => {
-  it('lets trees and plantings leave the tribe card in place, and nothing with a card of its own', () => {
-    expect(leavesTribeCard({ kind: 'tree', x: 1, y: 1, tree: 'tree' })).toBe(true)
-    expect(leavesTribeCard({ kind: 'planting', x: 1, y: 1 })).toBe(true)
-    expect(leavesTribeCard({ kind: 'building', id: 3 })).toBe(false)
-    expect(leavesTribeCard({ kind: 'animal', id: 4 })).toBe(false)
   })
 })

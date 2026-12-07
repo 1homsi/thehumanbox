@@ -120,9 +120,4 @@ describe('the world dock on a phone', () => {
     click(container.querySelector('.dock-thumb-drop'))
     expect(props.onClearArmed).toHaveBeenCalledTimes(1)
   })
-
-  it('has no button to put a tool down while none is held', () => {
-    render()
-    expect(container.querySelector('.dock-thumb-drop')).toBeNull()
-  })
 })

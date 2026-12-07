@@ -61,25 +61,16 @@ export function idleBob(time: number, index: number): 0 | -1 {
   return Math.sin(time * 0.0035 + index * 1.7) > 0 ? 0 : -1
 }
 
-/**
- * The first person whose circle holds the point: the rule the 2D scenes always
- * used. The xipjs views find candidates with `SpriteLayer.pick()` and then
- * apply the same circle, so a click lands where it always did.
- */
-export function occupantAt(placed: readonly PlacedOccupant[], x: number, y: number): string | null {
-  for (const o of placed) if (inHitCircle(o, x, y)) return o.id
-  return null
-}
-
 function inHitCircle(o: PlacedOccupant, x: number, y: number): boolean {
   return (x - o.px) ** 2 + (y - (o.py - 2)) ** 2 < HIT_RADIUS * HIT_RADIUS
 }
 
 /**
- * The same answer through a xipjs `SpriteLayer`: its `pick()` finds the
- * box over the point (the layer holds one HIT_RADIUS * 2 square per person,
- * in `placed` order) and the circle inside it decides. People stand at least
- * two tiles apart, so no two boxes overlap and the result equals `occupantAt`.
+ * The person whose circle holds the point, the rule the 2D scenes always used,
+ * through a xipjs `SpriteLayer`: its `pick()` finds the box over the point
+ * (the layer holds one HIT_RADIUS * 2 square per person, in `placed` order)
+ * and the circle inside it decides. People stand at least two tiles apart, so
+ * no two boxes overlap.
  */
 export function pickOccupant(
   layer: { pick(x: number, y: number): number },

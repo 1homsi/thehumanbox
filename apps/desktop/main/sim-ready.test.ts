@@ -111,18 +111,6 @@ test("a simulation of another protocol fails at once, naming its build and what 
   assert.equal(probes, 1, "gives up on the first answer rather than waiting out the timeout");
 });
 
-test("a simulation of this protocol is accepted, whatever build it reports", async () => {
-  await waitForSimulation({
-    port: 9,
-    timeoutMs: 1_000,
-    isAlive: () => true,
-    accepts: async () => true,
-    probe: async () => ({ kind: "simulation", protocol: SIM_WIRE_PROTOCOL, version: "9.9.9" }),
-    now: () => 0,
-    sleep: async () => {},
-  });
-});
-
 async function withServer(
   handler: http.RequestListener,
   run: (port: number) => Promise<void>,

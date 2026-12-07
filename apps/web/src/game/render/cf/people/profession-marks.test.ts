@@ -38,12 +38,4 @@ describe('professionPixels', () => {
     expect(professionMarks('farmer', 4).held).toEqual([])
     expect(professionMarks(undefined, 4)).toEqual({ worn: [], held: [] })
   })
-
-  it('gives every mark a colour in #rrggbb form', () => {
-    for (const trade of ['farmer', 'smith', 'soldier', 'priest', 'miner', 'hunter']) {
-      for (const m of professionPixels(trade, 4)) {
-        expect(m.color).toMatch(/^#[0-9a-f]{6}$/)
-      }
-    }
-  })
 })

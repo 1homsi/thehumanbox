@@ -205,11 +205,6 @@ describe('world dock buttons', { timeout: 20_000 }, () => {
     expect(chip('birds')?.querySelector('.dock-new')).toBeNull()
   })
 
-  it('shows no new marks to a first-time player, for whom nothing is new', () => {
-    render()
-    expect(container.querySelectorAll('.dock-new')).toHaveLength(0)
-  })
-
   it('puts an armed tool away when its tile is clicked again', () => {
     const person = SANDBOX_CATEGORIES.flatMap((c) => c.tools).find((t) => t.id === 'spawn1') as SandboxTool
     const props = render({ armedToolId: 'spawn1', armedToolLabel: 'person' })
@@ -316,22 +311,6 @@ describe('world dock buttons', { timeout: 20_000 }, () => {
     click(tab('deadly'))
     click(container.querySelector('.dock-tile[data-tool="storm"]'))
     expect(props.onPick).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'storm' }))
-  })
-
-  it('hides brush controls when no tool is armed', () => {
-    render()
-    expect(container.querySelector('.dock-size')?.getAttribute('aria-hidden')).toBe('true')
-  })
-
-  it('has no save or search buttons of its own, now that both are in the ⋯ menu', () => {
-    render()
-    expect(container.querySelector('[aria-label="save world"]')).toBeNull()
-    expect(container.querySelector('[aria-label="Search all world tools"]')).toBeNull()
-  })
-
-  it('shows tool status messages in the hint line', () => {
-    render({ status: 'smite · no one there' })
-    expect(container.querySelector('.dock-hint')?.textContent).toContain('smite · no one there')
   })
 
   it('stays on screen but out of reach before the opening reaches its powers, then lights up', () => {

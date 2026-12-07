@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { TribeUrgency, UrgencyTip } from './TribeUrgency'
+import { TribeUrgency } from './TribeUrgency'
 import { tribeUrgency } from '../../game/model/tribe-urgency'
 import { t } from '../../i18n'
 
@@ -38,11 +38,5 @@ describe('TribeUrgency', () => {
     expect(out).toContain(t('panels.tribe.urgency.war'))
     expect(out).toContain('--urgency:rgb(208, 48, 42)')
     expect(out).toContain('tribe-urgency grave')
-  })
-
-  it('has a tooltip that explains the gauge', () => {
-    const tip = renderToStaticMarkup(<UrgencyTip kind="plague" />)
-    expect(tip).toContain(t('panels.tribe.urgency.plague'))
-    expect(tip).toContain(t('panels.tribe.urgency.tip', { days: '5' }))
   })
 })

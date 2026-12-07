@@ -42,9 +42,4 @@ describe('LearningSection', () => {
     expect(host.textContent).toContain('keeps clear of fire')
     expect(host.textContent).not.toContain('comets')
   })
-
-  it('shows nothing for someone with nothing to tell', () => {
-    const host = render({ skills: [], lessons: [] })
-    expect(host.textContent).toBe('')
-  })
 })

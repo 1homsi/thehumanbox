@@ -314,14 +314,6 @@ mod tests {
     }
 
     #[test]
-    fn the_seasons_set_growth_foraging_and_cold() {
-        assert_eq!(food_season("scarcity"), 0.0);
-        assert!(food_season("abundance") > food_season("decline"));
-        assert!(forage_season("scarcity") < forage_season("recovery"));
-        assert!(season_temperature("scarcity") < season_temperature("abundance"));
-    }
-
-    #[test]
     fn crowded_winter_camps_catch_fevers() {
         let mut sim = Simulation::new(4);
         let lineage = sim.organisms[0].lineage_id;

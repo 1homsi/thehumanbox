@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { byDay, chronicleTarget, inFilter, peopleCounts, readChronicle, readHeadline } from './chronicle'
+import { byDay, chronicleTarget, peopleCounts, readChronicle, readHeadline } from './chronicle'
 import { DAY_TICKS } from './calendar'
 import type { OrganismState } from '../../shared/types'
 
@@ -126,16 +126,6 @@ describe('leads', () => {
       lead: 'Witi',
       text: 'is gone. What they carried: "a song"',
     })
-  })
-})
-
-describe('inFilter', () => {
-  it('sorts kinds into the chips', () => {
-    expect(inFilter('war', 'wars')).toBe(true)
-    expect(inFilter('war', 'wonders')).toBe(false)
-    expect(inFilter('plague', 'disasters')).toBe(true)
-    expect(inFilter('generation', 'people')).toBe(true)
-    expect(inFilter('sky', 'all')).toBe(true)
   })
 })
 

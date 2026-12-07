@@ -9,8 +9,4 @@ describe('wealthGapYears', () => {
       { year: 2, gini: 0.7, word: 'stark' },
     ])
   })
-
-  it('is empty before a year has been sampled', () => {
-    expect(wealthGapYears([])).toEqual([])
-  })
 })

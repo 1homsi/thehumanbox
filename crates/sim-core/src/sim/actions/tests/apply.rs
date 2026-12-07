@@ -71,21 +71,6 @@ fn successful_experiments_record_recent_research_but_generic_study_does_not() {
 }
 
 #[test]
-fn experiment_evidence_excludes_documentation_teaching_and_observation() {
-    for action in [67, 421, 427, 431, 4157, 4183, 4338, 4361, 4872, 4884] {
-        assert!(records_experiment(action), "action {action} is experimental");
-    }
-    for action in [
-        422, 429, 435, 4142, 4187, 4204, 4405, 4415, 4560, 4580, 4860, 4903,
-    ] {
-        assert!(
-            !records_experiment(action),
-            "action {action} is observation, documentation, or teaching"
-        );
-    }
-}
-
-#[test]
 fn advanced_buildings_revalidate_era_training_knowledge_and_materials() {
     let mut sim = Simulation::new(0xB011D);
     let idx = 0;

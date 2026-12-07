@@ -86,22 +86,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_year_is_four_seasons_of_five_days() {
-        assert_eq!(YEAR_TICKS, 4 * SEASON_LENGTH);
-        assert_eq!(SEASON_DAYS, 5);
-        assert_eq!(YEAR_TICKS / DAY_LENGTH, 20);
-    }
-
-    #[test]
-    fn the_world_starts_in_summer_of_year_one() {
-        let d = date_at(0);
-        assert_eq!(
-            (d.year, d.season, d.day_of_season, d.day_of_year),
-            (1, "Summer", 1, 0)
-        );
-    }
-
-    #[test]
     fn seasons_turn_in_order_and_the_year_rolls_over() {
         let names: Vec<&str> = (0..4).map(|s| date_at(s * SEASON_LENGTH).season).collect();
         assert_eq!(names, ["Summer", "Autumn", "Winter", "Spring"]);

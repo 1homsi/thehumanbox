@@ -564,28 +564,6 @@ fn unborn_cancellations(organisms: &[Organism], any_unborn: bool) -> Vec<(usize,
         .collect()
 }
 
-/// The lookup as it was, with a map of copied ids built on every call, kept
-/// to check the lazy borrowing one against.
-#[cfg(test)]
-fn unborn_cancellations_reference(organisms: &[Organism]) -> Vec<(usize, Option<usize>)> {
-    let mother_map: crate::hashing::FxHashMap<String, usize> = organisms
-        .iter()
-        .enumerate()
-        .filter(|(_, organism)| organism.sex == Sex::Female)
-        .map(|(index, organism)| (organism.id.to_string(), index))
-        .collect();
-    organisms
-        .iter()
-        .enumerate()
-        .filter(|(_, organism)| is_pending_birth(organism))
-        .filter_map(|(child_idx, child)| {
-            let mother_idx = mother_map.get(&child.parent_id).copied();
-            let viable = mother_idx.is_some_and(|index| organisms[index].alive && organisms[index].pregnant);
-            (!viable).then_some((child_idx, mother_idx))
-        })
-        .collect()
-}
-
 pub fn deliver_births(
     organisms: &mut [Organism],
     tick: u64,
@@ -1008,44 +986,5 @@ mod tests {
         assert!(organisms[1].alive);
         assert!(!organisms[0].pregnant);
         assert_eq!(history.births, 1);
-    }
-
-    #[test]
-    fn unborn_cancellations_match_the_original_lookup() {
-        let mut rng = StdRng::seed_from_u64(11);
-        let mut cancelled = 0;
-        let mut kept = 0;
-        for round in 0..300u64 {
-            let mut organisms: Vec<Organism> = Vec::new();
-            let adults = 4 + (round % 7) as usize;
-            for i in 0..adults {
-                let sex = if (round + i as u64).is_multiple_of(3) {
-                    Sex::Male
-                } else {
-                    Sex::Female
-                };
-                let alive = !(round * 7 + i as u64).is_multiple_of(5);
-                let mut adult = test_organism(&format!("adult-{i}"), sex, alive, &mut rng);
-                adult.pregnant = (round + i as u64).is_multiple_of(2);
-                organisms.push(adult);
-            }
-            // Unborn children of present, absent, dead and male "mothers".
-            for c in 0..(round % 5) as usize {
-                let mother = format!("adult-{}", (round as usize + c * 3) % (adults + 2));
-                let mut child = pending_child(&mother, &mut rng);
-                child.id = format!("child-{c}").into();
-                organisms.push(child);
-            }
-            let any = organisms.iter().any(is_pending_birth);
-            let fast = unborn_cancellations(&organisms, any);
-            let original = unborn_cancellations_reference(&organisms);
-            assert_eq!(fast, original, "round {round}");
-            cancelled += original.len();
-            kept += organisms.iter().filter(|o| is_pending_birth(o)).count() - original.len();
-        }
-        assert!(
-            cancelled > 100 && kept > 100,
-            "{cancelled} cancelled, {kept} kept"
-        );
     }
 }

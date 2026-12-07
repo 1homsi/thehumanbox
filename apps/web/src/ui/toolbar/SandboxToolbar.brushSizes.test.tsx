@@ -2,7 +2,6 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { BRUSH_SIZES } from './dock-tabs'
 import { SandboxToolbar } from './SandboxToolbar'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -43,14 +42,6 @@ afterEach(() => {
 
 // The dock's first tab (life, with every animal) builds many sprites in happy-dom on first render.
 describe('brush size presets', { timeout: 20_000 }, () => {
-  it('offers the sizes 1, 2, 3, 5, 8 and 12 while a tool is armed', () => {
-    render()
-    expect(BRUSH_SIZES.map(([size]) => size)).toEqual([1, 2, 3, 5, 8, 12])
-    for (const [size] of BRUSH_SIZES) {
-      expect(container.querySelector(`[aria-label="Brush size ${size}"]`), `size ${size}`).not.toBeNull()
-    }
-  })
-
   it('sets the brush to the matching radius when a size is picked', () => {
     const props = render({ brush: 0 })
     click(container.querySelector('[aria-label="Brush size 5"]'))

@@ -97,19 +97,6 @@ pub(super) fn stable_action_phase(id: &str, tick: u64) -> u64 {
     u64::from(hash) + tick / 30
 }
 
-#[cfg(test)]
-pub(super) fn extend_rotating_candidates(actions: &mut Vec<usize>, candidates: &[usize], phase: u64) {
-    let len = candidates.len();
-    if len == 0 {
-        return;
-    }
-    let take = ACTIONS_PER_BAND.min(len);
-    let offset = (phase % len as u64) as usize;
-    for step in 0..take {
-        actions.push(candidates[(offset + step) % len]);
-    }
-}
-
 pub(super) const ACTION_FAMILY_WIDTH: usize = 60;
 
 pub(super) const ACTION_FAMILY_COUNT: usize =
@@ -121,25 +108,6 @@ pub(super) fn mark_eligible_family_band(families: &mut [u64; ACTION_FAMILY_COUNT
     let width = end - start + 1;
     debug_assert!(width <= ACTION_FAMILY_WIDTH);
     families[family] |= ((1u64 << width) - 1) << (start % ACTION_FAMILY_WIDTH);
-}
-
-#[cfg(test)]
-pub(super) fn extend_rotating_family_masks(
-    actions: &mut Vec<usize>,
-    families: &[u64; ACTION_FAMILY_COUNT],
-    phase: u64,
-) {
-    let mut candidates = [0usize; ACTION_FAMILY_WIDTH];
-    for (family, &mask) in families.iter().enumerate() {
-        let mut remaining = mask;
-        let mut len = 0;
-        while remaining != 0 {
-            candidates[len] = family * ACTION_FAMILY_WIDTH + remaining.trailing_zeros() as usize;
-            len += 1;
-            remaining &= remaining - 1;
-        }
-        extend_rotating_candidates(actions, &candidates[..len], phase);
-    }
 }
 
 #[cfg(test)]
@@ -426,91 +394,6 @@ impl LocalPlaceCache {
     }
 }
 
-#[cfg(test)]
-pub(super) fn band_is_eligible_reference(
-    sim: &Simulation,
-    idx: usize,
-    ix: i32,
-    iy: i32,
-    resolved: &ResolvedBand,
-    era: Era,
-    context: EligibilityContext,
-    gate: &OrgGate,
-    place_cache: &mut LocalPlaceCache,
-) -> bool {
-    let band = &resolved.band;
-    let org = &sim.organisms[idx];
-    if era < band.min_era {
-        return false;
-    }
-
-    // All gates must pass, so the order does not change the result; the
-    // cheap ones run first.
-    if !gate.age_ok(band.age) {
-        return false;
-    }
-
-    let social_ok = match band.social {
-        SocialGate::None => true,
-        SocialGate::Anyone => context.kin_near || context.stranger_near,
-        SocialGate::Kin => context.kin_near,
-        SocialGate::KinCount(count) => context.kin_count >= usize::from(count),
-        SocialGate::Stranger => context.stranger_near,
-        SocialGate::KinAndStranger => context.kin_near && context.stranger_near,
-    };
-    if !social_ok {
-        return false;
-    }
-
-    if !resolved.passes(gate) {
-        return false;
-    }
-
-    let place_ok = match band.place {
-        PlaceGate::Anywhere => true,
-        PlaceGate::BuildableLand => matches!(sim.grid.get(ix, iy), Tile::Grass | Tile::Sand | Tile::Snow),
-        PlaceGate::Home => context.near_home,
-        PlaceGate::WildLand => context.wild_land,
-        PlaceGate::Water => context.near_water,
-        PlaceGate::BridgeSite => {
-            crate::sim::civ_tick::construction_site_is_valid(sim, BuildingKind::Bridge, ix, iy)
-        }
-        PlaceGate::Rock => context.near_rock,
-        PlaceGate::Fire => context.near_fire,
-        PlaceGate::Hut => matches!(sim.grid.get(ix, iy), Tile::Hut),
-        PlaceGate::NearHut => place_cache.hut(sim, &org.lineage_id, ix, iy),
-        PlaceGate::HutOrRock => matches!(sim.grid.get(ix, iy), Tile::Hut) || context.near_rock,
-        PlaceGate::Workspace(workspace) => place_cache.workspace(sim, &org.lineage_id, ix, iy, workspace),
-        PlaceGate::FireAndWorkspace(workspace) => {
-            context.near_fire && place_cache.workspace(sim, &org.lineage_id, ix, iy, workspace)
-        }
-        PlaceGate::ExperimentWorkspace(workspace) => {
-            (context.near_fire || context.near_water)
-                && place_cache.workspace(sim, &org.lineage_id, ix, iy, workspace)
-        }
-        PlaceGate::HomeAndWater => context.near_home && context.near_water,
-    };
-    if !place_ok {
-        return false;
-    }
-
-    match band.resource {
-        ResourceGate::None => true,
-        ResourceGate::Food => context.has_food,
-        ResourceGate::CarriedFood => context.has_carried_food,
-        ResourceGate::Materials => context.has_materials,
-        ResourceGate::BridgeMaterials => {
-            crate::sim::civ_tick::lineage_can_afford_construction(sim, &org.lineage_id, BuildingKind::Bridge)
-        }
-        ResourceGate::TradeGoods => context.has_carried_food || context.has_materials || org.wealth > 0,
-        ResourceGate::Wealth => org.wealth > 0,
-        ResourceGate::Wood => context.has_wood,
-        ResourceGate::WoodAndStone => context.has_wood && context.has_stone,
-        ResourceGate::Stone => context.has_stone,
-        ResourceGate::Metalworking => context.has_stone && org.wealth > 0,
-    }
-}
-
 /// Bits describing the situation an organism is in, one per condition a band
 /// can require. A band's requirement is a mask of these (`GateReq::ctx`), so
 /// checking it is a single AND.
@@ -597,9 +480,8 @@ pub(super) fn ctx_bits(sim: &Simulation, idx: usize, ix: i32, iy: i32, context: 
     bits
 }
 
-/// Whether `resolved` is open to this organism. Same answer as
-/// `band_is_eligible_reference`, reached with a few mask tests instead of a
-/// match per gate: everything that is a plain condition was folded into
+/// Whether `resolved` is open to this organism, reached with a few mask
+/// tests instead of a match per gate: everything that is a plain condition was folded into
 /// `bits`; the building scan and the bridge checks run only for bands that
 /// get that far.
 pub(super) fn band_is_eligible(

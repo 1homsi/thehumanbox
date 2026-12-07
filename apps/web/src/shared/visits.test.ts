@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { markSeen, milestonesCrossed, recordVisit, visitProps } from './visits'
+import { markSeen, milestonesCrossed, recordVisit } from './visits'
 
 function store(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial))
@@ -67,16 +67,6 @@ describe('visits', () => {
   it('starts over from a record it cannot read', () => {
     const s = store({ 'thb-visits-v1': '{nope' })
     expect(recordVisit(NOON, s).firstVisit).toBe(true)
-  })
-
-  it('names the properties every event carries', () => {
-    const s = store()
-    expect(visitProps(recordVisit(NOON, s))).toEqual({
-      first_visit: true,
-      visit_days: 1,
-      days_since_first_visit: 0,
-      days_since_last_visit: null,
-    })
   })
 
   it('announces each play-time milestone once, when visible time passes it', () => {

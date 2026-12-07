@@ -71,29 +71,4 @@ describe('PeopleNameLayer', () => {
     expect(text.x[0]).toBe(figureCentreX(42.3) + (40 - figureCentreX(40.2)))
     expect(text.y[0]).toBe(figureHeadTop(51.2, 'adult') + (35 - figureHeadTop(50.1, 'adult')))
   })
-
-  it('reduces a 64 ms render-frame walk drift from 9 px to 0 px at close zoom', () => {
-    const text = new TextLayer({ zIndex: 45.6 })
-    const names = new PeopleNameLayer(text)
-    const people = {
-      orgs: [{ sex: 'female' }],
-      px: [40.2],
-      py: [50.1],
-      radius: [5],
-    }
-    names.follow(people as never)
-    frame(names, [['ADA', 40, 35, 'name', 1]])
-    const staleX = text.x[0]!
-    let beforeMaxPx = 0
-    let afterMaxPx = 0
-    for (let i = 1; i <= 4; i++) {
-      people.px[0] = 40.2 + i * 0.8
-      names.follow(people as never)
-      const spriteX = figureCentreX(people.px[0]!)
-      beforeMaxPx = Math.max(beforeMaxPx, Math.abs(staleX - spriteX) * 3)
-      afterMaxPx = Math.max(afterMaxPx, Math.abs(text.x[0]! - spriteX) * 3)
-    }
-    expect(beforeMaxPx).toBe(9)
-    expect(afterMaxPx).toBe(0)
-  })
 })

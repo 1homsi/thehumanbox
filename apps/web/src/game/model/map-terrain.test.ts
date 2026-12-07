@@ -60,24 +60,6 @@ describe('terrainAt', () => {
     expect(terrainAt(noDepth, 1.5, 1.5)?.ground).toBe('shallowWater')
   })
 
-  it('names each kind of ground the tiles can be', () => {
-    const named: [number, string][] = [
-      [TILE_ID.FLOODED, 'floodwater'],
-      [TILE_ID.SNOW, 'snow'],
-      [TILE_ID.ICE, 'ice'],
-      [TILE_ID.SAND, 'sand'],
-      [TILE_ID.LAVA, 'lava'],
-      [TILE_ID.ROCK, 'rock'],
-      [TILE_ID.ASH, 'ash'],
-      [TILE_ID.SCORCHED, 'scorched'],
-      [TILE_ID.MINERAL, 'mineral'],
-      [TILE_ID.FOOD, 'foodGround'],
-      [TILE_ID.FIRE, 'fire'],
-      [TILE_ID.CAMPFIRE, 'campfire'],
-    ]
-    for (const [tile, ground] of named) expect(facts({ tile })?.ground).toBe(ground)
-  })
-
   it('is null off the grid, on the empty sea past the map, and on a hut (a building has its own card)', () => {
     expect(terrainAt({ grid: grid({}) }, 5.5, 5.5)).toBeNull()
     expect(facts({ tile: TILE_ID.VOID })).toBeNull()

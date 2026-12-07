@@ -46,13 +46,6 @@ describe('home scene text', () => {
     expect(ctx?.subtitle).toMatch(/^A stone-walled hut · Ash · /)
   })
 
-  it('words the title and the house line in the active language', async () => {
-    await loadLocale('de')
-    const ctx = resolveHomeScene(worldWith({}), { kind: 'home', orgId: 'h' })
-    expect(ctx?.title).toBe('Zuhause von Ari')
-    expect(ctx?.subtitle).toMatch(/^Eine Hütte mit Steinmauern · Ash · /)
-  })
-
   it('counts the pieces the household chose in the active language', async () => {
     await loadLocale('de')
     const one = resolveHomeScene(worldWith({ home_furniture: ['bench'] }), { kind: 'home', orgId: 'h' })

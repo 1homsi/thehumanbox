@@ -427,11 +427,13 @@ jobs:
         working-directory: apps/web
         run: ${{ matrix.run }}
 
-  # The single-thread and the threaded package, each on a runner of its own:
-  # two fat-LTO builds on one 4-core runner slowed each other to over four
-  # minutes. Each uploads `sim-core-wasm-<variant>` holding its own folder
-  # under apps/web/src/wasm; consumers download `sim-core-wasm*` merged, which
-  # also takes the combined `sim-core-wasm` that older runs uploaded.
+  # The SIMD, the scalar and the threaded module, each on a runner of its own:
+  # every one is a fat-LTO build plus wasm-opt of about five minutes, and the
+  # SIMD and scalar modules built one after the other made this the longest
+  # job of a run (over ten minutes). Each uploads `sim-core-wasm-<variant>`
+  # holding its own folder under apps/web/src/wasm (the scalar module lives in
+  # sim-core/scalar); consumers download `sim-core-wasm*` merged, which also
+  # takes the combined artifacts that older runs uploaded.
   build-wasm:
     name: Build wasm sim-core (${{ matrix.variant }})
     needs: [changes]
@@ -446,7 +448,11 @@ jobs:
           - variant: single
             dir: sim-core
             js: sim_core.js
-            build: scripts/build-wasm.sh
+            build: WASM_SCALAR=0 scripts/build-wasm.sh
+          - variant: scalar
+            dir: sim-core/scalar
+            js: sim_core_scalar.js
+            build: WASM_SIMD=0 scripts/build-wasm.sh
           - variant: threads
             dir: sim-core-threads
             js: sim_core_threads.js
@@ -472,7 +478,7 @@ jobs:
             grep -v '^version = ' apps/server/Cargo.toml
             cat Cargo.toml scripts/build-wasm.sh scripts/build-wasm-threads.sh
           } | sha256sum | cut -c1-32 > /tmp/wasm-key
-          echo "key=wasm-${{ matrix.dir }}-$(cat /tmp/wasm-key)" >> "$GITHUB_OUTPUT"
+          echo "key=wasm-${{ matrix.variant }}-$(cat /tmp/wasm-key)" >> "$GITHUB_OUTPUT"
       - name: Restore wasm build
         id: wasm-cache
         uses: actions/cache@v6
@@ -523,9 +529,20 @@ jobs:
       - name: Build wasm sim-core (${{ matrix.variant }})
         if: steps.have.outputs.wasm != 'true'
         run: ${{ matrix.build }}
-      # Only this package's folder: the other one may have come with a reused artifact.
+      # Only this package's files: the others may have come with a reused
+      # artifact. The scalar module sits inside the SIMD module's folder.
       - name: Keep only this package
-        run: find apps/web/src/wasm -mindepth 1 -maxdepth 1 ! -name '${{ matrix.dir }}' -exec rm -rf {} +
+        env:
+          VARIANT: ${{ matrix.variant }}
+          DIR: ${{ matrix.dir }}
+        run: |
+          set -euo pipefail
+          find apps/web/src/wasm -mindepth 1 -maxdepth 1 ! -name "${DIR%%/*}" -exec rm -rf {} +
+          case "$VARIANT" in
+            single) rm -rf apps/web/src/wasm/sim-core/scalar ;;
+            scalar) find apps/web/src/wasm/sim-core -mindepth 1 -maxdepth 1 ! -name scalar -exec rm -rf {} + ;;
+          esac
+          test -f "$OUT/${{ matrix.js }}"
       - uses: actions/upload-artifact@v7
         with:
           name: sim-core-wasm-${{ matrix.variant }}
