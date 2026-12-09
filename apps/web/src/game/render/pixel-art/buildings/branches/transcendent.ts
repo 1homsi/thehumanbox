@@ -81,9 +81,6 @@ function risingRoof(look: Look): Art {
   wall(a, x, top, w, h, WHITE)
   windows(x, top, w, g - 5, (wx, wy) => pane(a, wx, wy, lit))
   a.rect(cx, g - 5, 3, 5, C.gold3).vline(cx + 2, g - 5, 5, C.gold2)
-  for (let i = 2; i + 1 < w - 1; i += 6)
-    for (let j = 1; j < gap; j++)
-      a.set(x + i, top - j, C.grey9).set(x + i + 1, top - j, j <= gap >> 1 ? C.gold4 : C.gold5)
   slabRoof(a, x - 1, top - gap - rh, w + 2, rh, roof, 2)
   a.hline(x + 1, top - gap, w - 2, C.gold5)
   return finish(a)
@@ -244,14 +241,12 @@ function dimmingHouse(look: Look): Art {
   for (let j = 0; j < h; j++) {
     const t = Math.floor((j * 7) / h)
     if (t >= shades.length) continue
-    for (let i = 0; i < w; i++) if (t < 2 || wrap(i + j, 2) === 0) a.set(x + i, top + j, shades[t])
+    a.hline(x, top + j, w, shades[t])
   }
   windows(x, top, w, g - 5, (wx, wy) => pane(a, wx, wy, lit && wy > top + h * 0.6, wy < top + h * 0.6))
   a.rect(cx, g - 5, 3, 5, C.gold3)
   slabRoof(a, x - 1, top - rh, w + 2, rh, roof, 2)
-  for (let j = 0; j < rh; j++)
-    for (let i = 0; i < w + 2; i++)
-      if (wrap(i + j, 2) === 0) a.set(x - 1 + i, top - rh + j, j < 2 ? C.plum0 : C.grey1)
+  for (let j = 0; j < Math.min(2, rh - 1); j++) a.hline(x - 1, top - rh + j, w + 2, C.plum0)
   return finish(a)
 }
 

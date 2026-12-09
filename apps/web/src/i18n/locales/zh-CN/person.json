@@ -268,7 +268,15 @@
     "whatTheyRemember": "他们记得的",
     "salience": "{kind}——显著度 {percent}%",
     "salienceRecalled": "{kind}——显著度 {percent}% · 回想过 {count} 次",
-    "salienceOnly": "显著度 {percent}%"
+    "salienceOnly": "显著度 {percent}%",
+    "kind": {
+      "core": "核心",
+      "episode": "经历",
+      "fact": "事实",
+      "bond": "羁绊",
+      "place": "地点",
+      "dream": "梦"
+    }
   },
   "kin": {
     "mother": "母亲",

@@ -268,7 +268,15 @@
     "whatTheyRemember": "覚えていること",
     "salience": "{kind}――印象度 {percent}%",
     "salienceRecalled": "{kind}――印象度 {percent}% · {count}回思い出した",
-    "salienceOnly": "印象度 {percent}%"
+    "salienceOnly": "印象度 {percent}%",
+    "kind": {
+      "core": "核心",
+      "episode": "出来事",
+      "fact": "知識",
+      "bond": "絆",
+      "place": "場所",
+      "dream": "夢"
+    }
   },
   "kin": {
     "mother": "母",
