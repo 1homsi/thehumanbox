@@ -8,6 +8,7 @@
   "delete": "sil…",
   "move": "taşı",
   "backToMap": "Haritaya dön",
+  "daysShort": "{days}g",
   "zoomIn": "Yakınlaştır",
   "zoomOut": "Uzaklaştır",
   "fitWorld": "Tüm dünyayı göster",

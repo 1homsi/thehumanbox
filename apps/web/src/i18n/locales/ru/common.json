@@ -8,6 +8,7 @@
   "delete": "удалить…",
   "move": "переместить",
   "backToMap": "Назад к карте",
+  "daysShort": "{days}д",
   "zoomIn": "Приблизить",
   "zoomOut": "Отдалить",
   "fitWorld": "Показать весь мир",

@@ -8,6 +8,7 @@
   "delete": "削除…",
   "move": "移動",
   "backToMap": "地図に戻る",
+  "daysShort": "{days}日",
   "zoomIn": "拡大",
   "zoomOut": "縮小",
   "fitWorld": "世界全体を表示",
