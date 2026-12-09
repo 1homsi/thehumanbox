@@ -273,20 +273,21 @@ function pawnShop(look: Look): Art {
   const sx = flip ? x + 4 : x + 1
   const sw = w - 6
   a.rect(sx, g - 6, sw, 4, lit ? C.gold5 : C.blue3).hline(sx, g - 2, sw, C.plum1)
-  for (let i = sx + 1; i + 2 < sx + sw; i += 4) tinyClock(a, i, g - 6, i + look.variant)
+  for (let i = sx + 2; i + 2 < sx + sw - 1; i += 6) tinyClock(a, i, g - 6, i + look.variant)
   let k = look.variant
   for (let y = g - H + 2; y + 3 < g - 9; y += 4) {
     const off = wrap(k, 3)
     for (let i = x + 1 + off; i + 3 <= x + w - 1; i += 4 + wrap(k + i, 2)) tinyClock(a, i, y, k++ + i)
   }
-  const bx = flip ? x - 1 : x + w
-  const d = flip ? -1 : 1
   const by = g - H + 2
-  a.hline(flip ? bx - 2 : bx, by, 3, C.grey3)
-  a.vline(bx + d * 2, by + 1, 1, C.grey3)
-  a.set(bx + d * 2, by + 2, C.gold5)
-    .set(bx + d * 1, by + 3, C.gold4)
-    .set(bx + d * 3, by + 3, C.gold4)
+  const px0 = flip ? x - 6 : x + w + 1
+  a.hline(flip ? px0 + 2 : x + w, by, 4, C.grey3).set(px0 + 2, by + 1, C.grey3)
+  for (const [bx, bb] of [
+    [px0 + 1, by + 2],
+    [px0, by + 4],
+    [px0 + 3, by + 4],
+  ])
+    a.rect(bx, bb, 2, 2, C.gold5).set(bx + 1, bb + 1, C.gold3)
   return finish(a)
 }
 
