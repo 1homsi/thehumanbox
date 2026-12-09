@@ -113,7 +113,14 @@ function Need({ label, value }: { label: string; value: number }) {
   return (
     <div className={clsx('tribe-need', low && 'low')}>
       <span>{label}</span>
-      <span className="tribe-need-bar">
+      <span
+        className="tribe-need-bar"
+        role="meter"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(Math.max(0, Math.min(1, value)) * 100)}
+      >
         <span style={{ width: `${Math.round(value * 100)}%` }} />
       </span>
     </div>
