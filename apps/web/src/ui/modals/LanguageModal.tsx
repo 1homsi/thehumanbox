@@ -635,6 +635,7 @@ export function LanguageModal({ organisms, lineageWords, sexWords, onClose, line
             ref={searchRef}
             className="lang-search"
             type="text"
+            aria-label={t('dialogs.language.searchLabel')}
             placeholder={t('dialogs.language.placeholder', { count: formatNumber(ALL_CONCEPTS.length) })}
             value={query}
             onChange={(e) => setQuery(e.target.value)}

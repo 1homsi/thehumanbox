@@ -50,6 +50,7 @@ describe('LanguageModal in a world with no tribes', () => {
       ),
     )
     const search = document.querySelector<HTMLInputElement>('.lang-search')!
+    expect(search.getAttribute('aria-label')).toBe('Search concepts and words')
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
     act(() => {
       setValue.call(search, 'water')

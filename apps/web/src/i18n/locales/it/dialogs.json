@@ -502,6 +502,7 @@
     "summary": "{shown} mostrati · {alive} vivi · {dead} morti",
     "close": "Chiudi",
     "placeholder": "cerca per nome, pensiero, ID della stirpe…",
+    "searchLabel": "Cerca organismi",
     "statusAll": "tutti",
     "statusAlive": "vivi",
     "statusDead": "morti",
@@ -708,6 +709,7 @@
     "sexWords": "le loro parole per i due tipi:",
     "sexNote": "(coniate dalla generazione fondatrice)",
     "placeholder": "cerca tra {count} concetti o parole coniate…",
+    "searchLabel": "Cerca concetti e parole",
     "clearSearch": "Cancella ricerca",
     "matches": {
       "one": "{count} corrispondenza",
