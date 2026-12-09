@@ -9,6 +9,7 @@ import { ToolSprite } from './ToolSprite'
 import { getDesktop } from '../../shared/desktop'
 import { canUseFullscreen, toggleElementFullscreen } from '../../shared/fullscreen'
 import { trackEvent } from '../../shared/observability'
+import { afterPromptProps } from '../toasts/starPromptSession'
 import { PrayerChip } from '../panels/PrayerChip'
 import { PerilChip } from '../panels/PerilChip'
 import { CalendarTag } from '../panels/CalendarTag'
@@ -120,8 +121,9 @@ export function AppHeader({
             rel="noreferrer"
             aria-label={t('header.starAria')}
             onClick={() => {
-              trackEvent('star_hud_clicked', { stars: stars ?? undefined })
-              trackEvent('star_link_clicked', { source: 'header' })
+              const afterPrompt = afterPromptProps()
+              trackEvent('star_hud_clicked', { stars: stars ?? undefined, ...afterPrompt })
+              trackEvent('star_link_clicked', { source: 'header', ...afterPrompt })
             }}
           >
             <svg className="github-icon" viewBox="0 0 24 24" aria-hidden="true">

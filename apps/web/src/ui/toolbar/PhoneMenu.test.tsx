@@ -2,12 +2,18 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { trackEvent } from '../../shared/observability'
 import { useUIStore } from '../../state/store'
+import { forgetStarPromptTrigger, rememberStarPromptTrigger } from '../toasts/starPromptSession'
 import { PhoneMenu } from './PhoneMenu'
+
+vi.mock('../../shared/observability', () => ({ trackEvent: vi.fn() }))
 
 beforeAll(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true))
 afterAll(() => vi.unstubAllGlobals())
 beforeEach(() => {
+  vi.mocked(trackEvent).mockClear()
+  forgetStarPromptTrigger()
   useUIStore.setState({ showStats: false, showCiv: false, showOrgSearch: false, showDesktopSettings: false })
   vi.stubGlobal(
     'fetch',
@@ -99,6 +105,28 @@ describe('PhoneMenu', () => {
     act(() => document.querySelector<HTMLElement>('.phone-menu-btn')!.click())
     expect(button('find a tool')).toBeUndefined()
     expect(button('save world')).toBeUndefined()
+    unmount()
+  })
+
+  it('sends the star link click without a prompt trigger when no prompt was shown', () => {
+    vi.stubGlobal('open', vi.fn())
+    const unmount = mount()
+    act(() => document.querySelector<HTMLElement>('.phone-menu-btn')!.click())
+    act(() => button('GitHub')!.click())
+    expect(trackEvent).toHaveBeenCalledWith('star_link_clicked', { source: 'phone_menu' })
+    unmount()
+  })
+
+  it('adds the trigger of the star prompt shown earlier this session', () => {
+    vi.stubGlobal('open', vi.fn())
+    rememberStarPromptTrigger('first_word')
+    const unmount = mount()
+    act(() => document.querySelector<HTMLElement>('.phone-menu-btn')!.click())
+    act(() => button('GitHub')!.click())
+    expect(trackEvent).toHaveBeenCalledWith('star_link_clicked', {
+      source: 'phone_menu',
+      after_prompt_trigger: 'first_word',
+    })
     unmount()
   })
 })

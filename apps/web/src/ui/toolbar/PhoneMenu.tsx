@@ -4,6 +4,7 @@ import { REPO_URL } from '../../shared/links'
 import { trackEvent } from '../../shared/observability'
 import { useUIStore } from '../../state/store'
 import { Modal } from '../modals/Modal'
+import { afterPromptProps } from '../toasts/starPromptSession'
 import { MoreDropdown } from './MoreDropdown'
 import { ToolSprite } from './ToolSprite'
 import { saveBlocked, phoneSaveLabel, type WorldActions } from './world-actions'
@@ -44,7 +45,7 @@ export function PhoneMenu({ chronicleCount, isFullscreen, onToggleFullscreen, wo
     fn()
   }
   const openRepo = () => {
-    trackEvent('star_link_clicked', { source: 'phone_menu' })
+    trackEvent('star_link_clicked', { source: 'phone_menu', ...afterPromptProps() })
     window.open(REPO_URL, '_blank', 'noopener,noreferrer')
   }
   const canFullscreen = canUseFullscreen()

@@ -6,6 +6,7 @@ import type { WorldState } from '../../shared/types'
 import { freshWorldUsesHeadStart, type WorldStartMode } from '../../simulation/worldStart'
 import { ToolSprite } from '../toolbar/ToolSprite'
 import { screenBusy, TOAST_RETRY_MS } from './screenBusy'
+import { rememberStarPromptTrigger } from './starPromptSession'
 import { t } from '../../i18n'
 
 export const STAR_PROMPT_KEY = 'thb-star-prompt-v2'
@@ -241,7 +242,7 @@ export function StarToast({
   startMode?: WorldStartMode | null
 }) {
   const [visible, setVisible] = useState(false)
-  const [shownTrigger, setShownTrigger] = useState<StarPromptTrigger | null>(null)
+  const [shown, setShown] = useState<{ trigger: StarPromptTrigger; playMs: number } | null>(null)
   const requestMoment = useRef<(trigger: StarPromptTrigger) => void>(() => undefined)
   const momentWatch = useRef<MomentWatch | null>(null)
   const fallbackMoment = useRef<FallbackTrigger | null>(null)
@@ -288,11 +289,13 @@ export function StarToast({
       // Record the ask before showing it, and show it only if storage really kept it:
       // storage that drops the write would otherwise ask again in the next world.
       if (!writeState({ ...read.state, asks }) || !alreadyAsked()) return
-      setShownTrigger(trigger)
+      const shownPlayMs = Math.max(0, Math.round(playMs))
+      setShown({ trigger, playMs: shownPlayMs })
       setVisible(true)
+      rememberStarPromptTrigger(trigger)
       trackEvent('star_prompt_shown', {
         trigger,
-        play_ms: Math.max(0, Math.round(playMs)),
+        play_ms: shownPlayMs,
         ask_number: asks,
         ...startModeProps(startModeRef.current),
       })
@@ -374,8 +377,9 @@ export function StarToast({
     if (settled) requestMoment.current('first_settlement')
   }, [world])
 
-  if (!visible || !shownTrigger) return null
-  const trigger = shownTrigger
+  if (!visible || !shown) return null
+  const trigger = shown.trigger
+  const outcomeProps = { trigger, play_ms: shown.playMs, ...startModeProps(startMode) }
   const dismiss = () => {
     const read = readState()
     // A star recorded in another tab wins: closing the stale toast must not clear it.
@@ -384,7 +388,7 @@ export function StarToast({
       writeState({ asks, dismissedAt: Date.now() })
     }
     setVisible(false)
-    trackEvent('star_prompt_dismissed', { trigger, ...startModeProps(startMode) })
+    trackEvent('star_prompt_dismissed', outcomeProps)
   }
 
   const href = `${REPO_URL}?utm_source=thehumanbox&utm_medium=star_toast&utm_campaign=star_prompt_${trigger}`
@@ -411,7 +415,7 @@ export function StarToast({
             const asks = read.ok ? (read.state?.asks ?? 1) : 1
             writeState({ asks, starred: true })
             setVisible(false)
-            trackEvent('star_prompt_clicked', { trigger, ...startModeProps(startMode) })
+            trackEvent('star_prompt_clicked', outcomeProps)
           }}
         >
           <span className="star-toast-glyph" aria-hidden="true">
