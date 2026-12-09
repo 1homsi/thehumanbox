@@ -97,10 +97,11 @@ pub(super) fn reserve_construction_cost(sim: &mut Simulation, lineage: &str, kin
 /// a project that its effect would immediately reject for missing inputs.
 pub(crate) fn lineage_can_afford_construction(sim: &Simulation, lineage: &str, kind: BuildingKind) -> bool {
     let cost = project_cost(sim, lineage, kind);
+    let tribe = crate::intern::Sym::existing(lineage);
     let (wood, stone, wealth) = sim
         .organisms
         .iter()
-        .filter(|org| org.alive && org.lineage_id == lineage)
+        .filter(|org| org.alive && Some(org.lineage_id) == tribe)
         .fold((0u32, 0u32, 0u64), |(wood, stone, wealth), org| {
             (
                 wood + u32::from(org.inv_wood),
@@ -1265,6 +1266,9 @@ fn construct_buildings(sim: &mut Simulation) {
         if functional_slots == 0 {
             break;
         }
+        let Some(tribe) = crate::intern::Sym::existing(&lid) else {
+            continue;
+        };
         let era = lineage_era(sim, &lid);
         let pop = lineage_pop(sim, &lid);
         if pop < 3 {
@@ -1278,8 +1282,9 @@ fn construct_buildings(sim: &mut Simulation) {
         // Finish a manageable number of projects before reserving more land
         // and materials. Children and exhausted residents are not a workforce.
         let workers = HANDS.with_borrow(|hands| {
-            crate::intern::Sym::existing(&lid)
-                .and_then(|tribe| hands.as_ref()?.get(&tribe).map(Vec::len))
+            hands
+                .as_ref()
+                .and_then(|hands| hands.get(&tribe).map(Vec::len))
                 .unwrap_or(0)
         });
         let project_limit = workers.div_ceil(6).clamp(1, 3);
@@ -1293,7 +1298,7 @@ fn construct_buildings(sim: &mut Simulation) {
                 !b.decorative
                     && !b.is_complete()
                     && !is_palisade_piece(b.kind)
-                    && b.owner_lineage.as_deref() == Some(lid.as_str())
+                    && b.owner_lineage == Some(tribe)
             })
             .count();
         let available_projects = project_limit.saturating_sub(pending);
@@ -1304,7 +1309,7 @@ fn construct_buildings(sim: &mut Simulation) {
             let owned: HashSet<BuildingKind> = sim
                 .buildings
                 .iter()
-                .filter(|b| !b.decorative && b.owner_lineage.as_deref() == Some(&lid))
+                .filter(|b| !b.decorative && b.owner_lineage == Some(tribe))
                 .map(|b| b.kind)
                 .collect();
             if let Some(kind) = research_target(era, pop, sim.population_limit(), &owned) {
@@ -1341,7 +1346,7 @@ fn construct_buildings(sim: &mut Simulation) {
                 for org in sim
                     .organisms
                     .iter_mut()
-                    .filter(|org| org.alive && org.lineage_id == lid)
+                    .filter(|org| org.alive && org.lineage_id == tribe)
                 {
                     org.fetch_stone_until = until;
                 }
@@ -1379,7 +1384,7 @@ fn construct_buildings(sim: &mut Simulation) {
         let mut existing: HashSet<BuildingKind> = sim
             .buildings
             .iter()
-            .filter(|b| !b.decorative && b.owner_lineage.as_deref() == Some(&lid))
+            .filter(|b| !b.decorative && b.owner_lineage == Some(tribe))
             .map(|b| b.kind)
             .collect();
         // Held and reserved craft or civic buildings, standing or not: a
@@ -1388,14 +1393,14 @@ fn construct_buildings(sim: &mut Simulation) {
         for b in sim
             .buildings
             .iter()
-            .filter(|b| !b.decorative && !b.is_ruined() && b.owner_lineage.as_deref() == Some(lid.as_str()))
+            .filter(|b| !b.decorative && !b.is_ruined() && b.owner_lineage == Some(tribe))
         {
             *craft_held.entry(b.kind).or_insert(0) += 1;
         }
         let agriculture = sim
             .organisms
             .iter()
-            .any(|o| o.alive && o.lineage_id == lid && o.discoveries.contains("agriculture"));
+            .any(|o| o.alive && o.lineage_id == tribe && o.discoveries.contains("agriculture"));
         let needs = Needs::of(sim, &lid, agriculture);
         // Set when a craft or civic project the tribe wants waits on stone it
         // does not hold. The lineage's people then fetch stone for the next pass.
@@ -1408,7 +1413,7 @@ fn construct_buildings(sim: &mut Simulation) {
         let newest_is_home = sim
             .buildings
             .iter()
-            .filter(|b| !b.decorative && b.owner_lineage.as_deref() == Some(lid.as_str()))
+            .filter(|b| !b.decorative && b.owner_lineage == Some(tribe))
             .max_by_key(|b| b.id)
             .is_some_and(|b| {
                 matches!(
@@ -1521,7 +1526,7 @@ fn construct_buildings(sim: &mut Simulation) {
             for org in sim
                 .organisms
                 .iter_mut()
-                .filter(|org| org.alive && org.lineage_id == lid)
+                .filter(|org| org.alive && org.lineage_id == tribe)
             {
                 org.fetch_stone_until = until;
             }
@@ -1942,6 +1947,9 @@ pub(super) fn relocate_stalled_projects(sim: &mut Simulation, lineage: &str) {
     if (cx, cy) == (0, 0) {
         return;
     }
+    let Some(tribe) = crate::intern::Sym::existing(lineage) else {
+        return;
+    };
     let stalled: Vec<usize> = sim
         .buildings
         .iter()
@@ -1950,9 +1958,9 @@ pub(super) fn relocate_stalled_projects(sim: &mut Simulation, lineage: &str) {
             !b.decorative
                 && !b.is_complete()
                 && !is_palisade_piece(b.kind)
-                && b.owner_lineage.as_deref() == Some(lineage)
+                && b.owner_lineage == Some(tribe)
                 && !sim.organisms.iter().any(|org| {
-                    org.lineage_id == lineage
+                    org.lineage_id == tribe
                         && can_work_on_construction(org)
                         && (org.x - b.x as f32).abs() + (org.y - b.y as f32).abs()
                             <= CONSTRUCTION_WORKER_REACH
