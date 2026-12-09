@@ -291,6 +291,10 @@ export function treatyWord(kind: string): string {
   return keyedWord('model.words.treaty', kind)
 }
 
+export function memoryKindWord(kind: string): string {
+  return keyedWord('person.memories.kind', kind)
+}
+
 /** A relation status as words, e.g. "rivals". */
 export function relationWord(status: string): string {
   return keyedWord('model.words.relation', status)
