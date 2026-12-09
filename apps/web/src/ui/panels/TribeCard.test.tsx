@@ -323,6 +323,20 @@ describe('TribeCard', () => {
     expect(host.textContent).not.toContain('customs learned together')
   })
 
+  it("groups a long war's dead and a large store of customs", () => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = createRoot(host)
+    roots.push(root)
+
+    const w = { ...world(['a', 'b']), lineage_lore: { a: { war_weary: 1234, customs: 2048 } } } as WorldState
+    act(() => useUIStore.setState({ focus: 'lineage:a' }))
+    act(() => root.render(card(w)))
+
+    expect(host.textContent).toContain('weary of war after 1,234 of their own fell in battle')
+    expect(host.textContent).toContain('customs learned together: 2,048')
+  })
+
   it('tells how much the tribe has learned together', () => {
     const host = document.createElement('div')
     document.body.append(host)

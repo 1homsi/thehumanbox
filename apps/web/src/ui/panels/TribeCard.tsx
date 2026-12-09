@@ -456,12 +456,12 @@ export function TribeCard({ world, onAnswer, onTool, onRename, onTeach }: Props)
       )}
       {!!lore?.war_weary && (
         <div className="tribe-card-relations" title={t('panels.tribe.lore.warWearyTitle')}>
-          {t('panels.tribe.lore.warWeary', { count: lore.war_weary })}
+          {t('panels.tribe.lore.warWeary', { count: formatNumber(lore.war_weary) })}
         </div>
       )}
       {!!lore?.customs && (
         <div className="tribe-card-relations" title={t('panels.tribe.lore.customsTitle')}>
-          {t('panels.tribe.lore.customs', { count: lore.customs })}
+          {t('panels.tribe.lore.customs', { count: formatNumber(lore.customs) })}
         </div>
       )}
       {favours && (
