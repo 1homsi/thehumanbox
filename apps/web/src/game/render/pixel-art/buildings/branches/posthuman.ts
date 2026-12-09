@@ -214,8 +214,8 @@ function crest(a: Art, cx: number, y: number, n: number, look: Look) {
 
 function chromeCitadel(look: Look): Art {
   const { a, w, x, g, cx, st, H, lit, flip } = site(look)
-  const n = clamp(st + 1, 2, 5)
-  const run = clamp(Math.floor((w - 6) / (n * 2)), 1, 4)
+  const run = clamp(Math.floor((w - 6) / (clamp(st + 1, 2, 5) * 2)), 1, 4)
+  const n = clamp(Math.min(st + 1, Math.floor((w - 2) / (2 * run)) + 1), 2, 5)
   const rise = clamp(Math.floor((H - 10) / n), 3, 7)
   for (let s = 0; s < n; s++) {
     const inset = s * run
@@ -348,7 +348,7 @@ function speck(a: Art, cx: number, cy: number, rx: number, ry: number, seed: num
   for (let j = -ry; j <= ry; j++)
     for (let i = -rx; i <= rx; i++) {
       const d = (i * i) / (rx * rx) + (j * j) / (ry * ry)
-      const n = (i * 7 + j * 13 + seed * 5 + 100) % 11
+      const n = (((i * 7 + j * 13 + seed * 5 + 100) % 11) + 11) % 11
       if (d > 1.15) continue
       if (d > 0.8 && n > 4) continue
       const c =
@@ -394,7 +394,7 @@ function swarmFunnel(look: Look): Art {
     const sway = Math.round(Math.sin(t * 5 + look.variant) * 2) * (flip ? -1 : 1)
     const y = g - 1 - h + 1 + j
     for (let i = -half + 1; i <= half; i++) {
-      const n = (i * 5 + j * 3 + look.variant) % 9
+      const n = (((i * 5 + j * 3 + look.variant) % 9) + 9) % 9
       if (Math.abs(i) >= half - 1 && n > 5) continue
       const c =
         (j + (i >> 1)) % 6 === 0 ? band : n === 0 ? (lit ? C.gold5 : C.blue5) : i < 0 ? SWARM[1] : SWARM[2]

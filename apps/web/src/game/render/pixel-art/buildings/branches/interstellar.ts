@@ -207,9 +207,9 @@ function eaglePalace(look: Look): Art {
   slabRoof(a, x - 1, g - h - 3, w + 2, 3, roof, 1, false)
   const dir = flip ? -1 : 1
   const ex = dir > 0 ? x + w - 3 : x + 2
-  eagleHead(a, ex, g - h - 6, dir)
   wing(a, cx - 1, g - h - 4, span, -1)
   wing(a, cx + 2, g - h - 4, span, 1)
+  eagleHead(a, ex, g - h - 6, dir)
   a.rect(cx, g - h - 5, 2, 2, GILT[1])
   return finish(a)
 }
@@ -269,7 +269,7 @@ function awning(a: Art, x: number, y: number, n: number, look: Look) {
 function cargoStack(look: Look): Art {
   const { a, w, x, g, st, H, lit, flip } = site(look)
   const lv = clamp(st, 1, Math.floor((H - 10) / 5))
-  const pw = 9
+  const pw = Math.min(9, w)
   for (let l = 0; l < lv; l++) {
     const off = (l * 3 + look.variant) % 4
     const y = g - (l + 1) * 5
