@@ -115,6 +115,25 @@ describe('OrgSearchModal', () => {
     expect(document.querySelectorAll('.org-search-entry')).toHaveLength(1)
   })
 
+  it('tells assistive tech which filter chips are on', () => {
+    render([organism('a')])
+    const chips = () =>
+      [...document.querySelectorAll<HTMLElement>('.org-search-filters .filter-chip')].map((c) =>
+        c.getAttribute('aria-pressed'),
+      )
+    expect(chips()[0]).toBe('true')
+    expect(
+      chips()
+        .slice(1)
+        .every((p) => p === 'false'),
+    ).toBe(true)
+    const fire = document.querySelectorAll<HTMLElement>('.org-search-filters .filter-chip')[3]!
+    act(() => fire.click())
+    expect(fire.getAttribute('aria-pressed')).toBe('true')
+    act(() => fire.click())
+    expect(fire.getAttribute('aria-pressed')).toBe('false')
+  })
+
   it('shows a founder as generation 1, as the card does', () => {
     render([{ ...organism('a'), generation: 0 } as OrganismState])
     const meta = el('.org-search-meta').textContent ?? ''
