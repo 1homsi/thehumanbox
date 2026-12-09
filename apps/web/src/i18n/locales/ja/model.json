@@ -61,6 +61,8 @@
     "sickness": "病",
     "hunger": "飢え",
     "thirst": "渇き",
+    "murder": "殺人",
+    "execution": "処刑",
     "oldAge": "老衰",
     "to": "{cause}で{count}人"
   },

@@ -61,6 +61,8 @@
     "sickness": "хвороба",
     "hunger": "голод",
     "thirst": "спрага",
+    "murder": "вбивство",
+    "execution": "страта",
     "oldAge": "старість",
     "to": "{cause}: {count}"
   },
