@@ -81,6 +81,22 @@ export function typingTarget(target: EventTarget | null): boolean {
   )
 }
 
+export function viewKeyAction(event: {
+  key?: string | null
+  isComposing?: boolean
+  metaKey?: boolean
+  ctrlKey?: boolean
+  altKey?: boolean
+  target: EventTarget | null
+}): 'hide' | 'previous' | 'next' | null {
+  if (event.metaKey || event.ctrlKey || event.altKey || typingTarget(event.target)) return null
+  const key = keyName(event)
+  if (key === 'h') return 'hide'
+  if (key === '[') return 'previous'
+  if (key === ']') return 'next'
+  return null
+}
+
 /**
  * Escape that something else already used: a Radix dialog or the palette (they `preventDefault`), a field,
  * a dialog the player is typing in, or the open key help. It must not also disarm the tool or leave photo mode.
