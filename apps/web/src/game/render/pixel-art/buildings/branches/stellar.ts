@@ -235,7 +235,7 @@ function clockFace(a: Art, cx: number, cy: number, r: number, rim: number, beat:
 function clockHouse(look: Look): Art {
   const { a, w, g, h, cx, tall, lit, tone } = ground(look)
   const R = room(look)
-  const bw = tall ? Math.min(w - 4, 18) : Math.min(w, 16)
+  const bw = tall ? Math.min(w - 4, 18) : Math.min(w - 2, Math.max(16, w - 6))
   const bx = cx - (bw >> 1) + 1
   const bh = tall ? Math.min(h + 2, R - 12) : Math.min(Math.max(9, h + 2), R - 6)
   const top = g - bh
@@ -247,6 +247,9 @@ function clockHouse(look: Look): Art {
   const r = clamp(Math.min((bw >> 1) - 2, (bh - 6) >> 1), 2, tall ? 6 : 4)
   const cy = top + r + 1
   clockFace(a, cx, cy, r, tone[0], (look.variant & 2) !== 0)
+  if (!tall && bw >= 20)
+    for (const wx of [bx + 2, bx + 5, bx + bw - 4, bx + bw - 7])
+      a.rect(wx, cy - 1, 2, 3, lit ? C.blue5 : C.blue3)
   if (tall)
     for (let y = cy + r + 3; y < g - 6; y += 5)
       for (const wx of spread(bx, bw, Math.max(2, Math.floor(bw / 5)), 2))
