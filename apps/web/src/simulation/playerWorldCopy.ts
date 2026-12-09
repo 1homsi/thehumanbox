@@ -24,8 +24,3 @@ export function tourWorldCopy(worldKind: PlayerWorldKind): { opening: string; cl
     closing: t('tour.worldCopy.closing'),
   }
 }
-
-export function worldsIntroCopy(worldKind: PlayerWorldKind, apiEnabled: boolean): string {
-  void worldKind
-  return apiEnabled ? t('dialogs.worlds.introArchives') : t('dialogs.worlds.introPrivate')
-}

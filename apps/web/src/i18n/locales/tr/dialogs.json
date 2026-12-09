@@ -14,10 +14,6 @@
     "localBody": "Kabileler kendi başlarına yaşar. Biri dua ettiğinde, yanıtlamak için balonuna tıklayın.",
     "tutorial": "Eğitim"
   },
-  "worlds": {
-    "introArchives": "Dünya arşivlerin bu bilgisayarda kaydedilir.",
-    "introPrivate": "Özel dünyan bu tarayıcıda yaşar ve hiçbir zaman barındırılan bir simülasyon sunucusuna bağlanmaz."
-  },
   "about": {
     "title": "Hakkında",
     "heading": "HAKKINDA",

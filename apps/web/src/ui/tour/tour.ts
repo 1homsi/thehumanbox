@@ -23,11 +23,6 @@ export function markSeen() {
 
 const loadRunner = () => import('./tour-runner')
 
-/** Starts fetching the tour code ahead of a likely start (the welcome flow). */
-export function preloadTour() {
-  if (isTourSupported()) void loadRunner().catch(() => undefined)
-}
-
 export function startTour(worldKind: PlayerWorldKind = 'local') {
   if (!isTourSupported()) {
     markSeen()

@@ -22,7 +22,3 @@ export function syncRendererLoopPause(controls: RendererLoopControls, paused: bo
   if (paused) controls.pause()
   else controls.resume()
 }
-
-export function threeFrameLoopForPause(paused: boolean): 'never' | 'always' {
-  return paused ? 'never' : 'always'
-}
