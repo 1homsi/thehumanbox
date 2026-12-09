@@ -30,5 +30,6 @@ export function finishedSprite(
     building.snow ?? false,
     building.land ?? '',
     building.roofTint ?? '',
+    building.era,
   )
 }

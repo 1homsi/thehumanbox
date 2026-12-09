@@ -5,6 +5,8 @@ import { FOOTPRINTS } from '../../building-draw/footprint-table.ts'
 import { DRAWN, FLAT, drawBuildingArt } from './index.ts'
 import type { Look } from './index.ts'
 import { HOME_KIND_TIER } from './homes.ts'
+import { ERA_HOMES, HOME_KIND_ERA } from './home-by-era.ts'
+import { ERA_ORDER } from '../../../model/era-tier.ts'
 import { SIGNS } from './trades.ts'
 import { snowOn, wornOn } from './wear.ts'
 
@@ -27,14 +29,14 @@ describe('the drawn buildings', () => {
     const misfits: string[] = []
     for (const kind of Object.keys(DRAWN)) {
       const [fw, fh] = FOOTPRINTS[kind] ?? [1, 1]
-      const tiers = kind in HOME_KIND_TIER ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : [4]
-      for (const tier of tiers)
+      const eras = kind in HOME_KIND_TIER ? ERA_ORDER.map((_, i) => i) : [undefined]
+      for (const era of eras)
         for (let variant = 0; variant < 8; variant++)
           for (const night of [0, 2]) {
-            const a = draw(kind, { tier, variant, night })
+            const a = draw(kind, { era, variant, night })
             if (a.w > fw * 8 + 16 || a.h > fh * 8 + 26)
-              misfits.push(`${kind} t${tier} v${variant}: ${a.w}x${a.h}`)
-            if (!a.px.some((c) => c !== 0)) misfits.push(`${kind} t${tier} v${variant}: empty`)
+              misfits.push(`${kind} e${era} v${variant}: ${a.w}x${a.h}`)
+            if (!a.px.some((c) => c !== 0)) misfits.push(`${kind} e${era} v${variant}: empty`)
           }
     }
     expect(misfits).toEqual([])
@@ -121,6 +123,44 @@ describe('homes', () => {
     for (let variant = 0; variant < 8; variant++)
       expect(draw('Hut', { tier: 7, variant }).h).toBeLessThanOrEqual(26)
     expect(draw('Skyscraper', { tier: 7 }).h).toBeGreaterThan(40)
+  })
+})
+
+describe('homes of each era', () => {
+  const VARIANTS = [0, 1, 2, 3, 4, 5, 6, 7]
+  const homesOf = (era: number) => {
+    const looks = new Set<string>()
+    for (const kind of HOMES) {
+      if (HOME_KIND_ERA[kind] > era) continue
+      for (const variant of VARIANTS) looks.add(sig(draw(kind, { era, variant })))
+    }
+    return looks
+  }
+  const own = Object.keys(ERA_HOMES).map(Number)
+
+  it('an era with homes of its own shares none of them with any other era', () => {
+    const all = ERA_ORDER.map((_, era) => homesOf(era))
+    const shared: string[] = []
+    for (const era of own)
+      for (let other = 0; other < ERA_ORDER.length; other++) {
+        if (other === era) continue
+        if ([...all[era]].some((look) => all[other].has(look)))
+          shared.push(`${ERA_ORDER[era]} shares a home with ${ERA_ORDER[other]}`)
+      }
+    expect(shared).toEqual([])
+  })
+
+  it('an era with homes of its own has at least two forms of house', () => {
+    for (const era of own) {
+      const kind = HOME_KIND_ERA.House <= era ? 'House' : 'Hut'
+      const forms = new Set(VARIANTS.map((variant) => sig(draw(kind, { era, variant }))))
+      expect(forms.size, ERA_ORDER[era]).toBeGreaterThanOrEqual(2)
+    }
+  })
+
+  it('passes the era through the sprite the map bakes', () => {
+    expect(sig(draw('House', { era: 5 }))).toBe(sig(draw('House', { tier: 3 })))
+    expect(sig(draw('House', { era: 7 }))).not.toBe(sig(draw('House', { era: 5 })))
   })
 })
 

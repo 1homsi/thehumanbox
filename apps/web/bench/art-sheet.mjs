@@ -12,6 +12,8 @@ import { saveSheet } from './sheet-canvas.mjs'
 import { PALETTE_RGB } from '../src/game/render/pixel-art/palette.ts'
 import { DRAWN, drawBuildingArt } from '../src/game/render/pixel-art/buildings/index.ts'
 import { FOOTPRINTS } from '../src/game/render/building-draw/footprint-table.ts'
+import { ERA_ORDER } from '../src/game/model/era-tier.ts'
+import { HOME_KIND_ERA } from '../src/game/render/pixel-art/buildings/home-by-era.ts'
 
 const args = process.argv.slice(2)
 const opt = (name, fallback) => {
@@ -96,6 +98,29 @@ if (!only || only === 'early') {
     cols: 9,
     ground,
   })
+}
+
+if (only === 'eras') {
+  const [first, last] = opt('eras', `0-${ERA_ORDER.length - 1}`)
+    .split('-')
+    .map(Number)
+  for (let era = first; era <= (last ?? first); era++) {
+    const items = []
+    for (const kind of HOMES) {
+      if (HOME_KIND_ERA[kind] > era) continue
+      for (const variant of [0, 1, 2, 3])
+        items.push({
+          label: `${kind} v${variant}`,
+          art: draw(kind, { era, variant, roof: TRIBE_ROOFS[variant], night: variant === 3 ? 2 : night }),
+        })
+    }
+    const name = `era-${String(era).padStart(2, '0')}-${ERA_ORDER[era]}`
+    saveSheet(path.join(out, `${name}.png`), name.toUpperCase(), items, PALETTE_RGB, {
+      scale: 3,
+      cols: 8,
+      ground,
+    })
+  }
 }
 
 if (misfits) {

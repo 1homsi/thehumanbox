@@ -7,7 +7,7 @@ import { drawBuilding } from '../../building-draw/draw'
 import { normKind, resolveBuildingFootprint } from '../../building-draw/footprints'
 import { RUIN_CRUMBLE_TICKS } from '../../building-draw/ruins'
 import { padEmpty } from '../../era-traffic'
-import { lineageEraTiers } from '../../draw-helpers'
+import { lineageEraIndexes } from '../../draw-helpers'
 import { terrainSeason } from '../../terrain-season'
 import { vegetationSeason } from '../../landscape-style'
 import type { CellAtlas, CellRef } from '../atlas/cell-atlas'
@@ -103,7 +103,7 @@ export class BuildingsDriver implements CfDriver {
     }
     if (this.tiersFor !== world.lineage_eras) {
       this.tiersFor = world.lineage_eras
-      this.tiers = lineageEraTiers(world.lineage_eras)
+      this.tiers = lineageEraIndexes(world.lineage_eras)
       this.tiersEpoch++
     }
     if (this.culturesFor !== world.nations) {
@@ -151,7 +151,7 @@ export class BuildingsDriver implements CfDriver {
       tick: world.tick,
       nightBucket,
       detail: f.detail,
-      tiers: this.tiers,
+      eras: this.tiers,
       winter,
       landAt: (x, y) => homeLandOfBiome(f.biomes?.[y - f.oy]?.[x - f.ox] ?? 0),
       cultures: this.cultures,

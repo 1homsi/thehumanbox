@@ -15,6 +15,7 @@ export interface Look {
   night: number
   /** Architectural era of the owning tribe (see ERA_TIERS). */
   tier: number
+  era?: number
   /** A passing state (a shipyard's hull, an empty launch pad). */
   state: string
   /** The land an early home stands on (see HomeLand). */
