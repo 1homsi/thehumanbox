@@ -79,21 +79,25 @@ export function tradeOfTribe(
     (caravan) => caravan.sender_lineage === lineage || caravan.receiver_lineage === lineage,
   )
   const inbound = caravans.find((caravan) => caravan.receiver_lineage === lineage)
-  const parts = [t('model.territory.routes', { count: routes.length })]
+  const parts = [t('model.territory.routes', { count: formatNumber(routes.length) })]
   if (routes.some((route) => route.embargoed)) parts.push(t('model.territory.embargoed'))
   else if (routes.some((route) => route.agreement)) parts.push(t('model.territory.agreement'))
   // A first caravan still on the road has delivered nothing yet, so no goods are named.
-  if (goods > 0) parts.push(t('model.territory.goods', { count: goods }))
-  if (caravans.length > 0) parts.push(t('model.territory.caravans', { count: caravans.length }))
+  if (goods > 0) parts.push(t('model.territory.goods', { count: formatNumber(goods) }))
+  if (caravans.length > 0) parts.push(t('model.territory.caravans', { count: formatNumber(caravans.length) }))
   if (inbound) {
     parts.push(
-      t('model.territory.buying', { cargo: itemWord(inbound.cargo), price: inbound.unit_price, unit }),
+      t('model.territory.buying', {
+        cargo: itemWord(inbound.cargo),
+        price: formatNumber(inbound.unit_price),
+        unit,
+      }),
     )
   }
   const earned = world.trade_income?.[lineage] ?? 0
-  if (earned > 0) parts.push(t('model.territory.earned', { amount: earned, unit }))
+  if (earned > 0) parts.push(t('model.territory.earned', { amount: formatNumber(earned), unit }))
   const bartered = world.trade_barter?.[lineage] ?? 0
-  if (bartered > 0) parts.push(t('model.territory.bartered', { amount: bartered }))
+  if (bartered > 0) parts.push(t('model.territory.bartered', { amount: formatNumber(bartered) }))
   return parts.join(' · ')
 }
 

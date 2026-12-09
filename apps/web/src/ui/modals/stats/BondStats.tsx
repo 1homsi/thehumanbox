@@ -1,5 +1,5 @@
 import type { WorldState } from '../../../shared/types'
-import { formatPercent, t } from '../../../i18n'
+import { formatNumber, formatPercent, t } from '../../../i18n'
 
 export function BondStats({ organisms }: { organisms: WorldState['organisms'] }) {
   let partnered = 0,
@@ -22,16 +22,18 @@ export function BondStats({ organisms }: { organisms: WorldState['organisms'] })
     <div className="stats-death-grid">
       <span className="hist-label">{t('dialogs.life.partnered')}</span>{' '}
       <span className="hist-val">
-        {partnered} ({pct(partnered)})
+        {formatNumber(partnered)} ({pct(partnered)})
       </span>
       <span className="hist-label">{t('dock.more.pregnant')}</span>{' '}
-      <span className="hist-val">{pregnant}</span>
+      <span className="hist-val">{formatNumber(pregnant)}</span>
       <span className="hist-label">{t('dialogs.stats.withKids')}</span>{' '}
-      <span className="hist-val">{withKids}</span>
-      <span className="hist-label">{t('person.card.sick')}</span> <span className="hist-val">{sick}</span>
-      <span className="hist-label">{t('dock.more.hungry')}</span> <span className="hist-val">{hungry}</span>
+      <span className="hist-val">{formatNumber(withKids)}</span>
+      <span className="hist-label">{t('person.card.sick')}</span>{' '}
+      <span className="hist-val">{formatNumber(sick)}</span>
+      <span className="hist-label">{t('dock.more.hungry')}</span>{' '}
+      <span className="hist-val">{formatNumber(hungry)}</span>
       <span className="hist-label">{t('dialogs.stats.thirsty')}</span>{' '}
-      <span className="hist-val">{thirsty}</span>
+      <span className="hist-val">{formatNumber(thirsty)}</span>
     </div>
   )
 }
