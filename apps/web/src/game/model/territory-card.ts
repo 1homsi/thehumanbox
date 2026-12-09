@@ -1,11 +1,12 @@
 import type { WorldState } from '../../shared/types'
 import { currencyWord } from './currency'
-import { t, type MessageKey } from '../../i18n'
+import { formatNumber, t, type MessageKey } from '../../i18n'
 import { eraWord } from '../../shared/era-words'
 import { lineageDress } from '../../shared/lineageEras'
 import { wealthGapOf } from './inequality'
 import { leadershipOf } from './leadership'
 import { townLine, townNear } from './town-role'
+import { itemWord } from '../../ui/sim-words'
 
 /** The town a tribe is known for, by its specialty good. Keys, read with t() where they are shown. */
 const TOWNS = new Map<string, MessageKey>([
@@ -40,7 +41,7 @@ export function goodsOfTribe(world: Pick<WorldState, 'land_goods'>, lineage: str
   const parts = Object.entries(held)
     .filter(([, count]) => count > 0)
     .sort(([nameA, countA], [nameB, countB]) => countB - countA || nameA.localeCompare(nameB))
-    .map(([good, count]) => `${count} ${good}`)
+    .map(([good, count]) => `${formatNumber(count)} ${itemWord(good)}`)
   return parts.length > 0 ? t('model.territory.holds', { goods: parts.join(', ') }) : null
 }
 
@@ -85,7 +86,9 @@ export function tradeOfTribe(
   if (goods > 0) parts.push(t('model.territory.goods', { count: goods }))
   if (caravans.length > 0) parts.push(t('model.territory.caravans', { count: caravans.length }))
   if (inbound) {
-    parts.push(t('model.territory.buying', { cargo: inbound.cargo, price: inbound.unit_price, unit }))
+    parts.push(
+      t('model.territory.buying', { cargo: itemWord(inbound.cargo), price: inbound.unit_price, unit }),
+    )
   }
   const earned = world.trade_income?.[lineage] ?? 0
   if (earned > 0) parts.push(t('model.territory.earned', { amount: earned, unit }))

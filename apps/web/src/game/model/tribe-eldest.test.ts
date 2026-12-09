@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { loadLocale, t } from '../../i18n'
 import { eldestByLineage, eldestLine, packEldest, unpackEldest } from './tribe-eldest'
 
 const p = (name: string, lineage_id: string, age: number, alive = true, custom_name?: string) => ({
@@ -34,6 +35,18 @@ describe('eldestLine', () => {
   it('reads the age in days, singular for one day', () => {
     expect(eldestLine({ name: 'Anna', days: 41 })).toBe('Anna, 41 days old')
     expect(eldestLine({ name: 'Bo', days: 1 })).toBe('Bo, 1 day old')
+  })
+
+  it('reads the age in the active language, with the number grouped', async () => {
+    await loadLocale('de')
+    try {
+      expect(eldestLine({ name: 'Anna', days: 1200 })).toBe(
+        `Anna, ${t('dialogs.life.age', { count: '1.200' })}`,
+      )
+      expect(eldestLine({ name: 'Anna', days: 41 })).not.toContain('days old')
+    } finally {
+      await loadLocale('en')
+    }
   })
 })
 
