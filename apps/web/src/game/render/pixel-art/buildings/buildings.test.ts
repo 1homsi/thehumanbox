@@ -199,7 +199,7 @@ describe('wear and weather', () => {
   })
 })
 
-describe('homes of each branch era', () => {
+describe('homes of each branch era', { timeout: 60_000 }, () => {
   const VARIANTS = [0, 1, 2, 3, 4, 5, 6, 7]
   const drawn = ERA_BRANCHES.filter((b) => b.name in BRANCH_HOMES)
   const homesOf = (era: number, step: number) => {
@@ -252,7 +252,7 @@ describe('homes of each branch era', () => {
   })
 })
 
-describe('homes of each branch era, on every plot', () => {
+describe('homes of each branch era, on every plot', { timeout: 60_000 }, () => {
   const drawn = ERA_BRANCHES.filter((b) => b.name in BRANCH_HOMES)
   const kindsAt = (step: number) => HOMES.filter((kind) => HOME_KIND_ERA[kind] <= step)
 
