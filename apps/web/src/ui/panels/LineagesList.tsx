@@ -44,18 +44,19 @@ function LineagesListImpl() {
     useShallow((s) => {
       const out: Record<string, string> = {}
       if (!s.world) return out
+      const rows: Record<string, [number, number, number]> = {}
       for (const o of s.world.organisms) {
         if (!o.alive || !o.lineage_id) continue
-        const cur = out[o.lineage_id]
-        if (!cur) {
-          out[o.lineage_id] = `1,${o.generation},${o.generation}`
+        const row = rows[o.lineage_id]
+        if (!row) {
+          rows[o.lineage_id] = [1, o.generation, o.generation]
         } else {
-          const [c, mn, mx] = cur.split(',').map(Number)
-          const newMn = o.generation < mn ? o.generation : mn
-          const newMx = o.generation > mx ? o.generation : mx
-          out[o.lineage_id] = `${c + 1},${newMn},${newMx}`
+          row[0] += 1
+          if (o.generation < row[1]) row[1] = o.generation
+          if (o.generation > row[2]) row[2] = o.generation
         }
       }
+      for (const id in rows) out[id] = rows[id].join(',')
       return out
     }),
   )

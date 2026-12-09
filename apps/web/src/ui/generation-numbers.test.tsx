@@ -95,6 +95,24 @@ describe('generation numbers', () => {
     expect(gen).not.toContain('g0')
   })
 
+  it('the tribe list spans its youngest and oldest living generations and counts only the living', () => {
+    useWorldStore.setState({
+      world: {
+        tick: 0,
+        organisms: [
+          founder('a', { generation: 2 }),
+          founder('b', { generation: 0 }),
+          founder('c', { generation: 5, alive: false }),
+          founder('d', { generation: 3 }),
+        ],
+        lineage_names: { L: 'Lions' },
+      } as unknown as WorldState,
+    })
+    mount(<LineagesList />)
+    expect(document.querySelector('.lineage-gen')?.textContent).toBe('g1-4')
+    expect(document.querySelector('.lineage-count')?.textContent).toBe('3')
+  })
+
   it('the all-tribes dialog names the founding generation as g1', () => {
     mount(
       <AllLineagesModal
