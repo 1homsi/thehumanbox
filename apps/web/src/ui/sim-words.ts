@@ -276,6 +276,11 @@ export function goodWord(good: string): string {
   return keyedWord('model.words.good', good)
 }
 
+export function itemWord(item: string): string {
+  const key = `model.words.item.${item}`
+  return hasMessage(key) ? t(key as MessageKey) : goodWord(item)
+}
+
 /** An animal kind as words, e.g. "polar bear". The interface already names every animal under the tool dock. */
 export function animalKindWord(kind: string): string {
   return keyedWord('dock.tools', kind)
@@ -289,6 +294,10 @@ export function cropWord(crop: string): string {
 /** A treaty kind as words, e.g. "non aggression". */
 export function treatyWord(kind: string): string {
   return keyedWord('model.words.treaty', kind)
+}
+
+export function memoryKindWord(kind: string): string {
+  return keyedWord('person.memories.kind', kind)
 }
 
 /** A relation status as words, e.g. "rivals". */

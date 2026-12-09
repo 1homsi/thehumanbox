@@ -268,7 +268,15 @@
     "whatTheyRemember": "COSA RICORDANO",
     "salience": "{kind} – salienza {percent}%",
     "salienceRecalled": "{kind} – salienza {percent}% · richiamato {count} volte",
-    "salienceOnly": "salienza {percent}%"
+    "salienceOnly": "salienza {percent}%",
+    "kind": {
+      "core": "fondante",
+      "episode": "episodio",
+      "fact": "fatto",
+      "bond": "legame",
+      "place": "luogo",
+      "dream": "sogno"
+    }
   },
   "kin": {
     "mother": "madre",

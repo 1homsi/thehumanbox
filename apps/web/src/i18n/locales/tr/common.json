@@ -50,5 +50,16 @@
     "drawFailed": "Dünya çizilemedi. Haritayı geri getirmek için çiziciyi yeniden dene.",
     "canvasUnavailable": "Tarayıcı 2D tuval oluşturamadı. Sayfayı yeniden yüklemeyi dene.",
     "retry": "Çiziciyi yeniden dene"
+  },
+  "battle": {
+    "skirmish": "çatışma",
+    "raid": "baskın",
+    "siege": "kuşatma",
+    "battle": "muharebe",
+    "war": "savaş",
+    "plaque": {
+      "one": "{name} · {count} ölü",
+      "other": "{name} · {count} ölü"
+    }
   }
 }

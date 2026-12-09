@@ -268,7 +268,15 @@
     "whatTheyRemember": "WAS SIE SICH MERKEN",
     "salience": "{kind} – Bedeutung {percent} %",
     "salienceRecalled": "{kind} – Bedeutung {percent} % · {count}× erinnert",
-    "salienceOnly": "Bedeutung {percent} %"
+    "salienceOnly": "Bedeutung {percent} %",
+    "kind": {
+      "core": "prägend",
+      "episode": "Erlebnis",
+      "fact": "Wissen",
+      "bond": "Bindung",
+      "place": "Ort",
+      "dream": "Traum"
+    }
   },
   "kin": {
     "mother": "Mutter",

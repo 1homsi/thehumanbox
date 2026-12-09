@@ -268,7 +268,15 @@
     "whatTheyRemember": "CO PAMIĘTAJĄ",
     "salience": "{kind} – waga {percent}%",
     "salienceRecalled": "{kind} – waga {percent}% · przywołane {count}×",
-    "salienceOnly": "waga {percent}%"
+    "salienceOnly": "waga {percent}%",
+    "kind": {
+      "core": "kluczowe",
+      "episode": "epizod",
+      "fact": "fakt",
+      "bond": "więź",
+      "place": "miejsce",
+      "dream": "sen"
+    }
   },
   "kin": {
     "mother": "matka",

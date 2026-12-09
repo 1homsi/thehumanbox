@@ -91,7 +91,7 @@ interface Props {
   onClose: () => void
 }
 
-import { discoveryWord } from '../sim-words'
+import { discoveryWord, memoryKindWord } from '../sim-words'
 
 export function LifeModal({ orgId, orgName, onClose }: Props) {
   const { apiEnabled, loadLocalOrgLife } = useSimulationData()
@@ -358,7 +358,7 @@ export function LifeModal({ orgId, orgName, onClose }: Props) {
                             fontSize: 9,
                           }}
                         >
-                          {m.kind}
+                          {memoryKindWord(m.kind)}
                         </span>
                         <span style={{ color: emoColor, lineHeight: 1.4 }}>{m.text}</span>
                       </div>

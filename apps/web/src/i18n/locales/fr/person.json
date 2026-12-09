@@ -268,7 +268,15 @@
     "whatTheyRemember": "CE QU'ILS GARDENT EN MÉMOIRE",
     "salience": "{kind} – saillance {percent} %",
     "salienceRecalled": "{kind} – saillance {percent} % · rappelé {count} fois",
-    "salienceOnly": "saillance {percent} %"
+    "salienceOnly": "saillance {percent} %",
+    "kind": {
+      "core": "fondateur",
+      "episode": "épisode",
+      "fact": "fait",
+      "bond": "lien",
+      "place": "lieu",
+      "dream": "rêve"
+    }
   },
   "kin": {
     "mother": "mère",

@@ -268,7 +268,15 @@
     "whatTheyRemember": "HATIRLADIKLARI",
     "salience": "{kind} – önem %{percent}",
     "salienceRecalled": "{kind} – önem %{percent} · {count} kez hatırlandı",
-    "salienceOnly": "önem %{percent}"
+    "salienceOnly": "önem %{percent}",
+    "kind": {
+      "core": "temel",
+      "episode": "olay",
+      "fact": "bilgi",
+      "bond": "bağ",
+      "place": "yer",
+      "dream": "rüya"
+    }
   },
   "kin": {
     "mother": "anne",

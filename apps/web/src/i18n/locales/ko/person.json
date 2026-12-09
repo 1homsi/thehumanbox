@@ -268,7 +268,15 @@
     "whatTheyRemember": "기억하는 것",
     "salience": "{kind} – 중요도 {percent}%",
     "salienceRecalled": "{kind} – 중요도 {percent}% · {count}번 떠올림",
-    "salienceOnly": "중요도 {percent}%"
+    "salienceOnly": "중요도 {percent}%",
+    "kind": {
+      "core": "핵심",
+      "episode": "사건",
+      "fact": "사실",
+      "bond": "유대",
+      "place": "장소",
+      "dream": "꿈"
+    }
   },
   "kin": {
     "mother": "어머니",
