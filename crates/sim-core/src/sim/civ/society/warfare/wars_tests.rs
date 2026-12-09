@@ -403,3 +403,75 @@ fn wars_and_memories_survive_a_save_and_an_old_save_starts_from_its_treaties() {
     assert!(loaded.diplomacy.wars.is_empty());
     assert!(loaded.diplomacy.relations.standing("river", "hill") > 0.2);
 }
+
+fn war_between(id: u32, attacker: &str, defender: &str, started_tick: u64, ended_tick: Option<u64>) -> War {
+    War {
+        id,
+        attacker: attacker.into(),
+        defender: defender.into(),
+        allies: Vec::new(),
+        reason: CasusBelli::Land,
+        raids_before: 0,
+        started_tick,
+        front: [50, 50],
+        score: 0,
+        battles: Vec::new(),
+        fought: 0,
+        ended_tick,
+        outcome: ended_tick.map(|_| WarOutcome::Peace),
+        winner: None,
+        towns_ceded: 0,
+        tiles_ceded: 0,
+    }
+}
+
+#[test]
+fn a_war_ending_at_the_history_cap_leaves_the_other_wars_of_the_tick_their_own_turn() {
+    let cap = super::wars::KEEP_ENDED_WARS;
+    let mut sim = world(&[
+        ("river", 6, (30.0, 50.0)),
+        ("hill", 6, (50.0, 50.0)),
+        ("ford", 6, (70.0, 50.0)),
+        ("marsh", 6, (90.0, 50.0)),
+        ("dune", 6, (110.0, 50.0)),
+        ("cliff", 6, (130.0, 50.0)),
+    ]);
+    let now = WAR_STEP * 40;
+    sim.tick_count = now;
+    let busy = border_battle("ford", "marsh", (80, 50), &sim);
+    sim.battles.push(busy);
+    sim.diplomacy.wars.clear();
+    for i in 0..cap as u32 {
+        sim.diplomacy
+            .wars
+            .push(war_between(i + 1, "old_a", "old_b", 0, Some(1 + u64::from(i))));
+    }
+    let (first, second, third) = (cap as u32 + 1, cap as u32 + 2, cap as u32 + 3);
+    sim.diplomacy
+        .wars
+        .push(war_between(first, "river", "hill", 0, None));
+    sim.diplomacy
+        .wars
+        .push(war_between(second, "ford", "marsh", now - WAR_STEP, None));
+    sim.diplomacy
+        .wars
+        .push(war_between(third, "dune", "cliff", 0, None));
+    sim.diplomacy.next_war_id = third + 1;
+    let untouched = sim.diplomacy.wars[cap + 1].clone();
+
+    let battles = sim.tick_wars();
+
+    assert!(battles.is_empty());
+    let wars = &sim.diplomacy.wars;
+    let by_id = |id: u32| wars.iter().find(|w| w.id == id).expect("the war is kept");
+    assert_eq!(by_id(first).ended_tick, Some(now));
+    assert_eq!(by_id(first).outcome, Some(WarOutcome::Peace));
+    assert_eq!(by_id(second), &untouched);
+    assert_eq!(by_id(third).ended_tick, Some(now));
+    assert_eq!(by_id(third).outcome, Some(WarOutcome::Peace));
+    assert_eq!(wars.iter().filter(|w| !w.active()).count(), cap);
+    assert_eq!(wars.len(), cap + 1);
+    assert!(wars.iter().all(|w| w.id != 1 && w.id != 2));
+    let ids: Vec<u32> = wars.iter().map(|w| w.id).collect();
+    assert!(ids.windows(2).all(|pair| pair[0] < pair[1]));
+}
