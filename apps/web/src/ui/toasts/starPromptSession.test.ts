@@ -11,7 +11,7 @@ beforeEach(() => {
   window.sessionStorage.clear()
   forgetStarPromptTrigger()
 })
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => vi.unstubAllGlobals())
 
 describe('star prompt session trigger', () => {
   it('adds nothing when no prompt was shown this session', () => {
@@ -35,12 +35,10 @@ describe('star prompt session trigger', () => {
   })
 
   it('keeps the trigger for the page when session storage is unavailable', () => {
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    const denied = () => {
       throw new Error('denied')
-    })
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('denied')
-    })
+    }
+    vi.stubGlobal('sessionStorage', { getItem: denied, setItem: denied, removeItem: denied })
     expect(afterPromptProps()).toEqual({})
     expect(() => rememberStarPromptTrigger('timer')).not.toThrow()
     expect(afterPromptProps()).toEqual({ after_prompt_trigger: 'timer' })
