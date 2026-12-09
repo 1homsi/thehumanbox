@@ -288,7 +288,21 @@ export class SpecialTilesDriver implements CfDriver {
       const land = homeLandOfBiome(paintedBiome(f.biomes, row, col))
       const { w: cw, h: ch } = contentSize(1, 1)
       const cell = this.propAtlas.bake(`H|${variant}|${nightBucket}|${land}`, cw, ch, (ctx) => {
-        const sprite = getBuildingSprite('Hut', 1, 1, TILE, variant, nightBucket, 1, 0, '', false, land)
+        const sprite = getBuildingSprite(
+          'Hut',
+          1,
+          1,
+          TILE,
+          variant,
+          nightBucket,
+          1,
+          0,
+          '',
+          false,
+          land,
+          '',
+          1,
+        )
         if (sprite) ctx.drawImage(sprite, 0, 0)
       })
       if (cell) {

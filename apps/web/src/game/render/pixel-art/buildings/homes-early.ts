@@ -280,7 +280,7 @@ export function earlyHome(look: Look): Art {
   }
 }
 
-export { tent, roundHouse, MUD }
+export { tent, roundHouse, barkHut, MUD }
 
 /** The village meeting hall: a long house under one great thatch, its doors at the middle. */
 export function longhouse(look: Look): Art {
