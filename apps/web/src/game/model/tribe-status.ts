@@ -55,8 +55,7 @@ function eraOf(world: WorldState, id: string): string | null {
 
 import { eraWord } from '../../shared/era-words'
 import { lineageDress } from '../../shared/lineageEras'
-
-const pretty = (s: string) => s.replace(/[-_]/g, ' ')
+import { discoveryWord } from '../../ui/sim-words'
 
 /**
  * The next age as the sim gates it. The age needs the secrets across the tribe's living people AND enough
@@ -70,7 +69,7 @@ function nextAgeOf(world: WorldState, id: string): NextAge | null {
     era: eraWord(p.next_era),
     known: p.known.length,
     required: p.required.length,
-    missing: p.missing.map(pretty),
+    missing: p.missing.map(discoveryWord),
   }
   // Frames from before the world totals carry only the tribe's own count. That is not the world's, so the
   // people guidance is marked unknown instead of being worked out from it.
@@ -96,13 +95,14 @@ export function tribeStatus(world: WorldState, id: string): TribeStatus | null {
   if (members.length === 0) return null
   const avg = (f: (o: OrganismState) => number) => members.reduce((s, o) => s + f(o), 0) / members.length
   const faith = world.faith
+  const era = eraOf(world, id)
   return {
     id,
     stores: Math.max(0, world.lineage_food_stores?.find((r) => r.lineage_id === id)?.stock ?? 0),
     bread: Math.max(0, world.lineage_bread_stores?.find((r) => r.lineage_id === id)?.loaves ?? 0),
     livestock: Math.max(0, world.lineage_livestock?.find((r) => r.lineage_id === id)?.head ?? 0),
     name: world.lineage_names?.[id] ?? id.slice(0, 6),
-    era: eraOf(world, id)?.replace(/[-_]/g, ' ') ?? null,
+    era: era ? eraWord(era) : null,
     people: members.length,
     food: Math.max(
       0,

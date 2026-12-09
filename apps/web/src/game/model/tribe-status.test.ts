@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { loadLocale } from '../../i18n'
 import type { WorldState } from '../../shared/types'
+import { discoveryWord } from '../../ui/sim-words'
 import { tribeStatus } from './tribe-status'
 
 const person = (lineage_id: string, energy: number, infection = 0) =>
@@ -69,6 +71,28 @@ describe('tribe status', () => {
       worldPeopleRequired: 8,
       worldKnown: true,
     })
+  })
+
+  it("names the tribe's age and the secrets it still needs in the active language", async () => {
+    await loadLocale('de')
+    try {
+      const s = tribeStatus(world, 'a')!
+      expect(s.era).toBe('Vorstein')
+      expect(s.nextAge?.era).toBe('Bronze')
+      expect(s.nextAge?.missing).toEqual([discoveryWord('copper_smelting'), discoveryWord('farming')])
+      const potteryMissing = {
+        ...world,
+        lineage_era_progress: [
+          {
+            ...(world.lineage_era_progress as unknown as Array<Record<string, unknown>>)[0],
+            missing: ['pottery'],
+          },
+        ],
+      } as unknown as WorldState
+      expect(tribeStatus(potteryMissing, 'a')!.nextAge?.missing).toEqual(['Töpferei'])
+    } finally {
+      await loadLocale('en')
+    }
   })
 
   it('counts the world short of an age, not the tribe, and needs nothing once the world has the people', () => {
