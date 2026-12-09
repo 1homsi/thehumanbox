@@ -28,11 +28,7 @@ pub(super) fn tick_cross_lineage_knowledge(sim: &mut Simulation, spatial: &Spati
             if distance > 4.0 || teacher.discoveries.is_empty() {
                 continue;
             }
-            if !teacher
-                .discoveries
-                .iter()
-                .any(|d| !learner.discoveries.contains(d))
-            {
+            if learner.discoveries.knows_all_of(&teacher.discoveries) {
                 continue;
             }
             if best_teacher.is_none_or(|(_, best_distance)| distance < best_distance) {
