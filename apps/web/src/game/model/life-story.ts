@@ -4,6 +4,7 @@
 // here is a new fact; it only puts the existing ones into words.
 
 import { formatNumber, t } from '../../i18n'
+import { deathCauseWord } from './death'
 
 /** A day in ticks, the same as DAY_LENGTH in ui/panels/org-detail/format.ts. */
 const DAY_TICKS = 600
@@ -74,7 +75,7 @@ export function lifeStory(
   if (org.alive) {
     lines.push(t('model.life.living', { count: formatNumber(days) }))
   } else if (org.death_cause) {
-    lines.push(t('model.life.diedOf', { cause: org.death_cause, count: formatNumber(days) }))
+    lines.push(t('model.life.diedOf', { cause: deathCauseWord(org.death_cause), count: formatNumber(days) }))
   } else {
     lines.push(t('model.life.died', { count: formatNumber(days) }))
   }
