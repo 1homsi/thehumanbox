@@ -139,7 +139,7 @@ export function getBaseLayerCanvas(world: WorldState): HTMLCanvasElement | null 
         drawPixelFire(ctx, px, py, world.grid.fire_intensity?.[row]?.[col] ?? 1, 0, tile === TILE_ID.CAMPFIRE)
       else if (tile === TILE_ID.HUT) {
         const variant = (((col * 73856093) ^ (row * 19349663)) >>> 0) & 7
-        const sprite = getBuildingSprite('Hut', 1, 1, TILE, variant, 0, 1)
+        const sprite = getBuildingSprite('Hut', 1, 1, TILE, variant, 0, 1, 0, '', false, '', '', 1)
         if (sprite)
           ctx.drawImage(
             sprite,
