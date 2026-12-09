@@ -183,6 +183,7 @@ export function OrgSearchModal({ organisms, onTrack, onClose, lineageNames }: Pr
             <button
               className={clsx('filter-chip', sexF === 'female' && 'active')}
               aria-pressed={sexF === 'female'}
+              aria-label={t('dialogs.orgSearch.women')}
               onClick={() => setSexF(sexF === 'female' ? 'all' : 'female')}
               style={{ color: sexF === 'female' ? '#e09ab0' : undefined }}
             >
@@ -191,6 +192,7 @@ export function OrgSearchModal({ organisms, onTrack, onClose, lineageNames }: Pr
             <button
               className={clsx('filter-chip', sexF === 'male' && 'active')}
               aria-pressed={sexF === 'male'}
+              aria-label={t('dialogs.orgSearch.men')}
               onClick={() => setSexF(sexF === 'male' ? 'all' : 'male')}
               style={{ color: sexF === 'male' ? '#7ab0e0' : undefined }}
             >
