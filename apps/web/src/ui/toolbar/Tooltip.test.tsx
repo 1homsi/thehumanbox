@@ -51,6 +51,18 @@ describe('Tooltip on focus', () => {
     expect(document.querySelector('.ui-tooltip')).toBeNull()
   })
 
+  it('describes its control by the tip while it shows, for screen readers', () => {
+    const button = mount()
+    expect(button.hasAttribute('aria-describedby')).toBe(false)
+    press('Tab')
+    act(() => button.focus())
+    const tip = document.querySelector('.ui-tooltip')!
+    expect(tip.getAttribute('role')).toBe('tooltip')
+    expect(button.getAttribute('aria-describedby')).toBe(tip.id)
+    act(() => button.blur())
+    expect(button.hasAttribute('aria-describedby')).toBe(false)
+  })
+
   it('still shows on hover', () => {
     const button = mount()
     act(() => button.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })))
