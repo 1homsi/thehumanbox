@@ -665,7 +665,7 @@ export function LanguageModal({ organisms, lineageWords, sexWords, onClose, line
                   <div key={l.lineageId} className="lang-th lang-lineage-col">
                     <span className="lang-lineage-dot" style={{ background: lineageColor(l.lineageId) }} />
                     {tn(l.lineageId)}
-                    <span className="lang-lineage-count">×{l.count}</span>
+                    <span className="lang-lineage-count">×{formatNumber(l.count)}</span>
                   </div>
                 ))}
 

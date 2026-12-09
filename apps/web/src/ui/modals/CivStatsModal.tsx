@@ -1127,7 +1127,7 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                       {GOOD_EMOJI[trade.good] ?? ''} {formatNumber(trade.amount)} {goodWord(trade.good)}
                     </span>
                     <span className="civ-row-tag">
-                      {t('dialogs.civ.tradeLog.coins', { count: trade.price })}
+                      {t('dialogs.civ.tradeLog.coins', { count: formatNumber(trade.price) })}
                     </span>
                     <span className="civ-row-tag">
                       {t('dialogs.civ.common.tick', { tick: formatNumber(trade.tick) })}
