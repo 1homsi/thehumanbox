@@ -78,6 +78,7 @@ function scaffoldArc(look: Look): Art {
       const gy = g - 1 - y
       if (i === 0 || i === w - 1 || i % 5 === 0 || gy % 5 === 0) a.set(x + i, y, C.grey6)
       else if ((i + gy) % 5 === 0) a.set(x + i, y, C.grey4)
+      else a.set(x + i, y, C.blue2)
     }
   }
   let k = 0
@@ -378,17 +379,24 @@ function shack(a: Art, hx: number, hb: number, roof: Ramp, lit: boolean) {
 
 function panelHut(look: Look): Art {
   const { a, w, x, g, h, tall, lit, flip } = ground(look)
-  const rise = Math.min(tall ? h + 2 : Math.max(4, Math.round(w * 0.4)), room(look) - 12)
-  const yAt = (i: number) => g - 5 - Math.round((rise * i) / (w - 1))
-  panelSlab(a, x, w, flip, yAt)
-  for (const f of [0.2, 0.62]) {
-    const i = Math.round((w - 1) * f)
+  const rise = Math.min(Math.max(3, Math.round(w * 0.3)), room(look) - 14)
+  const wh = tall ? Math.max(6, h - rise) : Math.max(6, Math.round(h * 0.6))
+  const yAt = (i: number) => g - wh - 3 - Math.round((rise * i) / (w - 1))
+  const roof = roofOf(look, ROOF.wood)
+  for (let i = 1; i < w - 1; i++) {
     const px = flip ? x + w - 1 - i : x + i
-    a.vline(px, yAt(i) + 4, g - yAt(i) - 4, C.grey5)
+    const top = yAt(i) + 3
+    a.vline(px, top, g - top, i >= w - 3 ? FOIL[2] : FOIL[1])
   }
-  const hi = w - 7
-  const hx = flip ? x + w - 1 - hi - 4 : x + hi
-  shack(a, hx, yAt(hi + 2) + 1, roofOf(look, ROOF.wood), lit)
+  a.hline(x + 1, g - 1, w - 2, FOIL[3])
+  panelSlab(a, x, w, flip, yAt)
+  const dx = flip ? x + w - 5 : x + 2
+  a.rect(dx, g - 5, 3, 5, roof[2]).vline(dx + 1, g - 5, 5, roof[1])
+  for (let y = g - wh + 1; y + 2 <= g - 2; y += 4)
+    for (let i = 6; i + 3 <= w - 2; i += 5) {
+      const wx = flip ? x + w - 1 - i - 2 : x + i
+      a.rect(wx, y, 3, 2, lit ? C.gold5 : C.blue4).set(wx + 2, y + 1, lit ? C.gold4 : C.blue3)
+    }
   return finish(a)
 }
 

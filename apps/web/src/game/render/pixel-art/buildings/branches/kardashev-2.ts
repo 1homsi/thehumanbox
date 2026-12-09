@@ -194,7 +194,7 @@ function slumpedLantern(look: Look): Art {
   const { a, w, x, g, h, tall, lit, flip, cx } = ground(look)
   const cap = roofOf(look, ROOF.dark)
   const lw = Math.max(8, w - 6)
-  const H = Math.min(tall ? h : Math.max(7, h - 1), room(look) - 6)
+  const H = Math.min(tall ? h : Math.max(9, h + 1), room(look) - 6)
   const dir = flip ? -1 : 1
   const lean = Math.min(3, Math.max(1, Math.round(H / 10)))
   const lx = cx - (lw >> 1) + 1 - dir * (lean >> 1)
@@ -202,10 +202,14 @@ function slumpedLantern(look: Look): Art {
     const y = g - 2 - j
     const off = dir * Math.round((lean * j) / H)
     const sx = lx + off
-    a.hline(sx, y, lw, C.grey2)
-      .set(sx, y, C.grey3)
-      .set(sx + lw - 1, y, C.grey1)
-    if (j > 1 && j < H - 2 && j % 6 !== 0)
+    a.hline(sx, y, lw, tall ? C.grey2 : C.grey4)
+      .set(sx, y, tall ? C.grey3 : C.grey5)
+      .set(sx + lw - 1, y, tall ? C.grey1 : C.grey3)
+    if (!tall) {
+      if (j % 4 === 2 && j < H - 2)
+        for (let i = 2; i + 2 < lw - 1; i += 4)
+          a.rect(sx + i, y, 2, 2, C.grey0).set(sx + i + ((i + j) % 2), y + 1, lit ? C.red5 : C.red3)
+    } else if (j > 1 && j < H - 2 && j % 6 !== 0)
       for (let i = 2; i < lw - 2; i++)
         if (i % 4 !== 1) a.set(sx + i, y, (i + j) % 5 === 0 ? (lit ? C.red5 : C.red3) : C.grey0)
     if (j % 6 === 0 && j > 0) a.hline(sx + 1, y, lw - 2, C.tan2)
@@ -284,16 +288,16 @@ function ringStack(look: Look): Art {
 function bankedLantern(look: Look): Art {
   const { a, w, x, g, h, tall, lit, cx } = ground(look)
   const cap = roofOf(look, ROOF.dark)
-  const lh = Math.min(tall ? h - 2 : Math.max(5, Math.round(h * 0.6)), room(look) - 6)
-  const lw = w - 2
-  const lx = x + 1
+  const lh = Math.min(tall ? h - 2 : Math.max(9, h + 1), room(look) - 6)
+  const lw = tall ? w - 2 : Math.min(w - 2, Math.max(8, Math.round(w * 0.6)))
+  const lx = tall ? x + 1 : cx + 1 - (lw >> 1)
   frame(a, lx, g - lh, lw, lh, CINDER)
   for (let y = g - lh + 2; y + 1 < g - 1; y += 4)
     for (let i = lx + 2; i + 2 < lx + lw - 1; i += 4)
       a.rect(i, y, 2, 2, lit ? C.red4 : C.red2).set(i, y, lit ? C.red5 : C.red3)
   a.rect(lx - 1, g - lh - 2, lw + 2, 2, cap[2]).hline(lx - 1, g - lh - 2, lw + 2, cap[1])
   a.rect(cx, g - lh - 4, 2, 2, C.grey3)
-  const bank = Math.round(lh * 0.6)
+  const bank = Math.round(lh * (tall ? 0.6 : 0.4))
   for (let i = 0; i < w; i++) {
     const d = Math.min(i, w - 1 - i)
     const bh = Math.max(0, Math.min(bank, bank - Math.round((Math.max(0, w / 2 - 3 - d) * bank) / (w / 2))))

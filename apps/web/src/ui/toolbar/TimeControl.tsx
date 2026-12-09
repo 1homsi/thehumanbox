@@ -55,7 +55,7 @@ interface Props {
 export function TimeControl({ paused, speed, onPick }: Props) {
   const [listOpen, setListOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
-  const achieved = useAchievedSpeed(paused)
+  const achieved = useAchievedSpeed(paused, speed)
   // Short of what was asked, at any speed: say what the world is really doing, so a press of faster that
   // the machine cannot follow is not taken for a press that did nothing.
   const lagging = !paused && achieved !== null && achieved < speed * LAGGING_SHARE

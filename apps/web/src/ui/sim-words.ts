@@ -215,6 +215,11 @@ function wordOf(table: ReadonlyMap<string, MessageKey>, id: string | null | unde
   return key ? t(key) : idWords(id)
 }
 
+export function degreeWord(subject: string): string {
+  const key = `model.words.degree.${subject}`
+  return hasMessage(key) ? t(key as MessageKey) : idWords(subject)
+}
+
 /** The moon phase as words, e.g. "waxing gibbous". */
 export function moonPhaseWord(phase: string | null | undefined): string {
   return wordOf(MOON_PHASES, phase)
@@ -294,4 +299,8 @@ export function treatyWord(kind: string): string {
 /** A relation status as words, e.g. "rivals". */
 export function relationWord(status: string): string {
   return keyedWord('model.words.relation', status)
+}
+
+export function diseaseWord(kind: string): string {
+  return keyedWord('model.words.disease', kind)
 }

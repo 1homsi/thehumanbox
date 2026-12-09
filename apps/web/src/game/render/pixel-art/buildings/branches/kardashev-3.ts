@@ -244,10 +244,10 @@ function keyhole(
 function keyholePalace(look: Look): Art {
   const { a, w, x, g, h, cx, tall, lit, tone } = ground(look)
   const R = room(look)
-  const bw = Math.max(6, w - (tall ? 14 : 10))
-  const bodyH = tall ? Math.min(h, R - 14) : Math.max(5, h - 1)
-  const r = clamp(Math.floor((R - bodyH - 3) / 2) - 1, 2, Math.min(tall ? 6 : 4, bw >> 1))
-  slums(a, x - 1, w + 2, g, cx - (bw >> 1) - 1, cx + (bw >> 1) + 2, tall ? 4 : 3)
+  const bw = Math.max(8, w - (tall ? 14 : 8))
+  const bodyH = tall ? Math.min(h, R - 14) : Math.max(7, h + 2)
+  const r = clamp(Math.floor((R - bodyH - 3) / 2) - 1, 2, Math.min(tall ? 6 : 5, bw >> 1))
+  slums(a, x - 3, w + 6, g, cx - (bw >> 1) - 1, cx + (bw >> 1) + 2, 4)
   keyhole(a, cx, g, bw, bodyH, r, lit, tone)
   return finish(a)
 }
@@ -255,14 +255,14 @@ function keyholePalace(look: Look): Art {
 function pillarPalace(look: Look): Art {
   const { a, w, x, g, h, cx, tall, lit, tone } = ground(look)
   const R = room(look)
-  const colH = tall ? Math.min(h - 6, R - 18) : Math.max(4, h - 4)
-  const bw = Math.max(6, Math.min(w - 4, tall ? 16 : 10))
-  const bodyH = tall ? 8 : 4
-  const r = clamp(Math.floor((R - colH - bodyH - 3) / 2) - 1, 2, tall ? 5 : 3)
+  const colH = tall ? Math.min(h - 6, R - 18) : Math.max(5, h - 2)
+  const bw = Math.max(8, Math.min(w - 4, tall ? 16 : 12))
+  const bodyH = tall ? 8 : 6
+  const r = clamp(Math.floor((R - colH - bodyH - 3) / 2) - 1, 2, tall ? 5 : 4)
   const base = g - colH
   a.rect(cx - 1, base, 4, colH, THRONE[2]).vline(cx - 1, base, colH, THRONE[1])
   for (let i = 0; i < 3; i++) a.hline(cx - 2 - i, base + i, 6 + i * 2, i ? THRONE[3] : THRONE[1])
-  slums(a, x - 1, w + 2, g, cx - 2, cx + 3, tall ? 4 : 3)
+  slums(a, x - 1, w + 2, g, cx - 2, cx + 3, 4)
   keyhole(a, cx, base, bw, bodyH, r, lit, tone)
   return finish(a)
 }
@@ -416,14 +416,17 @@ function shardArc(a: Art, cx: number, base: number, r: number, thick: number, fr
       const d = i * i + j * j
       if (d > r * r + r || d < (r - thick) * (r - thick)) continue
       if (i < from || i > to) continue
-      a.set(cx + i, base + j, d < (r - thick + 1) * (r - thick + 1) + r ? DEAD[2] : i < 0 ? DEAD[0] : DEAD[1])
+      let c: number = i < 0 ? DEAD[0] : DEAD[1]
+      if (d < (r - thick + 1) * (r - thick + 1) + r) c = DEAD[2]
+      else if (d > (r - 1) * (r - 1) + r) c = i < 0 ? C.grey6 : C.grey5
+      a.set(cx + i, base + j, c)
     }
 }
 
 function shardTent(look: Look): Art {
   const { a, w, x, g, h, cx, tall, lit, tone, flip } = ground(look)
   const R = room(look)
-  const r1 = clamp(Math.min((w >> 1) - 1, tall ? h - 4 : h + 1), 4, R - 6)
+  const r1 = clamp(tall ? Math.min((w >> 1) - 1, h - 4) : Math.min((w >> 1) + 1, h + 3), 4, R - 6)
   const r2 = clamp(Math.round(r1 * 0.65), 3, r1)
   const off = flip ? -1 : 1
   shardArc(a, cx - off * 2, g, r1, 3, flip ? -2 : -r1, flip ? r1 : 2)
