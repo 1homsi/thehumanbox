@@ -31,7 +31,7 @@ const FACES = [
 const FADED: Tones = ['#b9b3a2', '#9d9786', '#7b7566']
 const MOSS: readonly string[] = ['#6c8c3c', '#54742e', '#87a650']
 
-const SHROUD: Tones = ['#fcfbf6', '#e9e6dc', '#c9c5b8']
+const SHROUD: Tones = ['#e2cfe0', '#c0a2c4', '#8e6c98']
 const SEAL = '#e0b23e'
 const WAX_RED = '#b83a32'
 
@@ -175,7 +175,7 @@ const godPlague: Make = (w) => {
         ? { kind: 'band', c: SHROUD[0], gem: SEAL }
         : { kind: 'hood', c: [SHROUD[0], SHROUD[2]] },
     stick: SEAL,
-    wrap: ['#fcfbf7', '#e0b23f'],
+    wrap: [SHROUD[0], WAX_RED],
   }
 }
 
