@@ -13,9 +13,9 @@ const HALO_WHITE = '#fffbe6'
 const SASHES = ['#f0c040', '#f4a840', '#e8d060', '#f0b060', '#ffd878', '#e0b050'] as const
 
 const SHIFT: readonly Tones[] = [
-  ['#a8a8a4', '#90908c', '#727270'],
-  ['#b0aca6', '#96928c', '#78746e'],
-  ['#a2a6aa', '#8a8e92', '#6e7276'],
+  ['#a688a8', '#8a6c8e', '#6c5272'],
+  ['#8c9eb2', '#72849a', '#5a6a80'],
+  ['#7eaaa6', '#64908c', '#4c7470'],
 ]
 
 const NIGHT_ROBE: Tones = ['#3a3050', '#2a2240', '#1c162c']
@@ -74,8 +74,8 @@ const theAbandoned: Make = (w) => {
     skirt: (x, r) => (r > 0 && wrap(x + w.appearance, 3) === 0 ? s[2] : x < 0 ? s[0] : s[1]),
     leg: (x) => (x < 0 ? w.skin[0] : w.skin[1]),
     shoe: w.skin[2],
-    stick: '#8a8680',
-    wrap: ['#a8a8a5', '#727271'],
+    stick: '#8a6a4c',
+    wrap: [s[0], s[2]],
   }
 }
 
