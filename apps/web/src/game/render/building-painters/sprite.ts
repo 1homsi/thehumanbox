@@ -31,6 +31,7 @@ export function buildingArt(
   snow = false,
   land = '',
   roofTint = '',
+  era?: number,
 ): Art | null {
   const drawn = kind in DRAWN ? kind : UNKNOWN_KIND
   let art = drawBuildingArt({
@@ -40,6 +41,7 @@ export function buildingArt(
     variant,
     night,
     tier,
+    era,
     state,
     land,
     roof: roofTint in ROOF ? (roofTint as RoofName) : undefined,
@@ -68,13 +70,14 @@ export function getBuildingSprite(
   snow = false,
   land = '',
   roofTint = '',
+  era?: number,
 ): HTMLCanvasElement | null {
   const snowy = snow && isHouseLike(kind)
-  const key = `${kind}|${fw}x${fh}|${tile}|v${variant}|n${night}|c${condBucket}|t${tier}|s${state}|w${snowy ? 1 : 0}|l${land}|r${roofTint}`
+  const key = `${kind}|${fw}x${fh}|${tile}|v${variant}|n${night}|c${condBucket}|t${tier}|s${state}|w${snowy ? 1 : 0}|l${land}|r${roofTint}|e${era ?? ''}`
   const hit = spriteCache.get(key)
   if (hit) return hit
 
-  const art = buildingArt(kind, fw, fh, variant, night, condBucket, tier, state, snowy, land, roofTint)
+  const art = buildingArt(kind, fw, fh, variant, night, condBucket, tier, state, snowy, land, roofTint, era)
   if (!art) return null
   const w = fw * tile
   const canvas = document.createElement('canvas')

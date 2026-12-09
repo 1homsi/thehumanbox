@@ -15,7 +15,7 @@ const info = (over: Partial<BuildingFrameInfo> = {}): BuildingFrameInfo => ({
   tick: 1000,
   nightBucket: 0,
   detail: 'standard',
-  tiers: new Map(),
+  eras: new Map(),
   winter: false,
   ...over,
 })
@@ -44,13 +44,22 @@ describe('describeBuilding', () => {
     expect([...keys.values()].some((n) => n > 1)).toBe(true)
   })
 
-  it('splits by night bucket, tier and condition', () => {
+  it('splits by night bucket, era and condition', () => {
     const base = describeBuilding(house(), info()).key
     expect(describeBuilding(house(), info({ nightBucket: 2 })).key).not.toBe(base)
-    expect(
-      describeBuilding(house({ owner_lineage: 'a' }), info({ tiers: new Map([['a', 3]]) })).key,
-    ).not.toBe(base)
+    expect(describeBuilding(house({ owner_lineage: 'a' }), info({ eras: new Map([['a', 5]]) })).key).not.toBe(
+      base,
+    )
     expect(describeBuilding(house({ integrity: 0.3, damage: 0.7 }), info()).key).not.toBe(base)
+  })
+
+  it('splits two eras of the same architectural tier, and passes the era to the drawing', () => {
+    const lunar = describeBuilding(house({ owner_lineage: 'a' }), info({ eras: new Map([['a', 18]]) }))
+    const martian = describeBuilding(house({ owner_lineage: 'a' }), info({ eras: new Map([['a', 19]]) }))
+    expect(lunar.key).not.toBe(martian.key)
+    expect(lunar.record.era).toBe(18)
+    expect(lunar.record.tier).toBe(8)
+    expect(martian.record.tier).toBe(8)
   })
 
   it('gives an early home the style of its land, and leaves later homes alone', () => {
@@ -59,9 +68,9 @@ describe('describeBuilding', () => {
     expect(describeBuilding(hut, tundra).record.land).toBe('snow')
     expect(describeBuilding(hut, tundra).key).not.toBe(describeBuilding(hut, info()).key)
     // Up to the village age a house is built the land's way too; past it the tribe's era style wins.
-    const village = info({ landAt: () => 'snow', tiers: new Map([['', 1]]) })
+    const village = info({ landAt: () => 'snow', eras: new Map([['', 2]]) })
     expect(describeBuilding(house({ kind: 'House' }), village).record.land).toBe('snow')
-    const classical = info({ landAt: () => 'snow', tiers: new Map([['', 2]]) })
+    const classical = info({ landAt: () => 'snow', eras: new Map([['', 4]]) })
     expect(describeBuilding(house({ kind: 'House' }), classical).record.land).toBe('')
   })
 

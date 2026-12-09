@@ -1,6 +1,6 @@
 import type { Art } from '../art.ts'
 import type { Look } from './kit.ts'
-import { home } from './homes.ts'
+import { home } from './home-by-era.ts'
 import { longhouse, tent } from './homes-early.ts'
 import * as props from './props.ts'
 import { bathhouse, hall, hotel, inn, kennel, shop, theatre } from './trades.ts'

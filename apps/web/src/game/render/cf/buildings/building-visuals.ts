@@ -1,6 +1,7 @@
 import type { Building, WorldState } from '../../../../shared/types'
 import { getBuildingState } from '../../../model/building-state'
 import { TILE } from '../../../model/palette'
+import { ERA_INDEX_TIER } from '../../../model/era-tier'
 import { hasBuildingSprite } from '../../building-sprites'
 import { PAD, PAD_BOT, PAD_TOP } from '../../building-painters/kit'
 import { buildingDepthKey } from '../../building-draw/depth'
@@ -17,7 +18,7 @@ export interface BuildingFrameInfo {
   /** 0..3, from the day/night cycle (see draw_buildings). */
   nightBucket: number
   detail: BuildingVisualDetail
-  tiers: ReadonlyMap<string, number>
+  eras: ReadonlyMap<string, number>
   /** It is winter on the ground: house roofs carry snow. */
   winter: boolean
   /** The local home style at a world tile ('' for none; see homeLandOfBiome). */
@@ -59,7 +60,8 @@ export function contentSize(fw: number, fh: number): { w: number; h: number } {
  */
 export function describeBuilding(b: Building, info: BuildingFrameInfo): BuildingVisual {
   const [fw, fh] = resolveBuildingFootprint(b)
-  const tier = info.tiers.get(b.owner_lineage ?? b.lineage_id ?? '') ?? 0
+  const era = info.eras.get(b.owner_lineage ?? b.lineage_id ?? '') ?? 0
+  const tier = ERA_INDEX_TIER[era] ?? 0
   const structural = getBuildingState(b)
   const k = normKind(b.kind)
   const ruinAge =
@@ -76,7 +78,7 @@ export function describeBuilding(b: Building, info: BuildingFrameInfo): Building
   const culture = info.cultures?.get(owner)
   const roofTint = roofTintFor(k, owner, culture)
   const tintKey = roofTint ? (culture !== undefined ? `|c${roofTint}` : `|r${tribeTintIndex(owner)}`) : ''
-  const base = `${b.kind}|${fw}x${fh}|t${tier}`
+  const base = `${b.kind}|${fw}x${fh}|e${era}`
   const identity = `${b.id}@${b.x},${b.y}`
   const record: BuildingLike = {
     id: b.id,
@@ -92,6 +94,7 @@ export function describeBuilding(b: Building, info: BuildingFrameInfo): Building
     fw: b.fw,
     fh: b.fh,
     tier,
+    era,
     ruinAge,
     state,
     snow,

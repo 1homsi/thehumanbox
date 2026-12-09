@@ -17,7 +17,7 @@ import {
 } from './kit.ts'
 import type { Look, Ramp } from './kit.ts'
 import { eaveOn, flatOn, floors, gableOn, plot, spread } from './house-forms.ts'
-import { MUD, earlyHome, earlyRoof } from './homes-early.ts'
+import { MUD, earlyRoof } from './homes-early.ts'
 import { cone, dome, drum } from './shapes.ts'
 
 /** The least modern style each home kind can take. */
@@ -31,13 +31,13 @@ export const HOME_KIND_TIER: Record<string, number> = {
   Skyscraper: 7,
 }
 
-const wallW = (look: Look) => Math.max(8, look.fw * 8 - 2)
-const big = (look: Look) => look.fw >= 3
-const grand = (look: Look) => look.fw >= 5
+export const wallW = (look: Look) => Math.max(8, look.fw * 8 - 2)
+export const big = (look: Look) => look.fw >= 3
+export const grand = (look: Look) => look.fw >= 5
 /** The tribe's roof colour, or the form's own when the building has none. */
-const roofOf = (look: Look, own: Ramp): Ramp => (look.roof ? ROOF[look.roof] : own)
+export const roofOf = (look: Look, own: Ramp): Ramp => (look.roof ? ROOF[look.roof] : own)
 /** The tribe's colour as an accent and its shade, for the ages when roofs no longer show it. */
-const accent = (look: Look): readonly [number, number] =>
+export const accent = (look: Look): readonly [number, number] =>
   look.roof === 'tile'
     ? [C.red4, C.red3]
     : look.roof === 'moss'
@@ -49,7 +49,7 @@ const accent = (look: Look): readonly [number, number] =>
           : [C.blue4, C.blue3]
 
 /** Stone corner blocks down both edges of a front: what marks a house built in a street. */
-function quoins(a: Art, x: number, y: number, w: number, h: number) {
+export function quoins(a: Art, x: number, y: number, w: number, h: number) {
   for (let j = 0; j < h; j += 2) {
     const long = (j >> 1) % 2 === 0
     a.hline(x, y + j, long ? 2 : 1, C.grey8).hline(x + w - (long ? 2 : 1), y + j, long ? 2 : 1, C.grey7)
@@ -57,11 +57,11 @@ function quoins(a: Art, x: number, y: number, w: number, h: number) {
 }
 
 /** Door to the left or the right of the front, by the building's variant. */
-const side = (look: Look) => (look.variant & 4 ? 0 : 1)
+export const side = (look: Look) => (look.variant & 4 ? 0 : 1)
 
 // ── Village (bronze and iron ages) ────────────────────────────────────────────────────────────────
 
-function thatchCottage(look: Look): Art {
+export function thatchCottage(look: Look): Art {
   const w = wallW(look)
   const { a, g, x } = plot(look, w)
   eaveOn(a, look, x, g, {
@@ -80,7 +80,7 @@ function thatchCottage(look: Look): Art {
   return finish(a)
 }
 
-function logHouse(look: Look): Art {
+export function logHouse(look: Look): Art {
   const w = wallW(look)
   const { a, g, cx } = plot(look, w)
   gableOn(a, look, cx, g, {
@@ -98,7 +98,7 @@ function logHouse(look: Look): Art {
   return finish(a)
 }
 
-function stoneCottage(look: Look): Art {
+export function stoneCottage(look: Look): Art {
   const w = wallW(look)
   const { a, g, x } = plot(look, w)
   const mainW = big(look) ? w - 6 : w
@@ -126,7 +126,7 @@ function stoneCottage(look: Look): Art {
 // ── Classical ─────────────────────────────────────────────────────────────────────────────────────
 
 /** A house with a porch of columns under a low tiled pediment. */
-function columnHouse(look: Look): Art {
+export function columnHouse(look: Look): Art {
   const w = wallW(look)
   const { a, g, x, cx } = plot(look, w)
   const colH = big(look) ? 9 : 7
@@ -148,7 +148,7 @@ function columnHouse(look: Look): Art {
 }
 
 /** A mud-brick town house: flat roofs to sleep on, an awning over the door, a second room on top. */
-function mudBrickHouse(look: Look): Art {
+export function mudBrickHouse(look: Look): Art {
   const w = wallW(look)
   const { a, g, x } = plot(look, w)
   const L = legend(ROOF.tile, MUD, isLit(look))
@@ -176,7 +176,7 @@ function mudBrickHouse(look: Look): Art {
 }
 
 /** A small villa: a low tiled roof, arched openings, white walls. */
-function villa(look: Look): Art {
+export function villa(look: Look): Art {
   const w = wallW(look)
   const { a, g, x } = plot(look, w)
   eaveOn(a, look, x, g, {
@@ -198,7 +198,7 @@ function villa(look: Look): Art {
 
 // ── Medieval ──────────────────────────────────────────────────────────────────────────────────────
 
-function timberCottage(look: Look): Art {
+export function timberCottage(look: Look): Art {
   const w = wallW(look)
   const { a, g, x } = plot(look, w)
   eaveOn(a, look, x, g, {
@@ -218,7 +218,7 @@ function timberCottage(look: Look): Art {
   return finish(a)
 }
 
-function timberGable(look: Look): Art {
+export function timberGable(look: Look): Art {
   const w = wallW(look)
   const { a, g, cx } = plot(look, w)
   gableOn(a, look, cx, g, {
@@ -237,7 +237,7 @@ function timberGable(look: Look): Art {
   return finish(a)
 }
 
-function stoneHouse(look: Look): Art {
+export function stoneHouse(look: Look): Art {
   const w = wallW(look)
   const { a, g, x } = plot(look, w)
   eaveOn(a, look, x, g, {
@@ -259,7 +259,7 @@ function stoneHouse(look: Look): Art {
 }
 
 /** A manor house, built to one of four plans. */
-function manor(look: Look): Art {
+export function manor(look: Look): Art {
   const w = wallW(look)
   const { a, g, x } = plot(look, w)
   const roof = roofOf(look, ROOF.tile)
@@ -335,7 +335,7 @@ const PASTEL: Ramp[] = [
 ]
 const SHUTTER: Ramp[] = [ROOF.moss, ROOF.slate, ROOF.plum, ROOF.tile]
 
-function townhouse(look: Look): Art {
+export function townhouse(look: Look): Art {
   const w = wallW(look)
   const { a, g, x } = plot(look, w)
   const floorsN = look.fh >= 4 ? 3 : 2
@@ -359,7 +359,7 @@ function townhouse(look: Look): Art {
 }
 
 /** A brick merchant's house with a stepped gable, each step capped in pale stone. */
-function steppedGable(look: Look): Art {
+export function steppedGable(look: Look): Art {
   const w = wallW(look)
   const { a, g, x, cx } = plot(look, w)
   const storeys = look.fh >= 4 ? 3 : 2
@@ -396,7 +396,7 @@ function steppedGable(look: Look): Art {
 }
 
 /** A stone house under a slate mansard roof with dormer windows in it. */
-function mansard(look: Look): Art {
+export function mansard(look: Look): Art {
   const w = wallW(look)
   const { a, g, x } = plot(look, w)
   const storeys = look.fh >= 4 ? 2 : 1
@@ -431,7 +431,7 @@ function mansard(look: Look): Art {
 }
 
 /** The grand house of later ages: a wide front under a low roof, a pediment on columns at its door. */
-function grandVilla(look: Look): Art {
+export function grandVilla(look: Look): Art {
   const w = wallW(look)
   const { a, g, x, cx } = plot(look, w)
   const roof = roofOf(look, ROOF.tile)
@@ -469,7 +469,7 @@ function grandVilla(look: Look): Art {
 
 // ── Industrial ────────────────────────────────────────────────────────────────────────────────────
 
-function rowhouse(look: Look): Art {
+export function rowhouse(look: Look): Art {
   const w = wallW(look)
   const { a, g, x } = plot(look, w)
   const storeys = look.fh >= 4 || grand(look) ? 3 : 2
@@ -494,7 +494,7 @@ function rowhouse(look: Look): Art {
 }
 
 /** A boarded house with a porch along its front. */
-function porchHouse(look: Look): Art {
+export function porchHouse(look: Look): Art {
   const w = wallW(look)
   const { a, g, cx, x } = plot(look, w)
   const siding: Ramp = look.variant & 2 ? [C.blue5, C.blue5, C.blue4, C.blue3] : WALL.white
@@ -521,7 +521,7 @@ function porchHouse(look: Look): Art {
 }
 
 /** A brick tenement: flat roof, a water tank, a fire escape down the front. */
-function tenement(look: Look): Art {
+export function tenement(look: Look): Art {
   const w = wallW(look)
   const { a, g, x } = plot(look, w)
   const storeys = Math.min(5, Math.max(2, look.fh))
@@ -551,7 +551,7 @@ function tenement(look: Look): Art {
 }
 
 /** A mansion of the age of steam: brick, bay windows at each end, a tower over the door. */
-function mansion(look: Look): Art {
+export function mansion(look: Look): Art {
   const w = wallW(look)
   const { a, g, x, cx } = plot(look, w)
   const roof = roofOf(look, ROOF.slate)
@@ -587,7 +587,7 @@ function mansion(look: Look): Art {
 const BLOCK_TONES: Ramp[] = [WALL.concrete, [C.tan5, C.tan4, C.tan3, C.tan2], WALL.white, WALL.brick]
 
 /** A block of flats: windows on a strict grid, a balcony under each in the tribe's colour, the lift housing on the roof. */
-function apartments(look: Look): Art {
+export function apartments(look: Look): Art {
   const w = wallW(look)
   const { a, g, x, cx } = plot(look, w)
   const storeys = Math.min(7, look.fh + 1)
@@ -621,7 +621,7 @@ function apartments(look: Look): Art {
   return finish(a)
 }
 
-function bungalow(look: Look): Art {
+export function bungalow(look: Look): Art {
   const w = wallW(look)
   const { a, g, x } = plot(look, w)
   const L = legend(ROOF.dark, WALL.white, isLit(look))
@@ -649,7 +649,7 @@ function bungalow(look: Look): Art {
 }
 
 /** A white house of stacked boxes with a wall of glass and a wood-clad upper room. */
-function cubeHouse(look: Look): Art {
+export function cubeHouse(look: Look): Art {
   const w = wallW(look)
   const { a, g, x } = plot(look, w)
   const L = legend(ROOF.dark, WALL.white, isLit(look))
@@ -676,7 +676,7 @@ function cubeHouse(look: Look): Art {
 }
 
 /** A modern villa: a long white house under a flat roof, a wall of glass, a pool and a palm in front. */
-function modernVilla(look: Look): Art {
+export function modernVilla(look: Look): Art {
   const w = wallW(look)
   const { a, g, x } = plot(look, w)
   const L = legend(ROOF.dark, WALL.white, isLit(look))
@@ -705,10 +705,10 @@ function modernVilla(look: Look): Art {
 // ── Space age ─────────────────────────────────────────────────────────────────────────────────────
 
 /** How tall a tower of this footprint may stand. */
-const towerH = (look: Look) => Math.min(52, look.fh * 8 + 16)
+export const towerH = (look: Look) => Math.min(52, look.fh * 8 + 16)
 
 /** A tower of glass. Each tall kind wears a different crown: a flat cap, setbacks, or a spire. */
-function glassTower(look: Look): Art {
+export function glassTower(look: Look): Art {
   const w = wallW(look) - (grand(look) ? 8 : 0)
   const crown =
     look.kind === 'Skyscraper'
@@ -756,7 +756,7 @@ function glassTower(look: Look): Art {
 }
 
 /** A white tower with a garden on every other floor, spilling over the edge. */
-function ecoTower(look: Look): Art {
+export function ecoTower(look: Look): Art {
   const w = wallW(look) - (grand(look) ? 8 : 0)
   const h = towerH(look) - 4
   const { a, g, x } = plot(look, w)
@@ -785,7 +785,7 @@ function ecoTower(look: Look): Art {
 }
 
 /** A tower of living capsules plugged into a dark core, each with one round window. */
-function capsuleTower(look: Look): Art {
+export function capsuleTower(look: Look): Art {
   const w = wallW(look) - (grand(look) ? 8 : 0)
   const h = towerH(look) - 2
   const { a, g, cx } = plot(look, w)
@@ -803,10 +803,10 @@ function capsuleTower(look: Look): Art {
 }
 
 /** A porthole: a round window in a grey ring. */
-const PORTHOLE = rows('porthole', '.uu.', 'uwxu', 'uxxu', '.uu.')
+export const PORTHOLE = rows('porthole', '.uu.', 'uwxu', 'uxxu', '.uu.')
 
 /** A rounded shell `w` wide and `h` tall with its top-left at (x, y): white, shaded down the right. */
-function capsule(
+export function capsule(
   a: Art,
   x: number,
   y: number,
@@ -823,7 +823,7 @@ function capsule(
 }
 
 /** A small home of the space age: one white capsule on feet, solar cells on its roof. */
-function podHome(look: Look): Art {
+export function podHome(look: Look): Art {
   const w = wallW(look)
   const { a, g, x } = plot(look, w)
   const L = legend(ROOF.slate, WALL.white, isLit(look))
@@ -839,7 +839,7 @@ function podHome(look: Look): Art {
 }
 
 /** A low house under a roof of living grass, glass across its front, a tree growing beside the door. */
-function ecoHome(look: Look): Art {
+export function ecoHome(look: Look): Art {
   const w = wallW(look)
   const { a, g, x } = plot(look, w)
   const L = legend(ROOF.moss, WALL.white, isLit(look))
@@ -854,7 +854,7 @@ function ecoHome(look: Look): Art {
 }
 
 /** Two capsules, one set on the other and turned: a home that grew by a room. */
-function stackHome(look: Look): Art {
+export function stackHome(look: Look): Art {
   const w = wallW(look)
   const { a, g, x } = plot(look, w)
   const L = legend(ROOF.slate, WALL.white, isLit(look))
@@ -875,7 +875,7 @@ function stackHome(look: Look): Art {
 }
 
 /** A small whitewashed house of the classical world: a flat roof, a tiled upper room, a blue door. */
-function whiteHouse(look: Look): Art {
+export function whiteHouse(look: Look): Art {
   const w = wallW(look)
   const { a, g, x } = plot(look, w)
   const roof = roofOf(look, ROOF.tile)
@@ -894,10 +894,10 @@ function whiteHouse(look: Look): Art {
 
 // ── Far future ────────────────────────────────────────────────────────────────────────────────────
 
-const SHELL: Ramp = [C.grey9, C.grey9, C.grey8, C.grey7]
+export const SHELL: Ramp = [C.grey9, C.grey9, C.grey8, C.grey7]
 
 /** A smooth white shell of a house with a band of the tribe's colour round it. */
-function shellHome(look: Look): Art {
+export function shellHome(look: Look): Art {
   const r = ({ 1: 4, 2: 7, 3: 10, 4: 12, 5: 12 } as Record<number, number>)[Math.min(5, look.fw)] ?? 12
   const tall = Math.min(look.fh * 3, 12)
   const twin = grand(look)
@@ -934,7 +934,7 @@ function shellHome(look: Look): Art {
 }
 
 /** A habitat spire: a white tower that narrows as it climbs, a ring of light at every stage, a beacon on top. */
-function spireHab(look: Look): Art {
+export function spireHab(look: Look): Art {
   const w = Math.min(wallW(look), 22)
   const h = towerH(look) - 4
   const { a, g, cx } = plot(look, w)
@@ -962,7 +962,7 @@ function spireHab(look: Look): Art {
 }
 
 /** A glass dome over a garden: the frame, a tree inside, and the airlock. */
-function domeHabitat(look: Look): Art {
+export function domeHabitat(look: Look): Art {
   const r = ({ 1: 4, 2: 8, 3: 12, 4: 14, 5: 20 } as Record<number, number>)[Math.min(5, look.fw)] ?? 20
   const a = new Art(r * 2 + 10, r + 12)
   const cx = (a.w >> 1) - 1
@@ -988,7 +988,7 @@ function domeHabitat(look: Look): Art {
 }
 
 /** A home that floats: a saucer with a ring of lights, its lift beam under it. */
-function hoverHome(look: Look): Art {
+export function hoverHome(look: Look): Art {
   const w = Math.max(10, wallW(look))
   const a = new Art(w + 10, Math.round(w * 0.45) + 18)
   const cx = (a.w >> 1) - 1
@@ -1020,45 +1020,4 @@ function hoverHome(look: Look): Art {
     .hline(cx + reach + spreadOut, g - 1, 3, C.grey4)
     .hline(cx - 1, g - 1, 3, C.grey4)
   return finish(a)
-}
-
-// ── Which home ────────────────────────────────────────────────────────────────────────────────────
-
-/** Lands whose climate keeps the old way of building into the village age. */
-const LAND_BOUND = new Set(['adobe', 'snow', 'stilt'])
-
-/** A home in its tribe's style: a kind never drops below its own tier, and each era has several forms. */
-export function home(look: Look): Art {
-  const tier = Math.max(HOME_KIND_TIER[look.kind] ?? 0, look.tier)
-  const form = look.variant
-  if (tier === 0) return earlyHome(look)
-  if (tier === 1 && look.land && (LAND_BOUND.has(look.land) || form % 2 === 0)) return earlyHome(look)
-  switch (tier) {
-    case 1:
-      return [thatchCottage, logHouse, stoneCottage][form % 3](look)
-    case 2:
-      return [big(look) ? columnHouse : whiteHouse, mudBrickHouse, villa][form % 3](look)
-    case 3:
-      return grand(look) ? manor(look) : [timberCottage, timberGable, stoneHouse][form % 3](look)
-    case 4:
-      return grand(look) ? grandVilla(look) : [townhouse, steppedGable, mansard][form % 3](look)
-    case 5:
-      return grand(look) && look.kind === 'Manor'
-        ? mansion(look)
-        : [rowhouse, porchHouse, tenement][form % 3](look)
-    case 6:
-      return look.kind === 'Apartment' || look.kind === 'Skyscraper'
-        ? apartments(look)
-        : [apartments, grand(look) ? modernVilla : bungalow, cubeHouse][form % 3](look)
-    case 7:
-      // A small plot stays a small home; the towers are for the kinds that were always tall.
-      return look.kind === 'Hut' || look.kind === 'House'
-        ? [podHome, ecoHome, stackHome][form % 3](look)
-        : [glassTower, ecoTower, capsuleTower][form % 3](look)
-    default:
-      // The far future: shells and domes for homes, and spires for the kinds that were towers.
-      return look.kind === 'Apartment' || look.kind === 'Skyscraper' || look.kind === 'TownHouse'
-        ? [spireHab, domeHabitat, spireHab, shellHome][form % 4](look)
-        : [shellHome, domeHabitat, shellHome, hoverHome][form % 4](look)
-  }
 }
