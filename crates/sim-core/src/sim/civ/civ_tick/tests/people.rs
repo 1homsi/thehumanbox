@@ -30,6 +30,38 @@ fn cross_lineage_learning_uses_nearby_contact_without_snapshot_clones() {
 }
 
 #[test]
+fn cross_lineage_learning_passes_over_a_nearer_neighbour_with_nothing_new() {
+    let mut sim = Simulation::new(0x1ea2);
+    sim.organisms.clear();
+    sim.tick_count = 500;
+
+    let mut learner = test_org("learner", "Learner", "lineage-a", 20.0, 20.0);
+    learner.traits.curiosity = 1.0;
+    learner.traits.social_tendency = 1.0;
+    learner.discoveries.insert("fire".into());
+    learner.discoveries.insert("pottery".into());
+    let mut near = test_org("near", "Near", "lineage-b", 21.0, 20.0);
+    near.discoveries.insert("fire".into());
+    let mut far = test_org("far", "Far", "lineage-b", 22.0, 21.0);
+    far.discoveries.insert("fire".into());
+    far.discoveries.insert("bronze_working".into());
+    sim.organisms.extend([learner, near, far]);
+
+    let spatial = SpatialIndex::build(&sim.organisms, 8);
+    for _ in 0..200 {
+        tick_cross_lineage_knowledge(&mut sim, &spatial);
+        if sim.organisms[0].discoveries.contains("bronze_working") {
+            break;
+        }
+    }
+
+    let learner = &sim.organisms[0];
+    assert!(learner.discoveries.contains("bronze_working"));
+    assert!(learner.org_trust.get("far").copied().unwrap_or(0.0) > 0.0);
+    assert_eq!(learner.org_trust.get("near").copied().unwrap_or(0.0), 0.0);
+}
+
+#[test]
 fn deep_grief_sets_a_withdrawal_directive() {
     let mut sim = Simulation::new(7);
     let id = sim.organisms[0].id;
