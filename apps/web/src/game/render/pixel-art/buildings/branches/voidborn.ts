@@ -232,22 +232,25 @@ function stairArch(look: Look): Art {
   const { a, w, x, g, h, tall, flip } = ground(look)
   const R = room(look)
   const [band] = accent(look)
-  const ph = tall ? Math.max(4, Math.min(Math.round(h * 0.45), R - 14)) : 3
-  const sw = Math.min(ph * 2, w - 8)
+  const ph = tall ? Math.max(4, Math.min(Math.round(h * 0.45), R - 14)) : 5
+  const sw = tall ? Math.min(ph * 2, w - 8) : w - (w >= 20 ? 10 : 8)
   const px = flip ? x : x + sw
   const pw = w - sw
   a.rect(px, g - ph, pw, ph, PALE[2]).hline(px, g - ph, pw, PALE[0])
-  for (let s = 0; s < ph; s++) {
-    const step = Math.max(1, Math.round(sw / ph))
+  const n = Math.min(ph, sw)
+  const step = Math.max(1, Math.floor(sw / n))
+  for (let s = 0; s < n; s++) {
     const sx = flip ? x + pw + s * step : x + sw - (s + 1) * step
-    a.rect(sx, g - ph + s, step, ph - s, s % 2 ? PALE[1] : PALE[0])
+    const ty = g - ph + Math.round((s * ph) / n)
+    a.rect(sx, ty, step, g - ty, PALE[1]).hline(sx, ty, step, C.grey9)
+    if (step > 1) a.vline(flip ? sx + step - 1 : sx, ty + 1, g - ty - 1, PALE[3])
   }
   if (tall)
     for (let y = g - ph + 2; y + 3 < g; y += 5)
       for (let i = px + 2; i + 2 < px + pw - 1; i += 5) a.rect(i, y, 2, 3, C.grey0).set(i, y, PALE[2])
-  const aw = Math.max(6, Math.min(10, Math.round(pw * 0.6)))
+  const aw = tall ? Math.max(6, Math.min(10, Math.round(pw * 0.6))) : pw - 2
   const ah = Math.max(7, Math.min(tall ? h - ph + 6 : h + 3, R - ph - 1))
-  const ax = flip ? px + 1 : px + pw - aw - 1
+  const ax = flip || !tall ? px + 1 : px + pw - aw - 1
   voidArch(a, ax, g - ph - ah, aw, ah, band)
   return finish(a)
 }
