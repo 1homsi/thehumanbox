@@ -397,6 +397,7 @@ impl Simulation {
         }
         self.organism_columns.refresh_lineages(&self.organisms);
         self.hand_down_customs(old_lid.as_str(), &new_lid);
+        self.inherit_era(old_lid.as_str(), &new_lid);
         self.organisms[idx].log_event(format!(
             "broke from the {} and set out with {} others to found the {}",
             old_name,
@@ -529,5 +530,26 @@ mod home_spot_tests {
         assert_eq!(sim.organism_columns.lineage[0], sim.organisms[0].lineage_id);
         assert!(sim.any_living_home_within(220, 180, 5));
         assert!(!sim.any_living_home_within(10, 10, 5));
+    }
+
+    #[test]
+    fn a_tribe_that_breaks_away_keeps_its_parents_era_and_time_in_it() {
+        use crate::sim::era::Era;
+
+        let mut sim = Simulation::new_blank(3);
+        sim.organisms.push(person("founder", (10.0, 10.0), true));
+        sim.organisms[0].age = 2000;
+        sim.organism_columns.sync_from(&sim.organisms);
+        let parent = sim.organisms[0].lineage_id;
+        sim.tick_count = 9_000;
+        sim.lineage_eras.insert(parent, Era::Iron);
+        sim.lineage_era_since.insert(parent, 7_000);
+
+        sim.fork_new_tribe(0, 220, 180);
+
+        let child = sim.organisms[0].lineage_id;
+        assert_ne!(child, parent);
+        assert_eq!(sim.lineage_eras.get(&child), Some(&Era::Iron));
+        assert_eq!(sim.lineage_era_since.get(&child), Some(&7_000));
     }
 }

@@ -158,6 +158,9 @@ pub const LADDER: [Era; 45] = [
 const BASELINE_WORLD_CAPACITY: usize = 350;
 const FINAL_ERA_RAW_THRESHOLD: usize = 1260;
 
+pub const ERA_FIRST_STAY_TICKS: u64 = crate::sim::config::SEASON_LENGTH;
+pub const ERA_STAY_GROWTH_TICKS: u64 = crate::sim::config::SEASON_LENGTH / 4;
+
 /// The population a living world can really be counted on to reach.
 pub(crate) fn reachable_population(population_limit: usize) -> usize {
     (population_limit * 85).div_ceil(100)
@@ -257,6 +260,20 @@ impl Era {
         BASELINE_WORLD_CAPACITY + late_progress.saturating_mul(world_span).div_ceil(raw_span)
     }
 
+    pub fn minimum_stay(self) -> u64 {
+        ERA_FIRST_STAY_TICKS + ERA_STAY_GROWTH_TICKS * self as u64
+    }
+
+    pub fn is_met(
+        self,
+        knows: impl Fn(&str) -> bool,
+        world_population: usize,
+        population_limit: usize,
+    ) -> bool {
+        self.required_discoveries().iter().all(|d| knows(d))
+            && world_population >= self.population_gate(population_limit)
+    }
+
     pub fn advance(&self) -> Option<Era> {
         let i = LADDER.iter().position(|e| e == self)?;
         LADDER.get(i + 1).copied()
@@ -277,6 +294,19 @@ pub fn determine_era_for_lineage(
     population_limit: usize,
 ) -> Era {
     determine_era_from(|d| discoveries.contains(d), world_population, population_limit)
+}
+
+pub fn next_era_step(
+    current: Era,
+    entered_tick: u64,
+    now: u64,
+    knows: impl Fn(&str) -> bool,
+    world_population: usize,
+    population_limit: usize,
+) -> Option<Era> {
+    let next = current.advance()?;
+    let stayed = now.saturating_sub(entered_tick) >= current.minimum_stay();
+    (stayed && next.is_met(knows, world_population, population_limit)).then_some(next)
 }
 
 pub fn determine_era_from(
@@ -303,6 +333,46 @@ mod tests {
         let d: HashSet<String> = HashSet::default();
         assert_eq!(determine_era_for_lineage(&d, 0, 350), Era::PreStone);
         assert_eq!(determine_era_for_lineage(&d, 100, 350), Era::PreStone);
+    }
+
+    #[test]
+    fn each_era_lasts_a_quarter_season_longer_than_the_one_before() {
+        assert_eq!(Era::PreStone.minimum_stay(), 3_000);
+        assert_eq!(Era::Stone.minimum_stay(), 3_750);
+        assert!(LADDER
+            .windows(2)
+            .all(|pair| pair[1].minimum_stay() == pair[0].minimum_stay() + ERA_STAY_GROWTH_TICKS));
+        let whole_ladder: u64 = LADDER[..LADDER.len() - 1]
+            .iter()
+            .map(|era| era.minimum_stay())
+            .sum();
+        assert_eq!(whole_ladder, 841_500);
+    }
+
+    #[test]
+    fn the_next_step_is_only_ever_the_next_era_and_only_after_the_stay() {
+        let knows_all = |_: &str| true;
+        assert_eq!(
+            next_era_step(Era::PreStone, 0, 2_999, knows_all, 10_000, 10_000),
+            None
+        );
+        assert_eq!(
+            next_era_step(Era::PreStone, 0, 3_000, knows_all, 10_000, 10_000),
+            Some(Era::Stone)
+        );
+        assert_eq!(
+            next_era_step(Era::Industrial, 0, u64::MAX, knows_all, 10_000, 10_000),
+            Some(Era::Modern)
+        );
+        assert_eq!(
+            next_era_step(Era::Stone, 0, u64::MAX, |_| false, 10_000, 10_000),
+            None
+        );
+        assert_eq!(
+            next_era_step(Era::Rebirth, 0, u64::MAX, knows_all, 10_000, 10_000),
+            None
+        );
+        assert_eq!(determine_era_from(knows_all, 10_000, 10_000), Era::Rebirth);
     }
 
     #[test]

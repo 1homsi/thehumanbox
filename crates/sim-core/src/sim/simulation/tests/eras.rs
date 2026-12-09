@@ -82,6 +82,9 @@ fn prepare_atomic_population_gate_world(
     sim.lineage_eras.clear();
     sim.lineage_eras
         .insert(lineage_id.to_string().into(), Era::Information);
+    sim.lineage_era_since.clear();
+    sim.lineage_era_since.insert(lineage_id, 0);
+    sim.tick_count = Era::Information.minimum_stay();
     sim.current_era = Era::Information.name().to_string();
     (lineage_id.to_string(), lineage_population)
 }
@@ -133,11 +136,13 @@ fn prepare_technological_era_boundary(sim: &mut Simulation, era: crate::sim::era
         .collect();
 
     // The tick before an era pass (see `ERAS_PHASE`).
-    sim.tick_count = 1200 + crate::sim::simulation::ERAS_PHASE - 1;
+    sim.tick_count = 4800 + crate::sim::simulation::ERAS_PHASE - 1;
     sim.current_era = era.name().to_string();
     sim.lineage_eras.clear();
+    sim.lineage_era_since.clear();
     for lineage_id in alive_lineages {
-        sim.lineage_eras.insert(lineage_id.into(), era);
+        sim.lineage_eras.insert(lineage_id.as_str().into(), era);
+        sim.lineage_era_since.insert(lineage_id.into(), 0);
     }
     sim.events.clear();
     sim.headlines.clear();
@@ -177,7 +182,7 @@ fn twelve_hundred_tick_boundary_keeps_current_era_technological() {
 
     sim.tick();
 
-    assert_eq!(sim.tick_count, 1200 + crate::sim::simulation::ERAS_PHASE);
+    assert_eq!(sim.tick_count, 4800 + crate::sim::simulation::ERAS_PHASE);
     assert_eq!(sim.current_era, "classical");
     assert!(sim.history.era_history.is_empty());
     assert!(!sim.events.iter().any(|event| event.etype == "era"));
@@ -227,4 +232,148 @@ fn twelve_hundred_tick_boundary_emits_only_real_technological_era_advances() {
         .headlines
         .iter()
         .any(|(_, headline)| announces_ecological_era(headline)));
+}
+
+fn one_tribe_knowing_everything_up_to(sim: &mut Simulation, top: crate::sim::era::Era) -> crate::intern::Sym {
+    use crate::sim::era::LADDER;
+
+    let lineage_id = sim
+        .organisms
+        .iter()
+        .find(|org| org.alive)
+        .expect("founder exists")
+        .lineage_id;
+    for org in sim
+        .organisms
+        .iter_mut()
+        .filter(|org| org.alive && org.lineage_id == lineage_id)
+    {
+        for era in LADDER.iter().copied().filter(|era| *era <= top) {
+            for discovery in era.required_discoveries() {
+                org.discoveries.insert((*discovery).to_string());
+            }
+        }
+    }
+    let living = sim.organisms.iter().filter(|org| org.alive).count();
+    assert!(living >= top.population_gate(sim.population_limit()));
+    sim.lineage_eras.clear();
+    sim.lineage_era_since.clear();
+    lineage_id
+}
+
+#[test]
+fn a_tribe_that_knows_far_ahead_still_enters_one_era_at_a_time() {
+    use crate::sim::era::Era;
+
+    let mut sim = Simulation::new(0x1305);
+    let lineage_id = one_tribe_knowing_everything_up_to(&mut sim, Era::Classical);
+    sim.lineage_eras.insert(lineage_id, Era::PreStone);
+    sim.lineage_era_since.insert(lineage_id, 0);
+
+    let mut entered = Vec::new();
+    for _ in 0..40 {
+        sim.tick_count += 600;
+        let before = sim.lineage_eras[&lineage_id];
+        sim.update_lineage_eras();
+        let after = sim.lineage_eras[&lineage_id];
+        if after != before {
+            assert_eq!(Some(after), before.advance());
+            entered.push((after, sim.tick_count));
+        }
+    }
+
+    assert_eq!(
+        entered.iter().map(|(era, _)| *era).collect::<Vec<_>>(),
+        vec![Era::Stone, Era::Bronze, Era::Iron, Era::Classical]
+    );
+    assert_eq!(
+        entered.iter().map(|(_, tick)| *tick).collect::<Vec<_>>(),
+        vec![3_000, 7_200, 12_000, 17_400]
+    );
+    let lineage_name = sim.lineage_names[lineage_id.as_str()].clone();
+    assert_eq!(
+        sim.events
+            .iter()
+            .filter(|event| event.etype == "era_advance" && event.actor == lineage_name)
+            .count(),
+        4
+    );
+}
+
+#[test]
+fn a_ready_tribe_waits_out_the_minimum_stay_and_advances_the_moment_it_ends() {
+    use crate::sim::era::Era;
+
+    let mut sim = Simulation::new(0x1306);
+    let lineage_id = one_tribe_knowing_everything_up_to(&mut sim, Era::Iron);
+    sim.lineage_eras.insert(lineage_id, Era::Bronze);
+    sim.lineage_era_since.insert(lineage_id, 1_000);
+    assert_eq!(Era::Bronze.minimum_stay(), 4_500);
+
+    sim.tick_count = 1_000 + 4_499;
+    sim.update_lineage_eras();
+    assert_eq!(sim.lineage_eras[&lineage_id], Era::Bronze);
+    assert_eq!(sim.lineage_era_since[&lineage_id], 1_000);
+
+    sim.tick_count = 1_000 + 4_500;
+    sim.update_lineage_eras();
+    assert_eq!(sim.lineage_eras[&lineage_id], Era::Iron);
+    assert_eq!(sim.lineage_era_since[&lineage_id], 5_500);
+}
+
+#[test]
+fn a_tribe_past_its_stay_waits_for_the_next_eras_discoveries() {
+    use crate::sim::era::Era;
+
+    let mut sim = Simulation::new(0x1307);
+    let lineage_id = one_tribe_knowing_everything_up_to(&mut sim, Era::Bronze);
+    for org in sim
+        .organisms
+        .iter_mut()
+        .filter(|org| org.alive && org.lineage_id == lineage_id)
+    {
+        for discovery in Era::Classical.required_discoveries() {
+            org.discoveries.insert((*discovery).to_string());
+        }
+    }
+    sim.lineage_eras.insert(lineage_id, Era::Bronze);
+    sim.lineage_era_since.insert(lineage_id, 0);
+    sim.tick_count = 100_000;
+
+    sim.update_lineage_eras();
+
+    assert_eq!(sim.lineage_eras[&lineage_id], Era::Bronze);
+    assert_eq!(sim.lineage_era_since[&lineage_id], 0);
+}
+
+#[test]
+fn a_tribe_with_no_recorded_entry_starts_its_stay_when_first_seen() {
+    use crate::sim::era::Era;
+
+    let mut sim = Simulation::new(0x1308);
+    let lineage_id = one_tribe_knowing_everything_up_to(&mut sim, Era::Medieval);
+    sim.lineage_eras.insert(lineage_id, Era::Bronze);
+    sim.tick_count = 90_000;
+
+    sim.update_lineage_eras();
+    assert_eq!(sim.lineage_eras[&lineage_id], Era::Bronze);
+    assert_eq!(sim.lineage_era_since[&lineage_id], 90_000);
+
+    sim.tick_count = 90_000 + Era::Bronze.minimum_stay();
+    sim.update_lineage_eras();
+    assert_eq!(sim.lineage_eras[&lineage_id], Era::Iron);
+}
+
+#[test]
+fn a_tribe_that_dies_out_leaves_no_entry_tick_behind() {
+    use crate::sim::era::Era;
+
+    let mut sim = Simulation::new(0x1309);
+    sim.lineage_eras.insert("gone".into(), Era::Iron);
+    sim.lineage_era_since.insert("gone".into(), 5);
+
+    sim.update_lineage_eras();
+
+    assert!(!sim.lineage_eras.contains_key("gone"));
+    assert!(!sim.lineage_era_since.contains_key("gone"));
 }

@@ -155,8 +155,21 @@ impl Simulation {
         });
     }
 
+    pub(crate) fn inherit_era(&mut self, parent: &str, child: &str) {
+        let Some(era) = self.lineage_eras.get(parent).copied() else {
+            return;
+        };
+        let since = self
+            .lineage_era_since
+            .get(parent)
+            .copied()
+            .unwrap_or(self.tick_count);
+        self.lineage_eras.insert(child.into(), era);
+        self.lineage_era_since.insert(child.into(), since);
+    }
+
     pub(super) fn update_lineage_eras(&mut self) {
-        use crate::sim::era::{determine_era_from, Era};
+        use crate::sim::era::{next_era_step, Era};
         let mut agg: HashMap<crate::intern::Sym, (Vec<u64>, usize)> = HashMap::default();
         for org in self.organisms.iter().filter(|o| o.alive) {
             let entry = agg.entry(org.lineage_id).or_insert_with(|| (Vec::new(), 0));
@@ -180,9 +193,19 @@ impl Simulation {
                     .get(id as usize / 64)
                     .is_some_and(|word| word & (1 << (id % 64)) != 0)
             };
-            let discovered_era = determine_era_from(knows, world_population, self.population_limit());
-            let new_era = discovered_era.max(prev);
-            if new_era > prev {
+            let now = self.tick_count;
+            let entered = *self.lineage_era_since.entry(*lid).or_insert(now);
+            let step = next_era_step(
+                prev,
+                entered,
+                now,
+                knows,
+                world_population,
+                self.population_limit(),
+            );
+            let new_era = step.unwrap_or(prev);
+            if step.is_some() {
+                self.lineage_era_since.insert(*lid, now);
                 let lname = self
                     .lineage_names
                     .get(lid.as_str())
@@ -211,6 +234,8 @@ impl Simulation {
             });
         }
         self.lineage_eras
+            .retain(|k, _| alive_lineages.contains(k.as_str()));
+        self.lineage_era_since
             .retain(|k, _| alive_lineages.contains(k.as_str()));
         if let Some(m) = max_era {
             let mname = m.name().to_string();

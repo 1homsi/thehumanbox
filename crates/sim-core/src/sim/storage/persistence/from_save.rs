@@ -225,6 +225,14 @@ impl Simulation {
                 .map(|(k, v)| (k, v.into_iter().collect()))
                 .collect(),
             lineage_homes: state.lineage_homes,
+            lineage_era_since: state
+                .lineage_eras
+                .keys()
+                .map(|lineage| {
+                    let since = state.lineage_era_since.get(lineage).copied();
+                    (*lineage, since.unwrap_or(state.tick_count))
+                })
+                .collect(),
             lineage_eras: state.lineage_eras,
             lineage_generations_reached: state.lineage_generations_reached,
             lineage_unrest: state.lineage_unrest,

@@ -96,6 +96,7 @@ impl Simulation {
         for &i in &movers {
             self.organisms[i].lineage_id = new_lid.clone().into();
         }
+        self.inherit_era(old.as_str(), &new_lid);
         let old_name = self
             .lineage_names
             .get(old.as_str())
@@ -189,6 +190,30 @@ mod tests {
         assert_eq!(tribe_of(&sim, 2), new);
         assert_eq!(tribe_of(&sim, 3), "LA", "the far people stay behind");
         assert!(sim.lineage_names.contains_key(&new), "the new tribe has a name");
+    }
+
+    #[test]
+    fn a_tribe_split_off_by_hand_keeps_its_parents_era_and_time_in_it() {
+        use crate::sim::era::Era;
+
+        let mut sim = Simulation::new(22);
+        people(
+            &mut sim,
+            &[
+                (80.0, 80.0, "LA"),
+                (81.0, 80.0, "LA"),
+                (120.0, 120.0, "LA"),
+                (121.0, 120.0, "LA"),
+            ],
+        );
+        sim.tick_count = 9_000;
+        sim.lineage_eras.insert("LA".into(), Era::Medieval);
+        sim.lineage_era_since.insert("LA".into(), 6_000);
+        assert!(sim.apply_command_json(r#"{"cmd":"split_tribe","x":80.0,"y":80.0,"radius":3.0}"#));
+        let new = tribe_of(&sim, 0);
+        assert_ne!(new, "LA");
+        assert_eq!(sim.lineage_eras.get(new.as_str()), Some(&Era::Medieval));
+        assert_eq!(sim.lineage_era_since.get(new.as_str()), Some(&6_000));
     }
 
     #[test]
