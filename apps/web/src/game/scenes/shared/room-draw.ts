@@ -2,16 +2,7 @@ import type { SceneFixture } from '../core/types'
 import { CANVAS_H, CANVAS_W, ROOM_COLS, ROOM_ROWS, TILE_PX } from './room-constants'
 
 /** Fixture kinds that emit warm light and should punch through the night dim. */
-const FIRE_FIXTURE_KINDS = new Set([
-  'fireplace',
-  'brazier',
-  'candle',
-  'square_fire',
-  'forge_fire',
-  'oven',
-  'hearth',
-  'campfire',
-])
+const FIRE_FIXTURE_KINDS = new Set(['fireplace', 'brazier', 'candle', 'hearth', 'campfire'])
 
 /** Columns (in tiles) where wall torch sconces hang. */
 export const SCONCE_COLS = [3, ROOM_COLS - 4]
@@ -100,7 +91,7 @@ export function collectNightLights(fixtures: SceneFixture[]): LightSource[] {
     lights.push({
       cx: f.x * TILE_PX + TILE_PX / 2,
       cy: f.y * TILE_PX + TILE_PX / 2,
-      radius: f.kind === 'candle' ? 24 : f.kind === 'oven' ? 36 : 50,
+      radius: f.kind === 'candle' ? 24 : 50,
     })
   }
   for (const col of SCONCE_COLS) {
