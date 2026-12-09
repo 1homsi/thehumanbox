@@ -454,6 +454,21 @@
     }
   },
   "words": {
+    "degree": {
+      "philosophy": "философия",
+      "arts": "искусства",
+      "law": "право",
+      "history": "история",
+      "literature": "литература",
+      "medicine": "медицина",
+      "mathematics": "математика",
+      "astronomy": "астрономия",
+      "theology": "богословие",
+      "architecture": "архитектура",
+      "engineering": "инженерия",
+      "economics": "экономика",
+      "science": "естествознание"
+    },
     "moon": {
       "newMoon": "новолуние",
       "waxingCrescent": "растущий серп",

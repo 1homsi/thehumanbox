@@ -421,6 +421,21 @@
     }
   },
   "words": {
+    "degree": {
+      "philosophy": "哲学",
+      "arts": "艺术",
+      "law": "法学",
+      "history": "历史",
+      "literature": "文学",
+      "medicine": "医学",
+      "mathematics": "数学",
+      "astronomy": "天文学",
+      "theology": "神学",
+      "architecture": "建筑学",
+      "engineering": "工程学",
+      "economics": "经济学",
+      "science": "自然科学"
+    },
     "moon": {
       "newMoon": "新月",
       "waxingCrescent": "娥眉月",

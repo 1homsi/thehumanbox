@@ -421,6 +421,21 @@
     }
   },
   "words": {
+    "degree": {
+      "philosophy": "felsefe",
+      "arts": "sanat",
+      "law": "hukuk",
+      "history": "tarih",
+      "literature": "edebiyat",
+      "medicine": "tıp",
+      "mathematics": "matematik",
+      "astronomy": "astronomi",
+      "theology": "ilahiyat",
+      "architecture": "mimarlık",
+      "engineering": "mühendislik",
+      "economics": "ekonomi",
+      "science": "fen bilimleri"
+    },
     "moon": {
       "newMoon": "yeni ay",
       "waxingCrescent": "büyüyen hilal",

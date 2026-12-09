@@ -1,4 +1,5 @@
 import { Tooltip } from '../../toolbar/Tooltip'
+import { degreeWord } from '../../sim-words'
 import { Bar } from './bars'
 import { TOOL_ICON } from './icons'
 import type { OrganismState, ReligionInfo } from '../../../shared/types'
@@ -21,7 +22,7 @@ export function EducationSection({ org }: { org: OrganismState }) {
                   className="relation-tag"
                   style={{ background: '#1a0a2a', color: '#d8b8ff', cursor: 'default' }}
                 >
-                  🎓 {d}
+                  🎓 {degreeWord(d)}
                 </span>
               ))}
             </div>

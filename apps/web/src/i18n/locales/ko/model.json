@@ -421,6 +421,21 @@
     }
   },
   "words": {
+    "degree": {
+      "philosophy": "철학",
+      "arts": "예술",
+      "law": "법학",
+      "history": "역사학",
+      "literature": "문학",
+      "medicine": "의학",
+      "mathematics": "수학",
+      "astronomy": "천문학",
+      "theology": "신학",
+      "architecture": "건축학",
+      "engineering": "공학",
+      "economics": "경제학",
+      "science": "자연과학"
+    },
     "moon": {
       "newMoon": "삭",
       "waxingCrescent": "초승달",
