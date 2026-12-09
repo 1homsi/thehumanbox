@@ -37,14 +37,14 @@ function sunrise(a: Art, sx: number, g: number, r: number, lit: boolean) {
         d > r - 1.2
           ? lit
             ? C.red2
-            : C.gold3
+            : C.red3
           : d > r * 0.55
             ? lit
               ? C.red4
-              : C.gold4
+              : C.gold5
             : lit
               ? C.gold3
-              : C.gold5
+              : C.grey9
       a.set(sx + i, g - 1 - j, c)
     }
   }
@@ -54,7 +54,7 @@ function sunrise(a: Art, sx: number, g: number, r: number, lit: boolean) {
       a.set(
         sx + Math.round(Math.sin(t) * d) - (k < 0 ? 1 : 0),
         g - 1 - Math.round(Math.cos(t) * d),
-        d === r + 1 ? C.gold4 : lit ? C.red4 : C.gold5,
+        d === r + 1 ? (lit ? C.gold4 : C.gold5) : C.red4,
       )
   }
 }
