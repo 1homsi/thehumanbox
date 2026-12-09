@@ -67,6 +67,10 @@ impl BuildingList {
         Self::from(Vec::new())
     }
 
+    pub fn version(&self) -> u64 {
+        self.version
+    }
+
     /// Calls `visit` for every building whose footprint touches the square of
     /// half-width `radius` around `(x, y)` (and possibly some that do not), until
     /// it returns true. Returns whether it did. A building spanning several cells
