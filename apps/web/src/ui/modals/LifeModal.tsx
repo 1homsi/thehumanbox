@@ -6,6 +6,7 @@ import { API_BASE } from '../../shared/config'
 import { useSimulationData } from '../../simulation/simulationData'
 import { shownGeneration } from '../../game/model/generations'
 import { formatNumber, t } from '../../i18n'
+import { lifeCategoryWord } from './life-category'
 
 const DAY_LENGTH = 600
 
@@ -73,7 +74,7 @@ function EventRow({ ev }: { ev: LifeEvent }) {
       <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
         <span style={{ fontSize: 13 }}>{icon}</span>
         <span style={{ color, fontSize: 8, textTransform: 'uppercase', letterSpacing: 1 }}>
-          {ev.category}
+          {lifeCategoryWord(ev.category)}
         </span>
         {day && <span style={{ color: '#555', fontSize: 8, marginLeft: 'auto' }}>{day}</span>}
       </div>
@@ -187,7 +188,7 @@ export function LifeModal({ orgId, orgName, onClose }: Props) {
               <span>·</span>
               <span>{t('dialogs.life.age', { count: ageInDays })}</span>
               <span>·</span>
-              <span>{life.sex}</span>
+              <span>{life.sex === 'female' ? '♀' : life.sex === 'male' ? '♂' : life.sex}</span>
               {life.is_elder && (
                 <>
                   <span>·</span>
@@ -305,7 +306,7 @@ export function LifeModal({ orgId, orgName, onClose }: Props) {
                       padding: '1px 5px',
                     }}
                   >
-                    {CATEGORY_ICON[c]} {c}
+                    {CATEGORY_ICON[c]} {lifeCategoryWord(c)}
                   </span>
                 ))}
               </div>
