@@ -1,5 +1,5 @@
 import type { WorldState } from '../../../shared/types'
-import { t } from '../../../i18n'
+import { formatPercent, t } from '../../../i18n'
 
 export function BondStats({ organisms }: { organisms: WorldState['organisms'] }) {
   let partnered = 0,
@@ -17,7 +17,7 @@ export function BondStats({ organisms }: { organisms: WorldState['organisms'] })
     if (o.hydration < 0.3) thirsty++
   }
   const n = organisms.length || 1
-  const pct = (x: number) => `${Math.round((x / n) * 100)}%`
+  const pct = (x: number) => formatPercent(x / n)
   return (
     <div className="stats-death-grid">
       <span className="hist-label">{t('dialogs.life.partnered')}</span>{' '}

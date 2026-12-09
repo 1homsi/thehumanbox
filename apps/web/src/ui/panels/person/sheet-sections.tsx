@@ -5,7 +5,7 @@ import { lifeStory } from '../../../game/model/life-story'
 import { familySentence } from '../../../game/model/family-lines'
 import { deathLine } from '../../../game/model/death'
 import { doingNow, needLevel, standoutTraits, storyEvents } from '../../../game/model/person-words'
-import { formatNumber, t } from '../../../i18n'
+import { formatNumber, formatPercent, t } from '../../../i18n'
 import type { OrganismState, OrgDetail } from '../../../shared/types'
 import { PixelIcon, type SpriteName } from '../../toolbar/ToolSprite'
 import { Tooltip } from '../../toolbar/Tooltip'
@@ -86,7 +86,7 @@ function Need({
         ))}
       </span>
       {nerd ? (
-        <span className="person-need-num">{Math.round(value * 100)}%</span>
+        <span className="person-need-num">{formatPercent(value)}</span>
       ) : (
         level === 'bad' && <span className="person-need-low">{t('person.sheet.low')}</span>
       )}

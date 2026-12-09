@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Tooltip } from '../../toolbar/Tooltip'
 import { cbColor } from '../../../shared/constants'
+import { formatPercent } from '../../../i18n'
 
 /** Whether the element's text is cut off, kept current as it is resized. */
 function useTruncated<T extends HTMLElement>(text: string) {
@@ -35,7 +36,7 @@ export function Bar({ label, value, color }: { label: string; value: number; col
           style={{ width: `${Math.min(value, 1) * 100}%`, background: cbColor(color) }}
         />
       </div>
-      <span className="bar-pct">{(value * 100).toFixed(0)}%</span>
+      <span className="bar-pct">{formatPercent(value)}</span>
     </div>
   )
 }

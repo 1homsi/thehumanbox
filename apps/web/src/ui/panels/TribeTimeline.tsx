@@ -4,7 +4,7 @@ import { placeOf } from '../../game/model/tribe-history'
 import { seriesPoints, type SeriesSample } from '../../game/model/tribe-series'
 import type { TribeChronicleRow, WorldState } from '../../shared/types'
 import { useCameraFocus } from '../../state/camera-focus'
-import { formatNumber, t } from '../../i18n'
+import { formatNumber, formatPercent, t } from '../../i18n'
 import { lineText } from './tribe-history-text'
 
 /** The events that go on the timeline: the ones that change a tribe's course. Crafts stay in the history list. */
@@ -72,7 +72,7 @@ export function TribeTimeline({ world, lineage, samples }: Props) {
     {
       key: 'food',
       label: t('panels.tribe.timeline.food'),
-      value: `${Math.round(last.food * 100)}%`,
+      value: formatPercent(last.food),
       points: seriesPoints(
         samples.map((s) => ({ tick: s.tick, value: s.food })),
         CHART_W,
@@ -86,7 +86,7 @@ export function TribeTimeline({ world, lineage, samples }: Props) {
     {
       key: 'health',
       label: t('panels.tribe.timeline.health'),
-      value: `${Math.round(last.health * 100)}%`,
+      value: formatPercent(last.health),
       points: seriesPoints(
         samples.map((s) => ({ tick: s.tick, value: s.health })),
         CHART_W,

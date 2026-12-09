@@ -19,7 +19,7 @@ import { lineageColor } from '../../shared/constants'
 import { useFrozenSnapshot } from '../../shared/hooks/useFrozenSnapshot'
 import { Modal, ModalHeader } from './Modal'
 import { shownGeneration } from '../../game/model/generations'
-import { formatNumber, t } from '../../i18n'
+import { formatNumber, formatPercent, t } from '../../i18n'
 
 // Namespace shim so the rest of the file keeps using d3.X.* without
 // a sweep; tree-shaking still drops everything we don't list above.
@@ -652,7 +652,7 @@ export function FamilyTreeModal({ organisms: livOrgs, sexWords, focusId = null, 
             </>
           )}
         </span>
-        <span style={{ color: '#333', marginLeft: 'auto' }}>{Math.round(tf.k * 100)}%</span>
+        <span style={{ color: '#333', marginLeft: 'auto' }}>{formatPercent(tf.k)}</span>
       </div>
     </Modal>
   )
