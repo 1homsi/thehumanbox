@@ -313,11 +313,18 @@ function mossShrine(look: Look): Art {
   pediment(a, sx - 1, top - 2, sw + 2, roof, rh)
   for (let i = 0; i < sw + 2; i += 3) a.set(sx - 1 + i, top - 2, MOSS[0]).set(sx + i, top - 1, MOSS[1])
   const tx = flip ? sx + sw - 3 : sx + 2
-  const th = Math.min(6, H - colH - rh - 4)
-  a.vline(tx, top - rh - th, th, C.tan1)
-  a.rect(tx - 2, top - rh - th - 2, 5, 3, MOSS[0])
-    .hline(tx - 1, top - rh - th - 3, 3, MOSS[0])
-    .hline(tx - 2, top - rh - th, 5, MOSS[1])
+  const th = Math.max(2, Math.min(4, H - colH - rh - 9))
+  const ty = top - rh - th
+  a.rect(tx, ty, 2, th + 1, C.tan1).vline(tx + 1, ty, th + 1, C.tan0)
+  a.set(tx - 1, top - rh, C.tan1).set(tx + 2, top - rh, C.tan0)
+  const cy = ty - 3
+  for (let j = -3; j <= 3; j++)
+    for (let i = -4; i <= 5; i++) {
+      const dx = i - 0.5
+      if ((dx * dx) / 20 + (j * j) / 10 > 1) continue
+      a.set(tx + i, cy + j, j < -1 || i < -1 ? MOSS[0] : dx + j > 3 ? MOSS[2] : MOSS[1])
+    }
+  a.set(tx - 2, cy - 1, C.green4).set(tx, cy - 2, C.green4)
   const ax = flip ? x - 5 : x + w + 1
   a.rect(ax, g - 3, 4, 3, FADED[2])
     .hline(ax, g - 3, 4, FADED[0])
