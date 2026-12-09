@@ -660,6 +660,7 @@
     "openLogs": "Protokollordner öffnen"
   },
   "palette": {
+    "aria": "Befehle",
     "placeholder": "Befehl eingeben...",
     "empty": "keine Treffer",
     "footer": "↑↓ navigieren · ↵ ausführen · Esc schließen"

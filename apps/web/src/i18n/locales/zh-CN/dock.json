@@ -660,6 +660,7 @@
     "openLogs": "打开日志文件夹"
   },
   "palette": {
+    "aria": "命令",
     "placeholder": "输入命令...",
     "empty": "没有匹配项",
     "footer": "↑↓ 切换 · ↵ 运行 · Esc 关闭"

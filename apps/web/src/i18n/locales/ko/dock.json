@@ -660,6 +660,7 @@
     "openLogs": "로그 폴더 열기"
   },
   "palette": {
+    "aria": "명령",
     "placeholder": "명령을 입력하세요…",
     "empty": "일치하는 항목 없음",
     "footer": "↑↓ 이동 · ↵ 실행 · esc 닫기"

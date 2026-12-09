@@ -4,6 +4,9 @@ import { getDesktop } from '../../shared/desktop'
 import { t } from '../../i18n'
 import { keyName } from '../../game/model/shortcuts'
 
+const LIST_ID = 'cmd-palette-list'
+const optionId = (i: number) => `cmd-palette-option-${i}`
+
 interface Command {
   id: string
   label: string
@@ -245,10 +248,22 @@ export function CommandPalette() {
 
   return (
     <div className="cmd-backdrop" onClick={closePalette}>
-      <div className="cmd-panel" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="cmd-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('dock.palette.aria')}
+        onClick={(e) => e.stopPropagation()}
+      >
         <input
           ref={inputRef}
           className="cmd-input"
+          role="combobox"
+          aria-label={t('dock.palette.aria')}
+          aria-expanded={filtered.length > 0}
+          aria-controls={LIST_ID}
+          aria-autocomplete="list"
+          aria-activedescendant={filtered[highlight] ? optionId(highlight) : undefined}
           placeholder={t('dock.palette.placeholder')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -259,20 +274,29 @@ export function CommandPalette() {
               {failure}
             </div>
           )}
-          {filtered.length === 0 && <div className="cmd-empty">{t('dock.palette.empty')}</div>}
-          {filtered.map((cmd, i) => (
-            <div
-              key={cmd.id}
-              className={`cmd-row ${i === highlight ? 'cmd-row-active' : ''}`}
-              onMouseEnter={() => setHighlight(i)}
-              onClick={() => {
-                runCommand(cmd)
-              }}
-            >
-              <span className="cmd-label">{cmd.label}</span>
-              {cmd.hint && <span className="cmd-hint">{cmd.hint}</span>}
+          {filtered.length === 0 && (
+            <div className="cmd-empty" role="status">
+              {t('dock.palette.empty')}
             </div>
-          ))}
+          )}
+          <div id={LIST_ID} role="listbox" aria-label={t('dock.palette.aria')}>
+            {filtered.map((cmd, i) => (
+              <div
+                key={cmd.id}
+                id={optionId(i)}
+                role="option"
+                aria-selected={i === highlight}
+                className={`cmd-row ${i === highlight ? 'cmd-row-active' : ''}`}
+                onMouseEnter={() => setHighlight(i)}
+                onClick={() => {
+                  runCommand(cmd)
+                }}
+              >
+                <span className="cmd-label">{cmd.label}</span>
+                {cmd.hint && <span className="cmd-hint">{cmd.hint}</span>}
+              </div>
+            ))}
+          </div>
         </div>
         <div className="cmd-footer">{t('dock.palette.footer')}</div>
       </div>

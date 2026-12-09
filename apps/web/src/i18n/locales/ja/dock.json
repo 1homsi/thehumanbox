@@ -660,6 +660,7 @@
     "openLogs": "ログフォルダを開く"
   },
   "palette": {
+    "aria": "コマンド",
     "placeholder": "コマンドを入力…",
     "empty": "一致なし",
     "footer": "↑↓ 移動 · ↵ 実行 · esc 閉じる"

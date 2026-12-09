@@ -660,6 +660,7 @@
     "openLogs": "Otwórz folder logów"
   },
   "palette": {
+    "aria": "Polecenia",
     "placeholder": "wpisz polecenie...",
     "empty": "brak dopasowań",
     "footer": "↑↓ nawigacja · ↵ uruchom · esc zamknij"

@@ -660,6 +660,7 @@
     "openLogs": "Open Logs Folder"
   },
   "palette": {
+    "aria": "Commands",
     "placeholder": "type a command...",
     "empty": "no matches",
     "footer": "↑↓ navigate · ↵ run · esc close"

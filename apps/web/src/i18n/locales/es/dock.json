@@ -660,6 +660,7 @@
     "openLogs": "Abrir carpeta de registros"
   },
   "palette": {
+    "aria": "Comandos",
     "placeholder": "escribe un comando...",
     "empty": "sin coincidencias",
     "footer": "↑↓ navegar · ↵ ejecutar · esc cerrar"
