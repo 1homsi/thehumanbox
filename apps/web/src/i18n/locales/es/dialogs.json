@@ -284,7 +284,15 @@
       "heading": "Asentamientos",
       "empty": "Aún no hay asentamientos estables",
       "completedBuildings": "{count} edificios terminados",
-      "capacity": "capacidad {count}"
+      "capacity": "capacidad {count}",
+      "tier": {
+        "wilderness": "tierra salvaje",
+        "camp": "campamento",
+        "hamlet": "aldea",
+        "village": "pueblo",
+        "town": "villa",
+        "city": "ciudad"
+      }
     },
     "agriculture": {
       "heading": "Agricultura",

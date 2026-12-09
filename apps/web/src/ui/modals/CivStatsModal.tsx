@@ -13,7 +13,7 @@ import { getBuildingState } from '../../game/model/building-state'
 import { currencyWord } from '../../game/model/currency'
 import { calendarAt } from '../../game/model/calendar'
 import { fightName } from '../../game/render/battles'
-import { formatNumber, t, type MessageKey } from '../../i18n'
+import { formatNumber, hasMessage, t, type MessageKey } from '../../i18n'
 import {
   buildingKindWord,
   goodWord,
@@ -78,6 +78,11 @@ const CAMPAIGN_OUTCOME: Record<'completed' | 'expired' | 'redirected' | 'failed'
 function strategyLabel(value: string): string {
   const meta = GUIDANCE.find((entry) => entry.value === value)
   return meta ? t(meta.label) : value
+}
+
+function settlementTierWord(tier: string): string {
+  const key = `dialogs.civ.settlements.tier.${tier}`
+  return hasMessage(key) ? t(key as MessageKey) : tier
 }
 
 function hasEnterableBuilding(world: WorldState, kinds: ReadonlySet<string>, lineageId: string): boolean {
@@ -358,7 +363,11 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
               <span className="civ-cal-sep" aria-hidden="true" />
               <div className="civ-cal-item">
                 <span className="civ-cal-label">{t('dialogs.civ.calendar.worldTech')}</span>
-                <span className="civ-cal-value">{world.current_era}</span>
+                <span className="civ-cal-value">
+                  {world.current_era === 'genesis'
+                    ? t('panels.footer.eras.genesis')
+                    : eraWord(world.current_era)}
+                </span>
               </div>
             </>
           )}
@@ -423,7 +432,7 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                           {progress?.next_era ? (
                             <div className="civ-era-progress">
                               <span className={progress.ready ? 'civ-era-ready' : 'civ-era-next'}>
-                                {progress.next_era}
+                                {eraWord(progress.next_era)}
                               </span>
                               {!worldPopulationReady && (
                                 <span className="civ-era-gate">
@@ -890,7 +899,7 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                   <span className="civ-row-head">
                     {settlement.tier >= 5 ? '🏙️' : settlement.tier >= 3 ? '🏘️' : '⛺'} {settlement.name}
                   </span>
-                  <span className="civ-row-sub">{settlement.tier_name}</span>
+                  <span className="civ-row-sub">{settlementTierWord(settlement.tier_name)}</span>
                   <span className="civ-row-tag">
                     {t('dialogs.civ.common.people', { count: formatNumber(settlement.population) })}
                   </span>

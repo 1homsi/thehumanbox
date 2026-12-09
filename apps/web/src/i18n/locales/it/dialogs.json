@@ -281,7 +281,15 @@
       "heading": "Insediamenti",
       "empty": "Nessun insediamento stabile ancora",
       "completedBuildings": "{count} edifici completati",
-      "capacity": "capacità {count}"
+      "capacity": "capacità {count}",
+      "tier": {
+        "wilderness": "terra selvaggia",
+        "camp": "accampamento",
+        "hamlet": "borgo",
+        "village": "villaggio",
+        "town": "cittadina",
+        "city": "città"
+      }
     },
     "agriculture": {
       "heading": "Agricoltura",

@@ -293,7 +293,15 @@
       "heading": "Поселения",
       "empty": "Устойчивых поселений пока нет",
       "completedBuildings": "готовых построек: {count}",
-      "capacity": "вместимость {count}"
+      "capacity": "вместимость {count}",
+      "tier": {
+        "wilderness": "глушь",
+        "camp": "стоянка",
+        "hamlet": "хутор",
+        "village": "деревня",
+        "town": "городок",
+        "city": "город"
+      }
     },
     "agriculture": {
       "heading": "Земледелие",

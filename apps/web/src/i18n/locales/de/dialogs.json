@@ -284,7 +284,15 @@
       "heading": "Siedlungen",
       "empty": "Noch keine stabilen Siedlungen",
       "completedBuildings": "{count} fertige Gebäude",
-      "capacity": "Kapazität {count}"
+      "capacity": "Kapazität {count}",
+      "tier": {
+        "wilderness": "Wildnis",
+        "camp": "Lager",
+        "hamlet": "Weiler",
+        "village": "Dorf",
+        "town": "Stadt",
+        "city": "Großstadt"
+      }
     },
     "agriculture": {
       "heading": "Landwirtschaft",

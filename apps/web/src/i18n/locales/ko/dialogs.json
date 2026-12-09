@@ -281,7 +281,15 @@
       "heading": "정착지",
       "empty": "아직 안정된 정착지가 없습니다",
       "completedBuildings": "완성된 건물 {count}채",
-      "capacity": "수용 {count}"
+      "capacity": "수용 {count}",
+      "tier": {
+        "wilderness": "황무지",
+        "camp": "야영지",
+        "hamlet": "작은 마을",
+        "village": "마을",
+        "town": "읍",
+        "city": "도시"
+      }
     },
     "agriculture": {
       "heading": "농업",

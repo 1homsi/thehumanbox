@@ -281,7 +281,15 @@
       "heading": "Yerleşimler",
       "empty": "Henüz kalıcı yerleşim yok",
       "completedBuildings": "{count} tamamlanmış yapı",
-      "capacity": "kapasite {count}"
+      "capacity": "kapasite {count}",
+      "tier": {
+        "wilderness": "vahşi doğa",
+        "camp": "kamp",
+        "hamlet": "mezra",
+        "village": "köy",
+        "town": "kasaba",
+        "city": "şehir"
+      }
     },
     "agriculture": {
       "heading": "Tarım",

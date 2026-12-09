@@ -293,7 +293,15 @@
         "one": "{count} completed building",
         "other": "{count} completed buildings"
       },
-      "capacity": "capacity {count}"
+      "capacity": "capacity {count}",
+      "tier": {
+        "wilderness": "wilderness",
+        "camp": "camp",
+        "hamlet": "hamlet",
+        "village": "village",
+        "town": "town",
+        "city": "city"
+      }
     },
     "agriculture": {
       "heading": "Agriculture",
