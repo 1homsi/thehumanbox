@@ -86,7 +86,8 @@
   color: inherit;
   cursor: pointer;
 }
-.tool-search-results button:hover {
+.tool-search-results button:hover,
+.tool-search-results button.tool-search-default {
   background: var(--dialog-hover);
   border-color: var(--dialog-accent);
 }

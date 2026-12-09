@@ -52,3 +52,32 @@ describe('WorldToolSearch while an IME composes', () => {
     expect(onPick).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('WorldToolSearch with several matches', () => {
+  it('Enter picks the best match, which the list marks', () => {
+    const query = 'bear'
+    const matches = searchWorldTools(query)
+    expect(matches.length).toBeGreaterThan(1)
+
+    const host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    const onPick = vi.fn()
+    act(() => root?.render(<WorldToolSearch open onClose={() => {}} onPick={onPick} />))
+
+    const input = document.querySelector<HTMLInputElement>('.world-tool-search input')!
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, query)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const marked = document.querySelectorAll('.tool-search-results .tool-search-default')
+    expect(marked).toHaveLength(1)
+    expect(marked[0]).toBe(document.querySelector('.tool-search-results button'))
+
+    act(() => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    })
+    expect(onPick).toHaveBeenCalledTimes(1)
+    expect(onPick).toHaveBeenCalledWith(matches[0]!.tool)
+  })
+})
