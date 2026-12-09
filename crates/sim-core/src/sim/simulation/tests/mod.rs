@@ -21,6 +21,7 @@ mod animals;
 mod determinism;
 mod dispersal;
 mod dormant;
+mod era_branches;
 mod eras;
 mod feedback;
 mod movement;

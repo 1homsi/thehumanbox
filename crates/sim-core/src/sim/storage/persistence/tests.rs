@@ -597,6 +597,65 @@ fn era_entry_ticks_survive_a_save_and_old_saves_start_the_stay_at_loading() {
 }
 
 #[test]
+fn era_branches_survive_a_save_and_old_saves_load_every_tribe_on_the_main_line() {
+    use crate::sim::era::Era;
+    use crate::sim::simulation::era_branches::LineageBranch;
+
+    let mut sim = Simulation::new(0x1309);
+    sim.tick_count = 50_000;
+    sim.lineage_eras.insert("lin-a".into(), Era::Medieval);
+    sim.lineage_eras.insert("lin-b".into(), Era::Iron);
+    sim.lineage_branches.insert(
+        "lin-a".into(),
+        LineageBranch {
+            branch: Era::Medieval.branch("the_black_death"),
+            since: Some(44_000),
+            peak: 31,
+        },
+    );
+    sim.lineage_branches.insert(
+        "lin-b".into(),
+        LineageBranch {
+            branch: None,
+            since: Some(47_000),
+            peak: 9,
+        },
+    );
+    let value = serde_json::to_value(sim.to_save_state()).expect("serialize");
+    assert_eq!(value["lineage_branches"]["lin-a"]["branch"], "the_black_death");
+    assert!(value["lineage_branches"]["lin-b"].get("branch").is_none());
+
+    let kept: SaveState = serde_json::from_value(value.clone()).expect("deserialize");
+    let mut loaded = Simulation::from_save(sim.world_seed, kept);
+    assert_eq!(
+        loaded.lineage_branches.get("lin-a"),
+        sim.lineage_branches.get("lin-a")
+    );
+    assert_eq!(
+        loaded.lineage_branches.get("lin-b"),
+        sim.lineage_branches.get("lin-b")
+    );
+    assert_eq!(
+        loaded.state_json()["lineage_branches"]["lin-a"],
+        "the_black_death"
+    );
+
+    let mut value = value;
+    value
+        .as_object_mut()
+        .expect("save")
+        .remove("lineage_branches")
+        .expect("the field was saved");
+    let old: SaveState = serde_json::from_value(value).expect("old save");
+    let mut loaded = Simulation::from_save(sim.world_seed, old);
+    assert_eq!(loaded.lineage_eras.get("lin-a"), Some(&Era::Medieval));
+    assert!(loaded.lineage_branches.is_empty());
+    assert_eq!(loaded.lineage_branch("lin-a"), None);
+    let frame = loaded.state_json();
+    assert_eq!(frame["lineage_branches"], serde_json::json!({}));
+}
+
+#[test]
 fn generations_reached_survive_a_save() {
     let mut sim = Simulation::new(0x6E7);
     sim.lineage_generations_reached.insert("lin-a".into(), 5);

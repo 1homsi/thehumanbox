@@ -54,6 +54,11 @@ impl Simulation {
             lineage_homes: self.lineage_homes.clone(),
             lineage_eras: self.lineage_eras.clone(),
             lineage_era_since: self.lineage_era_since.clone(),
+            lineage_branches: self
+                .lineage_branches
+                .iter()
+                .map(|(lid, state)| (*lid, state.to_save()))
+                .collect(),
             lineage_generations_reached: self.lineage_generations_reached.clone(),
             lineage_unrest: self.lineage_unrest.clone(),
             lineage_winter_memory: self.lineage_winter_memory.clone(),

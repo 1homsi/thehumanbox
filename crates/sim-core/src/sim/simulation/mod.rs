@@ -30,6 +30,7 @@ mod animals;
 mod carcasses;
 mod carried;
 mod census;
+pub mod era_branches;
 mod flocks;
 mod helpers;
 mod herds;
@@ -118,6 +119,7 @@ pub struct Simulation {
     pub lineage_homes: HashMap<String, [i32; 3]>,
     pub lineage_eras: HashMap<crate::intern::Sym, super::era::Era>,
     pub lineage_era_since: HashMap<crate::intern::Sym, u64>,
+    pub lineage_branches: HashMap<crate::intern::Sym, era_branches::LineageBranch>,
     /// The highest generation born in each tribe, counted from 1 for the founders.
     pub lineage_generations_reached: HashMap<String, u32>,
     /// Unrest building in each tribe whose wealth gap is stark (civ/society/unrest.rs).
@@ -355,6 +357,7 @@ impl Simulation {
             lineage_homes: HashMap::default(),
             lineage_eras: HashMap::default(),
             lineage_era_since: HashMap::default(),
+            lineage_branches: HashMap::default(),
             lineage_generations_reached: HashMap::default(),
             lineage_unrest: HashMap::default(),
             lineage_winter_memory: HashMap::default(),

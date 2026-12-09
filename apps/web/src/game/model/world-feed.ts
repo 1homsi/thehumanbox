@@ -36,8 +36,36 @@ const EVENT_TONE: Record<string, FeedTone> = {
   treaty: 'good',
   era: 'good',
   era_advance: 'good',
+  era_branch: 'news',
   milestone: 'good',
   trade_route: 'good',
+}
+
+export const EVENT_SPRITE: Record<string, string> = {
+  prayer: '🙏',
+  answered: '✨',
+  forsaken: '🥀',
+  outbreak: '🦠',
+  disease_death: '🦠',
+  building_ruined: '🔨',
+  meteor: '☄️',
+  era: '💡',
+  era_advance: '💡',
+  era_branch: '🧭',
+  smite: '⚡',
+  war_declared: '⚔️',
+  battle: '⚔️',
+  treaty: '🕊️',
+  weather: '🌧️',
+  drought: '🏜️',
+  milestone: '⭐',
+  eruption: '🌋',
+  danger: '⚠️',
+  theft: '🪙',
+  murder: '🗡️',
+  trade_route: '🐫',
+  died: '💀',
+  born: '👪',
 }
 
 export function feedTone(item: FeedItem): FeedTone {

@@ -53,6 +53,17 @@ describe('legendsOf', () => {
     expect(out[0].tick).toBe(1011)
   })
 
+  it('titles branch eras apart from new ages and tells their many turns once', () => {
+    const turns = Array.from({ length: 6 }, (_, i) =>
+      ev(500 + i, 'era_branch', `Tor became the khanate ${i}`),
+    )
+    const out = legendsOf([...turns, ev(400, 'era_advance', 'Tor entered the iron era')])
+    expect(out.map((l) => [l.title, l.count])).toEqual([
+      ["A tribe's age takes a new turn ×6", 6],
+      ['A tribe comes into a new age', 1],
+    ])
+  })
+
   it('counts every repeat, even past the limit, and leaves room for other legends', () => {
     const many = Array.from({ length: 40 }, (_, i) => ev(100 + i, 'forsaken', `unanswered ${i}`))
     const out = legendsOf([...many, ev(1, 'meteor', 'a star fell')], 5)

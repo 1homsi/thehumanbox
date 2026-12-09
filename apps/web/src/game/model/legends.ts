@@ -24,6 +24,7 @@ const TITLES = new Map<string, MessageKey>([
   ['treaty', 'model.legends.titles.treaty'],
   ['era', 'model.legends.titles.era'],
   ['era_advance', 'model.legends.titles.eraAdvance'],
+  ['era_branch', 'model.legends.titles.eraBranch'],
   ['milestone', 'model.legends.titles.milestone'],
   ['smite', 'model.legends.titles.smite'],
   ['answered', 'model.legends.titles.answered'],
@@ -38,6 +39,7 @@ const TITLES = new Map<string, MessageKey>([
 ])
 
 const ROUTINE = new Set([
+  'era_branch',
   'answered',
   'forsaken',
   'prayer',

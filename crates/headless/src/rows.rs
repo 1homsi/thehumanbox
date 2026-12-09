@@ -93,3 +93,28 @@ pub(super) fn print_coverage_row(tick: u64, sim: &Simulation) {
         pct(q_tl), pct(q_tr), pct(q_bl), pct(q_br), dense
     );
 }
+
+#[derive(Default)]
+pub(super) struct BranchLog {
+    shown: std::collections::BTreeMap<String, (&'static str, &'static str)>,
+}
+
+impl BranchLog {
+    pub(super) fn observe(&mut self, sim: &Simulation) {
+        let mut now: std::collections::BTreeMap<String, (&'static str, &'static str)> = Default::default();
+        for (lid, era) in &sim.lineage_eras {
+            let branch = sim.lineage_branch(lid.as_str()).map_or("main", |b| b.name);
+            now.insert(lid.to_string(), (era.name(), branch));
+        }
+        for (lid, &(era, branch)) in &now {
+            let before = self.shown.get(lid).map(|&(_, b)| b).unwrap_or("main");
+            if branch != before {
+                println!(
+                    "branch t={} {} {} {} -> {}",
+                    sim.tick_count, lid, era, before, branch
+                );
+            }
+        }
+        self.shown = now;
+    }
+}

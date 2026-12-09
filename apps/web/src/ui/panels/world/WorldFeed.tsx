@@ -1,7 +1,14 @@
 import { useMemo } from 'react'
 import clsx from 'clsx'
 import type { WorldState } from '../../../shared/types'
-import { agoOf, eventLine, feedTone, worldFeed, type FeedItem } from '../../../game/model/world-feed'
+import {
+  agoOf,
+  EVENT_SPRITE,
+  eventLine,
+  feedTone,
+  worldFeed,
+  type FeedItem,
+} from '../../../game/model/world-feed'
 import { eventTarget } from '../../../game/model/event-target'
 import { PERIL_HELP, tribeHome } from '../../../game/model/tribe-peril'
 import { EVENT_ICONS } from '../../../shared/constants'
@@ -17,32 +24,6 @@ type FeedWorld = Parameters<typeof worldFeed>[0] &
   Pick<WorldState, 'tick' | 'tribe_chronicle' | 'settlements' | 'organisms'>
 
 const SEASON_ICON = { drought: '🏜️', hardWinter: '🥶', hardWinterAhead: '❄️' } as const
-
-const EVENT_SPRITE: Record<string, string> = {
-  prayer: '🙏',
-  answered: '✨',
-  forsaken: '🥀',
-  outbreak: '🦠',
-  disease_death: '🦠',
-  building_ruined: '🔨',
-  meteor: '☄️',
-  era: '💡',
-  era_advance: '💡',
-  smite: '⚡',
-  war_declared: '⚔️',
-  battle: '⚔️',
-  treaty: '🕊️',
-  weather: '🌧️',
-  drought: '🏜️',
-  milestone: '⭐',
-  eruption: '🌋',
-  danger: '⚠️',
-  theft: '🪙',
-  murder: '🗡️',
-  trade_route: '🐫',
-  died: '💀',
-  born: '👪',
-}
 
 function itemIcon(item: FeedItem): string {
   if (item.kind === 'peril') return '⚠️'

@@ -206,6 +206,7 @@ impl Simulation {
             let new_era = step.unwrap_or(prev);
             if step.is_some() {
                 self.lineage_era_since.insert(*lid, now);
+                self.reset_lineage_branch(*lid);
                 let lname = self
                     .lineage_names
                     .get(lid.as_str())

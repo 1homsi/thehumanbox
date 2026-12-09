@@ -31,6 +31,7 @@ pub(super) struct Args {
     /// cost and size in the `--profile` CSV (the perf gate's crowd run checks them).
     pub(super) frames: bool,
     pub(super) biomes: bool,
+    pub(super) branches: bool,
 }
 
 pub(super) fn parse() -> Args {
@@ -144,6 +145,7 @@ pub(super) fn parse() -> Args {
     let full = args.iter().any(|a| a == "--full");
     let frames = args.iter().any(|a| a == "--frames");
     let biomes = args.iter().any(|a| a == "--biomes");
+    let branches = args.iter().any(|a| a == "--branches");
     Args {
         seed,
         max_ticks,
@@ -170,5 +172,6 @@ pub(super) fn parse() -> Args {
         full,
         frames,
         biomes,
+        branches,
     }
 }
