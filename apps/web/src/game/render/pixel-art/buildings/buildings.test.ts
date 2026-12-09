@@ -4,7 +4,9 @@ import { INK } from '../palette.ts'
 import { FOOTPRINTS } from '../../building-draw/footprint-table.ts'
 import { DRAWN, FLAT, drawBuildingArt } from './index.ts'
 import type { Look } from './index.ts'
-import { HOME_KIND_TIER } from './homes.ts'
+import { HOME_KIND_TIER, accent } from './homes.ts'
+import { ROOF } from '../palette.ts'
+import type { RoofName } from '../palette.ts'
 import { ERA_HOMES, HOME_KIND_ERA, homeBranch } from './home-by-era.ts'
 import { BRANCH_HOMES } from './homes-branches.ts'
 import { ERA_BRANCHES, lookIndex } from '../../../model/era-branches.ts'
@@ -85,6 +87,13 @@ describe('the drawn buildings', () => {
 })
 
 describe('homes', () => {
+  it('carry every tribe colour as their accent', () => {
+    const roofs = Object.keys(ROOF) as RoofName[]
+    const pairs = new Set(roofs.map((roof) => accent(look('House', { roof })).join()))
+    pairs.add(accent(look('House')).join())
+    expect(pairs.size).toBe(roofs.length + 1)
+  })
+
   it('change with every era, from the first era the kind exists in', () => {
     for (const kind of HOMES) {
       const looks = new Set<string>()

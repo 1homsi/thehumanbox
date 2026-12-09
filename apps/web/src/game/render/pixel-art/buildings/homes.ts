@@ -38,15 +38,11 @@ export const grand = (look: Look) => look.fw >= 5
 export const roofOf = (look: Look, own: Ramp): Ramp => (look.roof ? ROOF[look.roof] : own)
 /** The tribe's colour as an accent and its shade, for the ages when roofs no longer show it. */
 export const accent = (look: Look): readonly [number, number] =>
-  look.roof === 'tile'
-    ? [C.red4, C.red3]
-    : look.roof === 'moss'
-      ? [C.green3, C.green2]
-      : look.roof === 'straw'
-        ? [C.gold4, C.gold3]
-        : look.roof === 'slate'
-          ? [C.blue3, C.blue2]
-          : [C.blue4, C.blue3]
+  look.roof === 'slate'
+    ? [C.blue3, C.blue2]
+    : look.roof
+      ? [ROOF[look.roof][1], ROOF[look.roof][2]]
+      : [C.blue4, C.blue3]
 
 /** Stone corner blocks down both edges of a front: what marks a house built in a street. */
 export function quoins(a: Art, x: number, y: number, w: number, h: number) {
