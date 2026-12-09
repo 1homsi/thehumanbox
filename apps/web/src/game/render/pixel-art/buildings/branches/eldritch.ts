@@ -86,11 +86,12 @@ function gillMound(look: Look): Art {
 }
 
 function eye(a: Art, x: number, y: number, lit: boolean) {
-  a.hline(x + 1, y, 2, C.grey9)
+  a.hline(x + 1, y, 2, C.grey1)
     .set(x, y + 1, C.grey9)
     .set(x + 1, y + 1, lit ? C.red4 : C.gold5)
     .set(x + 2, y + 1, C.grey0)
     .set(x + 3, y + 1, C.grey9)
+    .hline(x + 1, y + 2, 2, C.grey8)
 }
 
 function crownTop(a: Art, x: number, w: number, y: number, r: Ramp, tip: number) {
@@ -115,7 +116,7 @@ function eyeTower(look: Look): Art {
   }
   wall(a, tx, g - H, tw, H, OCHRE, false)
   crownTop(a, tx - 1, tw + 2, g - H - 1, crown, C.red4)
-  for (let y = g - H + 2, k = 0; y + 1 < g - 6; y += 3, k++)
+  for (let y = g - H + 2, k = 0; y + 2 < g - 6; y += 4, k++)
     for (let ox = tx + 1 + ((k * 2 + look.variant) % 3); ox + 3 < tx + tw; ox += 5) eye(a, ox, y, lit)
   a.rect(cx, g - 4, 2, 4, C.grey1).hline(cx - 1, g - 5, 4, crown[2])
   return finish(a)
