@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { loadLocale } from '../../i18n'
 import type { WorldState } from '../../shared/types'
 import { everLived, livingCount, worldEpitaph } from './world-end'
 
@@ -39,5 +40,19 @@ describe('world end', () => {
       }),
     )
     expect(e).toEqual({ years: 7, peak: 212, tribes: 2, era: 'medieval', answered: 4, forsaken: 2 })
+  })
+
+  it('keeps the age the world reached after the era pass has dropped the dead tribes', () => {
+    expect(worldEpitaph(world({ lineage_eras: [], current_era: 'pre_stone' })).era).toBe('pre stone')
+    expect(worldEpitaph(world({ lineage_eras: [], current_era: 'genesis' })).era).toBeNull()
+  })
+
+  it('names the furthest age in the active language', async () => {
+    await loadLocale('de')
+    try {
+      expect(worldEpitaph(world({ lineage_eras: [{ lineage_id: 'a', era_name: 'iron' }] })).era).toBe('Eisen')
+    } finally {
+      await loadLocale('en')
+    }
   })
 })

@@ -1,4 +1,5 @@
 import type { WorldState } from '../../shared/types'
+import { eraWord } from '../../shared/era-words'
 import { eraTier } from './era-tier'
 
 export interface WorldEpitaph {
@@ -28,16 +29,18 @@ function highestEra(world: WorldState): string | null {
   const names = Array.isArray(eras) ? eras.map((e) => e.era_name) : Object.values(eras ?? {})
   let best: string | null = null
   for (const name of names) if (!best || eraTier(name) > eraTier(best)) best = name
-  return best
+  if (best) return best
+  return world.current_era && world.current_era !== 'genesis' ? world.current_era : null
 }
 
 /** What the world achieved before it fell silent. */
 export function worldEpitaph(world: WorldState): WorldEpitaph {
+  const era = highestEra(world)
   return {
     years: (world.cosmos?.year ?? 0) + 1,
     peak: Math.max(0, ...(world.pop_history ?? []).map(([, pop]) => pop)),
     tribes: Object.keys(world.lineage_names ?? {}).length,
-    era: highestEra(world)?.replace(/[-_]/g, ' ') ?? null,
+    era: era ? eraWord(era) : null,
     answered: world.faith?.answered ?? 0,
     forsaken: world.faith?.forsaken ?? 0,
   }
