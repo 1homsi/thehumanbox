@@ -24,6 +24,7 @@ import {
   type SingleThreadReason,
 } from './wasmThreads'
 import { wasmSimdSupported } from './wasmSimd'
+import { initEngineAsset } from './wasmAsset'
 
 /** The engine's class. Both builds export the same API, so the worker uses either one the same way. */
 export type SimClass = typeof Sim
@@ -47,11 +48,11 @@ export async function startSimEngine({ touch = false }: { touch?: boolean } = {}
     // The SIMD module and the scalar module tick the same world. A browser that cannot
     // validate WASM SIMD never instantiates the SIMD bytes.
     if (wasmSimdSupported()) {
-      await init({ module_or_path: wasmUrl })
+      await initEngineAsset(wasmUrl, (url) => init({ module_or_path: url }))
       return { Sim, threads: 1 }
     }
     logger.warn('wasm', 'wasm SIMD unavailable; using the scalar engine')
-    await initScalar({ module_or_path: scalarWasmUrl })
+    await initEngineAsset(scalarWasmUrl, (url) => initScalar({ module_or_path: url }))
     return { Sim: ScalarSim as SimClass, threads: 1 }
   }
   if (!wantsThreads(self)) return { ...(await startSingle()), fallback: 'not_isolated' }

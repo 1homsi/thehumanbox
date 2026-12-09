@@ -44,6 +44,7 @@ import { localSaveWorkerRequest } from './wasmPersistence'
 import { FrameSequence } from './frameSequence'
 import { readStartup, reportWorldStartup } from './startup-timing'
 import { workerErrorText } from './worker-errors'
+import { recoverFromStaleEngine } from '../shared/staleBuild'
 import { captureException, trackEvent } from '../shared/observability'
 import {
   fetchRuntimeControlState,
@@ -516,6 +517,9 @@ export function useSimulation(source: WorldSource = 'native'): {
           }
           workerFailed ||= m.fatal === true
           if (workerFailed) setConnected(false)
+          if (m.fatal === true && m.code === 'stale_build') {
+            recoverFromStaleEngine(() => window.location.reload())
+          }
           setLocalSaveStatus({
             phase: 'error',
             message: workerErrorText(m.code, m.detail, m.message),
