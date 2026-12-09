@@ -824,21 +824,15 @@ fn nearest_shore(sim: &Simulation, kind: BuildingKind, center: (i32, i32)) -> Op
                 .iter()
                 .any(|&(dx, dy)| sim.grid.get(x + dx, y + dy) == Tile::Water)
     };
-    // Tiles standing buildings cover, gathered once so each candidate is a few lookups.
-    let built: crate::hashing::FxHashSet<(i32, i32)> = sim
-        .buildings
-        .iter()
-        .filter(|b| !b.decorative)
-        .flat_map(|b| {
-            let (bw, bh) = b.footprint();
-            (b.y..b.y + i32::from(bh)).flat_map(move |ty| (b.x..b.x + i32::from(bw)).map(move |tx| (tx, ty)))
-        })
-        .collect();
     // Free of standing buildings and of the plazas and streets towns keep open.
     let free = |fx: i32, fy: i32| {
-        (fy..fy + i32::from(h)).all(|ty| {
-            (fx..fx + i32::from(w)).all(|tx| !built.contains(&(tx, ty)) && !town_reserved(sim, tx, ty))
-        })
+        let (fw, fh) = (i32::from(w), i32::from(h));
+        !sim.buildings.any_near(fx, fy, fw.max(fh), |b| {
+            !b.decorative && {
+                let (bw, bh) = b.footprint();
+                super::construction::building_footprints_overlap(fx, fy, w, h, b.x, b.y, bw, bh)
+            }
+        }) && (fy..fy + fh).all(|ty| (fx..fx + fw).all(|tx| !town_reserved(sim, tx, ty)))
     };
     // The corner of a footprint covering (x, y) that the ground accepts and no building holds, if any.
     let fits_at = |x: i32, y: i32| {

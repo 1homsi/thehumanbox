@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react'
 import { lineageColor } from '../../../shared/constants'
 import type { WorldState } from '../../../shared/types'
-import { t } from '../../../i18n'
+import { formatNumber, t } from '../../../i18n'
 import { territoryCardFacts, type TerritoryCardFacts } from '../../model/territory-card'
 import { lineageAtTerritoryTile, territoryTileKey, type TerritoryIndex } from '../../model/territory'
 import { TILE } from '../../model/palette'
@@ -99,8 +99,8 @@ export function TerritoryHoverCard({
       {facts && <TribeFacts facts={facts} lineage={hover?.lineage ?? ''} ground={ground} />}
       {settlement && (
         <div>
-          {t('panels.tribe.people', { count: settlement.population })} ·{' '}
-          {t('model.territory.buildings', { count: settlement.building_count })}
+          {t('panels.tribe.people', { count: formatNumber(settlement.population) })} ·{' '}
+          {t('model.territory.buildings', { count: formatNumber(settlement.building_count) })}
         </div>
       )}
     </div>
