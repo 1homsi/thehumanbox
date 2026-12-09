@@ -78,6 +78,7 @@ function scaffoldArc(look: Look): Art {
       const gy = g - 1 - y
       if (i === 0 || i === w - 1 || i % 5 === 0 || gy % 5 === 0) a.set(x + i, y, C.grey6)
       else if ((i + gy) % 5 === 0) a.set(x + i, y, C.grey4)
+      else a.set(x + i, y, C.blue2)
     }
   }
   let k = 0
