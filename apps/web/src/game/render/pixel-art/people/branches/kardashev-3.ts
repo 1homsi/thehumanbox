@@ -13,8 +13,8 @@ const CROWN_GEM = '#e0405e'
 const PALE: Tones = ['#dceef6', '#b4d4e2', '#8cb0c6']
 const EAR: Tones = ['#f6fafe', '#cadeea', '#9cbace']
 const EAR_GLASS = '#5a7c98'
-const RAGS: Tones = ['#2b3247', '#1b2030', '#11141e']
-const GEMS = ['#6c4c8c', '#3c6c8c', '#5c3c6c']
+const RAGS: Tones = ['#7c6e86', '#5a4e66', '#3e3448']
+const GEMS = ['#ffe27a', '#8ae4ff', '#ff8ac8']
 const VEIL: Tones = ['#f2eaf6', '#d6c6e6', '#aa9ac6']
 const SPIRAL: Pair = ['#9c4c9c', '#74367a']
 const STAFF = '#c8a872'
@@ -119,9 +119,9 @@ const starEaters: Make = (w) => {
     hand: (side) => (side < 0 ? RAGS[2] : undefined),
     hem,
     skirt: (x, r) =>
-      r === lastRow(w.small, w.stage, hem) && (x + w.appearance) % 2 ? '#0a0c12' : x < 0 ? RAGS[1] : RAGS[2],
+      r === lastRow(w.small, w.stage, hem) && (x + w.appearance) % 2 ? '#241c2c' : x < 0 ? RAGS[1] : RAGS[2],
     leg: (x, r) => (r === 1 ? RAGS[0] : x < 0 ? RAGS[1] : RAGS[2]),
-    shoe: '#14161c',
+    shoe: '#241c2c',
     head:
       w.appearance % 2 === 0 ? { kind: 'hood', c: [RAGS[0], RAGS[2]] } : { kind: 'band', c: RAGS[1], gem },
     stick: '#3a3c44',
