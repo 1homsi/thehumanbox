@@ -696,6 +696,7 @@
     "sexWords": "ich słowa dla dwóch płci:",
     "sexNote": "(ustalone przez pierwsze pokolenie)",
     "placeholder": "szukaj pojęć i ukutych słów ({count})…",
+    "clearSearch": "Wyczyść wyszukiwanie",
     "matches": {
       "one": "{count} wynik",
       "few": "{count} wyniki",

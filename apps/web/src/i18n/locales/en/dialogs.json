@@ -704,6 +704,7 @@
     "sexWords": "their words for the two kinds:",
     "sexNote": "(coined by the founding generation)",
     "placeholder": "search {count} concepts or coined words…",
+    "clearSearch": "Clear search",
     "matches": {
       "one": "{count} match",
       "other": "{count} matches"

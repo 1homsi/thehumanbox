@@ -662,6 +662,7 @@
     "sexWords": "iki tür için kendi kelimeleri:",
     "sexNote": "(ilk kuşak tarafından türetilmiştir)",
     "placeholder": "{count} kavram veya türetilmiş kelime içinde ara…",
+    "clearSearch": "Aramayı temizle",
     "matches": {
       "one": "{count} eşleşme",
       "other": "{count} eşleşme"

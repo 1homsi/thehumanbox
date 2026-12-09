@@ -665,6 +665,7 @@
     "sexWords": "as palavras deles para os dois sexos:",
     "sexNote": "(criadas pela geração fundadora)",
     "placeholder": "pesquisar conceitos e palavras criadas ({count})…",
+    "clearSearch": "Limpar pesquisa",
     "matches": {
       "one": "{count} resultado",
       "other": "{count} resultados"

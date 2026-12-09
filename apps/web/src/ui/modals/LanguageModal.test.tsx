@@ -33,4 +33,33 @@ describe('LanguageModal in a world with no tribes', () => {
     // repeat(0, 1fr) is not a valid track list, so the whole layout would fall back to one column.
     expect(table.style.gridTemplateColumns).toBe('120px')
   })
+
+  it('names the search clear button and puts focus back in the search box', () => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    act(() =>
+      root?.render(
+        <LanguageModal
+          organisms={[]}
+          lineageWords={{}}
+          sexWords={['m', 'f']}
+          onClose={() => {}}
+          lineageNames={{}}
+        />,
+      ),
+    )
+    const search = document.querySelector<HTMLInputElement>('.lang-search')!
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    act(() => {
+      setValue.call(search, 'water')
+      search.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const clear = document.querySelector<HTMLButtonElement>('.lang-search-clear')!
+    expect(clear.getAttribute('aria-label')).toBe('Clear search')
+    act(() => clear.click())
+    expect(search.value).toBe('')
+    expect(document.querySelector('.lang-search-clear')).toBeNull()
+    expect(document.activeElement).toBe(search)
+  })
 })

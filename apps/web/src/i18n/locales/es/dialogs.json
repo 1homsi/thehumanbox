@@ -665,6 +665,7 @@
     "sexWords": "sus palabras para los dos tipos:",
     "sexNote": "(acuñadas por la generación fundadora)",
     "placeholder": "buscar entre {count} conceptos o palabras acuñadas…",
+    "clearSearch": "Borrar búsqueda",
     "matches": {
       "one": "{count} coincidencia",
       "other": "{count} coincidencias"

@@ -665,6 +665,7 @@
     "sexWords": "leurs mots pour les deux sortes :",
     "sexNote": "(créés par la génération fondatrice)",
     "placeholder": "rechercher parmi {count} concepts ou mots créés…",
+    "clearSearch": "Effacer la recherche",
     "matches": {
       "one": "{count} résultat",
       "other": "{count} résultats"
