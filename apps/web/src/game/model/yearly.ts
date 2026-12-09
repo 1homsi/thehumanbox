@@ -9,12 +9,11 @@ export interface YearCount {
   deaths: number
 }
 
-/** The births and deaths for each year, year 0 first, padded to the longer list. */
 export function yearlySeries(births: readonly number[], deaths: readonly number[]): YearCount[] {
   const n = Math.max(births.length, deaths.length)
   const out: YearCount[] = []
   for (let year = 0; year < n; year++) {
-    out.push({ year, births: births[year] ?? 0, deaths: deaths[year] ?? 0 })
+    out.push({ year: year + 1, births: births[year] ?? 0, deaths: deaths[year] ?? 0 })
   }
   return out
 }
