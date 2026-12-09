@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { OrganismState } from '../../shared/types'
 import { lineageColor } from '../../shared/constants'
 import { useFrozenSnapshot } from '../../shared/hooks/useFrozenSnapshot'
@@ -585,6 +585,7 @@ export function LanguageModal({ organisms, lineageWords, sexWords, onClose, line
   const tn = (lid: string) => lineageNames?.[lid] ?? (lid ?? '').slice(0, 6)
 
   const [query, setQuery] = useState('')
+  const searchRef = useRef<HTMLInputElement>(null)
   const q = query.trim().toLowerCase()
 
   const filteredSections = useMemo(() => {
@@ -631,6 +632,7 @@ export function LanguageModal({ organisms, lineageWords, sexWords, onClose, line
 
         <div className="lang-search-row">
           <input
+            ref={searchRef}
             className="lang-search"
             type="text"
             placeholder={t('dialogs.language.placeholder', { count: formatNumber(ALL_CONCEPTS.length) })}
@@ -641,7 +643,15 @@ export function LanguageModal({ organisms, lineageWords, sexWords, onClose, line
           {q && (
             <span className="lang-search-count">
               {t('dialogs.language.matches', { count: totalMatches })}
-              <button className="lang-search-clear" onClick={() => setQuery('')}>
+              <button
+                type="button"
+                className="lang-search-clear"
+                aria-label={t('dialogs.language.clearSearch')}
+                onClick={() => {
+                  setQuery('')
+                  searchRef.current?.focus()
+                }}
+              >
                 ✕
               </button>
             </span>

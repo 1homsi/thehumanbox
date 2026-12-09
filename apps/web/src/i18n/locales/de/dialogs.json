@@ -665,6 +665,7 @@
     "sexWords": "ihre Wörter für die beiden Arten:",
     "sexNote": "(von der Gründergeneration geprägt)",
     "placeholder": "{count} Begriffe oder geprägte Wörter durchsuchen…",
+    "clearSearch": "Suche löschen",
     "matches": {
       "one": "{count} Treffer",
       "other": "{count} Treffer"

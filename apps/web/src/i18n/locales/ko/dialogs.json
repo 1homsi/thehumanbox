@@ -662,6 +662,7 @@
     "sexWords": "두 종류를 가리키는 말:",
     "sexNote": "(창시 세대가 만든)",
     "placeholder": "{count}개의 개념 또는 만들어진 말 검색…",
+    "clearSearch": "검색 지우기",
     "matches": {
       "one": "{count}개 일치",
       "other": "{count}개 일치"

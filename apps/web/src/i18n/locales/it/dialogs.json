@@ -662,6 +662,7 @@
     "sexWords": "le loro parole per i due tipi:",
     "sexNote": "(coniate dalla generazione fondatrice)",
     "placeholder": "cerca tra {count} concetti o parole coniate…",
+    "clearSearch": "Cancella ricerca",
     "matches": {
       "one": "{count} corrispondenza",
       "other": "{count} corrispondenze"

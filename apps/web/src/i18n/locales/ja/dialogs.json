@@ -662,6 +662,7 @@
     "sexWords": "二つの種類を表す言葉:",
     "sexNote": "(創始の世代が生み出した)",
     "placeholder": "{count} 個の概念や造語を検索…",
+    "clearSearch": "検索をクリア",
     "matches": {
       "one": "{count} 件一致",
       "other": "{count} 件一致"
