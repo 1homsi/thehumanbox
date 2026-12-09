@@ -10,6 +10,7 @@ import { governmentWord } from '../../shared/government-words'
 import { useSceneStore } from '../../state/scene'
 import { farmStage } from '../../game/model/farms'
 import { getBuildingState } from '../../game/model/building-state'
+import { currencyWord } from '../../game/model/currency'
 import { calendarAt } from '../../game/model/calendar'
 import { fightName } from '../../game/render/battles'
 import { formatNumber, t, type MessageKey } from '../../i18n'
@@ -442,7 +443,7 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                           {gov ? `${GOV_EMOJI[gov.kind] ?? ''} ${governmentWord(gov.kind)}` : '-'}
                         </td>
                         <td role="cell" data-label={t('dialogs.civ.lineages.currency')}>
-                          {currencies[l.id] ?? '-'}
+                          {currencies[l.id] ? currencyWord(currencies[l.id]!) : '-'}
                         </td>
                         <td
                           role="cell"

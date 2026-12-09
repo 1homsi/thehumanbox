@@ -336,6 +336,22 @@
     "buildings": {
       "one": "{count} building",
       "other": "{count} buildings"
+    },
+    "currency": {
+      "shells": "shells",
+      "beads": "beads",
+      "coins": "coins",
+      "denarii": "denarii",
+      "florins": "florins",
+      "pounds": "pounds",
+      "dollars": "dollars",
+      "credits": "credits",
+      "tokens": "tokens",
+      "ergs": "ergs",
+      "creds": "creds",
+      "synth": "synth",
+      "stars": "stars",
+      "essence": "essence"
     }
   },
   "thing": {

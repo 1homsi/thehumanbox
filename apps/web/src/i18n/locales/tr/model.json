@@ -322,7 +322,23 @@
     "wealthLabel": "servet: {value}",
     "tradeLabel": "ticaret: {value}",
     "disputed": "çekişmeli toprak",
-    "buildings": "{count} bina"
+    "buildings": "{count} bina",
+    "currency": {
+      "shells": "deniz kabuğu",
+      "beads": "boncuk",
+      "coins": "sikke",
+      "denarii": "dinar",
+      "florins": "florin",
+      "pounds": "sterlin",
+      "dollars": "dolar",
+      "credits": "kredi",
+      "tokens": "jeton",
+      "ergs": "erg",
+      "creds": "kred",
+      "synth": "sint",
+      "stars": "yıldız",
+      "essence": "öz"
+    }
   },
   "thing": {
     "building": {

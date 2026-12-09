@@ -322,7 +322,23 @@
     "wealthLabel": "财富: {value}",
     "tradeLabel": "贸易: {value}",
     "disputed": "争议土地",
-    "buildings": "{count} 座建筑"
+    "buildings": "{count} 座建筑",
+    "currency": {
+      "shells": "贝壳",
+      "beads": "珠子",
+      "coins": "硬币",
+      "denarii": "第纳里",
+      "florins": "弗罗林",
+      "pounds": "英镑",
+      "dollars": "美元",
+      "credits": "信用点",
+      "tokens": "代币",
+      "ergs": "尔格",
+      "creds": "信用币",
+      "synth": "合成币",
+      "stars": "星币",
+      "essence": "精华"
+    }
   },
   "thing": {
     "building": {

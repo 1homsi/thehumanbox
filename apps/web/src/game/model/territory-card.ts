@@ -1,4 +1,5 @@
 import type { WorldState } from '../../shared/types'
+import { currencyWord } from './currency'
 import { t, type MessageKey } from '../../i18n'
 import { eraWord } from '../../shared/era-words'
 import { lineageDress } from '../../shared/lineageEras'
@@ -69,7 +70,9 @@ export function tradeOfTribe(
   )
   if (routes.length === 0) return null
   // The coin of the tribe's age ("beads" in the Bronze age, "coins" in the Iron age), when known.
-  const unit = world.lineage_currencies?.[lineage] ? ` ${world.lineage_currencies[lineage]}` : ''
+  const unit = world.lineage_currencies?.[lineage]
+    ? ` ${currencyWord(world.lineage_currencies[lineage])}`
+    : ''
   const goods = routes.reduce((sum, route) => sum + route.volume, 0)
   const caravans = (world.caravans ?? []).filter(
     (caravan) => caravan.sender_lineage === lineage || caravan.receiver_lineage === lineage,
