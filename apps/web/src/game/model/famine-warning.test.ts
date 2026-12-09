@@ -3,6 +3,7 @@ import type { WorldState } from '../../shared/types'
 import {
   enqueueFamine,
   famineStages,
+  FAMINE_RECOVERY_TICKS,
   FAMINE_RISK_FOOD,
   watchFamine,
   type FamineWatch,
@@ -120,15 +121,28 @@ describe('watchFamine', () => {
     expect(step(frame(600, {}, { tribe_chronicle: { a: [row(500, 'extinct', 'starvation')] } }))).toEqual([])
   })
 
-  it('a tribe that recovers and falls back into a stage is warned again', () => {
+  it('a tribe that stays recovered and then falls back into a stage is warned again', () => {
     let watch: FamineWatch | null = watchFamine(null, frame(100, { a: 0.8 })).watch
     watch = watchFamine(watch, frame(200, { a: 0.1 })).watch
     watch = watchFamine(watch, frame(300, { a: 0.9 })).watch
-    const again = watchFamine(watch, frame(400, { a: 0.1 }))
+    watch = watchFamine(watch, frame(300 + FAMINE_RECOVERY_TICKS, { a: 0.9 })).watch
+    const again = watchFamine(watch, frame(400 + FAMINE_RECOVERY_TICKS, { a: 0.1 }))
     expect(again.warnings).toEqual([{ lineage: 'a', stage: 'risk' }])
   })
 
-  it('a tribe that eases from losing people back to risk is warned again when it starts losing people again', () => {
+  it('a tribe whose food hovers around the risk line is warned once, not on every dip', () => {
+    let watch: FamineWatch | null = watchFamine(null, frame(100, { a: 0.8 })).watch
+    const warnings = []
+    for (let tick = 200; tick < 200 + FAMINE_RECOVERY_TICKS; tick += 50) {
+      const food = (tick / 50) % 2 === 0 ? FAMINE_RISK_FOOD - 0.01 : FAMINE_RISK_FOOD + 0.01
+      const r = watchFamine(watch, frame(tick, { a: food }))
+      watch = r.watch
+      warnings.push(...r.warnings)
+    }
+    expect(warnings).toEqual([{ lineage: 'a', stage: 'risk' }])
+  })
+
+  it('a tribe that eases from losing people back to risk is warned again only after staying at risk a while', () => {
     const hunger = { tribes_in_peril: [{ lineage_id: 'a', cause: 'hunger' }] } as unknown as Parameters<
       typeof frame
     >[2]
@@ -136,7 +150,9 @@ describe('watchFamine', () => {
     watch = watchFamine(watch, frame(200, { a: 0.1 }, hunger)).watch
     const eased = watchFamine(watch, frame(300, { a: 0.1 }))
     expect(eased.warnings).toEqual([])
-    const again = watchFamine(eased.watch, frame(400, { a: 0.1 }, hunger))
+    expect(watchFamine(eased.watch, frame(400, { a: 0.1 }, hunger)).warnings).toEqual([])
+    const settled = watchFamine(eased.watch, frame(300 + FAMINE_RECOVERY_TICKS, { a: 0.1 }))
+    const again = watchFamine(settled.watch, frame(400 + FAMINE_RECOVERY_TICKS, { a: 0.1 }, hunger))
     expect(again.warnings).toEqual([{ lineage: 'a', stage: 'losing' }])
   })
 
