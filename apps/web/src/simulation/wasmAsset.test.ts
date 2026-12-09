@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { initEngineAsset, staleEngineAsset, StaleEngineAssetError } from './wasmAsset'
+import { engineDownloadFailed, initEngineAsset, staleEngineAsset, StaleEngineAssetError } from './wasmAsset'
 
 const URL = '/assets/sim_core_bg-deadbeef.wasm'
 const html = () =>
@@ -64,5 +64,52 @@ describe('initEngineAsset', () => {
       throw new Error('out of memory')
     })
     await expect(initEngineAsset(URL, init, fetcher)).rejects.toThrow('out of memory')
+    expect(init).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    'Load failed',
+    'Failed to fetch',
+    'Could not download wasm module',
+    'WebAssembly compilation aborted: Network error: Response body loading was aborted',
+  ])('downloads the engine again after a dropped connection: %s', async (message) => {
+    const fetcher = vi.fn(async () => {
+      throw new TypeError('Failed to fetch')
+    }) as typeof fetch
+    const init = vi.fn().mockRejectedValueOnce(new TypeError(message)).mockResolvedValueOnce(undefined)
+    await initEngineAsset(URL, init, fetcher, 0)
+    expect(init).toHaveBeenCalledTimes(2)
+  })
+
+  it('reports a stale build when the second download gets the page shell', async () => {
+    let calls = 0
+    const fetcher = vi.fn(async () => {
+      calls += 1
+      if (calls === 1) throw new TypeError('Failed to fetch')
+      return new Response('<!doctype html>', { status: 200, headers: { 'content-type': 'text/html' } })
+    }) as typeof fetch
+    const init = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Load failed'))
+      .mockRejectedValueOnce(new Error('expected magic word 00 61 73 6d'))
+    await expect(initEngineAsset(URL, init, fetcher, 0)).rejects.toBeInstanceOf(StaleEngineAssetError)
+    expect(init).toHaveBeenCalledTimes(2)
+  })
+
+  it('gives up after the second dropped connection', async () => {
+    const fetcher = vi.fn(async () => wasm()) as typeof fetch
+    const init = vi.fn(async () => {
+      throw new TypeError('Load failed')
+    })
+    await expect(initEngineAsset(URL, init, fetcher, 0)).rejects.toThrow('Load failed')
+    expect(init).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('engineDownloadFailed', () => {
+  it('does not treat a compile or memory failure as a dropped connection', () => {
+    expect(engineDownloadFailed(new Error('out of memory'))).toBe(false)
+    expect(engineDownloadFailed(magicError())).toBe(false)
+    expect(engineDownloadFailed(new Error("invalid value type 'externref'"))).toBe(false)
   })
 })
