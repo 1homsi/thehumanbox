@@ -149,7 +149,7 @@ function pillar(a: Art, cx: number, pw: number, ph: number, g: number, cap: Ramp
 function sealedPillars(look: Look): Art {
   const { a, w, x, g, h, tall, lit, cx } = ground(look)
   const cap = roofOf(look, ROOF.plum)
-  const H = Math.min(tall ? h + 6 : Math.max(11, h + 3), room(look) - 3)
+  const H = Math.min(tall ? h + 6 : Math.max(15, h + 3), room(look) - 3)
   const pw = Math.max(6, Math.round(w * 0.3) & ~1)
   if (w >= 20) {
     const side = Math.round(H * 0.65)
@@ -158,31 +158,35 @@ function sealedPillars(look: Look): Art {
   }
   pillar(a, cx, pw, H, g, cap)
   const gy = g - H + 3
-  a.rect(cx - 1, gy, 4, 4, C.grey0)
-  for (let i = 0; i < 4; i += 2) a.vline(cx - 1 + i, gy, 4, C.gold3)
-  if (lit) a.set(cx, gy + 1, C.gold5)
+  a.rect(cx - 1, gy, 4, 5, C.grey0)
+    .vline(cx - 1, gy, 5, C.gold3)
+    .vline(cx + 2, gy, 5, C.gold3)
+    .hline(cx - 1, gy, 4, C.gold4)
+    .hline(cx - 1, gy + 2, 4, C.gold3)
+  if (lit) a.set(cx, gy + 1, C.gold5).set(cx + 1, gy + 3, C.gold5)
   a.rect(cx, g - 6, 2, 4, SEALED[3])
-  a.set(cx, g - 5, C.red4)
-    .set(cx + 1, g - 5, C.red3)
-    .set(cx, g - 4, C.red3)
-    .set(cx + 1, g - 4, C.red2)
+  a.hline(cx, g - 7, 2, C.red3)
+    .hline(cx - 1, g - 6, 4, C.red4)
+    .hline(cx - 1, g - 5, 4, C.red3)
+    .hline(cx, g - 4, 2, C.red2)
+    .set(cx, g - 6, C.red5)
   return finish(a)
 }
 
 function grilleVault(look: Look): Art {
   const { a, w, x, g, h, tall, lit, cx } = ground(look)
   const cap = roofOf(look, ROOF.plum)
-  const H = Math.min(tall ? h + 2 : Math.max(9, h), room(look) - 4)
+  const H = Math.min(tall ? h + 2 : Math.max(11, h), room(look) - 4)
   wall(a, x, g - H, w, H, VAULT, false)
   a.hline(x + 1, g - H - 1, w - 2, cap[1]).hline(x + 2, g - H - 2, w - 4, cap[0])
   for (let i = x + 1; i < x + w - 1; i += 3) a.set(i, g - H + 1, C.grey6).set(i, g - 2, C.grey6)
-  const r = Math.max(3, Math.min(6, Math.floor(Math.min(w, H) / 2) - 1))
+  const r = Math.max(4, Math.min(6, Math.floor(Math.min(w, H) / 2) - 1))
   const cy = g - r - 1
   for (let j = -r; j <= r; j++)
     for (let i = -r; i <= r; i++) {
       const d = Math.hypot(i, j)
       if (d > r + 0.3 || cy + j >= g) continue
-      a.set(cx + i, cy + j, d > r - 1 ? C.grey6 : wrap(i, 2) ? C.grey1 : C.grey5)
+      a.set(cx + i, cy + j, d > r - 1 ? C.grey7 : wrap(i, 2) ? C.grey0 : C.grey6)
     }
   a.set(cx, cy, C.gold4).set(cx, cy + 1, C.grey0)
   if (tall)
