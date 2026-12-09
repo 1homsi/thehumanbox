@@ -34,14 +34,28 @@ export async function staleEngineAsset(
   }
 }
 
+const NETWORK_FAILURE =
+  /load failed|failed to fetch|networkerror|network error|could not download|body loading was aborted|network connection was lost/i
+
+export function engineDownloadFailed(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error)
+  return NETWORK_FAILURE.test(message)
+}
+
 export async function initEngineAsset(
   url: string,
   init: (url: string) => Promise<unknown>,
   fetcher: typeof fetch = fetch,
+  retryDelayMs = 1000,
 ): Promise<void> {
   try {
     await init(url)
+    return
   } catch (error) {
-    throw (await staleEngineAsset(url, fetcher)) ?? error
+    const stale = await staleEngineAsset(url, fetcher)
+    if (stale) throw stale
+    if (!engineDownloadFailed(error)) throw error
   }
+  await new Promise((resolve) => setTimeout(resolve, retryDelayMs))
+  await init(url)
 }
