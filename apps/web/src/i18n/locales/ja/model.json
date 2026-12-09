@@ -1225,6 +1225,13 @@
       "neutral": "中立",
       "rivals": "対立"
     },
+    "religion": {
+      "animism": "アニミズム",
+      "polytheism": "多神教",
+      "monotheism": "一神教",
+      "philosophical": "哲学",
+      "secular": "世俗の信条"
+    },
     "item": {
       "stone_tools": "石器",
       "stone_axe": "石斧",

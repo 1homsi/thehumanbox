@@ -1225,6 +1225,13 @@
       "neutral": "tarafsız",
       "rivals": "rakipler"
     },
+    "religion": {
+      "animism": "animizm",
+      "polytheism": "çoktanrıcılık",
+      "monotheism": "tektanrıcılık",
+      "philosophical": "felsefe",
+      "secular": "laik inanç"
+    },
     "item": {
       "stone_tools": "taş aletler",
       "stone_axe": "taş balta",

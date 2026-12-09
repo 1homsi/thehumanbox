@@ -1236,6 +1236,13 @@
       "neutral": "neutral",
       "rivals": "Rivalen"
     },
+    "religion": {
+      "animism": "Animismus",
+      "polytheism": "Polytheismus",
+      "monotheism": "Monotheismus",
+      "philosophical": "Philosophie",
+      "secular": "weltliche Lehre"
+    },
     "item": {
       "stone_tools": "Steinwerkzeuge",
       "stone_axe": "Steinaxt",

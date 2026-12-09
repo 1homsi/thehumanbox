@@ -1225,6 +1225,13 @@
       "neutral": "중립",
       "rivals": "라이벌"
     },
+    "religion": {
+      "animism": "애니미즘",
+      "polytheism": "다신교",
+      "monotheism": "유일신교",
+      "philosophical": "철학",
+      "secular": "세속 신조"
+    },
     "item": {
       "stone_tools": "석기",
       "stone_axe": "돌도끼",

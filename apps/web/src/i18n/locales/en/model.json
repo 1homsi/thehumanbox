@@ -1239,6 +1239,13 @@
       "neutral": "neutral",
       "rivals": "rivals"
     },
+    "religion": {
+      "animism": "animism",
+      "polytheism": "polytheism",
+      "monotheism": "monotheism",
+      "philosophical": "philosophy",
+      "secular": "secular creed"
+    },
     "item": {
       "stone_tools": "stone tools",
       "stone_axe": "stone axe",

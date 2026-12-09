@@ -1258,6 +1258,13 @@
       "neutral": "neutralni",
       "rivals": "rywale"
     },
+    "religion": {
+      "animism": "animizm",
+      "polytheism": "politeizm",
+      "monotheism": "monoteizm",
+      "philosophical": "filozofia",
+      "secular": "świeckie credo"
+    },
     "item": {
       "stone_tools": "narzędzia kamienne",
       "stone_axe": "kamienny topór",
