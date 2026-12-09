@@ -63,6 +63,7 @@ fn main() {
         crowd_at,
         full,
         frames,
+        biomes,
     } = args::parse();
 
     if world_report {
@@ -292,6 +293,10 @@ fn main() {
                 h.deaths_dehydration,
                 h.deaths_sickness,
             );
+
+            if biomes {
+                println!("{}", biome_line(&sim));
+            }
 
             let json_bytes = sim.state_json().to_string().len();
             json_sizes_bytes.push(json_bytes);

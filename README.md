@@ -113,6 +113,10 @@ get to live.
 - 800×400 tile grid of ten biomes: grassland, forest, jungle, savanna,
   wetland, desert, badlands, taiga, tundra, volcanic. Elevation, rivers,
   lakes, weather, four seasons.
+- A slow climate that swings wetter or drier and warmer or colder over
+  decades: deserts creep out in dry spells and retreat in wet ones,
+  forests spread or thin, the tundra's edge moves. An old world does not
+  look like a young one.
 - 45 historical eras from PreStone through Stone, Bronze, Iron,
   Classical, Medieval, Renaissance, Industrial, Modern, Information,
   and onward to Atomic, Space, Digital, Quantum, Solar, Fusion, Genetic,
