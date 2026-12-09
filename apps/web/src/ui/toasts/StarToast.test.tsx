@@ -7,6 +7,7 @@ import { trackEvent } from '../../shared/observability'
 import type { SettlementInfo, WorldState } from '../../shared/types'
 import { useUIStore } from '../../state/store'
 import { TOAST_RETRY_MS } from './screenBusy'
+import { afterPromptProps, forgetStarPromptTrigger } from './starPromptSession'
 import {
   LEGACY_STAR_PROMPT_KEY,
   STAR_DELAY_MIN_MS,
@@ -43,6 +44,7 @@ function state() {
 beforeEach(() => {
   vi.useFakeTimers()
   vi.mocked(trackEvent).mockClear()
+  forgetStarPromptTrigger()
   Object.defineProperty(window, 'localStorage', { value: memoryStorage(), configurable: true })
 })
 afterEach(() => {
@@ -106,6 +108,17 @@ const timerHref = `${REPO_URL}?utm_source=thehumanbox&utm_medium=star_toast&utm_
 const momentHref = `${REPO_URL}?utm_source=thehumanbox&utm_medium=star_toast&utm_campaign=star_prompt_first_settlement`
 
 describe('StarToast', () => {
+  it('remembers the shown prompt trigger for later star clicks this session', () => {
+    const update = mount(worldWith())
+    expect(afterPromptProps()).toEqual({})
+    update(worldWith([settlement()], 600))
+    wait(STAR_MIN_PLAY_MS)
+    expect(toast()).not.toBeNull()
+    expect(afterPromptProps()).toEqual({ after_prompt_trigger: 'first_settlement' })
+    act(() => (toast()?.querySelector('.desktop-toast-close') as HTMLButtonElement).click())
+    expect(afterPromptProps()).toEqual({ after_prompt_trigger: 'first_settlement' })
+  })
+
   it('shows one soft nudge after five minutes in a world and never again once dismissed', () => {
     expect(STAR_MIN_PLAY_MS).toBe(ONE_MINUTE_MS)
     expect(STAR_DELAY_MIN_MS).toBe(FIVE_MINUTES_MS)
@@ -131,7 +144,10 @@ describe('StarToast', () => {
     expect(toast()).toBeNull()
     expect(state()).toMatchObject({ asks: 1 })
     expect(typeof state().dismissedAt).toBe('number')
-    expect(trackEvent).toHaveBeenCalledWith('star_prompt_dismissed', { trigger: 'timer' })
+    expect(trackEvent).toHaveBeenCalledWith('star_prompt_dismissed', {
+      trigger: 'timer',
+      play_ms: FIVE_MINUTES_MS,
+    })
 
     mount()
     wait(FIVE_MINUTES_MS)
@@ -171,7 +187,10 @@ describe('StarToast', () => {
     const link = toast()?.querySelector('a') as HTMLAnchorElement
     link.addEventListener('click', (event) => event.preventDefault())
     act(() => link.click())
-    expect(trackEvent).toHaveBeenCalledWith('star_prompt_clicked', { trigger: 'first_settlement' })
+    expect(trackEvent).toHaveBeenCalledWith('star_prompt_clicked', {
+      trigger: 'first_settlement',
+      play_ms: STAR_MIN_PLAY_MS,
+    })
   })
 
   it('does not mistake a settlement already in a loaded world for a new moment', () => {
@@ -301,7 +320,10 @@ describe('StarToast', () => {
     expect(toast()).toBeNull()
     expect(state()).toMatchObject({ asks: 1 })
     expect(typeof state().dismissedAt).toBe('number')
-    expect(trackEvent).toHaveBeenCalledWith('star_prompt_dismissed', { trigger: 'timer' })
+    expect(trackEvent).toHaveBeenCalledWith('star_prompt_dismissed', {
+      trigger: 'timer',
+      play_ms: FIVE_MINUTES_MS,
+    })
 
     window.localStorage.removeItem(STAR_PROMPT_KEY)
     mount()
@@ -311,7 +333,10 @@ describe('StarToast', () => {
     act(() => link.click())
     expect(toast()).toBeNull()
     expect(state().starred).toBe(true)
-    expect(trackEvent).toHaveBeenCalledWith('star_prompt_clicked', { trigger: 'timer' })
+    expect(trackEvent).toHaveBeenCalledWith('star_prompt_clicked', {
+      trigger: 'timer',
+      play_ms: FIVE_MINUTES_MS,
+    })
 
     mount()
     wait(STAR_DELAY_MIN_MS * 4)
@@ -432,6 +457,7 @@ describe('StarToast', () => {
         act(() => (toast()?.querySelector('.desktop-toast-secondary') as HTMLButtonElement).click())
         expect(trackEvent).toHaveBeenCalledWith('star_prompt_dismissed', {
           trigger: 'first_settlement',
+          play_ms: STAR_MIN_PLAY_MS,
           start_mode: mode,
         })
         expect(shownCalls()).toHaveLength(1)
