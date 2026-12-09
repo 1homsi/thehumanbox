@@ -21,6 +21,7 @@ import { useGithubStars, starHudHref } from '../../shared/hooks/useGithubStars'
 import { formatNumber, t } from '../../i18n'
 import { updateCheckMessage } from '../modals/updateCheckMessage'
 import { moonPhaseWord } from '../sim-words'
+import { eraWord } from '../../shared/era-words'
 import { calendarAt } from '../../game/model/calendar'
 import { openingHides, useOpeningGuide } from '../../state/opening-guide'
 import { chronicleCounts, chroniclesBadgeCount } from '../modals/chronicles-tab'
@@ -186,9 +187,9 @@ export function AppHeader({
             )
           })()}
         {world?.current_era && world.current_era !== 'genesis' && world.current_era !== 'equilibrium' && (
-          <Tooltip tip={tip(t('header.eraTitle', { era: world.current_era }), t('header.eraBody'))}>
+          <Tooltip tip={tip(t('header.eraTitle', { era: eraWord(world.current_era) }), t('header.eraBody'))}>
             <span className={clsx('hdr-chip', 'era-badge', `era-${world.current_era}`)}>
-              {world.current_era}
+              {eraWord(world.current_era)}
             </span>
           </Tooltip>
         )}
