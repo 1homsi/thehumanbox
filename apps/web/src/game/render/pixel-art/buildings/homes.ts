@@ -894,73 +894,6 @@ export function whiteHouse(look: Look): Art {
 
 // ── Far future ────────────────────────────────────────────────────────────────────────────────────
 
-export const SHELL: Ramp = [C.grey9, C.grey9, C.grey8, C.grey7]
-
-/** A smooth white shell of a house with a band of the tribe's colour round it. */
-export function shellHome(look: Look): Art {
-  const r = ({ 1: 4, 2: 7, 3: 10, 4: 12, 5: 12 } as Record<number, number>)[Math.min(5, look.fw)] ?? 12
-  const tall = Math.min(look.fh * 3, 12)
-  const twin = grand(look)
-  const a = new Art((twin ? r * 3 + 6 : r * 2) + 10, r + tall + 16)
-  const g = a.h - 3
-  const glow = isLit(look) ? C.gold5 : C.blue4
-  const [band, bandShade] = accent(look)
-  const shell = (cx: number, sr: number, st: number) => {
-    dome(a, cx, g - st - sr, sr, SHELL)
-    a.rect(cx - sr + 1, g - st, sr * 2, st, C.grey9)
-    a.rect(cx + sr - 2, g - st, 2, st, C.grey8).vline(cx + sr, g - st, st, C.grey7)
-    a.hline(cx - sr + 1, g - st + 1, sr * 2, band).hline(cx - sr + 1, g - st + 2, sr * 2 - 2, bandShade)
-    for (let y = g - st + 5; y < g - 6; y += 5) a.hline(cx - sr + 3, y, sr * 2 - 6, C.grey8)
-    a.hline(cx - sr + 1, g - 1, sr * 2, C.grey6)
-  }
-  const cx = twin ? 4 + r : (a.w >> 1) - 1
-  if (twin) {
-    // A great house is two shells, the smaller joined to the larger by a glazed link.
-    const sr = [7, 8, 9].filter((v) => v < r).pop() ?? 7
-    const scx = cx + r + sr + 3
-    shell(scx, sr, tall - 3)
-    a.rect(cx + r - 1, g - 7, scx - sr - cx - r + 3, 5, C.blue3).hline(
-      cx + r - 1,
-      g - 7,
-      scx - sr - cx - r + 3,
-      C.grey9,
-    )
-    a.rect(scx - 1, g - 4, 3, 4, C.blue1).hline(scx - 1, g - 4, 3, glow)
-  }
-  shell(cx, r, tall)
-  a.rect(cx - 1, g - 5, 4, 5, C.blue1).hline(cx - 1, g - 5, 4, glow)
-  a.vline(cx + (r >> 1), g - tall - r - 3, 4, C.grey6).set(cx + (r >> 1), g - tall - r - 4, glow)
-  return finish(a)
-}
-
-/** A habitat spire: a white tower that narrows as it climbs, a ring of light at every stage, a beacon on top. */
-export function spireHab(look: Look): Art {
-  const w = Math.min(wallW(look), 22)
-  const h = towerH(look) - 4
-  const { a, g, cx } = plot(look, w)
-  const glow = isLit(look) ? C.gold5 : C.blue4
-  const [band] = accent(look)
-  const stages = 4
-  const sh = Math.floor(h / stages)
-  let y = g
-  for (let s = 0; s < stages; s++) {
-    const sw = w - s * 4
-    const sx = cx - (sw >> 1) + 1
-    a.rect(sx, y - sh, sw, sh, C.grey9)
-      .rect(sx + sw - 3, y - sh, 3, sh, C.grey8)
-      .vline(sx + sw - 1, y - sh, sh, C.grey7)
-    a.hline(sx, y - sh, sw, s % 2 ? glow : band)
-    for (let j = y - sh + 3; j < y - 1; j += 3)
-      a.hline(sx + 2, j, sw - 6, isLit(look) && (j + s) % 2 ? C.gold4 : C.blue3)
-    // Each stage sits on a rounded shoulder.
-    a.set(sx, y - sh, 0).set(sx + sw - 1, y - sh, 0)
-    y -= sh
-  }
-  a.rect(cx - 1, g - 5, 4, 5, C.blue1).hline(cx - 1, g - 5, 4, glow)
-  a.vline(cx, y - 6, 6, C.grey7).set(cx, y - 7, glow)
-  return finish(a)
-}
-
 /** A glass dome over a garden: the frame, a tree inside, and the airlock. */
 export function domeHabitat(look: Look): Art {
   const r = ({ 1: 4, 2: 8, 3: 12, 4: 14, 5: 20 } as Record<number, number>)[Math.min(5, look.fw)] ?? 20
@@ -984,40 +917,5 @@ export function domeHabitat(look: Look): Art {
         a.set(cx, top + j, C.grey9)
   a.rect(cx - r + 1, g - 2, r * 2, 2, C.grey7).hline(cx - r + 1, g - 2, r * 2, C.grey9)
   a.rect(cx + r - 5, g - 4, 4, 4, C.grey6).rect(cx + r - 4, g - 3, 2, 3, isLit(look) ? C.gold5 : C.blue1)
-  return finish(a)
-}
-
-/** A home that floats: a saucer with a ring of lights, its lift beam under it. */
-export function hoverHome(look: Look): Art {
-  const w = Math.max(10, wallW(look))
-  const a = new Art(w + 10, Math.round(w * 0.45) + 18)
-  const cx = (a.w >> 1) - 1
-  const g = a.h - 3
-  const half = w >> 1
-  const glow = isLit(look) ? C.gold5 : C.blue4
-  const y = g - 8 - Math.round(w * 0.3)
-  // The cabin, a low dome of glass, over the hull.
-  const cr = Math.max(2, Math.min(10, Math.round(half * 0.5)))
-  const cabin = [2, 3, 4, 5, 6, 7, 8, 9, 10].includes(cr) ? cr : 4
-  dome(a, cx, y - cabin + 1, cabin, [C.grey9, C.blue5, C.blue4, C.blue3])
-  const hullH = Math.max(3, Math.round(w * 0.2))
-  for (let j = 0; j < hullH; j++) {
-    const inset = j === 0 || j === hullH - 1 ? 2 : j === 1 || j === hullH - 2 ? 1 : 0
-    const row = y + 1 + j
-    for (let i = -half + 1 + inset; i <= half - inset; i++)
-      a.set(cx + i, row, j === 0 ? C.grey9 : j >= hullH - 1 ? C.grey6 : i > half * 0.5 ? C.grey7 : C.grey8)
-  }
-  for (let i = -half + 3; i <= half - 2; i += 3) a.set(cx + i, y + 1 + (hullH >> 1), glow)
-  // Landing legs: three struts splayed out from under the hull, each on a pad.
-  const legTop = y + 1 + hullH
-  const reach = Math.max(2, half >> 1)
-  for (let j = 0; legTop + j < g - 1; j++) {
-    a.set(cx - reach - (j >> 1), legTop + j, C.grey5).set(cx + 1 + reach + (j >> 1), legTop + j, C.grey5)
-    if (j % 2 === 0) a.set(cx, legTop + j, C.grey6)
-  }
-  const spreadOut = (g - 1 - legTop) >> 1
-  a.hline(cx - reach - spreadOut - 1, g - 1, 3, C.grey4)
-    .hline(cx + reach + spreadOut, g - 1, 3, C.grey4)
-    .hline(cx - 1, g - 1, 3, C.grey4)
   return finish(a)
 }

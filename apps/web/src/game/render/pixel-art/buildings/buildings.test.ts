@@ -131,6 +131,10 @@ describe('homes of each era', () => {
   }
   const own = Object.keys(ERA_HOMES).map(Number)
 
+  it('every era has homes of its own', () => {
+    expect(own).toEqual(ERA_ORDER.map((_, era) => era))
+  })
+
   it('an era with homes of its own shares none of them with any other era', () => {
     const all = ERA_ORDER.map((_, era) => homesOf(era))
     const shared: string[] = []
