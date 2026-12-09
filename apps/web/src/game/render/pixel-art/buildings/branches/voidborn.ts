@@ -289,7 +289,8 @@ function pod(
       const v = (y - cy + half) / Math.max(1, half * 2)
       a.set(cx + i, y, v < 0.2 ? C.grey3 : v < 0.6 ? C.grey2 : v < 0.85 ? C.grey1 : C.grey0)
     }
-    if (ring && (i === 0 || i === 1)) a.vline(cx + i, cy - half - 1, half * 2 + 3, i === 0 ? tone : shade)
+    if (ring && i >= -1 && i <= 1)
+      a.vline(cx + i, cy - half - 1, half * 2 + 3, i < 0 ? C.grey8 : i === 0 ? tone : shade)
   }
 }
 
@@ -311,7 +312,9 @@ function podV(
   }
   if (ring) {
     const m = top + (hh >> 1)
-    a.hline(cx - hw, m, hw * 2 + 2, tone).hline(cx - hw, m + 1, hw * 2 + 2, shade)
+    a.hline(cx - hw, m - 1, hw * 2 + 2, C.grey8)
+      .hline(cx - hw, m, hw * 2 + 2, tone)
+      .hline(cx - hw, m + 1, hw * 2 + 2, shade)
   }
 }
 
