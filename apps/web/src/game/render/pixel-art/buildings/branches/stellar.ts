@@ -132,7 +132,15 @@ function coolingPedestal(look: Look): Art {
   const hb = clamp((w >> 1) - 2, 5, tall ? 13 : 9)
   const ph = tall ? Math.min(h, R - 14) : Math.max(7, h)
   const r = clamp(Math.floor((R - ph) / 2) - 1, 2, tall ? 6 : hb >= 8 ? 4 : 3)
-  orb(a, cx + (flip ? -1 : 1), g - ph - r + 3, r, DIM)
+  const ox = cx + (flip ? -1 : 1)
+  const oy = Math.max(g - R + r + 2, g - ph - r - 4)
+  orb(a, ox, oy, r, DIM)
+  for (const [dx, dy] of [
+    [-r - 2, 0],
+    [r + 2, 0],
+    [0, -r - 2],
+  ])
+    a.set(ox + dx, oy + dy, lit ? C.red4 : C.red3)
   trapezoid(a, cx, g, hb, Math.max(2, hb - 5), ph, COOLED)
   for (let k = 0; k < Math.max(2, hb >> 1); k++) a.set(cx - hb + 1 + k * 3 + (k % 2), g - ph + (k % 2), 0)
   let px = cx + (flip ? 2 : -2)
