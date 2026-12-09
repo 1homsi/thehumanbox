@@ -12,7 +12,7 @@ const BONE: Ramp = [C.grey9, C.grey8, C.grey7, C.tan4]
 const LUCID: Ramp = [C.grey9, C.grey8, C.plum5, C.plum4]
 const BLUSH: Ramp = [C.plum5, C.plum4, C.plum3, C.plum2]
 const ISLE: Ramp = [C.green3, C.tan3, C.tan2, C.tan1]
-const SICK: Ramp = [C.green5, C.green4, C.green3, C.tan2]
+const SICK: Ramp = [C.tan5, C.green5, C.green4, C.tan2]
 const THATCH: Ramp = [C.tan4, C.tan3, C.tan2, C.tan1]
 const GOLDMOON: Ramp = [C.gold5, C.gold4, C.gold3, C.gold2]
 const GLASS: Ramp = [C.green5, C.green3, C.green2, C.green1]
@@ -203,7 +203,7 @@ function yawnHouse(look: Look): Art {
   const R = room(look)
   const hw = clamp(Math.round(w * 0.6), 8, tall ? 18 : 14)
   const hx = w >= 18 ? (flip ? x + w - hw - 1 : x + 1) : cx - (hw >> 1) + 1
-  const wh = Math.max(5, Math.min(tall ? h : h - 1, R - 6))
+  const wh = Math.max(tall ? 5 : 8, Math.min(tall ? h : h + 1, R - 6))
   slab(a, hx, g - wh, hw, wh, SICK)
   sag(a, hx - 2, hw + 4, g - wh - 3, 3, roofOf(look, THATCH), true)
   const mid = hx + (hw >> 1) - 1
@@ -215,14 +215,19 @@ function yawnHouse(look: Look): Art {
     a.hline(mx + inset, g - mh + j, mw - inset * 2, C.red0)
   }
   a.hline(mx + 1, g - 1, mw - 2, C.plum4)
-  for (let ey = g - wh + 3; ey + 1 < g - mh - 1; ey += 5) {
+  for (let ey = g - wh + (tall ? 3 : 2); ey + 1 < g - mh - 1; ey += 5) {
     a.hline(hx + 1, ey, 3, C.green2).hline(hx + hw - 4, ey, 3, C.green2)
     a.hline(hx + 2, ey + 1, 2, lit ? C.gold4 : C.blue2).hline(hx + hw - 4, ey + 1, 2, lit ? C.gold4 : C.blue2)
   }
   if (w >= 18) {
     const len = clamp(w - hw - 4, 5, 8)
     bed(a, flip ? x + 1 : x + w - len - 2, g, len, tone)
-  } else a.set(mid, g - wh + 1, tone[0])
+  }
+  const zx = flip ? hx - 3 : hx + hw + 1
+  const zy = g - wh - 4
+  a.hline(zx, zy, 3, C.grey9)
+    .set(zx + 1, zy + 1, C.grey9)
+    .hline(zx, zy + 2, 3, C.grey9)
   return finish(a)
 }
 
