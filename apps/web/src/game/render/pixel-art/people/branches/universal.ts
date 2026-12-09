@@ -15,7 +15,8 @@ const PATCH = '#7a8aa0'
 const SANDROBE: Tones = ['#e6c890', '#cca870', '#aa8650']
 const STOLE: Pair = ['#80407e', '#5e2c5c']
 const MITRE: Pair = ['#f4dca4', '#caa264']
-const NAVY: Tones = ['#38465e', '#2a364c', '#1e2738']
+const PARKA: Tones = ['#c4dcea', '#98b8cc', '#6e90a8']
+const FUR = '#f6f0e2'
 const SPYGLASS: Pair = ['#d4a848', '#8c6c2c']
 
 const greatCensus: Make = (w) => {
@@ -132,21 +133,21 @@ const edgeWatchers: Make = (w) => {
     chest: (x, r, waist) => {
       if (waist) return '#4a3a28'
       if (x === 0 && r % 2 === 1) return SPYGLASS[1]
-      if (r === 0) return x < 0 ? '#566680' : NAVY[1]
-      return x < 0 ? NAVY[0] : NAVY[1]
+      if (r === 0) return FUR
+      return x < 0 ? PARKA[0] : PARKA[1]
     },
-    arm: (side, r) => (side === glass && r >= 2 ? SPYGLASS[0] : side < 0 ? NAVY[1] : NAVY[2]),
+    arm: (side, r) => (side === glass && r >= 2 ? SPYGLASS[0] : side < 0 ? PARKA[1] : PARKA[2]),
     hand: (side) => (side === glass ? SPYGLASS[1] : undefined),
     hem,
-    skirt: (x, r) => (r === hem - 1 ? NAVY[2] : x < 0 ? NAVY[0] : NAVY[1]),
+    skirt: (x, r) => (r === hem - 1 ? FUR : x < 0 ? PARKA[0] : PARKA[1]),
     leg: (x) => (x < 0 ? '#4a3a2a' : '#382c20'),
     shoe: '#1c1610',
     head:
       w.small || w.appearance % 3 === 2
-        ? { kind: 'hood', c: [NAVY[0], NAVY[2]] }
-        : { kind: 'hat', c: ['#4a4a52', '#2e2e34'] },
+        ? { kind: 'hood', c: [FUR, PARKA[2]] }
+        : { kind: 'hat', c: [FUR, PARKA[2]] },
     stick: SPYGLASS[1],
-    wrap: ['#2e3a54', '#caa24c'],
+    wrap: [PARKA[0], FUR],
   }
 }
 
