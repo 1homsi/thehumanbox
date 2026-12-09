@@ -49,10 +49,10 @@ import { prayerRows, prayerTool } from './game/model/prayers'
 import {
   escapeHandledElsewhere,
   gameKeyAction,
-  keyName,
   mapOwnsZoomKeys,
   rightClickDisarms,
   typingTarget,
+  viewKeyAction,
 } from './game/model/shortcuts'
 import { tribeHome } from './game/model/tribe-peril'
 import { useCameraFocus } from './state/camera-focus'
@@ -640,19 +640,12 @@ function LiveApp() {
 
   useEffect(() => {
     function onKey(e: KeyboardEvent): void {
-      if (e.key !== '[' && e.key !== ']') return
-      if (e.metaKey || e.ctrlKey || e.altKey) return
-      const target = e.target as HTMLElement | null
-      if (
-        target &&
-        (target.closest('input, textarea, select, button, [role="dialog"]') || target.isContentEditable)
-      ) {
-        return
-      }
+      const action = viewKeyAction(e)
+      if (action !== 'previous' && action !== 'next') return
       const orgs = world?.organisms.filter((o) => o.alive)
       if (!orgs || orgs.length === 0) return
       e.preventDefault()
-      const dir = e.key === '[' ? -1 : 1
+      const dir = action === 'previous' ? -1 : 1
       const currentIdx = selectedOrgId ? orgs.findIndex((o) => o.id === selectedOrgId) : -1
       const next = orgs[(currentIdx + dir + orgs.length) % orgs.length]
       if (next) {
@@ -771,14 +764,7 @@ function LiveApp() {
     // H toggles immersive mode (hides panels + bottom dock). Matches
     // the observation-mode option in the command palette.
     function onKey(e: KeyboardEvent): void {
-      if (keyName(e) !== 'h' || e.metaKey || e.ctrlKey || e.altKey) return
-      const target = e.target as HTMLElement | null
-      if (
-        target &&
-        (target.closest('input, textarea, select, button, [role="dialog"]') || target.isContentEditable)
-      ) {
-        return
-      }
+      if (viewKeyAction(e) !== 'hide') return
       const ui = useUIStore.getState()
       ui.setViewFlag('hideUI', !ui.viewFlags.hideUI)
     }

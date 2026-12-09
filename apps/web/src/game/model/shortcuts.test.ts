@@ -8,6 +8,7 @@ import {
   rightClickDisarms,
   shortcutFor,
   typingTarget,
+  viewKeyAction,
 } from './shortcuts'
 
 /** A stand-in element: `closest` matches the tags it was given, the way the DOM does for a tag selector. */
@@ -149,5 +150,28 @@ describe('releasedKeyName', () => {
     expect(releasedKeyName({ key: 'W' })).toBe('w')
     expect(releasedKeyName({ key: 'w', isComposing: true } as { key: string })).toBe('w')
     expect(releasedKeyName({})).toBeNull()
+  })
+})
+
+describe('viewKeyAction', () => {
+  const press = (key: string, target: EventTarget | null = null, mods: { metaKey?: boolean } = {}) => ({
+    key,
+    target,
+    ...mods,
+  })
+
+  it('hides the interface and steps through people after a button was clicked', () => {
+    expect(viewKeyAction(press('h', element(['button'])))).toBe('hide')
+    expect(viewKeyAction(press('H'))).toBe('hide')
+    expect(viewKeyAction(press('[', element(['button'])))).toBe('previous')
+    expect(viewKeyAction(press(']'))).toBe('next')
+  })
+
+  it('leaves the keys to fields, dialogs and shortcuts with a modifier', () => {
+    expect(viewKeyAction(press('h', element(['input'])))).toBeNull()
+    expect(viewKeyAction(press('[', element(['dialog'])))).toBeNull()
+    expect(viewKeyAction(press(']', element(['[role="dialog"]'])))).toBeNull()
+    expect(viewKeyAction(press('h', null, { metaKey: true }))).toBeNull()
+    expect(viewKeyAction(press('x'))).toBeNull()
   })
 })
