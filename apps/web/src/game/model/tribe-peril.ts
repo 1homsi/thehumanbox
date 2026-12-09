@@ -71,6 +71,8 @@ export const LOSS_WORDS: Record<string, MessageKey> = {
   sickness: 'model.loss.sickness',
   starvation: 'model.loss.hunger',
   dehydration: 'model.loss.thirst',
+  murder: 'model.loss.murder',
+  executed: 'model.loss.execution',
   old_age: 'model.loss.oldAge',
 }
 

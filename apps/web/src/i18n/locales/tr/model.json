@@ -61,6 +61,8 @@
     "sickness": "hastalık",
     "hunger": "açlık",
     "thirst": "susuzluk",
+    "murder": "cinayet",
+    "execution": "idam",
     "oldAge": "yaşlılık",
     "to": "{cause}: {count}"
   },

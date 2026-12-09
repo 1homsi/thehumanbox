@@ -61,6 +61,8 @@
     "sickness": "Krankheit",
     "hunger": "Hunger",
     "thirst": "Durst",
+    "murder": "Mord",
+    "execution": "Hinrichtung",
     "oldAge": "Alter",
     "to": "{count} an {cause}"
   },

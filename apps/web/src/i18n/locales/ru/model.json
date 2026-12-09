@@ -61,6 +61,8 @@
     "sickness": "болезнь",
     "hunger": "голод",
     "thirst": "жажда",
+    "murder": "убийство",
+    "execution": "казнь",
     "oldAge": "старость",
     "to": "{count}: {cause}"
   },
