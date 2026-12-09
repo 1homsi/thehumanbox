@@ -57,5 +57,9 @@ export async function initEngineAsset(
     if (!engineDownloadFailed(error)) throw error
   }
   await new Promise((resolve) => setTimeout(resolve, retryDelayMs))
-  await init(url)
+  try {
+    await init(url)
+  } catch (error) {
+    throw (await staleEngineAsset(url, fetcher)) ?? error
+  }
 }

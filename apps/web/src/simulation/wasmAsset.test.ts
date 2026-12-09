@@ -81,6 +81,21 @@ describe('initEngineAsset', () => {
     expect(init).toHaveBeenCalledTimes(2)
   })
 
+  it('reports a stale build when the second download gets the page shell', async () => {
+    let calls = 0
+    const fetcher = vi.fn(async () => {
+      calls += 1
+      if (calls === 1) throw new TypeError('Failed to fetch')
+      return new Response('<!doctype html>', { status: 200, headers: { 'content-type': 'text/html' } })
+    }) as typeof fetch
+    const init = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Load failed'))
+      .mockRejectedValueOnce(new Error('expected magic word 00 61 73 6d'))
+    await expect(initEngineAsset(URL, init, fetcher, 0)).rejects.toBeInstanceOf(StaleEngineAssetError)
+    expect(init).toHaveBeenCalledTimes(2)
+  })
+
   it('gives up after the second dropped connection', async () => {
     const fetcher = vi.fn(async () => wasm()) as typeof fetch
     const init = vi.fn(async () => {
