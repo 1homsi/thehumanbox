@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { loadLocale } from '../../i18n'
 import type { BattleInfo } from '../../shared/types'
 import { activeBattles, AFTERMATH_TICKS, battleAge, battleRadius, enemiesOf, plaqueText } from './battles'
 
@@ -51,5 +52,19 @@ describe('battles on the map', () => {
     expect(plaqueText({ ...battle(['a'], ['b']), scale: 'War', casualties_a: 0, casualties_d: 0 })).toBe(
       'war',
     )
+  })
+
+  describe('in another language', () => {
+    afterEach(async () => {
+      await loadLocale('en')
+    })
+
+    it('names the fight and its dead in the active language', async () => {
+      await loadLocale('de')
+      expect(plaqueText({ ...battle(['a'], ['b']), scale: 'Raid' })).toBe('Überfall · 3 Gefallene')
+      expect(plaqueText({ ...battle(['a'], ['b']), scale: 'Siege', casualties_a: 1, casualties_d: 0 })).toBe(
+        'Belagerung · 1 Gefallener',
+      )
+    })
   })
 })

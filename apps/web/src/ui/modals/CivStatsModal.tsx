@@ -11,6 +11,7 @@ import { useSceneStore } from '../../state/scene'
 import { farmStage } from '../../game/model/farms'
 import { getBuildingState } from '../../game/model/building-state'
 import { calendarAt } from '../../game/model/calendar'
+import { fightName } from '../../game/render/battles'
 import { formatNumber, t, type MessageKey } from '../../i18n'
 import { buildingKindWord, goodWord, moonPhaseWord, seasonWord, treatyWord } from '../sim-words'
 import { nationColour, relationTone, type RelationTone } from '../../game/model/nations'
@@ -745,7 +746,7 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
               return (
                 <div key={b.id} className="civ-row">
                   <span className="civ-row-head">
-                    {'\u{2694}\u{FE0F}'} {b.scale}
+                    {'\u{2694}\u{FE0F}'} {fightName(b.scale)}
                   </span>
                   <span className="civ-row-sub">
                     {t('dialogs.civ.conflicts.versus', { attackers: atk, defenders: def })}

@@ -50,5 +50,16 @@
     "drawFailed": "无法绘制世界。重试渲染器即可恢复地图。",
     "canvasUnavailable": "浏览器无法创建 2D 画布。请尝试重新加载页面。",
     "retry": "重试渲染器"
+  },
+  "battle": {
+    "skirmish": "小规模冲突",
+    "raid": "突袭",
+    "siege": "围城",
+    "battle": "战役",
+    "war": "战争",
+    "plaque": {
+      "one": "{name} · {count} 人阵亡",
+      "other": "{name} · {count} 人阵亡"
+    }
   }
 }

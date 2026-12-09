@@ -4,6 +4,7 @@
 // walking off and not coming back.
 
 import type { BattleInfo } from '../../shared/types'
+import { formatNumber, t } from '../../i18n'
 
 type Ctx = CanvasRenderingContext2D
 
@@ -137,20 +138,20 @@ export function drawBattle(
 }
 
 /** "raid", "battle", "war": how the plaque names the fight. */
-function fightName(scale: string): string {
+export function fightName(scale: string): string {
   const s = scale.toLowerCase()
-  if (s.includes('siege')) return 'siege'
-  if (s.includes('war')) return 'war'
-  if (s.includes('raid')) return 'raid'
-  if (s.includes('skirmish')) return 'skirmish'
-  return 'battle'
+  if (s.includes('siege')) return t('common.battle.siege')
+  if (s.includes('war')) return t('common.battle.war')
+  if (s.includes('raid')) return t('common.battle.raid')
+  if (s.includes('skirmish')) return t('common.battle.skirmish')
+  return t('common.battle.battle')
 }
 
 /** The plaque's words: "raid · 7 fallen", or "raid" before anyone falls. */
 export function plaqueText(battle: BattleInfo): string {
   const fallen = battle.casualties_a + battle.casualties_d
   const name = fightName(battle.scale)
-  return fallen > 0 ? `${name} · ${fallen} fallen` : name
+  return fallen > 0 ? t('common.battle.plaque', { name, count: formatNumber(fallen) }) : name
 }
 
 function drawBattlePlaque(

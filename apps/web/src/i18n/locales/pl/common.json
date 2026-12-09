@@ -50,5 +50,18 @@
     "drawFailed": "Nie udało się narysować świata. Uruchom renderer ponownie, aby przywrócić mapę.",
     "canvasUnavailable": "Przeglądarka nie mogła utworzyć płótna 2D. Spróbuj odświeżyć stronę.",
     "retry": "Uruchom renderer ponownie"
+  },
+  "battle": {
+    "skirmish": "potyczka",
+    "raid": "najazd",
+    "siege": "oblężenie",
+    "battle": "bitwa",
+    "war": "wojna",
+    "plaque": {
+      "one": "{name} · {count} poległy",
+      "few": "{name} · {count} poległych",
+      "many": "{name} · {count} poległych",
+      "other": "{name} · {count} poległego"
+    }
   }
 }
