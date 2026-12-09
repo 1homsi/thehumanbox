@@ -322,7 +322,23 @@
     "wealthLabel": "富: {value}",
     "tradeLabel": "交易: {value}",
     "disputed": "係争の土地",
-    "buildings": "{count} 棟"
+    "buildings": "{count} 棟",
+    "currency": {
+      "shells": "貝殻",
+      "beads": "ビーズ",
+      "coins": "硬貨",
+      "denarii": "デナリウス",
+      "florins": "フローリン",
+      "pounds": "ポンド",
+      "dollars": "ドル",
+      "credits": "クレジット",
+      "tokens": "トークン",
+      "ergs": "エルグ",
+      "creds": "クレド",
+      "synth": "シンス",
+      "stars": "星",
+      "essence": "エッセンス"
+    }
   },
   "thing": {
     "building": {

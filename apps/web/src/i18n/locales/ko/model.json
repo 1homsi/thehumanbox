@@ -322,7 +322,23 @@
     "wealthLabel": "부: {value}",
     "tradeLabel": "교역: {value}",
     "disputed": "분쟁 중인 땅",
-    "buildings": "{count}개 건물"
+    "buildings": "{count}개 건물",
+    "currency": {
+      "shells": "조개껍데기",
+      "beads": "구슬",
+      "coins": "동전",
+      "denarii": "데나리우스",
+      "florins": "플로린",
+      "pounds": "파운드",
+      "dollars": "달러",
+      "credits": "크레딧",
+      "tokens": "토큰",
+      "ergs": "에르그",
+      "creds": "크레드",
+      "synth": "신스",
+      "stars": "별",
+      "essence": "정수"
+    }
   },
   "thing": {
     "building": {

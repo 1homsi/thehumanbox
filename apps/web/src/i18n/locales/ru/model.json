@@ -355,6 +355,22 @@
       "few": "{count} здания",
       "many": "{count} зданий",
       "other": "{count} здания"
+    },
+    "currency": {
+      "shells": "ракушки",
+      "beads": "бусины",
+      "coins": "монеты",
+      "denarii": "денарии",
+      "florins": "флорины",
+      "pounds": "фунты",
+      "dollars": "доллары",
+      "credits": "кредиты",
+      "tokens": "токены",
+      "ergs": "эрги",
+      "creds": "креды",
+      "synth": "синт",
+      "stars": "звёзды",
+      "essence": "эссенция"
     }
   },
   "thing": {

@@ -355,6 +355,22 @@
       "few": "{count} budynki",
       "many": "{count} budynków",
       "other": "{count} budynku"
+    },
+    "currency": {
+      "shells": "muszle",
+      "beads": "paciorki",
+      "coins": "monety",
+      "denarii": "denary",
+      "florins": "floreny",
+      "pounds": "funty",
+      "dollars": "dolary",
+      "credits": "kredyty",
+      "tokens": "żetony",
+      "ergs": "ergi",
+      "creds": "kredy",
+      "synth": "synth",
+      "stars": "gwiazdy",
+      "essence": "esencja"
     }
   },
   "thing": {

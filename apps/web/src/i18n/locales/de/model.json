@@ -333,6 +333,22 @@
     "buildings": {
       "one": "{count} Gebäude",
       "other": "{count} Gebäude"
+    },
+    "currency": {
+      "shells": "Muscheln",
+      "beads": "Perlen",
+      "coins": "Münzen",
+      "denarii": "Denare",
+      "florins": "Florin",
+      "pounds": "Pfund",
+      "dollars": "Dollar",
+      "credits": "Credits",
+      "tokens": "Token",
+      "ergs": "Erg",
+      "creds": "Creds",
+      "synth": "Synth",
+      "stars": "Sterne",
+      "essence": "Essenz"
     }
   },
   "thing": {

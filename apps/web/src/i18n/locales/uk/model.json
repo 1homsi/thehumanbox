@@ -355,6 +355,22 @@
       "few": "{count} будівлі",
       "many": "{count} будівель",
       "other": "{count} будівлі"
+    },
+    "currency": {
+      "shells": "мушлі",
+      "beads": "намистини",
+      "coins": "монети",
+      "denarii": "денарії",
+      "florins": "флорини",
+      "pounds": "фунти",
+      "dollars": "долари",
+      "credits": "кредити",
+      "tokens": "токени",
+      "ergs": "ерги",
+      "creds": "креди",
+      "synth": "синт",
+      "stars": "зорі",
+      "essence": "есенція"
     }
   },
   "thing": {
