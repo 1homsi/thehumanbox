@@ -660,6 +660,7 @@
     "openLogs": "Abrir pasta de logs"
   },
   "palette": {
+    "aria": "Comandos",
     "placeholder": "digite um comando...",
     "empty": "nenhum resultado",
     "footer": "↑↓ navegar · ↵ executar · esc fechar"

@@ -660,6 +660,7 @@
     "openLogs": "Ouvrir le dossier des journaux"
   },
   "palette": {
+    "aria": "Commandes",
     "placeholder": "tapez une commande...",
     "empty": "aucun résultat",
     "footer": "↑↓ naviguer · ↵ exécuter · esc fermer"

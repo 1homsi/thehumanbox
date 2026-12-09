@@ -96,6 +96,25 @@ describe('CommandPalette focus', () => {
   })
 })
 
+describe('CommandPalette for screen readers', () => {
+  it('is a named dialog whose input points at the highlighted command', () => {
+    mount()
+    key({ key: 'k', ctrlKey: true })
+    const dialog = document.querySelector('.cmd-panel')!
+    expect(dialog.getAttribute('role')).toBe('dialog')
+    expect(dialog.getAttribute('aria-label')).toBe(t('dock.palette.aria'))
+    const input = document.querySelector<HTMLInputElement>('.cmd-input')!
+    const options = [...document.querySelectorAll<HTMLElement>('[role="option"]')]
+    expect(options.length).toBeGreaterThan(1)
+    expect(input.getAttribute('aria-activedescendant')).toBe(options[0]!.id)
+    expect(options[0]!.getAttribute('aria-selected')).toBe('true')
+    key({ key: 'ArrowDown' })
+    expect(input.getAttribute('aria-activedescendant')).toBe(options[1]!.id)
+    expect(options[1]!.getAttribute('aria-selected')).toBe('true')
+    expect(options[0]!.getAttribute('aria-selected')).toBe('false')
+  })
+})
+
 function commandRow(label: string): HTMLElement {
   const row = [...document.querySelectorAll<HTMLElement>('.cmd-row')].find((el) =>
     el.textContent?.includes(label),

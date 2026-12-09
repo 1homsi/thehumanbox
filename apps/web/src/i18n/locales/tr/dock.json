@@ -660,6 +660,7 @@
     "openLogs": "Günlükler Klasörünü Aç"
   },
   "palette": {
+    "aria": "Komutlar",
     "placeholder": "bir komut yazın...",
     "empty": "eşleşme yok",
     "footer": "↑↓ gezin · ↵ çalıştır · esc kapat"

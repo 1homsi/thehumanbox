@@ -660,6 +660,7 @@
     "openLogs": "Apri cartella dei log"
   },
   "palette": {
+    "aria": "Comandi",
     "placeholder": "digita un comando...",
     "empty": "nessuna corrispondenza",
     "footer": "↑↓ naviga · ↵ esegui · esc chiudi"
