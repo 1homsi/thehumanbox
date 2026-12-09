@@ -1,6 +1,7 @@
 import { personName } from '../../../shared/personName'
 import { useEffect, useMemo, useRef } from 'react'
 import { drawPeopleTile, pickHumanSprite } from '../../../shared/sprites'
+import { normalizeLineageEras } from '../../../shared/lineageEras'
 import type { SceneContext } from '../core/types'
 import { deterministicAppearanceIndex, resolveAgeStage } from '../../render/character-visuals'
 import { TILE_PX, SCALE, CANVAS_W, CANVAS_H, ROOM_COLS, ROOM_ROWS } from '../shared/RoomCanvas'
@@ -406,6 +407,7 @@ function HomeCanvas2D({ ctx: sceneCtx, selectedOrgId, onSelectOrg }: Props) {
           resolveAgeStage(occ.org),
           0,
           deterministicAppearanceIndex(occ.org.id),
+          normalizeLineageEras(sceneCtx.world.lineage_eras)[occ.org.lineage_id],
         )
         const size = 32
         // Two-frame idle breath, phase-shifted per occupant.
