@@ -54,8 +54,8 @@ pub(super) fn classify(
     lineage_samples: &[usize],
     ticks_run: u64,
     surviving_lineages: usize,
+    population_limit: usize,
 ) -> Verdict {
-    const MAX_POP: usize = 300;
     if extinction_tick.is_some() {
         return Verdict::Extinct;
     }
@@ -63,7 +63,7 @@ pub(super) fn classify(
         return Verdict::Healthy;
     }
 
-    let cap_count = alive_samples.iter().filter(|&&a| a >= MAX_POP).count();
+    let cap_count = alive_samples.iter().filter(|&&a| a >= population_limit).count();
     if cap_count * 100 / alive_samples.len().max(1) > 60 {
         return Verdict::Runaway;
     }
@@ -135,6 +135,7 @@ pub(super) fn run_one_seed(seed: u64, max_ticks: u64) -> SweepResult {
         &lineage_samples,
         ticks_run,
         surviving_lineages,
+        sim.population_limit(),
     );
 
     let adherents_total: u32 = sim.religions.iter().map(|r| r.adherents).sum();
