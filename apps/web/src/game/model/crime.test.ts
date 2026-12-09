@@ -18,6 +18,12 @@ describe('crimeLineOf', () => {
     expect(crimeLineOf(rows, 'a')).toBe('1 theft')
   })
 
+  it('groups the digits of a long record', () => {
+    expect(crimeLineOf([{ lineage_id: 'x', thefts: 1234, murders: 1001, punished: 0 }], 'x')).toBe(
+      '1,234 thefts, 1,001 killings',
+    )
+  })
+
   it('adds the killings when a tribe has any', () => {
     expect(crimeLineOf(rows, 'b')).toBe('3 thefts, 2 killings')
     expect(crimeLineOf([{ lineage_id: 'x', thefts: 2, murders: 1, punished: 0 }], 'x')).toBe(

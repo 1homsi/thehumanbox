@@ -35,7 +35,7 @@ export function WorldSilent({ world, onSeed, onNewWorld }: Props) {
         <p>{t('panels.silent.body')}</p>
         <dl className="world-silent-stats">
           <dt>{t('panels.silent.lasted')}</dt>
-          <dd>{t('panels.silent.years', { count: e.years })}</dd>
+          <dd>{t('panels.silent.years', { count: formatNumber(e.years) })}</dd>
           <dt>{t('panels.silent.mostAlive')}</dt>
           <dd>{formatNumber(e.peak)}</dd>
           <dt>{t('panels.silent.tribes')}</dt>

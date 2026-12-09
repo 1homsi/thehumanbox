@@ -10,6 +10,7 @@ const CROWNS = [
 const SOOT: Tones = ['#6e665e', '#57504a', '#3f3a35']
 const BRAND = '#ff5a1e'
 const BRAND_SCAR = '#a83a26'
+const APRON: Tones = ['#d8702e', '#b45624', '#7e3a1a']
 const BURNT: Tones = ['#8a5a3e', '#6a4230', '#4a2c22']
 const ASH_WRAP = '#b8aa98'
 const BLISTER: Pair = ['#d88a6a', '#b4664e']
@@ -42,19 +43,31 @@ const emberSerfs: Make = (w) => {
   const skin = w.skin
   return {
     chest: (x, r, waist) => {
-      if (waist) return '#2e2a26'
+      if (waist) return x === 0 ? BRAND : '#2e2a26'
       if (r === 0 && Math.abs(x) === 2) return skin[x < 0 ? 0 : 1]
+      if (Math.abs(x) <= 1 && r > 0) return x < 0 ? APRON[0] : APRON[1]
       if ((x * 2 + r + w.appearance) % 5 === 0) return SOOT[2]
       return x < 0 ? SOOT[0] : SOOT[1]
     },
     arm: (side, r) =>
       r === 1 && side === (w.appearance % 2 ? 1 : -1) ? BRAND : side < 0 ? skin[0] : skin[1],
     hem,
-    skirt: (x, r) => (r === hem - 1 ? SOOT[2] : x < 0 ? SOOT[0] : SOOT[1]),
+    skirt: (x, r) =>
+      Math.abs(x) <= 1
+        ? r === hem - 1
+          ? APRON[2]
+          : x < 0
+            ? APRON[0]
+            : APRON[1]
+        : r === hem - 1
+          ? SOOT[2]
+          : x < 0
+            ? SOOT[0]
+            : SOOT[1],
     leg: (x, r) => (r === 2 && x < 0 ? BRAND_SCAR : x < 0 ? skin[1] : skin[2]),
     shoe: '#2a2522',
     head: w.appearance % 3 === 2 ? { kind: 'band', c: SOOT[2], gem: BRAND } : undefined,
-    wrap: [SOOT[0], BRAND_SCAR],
+    wrap: [APRON[0], SOOT[2]],
   }
 }
 
