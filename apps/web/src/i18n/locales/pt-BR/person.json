@@ -207,6 +207,20 @@
       "veil": "quieto, percebe o que os outros deixam passar",
       "spear": "de mira certeira, direto, destemido",
       "seed": "pequeno por agora, mas tudo está por vir"
+    },
+    "sign": {
+      "ember": "brasa",
+      "wave": "onda",
+      "stone": "pedra",
+      "root": "raiz",
+      "bough": "galho",
+      "crane": "grou",
+      "wolf": "lobo",
+      "dawn": "aurora",
+      "hearth": "lareira",
+      "veil": "véu",
+      "spear": "lança",
+      "seed": "semente"
     }
   },
   "traits": {

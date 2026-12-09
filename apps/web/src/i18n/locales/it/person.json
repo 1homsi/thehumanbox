@@ -207,6 +207,20 @@
       "veil": "silenzioso, vede ciò che gli altri non notano",
       "spear": "mira precisa, schietto, senza paura",
       "seed": "piccolo per ora, ma tutto sta arrivando"
+    },
+    "sign": {
+      "ember": "brace",
+      "wave": "onda",
+      "stone": "pietra",
+      "root": "radice",
+      "bough": "ramo",
+      "crane": "gru",
+      "wolf": "lupo",
+      "dawn": "alba",
+      "hearth": "focolare",
+      "veil": "velo",
+      "spear": "lancia",
+      "seed": "seme"
     }
   },
   "traits": {

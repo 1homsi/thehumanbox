@@ -207,6 +207,20 @@
       "veil": "sessiz, başkalarının kaçırdığını görür",
       "spear": "hedefi iyi tutar, dobra, korkusuz",
       "seed": "şimdilik küçük, ama her şey geliyor"
+    },
+    "sign": {
+      "ember": "kor",
+      "wave": "dalga",
+      "stone": "taş",
+      "root": "kök",
+      "bough": "dal",
+      "crane": "turna",
+      "wolf": "kurt",
+      "dawn": "şafak",
+      "hearth": "ocak",
+      "veil": "peçe",
+      "spear": "mızrak",
+      "seed": "tohum"
     }
   },
   "traits": {
