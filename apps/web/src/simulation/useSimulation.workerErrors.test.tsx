@@ -22,6 +22,7 @@ class MockWorker {
 
 const { useSimulation } = await import('./useSimulation')
 const { loadLocale } = await import('../i18n')
+const { staleBuildCount } = await import('../shared/staleBuild')
 
 type Sim = ReturnType<typeof useSimulation>
 let root: Root | null = null
@@ -37,6 +38,7 @@ beforeEach(() => {
   vi.stubGlobal('Worker', MockWorker)
   captureException.mockClear()
   trackEvent.mockClear()
+  window.sessionStorage.clear()
   root = createRoot(document.createElement('div'))
   act(() => root?.render(createElement(Harness)))
 })
@@ -82,6 +84,52 @@ describe('useSimulation worker errors', () => {
     fromWorker({ type: 'error', fatal: true, code: 'sim_crashed', message: 'the simulation crashed: boom' })
     expect(captureException).toHaveBeenCalledOnce()
     expect(trackEvent).not.toHaveBeenCalledWith('world_startup_failed', expect.anything())
+  })
+
+  it('reloads once when the engine file belongs to an older build, then asks for a reload', () => {
+    const reload = vi.fn()
+    vi.stubGlobal('location', { ...window.location, search: '', reload })
+    const stale = {
+      type: 'error',
+      fatal: true,
+      code: 'stale_build',
+      phase: 'engine',
+      message: 'wasm init failed: the engine file came back as text/html (HTTP 200)',
+    }
+    const before = staleBuildCount()
+    fromWorker(stale)
+    expect(reload).toHaveBeenCalledOnce()
+    expect(staleBuildCount()).toBe(before)
+    expect(sim?.localSaveStatus).toMatchObject({
+      phase: 'error',
+      fatal: true,
+      message: 'A new version is ready',
+    })
+    expect(trackEvent).toHaveBeenCalledWith('world_startup_failed', {
+      code: 'stale_build',
+      phase: 'engine',
+      message: stale.message,
+    })
+
+    fromWorker(stale)
+    expect(reload).toHaveBeenCalledOnce()
+    expect(staleBuildCount()).toBe(before + 1)
+  })
+
+  it('does not reload for an engine that failed for another reason', () => {
+    const reload = vi.fn()
+    vi.stubGlobal('location', { ...window.location, search: '', reload })
+    const before = staleBuildCount()
+    fromWorker({
+      type: 'error',
+      fatal: true,
+      code: 'engine_failed',
+      phase: 'engine',
+      detail: 'out of memory',
+      message: 'wasm init failed: out of memory',
+    })
+    expect(reload).not.toHaveBeenCalled()
+    expect(staleBuildCount()).toBe(before)
   })
 
   it('reports a worker that dies outright', () => {

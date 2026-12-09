@@ -268,6 +268,35 @@ describe('browser simulation scheduling', () => {
     )
   })
 
+  it('reports an older build when the page shell is served for the engine file', async () => {
+    model.init.mockRejectedValueOnce(new Error('expected magic word 00 61 73 6d, found 3c 21 64 6f @+0'))
+    await restartWorker({})
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response('<!doctype html><html></html>', {
+            status: 200,
+            headers: { 'content-type': 'text/html' },
+          }),
+      ),
+    )
+    send({ type: 'start', id: 'test', seed: '42' })
+    await vi.advanceTimersByTimeAsync(0)
+    await vi.waitFor(() =>
+      expect(worker.postMessage).toHaveBeenCalledWith({
+        type: 'error',
+        code: 'stale_build',
+        message: 'wasm init failed: the engine file came back as text/html (HTTP 200)',
+        fatal: true,
+        phase: 'engine',
+      }),
+    )
+    expect(model.loadWorld).not.toHaveBeenCalled()
+    expect(model.saveWorld).not.toHaveBeenCalled()
+    expect(worker.postMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'ready' }))
+  })
+
   it('accepts a safe reload while WASM is still booting', async () => {
     send({ type: 'stop' })
     await vi.advanceTimersByTimeAsync(0)

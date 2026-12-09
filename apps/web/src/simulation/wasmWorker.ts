@@ -1,4 +1,5 @@
 import { startSimEngine, type SimClass, type SimEngine } from './wasmEngine'
+import { StaleEngineAssetError } from './wasmAsset'
 import type { WorkerStartup } from './startup-timing'
 import { logger } from '../shared/logger'
 import {
@@ -837,6 +838,16 @@ async function start(msg: StartMsg) {
     engine = await startSimEngine({ touch: msg.touch === true })
     Sim = engine.Sim
   } catch (e) {
+    if (e instanceof StaleEngineAssetError) {
+      post({
+        type: 'error',
+        code: 'stale_build',
+        message: `wasm init failed: ${e.message}`,
+        fatal: true,
+        phase: 'engine',
+      })
+      return
+    }
     postError('engine_failed', 'wasm init failed', { error: e, fatal: true, phase: 'engine' })
     return
   }
