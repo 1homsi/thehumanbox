@@ -511,6 +511,8 @@
     "statusDead": "tot",
     "fire": "Feuer",
     "shelter": "Unterschlupf",
+    "women": "Frauen",
+    "men": "Männer",
     "allTribes": "alle Stämme",
     "empty": "Keine Organismen gefunden",
     "genAge": "G{gen} · {days} T",

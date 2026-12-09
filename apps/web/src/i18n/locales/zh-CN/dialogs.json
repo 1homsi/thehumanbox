@@ -508,6 +508,8 @@
     "statusDead": "已故",
     "fire": "火",
     "shelter": "庇护所",
+    "women": "女性",
+    "men": "男性",
     "allTribes": "所有部落",
     "empty": "没有符合的生物",
     "genAge": "{gen}代 · {days}天",

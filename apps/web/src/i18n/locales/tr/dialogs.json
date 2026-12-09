@@ -508,6 +508,8 @@
     "statusDead": "ölü",
     "fire": "ateş",
     "shelter": "barınak",
+    "women": "kadınlar",
+    "men": "erkekler",
     "allTribes": "tüm kabileler",
     "empty": "Eşleşen canlı yok",
     "genAge": "k{gen} · {days}g",
