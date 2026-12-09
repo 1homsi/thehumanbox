@@ -200,10 +200,11 @@ function sundialDome(look: Look): Art {
     )
   const top = base - hh - 1
   const d = flip ? -1 : 1
+  const foot = cx + (flip ? 1 : 0)
+  for (let s = 1; s <= Math.max(2, hw >> 1); s++) a.set(foot - d * s, base - hh + 1, C.tan0)
   for (let k = 0; k < G; k++) {
     const len = G - k
-    for (let s = 0; s < len; s++)
-      a.set(cx + (flip ? 1 : 0) + d * s, top - k, s === len - 1 ? C.gold2 : C.gold4)
+    for (let s = 0; s < len; s++) a.set(foot + d * s, top - k, s === len - 1 ? C.gold5 : C.tan1)
   }
   return finish(a)
 }
