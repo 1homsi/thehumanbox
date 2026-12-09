@@ -494,6 +494,7 @@
     "summary": "表示 {shown} · 生存 {alive} · 死亡 {dead}",
     "close": "閉じる",
     "placeholder": "名前、思考、系譜 ID で検索…",
+    "searchLabel": "生物を検索",
     "statusAll": "すべて",
     "statusAlive": "生存",
     "statusDead": "死亡",
@@ -700,6 +701,7 @@
     "sexWords": "二つの種類を表す言葉:",
     "sexNote": "(創始の世代が生み出した)",
     "placeholder": "{count} 個の概念や造語を検索…",
+    "searchLabel": "概念と言葉を検索",
     "clearSearch": "検索をクリア",
     "matches": {
       "one": "{count} 件一致",

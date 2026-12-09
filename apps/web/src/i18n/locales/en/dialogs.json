@@ -530,6 +530,7 @@
     "summary": "{shown} shown · {alive} alive · {dead} dead",
     "close": "Close",
     "placeholder": "search by name, thought, lineage id…",
+    "searchLabel": "Search organisms",
     "statusAll": "all",
     "statusAlive": "alive",
     "statusDead": "dead",
@@ -742,6 +743,7 @@
     "sexWords": "their words for the two kinds:",
     "sexNote": "(coined by the founding generation)",
     "placeholder": "search {count} concepts or coined words…",
+    "searchLabel": "Search concepts and words",
     "clearSearch": "Clear search",
     "matches": {
       "one": "{count} match",

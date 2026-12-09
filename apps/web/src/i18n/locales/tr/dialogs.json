@@ -494,6 +494,7 @@
     "summary": "{shown} gösteriliyor · {alive} hayatta · {dead} ölü",
     "close": "Kapat",
     "placeholder": "ad, düşünceye veya soy hattı kimliğine göre ara…",
+    "searchLabel": "Canlılarda ara",
     "statusAll": "tümü",
     "statusAlive": "hayatta",
     "statusDead": "ölü",
@@ -700,6 +701,7 @@
     "sexWords": "iki tür için kendi kelimeleri:",
     "sexNote": "(ilk kuşak tarafından türetilmiştir)",
     "placeholder": "{count} kavram veya türetilmiş kelime içinde ara…",
+    "searchLabel": "Kavram ve kelimelerde ara",
     "clearSearch": "Aramayı temizle",
     "matches": {
       "one": "{count} eşleşme",

@@ -64,6 +64,7 @@ describe('OrgSearchModal', () => {
   it('finds a renamed person by the name their card shows', () => {
     render([{ ...organism('a'), name: 'Ada', custom_name: 'Bob' } as OrganismState, organism('b')])
     const search = el<HTMLInputElement>('.org-search-input')
+    expect(search.getAttribute('aria-label')).toBe('Search organisms')
     act(() => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(search, 'bob')
       search.dispatchEvent(new Event('input', { bubbles: true }))

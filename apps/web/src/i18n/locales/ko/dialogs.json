@@ -494,6 +494,7 @@
     "summary": "표시 {shown} · 생존 {alive} · 사망 {dead}",
     "close": "닫기",
     "placeholder": "이름, 생각, 혈통 ID로 검색…",
+    "searchLabel": "생명체 검색",
     "statusAll": "전체",
     "statusAlive": "생존",
     "statusDead": "사망",
@@ -700,6 +701,7 @@
     "sexWords": "두 종류를 가리키는 말:",
     "sexNote": "(창시 세대가 만든)",
     "placeholder": "{count}개의 개념 또는 만들어진 말 검색…",
+    "searchLabel": "개념과 단어 검색",
     "clearSearch": "검색 지우기",
     "matches": {
       "one": "{count}개 일치",

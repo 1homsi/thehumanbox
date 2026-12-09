@@ -494,6 +494,7 @@
     "summary": "显示 {shown} · 在世 {alive} · 已故 {dead}",
     "close": "关闭",
     "placeholder": "按名称、想法或血脉编号搜索…",
+    "searchLabel": "搜索生物",
     "statusAll": "全部",
     "statusAlive": "在世",
     "statusDead": "已故",
@@ -700,6 +701,7 @@
     "sexWords": "两种性别各自的称谓：",
     "sexNote": "（由开创者一代创造）",
     "placeholder": "在 {count} 个概念或新造词中搜索…",
+    "searchLabel": "搜索概念和词语",
     "clearSearch": "清除搜索",
     "matches": {
       "one": "{count} 项匹配",
