@@ -14,8 +14,8 @@ const SPARK = '#f8e44c'
 const SPARK_DEEP = '#d8a828'
 const PASTELS = ['#f8d4e0', '#cff0de', '#f8f0b8', '#ded2f4', '#d0e6f8']
 const SWADDLE_TIE = '#e8b4c8'
-const GAUZE: Tones = ['#eef0f6', '#d4d9e6', '#b6bdd0']
-const GAUZE_SKIN = '#c8b8c4'
+const GAUZE: Tones = ['#8ad4cc', '#56aab0', '#357c8c']
+const GAUZE_SKIN = '#d4f4ee'
 const MURK: Tones = ['#3c3452', '#2a2440', '#1c182c']
 const MOTE = '#6c5c92'
 const LAMP: Pair = ['#f6c848', '#c89028']
@@ -121,10 +121,10 @@ const veilMystics: Make = (w) => {
     hem,
     skirt: (x, r) => ((x + r) % 2 ? GAUZE[0] : r === hem - 1 ? GAUZE[2] : GAUZE[1]),
     leg: (x) => (x < 0 ? GAUZE[1] : GAUZE[2]),
-    shoe: '#9aa0b4',
+    shoe: '#2a5c68',
     head: { kind: 'hood', c: [GAUZE[0], GAUZE[2]] },
     stick: '#c6ccdc',
-    wrap: ['#e4e8f0', '#bac2d4'],
+    wrap: [GAUZE[0], GAUZE_SKIN],
   }
 }
 
