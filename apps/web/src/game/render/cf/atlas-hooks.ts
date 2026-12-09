@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { useDynamicCanvas } from 'xipjs'
-import { ATLAS_PEOPLE, getPeopleAtlas, loadAtlas } from '../../../shared/sprites'
+import { getPeopleAtlas, loadAtlas } from '../../../shared/sprites'
+import { onPeopleAtlasChange } from '../pixel-art/people/atlas'
 import {
   BOAT_SIZE,
   EMOTE_SIZE,
@@ -51,18 +52,20 @@ function useImageReady(image: HTMLImageElement): boolean {
   return ready
 }
 
-/** The people sheet: the SVG, rasterised by the canvas painter's own helper, copied into a dynamic canvas. */
 export function usePeopleAtlas(): string {
-  const ready = useImageReady(ATLAS_PEOPLE)
   const dyn = useDynamicCanvas(HUMAN_ATLAS_WIDTH, HUMAN_ATLAS_HEIGHT)
   useLayoutEffect(() => {
-    const raster = ready ? getPeopleAtlas() : null
-    if (!raster) return
-    dyn.ctx.clearRect(0, 0, dyn.canvas.width, dyn.canvas.height)
-    dyn.ctx.drawImage(raster, 0, 0)
-    dyn.markDirty()
+    const copy = () => {
+      const raster = getPeopleAtlas()
+      if (!raster) return
+      dyn.ctx.clearRect(0, 0, dyn.canvas.width, dyn.canvas.height)
+      dyn.ctx.drawImage(raster, 0, 0)
+      dyn.markDirty()
+    }
+    copy()
+    return onPeopleAtlasChange(copy)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dyn.canvas, ready])
+  }, [dyn.canvas])
   return dyn.id
 }
 

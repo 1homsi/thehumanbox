@@ -35,7 +35,7 @@ function emitVersionJson(): Plugin {
  * Runs in writeBundle (post-build) because rolldown-vite does not fire
  * generateBundle for config-level JS plugins.
  */
-const SPRITE_SHEETS = ['sprites/people/people.png', 'sprites/fauna.png']
+const SPRITE_SHEETS = ['sprites/fauna.png']
 
 /**
  * A short hash of every sheet under public/sprites, keyed by its path from public/. The app asks for each sheet with

@@ -9,43 +9,12 @@ import {
   HUMAN_STAGE_ORDER,
   deterministicAppearanceIndex,
   humanAtlasRow,
-  humanAtlasColumn,
-  humanClothingEra,
-  HUMAN_CLOTHING_ERAS,
   resolveAgeStage,
   wrapHumanFrame,
   zoomDetailLevel,
 } from './character-visuals'
 
 describe('character visual atlas contract', () => {
-  it('maps the simulation eras to era clothing and keeps facing banks separate', () => {
-    const families = [
-      [undefined, '', 'pre-stone', 'pre_stone', 'stone', 'bronze', 'iron'],
-      ['classical', 'medieval', 'renaissance'],
-      ['industrial'],
-      ['modern', 'atomic', 'information'],
-      [
-        'future',
-        'space',
-        'digital',
-        'quantum',
-        'solar',
-        'posthuman',
-        'interstellar',
-        'kardashev-2',
-        'rebirth',
-      ],
-    ]
-    expect(families).toHaveLength(HUMAN_CLOTHING_ERAS.length)
-    families.forEach((names, bank) => {
-      for (const name of names) {
-        expect(humanClothingEra(name)).toBe(bank)
-        expect(humanAtlasColumn(name)).toBe(bank * 8)
-        expect(humanAtlasColumn(name, true)).toBe(bank * 8 + 4)
-      }
-    })
-  })
-
   it('assigns every sex, life stage, and appearance a distinct row', () => {
     const rows = new Set<number>()
     for (const sex of HUMAN_SEX_ORDER) {

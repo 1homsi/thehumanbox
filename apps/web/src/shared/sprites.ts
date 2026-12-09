@@ -6,8 +6,11 @@ import {
   type HumanSex,
 } from '../game/render/character-visuals'
 import { pickAnimalTile, SPRITE, TILE_PX, type Tile } from './sprite-layout'
-import { rasterizedAtlas } from './rasterized-atlas'
-import { buildPeopleLookAtlas } from '../game/render/cf/people/people-looks'
+import {
+  humanAtlasColumn,
+  onPeopleAtlasChange,
+  peopleAtlasCanvas,
+} from '../game/render/pixel-art/people/atlas'
 import { spriteUrl } from './sprite-url'
 
 export { pickAnimalTile, SPRITE, TILE_PX }
@@ -18,7 +21,7 @@ const onLoad: Array<() => void> = []
 
 export function onAnyAtlasLoaded(fn: () => void) {
   onLoad.push(fn)
-  if (ATLAS_TOWN.complete && ATLAS_CREATURE.complete && ATLAS_PEOPLE.complete) fn()
+  if (ATLAS_TOWN.complete && ATLAS_CREATURE.complete) fn()
 }
 
 export function loadAtlas(url: string): HTMLImageElement {
@@ -32,31 +35,29 @@ export function loadAtlas(url: string): HTMLImageElement {
 
 export const ATLAS_TOWN = loadAtlas(spriteUrl('sprites/tiny-town.png'))
 export const ATLAS_CREATURE = loadAtlas(spriteUrl('sprites/tiny-creatures.png'))
-// The PNG is people.svg rasterised once (pixel-identical); the SVG stays as the source the generator writes.
-export const ATLAS_PEOPLE = loadAtlas(spriteUrl('sprites/people/people.png'))
 
 export const PEOPLE_CELL = HUMAN_ATLAS_CELL
 
-export function pickHumanSprite(sex: HumanSex, stage: AgeStage, frame: number, appearance = 0): Tile {
-  return [wrapHumanFrame(frame), humanAtlasRow(sex, stage, appearance)]
+const DEFAULT_CLOTHING_ERA = 1
+
+export function pickHumanSprite(
+  sex: HumanSex,
+  stage: AgeStage,
+  frame: number,
+  appearance = 0,
+  era: string | number = DEFAULT_CLOTHING_ERA,
+): Tile {
+  return [humanAtlasColumn(era) + wrapHumanFrame(frame), humanAtlasRow(sex, stage, appearance)]
 }
 
-const mirroredPeople = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>()
+let mirroredPeople = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>()
+onPeopleAtlasChange(() => {
+  mirroredPeople = new WeakMap()
+})
 
-/** Resolve the current atlas once per population pass, including load/source changes. */
 export function getPeopleAtlas(): HTMLCanvasElement | null {
-  const sheet = rasterizedAtlas(ATLAS_PEOPLE)
-  if (!sheet) return null
-  let looks = lookAtlases.get(sheet)
-  if (!looks) {
-    looks = buildPeopleLookAtlas(sheet)
-    lookAtlases.set(sheet, looks)
-  }
-  return looks
+  return peopleAtlasCanvas()
 }
-
-/** The look atlas (every figure in every tint) per rasterised sheet. */
-const lookAtlases = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>()
 
 export function drawPeopleTile(
   ctx: CanvasRenderingContext2D,

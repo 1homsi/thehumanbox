@@ -5,12 +5,12 @@ import {
   HUMAN_HEIGHT,
   deterministicAppearanceIndex,
   humanAtlasRow,
-  humanAtlasColumn,
   HUMAN_ATLAS_COLS,
   HUMAN_ATLAS_CELL,
   HUMAN_FEET_ROW,
   HUMAN_ATLAS_FRAMES,
 } from '../../character-visuals'
+import { humanAtlasColumn, resetPeopleAtlas } from '../../pixel-art/people/atlas'
 import { BODY_ATLAS, PeopleSprites, glideTile, isFocused, type PeopleFrameInput } from './people-sprites'
 import { emoteFor } from '../../activity-emotes'
 import { orgAnimPhase } from '../../draw-helpers'
@@ -47,6 +47,7 @@ function org(id: string, x: number, y: number, extra: Partial<OrganismState> = {
 }
 
 function setup() {
+  resetPeopleAtlas()
   const body = new SpriteLayer({ sortByKey: true, atlases: [{}, {}] })
   const soft = new SpriteLayer({ atlases: [{}] })
   const over = new SpriteLayer({ atlases: [{}] })
