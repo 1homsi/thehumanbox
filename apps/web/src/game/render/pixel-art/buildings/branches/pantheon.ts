@@ -243,18 +243,35 @@ function brokenColonnade(look: Look): Art {
 
 const MOTLEY = [C.red4, C.gold4, C.green3, C.blue4, C.plum3] as const
 
+function jesterBall(a: Art, mid: number, g: number, w: number): number {
+  const br = clamp(Math.round(w / 7), 2, 4)
+  for (let j = 0; j < br * 2; j++)
+    for (let i = -br; i < br; i++) {
+      const dx = i + 0.5
+      const dy = j - br + 0.5
+      if (dx * dx + dy * dy > br * br) continue
+      a.set(mid + i, g - 1 - j, i < 0 === j < br ? MOTLEY[0] : MOTLEY[1])
+    }
+  return br
+}
+
 function invertedTemple(look: Look): Art {
   const { a, w, x, g, cx, st, H, lit } = site(look)
   const roof = roofOf(look, [C.plum4, C.plum3, C.plum2, C.plum1])
   const ph = clamp(Math.ceil((w + 2) / 4), 3, 8)
   const mid = x + (w >> 1)
+  const br = jesterBall(a, mid, g, w)
+  const tip = g - br * 2
   for (let j = 0; j < ph; j++) {
     const half = Math.max(1, Math.round(((j + 1) * (w + 2)) / (2 * ph)))
-    for (let i = -half; i < half; i++) a.set(mid + i, g - 1 - j, wrap((i >> 1) + j, 2) ? roof[1] : C.gold4)
+    for (let i = -half; i < half; i++) {
+      const edge = i === -half || i === half - 1 || j === ph - 1
+      a.set(mid + i, tip - 1 - j, edge ? C.grey9 : i < 0 ? roof[1] : roof[2])
+    }
   }
-  const base = g - ph
+  const base = tip - ph
   a.rect(x - 1, base - 2, w + 2, 2, C.grey9).hline(x - 1, base - 1, w + 2, C.gold4)
-  const colH = clamp(st * 4 + 5, 6, H - ph - 8)
+  const colH = clamp(st * 4 + 5, 6, H - ph - br * 2 - 8)
   const top = base - 2 - colH
   a.rect(x, top, w, colH, C.grey6)
   const n = Math.max(2, Math.floor(w / 5) + 1)
@@ -275,8 +292,8 @@ function topsyBowl(look: Look): Art {
   const r = clamp((w >> 1) + 1, 4, 12)
   const bh = Math.min(r - 1, (H >> 1) - 3)
   const mid = x + (w >> 1)
-  a.vline(mid - 1, g - 2, 2, C.gold3).vline(mid, g - 2, 2, C.gold2)
-  const top = g - 2 - bh
+  const br = jesterBall(a, mid, g, w)
+  const top = g - br * 2 - bh
   for (let j = 0; j < bh; j++) {
     const dy = (j + 0.5) / bh
     const half = Math.max(1, Math.round(r * Math.sqrt(Math.max(0, 1 - dy * dy))))
@@ -286,7 +303,7 @@ function topsyBowl(look: Look): Art {
     }
   }
   a.hline(mid - r, top - 1, r * 2, C.grey9)
-  const colH = clamp(st * 4 + 4, 5, H - bh - 8)
+  const colH = clamp(st * 4 + 4, 5, H - bh - br * 2 - 6)
   const ctop = top - 1 - colH
   const n = Math.max(2, Math.floor((r * 2 - 2) / 5) + 1)
   for (let k = 0; k < n; k++) {
