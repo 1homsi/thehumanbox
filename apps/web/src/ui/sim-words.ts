@@ -215,6 +215,12 @@ function wordOf(table: ReadonlyMap<string, MessageKey>, id: string | null | unde
   return key ? t(key) : idWords(id)
 }
 
+/** A university degree's subject as words, e.g. "mathematics". */
+export function degreeWord(subject: string): string {
+  const key = `model.words.degree.${subject}`
+  return hasMessage(key) ? t(key as MessageKey) : idWords(subject)
+}
+
 /** The moon phase as words, e.g. "waxing gibbous". */
 export function moonPhaseWord(phase: string | null | undefined): string {
   return wordOf(MOON_PHASES, phase)

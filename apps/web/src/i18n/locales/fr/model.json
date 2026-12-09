@@ -432,6 +432,21 @@
     }
   },
   "words": {
+    "degree": {
+      "philosophy": "philosophie",
+      "arts": "arts",
+      "law": "droit",
+      "history": "histoire",
+      "literature": "lettres",
+      "medicine": "médecine",
+      "mathematics": "mathématiques",
+      "astronomy": "astronomie",
+      "theology": "théologie",
+      "architecture": "architecture",
+      "engineering": "ingénierie",
+      "economics": "économie",
+      "science": "sciences"
+    },
     "moon": {
       "newMoon": "nouvelle lune",
       "waxingCrescent": "premier croissant",
