@@ -190,15 +190,15 @@ These are the details players recognise from WorldBox:
 
 ## Where the art lives
 
-| Area                     | Files                                                                                                                                                                                |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Terrain, sea, world edge | `landscape-style.ts`, `base-parts/` (the sea chart is `sea-chart.ts`), `mountains.ts`, `model/palette.ts`, `cf/ground/`                                                              |
+| Area                     | Files                                                                                                                                                                                           |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Terrain, sea, world edge | `landscape-style.ts`, `base-parts/` (the sea chart is `sea-chart.ts`), `mountains.ts`, `model/palette.ts`, `cf/ground/`                                                                         |
 | Buildings                | `pixel-art/buildings/` (one file a family; parts in `kit.ts`, shapes in `shapes.ts`, snow and cracks in `wear.ts`), baked by `building-painters/sprite.ts`; sites and ruins in `building-draw/` |
-| People                   | `apps/web/scripts/gen_people_sprites.mjs` writes `public/sprites/people/`; `character-visuals.ts`, `cf/people/`                                                                      |
-| Trees and animals        | `vegetation-sprites.ts` (pixel grids), `fauna-layout.ts`, `pixel-fauna.ts`, `public/sprites/fauna.png` (the `FAUNA_GRIDS` drawn at `FAUNA_RECTS`; regenerate it when a grid changes) |
-| Fields                   | `cf/landuse/farm-tile.ts`                                                                                                                                                            |
-| Ground decor, clouds     | `decorations.ts` (`paintDecorTile`, `drawClouds`), `cf/overlays/` (petals, leaves, stars)                                                                                            |
-| Map lettering            | `settlement-labels.ts`, `cf/overlays/settlement-label-list.ts`, `cf/people/people-names.ts`                                                                                          |
+| People                   | `apps/web/src/game/render/pixel-art/people/` (figures, one outfit per era, runtime atlas); `character-visuals.ts`, `cf/people/`                                                                 |
+| Trees and animals        | `vegetation-sprites.ts` (pixel grids), `fauna-layout.ts`, `pixel-fauna.ts`, `public/sprites/fauna.png` (the `FAUNA_GRIDS` drawn at `FAUNA_RECTS`; regenerate it when a grid changes)            |
+| Fields                   | `cf/landuse/farm-tile.ts`                                                                                                                                                                       |
+| Ground decor, clouds     | `decorations.ts` (`paintDecorTile`, `drawClouds`), `cf/overlays/` (petals, leaves, stars)                                                                                                       |
+| Map lettering            | `settlement-labels.ts`, `cf/overlays/settlement-label-list.ts`, `cf/people/people-names.ts`                                                                                                     |
 
 Drawn sprites use only the master palette (`pixel-art/palette.ts`); a new material is a new ramp of four of its
 colours, never a new hex. For the families not yet redrawn, new colours go in `art-palette.ts` once a second file

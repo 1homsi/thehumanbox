@@ -12,7 +12,6 @@ import {
   HUMAN_FEET_ROW,
   HUMAN_HEIGHT,
   HUMAN_HAND_ROW,
-  humanAtlasColumn,
   deterministicAppearanceIndex,
   humanAtlasRow,
   resolveAgeStage,
@@ -76,6 +75,7 @@ import {
 } from './people-motion'
 import { professionMarks } from './profession-marks'
 import { INK, SAND, SHADOW } from '../../art-palette'
+import { beginPeoplePass, humanAtlasColumn } from '../../pixel-art/people/atlas'
 
 /** Atlas slots, by layer. */
 export const BODY_ATLAS = { people: 0, boats: 1 } as const
@@ -361,6 +361,7 @@ export class PeopleSprites {
   }
 
   rebuild(input: PeopleFrameInput): void {
+    beginPeoplePass()
     const { orgs, selectedId, focus, viewFlags, zoom, ox, oy } = input
     const hoveredId = input.hoveredId ?? null
     const focusTribe = focus.startsWith('lineage:') ? focus.slice(8) : null
