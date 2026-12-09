@@ -9,6 +9,7 @@ import {
   HUMAN_SEX_ORDER,
   HUMAN_STAGE_ORDER,
 } from '../../character-visuals'
+import { INK_HEX } from './colours'
 import { figureCell } from './figure'
 import { OUTFITS } from './outfits'
 import { BRANCH_OUTFITS } from './outfits-branches'
@@ -74,6 +75,25 @@ describe('clothing of each era', { timeout: 60_000 }, () => {
                 if (top < HUMAN_FEET_ROW - HUMAN_HEIGHT[stage] || bottom > HUMAN_FEET_ROW || cell.size < 10)
                   throw new Error(`${nameOf(era)} ${sex} ${stage} ${appearance} spans ${top}..${bottom}`)
               }
+  })
+
+  it('keeps the bottom row of a skirt while walking', () => {
+    const lowestFull = (cell: Map<number, string>) => {
+      for (let y = HUMAN_FEET_ROW; y >= 0; y--) {
+        const row = [-2, -1, 0, 1, 2].map((x) => cell.get(y * HUMAN_ATLAS_CELL + 16 + x))
+        if (row.every((c) => c && c !== INK_HEX)) return row.join()
+      }
+      return ''
+    }
+    for (const era of LOOKS)
+      for (const sex of HUMAN_SEX_ORDER)
+        for (const stage of HUMAN_STAGE_ORDER) {
+          if (stage === 'infant' || stage === 'child') continue
+          const standing = lowestFull(figureCell(sex, stage, 0, era, 0, 0))
+          const walking = lowestFull(figureCell(sex, stage, 0, era, 0, 2))
+          if (standing !== walking)
+            throw new Error(`${nameOf(era)} ${sex} ${stage}: ${standing} vs ${walking}`)
+        }
   })
 
   it('has clothing only for branch eras that exist', () => {

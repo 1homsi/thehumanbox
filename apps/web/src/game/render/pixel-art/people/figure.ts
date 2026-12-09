@@ -127,9 +127,12 @@ export function figureCell(
 
     const footRow = plan.foot
     const legTop = plan.legs + bob
-    const hem = outfit.hem ? Math.min(outfit.hem, footRow - legTop - 1) : 0
-    for (let r = legTop; r < legTop + hem; r++)
-      for (let x = -2; x <= 2; x++) at(x, r, outfit.skirt(x, r - legTop))
+    const fullHem = outfit.hem ? Math.min(outfit.hem, footRow - plan.legs - 1) : 0
+    const hem = Math.min(fullHem, footRow - legTop - 1)
+    for (let r = 0; r < hem; r++) {
+      const row = r === hem - 1 ? fullHem - 1 : r
+      for (let x = -2; x <= 2; x++) at(x, legTop + r, outfit.skirt(x, row))
+    }
     const legW = stage === 'child' ? 1 : hem ? 1 : 2
     for (const side of [-1, 1]) {
       const lift = (frame === 1 && side < 0) || (frame === 3 && side > 0) ? 1 : 0
