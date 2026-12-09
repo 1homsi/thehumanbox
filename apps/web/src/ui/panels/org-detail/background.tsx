@@ -1,6 +1,7 @@
 import { Tooltip } from '../../toolbar/Tooltip'
 import { Bar } from './bars'
-import { TOOL_ICON } from './icons'
+import { TOOL_ICON, ownEntry } from './icons'
+import { itemWord } from '../../sim-words'
 import type { OrganismState, ReligionInfo } from '../../../shared/types'
 import { formatNumber, t } from '../../../i18n'
 
@@ -63,12 +64,12 @@ export function InventorySection({ org }: { org: OrganismState }) {
             <div className="org-detail-section">{t('person.background.inventory')}</div>
             <div className="relation-list">
               {entries.map(([kind, count]) => (
-                <Tooltip key={kind} tip={`${kind.replace(/_/g, ' ')} ×${count}`}>
+                <Tooltip key={kind} tip={`${itemWord(kind)} ×${formatNumber(count)}`}>
                   <span
                     className="relation-tag"
                     style={{ background: '#0a1a1a', color: '#88e6d4', cursor: 'default' }}
                   >
-                    {TOOL_ICON[kind] ?? '🧰'} {kind.replace(/_/g, ' ')} ×{count}
+                    {ownEntry(TOOL_ICON, kind) ?? '🧰'} {itemWord(kind)} ×{formatNumber(count)}
                   </span>
                 </Tooltip>
               ))}
