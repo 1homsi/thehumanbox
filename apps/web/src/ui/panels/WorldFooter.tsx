@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import type { WorldState } from '../../shared/types'
 import { formatNumber, t, type MessageKey } from '../../i18n'
+import { eraWord } from '../../shared/era-words'
 import { useSimEngine } from '../../simulation/startup-timing'
 import type { SingleThreadReason } from '../../simulation/wasmThreads'
 
@@ -65,7 +66,7 @@ export function WorldFooter({ world }: Props) {
   }, [world.tribal_relations])
 
   const eraKey = world.current_era ? ERA_KEY[world.current_era] : undefined
-  const era = world.current_era ? (eraKey ? t(eraKey) : world.current_era.toUpperCase()) : '-'
+  const era = world.current_era ? (eraKey ? t(eraKey) : eraWord(world.current_era).toUpperCase()) : '-'
   const dayPct = Math.round((world.day_progress ?? 0) * 100)
   const phase = world.is_day ? t('panels.footer.day') : t('panels.footer.night')
   const weatherKind = world.weather?.kind ?? 'clear'
