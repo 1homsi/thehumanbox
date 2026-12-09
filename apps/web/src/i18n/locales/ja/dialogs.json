@@ -508,6 +508,8 @@
     "statusDead": "死亡",
     "fire": "火",
     "shelter": "住居",
+    "women": "女性",
+    "men": "男性",
     "allTribes": "すべての部族",
     "empty": "一致する生物はいません",
     "genAge": "世代{gen} · {days}日",

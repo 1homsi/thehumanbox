@@ -511,6 +511,8 @@
     "statusDead": "mortos",
     "fire": "fogo",
     "shelter": "abrigo",
+    "women": "mulheres",
+    "men": "homens",
     "allTribes": "todas as tribos",
     "empty": "nenhum organismo corresponde à busca",
     "genAge": "g{gen} · {days}d",

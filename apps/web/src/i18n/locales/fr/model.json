@@ -61,6 +61,8 @@
     "sickness": "maladie",
     "hunger": "faim",
     "thirst": "soif",
+    "murder": "meurtre",
+    "execution": "exécution",
     "oldAge": "vieillesse",
     "to": "{count} par {cause}"
   },

@@ -61,6 +61,8 @@
     "sickness": "疾病",
     "hunger": "饥饿",
     "thirst": "干渴",
+    "murder": "谋杀",
+    "execution": "处决",
     "oldAge": "衰老",
     "to": "{count} 人死于{cause}"
   },

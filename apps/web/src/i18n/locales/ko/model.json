@@ -61,6 +61,8 @@
     "sickness": "병",
     "hunger": "굶주림",
     "thirst": "갈증",
+    "murder": "살인",
+    "execution": "처형",
     "oldAge": "노환",
     "to": "{cause}로 {count}명"
   },

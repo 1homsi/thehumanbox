@@ -1,7 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { loadLocale } from '../../i18n'
 import { lossLine, perilOf, remainingLine, tribeHome } from './tribe-peril'
 
 describe('tribe peril', () => {
+  afterEach(async () => {
+    await loadLocale('en')
+  })
+
   it('finds the tribe on the brink', () => {
     const world = {
       tribes_in_peril: [
@@ -36,5 +41,10 @@ describe('tribe peril', () => {
     )
     expect(lossLine({})).toBeNull()
     expect(lossLine(undefined)).toBeNull()
+  })
+
+  it('names murders and executions in the player language', async () => {
+    await loadLocale('de')
+    expect(lossLine({ murder: 2, executed: 1 })).toBe('2 an Mord · 1 an Hinrichtung')
   })
 })

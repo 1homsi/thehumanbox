@@ -544,6 +544,8 @@
     "statusDead": "dead",
     "fire": "fire",
     "shelter": "shelter",
+    "women": "women",
+    "men": "men",
     "allTribes": "all tribes",
     "empty": "no organisms match",
     "genAge": "g{gen} · {days}d",
