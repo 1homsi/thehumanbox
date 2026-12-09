@@ -156,14 +156,15 @@ function lanternHouse(look: Look): Art {
 
 function ellipse(a: Art, cx: number, cy: number, rx: number, ry: number, front: boolean) {
   const n = Math.max(24, rx * 10)
-  for (let k = 0; k < n; k++) {
-    const t = (k / n) * Math.PI * 2
-    const s = Math.sin(t)
-    if (s >= 0 !== front) continue
-    const px = Math.round(cx + 0.5 + Math.cos(t) * rx)
-    const py = Math.round(cy + s * ry)
-    a.set(px, py, Math.cos(t) < -0.3 ? C.grey9 : C.blue5)
-  }
+  for (const drop of [1, 0])
+    for (let k = 0; k < n; k++) {
+      const t = (k / n) * Math.PI * 2
+      const s = Math.sin(t)
+      if (s >= 0 !== front) continue
+      const px = Math.round(cx + 0.5 + Math.cos(t) * rx)
+      const py = Math.round(cy + s * ry) + drop
+      a.set(px, py, drop ? C.blue3 : Math.cos(t) < -0.3 ? C.grey9 : C.blue5)
+    }
 }
 
 function ringSpindle(look: Look): Art {
