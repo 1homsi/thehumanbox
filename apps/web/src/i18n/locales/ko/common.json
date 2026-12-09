@@ -8,6 +8,7 @@
   "delete": "삭제…",
   "move": "이동",
   "backToMap": "지도로 돌아가기",
+  "daysShort": "{days}일",
   "zoomIn": "확대",
   "zoomOut": "축소",
   "fitWorld": "전체 세계 보기",

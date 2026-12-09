@@ -8,6 +8,7 @@
   "delete": "supprimer…",
   "move": "déplacer",
   "backToMap": "Retour à la carte",
+  "daysShort": "{days} j",
   "zoomIn": "Zoom avant",
   "zoomOut": "Zoom arrière",
   "fitWorld": "Afficher le monde entier",

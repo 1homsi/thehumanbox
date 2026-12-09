@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { loadLocale } from '../../i18n'
 import { activeStrategy, strategyBeaconPositions, strategyTimeLabel } from './strategy-visuals'
+
+afterEach(async () => {
+  await loadLocale('en')
+})
 
 describe('activeStrategy', () => {
   it('returns visual metadata and remaining time for active guidance', () => {
@@ -10,6 +15,11 @@ describe('activeStrategy', () => {
       color: '#70c8ff',
       ticksRemaining: 1200,
     })
+  })
+
+  it('names the campaign in the player language', async () => {
+    await loadLocale('de')
+    expect(activeStrategy({ strategy: 'hunt', expires_tick: 1800 }, 600)?.label).toBe('Nahrung sichern')
   })
 
   it('hides expired and unknown strategies', () => {
@@ -53,5 +63,10 @@ describe('strategyTimeLabel', () => {
     expect(strategyTimeLabel(1)).toBe('1d')
     expect(strategyTimeLabel(600)).toBe('1d')
     expect(strategyTimeLabel(601)).toBe('2d')
+  })
+
+  it('writes the day unit the player language uses', async () => {
+    await loadLocale('fr')
+    expect(strategyTimeLabel(601)).toBe('2 j')
   })
 })
