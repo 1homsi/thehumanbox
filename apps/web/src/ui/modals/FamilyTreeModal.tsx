@@ -623,7 +623,7 @@ export function FamilyTreeModal({ organisms: livOrgs, sexWords, focusId = null, 
       </div>
 
       <div className="tree-legend">
-        <button className="tree-zoom-btn" onClick={() => zoomBy(1.25)}>
+        <button className="tree-zoom-btn" onClick={() => zoomBy(1.25)} aria-label={t('common.zoomIn')}>
           ＋
         </button>
         <button className="tree-zoom-btn" onClick={fitAll} title={t('dialogs.tree.fitAllTitle')}>
@@ -632,7 +632,7 @@ export function FamilyTreeModal({ organisms: livOrgs, sexWords, focusId = null, 
         <button className="tree-zoom-btn" onClick={fitAlive} title={t('dialogs.tree.fitAliveTitle')}>
           {t('dialogs.tree.fitAlive')}
         </button>
-        <button className="tree-zoom-btn" onClick={() => zoomBy(0.8)}>
+        <button className="tree-zoom-btn" onClick={() => zoomBy(0.8)} aria-label={t('common.zoomOut')}>
           －
         </button>
         <span style={{ color: '#444', marginLeft: 8 }}>
