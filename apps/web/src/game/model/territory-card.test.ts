@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { loadLocale, t } from '../../i18n'
 import type { WorldState } from '../../shared/types'
 import { eraNameOf, goodsOfTribe, territoryCardFacts, tradeOfTribe } from './territory-card'
 
@@ -106,6 +107,17 @@ describe('territory card goods line', () => {
   it('names the land goods a tribe holds, most first', () => {
     const held = { land_goods: { red: { salt: 2, clay: 5, fur: 0 } } }
     expect(goodsOfTribe(held, 'red')).toBe('holds 5 clay, 2 salt')
+  })
+
+  it('names the goods in the active language', async () => {
+    await loadLocale('de')
+    try {
+      expect(goodsOfTribe({ land_goods: { red: { salt: 2, ochre: 1200 } } }, 'red')).toBe(
+        t('model.territory.holds', { goods: '1.200 Ocker, 2 Salz' }),
+      )
+    } finally {
+      await loadLocale('en')
+    }
   })
 
   it('shows nothing for a tribe that holds no land goods', () => {
