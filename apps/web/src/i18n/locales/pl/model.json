@@ -278,6 +278,20 @@
     "sentence": "Rodzina {surname} w tym plemieniu: {living} żyjących, najstarszy ma {days} dni."
   },
   "death": {
+    "cause": {
+      "beasts": "atak zwierząt",
+      "combat": "walka",
+      "dehydration": "pragnienie",
+      "disaster": "klęska",
+      "drowning": "utonięcie",
+      "execution": "egzekucja",
+      "fire": "ogień",
+      "murder": "morderstwo",
+      "oldAge": "starość",
+      "sickness": "choroba",
+      "starvation": "głód",
+      "war": "wojna"
+    },
     "line": "Zmarł z powodu: {cause}, w wieku {age}"
   },
   "life": {

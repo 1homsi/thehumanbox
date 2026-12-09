@@ -271,6 +271,20 @@
     "sentence": "이 부족의 {surname} 가문: 생존 {living}명, 최고령 {days}일."
   },
   "death": {
+    "cause": {
+      "beasts": "짐승",
+      "combat": "싸움",
+      "dehydration": "갈증",
+      "disaster": "재난",
+      "drowning": "익사",
+      "execution": "처형",
+      "fire": "화재",
+      "murder": "살인",
+      "oldAge": "노환",
+      "sickness": "병",
+      "starvation": "굶주림",
+      "war": "전쟁"
+    },
     "line": "{cause}로 사망, 나이 {age}"
   },
   "life": {

@@ -272,6 +272,20 @@
     "sentence": "La famille {surname} dans cette tribu : {living} vivant(s), le plus âgé a {days} jours."
   },
   "death": {
+    "cause": {
+      "beasts": "attaque de bêtes",
+      "combat": "blessures au combat",
+      "dehydration": "soif",
+      "disaster": "catastrophe",
+      "drowning": "noyade",
+      "execution": "exécution",
+      "fire": "brûlures",
+      "murder": "meurtre",
+      "oldAge": "vieillesse",
+      "sickness": "maladie",
+      "starvation": "faim",
+      "war": "blessures de guerre"
+    },
     "line": "Mort de {cause} à l’âge de {age}"
   },
   "life": {

@@ -278,6 +278,20 @@
     "sentence": "Родина {surname} у цьому племені: живих {living}, найстаріший прожив {days} дн."
   },
   "death": {
+    "cause": {
+      "beasts": "нападу звірів",
+      "combat": "ран у бою",
+      "dehydration": "спраги",
+      "disaster": "лиха",
+      "drowning": "утоплення",
+      "execution": "страти",
+      "fire": "вогню",
+      "murder": "вбивства",
+      "oldAge": "старості",
+      "sickness": "хвороби",
+      "starvation": "голоду",
+      "war": "ран на війні"
+    },
     "line": "Помер від {cause} у віці {age}"
   },
   "life": {

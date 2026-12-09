@@ -272,6 +272,20 @@
     "sentence": "La familia {surname} en esta tribu: {living} con vida, el mayor tiene {days} días."
   },
   "death": {
+    "cause": {
+      "beasts": "ataque de fieras",
+      "combat": "heridas de combate",
+      "dehydration": "sed",
+      "disaster": "desastre",
+      "drowning": "ahogamiento",
+      "execution": "ejecución",
+      "fire": "quemaduras",
+      "murder": "asesinato",
+      "oldAge": "vejez",
+      "sickness": "enfermedad",
+      "starvation": "hambre",
+      "war": "heridas de guerra"
+    },
     "line": "Murió de {cause} a la edad de {age}"
   },
   "life": {
