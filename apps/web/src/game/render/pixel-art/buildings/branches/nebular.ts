@@ -106,7 +106,7 @@ function flock(look: Look): Art {
     cloudCottage(a, hx, g, r, FLEECE_BLUE, look, lit)
     for (let k = 0; ; k++) {
       const off = 2 * r + 1 + sr + k * (sr * 2 + 4)
-      if (off + sr + 2 > w - 2 * r + 4) break
+      if (k > 0 && off + sr + 2 > w - 2 * r + 4) break
       sheep(a, hx + dir * off, g, sr, k % 2 ? FLEECE_BLUE : FLEECE_PINK, dir, bell)
     }
     return finish(a)
@@ -114,7 +114,7 @@ function flock(look: Look): Art {
   cloudCottage(a, cx, g, r, FLEECE_BLUE, look, lit)
   for (let k = 0; ; k++) {
     const off = r + 5 + sr + k * (sr * 2 + 4)
-    if (off + sr + 3 > (w >> 1) + 2) break
+    if ((k > 0 || look.fw < 2) && off + sr + 3 > (w >> 1) + 2) break
     sheep(a, cx - off, g, sr, k % 2 ? FLEECE_BLUE : FLEECE_PINK, -1, bell)
     sheep(a, cx + 1 + off, g, sr, k % 2 ? FLEECE_PINK : FLEECE_BLUE, 1, bell)
   }
