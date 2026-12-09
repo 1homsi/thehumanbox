@@ -1036,6 +1036,18 @@
       "ally": "동맹",
       "neutral": "중립",
       "rivals": "라이벌"
+    },
+    "disease": {
+      "cold": "감기",
+      "flu": "독감",
+      "fever": "열병",
+      "plague": "페스트",
+      "cholera": "콜레라",
+      "pox": "천연두",
+      "tuberculosis": "결핵",
+      "influenza": "인플루엔자",
+      "malaria": "말라리아",
+      "scurvy": "괴혈병"
     }
   },
   "wordSplit": {

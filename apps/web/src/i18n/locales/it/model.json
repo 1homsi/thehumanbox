@@ -1047,6 +1047,18 @@
       "ally": "alleati",
       "neutral": "neutrali",
       "rivals": "rivali"
+    },
+    "disease": {
+      "cold": "raffreddore",
+      "flu": "influenza",
+      "fever": "febbre",
+      "plague": "peste",
+      "cholera": "colera",
+      "pox": "vaiolo",
+      "tuberculosis": "tubercolosi",
+      "influenza": "influenza grave",
+      "malaria": "malaria",
+      "scurvy": "scorbuto"
     }
   },
   "wordSplit": {

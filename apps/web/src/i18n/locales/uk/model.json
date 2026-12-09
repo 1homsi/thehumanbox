@@ -1069,6 +1069,18 @@
       "ally": "союзники",
       "neutral": "нейтральні",
       "rivals": "суперники"
+    },
+    "disease": {
+      "cold": "застуда",
+      "flu": "грип",
+      "fever": "гарячка",
+      "plague": "чума",
+      "cholera": "холера",
+      "pox": "віспа",
+      "tuberculosis": "туберкульоз",
+      "influenza": "інфлюенца",
+      "malaria": "малярія",
+      "scurvy": "цинга"
     }
   },
   "wordSplit": {

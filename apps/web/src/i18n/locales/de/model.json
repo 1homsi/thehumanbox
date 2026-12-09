@@ -1047,6 +1047,18 @@
       "ally": "Verbündete",
       "neutral": "neutral",
       "rivals": "Rivalen"
+    },
+    "disease": {
+      "cold": "Erkältung",
+      "flu": "Grippe",
+      "fever": "Fieber",
+      "plague": "Pest",
+      "cholera": "Cholera",
+      "pox": "Pocken",
+      "tuberculosis": "Tuberkulose",
+      "influenza": "Influenza",
+      "malaria": "Malaria",
+      "scurvy": "Skorbut"
     }
   },
   "wordSplit": {

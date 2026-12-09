@@ -1069,6 +1069,18 @@
       "ally": "sojusznicy",
       "neutral": "neutralni",
       "rivals": "rywale"
+    },
+    "disease": {
+      "cold": "przeziębienie",
+      "flu": "grypa",
+      "fever": "gorączka",
+      "plague": "dżuma",
+      "cholera": "cholera",
+      "pox": "ospa",
+      "tuberculosis": "gruźlica",
+      "influenza": "influenca",
+      "malaria": "malaria",
+      "scurvy": "szkorbut"
     }
   },
   "wordSplit": {

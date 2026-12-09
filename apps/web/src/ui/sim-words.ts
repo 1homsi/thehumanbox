@@ -290,3 +290,8 @@ export function treatyWord(kind: string): string {
 export function relationWord(status: string): string {
   return keyedWord('model.words.relation', status)
 }
+
+/** A sickness as words, e.g. "plague". */
+export function diseaseWord(kind: string): string {
+  return keyedWord('model.words.disease', kind)
+}

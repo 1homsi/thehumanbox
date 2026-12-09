@@ -1036,6 +1036,18 @@
       "ally": "盟友",
       "neutral": "中立",
       "rivals": "敌对"
+    },
+    "disease": {
+      "cold": "感冒",
+      "flu": "流感",
+      "fever": "发热",
+      "plague": "鼠疫",
+      "cholera": "霍乱",
+      "pox": "天花",
+      "tuberculosis": "肺结核",
+      "influenza": "流行性感冒",
+      "malaria": "疟疾",
+      "scurvy": "坏血病"
     }
   },
   "wordSplit": {
