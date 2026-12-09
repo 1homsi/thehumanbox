@@ -46,7 +46,10 @@ export function ageInYears(ageTicks: number): string {
   const years = ageTicks / YEAR_TICKS
   const shown =
     years < 10
-      ? formatNumber(years, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+      ? formatNumber(Math.floor(ageTicks / (YEAR_TICKS / 10)) / 10, {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        })
       : formatNumber(Math.floor(years))
   return t('model.age.years', { years: shown })
 }
