@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
-import { loadLocale } from '../i18n'
+import { hasMessage, loadLocale } from '../i18n'
 import { buildingKindWord, discoveryWord, moonPhaseWord, seasonWord } from './sim-words'
 
 describe('words for the ids the simulation sends', () => {
@@ -36,5 +39,19 @@ describe('words for the discoveries the simulation records', () => {
   it('shows a discovery it does not name as its words in every language', async () => {
     await loadLocale('de')
     expect(discoveryWord('made_up_discovery')).toBe('made up discovery')
+  })
+
+  it('names every discovery of the translated tech-tree files', () => {
+    const dir = path.join(
+      path.dirname(fileURLToPath(import.meta.url)),
+      '../../../../crates/sim-core/src/sim/tech/tech_tree',
+    )
+    for (const file of ['ancient.rs']) {
+      const names = [...readFileSync(path.join(dir, file), 'utf8').matchAll(/^ {8}name: "([^"]+)"/gm)].map(
+        (m) => m[1]!,
+      )
+      expect(names.length).toBeGreaterThan(0)
+      expect(names.filter((name) => !hasMessage(`model.words.discovery.${name}`))).toEqual([])
+    }
   })
 })
