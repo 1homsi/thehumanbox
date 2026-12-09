@@ -53,6 +53,18 @@ describe('territory card trade line', () => {
     )
   })
 
+  it('groups the digits of a long trading history', () => {
+    expect(
+      tradeOfTribe(
+        {
+          trade_routes: [{ id: 3, lineage_a: 'red', lineage_b: 'blue', volume: 12345, deliveries: 9 }],
+          caravans: [],
+        } as unknown as Pick<WorldState, 'trade_routes' | 'caravans'>,
+        'red',
+      ),
+    ).toBe('1 route · 12,345 goods')
+  })
+
   it('is absent for a tribe with no route, and drops the road part when no caravan is out', () => {
     expect(tradeOfTribe(world(), 'red')).toBeNull()
     expect(
