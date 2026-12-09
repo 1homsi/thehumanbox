@@ -138,6 +138,18 @@ describe('DesktopSettingsModal while a save is in flight', () => {
   })
 })
 
+describe('DesktopSettingsModal sliders', () => {
+  it('names each slider with what it sets', async () => {
+    const m = await mount(bridge({}))
+    await m.openSimulationTab()
+    await m.flush()
+    const names = [...document.querySelectorAll<HTMLInputElement>('input[type="range"]')].map((range) =>
+      range.getAttribute('aria-label'),
+    )
+    expect(names).toEqual(['Tick interval: 100 ms', 'World capacity: 1,000 people'])
+  })
+})
+
 describe('DesktopSettingsModal failures', () => {
   it('shows an error and a retry instead of "loading…" forever when settings cannot be read', async () => {
     let attempt = 0
