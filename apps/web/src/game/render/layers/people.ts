@@ -18,7 +18,7 @@ import { orgVariant } from '../../model/org-variant'
 import { isFocused } from '../cf/people/people-sprites'
 
 import type { DrawFrame } from './frame'
-import { normalizeLineageEras } from '../../../shared/lineageEras'
+import { lineageDress } from '../../../shared/lineageEras'
 
 /**
  * The population in the 2D fallback: shadow, sprite, boat, a ring under the selected person,
@@ -54,7 +54,7 @@ export function draw_people(f: DrawFrame) {
   for (const org of visible) orgMotion(org.id, org.x, org.y, t)
 
   const placer = new LabelPlacer()
-  const eras = normalizeLineageEras(world.lineage_eras)
+  const eras = lineageDress(world)
   const peopleAtlas = getPeopleAtlas()
   const smoothing = ctx.imageSmoothingEnabled
   ctx.imageSmoothingEnabled = false

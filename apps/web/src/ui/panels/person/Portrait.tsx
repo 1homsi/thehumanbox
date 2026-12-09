@@ -7,7 +7,7 @@ import {
   type CharacterAge,
 } from '../../../game/render/character-visuals'
 import { getPeopleAtlas, onAnyAtlasLoaded, pickHumanSprite, PEOPLE_CELL } from '../../../shared/sprites'
-import { normalizeLineageEras } from '../../../shared/lineageEras'
+import { lineageDress } from '../../../shared/lineageEras'
 import { useWorldStore } from '../../../state/worldStore'
 
 const CROP = 16
@@ -50,9 +50,7 @@ export const Portrait = memo(function Portrait({
   const stage = resolveAgeStage(person)
   const sex = person.sex === 'female' ? 'female' : 'male'
   const lineage = person.lineage_id
-  const era = useWorldStore((s) =>
-    lineage ? normalizeLineageEras(s.world?.lineage_eras)[lineage] : undefined,
-  )
+  const era = useWorldStore((s) => (lineage && s.world ? lineageDress(s.world)[lineage] : undefined))
 
   useEffect(() => {
     const el = canvas.current

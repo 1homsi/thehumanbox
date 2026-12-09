@@ -50,13 +50,11 @@ export interface NextAge {
 }
 
 function eraOf(world: WorldState, id: string): string | null {
-  const eras = world.lineage_eras
-  if (!eras) return null
-  if (Array.isArray(eras)) return eras.find((e) => e.lineage_id === id)?.era_name ?? null
-  return eras[id] ?? null
+  return lineageDress(world)[id] ?? null
 }
 
 import { eraWord } from '../../shared/era-words'
+import { lineageDress } from '../../shared/lineageEras'
 
 const pretty = (s: string) => s.replace(/[-_]/g, ' ')
 

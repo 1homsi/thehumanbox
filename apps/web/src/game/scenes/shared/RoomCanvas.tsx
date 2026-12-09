@@ -1,7 +1,7 @@
 import { personName } from '../../../shared/personName'
 import { useEffect, useMemo, useRef } from 'react'
 import { drawPeopleTile, pickHumanSprite } from '../../../shared/sprites'
-import { normalizeLineageEras } from '../../../shared/lineageEras'
+import { lineageDress } from '../../../shared/lineageEras'
 import type { SceneContext, SceneFixture } from '../core/types'
 import { deterministicAppearanceIndex, resolveAgeStage } from '../../render/character-visuals'
 import {
@@ -87,7 +87,7 @@ function RoomCanvas2D({
           resolveAgeStage(occ.org),
           0,
           deterministicAppearanceIndex(occ.org.id),
-          normalizeLineageEras(sceneCtx.world.lineage_eras)[occ.org.lineage_id],
+          lineageDress(sceneCtx.world)[occ.org.lineage_id],
         )
         const size = 32
         // Two-frame idle breath, phase-shifted per occupant so a full

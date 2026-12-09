@@ -19,3 +19,25 @@ export function normalizeLineageEras(raw: WorldState['lineage_eras']): Record<st
   }
   return raw
 }
+
+const EMPTY_BRANCHES: Record<string, string> = {}
+let dressEras: Record<string, string> = EMPTY_ERAS
+let dressBranches: Record<string, string> = EMPTY_BRANCHES
+let dress: Record<string, string> = EMPTY_ERAS
+
+export function lineageDress(
+  world: Pick<WorldState, 'lineage_eras' | 'lineage_branches'>,
+): Record<string, string> {
+  const eras = normalizeLineageEras(world.lineage_eras)
+  const branches = world.lineage_branches ?? EMPTY_BRANCHES
+  if (eras === dressEras && branches === dressBranches) return dress
+  dressEras = eras
+  dressBranches = branches
+  dress = eras
+  for (const lineage in branches) {
+    if (!branches[lineage] || !Object.hasOwn(eras, lineage)) continue
+    if (dress === eras) dress = { ...eras }
+    dress[lineage] = branches[lineage]
+  }
+  return dress
+}

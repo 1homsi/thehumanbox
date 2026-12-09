@@ -3,7 +3,7 @@ import { useGame, useSpriteLayer } from 'xipjs'
 import type { WorldState } from '../../../../shared/types'
 import type { InterpRefs } from '../../../../simulation/useSimulation'
 import type { ViewFlags } from '../../../../state/store'
-import { normalizeLineageEras } from '../../../../shared/lineageEras'
+import { lineageDress } from '../../../../shared/lineageEras'
 import { zoomDetailLevel } from '../../character-visuals'
 import { ruinedBuildingTiles } from '../../base-parts/terrain-scans'
 import { useBoatAtlas, useDecalAtlas, useEmoteAtlas, useGlyphAtlas, usePeopleAtlas } from '../atlas-hooks'
@@ -190,7 +190,7 @@ export function PeopleSpriteLayers({
         viewFlags: flags,
         zoom,
         vehicles: w.vehicles ?? [],
-        lineageEras: normalizeLineageEras(w.lineage_eras),
+        lineageEras: lineageDress(w),
         ruinedTiles: ruinedBuildingTiles(w.buildings),
         ox,
         oy,

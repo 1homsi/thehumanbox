@@ -2,7 +2,8 @@ import type { AnimalState, OrganismState } from '../../shared/types'
 
 import { cbFireRgba } from '../../shared/constants'
 
-import { eraIndex, eraTier } from '../model/era-tier'
+import { lookIndex } from '../model/era-branches'
+import { eraTier } from '../model/era-tier'
 
 import { characterMotion, type CharacterMotion } from './character-visuals'
 
@@ -19,11 +20,13 @@ export function lineageEraTiers(
 
 export function lineageEraIndexes(
   eras: Array<{ lineage_id: string; era_name: string }> | Record<string, string> | undefined,
+  branches?: Record<string, string>,
 ): Map<string, number> {
   const out = new Map<string, number>()
   if (!eras) return out
-  if (Array.isArray(eras)) for (const e of eras) out.set(e.lineage_id, eraIndex(e.era_name))
-  else for (const [id, era] of Object.entries(eras)) out.set(id, eraIndex(era))
+  if (Array.isArray(eras))
+    for (const e of eras) out.set(e.lineage_id, lookIndex(e.era_name, branches?.[e.lineage_id]))
+  else for (const [id, era] of Object.entries(eras)) out.set(id, lookIndex(era, branches?.[id]))
   return out
 }
 

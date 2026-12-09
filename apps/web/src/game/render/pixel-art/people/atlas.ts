@@ -1,4 +1,4 @@
-import { ERA_ORDER, eraIndex } from '../../../model/era-tier.ts'
+import { LOOK_COUNT, lookOfName, lookStep } from '../../../model/era-branches.ts'
 import {
   HUMAN_APPEARANCES,
   HUMAN_ATLAS_CELL as CELL,
@@ -15,7 +15,7 @@ import { figureCell } from './figure.ts'
 const BANK_WIDTH = SLOT_COLS * CELL
 const slotEra = new Int16Array(SLOTS).fill(-1)
 const slotPass = new Int32Array(SLOTS)
-const eraSlot = new Int8Array(ERA_ORDER.length).fill(-1)
+const eraSlot = new Int8Array(LOOK_COUNT).fill(-1)
 const listeners = new Set<() => void>()
 const shades = new Map<string, [number, number, number]>()
 let pass = 1
@@ -81,7 +81,10 @@ export function peopleEraSlot(era: number): number {
   if (slot < 0) {
     let nearest = 0
     for (let s = 1; s < SLOTS; s++)
-      if (Math.abs(slotEra[s] - era) < Math.abs(slotEra[nearest] - era)) nearest = s
+      if (
+        Math.abs(lookStep(slotEra[s]) - lookStep(era)) < Math.abs(lookStep(slotEra[nearest]) - lookStep(era))
+      )
+        nearest = s
     return nearest
   }
   if (slotEra[slot] >= 0) eraSlot[slotEra[slot]] = -1
@@ -94,7 +97,7 @@ export function peopleEraSlot(era: number): number {
 }
 
 export function humanAtlasColumn(era: string | number | undefined, flipped = false): number {
-  const index = typeof era === 'number' ? era : eraIndex(era)
+  const index = typeof era === 'number' ? era : lookOfName(era)
   return peopleEraSlot(index) * SLOT_COLS + (flipped ? FRAMES : 0)
 }
 

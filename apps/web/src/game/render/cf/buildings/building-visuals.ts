@@ -1,7 +1,7 @@
 import type { Building, WorldState } from '../../../../shared/types'
 import { getBuildingState } from '../../../model/building-state'
 import { TILE } from '../../../model/palette'
-import { ERA_INDEX_TIER } from '../../../model/era-tier'
+import { lookTier } from '../../../model/era-branches'
 import { hasBuildingSprite } from '../../building-sprites'
 import { PAD, PAD_BOT, PAD_TOP } from '../../building-painters/kit'
 import { buildingDepthKey } from '../../building-draw/depth'
@@ -61,7 +61,7 @@ export function contentSize(fw: number, fh: number): { w: number; h: number } {
 export function describeBuilding(b: Building, info: BuildingFrameInfo): BuildingVisual {
   const [fw, fh] = resolveBuildingFootprint(b)
   const era = info.eras.get(b.owner_lineage ?? b.lineage_id ?? '') ?? 0
-  const tier = ERA_INDEX_TIER[era] ?? 0
+  const tier = lookTier(era)
   const structural = getBuildingState(b)
   const k = normKind(b.kind)
   const ruinAge =

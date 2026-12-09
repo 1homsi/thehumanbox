@@ -230,6 +230,7 @@ export function mergeFrame(parsed: IncomingWorldFrame, caches: MergeCaches): Mer
     carcasses: parsed.carcasses ?? base?.carcasses,
     festivals: parsed.festivals ?? base?.festivals,
     lineage_eras: (parsed.lineage_eras as Record<string, string> | undefined) ?? base?.lineage_eras,
+    lineage_branches: parsed.lineage_branches ?? base?.lineage_branches,
     lineage_strategies: parsed.lineage_strategies ?? base?.lineage_strategies,
     tribe_work: parsed.tribe_work ?? base?.tribe_work,
     lineage_strategy_history: parsed.lineage_strategy_history ?? base?.lineage_strategy_history,

@@ -26,7 +26,7 @@ import {
 } from '../../../scenes/shared/room-draw'
 import { HUMAN_ATLAS_COLS } from '../../character-visuals'
 import { getPeopleAtlas } from '../../../../shared/sprites'
-import { normalizeLineageEras } from '../../../../shared/lineageEras'
+import { lineageDress } from '../../../../shared/lineageEras'
 import { onPeopleAtlasChange } from '../../pixel-art/people/atlas'
 import {
   HIT_RADIUS,
@@ -129,7 +129,7 @@ function RoomScene({
   })
   // Never drawn: boxes the size of a person's hit circle, for `pick()`.
   const hits = useSpriteLayer({ visible: false })
-  const eras = normalizeLineageEras(ctx.world.lineage_eras)
+  const eras = lineageDress(ctx.world)
   const placed = useMemo(
     () => placeOccupants(ctx.occupants, painter.slots, eras),
     [ctx.occupants, painter, eras],
