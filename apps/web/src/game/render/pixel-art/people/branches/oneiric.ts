@@ -46,7 +46,7 @@ const nightmareCourt: Make = (w) => {
 const lucidOnes: Make = (w) => ({
   chest: (x, r, waist) => {
     if (waist) return PJ[2]
-    if (mod(x * 3 + r * 2 + w.appearance, 5) === 0) return STAR
+    if (mod(r, 2) === 1 && x === (mod(r, 4) === 1 ? -1 : 1) * (w.appearance % 2 ? -1 : 1)) return STAR
     return x < 0 ? PJ[0] : PJ[1]
   },
   arm: (side) => (side < 0 ? PJ[0] : PJ[1]),
