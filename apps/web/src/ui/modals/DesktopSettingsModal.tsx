@@ -743,6 +743,7 @@ export function DesktopSettingsModal({ onClose }: Props) {
                   <Field label={t('settings.desktop.tickInterval', { ms: settings.tickMs })}>
                     <input
                       type="range"
+                      aria-label={t('settings.desktop.tickInterval', { ms: settings.tickMs })}
                       min={30}
                       max={2000}
                       step={10}
@@ -758,6 +759,9 @@ export function DesktopSettingsModal({ onClose }: Props) {
                   >
                     <input
                       type="range"
+                      aria-label={t('settings.desktop.capacity', {
+                        count: formatNumber(settings.populationCap),
+                      })}
                       min={120}
                       max={5000}
                       step={20}
