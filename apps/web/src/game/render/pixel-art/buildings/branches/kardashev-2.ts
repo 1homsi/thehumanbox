@@ -288,16 +288,16 @@ function ringStack(look: Look): Art {
 function bankedLantern(look: Look): Art {
   const { a, w, x, g, h, tall, lit, cx } = ground(look)
   const cap = roofOf(look, ROOF.dark)
-  const lh = Math.min(tall ? h - 2 : Math.max(5, Math.round(h * 0.6)), room(look) - 6)
-  const lw = w - 2
-  const lx = x + 1
+  const lh = Math.min(tall ? h - 2 : Math.max(9, h + 1), room(look) - 6)
+  const lw = tall ? w - 2 : Math.min(w - 2, Math.max(8, Math.round(w * 0.6)))
+  const lx = tall ? x + 1 : cx + 1 - (lw >> 1)
   frame(a, lx, g - lh, lw, lh, CINDER)
   for (let y = g - lh + 2; y + 1 < g - 1; y += 4)
     for (let i = lx + 2; i + 2 < lx + lw - 1; i += 4)
       a.rect(i, y, 2, 2, lit ? C.red4 : C.red2).set(i, y, lit ? C.red5 : C.red3)
   a.rect(lx - 1, g - lh - 2, lw + 2, 2, cap[2]).hline(lx - 1, g - lh - 2, lw + 2, cap[1])
   a.rect(cx, g - lh - 4, 2, 2, C.grey3)
-  const bank = Math.round(lh * 0.6)
+  const bank = Math.round(lh * (tall ? 0.6 : 0.4))
   for (let i = 0; i < w; i++) {
     const d = Math.min(i, w - 1 - i)
     const bh = Math.max(0, Math.min(bank, bank - Math.round((Math.max(0, w / 2 - 3 - d) * bank) / (w / 2))))
