@@ -244,6 +244,11 @@ export function CommandPalette() {
     setHighlight(0)
   }, [query])
 
+  useEffect(() => {
+    if (!open) return
+    document.querySelector('.cmd-row-active')?.scrollIntoView?.({ block: 'nearest' })
+  }, [open, highlight])
+
   if (!open) return null
 
   return (

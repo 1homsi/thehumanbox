@@ -238,3 +238,23 @@ describe('CommandPalette desktop commands', () => {
     desktopBridge.current = null
   })
 })
+
+describe('CommandPalette highlight', () => {
+  it('scrolls the highlighted command into view as the arrows move it', () => {
+    const scrolled: Element[] = []
+    const spy = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {
+      scrolled.push(this)
+    })
+    try {
+      mount()
+      key({ key: 'k', ctrlKey: true })
+      key({ key: 'ArrowDown' })
+      key({ key: 'ArrowDown' })
+      const rows = [...document.querySelectorAll('.cmd-row')]
+      expect(scrolled.at(-1)).toBe(rows[2])
+      expect(rows[2]!.classList.contains('cmd-row-active')).toBe(true)
+    } finally {
+      spy.mockRestore()
+    }
+  })
+})
