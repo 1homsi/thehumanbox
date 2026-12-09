@@ -36,6 +36,10 @@ describe('lifeStory', () => {
     expect(lifeStory(dead, [])).toEqual(['Died of starvation at 1 day old.'])
   })
 
+  it('groups the digits of a long life', () => {
+    expect(lifeStory({ ...base, age: 600 * 1200 }, [])).toEqual(['Living, 1,200 days old.'])
+  })
+
   it('keeps the last major events, and leaves out the minor ones', () => {
     const events = [
       { category: 'witnessed', text: 'saw a storm' },

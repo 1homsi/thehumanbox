@@ -186,7 +186,7 @@ export function LifeModal({ orgId, orgName, onClose }: Props) {
             >
               <span>{t('dialogs.life.gen', { gen: formatNumber(shownGeneration(life.generation)) })}</span>
               <span>·</span>
-              <span>{t('dialogs.life.age', { count: ageInDays })}</span>
+              <span>{t('dialogs.life.age', { count: formatNumber(ageInDays) })}</span>
               <span>·</span>
               <span>{life.sex === 'female' ? '♀' : life.sex === 'male' ? '♂' : life.sex}</span>
               {life.is_elder && (
