@@ -20,7 +20,7 @@ const ABSORB_REACH: i32 = 40;
 const TOWN_PEOPLE_REACH: i32 = 16;
 const TOWN_LAND_REACH: i32 = 14;
 const ABSORB_WHOLE_AT: usize = 12;
-const KEEP_ENDED_WARS: usize = 32;
+pub(super) const KEEP_ENDED_WARS: usize = 32;
 const MIN_REASON: f32 = 0.2;
 const CLAIM_REASON: f32 = 0.45;
 const WATER_REACH: i32 = 8;
@@ -502,10 +502,22 @@ impl Simulation {
         }
         let now = self.tick_count;
         let engaged = self.engaged_lineages();
-        let active: Vec<usize> = (0..self.diplomacy.wars.len())
-            .filter(|&i| self.diplomacy.wars[i].active())
+        let active: Vec<u32> = self
+            .diplomacy
+            .wars
+            .iter()
+            .filter(|w| w.active())
+            .map(|w| w.id)
             .collect();
-        for wi in active {
+        for war_id in active {
+            let Some(wi) = self
+                .diplomacy
+                .wars
+                .iter()
+                .position(|w| w.id == war_id && w.active())
+            else {
+                continue;
+            };
             let war = self.diplomacy.wars[wi].clone();
             let a_members = self.living_of(&war.attacker);
             let d_members = self.living_of(&war.defender);
