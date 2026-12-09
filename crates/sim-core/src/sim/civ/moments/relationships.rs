@@ -632,23 +632,19 @@ pub(in crate::sim::civ) fn tick_teaching(sim: &mut Simulation) {
             if r > teach_strength * 0.20 {
                 continue;
             }
-            // Reservoir-pick one discovery the child lacks, without
-            // allocating the full set difference.
             let elder_d = &sim.organisms[i].discoveries;
             let child_d = &sim.organisms[j].discoveries;
-            let mut chosen: Option<&String> = None;
-            let mut seen = 0u32;
-            for d in elder_d.iter() {
-                if child_d.contains(d) {
-                    continue;
-                }
-                seen += 1;
-                if sim.rng.random_range(0..seen) == 0 {
+            if child_d.knows_all_of(elder_d) {
+                continue;
+            }
+            let mut chosen: Option<&str> = None;
+            for (k, d) in elder_d.unknown_to(child_d).into_iter().enumerate() {
+                if sim.rng.random_range(0..k as u32 + 1) == 0 {
                     chosen = Some(d);
                 }
             }
             if let Some(name) = chosen {
-                transfers.push((j, name.clone()));
+                transfers.push((j, name.to_string()));
             }
         }
     }
