@@ -39,4 +39,11 @@ describe('longevityLines', () => {
     expect(lines[0]).toBe('longest life 6.0 yrs (Ara, Sabami)')
     expect(lines[1]).toBe('average 6.0 yrs over 1 old-age death')
   })
+
+  it('groups a large count of old-age deaths', () => {
+    const many = Array.from({ length: 1234 }, (_, i) => dead(`p${i}`, 60 * YEAR_TICKS, 'old age', 'sab'))
+    expect(longevityLines(longevityOf(many), () => 'Sabami')[1]).toBe(
+      'average 60 yrs over 1,234 old-age deaths',
+    )
+  })
 })
