@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { WorldState } from '../../../shared/types'
-import { formatNumber, t } from '../../../i18n'
+import { formatNumber, formatPercent, t } from '../../../i18n'
 import { discoveryWord } from '../../sim-words'
 
 export function DiscoveryRollup({ organisms }: { organisms: WorldState['organisms'] }) {
@@ -41,7 +41,7 @@ export function DiscoveryRollup({ organisms }: { organisms: WorldState['organism
           <div key={name} className="disc-row">
             <span className="disc-name">{discoveryWord(name)}</span>
             <span className="disc-count">{formatNumber(count)}</span>
-            <span className="disc-pct">{Math.round((count / organisms.length) * 100)}%</span>
+            <span className="disc-pct">{formatPercent(count / organisms.length)}</span>
           </div>
         ))}
       </div>
