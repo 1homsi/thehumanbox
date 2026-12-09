@@ -16,6 +16,7 @@ const SHORTCUT_TEXT: Readonly<Record<string, MessageKey | undefined>> = {
   '- =': 'dock.shortcuts.brush',
   '?': 'dock.shortcuts.help',
   H: 'dock.shortcuts.hide',
+  'W A S D ← ↑ → ↓': 'dock.shortcuts.pan',
   '0': 'dock.shortcuts.fit',
   'double-click': 'dock.shortcuts.doubleClick',
   'Q E R T Y U I O F G': 'dock.shortcuts.tools',

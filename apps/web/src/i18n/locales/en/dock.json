@@ -682,6 +682,7 @@
     "help": "show or hide this list",
     "hide": "hide the interface",
     "fit": "fit the world",
+    "pan": "move the map (while the map has focus)",
     "doubleClick": "zoom in on that spot (with Shift, zoom out)",
     "doubleClickKeys": "double-click",
     "tools": "pick the first ten tools on the bar"
