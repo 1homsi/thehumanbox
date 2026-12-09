@@ -27,6 +27,12 @@ describe('ageInYears', () => {
     expect(ageInYears(YEAR_TICKS * 3 + 1200)).toBe('3.1 yrs')
   })
 
+  it('counts whole tenths and never rounds an age up', () => {
+    expect(ageInYears(YEAR_TICKS - 1)).toBe('0.9 yrs')
+    expect(ageInYears(YEAR_TICKS * 10 - 1)).toBe('9.9 yrs')
+    expect(ageInYears(YEAR_TICKS * 10)).toBe('10 yrs')
+  })
+
   it('drops the decimal once a person is old', () => {
     expect(ageInYears(YEAR_TICKS * 12 + 9000)).toBe('12 yrs')
   })
