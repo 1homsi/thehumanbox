@@ -371,7 +371,7 @@ impl Simulation {
             ),
             (None, None) => return,
         };
-        push_event(&mut self.events, self.tick_count, "era_advance", &lname, &detail);
+        push_event(&mut self.events, self.tick_count, "era_branch", &lname, &detail);
         let word = next.map_or(era.name(), |b| b.name);
         let home = self.chronicle_home(&lid);
         self.chronicle(&lid, "era", None, Some(word), home);

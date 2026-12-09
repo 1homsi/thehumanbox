@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BattleInfo, SimEvent, WorldState } from '../../shared/types'
-import { agoOf, eventLine, readsRaw, worldFeed } from './world-feed'
+import { agoOf, EVENT_SPRITE, eventLine, feedTone, readsRaw, worldFeed } from './world-feed'
+import { icons } from '../../ui/toolbar/tool-sprites/icons'
 import { tribeMood } from './tribe-mood'
 
 const ev = (tick: number, type: string, actor = 'Ana', detail = 'did a thing'): SimEvent =>
@@ -100,6 +101,21 @@ describe('how long ago', () => {
     expect(agoOf(1000, 900)).toEqual({ unit: 'now' })
     expect(agoOf(3000, 0)).toEqual({ unit: 'days', count: 5 })
     expect(agoOf(30000, 0)).toEqual({ unit: 'years', count: 2 })
+  })
+})
+
+describe('branch eras in the feed', () => {
+  it('shows a branch turn with its own drawn icon and a neutral tone', () => {
+    const item = {
+      kind: 'event' as const,
+      key: 'k',
+      event: ev(10, 'era_branch', 'Tor', 'became the khanate'),
+    }
+    expect(feedTone(item)).toBe('news')
+    expect(feedTone({ ...item, event: ev(10, 'era_advance') })).toBe('good')
+    expect(EVENT_SPRITE.era_branch).toBeDefined()
+    expect(EVENT_SPRITE.era_branch).not.toBe(EVENT_SPRITE.era_advance)
+    expect(icons[EVENT_SPRITE.era_branch]).toBeDefined()
   })
 })
 

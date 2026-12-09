@@ -67,8 +67,9 @@ fn a_starving_desert_tribe_falls_into_the_hungry_then_climbs_out_onto_its_land()
     let told = sim
         .events
         .iter()
-        .any(|e| e.etype == "era_advance" && e.detail.contains(hungry.flavour));
+        .any(|e| e.etype == "era_branch" && e.news && e.detail.contains(hungry.flavour));
     assert!(told, "entering a branch is told with its flavour line");
+    assert!(sim.events.iter().all(|e| e.etype != "era_advance"));
     let frame = sim.state_json();
     assert_eq!(frame["lineage_branches"][CLAN], "the_hungry");
 
@@ -95,7 +96,7 @@ fn a_tribe_with_nothing_holding_stays_on_the_main_line_and_is_not_sent() {
     sim.tick_count = 3_151;
     sim.update_lineage_branches();
     assert_eq!(branch_of(&sim), None);
-    assert!(sim.events.iter().all(|e| e.etype != "era_advance"));
+    assert!(sim.events.iter().all(|e| e.etype != "era_branch"));
     let frame = sim.state_json();
     assert!(frame["lineage_branches"].get(CLAN).is_none());
 }

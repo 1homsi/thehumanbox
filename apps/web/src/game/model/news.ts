@@ -14,6 +14,7 @@ const NEWS_EVENT_TYPES = new Set([
   'meteor',
   'era',
   'era_advance',
+  'era_branch',
   'disease_death',
   'smite',
   'war_declared',

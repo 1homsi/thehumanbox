@@ -76,6 +76,15 @@ describe('watchChanges', () => {
     expect(again.hits).toEqual([])
   })
 
+  it('never pauses for a tribe entering or leaving a branch era', () => {
+    const watch = start(world({ tick: 100 }))
+    const { hits } = watchChanges(
+      watch,
+      world({ tick: 200, events: [event(150, 'era_branch', 'Ash'), event(160, 'era_branch', 'Birch')] }),
+    )
+    expect(hits).toEqual([])
+  })
+
   it('ignores event kinds that are not a watched change', () => {
     const watch = start(world({ tick: 100 }))
     const { hits } = watchChanges(

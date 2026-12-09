@@ -10,6 +10,7 @@ describe('news', () => {
   it('falls back to the news kinds for older snapshots', () => {
     expect(isNewsEvent({ type: 'prayer' })).toBe(true)
     expect(isNewsEvent({ type: 'era_advance' })).toBe(true)
+    expect(isNewsEvent({ type: 'era_branch' })).toBe(true)
   })
 
   it('shows the first caravan between two tribes, and not every load', () => {
