@@ -7,6 +7,9 @@ use crate::world::{
 };
 use rand::{Rng, RngExt};
 
+mod climate;
+#[cfg(test)]
+mod climate_tests;
 mod disasters;
 mod evolution;
 mod fallout;
@@ -18,6 +21,7 @@ mod log;
 mod tests;
 mod weather;
 
+pub use climate::*;
 pub use disasters::*;
 pub use evolution::*;
 pub use fallout::*;

@@ -296,3 +296,33 @@ pub(super) fn run_world_report_sweep(start_seed: u64, sweep_seeds: usize) -> usi
     println!(" unhealthy_worlds={} / {}", unhealthy, reports.len());
     unhealthy
 }
+
+pub(super) fn biome_line(sim: &Simulation) -> String {
+    const NAMES: [&str; 10] = [
+        "grassland",
+        "forest",
+        "desert",
+        "wetland",
+        "tundra",
+        "volcanic",
+        "jungle",
+        "savanna",
+        "taiga",
+        "badlands",
+    ];
+    let mut counts = [0usize; 10];
+    for (tile, biome) in sim.grid.tiles.iter().zip(&sim.grid.biome) {
+        if matches!(
+            Tile::from_i8(*tile),
+            Tile::Water | Tile::Void | Tile::Flooded | Tile::Ice
+        ) {
+            continue;
+        }
+        counts[usize::from(*biome).min(9)] += 1;
+    }
+    let mut line = format!("biomes t={}", sim.tick_count);
+    for (name, count) in NAMES.iter().zip(counts) {
+        line.push_str(&format!(" {name}={count}"));
+    }
+    line
+}

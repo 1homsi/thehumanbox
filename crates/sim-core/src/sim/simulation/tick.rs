@@ -196,6 +196,7 @@ impl Simulation {
         }
         let temperature = self.season_temperature_now();
         tick_ice(&mut self.grid, temperature, self.tick_count, &mut self.rng);
+        self.tick_land_drift();
         crate::sim::agriculture::tick_farm_weather(
             &mut self.farms,
             self.tick_count,

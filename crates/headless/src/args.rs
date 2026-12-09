@@ -30,6 +30,7 @@ pub(super) struct Args {
     /// `--frames`: after every tick, build and encode the delta frame the browser worker posts, and put its
     /// cost and size in the `--profile` CSV (the perf gate's crowd run checks them).
     pub(super) frames: bool,
+    pub(super) biomes: bool,
 }
 
 pub(super) fn parse() -> Args {
@@ -142,6 +143,7 @@ pub(super) fn parse() -> Args {
     let save = path_after("--save");
     let full = args.iter().any(|a| a == "--full");
     let frames = args.iter().any(|a| a == "--frames");
+    let biomes = args.iter().any(|a| a == "--biomes");
     Args {
         seed,
         max_ticks,
@@ -167,5 +169,6 @@ pub(super) fn parse() -> Args {
         crowd_at,
         full,
         frames,
+        biomes,
     }
 }
