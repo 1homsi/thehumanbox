@@ -92,15 +92,7 @@
   "footer": {
     "era": "시대",
     "eras": {
-      "genesis": "창세",
-      "forager": "채집",
-      "fire": "불",
-      "shelter": "거처",
-      "tribal": "부족",
-      "invention": "발명",
-      "cooking": "요리",
-      "masonry": "석공",
-      "equilibrium": "균형"
+      "genesis": "창세"
     },
     "day": "낮",
     "night": "밤",

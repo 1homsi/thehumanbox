@@ -92,15 +92,7 @@
   "footer": {
     "era": "epoka",
     "eras": {
-      "genesis": "GENEZA",
-      "forager": "ZBIERACZE",
-      "fire": "OGIEŃ",
-      "shelter": "SCHRONIENIE",
-      "tribal": "PLEMIENNA",
-      "invention": "WYNALAZKI",
-      "cooking": "GOTOWANIE",
-      "masonry": "MURARSTWO",
-      "equilibrium": "RÓWNOWAGA"
+      "genesis": "GENEZA"
     },
     "day": "dzień",
     "night": "noc",

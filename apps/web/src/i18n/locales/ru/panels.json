@@ -92,15 +92,7 @@
   "footer": {
     "era": "эпоха",
     "eras": {
-      "genesis": "ТВОРЕНИЕ",
-      "forager": "СОБИРАТЕЛИ",
-      "fire": "ОГОНЬ",
-      "shelter": "УКРЫТИЕ",
-      "tribal": "ПЛЕМЕННАЯ",
-      "invention": "ИЗОБРЕТЕНИЯ",
-      "cooking": "ГОТОВКА",
-      "masonry": "КАМЕНОТЕСНОЕ",
-      "equilibrium": "РАВНОВЕСИЕ"
+      "genesis": "ТВОРЕНИЕ"
     },
     "day": "день",
     "night": "ночь",

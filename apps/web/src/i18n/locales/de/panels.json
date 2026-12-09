@@ -92,15 +92,7 @@
   "footer": {
     "era": "Epoche",
     "eras": {
-      "genesis": "GENESIS",
-      "forager": "SAMMLER",
-      "fire": "FEUER",
-      "shelter": "UNTERSCHLUPF",
-      "tribal": "STAMMES",
-      "invention": "ERFINDUNG",
-      "cooking": "KOCHEN",
-      "masonry": "MAUERWERK",
-      "equilibrium": "GLEICHGEWICHT"
+      "genesis": "GENESIS"
     },
     "day": "Tag",
     "night": "Nacht",
