@@ -508,6 +508,8 @@
     "statusDead": "사망",
     "fire": "불",
     "shelter": "거처",
+    "women": "여성",
+    "men": "남성",
     "allTribes": "모든 부족",
     "empty": "일치하는 생명체가 없습니다",
     "genAge": "{gen}세대 · {days}일",

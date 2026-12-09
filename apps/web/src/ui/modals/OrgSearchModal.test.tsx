@@ -135,6 +135,14 @@ describe('OrgSearchModal', () => {
     expect(fire.getAttribute('aria-pressed')).toBe('false')
   })
 
+  it('names the sex filter chips in words', () => {
+    render([organism('a')])
+    const chips = [...document.querySelectorAll<HTMLElement>('.org-search-filters .filter-chip')]
+    const named = (symbol: string) => chips.find((c) => c.textContent === symbol)?.getAttribute('aria-label')
+    expect(named('♀')).toBe('women')
+    expect(named('♂')).toBe('men')
+  })
+
   it('shows a founder as generation 1, as the card does', () => {
     render([{ ...organism('a'), generation: 0 } as OrganismState])
     const meta = el('.org-search-meta').textContent ?? ''

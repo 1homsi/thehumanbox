@@ -508,6 +508,8 @@
     "statusDead": "morti",
     "fire": "fuoco",
     "shelter": "riparo",
+    "women": "donne",
+    "men": "uomini",
     "allTribes": "tutte le tribù",
     "empty": "nessun organismo corrisponde",
     "genAge": "g{gen} · {days}gg",

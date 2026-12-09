@@ -532,6 +532,8 @@
     "statusDead": "zmarłe",
     "fire": "ogień",
     "shelter": "schronienie",
+    "women": "kobiety",
+    "men": "mężczyźni",
     "allTribes": "wszystkie plemiona",
     "empty": "brak organizmów pasujących do wyszukiwania",
     "genAge": "p{gen} · {days}d",
