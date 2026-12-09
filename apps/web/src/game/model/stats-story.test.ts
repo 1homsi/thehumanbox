@@ -62,13 +62,29 @@ describe('the population story', () => {
 
 describe('the year so far', () => {
   it('reads the current year', () => {
-    expect(yearStory({ births_by_year: [5, 30], deaths_by_year: [2, 10] })).toEqual({
+    expect(yearStory({ births_by_year: [5, 30], deaths_by_year: [2, 10] }, YEAR_TICKS + 5)).toEqual({
       born: 30,
       died: 10,
       why: 'boom',
     })
-    expect(yearStory({ births_by_year: [5], deaths_by_year: [9] }).why).toBe('fewer')
-    expect(yearStory({}).why).toBe('quiet')
+    expect(yearStory({ births_by_year: [5], deaths_by_year: [9] }, 0).why).toBe('fewer')
+    expect(yearStory({}, 0).why).toBe('quiet')
+  })
+
+  it('counts nobody for a year in which nothing has happened yet', () => {
+    expect(yearStory({ births_by_year: [5, 30], deaths_by_year: [2, 10] }, 3 * YEAR_TICKS)).toEqual({
+      born: 0,
+      died: 0,
+      why: 'quiet',
+    })
+  })
+
+  it('never mixes the births of one year with the deaths of another', () => {
+    expect(yearStory({ births_by_year: [4, 0, 6], deaths_by_year: [1, 3] }, 2 * YEAR_TICKS)).toEqual({
+      born: 6,
+      died: 0,
+      why: 'boom',
+    })
   })
 })
 

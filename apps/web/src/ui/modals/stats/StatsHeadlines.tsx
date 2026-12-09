@@ -55,7 +55,7 @@ function signed(n: number): string {
 
 export function StatsHeadlines({ world }: { world: WorldState }) {
   const pop = populationStory(world)
-  const year = yearStory(world.history)
+  const year = yearStory(world.history, world.tick)
   const ideas = ideasKnown(world.organisms)
   const ties = relationsStory(world)
 

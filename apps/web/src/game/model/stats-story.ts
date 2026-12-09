@@ -70,9 +70,11 @@ export interface YearStory {
 
 export function yearStory(
   history: Pick<WorldState['history'], 'births_by_year' | 'deaths_by_year'>,
+  tick: number,
 ): YearStory {
-  const born = history.births_by_year?.at(-1) ?? 0
-  const died = history.deaths_by_year?.at(-1) ?? 0
+  const year = Math.floor(Math.max(0, tick) / YEAR_TICKS)
+  const born = history.births_by_year?.[year] ?? 0
+  const died = history.deaths_by_year?.[year] ?? 0
   if (born === 0 && died === 0) return { born, died, why: 'quiet' }
   if (born >= Math.max(1, died) * 2) return { born, died, why: 'boom' }
   return { born, died, why: born >= died ? 'more' : 'fewer' }
