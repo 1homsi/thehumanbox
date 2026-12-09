@@ -207,6 +207,7 @@ export function OrgSearchModal({ organisms, onTrack, onClose, lineageNames }: Pr
           <div className="tribe-dropdown" ref={tribeRef}>
             <button
               className={clsx('filter-chip', 'tribe-dropdown-btn', lineageF !== 'all' && 'active')}
+              aria-expanded={tribeOpen}
               onClick={() => setTribeOpen((o) => !o)}
             >
               {lineageF !== 'all' && (
@@ -216,19 +217,23 @@ export function OrgSearchModal({ organisms, onTrack, onClose, lineageNames }: Pr
             </button>
             {tribeOpen && (
               <div className="tribe-dropdown-menu">
-                <div
+                <button
+                  type="button"
                   className={clsx('tribe-dropdown-item', lineageF === 'all' && 'active')}
+                  aria-pressed={lineageF === 'all'}
                   onClick={() => {
                     setLineageF('all')
                     setTribeOpen(false)
                   }}
                 >
                   {t('dialogs.orgSearch.allTribes')}
-                </div>
+                </button>
                 {lineages.map((lid) => (
-                  <div
+                  <button
+                    type="button"
                     key={lid}
                     className={clsx('tribe-dropdown-item', lineageF === lid && 'active')}
+                    aria-pressed={lineageF === lid}
                     onClick={() => {
                       setLineageF(lid)
                       setTribeOpen(false)
@@ -236,7 +241,7 @@ export function OrgSearchModal({ organisms, onTrack, onClose, lineageNames }: Pr
                   >
                     <span className="tribe-dot" style={{ background: lineageColor(lid) }} />
                     {tn(lid)}
-                  </div>
+                  </button>
                 ))}
               </div>
             )}
@@ -257,7 +262,15 @@ export function OrgSearchModal({ organisms, onTrack, onClose, lineageNames }: Pr
                 key={org.id}
                 className={clsx('org-search-entry', !org.alive && 'dead', isSelected && 'selected')}
                 style={{ borderLeft: `3px solid ${org.alive ? color : '#3a3a3a'}` }}
+                role="button"
+                tabIndex={0}
+                aria-pressed={isSelected}
                 onClick={() => setSelectedId(isSelected ? null : org.id)}
+                onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
+                  e.preventDefault()
+                  setSelectedId(isSelected ? null : org.id)
+                }}
               >
                 <div className="org-search-entry-top">
                   <span className="org-search-name" style={{ color: org.alive ? '#eee' : '#888' }}>
