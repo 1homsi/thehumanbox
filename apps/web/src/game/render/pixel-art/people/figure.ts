@@ -7,7 +7,9 @@ import {
 import type { AgeStage, HumanSex } from '../../character-visuals.ts'
 import { DYES, GREY_HAIR, HAIR, INK_HEX, SKIN, STICK } from './colours.ts'
 import type { Dye, Pair, Tones } from './colours.ts'
+import { branchOf, lookStep } from '../../../model/era-branches.ts'
 import { OUTFITS } from './outfits.ts'
+import { BRANCH_OUTFITS } from './outfits-branches.ts'
 
 export interface Wearer {
   appearance: number
@@ -88,7 +90,7 @@ export function figureCell(
   const who = wearer(sex, stage, appearance)
   const skin = who.skin
   const hair = stage === 'elder' ? GREY_HAIR[appearance % 2] : HAIR[appearance]
-  const outfit = OUTFITS[era](who)
+  const outfit = (BRANCH_OUTFITS[branchOf(era)?.name ?? ''] ?? OUTFITS[lookStep(era)])(who)
 
   if (stage === 'infant') drawInfant(put, top, frame, dir, skin, hair, outfit.wrap, appearance)
   else {

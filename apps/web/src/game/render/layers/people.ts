@@ -16,9 +16,10 @@ import {
 import { TILE } from '../../model/palette'
 import { orgVariant } from '../../model/org-variant'
 import { isFocused } from '../cf/people/people-sprites'
+import { beginPeoplePass } from '../pixel-art/people/atlas'
 
 import type { DrawFrame } from './frame'
-import { normalizeLineageEras } from '../../../shared/lineageEras'
+import { lineageDress } from '../../../shared/lineageEras'
 
 /**
  * The population in the 2D fallback: shadow, sprite, boat, a ring under the selected person,
@@ -28,6 +29,7 @@ export function draw_people(f: DrawFrame) {
   const { ctx, world, selectedOrgId, focus, viewFlags, cameraZoom, ox, oy, r0, r1, c0, c1, organisms, t } = f
   const characterDetail = zoomDetailLevel(cameraZoom)
   if (characterDetail === 'overview' && selectedOrgId == null) return
+  beginPeoplePass()
 
   const visible = organisms.filter(
     (org) =>
@@ -54,7 +56,7 @@ export function draw_people(f: DrawFrame) {
   for (const org of visible) orgMotion(org.id, org.x, org.y, t)
 
   const placer = new LabelPlacer()
-  const eras = normalizeLineageEras(world.lineage_eras)
+  const eras = lineageDress(world)
   const peopleAtlas = getPeopleAtlas()
   const smoothing = ctx.imageSmoothingEnabled
   ctx.imageSmoothingEnabled = false

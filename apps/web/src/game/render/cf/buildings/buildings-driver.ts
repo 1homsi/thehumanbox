@@ -61,6 +61,7 @@ export class BuildingsDriver implements CfDriver {
   /** The atlas epoch `sig` was taken at (the epoch can move during a rebuild, see the end of update). */
   private sigAtlasEpoch = -1
   private tiersFor: unknown = null
+  private branchesFor: unknown = null
   private tiers = new Map<string, number>()
   /** Bumped when the tier map is rebuilt (the `lineage_eras` object changed), so the frame key sees it. */
   private tiersEpoch = 0
@@ -101,9 +102,10 @@ export class BuildingsDriver implements CfDriver {
       this.sigAtlasEpoch = -1
       return true
     }
-    if (this.tiersFor !== world.lineage_eras) {
+    if (this.tiersFor !== world.lineage_eras || this.branchesFor !== world.lineage_branches) {
       this.tiersFor = world.lineage_eras
-      this.tiers = lineageEraIndexes(world.lineage_eras)
+      this.branchesFor = world.lineage_branches
+      this.tiers = lineageEraIndexes(world.lineage_eras, world.lineage_branches)
       this.tiersEpoch++
     }
     if (this.culturesFor !== world.nations) {

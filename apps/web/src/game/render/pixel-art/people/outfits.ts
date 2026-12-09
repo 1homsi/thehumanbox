@@ -49,7 +49,7 @@ import {
 } from './colours.ts'
 import type { Pair, Tones } from './colours.ts'
 
-type Make = (w: Wearer) => Outfit
+export type Make = (w: Wearer) => Outfit
 
 const sides = (t: Tones | Pair) => (x: number) => (x < 0 ? t[0] : t[1])
 const legs = (t: Tones | Pair) => (x: number) => (x < 0 ? t[0] : t[1])

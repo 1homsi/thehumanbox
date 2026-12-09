@@ -6,6 +6,8 @@ import { DRAWN, FLAT, drawBuildingArt } from './index.ts'
 import type { Look } from './index.ts'
 import { HOME_KIND_TIER } from './homes.ts'
 import { ERA_HOMES, HOME_KIND_ERA } from './home-by-era.ts'
+import { BRANCH_HOMES } from './homes-branches.ts'
+import { ERA_BRANCHES, lookIndex } from '../../../model/era-branches.ts'
 import { ERA_ORDER } from '../../../model/era-tier.ts'
 import { SIGNS } from './trades.ts'
 import { snowOn, wornOn } from './wear.ts'
@@ -193,6 +195,59 @@ describe('wear and weather', () => {
     for (let i = 0; i < plain.px.length; i++) {
       expect(worn.px[i] === 0).toBe(plain.px[i] === 0)
       if (plain.px[i] === INK) expect(worn.px[i]).toBe(INK)
+    }
+  })
+})
+
+describe('homes of each branch era', () => {
+  const VARIANTS = [0, 1, 2, 3, 4, 5, 6, 7]
+  const drawn = ERA_BRANCHES.filter((b) => b.name in BRANCH_HOMES)
+  const homesOf = (era: number, step: number) => {
+    const looks = new Set<string>()
+    for (const kind of HOMES) {
+      if (HOME_KIND_ERA[kind] > step) continue
+      for (const variant of VARIANTS) looks.add(sig(draw(kind, { era, variant })))
+    }
+    return looks
+  }
+
+  it('has homes only for branch eras that exist', () => {
+    const known = new Set(ERA_BRANCHES.map((b) => b.name))
+    expect(Object.keys(BRANCH_HOMES).filter((name) => !known.has(name))).toEqual([])
+  })
+
+  it('houses a branch era with no homes of its own as its step', () => {
+    const plain = ERA_BRANCHES.find((b) => !(b.name in BRANCH_HOMES))
+    if (!plain) return
+    const era = lookIndex(ERA_ORDER[plain.step], plain.name)
+    expect(sig(draw('House', { era }))).toBe(sig(draw('House', { era: plain.step })))
+  })
+
+  it('keeps a home kind that belongs to a later era in that era', () => {
+    const era = lookIndex('stone', 'bone_winter')
+    expect(sig(draw('Skyscraper', { era }))).toBe(sig(draw('Skyscraper', { era: 1 })))
+  })
+
+  it('shares no home between a branch era and any era or other branch', () => {
+    const owner = new Map<string, string>()
+    const shared: string[] = []
+    const claim = (name: string, looks: Set<string>) => {
+      for (const look of looks) {
+        const other = owner.get(look)
+        if (other) shared.push(`${name} shares a home with ${other}`)
+        else owner.set(look, name)
+      }
+    }
+    ERA_ORDER.forEach((name, era) => claim(name, homesOf(era, era)))
+    for (const b of drawn) claim(b.name, homesOf(lookIndex(ERA_ORDER[b.step], b.name), b.step))
+    expect([...new Set(shared)]).toEqual([])
+  })
+
+  it('builds at least two forms of house in each drawn branch era', () => {
+    for (const b of drawn) {
+      const era = lookIndex(ERA_ORDER[b.step], b.name)
+      const forms = new Set(VARIANTS.map((variant) => sig(draw('House', { era, variant }))))
+      expect(forms.size, b.name).toBeGreaterThanOrEqual(2)
     }
   })
 })

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { ERA_BRANCHES, branchOf, lookIndex } from '../../../model/era-branches'
 import { ERA_ORDER } from '../../../model/era-tier'
 import {
   HUMAN_APPEARANCES,
@@ -10,12 +11,20 @@ import {
 } from '../../character-visuals'
 import { figureCell } from './figure'
 import { OUTFITS } from './outfits'
+import { BRANCH_OUTFITS } from './outfits-branches'
 
 const signature = (cell: Map<number, string>) =>
   [...cell]
     .sort((a, b) => a[0] - b[0])
     .map(([k, c]) => `${k}${c}`)
     .join('')
+
+const DRAWN_BRANCHES = ERA_BRANCHES.filter((b) => b.name in BRANCH_OUTFITS)
+const LOOKS = [
+  ...ERA_ORDER.map((_, era) => era),
+  ...DRAWN_BRANCHES.map((b) => lookIndex(ERA_ORDER[b.step], b.name)),
+]
+const nameOf = (look: number) => branchOf(look)?.name ?? ERA_ORDER[look]
 
 describe('clothing of each era', () => {
   it('has an outfit for every era', () => {
@@ -27,30 +36,28 @@ describe('clothing of each era', () => {
       for (const stage of HUMAN_STAGE_ORDER)
         for (let appearance = 0; appearance < HUMAN_APPEARANCES; appearance++) {
           const seen = new Map<string, number>()
-          for (let era = 0; era < ERA_ORDER.length; era++) {
+          for (const era of LOOKS) {
             const key = signature(figureCell(sex, stage, appearance, era, 0, 0))
             const other = seen.get(key)
-            expect(
-              other,
-              `${sex} ${stage} ${appearance}: ${ERA_ORDER[era]} looks like ${ERA_ORDER[other ?? 0]}`,
-            ).toBeUndefined()
+            if (other !== undefined)
+              throw new Error(`${sex} ${stage} ${appearance}: ${nameOf(era)} looks like ${nameOf(other)}`)
             seen.set(key, era)
           }
         }
   })
 
   it('keeps the six appearances of one era apart', () => {
-    for (let era = 0; era < ERA_ORDER.length; era++)
+    for (const era of LOOKS)
       for (const sex of HUMAN_SEX_ORDER) {
         const looks = new Set<string>()
         for (let appearance = 0; appearance < HUMAN_APPEARANCES; appearance++)
           looks.add(signature(figureCell(sex, 'adult', appearance, era, 0, 0)))
-        expect(looks.size, `${ERA_ORDER[era]} ${sex}`).toBe(HUMAN_APPEARANCES)
+        expect(looks.size, `${nameOf(era)} ${sex}`).toBe(HUMAN_APPEARANCES)
       }
   })
 
   it('draws every figure inside its height, standing on the feet row', () => {
-    for (let era = 0; era < ERA_ORDER.length; era++)
+    for (const era of LOOKS)
       for (const sex of HUMAN_SEX_ORDER)
         for (const stage of HUMAN_STAGE_ORDER)
           for (let appearance = 0; appearance < HUMAN_APPEARANCES; appearance++)
@@ -65,7 +72,21 @@ describe('clothing of each era', () => {
                   if (y > bottom) bottom = y
                 }
                 if (top < HUMAN_FEET_ROW - HUMAN_HEIGHT[stage] || bottom > HUMAN_FEET_ROW || cell.size < 10)
-                  throw new Error(`${ERA_ORDER[era]} ${sex} ${stage} ${appearance} spans ${top}..${bottom}`)
+                  throw new Error(`${nameOf(era)} ${sex} ${stage} ${appearance} spans ${top}..${bottom}`)
               }
+  })
+
+  it('has clothing only for branch eras that exist', () => {
+    const known = new Set(ERA_BRANCHES.map((b) => b.name))
+    expect(Object.keys(BRANCH_OUTFITS).filter((name) => !known.has(name))).toEqual([])
+  })
+
+  it('dresses a branch era with no clothing of its own as its step', () => {
+    const plain = ERA_BRANCHES.find((b) => !(b.name in BRANCH_OUTFITS))
+    if (!plain) return
+    const look = lookIndex(ERA_ORDER[plain.step], plain.name)
+    expect(signature(figureCell('female', 'adult', 0, look, 0, 0))).toBe(
+      signature(figureCell('female', 'adult', 0, plain.step, 0, 0)),
+    )
   })
 })

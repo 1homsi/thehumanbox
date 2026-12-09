@@ -1,5 +1,5 @@
 import { lineageEraIndexes } from '.././draw-helpers'
-import { ERA_INDEX_TIER } from '../../model/era-tier'
+import { lookTier } from '../../model/era-branches'
 
 import { drawBuilding, RUIN_CRUMBLE_TICKS, sortBuildingsByDepth } from '.././buildings2d'
 
@@ -29,7 +29,7 @@ export function draw_buildings(f: DrawFrame) {
       (b) => b.x - ox >= cxLo && b.x - ox <= cxHi && b.y - oy >= ryLo && b.y - oy <= ryHi,
     ),
   )
-  const eras = lineageEraIndexes(world.lineage_eras)
+  const eras = lineageEraIndexes(world.lineage_eras, world.lineage_branches)
   for (const b of sorted) {
     if (typeof b.x !== 'number' || typeof b.y !== 'number') continue
     drawBuilding(
@@ -49,7 +49,7 @@ export function draw_buildings(f: DrawFrame) {
         fh: b.fh,
         // The sim sends the owner as `lineage_id`; reading only `owner_lineage` left every building
         // in the Stone Age style.
-        tier: ERA_INDEX_TIER[eras.get(b.owner_lineage ?? b.lineage_id ?? '') ?? 0] ?? 0,
+        tier: lookTier(eras.get(b.owner_lineage ?? b.lineage_id ?? '') ?? 0),
         era: eras.get(b.owner_lineage ?? b.lineage_id ?? '') ?? 0,
         ruinAge:
           b.ruined && b.ruined_at_tick != null ? (world.tick - b.ruined_at_tick) / RUIN_CRUMBLE_TICKS : 0,

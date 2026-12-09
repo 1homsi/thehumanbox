@@ -1,6 +1,7 @@
 import type { WorldState } from '../../shared/types'
 import { t, type MessageKey } from '../../i18n'
 import { eraWord } from '../../shared/era-words'
+import { lineageDress } from '../../shared/lineageEras'
 import { wealthGapOf } from './inequality'
 import { leadershipOf } from './leadership'
 import { townLine, townNear } from './town-role'
@@ -91,10 +92,11 @@ export function tradeOfTribe(
 }
 
 /** A tribe's era in words, from the simulation's lineage eras (a list of rows or a map). */
-export function eraNameOf(world: Pick<WorldState, 'lineage_eras'>, lineage: string): string | null {
-  const eras = world.lineage_eras
-  if (!eras) return null
-  const raw = Array.isArray(eras) ? eras.find((row) => row.lineage_id === lineage)?.era_name : eras[lineage]
+export function eraNameOf(
+  world: Pick<WorldState, 'lineage_eras' | 'lineage_branches'>,
+  lineage: string,
+): string | null {
+  const raw = lineageDress(world)[lineage]
   return raw ? eraWord(raw) : null
 }
 
