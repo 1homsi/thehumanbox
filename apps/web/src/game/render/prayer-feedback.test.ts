@@ -1,7 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { loadLocale } from '../../i18n'
 import {
   activePrayerEffects,
   celebrating,
+  drawPrayerFeedback,
   resetPrayerFeedback,
   updatePrayerFeedback,
 } from './prayer-feedback'
@@ -52,5 +54,27 @@ describe('prayer feedback', () => {
     expect(celebrating('b', 12, 7, 2000)).toBe(false)
     expect(celebrating('a', 60, 7, 2000)).toBe(false)
     expect(celebrating('a', 12, 7, 9000)).toBe(false)
+  })
+
+  describe('in another language', () => {
+    afterEach(async () => {
+      await loadLocale('en')
+    })
+
+    it('thanks the player in the active language', async () => {
+      await loadLocale('de')
+      updatePrayerFeedback([prayer(1, 'a')], faith([], []), 0)
+      updatePrayerFeedback([], faith(['a'], []), 100)
+      const texts: string[] = []
+      const ctx = new Proxy(
+        {},
+        {
+          get: (_target, key) => (key === 'fillText' ? (text: string) => texts.push(text) : () => {}),
+          set: () => true,
+        },
+      ) as unknown as CanvasRenderingContext2D
+      drawPrayerFeedback(ctx, (x, y) => [x, y], 1, 200)
+      expect(texts).toEqual(['danke', 'danke'])
+    })
   })
 })
