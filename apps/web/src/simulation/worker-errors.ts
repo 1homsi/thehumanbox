@@ -42,7 +42,7 @@ const KEYS: Record<WorkerErrorCode, MessageKey> = {
 }
 
 function isWorkerErrorCode(value: unknown): value is WorkerErrorCode {
-  return typeof value === 'string' && Object.hasOwn(KEYS, value)
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(KEYS, value)
 }
 
 export function workerErrorText(code: unknown, detail: unknown, fallback: string): string {

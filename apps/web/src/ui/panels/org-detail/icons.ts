@@ -5,7 +5,7 @@ import { t, type MessageKey } from '../../../i18n'
  * `constructor` or `toString` misses instead of finding a function every object inherits.
  */
 export function ownEntry<T>(table: Readonly<Record<string, T>>, id: string): T | undefined {
-  return Object.hasOwn(table, id) ? table[id] : undefined
+  return Object.prototype.hasOwnProperty.call(table, id) ? table[id] : undefined
 }
 
 export const AGE_STAGE_ICON: Record<string, string> = {
