@@ -11,5 +11,5 @@ export interface GapYear {
 }
 
 export function wealthGapYears(values: readonly number[]): GapYear[] {
-  return values.map((gini, year) => ({ year, gini, word: wealthGapLabel(gini) }))
+  return values.map((gini, index) => ({ year: index + 1, gini, word: wealthGapLabel(gini) }))
 }
