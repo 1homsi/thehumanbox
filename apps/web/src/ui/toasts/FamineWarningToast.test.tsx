@@ -74,6 +74,28 @@ describe('FamineWarningToast', () => {
     expect(host.querySelector('.famine-toast')).toBeNull()
   })
 
+  it('one press of the × clears the warnings still waiting, instead of showing the next in its place', () => {
+    const two = (tick: number, food: number): WorldState => {
+      const w = world(tick, food)
+      return {
+        ...w,
+        lineage_names: { a: 'Ash', b: 'Bren' },
+        organisms: [
+          ...w.organisms,
+          { id: '3', alive: true, lineage_id: 'b', energy: food, x: 20, y: 20 },
+          { id: '4', alive: true, lineage_id: 'b', energy: food, x: 20, y: 20 },
+        ],
+        settlements: [...w.settlements, { lineage_id: 'b', center: [20, 20] }],
+      } as unknown as WorldState
+    }
+    const { host, rerender } = mount(two(100, 0.8))
+    rerender(two(200, 0.1))
+    expect(host.querySelector('.famine-toast')).not.toBeNull()
+
+    act(() => (host.querySelector('.famine-toast-close') as HTMLButtonElement).click())
+    expect(host.querySelector('.famine-toast')).toBeNull()
+  })
+
   it('a hungry person with no tribe id brings no warning and does not break the next real one', () => {
     const stray = (w: WorldState): WorldState => ({
       ...w,
