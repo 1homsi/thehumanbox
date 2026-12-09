@@ -179,7 +179,7 @@ export function AppHeader({
                   }),
                 )}
               >
-                <span className="hdr-chip moon-badge">
+                <span className="hdr-chip moon-badge" tabIndex={0}>
                   <ToolSprite icon="🌙" size={16} />
                   <span className="hdr-chip-label">{label}</span>
                 </span>
@@ -188,7 +188,7 @@ export function AppHeader({
           })()}
         {world?.current_era && world.current_era !== 'genesis' && world.current_era !== 'equilibrium' && (
           <Tooltip tip={tip(t('header.eraTitle', { era: eraWord(world.current_era) }), t('header.eraBody'))}>
-            <span className={clsx('hdr-chip', 'era-badge', `era-${world.current_era}`)}>
+            <span className={clsx('hdr-chip', 'era-badge', `era-${world.current_era}`)} tabIndex={0}>
               {eraWord(world.current_era)}
             </span>
           </Tooltip>

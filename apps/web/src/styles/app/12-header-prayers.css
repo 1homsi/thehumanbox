@@ -106,6 +106,10 @@
   background: #1a130d;
   color: #e7d8bc;
 }
+.header .hdr-chip:focus-visible {
+  outline: 2px solid #e8b64c;
+  outline-offset: -4px;
+}
 .header .hdr-chip.moon-badge {
   text-transform: lowercase;
 }

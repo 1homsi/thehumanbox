@@ -28,7 +28,12 @@ export function WeatherChip({ world }: { world: WeatherWorld }) {
   )
   return (
     <Tooltip tip={tip}>
-      <span className={clsx('hdr-chip', 'weather-chip', severe.key)} role="img" aria-label={label}>
+      <span
+        className={clsx('hdr-chip', 'weather-chip', severe.key)}
+        role="img"
+        aria-label={label}
+        tabIndex={0}
+      >
         {conditions.map((c) => (
           <ToolSprite key={c.key} icon={c.icon} size={16} />
         ))}
