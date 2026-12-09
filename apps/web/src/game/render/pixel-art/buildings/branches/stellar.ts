@@ -379,7 +379,9 @@ function dwarfDome(look: Look): Art {
   let base = g
   let hw = clamp((w >> 1) - 2, 5, tall ? 14 : 10)
   for (let k = 0; k < tiers; k++) {
-    const dh = tall ? clamp(Math.floor(Math.min(h, R - 6) / tiers), 5, 12) : clamp(hw, 5, Math.max(6, h))
+    const dh = tall
+      ? clamp(Math.floor(Math.min(h, R - 6) / tiers), 5, 12)
+      : clamp(hw + 2, 7, Math.max(7, h + 1))
     shell(a, cx, base, hw, dh, QUILT)
     for (let y = base - dh + 2; y < base; y += 3)
       for (let i = cx - hw; i <= cx + hw; i++) if (a.get(i, y) === QUILT[1]) a.set(i, y, QUILT[2])
@@ -388,7 +390,7 @@ function dwarfDome(look: Look): Art {
       base -= dh - 2
       hw = Math.max(4, hw - 3)
     } else {
-      const wr = clamp(Math.floor(dh / 3), 1, 3)
+      const wr = clamp(Math.floor(dh / 4), 1, 3)
       const wy = base - (dh >> 1)
       orb(a, cx, wy, wr + 1, CINDER)
       orb(a, cx, wy, wr, FAINT)
