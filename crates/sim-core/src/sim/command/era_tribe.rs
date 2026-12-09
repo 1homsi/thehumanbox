@@ -32,6 +32,18 @@ impl Simulation {
                 person.discoveries.insert((*d).to_string());
             }
         }
+        let living = self.organisms.iter().filter(|o| o.alive).count();
+        let limit = self.population_limit();
+        let reached = LADDER
+            .iter()
+            .copied()
+            .take_while(|e| *e <= era)
+            .filter(|e| living >= e.population_gate(limit))
+            .last();
+        if let Some(reached) = reached {
+            self.lineage_eras.insert(lineage, reached);
+            self.lineage_era_since.insert(lineage, self.tick_count);
+        }
         push_event(
             &mut self.events,
             self.tick_count,
@@ -73,6 +85,37 @@ mod tests {
                 assert!(person.discoveries.contains(*d), "{d} is known");
             }
         }
+    }
+
+    #[test]
+    fn a_tribe_founded_in_an_age_starts_in_it_instead_of_climbing_from_the_first() {
+        let mut sim = Simulation::new(81);
+        let before = sim.organisms.len();
+        sim.tick_count = 7_000;
+        let living = sim.organisms.iter().filter(|o| o.alive).count();
+        assert!(living >= Era::Bronze.population_gate(sim.population_limit()));
+        assert!(sim.apply_command_json(r#"{"cmd":"era_tribe","x":100.0,"y":100.0,"era":"bronze"}"#));
+        let lineage = sim.organisms[before].lineage_id;
+        assert_eq!(sim.lineage_eras.get(&lineage), Some(&Era::Bronze));
+        assert_eq!(sim.lineage_era_since.get(&lineage), Some(&7_000));
+    }
+
+    #[test]
+    fn a_tribe_founded_in_an_age_the_world_is_too_small_for_starts_as_far_as_its_people_allow() {
+        let mut sim = Simulation::new(81);
+        let before = sim.organisms.len();
+        let limit = sim.population_limit();
+        let living = sim.organisms.iter().filter(|o| o.alive).count();
+        assert!(living + 10 < Era::Rebirth.population_gate(limit));
+        assert!(sim.apply_command_json(r#"{"cmd":"era_tribe","x":100.0,"y":100.0,"era":"rebirth"}"#));
+        let lineage = sim.organisms[before].lineage_id;
+        let living = sim.organisms.iter().filter(|o| o.alive).count();
+        let era = sim.lineage_eras[&lineage];
+        assert!(era < Era::Rebirth);
+        assert!(living >= era.population_gate(limit));
+        assert!(era
+            .advance()
+            .is_some_and(|next| living < next.population_gate(limit)));
     }
 
     #[test]

@@ -569,6 +569,34 @@ fn family_names_survive_a_save_and_old_saves_derive_one() {
 }
 
 #[test]
+fn era_entry_ticks_survive_a_save_and_old_saves_start_the_stay_at_loading() {
+    use crate::sim::era::Era;
+
+    let mut sim = Simulation::new(0x1305);
+    sim.tick_count = 50_000;
+    sim.lineage_eras.insert("lin-a".into(), Era::Medieval);
+    sim.lineage_era_since.insert("lin-a".into(), 41_000);
+    let value = serde_json::to_value(sim.to_save_state()).expect("serialize");
+    assert_eq!(value["lineage_era_since"]["lin-a"], 41_000);
+
+    let kept: SaveState = serde_json::from_value(value.clone()).expect("deserialize");
+    let loaded = Simulation::from_save(sim.world_seed, kept);
+    assert_eq!(loaded.lineage_eras.get("lin-a"), Some(&Era::Medieval));
+    assert_eq!(loaded.lineage_era_since.get("lin-a"), Some(&41_000));
+
+    let mut value = value;
+    value
+        .as_object_mut()
+        .expect("save")
+        .remove("lineage_era_since")
+        .expect("the field was saved");
+    let old: SaveState = serde_json::from_value(value).expect("old save");
+    let loaded = Simulation::from_save(sim.world_seed, old);
+    assert_eq!(loaded.lineage_eras.get("lin-a"), Some(&Era::Medieval));
+    assert_eq!(loaded.lineage_era_since.get("lin-a"), Some(&50_000));
+}
+
+#[test]
 fn generations_reached_survive_a_save() {
     let mut sim = Simulation::new(0x6E7);
     sim.lineage_generations_reached.insert("lin-a".into(), 5);
