@@ -278,8 +278,9 @@ function moonShop(look: Look): Art {
       let c: number
       if (!inner) c = (flip ? i < 0 : i > 0) ? GOLDMOON[0] : j > ry * 0.4 ? GOLDMOON[2] : GOLDMOON[1]
       else if (j >= ry - 2) c = mod(i, 2) ? tone[0] : tone[1]
-      else if (mod(j + ry, 3) === 2) c = C.tan1
-      else if (mod(j + ry, 3) === 1 && mod(i, 3) === 0) c = lit ? C.gold5 : BOTTLES[mod(i + j, 4)]
+      else if (mod(j + ry, 4) === 3) c = C.tan1
+      else if (mod(j + ry, 4) >= 1 && mod(i, 3) === 0)
+        c = lit ? C.gold5 : BOTTLES[mod(Math.floor((j + ry) / 4), 4)]
       else c = lit ? C.plum1 : C.plum0
       a.set(cx + i, cy + j, c)
     }
