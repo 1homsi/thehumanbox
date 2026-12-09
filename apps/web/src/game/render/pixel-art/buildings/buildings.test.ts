@@ -5,7 +5,7 @@ import { FOOTPRINTS } from '../../building-draw/footprint-table.ts'
 import { DRAWN, FLAT, drawBuildingArt } from './index.ts'
 import type { Look } from './index.ts'
 import { HOME_KIND_TIER } from './homes.ts'
-import { ERA_HOMES, HOME_KIND_ERA } from './home-by-era.ts'
+import { ERA_HOMES, HOME_KIND_ERA, homeBranch } from './home-by-era.ts'
 import { BRANCH_HOMES } from './homes-branches.ts'
 import { ERA_BRANCHES, lookIndex } from '../../../model/era-branches.ts'
 import { ERA_ORDER } from '../../../model/era-tier.ts'
@@ -249,5 +249,47 @@ describe('homes of each branch era', () => {
       const forms = new Set(VARIANTS.map((variant) => sig(draw('House', { era, variant }))))
       expect(forms.size, b.name).toBeGreaterThanOrEqual(2)
     }
+  })
+})
+
+describe('homes of each branch era, on every plot', () => {
+  const drawn = ERA_BRANCHES.filter((b) => b.name in BRANCH_HOMES)
+  const kindsAt = (step: number) => HOMES.filter((kind) => HOME_KIND_ERA[kind] <= step)
+
+  it('fit the cell the map bakes them into, on any plot up to four by four', () => {
+    const misfits: string[] = []
+    for (const b of drawn) {
+      const era = lookIndex(ERA_ORDER[b.step], b.name)
+      for (const kind of kindsAt(b.step))
+        for (let fw = 1; fw <= 4; fw++)
+          for (let fh = 1; fh <= 4; fh++)
+            for (let variant = 0; variant < 2; variant++) {
+              const a = draw(kind, { era, variant, fw, fh })
+              if (a.w > fw * 8 + 16 || a.h > fh * 8 + 26)
+                misfits.push(`${b.name} ${kind} ${fw}x${fh} v${variant}: ${a.w}x${a.h}`)
+            }
+    }
+    expect(misfits).toEqual([])
+  })
+
+  it('carry their tribe’s roof colour wherever their step’s own homes do', () => {
+    const roofs = ['tile', 'slate', 'moss', 'straw'] as const
+    const tinted = (kind: string, era: number, variant: number) =>
+      new Set(roofs.map((roof) => sig(draw(kind, { era, variant, roof })))).size === roofs.length
+    const plain: string[] = []
+    for (const b of drawn) {
+      const era = lookIndex(ERA_ORDER[b.step], b.name)
+      for (const kind of kindsAt(b.step).filter(
+        (k) => HOME_KIND_ERA[k] === 0 || HOME_KIND_ERA[k] === b.step || k === 'House',
+      ))
+        for (let variant = 0; variant < 2; variant++)
+          if (
+            homeBranch(look(kind, { era, variant })) &&
+            tinted(kind, b.step, variant) &&
+            !tinted(kind, era, variant)
+          )
+            plain.push(`${b.name} ${kind} v${variant}`)
+    }
+    expect(plain).toEqual([])
   })
 })

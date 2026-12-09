@@ -353,6 +353,13 @@ function mast(a: Art, cx: number, y: number, h: number, flag: number, yards: num
 }
 
 function mastHouse(look: Look): Art {
+  const room = look.fh * 8 + 26
+  let art = mastHouseOf(look, 0)
+  for (let drop = 1; art.h > room && drop <= 3; drop++) art = mastHouseOf(look, drop)
+  return art
+}
+
+function mastHouseOf(look: Look, drop: number): Art {
   const { a, w, x, g, st, lit, huge } = site(look)
   const roof = roofOf(look, ROOF_SLATE)
   const n = huge ? 3 : 1
@@ -362,9 +369,9 @@ function mastHouse(look: Look): Art {
   piles(a, x, g, w)
   for (let i = 0; i < n; i++) {
     const hcx = left + i * (hw + 1) + (hw >> 1) - 1
-    const storeys = st + 1 + (i === 1 ? 1 : 0)
+    const storeys = Math.max(1, st + 1 + (i === 1 ? 1 : 0) - drop)
     const top = narrowHouse(a, hcx, g - 4, hw, storeys, PAINTS[(look.variant + i) % 4], roof, lit)
-    if (i === n >> 1) mast(a, hcx, top, st >= 3 ? 12 : 9, C.red4, 1)
+    if (i === n >> 1) mast(a, hcx, top, st >= 3 && drop === 0 ? 12 : 9, C.red4, 1)
   }
   return finish(a)
 }
