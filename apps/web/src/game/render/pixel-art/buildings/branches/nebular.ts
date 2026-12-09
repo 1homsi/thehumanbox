@@ -155,10 +155,9 @@ function fold(look: Look): Art {
 }
 
 function boardedDoor(a: Art, x: number, g: number, mark: number) {
-  a.rect(x, g - 5, 4, 5, C.gold1)
-  line(a, x, g - 5, x + 3, g - 1, C.tan3)
-  line(a, x + 3, g - 5, x, g - 1, C.tan3)
-  a.set(x + 1, g - 3, mark).set(x + 2, g - 3, mark)
+  a.rect(x, g - 5, 5, 5, C.grey1).hline(x, g - 6, 5, mark)
+  line(a, x, g - 5, x + 4, g - 1, C.tan4)
+  line(a, x + 4, g - 5, x, g - 1, C.tan4)
 }
 
 function motes(a: Art, x: number, w: number, y: number, seed: number) {
