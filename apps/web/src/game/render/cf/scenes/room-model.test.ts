@@ -47,6 +47,15 @@ describe('room occupants', () => {
     expect(a.frame % HUMAN_ATLAS_COLS).toBe(0)
   })
 
+  it("dresses each occupant in the clothes of their own tribe's era", () => {
+    const [hides] = placeOccupants([occupant('a')], [[7, 5]])
+    const [suited] = placeOccupants([occupant('a')], [[7, 5]], { [occupant('a').org.lineage_id]: 'space' })
+    const [same] = placeOccupants([occupant('a')], [[7, 5]], { someone_else: 'space' })
+    expect(suited.frame).not.toBe(hides.frame)
+    expect(suited.frame % 8).toBe(0)
+    expect(same.frame).toBe(hides.frame)
+  })
+
   it('breathes between two frames, out of step from person to person', () => {
     const frames = (i: number) => Array.from({ length: 400 }, (_, t) => idleBob(t * 16, i))
     expect(new Set(frames(0))).toEqual(new Set([0, -1]))

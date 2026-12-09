@@ -36,7 +36,11 @@ export const HIT_RADIUS = 14
 export const OCCUPANT_SIZE = 32
 
 /** Occupants at their slots. A slot missing for someone puts them at the room's middle. */
-export function placeOccupants(occupants: readonly SceneOccupant[], slots: ReadonlyArray<[number, number]>) {
+export function placeOccupants(
+  occupants: readonly SceneOccupant[],
+  slots: ReadonlyArray<[number, number]>,
+  eras: Readonly<Record<string, string>> = {},
+) {
   return occupants.map((occ, i): PlacedOccupant => {
     const [cx, cy] = slots[i] ?? [7, 5]
     const sex = (occ.org.sex ?? 'male') as 'male' | 'female'
@@ -45,6 +49,7 @@ export function placeOccupants(occupants: readonly SceneOccupant[], slots: Reado
       resolveAgeStage(occ.org),
       0,
       deterministicAppearanceIndex(occ.org.id),
+      eras[occ.org.lineage_id],
     )
     return {
       id: occ.org.id,
