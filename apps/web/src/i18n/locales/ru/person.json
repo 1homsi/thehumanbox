@@ -268,7 +268,15 @@
     "whatTheyRemember": "ЧТО ОНИ ПОМНЯТ",
     "salience": "{kind} — значимость {percent}%",
     "salienceRecalled": "{kind} — значимость {percent}% · вспоминалось {count}×",
-    "salienceOnly": "значимость {percent}%"
+    "salienceOnly": "значимость {percent}%",
+    "kind": {
+      "core": "ключевое",
+      "episode": "эпизод",
+      "fact": "факт",
+      "bond": "связь",
+      "place": "место",
+      "dream": "сон"
+    }
   },
   "kin": {
     "mother": "мать",

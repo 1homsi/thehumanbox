@@ -2,6 +2,7 @@ import { lineageColor } from '../../../shared/constants'
 import { personName } from '../../../shared/personName'
 import type { OrganismState, OrgDetail } from '../../../shared/types'
 import { formatNumber, t } from '../../../i18n'
+import { memoryKindWord } from '../../sim-words'
 
 export function BondsRememberedSection({
   detail,
@@ -110,17 +111,17 @@ export function MemoriesSection({
                     title={
                       m.recalls > 0
                         ? t('person.memories.salienceRecalled', {
-                            kind: m.kind,
+                            kind: memoryKindWord(m.kind),
                             percent: (m.salience * 100).toFixed(0),
                             count: formatNumber(m.recalls),
                           })
                         : t('person.memories.salience', {
-                            kind: m.kind,
+                            kind: memoryKindWord(m.kind),
                             percent: (m.salience * 100).toFixed(0),
                           })
                     }
                   >
-                    {m.kind}
+                    {memoryKindWord(m.kind)}
                   </span>
                   <span className="thought-text" style={{ color: emoColor, flex: 1 }}>
                     {m.text}

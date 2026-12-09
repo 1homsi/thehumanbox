@@ -268,7 +268,15 @@
     "whatTheyRemember": "LO QUE RECUERDAN",
     "salience": "{kind} – relevancia {percent} %",
     "salienceRecalled": "{kind} – relevancia {percent} % · recordado {count} veces",
-    "salienceOnly": "relevancia {percent} %"
+    "salienceOnly": "relevancia {percent} %",
+    "kind": {
+      "core": "esencial",
+      "episode": "episodio",
+      "fact": "dato",
+      "bond": "vínculo",
+      "place": "lugar",
+      "dream": "sueño"
+    }
   },
   "kin": {
     "mother": "madre",

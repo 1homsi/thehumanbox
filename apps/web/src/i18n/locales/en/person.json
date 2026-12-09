@@ -280,7 +280,15 @@
     "whatTheyRemember": "WHAT THEY REMEMBER",
     "salience": "{kind} — salience {percent}%",
     "salienceRecalled": "{kind} — salience {percent}% · recalled {count}x",
-    "salienceOnly": "salience {percent}%"
+    "salienceOnly": "salience {percent}%",
+    "kind": {
+      "core": "core",
+      "episode": "episode",
+      "fact": "fact",
+      "bond": "bond",
+      "place": "place",
+      "dream": "dream"
+    }
   },
   "kin": {
     "mother": "mother",
