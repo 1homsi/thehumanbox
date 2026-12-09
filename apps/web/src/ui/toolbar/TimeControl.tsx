@@ -55,6 +55,8 @@ interface Props {
 export function TimeControl({ paused, speed, onPick }: Props) {
   const [listOpen, setListOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
+  const speedButton = useRef<HTMLButtonElement>(null)
+  const speedList = useRef<HTMLDivElement>(null)
   const achieved = useAchievedSpeed(paused, speed)
   // Short of what was asked, at any speed: say what the world is really doing, so a press of faster that
   // the machine cannot follow is not taken for a press that did nothing.
@@ -108,9 +110,13 @@ export function TimeControl({ paused, speed, onPick }: Props) {
       if (event.key !== 'Escape') return
       event.preventDefault()
       setListOpen(false)
+      if (speedList.current?.contains(document.activeElement)) speedButton.current?.focus()
     }
     document.addEventListener('pointerdown', onDown)
     document.addEventListener('keydown', onKey)
+    const items = speedList.current?.querySelectorAll<HTMLElement>('[role="menuitemradio"]')
+    const checked = speedList.current?.querySelector<HTMLElement>('[aria-checked="true"]')
+    ;(checked ?? items?.[0])?.focus()
     return () => {
       document.removeEventListener('pointerdown', onDown)
       document.removeEventListener('keydown', onKey)
@@ -188,6 +194,7 @@ export function TimeControl({ paused, speed, onPick }: Props) {
               ? `${t('dock.time.speedAria', { speed: formatSpeed(speed) })}. ${lagNote}`
               : t('dock.time.speedAria', { speed: formatSpeed(speed) })
           }
+          ref={speedButton}
           aria-haspopup="menu"
           aria-expanded={listOpen}
           onClick={() => setListOpen((open) => !open)}
@@ -241,7 +248,29 @@ export function TimeControl({ paused, speed, onPick }: Props) {
         {lagNote ?? ''}
       </span>
       {listOpen && (
-        <div className="time-speed-list" role="menu" aria-label={t('dock.time.speedsAria')}>
+        <div
+          ref={speedList}
+          className="time-speed-list"
+          role="menu"
+          aria-label={t('dock.time.speedsAria')}
+          onKeyDown={(event) => {
+            const items = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitemradio"]')]
+            const at = items.indexOf(document.activeElement as HTMLElement)
+            const to =
+              event.key === 'ArrowDown'
+                ? (at + 1) % items.length
+                : event.key === 'ArrowUp'
+                  ? (at - 1 + items.length) % items.length
+                  : event.key === 'Home'
+                    ? 0
+                    : event.key === 'End'
+                      ? items.length - 1
+                      : null
+            if (to === null || items.length === 0) return
+            event.preventDefault()
+            items[to]!.focus()
+          }}
+        >
           {speedTools().map((tool) => {
             const mult = tool.time?.mult ?? 1
             const on = Math.abs(mult - speed) < 1e-6
