@@ -1,3 +1,5 @@
+import { formatPercent } from '../../i18n'
+
 // How practised a person is at their trade, in words. The simulation keeps
 // practice as a number from 0 to 1 that grows with each attempt at the work
 // (crates/sim-core/src/sim/actions/bonus.rs: grow_practice).
@@ -12,5 +14,5 @@ export function skillWord(practice: number): string {
 
 /** The skill as a percentage for tooltips: 0.37 becomes "37%". */
 export function skillPercent(practice: number): string {
-  return `${Math.round(Math.min(1, Math.max(0, practice)) * 100)}%`
+  return formatPercent(Math.min(1, Math.max(0, practice)))
 }

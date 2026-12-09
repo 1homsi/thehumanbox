@@ -6,12 +6,12 @@ import { useNerdStats, useUIStore } from '../../state/store'
 import { useOrganism, useWorldStore } from '../../state/worldStore'
 import { shownGeneration } from '../../game/model/generations'
 import { ageWords, condition, doingNow, standoutTraits, tribeName } from '../../game/model/person-words'
-import { formatNumber, t } from '../../i18n'
+import { formatNumber, formatPercent, t } from '../../i18n'
 import type { OrganismState } from '../../shared/types'
 import { PixelIcon } from '../toolbar/ToolSprite'
 import { PersonAction } from './person/PersonAction'
 
-const percent = (v: number) => `${Math.round(Math.max(0, Math.min(1, v)) * 100)}%`
+const percent = (v: number) => formatPercent(Math.max(0, Math.min(1, v)))
 const score = (v: number | undefined) => (typeof v === 'number' ? Math.round(v * 100) : '–')
 
 function NerdLine({ org }: { org: OrganismState }) {
