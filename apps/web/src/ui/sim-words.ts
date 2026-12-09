@@ -299,3 +299,7 @@ export function religionKindWord(kind: string): string {
 export function relationWord(status: string): string {
   return keyedWord('model.words.relation', status)
 }
+
+export function diseaseWord(kind: string): string {
+  return keyedWord('model.words.disease', kind)
+}

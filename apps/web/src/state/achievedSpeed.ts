@@ -47,11 +47,11 @@ useWorldStore.subscribe((state) => {
   }
 })
 
-export function useAchievedSpeed(paused: boolean): number | null {
+export function useAchievedSpeed(paused: boolean, target: number): number | null {
   const speed = useSpeedStore((s) => s.speed)
   useEffect(() => {
     if (paused) stopSampling()
     else restartSampling()
-  }, [paused])
+  }, [paused, target])
   return paused ? null : speed
 }

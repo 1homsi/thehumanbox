@@ -173,6 +173,24 @@ describe('the lagging mark', () => {
     expect(q('.time-actual')?.textContent).toBe('≈3×')
   })
 
+  it('does not call a speed just picked lagging, from frames run at the old speed', () => {
+    render({ speed: 2 })
+    runTicks([
+      [0, 0],
+      [1000, 17],
+      [2000, 34],
+      [3000, 50],
+    ])
+    expect(q('.time-control')?.classList.contains('lagging')).toBe(false)
+    render({ speed: 4 })
+    runTicks([
+      [3500, 67],
+      [4000, 84],
+    ])
+    expect(q('.time-control')?.classList.contains('lagging')).toBe(false)
+    expect(q('[aria-label="faster"]')?.getAttribute('aria-disabled')).toBeNull()
+  })
+
   it('does not carry a lag from before a pause into the run after it', () => {
     render({ speed: 40 })
     runTicks([
