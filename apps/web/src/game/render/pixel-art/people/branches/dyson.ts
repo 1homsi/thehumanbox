@@ -7,7 +7,8 @@ const TOOLS = ['#d8d8d0', '#e05a2a', '#7ab0d8', '#f0c43c', '#9acd5a', '#c070c0']
 const GOLD_VISOR = '#f6c934'
 const LAYER: Tones = ['#34323a', '#26252b', '#19181d']
 const HEAT: Pair = ['#ff8a3a', '#d8502a']
-const ARMOUR: Tones = ['#f7d65e', '#dcae36', '#a87c22']
+const ARMOUR: Tones = ['#e0604a', '#b83c2c', '#80281e']
+const TRIM: Pair = ['#ffd84a', '#d8a020']
 const LENS = '#c8ecfa'
 const LENS_RIM = '#8ab8d4'
 const ROBE: Tones = ['#ffe45a', '#f2c826', '#c89a14']
@@ -60,8 +61,8 @@ const shadowWorlds: Make = (w) => {
 
 const sunWardens: Make = (w) => ({
   chest: (x, r, waist) => {
-    if (waist) return ARMOUR[2]
-    if (r === 0) return x < 0 ? ARMOUR[0] : ARMOUR[1]
+    if (waist) return w.small ? ARMOUR[2] : TRIM[1]
+    if (r === 0 && !w.small) return x < 0 ? TRIM[0] : TRIM[1]
     if (r === 2 && x === 0) return LENS
     return x < 0 ? ARMOUR[1] : x === 0 ? ARMOUR[0] : ARMOUR[2]
   },
@@ -69,13 +70,13 @@ const sunWardens: Make = (w) => ({
   hand: (side) => (side < 0 ? LENS : LENS_RIM),
   hem: 0,
   skirt: (x) => (x < 0 ? ARMOUR[1] : ARMOUR[2]),
-  leg: (x, r) => (r === 1 ? ARMOUR[0] : x < 0 ? '#8c6a1e' : '#6e5216'),
-  shoe: '#4a3810',
+  leg: (x, r) => (r === 1 ? TRIM[1] : x < 0 ? ARMOUR[2] : '#5c1c16'),
+  shoe: '#3a1410',
   head: w.small
-    ? { kind: 'band', c: ARMOUR[1], gem: LENS }
+    ? { kind: 'band', c: TRIM[0], gem: LENS }
     : { kind: 'helmet', shell: ARMOUR, glass: w.appearance % 2 ? LENS : LENS_RIM },
   stick: null,
-  wrap: [ARMOUR[0], LENS],
+  wrap: [ARMOUR[1], TRIM[0]],
 })
 
 const lightTithe: Make = (w) => {
