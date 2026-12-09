@@ -31,6 +31,7 @@ const LYRE = '#d8a43a'
 
 const SACK: Tones = ['#958058', '#78643f', '#58482c']
 const IRON: Pair = ['#8c9198', '#5c6066']
+const CHAIN: Pair = ['#e4e8ee', '#2e3036']
 
 const PEPLOS: Tones = ['#f1eef6', '#d9d3e4', '#b2a9c2']
 const FUME = ['#9a90aa', '#7c7290', '#5e5672'] as const
@@ -135,11 +136,11 @@ const titanThralls: Make = (w) => {
     chest: (x, r, waist) => {
       if (waist) return wrap(x, 2) === 0 ? IRON[0] : IRON[1]
       if (r === 0 && x !== 0) return IRON[1]
-      if (x === r - 2 - (w.appearance % 2)) return wrap(x + r, 2) === 0 ? IRON[0] : IRON[1]
+      if (r === 1 + (w.appearance % 2)) return wrap(x, 2) === 0 ? CHAIN[0] : CHAIN[1]
       if (w.female && r <= 2) return x < 0 ? SACK[0] : SACK[1]
       return x < 0 ? w.skin[0] : x === 0 ? w.skin[1] : w.skin[2]
     },
-    arm: (side) => (side < 0 ? w.skin[0] : w.skin[1]),
+    arm: (side, r) => (r === 2 ? CHAIN[1] : side < 0 ? w.skin[0] : w.skin[1]),
     hand: () => IRON[0],
     hem,
     skirt: (x, r) => (r === last && wrap(x + w.appearance, 3) === 0 ? w.skin[1] : x < 0 ? SACK[1] : SACK[2]),
