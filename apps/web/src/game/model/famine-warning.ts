@@ -1,5 +1,6 @@
 import type { WorldState } from '../../shared/types'
 import { isTribeId } from './tribe-status'
+import { DAY_TICKS } from './calendar'
 
 /** A tribe's average food (0..1, as its card's food bar) below this is at risk of famine. */
 export const FAMINE_RISK_FOOD = 0.3
@@ -30,8 +31,11 @@ export interface FamineWarning {
 /** The stages already warned about, per tribe, and the world tick of the last look (a lower tick means a new world). */
 export interface FamineWatch {
   announced: ReadonlyMap<string, FamineStage>
+  easedSince: ReadonlyMap<string, number>
   worldTick: number
 }
+
+export const FAMINE_RECOVERY_TICKS = DAY_TICKS * 3
 
 type FamineWorld = Pick<
   WorldState,
@@ -81,26 +85,38 @@ export function watchFamine(
 ): { warnings: FamineWarning[]; watch: FamineWatch; stages: Map<string, FamineStage> } {
   const stages = famineStages(world)
   if (!watch || world.tick < watch.worldTick) {
-    return { warnings: [], watch: { announced: new Map(stages), worldTick: world.tick }, stages }
+    return {
+      warnings: [],
+      watch: { announced: new Map(stages), easedSince: new Map(), worldTick: world.tick },
+      stages,
+    }
   }
   const announced = new Map(watch.announced)
+  const easedSince = new Map(watch.easedSince)
   const warnings: FamineWarning[] = []
   for (const [lineage, stage] of stages) {
     const before = announced.get(lineage)
     if (!before || RANK[stage] > RANK[before]) {
       warnings.push({ lineage, stage })
       announced.set(lineage, stage)
-    } else if (RANK[stage] < RANK[before]) {
-      // Easing off (losing people, then only at risk) is not warned about, but is remembered, so falling back
-      // to the worse stage warns again.
-      announced.set(lineage, stage)
+      easedSince.delete(lineage)
+    } else if (stage === before) {
+      easedSince.delete(lineage)
     }
   }
-  // A tribe that has recovered may be warned again later. A tribe that is gone stays warned.
-  for (const lineage of [...announced.keys()]) {
-    if (!stages.has(lineage)) announced.delete(lineage)
+  for (const [lineage, before] of [...announced]) {
+    const stage = stages.get(lineage)
+    if (stage && RANK[stage] >= RANK[before]) continue
+    const since = easedSince.get(lineage) ?? world.tick
+    if (world.tick - since < FAMINE_RECOVERY_TICKS) {
+      easedSince.set(lineage, since)
+      continue
+    }
+    easedSince.delete(lineage)
+    if (stage) announced.set(lineage, stage)
+    else announced.delete(lineage)
   }
-  return { warnings, watch: { announced, worldTick: world.tick }, stages }
+  return { warnings, watch: { announced, easedSince, worldTick: world.tick }, stages }
 }
 
 /** A warning waiting to be shown, or (with no lineage) a summary of `count` warnings the queue had no room for. */
