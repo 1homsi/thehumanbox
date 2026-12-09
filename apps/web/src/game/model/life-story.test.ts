@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { loadLocale } from '../../i18n'
 import { lifeStory, type StoryPerson } from './life-story'
 
 const base: StoryPerson = {
@@ -38,6 +39,16 @@ describe('lifeStory', () => {
 
   it('groups the digits of a long life', () => {
     expect(lifeStory({ ...base, age: 600 * 1200 }, [])).toEqual(['Living, 1,200 days old.'])
+  })
+
+  it('names the cause of death in the player language', async () => {
+    await loadLocale('fr')
+    try {
+      const dead: StoryPerson = { ...base, alive: false, age: 600 * 2, death_cause: 'starvation' }
+      expect(lifeStory(dead, [])).toEqual(['Mort de faim à 2 jours.'])
+    } finally {
+      await loadLocale('en')
+    }
   })
 
   it('keeps the last major events, and leaves out the minor ones', () => {
