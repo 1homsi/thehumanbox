@@ -155,6 +155,7 @@ export function OrgSearchModal({ organisms, onTrack, onClose, lineageNames }: Pr
               <button
                 key={s}
                 className={clsx('filter-chip', status === s && 'active')}
+                aria-pressed={status === s}
                 onClick={() => setStatus(s)}
               >
                 {t(STATUS_LABEL[s])}
@@ -163,6 +164,7 @@ export function OrgSearchModal({ organisms, onTrack, onClose, lineageNames }: Pr
             <span className="filter-sep">·</span>
             <button
               className={clsx('filter-chip', discF === 'fire' && 'active')}
+              aria-pressed={discF === 'fire'}
               onClick={() => setDiscF(discF === 'fire' ? 'all' : 'fire')}
             >
               <PixelIcon name="fire" size={11} />
@@ -170,6 +172,7 @@ export function OrgSearchModal({ organisms, onTrack, onClose, lineageNames }: Pr
             </button>
             <button
               className={clsx('filter-chip', discF === 'shelter' && 'active')}
+              aria-pressed={discF === 'shelter'}
               onClick={() => setDiscF(discF === 'shelter' ? 'all' : 'shelter')}
             >
               <PixelIcon name="house" size={11} />
@@ -178,6 +181,7 @@ export function OrgSearchModal({ organisms, onTrack, onClose, lineageNames }: Pr
             <span className="filter-sep">·</span>
             <button
               className={clsx('filter-chip', sexF === 'female' && 'active')}
+              aria-pressed={sexF === 'female'}
               onClick={() => setSexF(sexF === 'female' ? 'all' : 'female')}
               style={{ color: sexF === 'female' ? '#e09ab0' : undefined }}
             >
@@ -185,6 +189,7 @@ export function OrgSearchModal({ organisms, onTrack, onClose, lineageNames }: Pr
             </button>
             <button
               className={clsx('filter-chip', sexF === 'male' && 'active')}
+              aria-pressed={sexF === 'male'}
               onClick={() => setSexF(sexF === 'male' ? 'all' : 'male')}
               style={{ color: sexF === 'male' ? '#7ab0e0' : undefined }}
             >
@@ -195,6 +200,7 @@ export function OrgSearchModal({ organisms, onTrack, onClose, lineageNames }: Pr
               <button
                 key={a}
                 className={clsx('filter-chip', aspirationF === a && 'active')}
+                aria-pressed={aspirationF === a}
                 onClick={() => setAspirationF(aspirationF === a ? 'all' : a)}
                 title={aspirationLabel(a)}
                 aria-label={aspirationLabel(a)}
