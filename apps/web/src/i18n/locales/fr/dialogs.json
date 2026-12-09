@@ -284,7 +284,15 @@
       "heading": "Campements",
       "empty": "Aucun campement stable pour l'instant",
       "completedBuildings": "{count} bâtiments achevés",
-      "capacity": "capacité {count}"
+      "capacity": "capacité {count}",
+      "tier": {
+        "wilderness": "nature sauvage",
+        "camp": "campement",
+        "hamlet": "hameau",
+        "village": "village",
+        "town": "bourg",
+        "city": "ville"
+      }
     },
     "agriculture": {
       "heading": "Agriculture",

@@ -293,7 +293,15 @@
       "heading": "Поселення",
       "empty": "Стабільних поселень ще немає",
       "completedBuildings": "завершених будівель: {count}",
-      "capacity": "місткість {count}"
+      "capacity": "місткість {count}",
+      "tier": {
+        "wilderness": "глушина",
+        "camp": "стоянка",
+        "hamlet": "хутір",
+        "village": "село",
+        "town": "містечко",
+        "city": "місто"
+      }
     },
     "agriculture": {
       "heading": "Землеробство",

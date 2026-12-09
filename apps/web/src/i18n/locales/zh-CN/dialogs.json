@@ -281,7 +281,15 @@
       "heading": "聚居地",
       "empty": "暂无稳定的聚居地",
       "completedBuildings": "{count} 座已完成的建筑",
-      "capacity": "容量 {count}"
+      "capacity": "容量 {count}",
+      "tier": {
+        "wilderness": "荒野",
+        "camp": "营地",
+        "hamlet": "小村",
+        "village": "村庄",
+        "town": "城镇",
+        "city": "城市"
+      }
     },
     "agriculture": {
       "heading": "农业",

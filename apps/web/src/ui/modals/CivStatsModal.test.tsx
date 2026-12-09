@@ -3,7 +3,8 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { WorldState } from '../../shared/types'
-import { t } from '../../i18n'
+import { loadLocale, t } from '../../i18n'
+import { eraWord } from '../../shared/era-words'
 import { CivStatsModal } from './CivStatsModal'
 
 beforeAll(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true))
@@ -144,5 +145,42 @@ describe('CivStatsModal nations', () => {
     act(() => root?.render(<CivStatsModal world={worldWithRenamedLeader()} onClose={() => {}} />))
     const empties = [...document.querySelectorAll('.civ-empty')].map((el) => el.textContent)
     expect(empties).toContain(t('dialogs.civ.nations.empty'))
+  })
+})
+
+describe('CivStatsModal in another language', () => {
+  afterEach(async () => {
+    await loadLocale('en')
+  })
+
+  it('names the world era and a settlement tier in the active language', async () => {
+    await loadLocale('de')
+    const world = {
+      ...worldWithRenamedLeader(),
+      current_era: 'bronze',
+      cosmos: { year: 0, day_of_year: 6, moon_phase: 'new', moon_illum: 0 },
+      settlements: [
+        {
+          lineage_id: 'L',
+          name: 'Lionhold',
+          tier: 3,
+          tier_name: 'village',
+          center: [5, 5],
+          population: 40,
+          building_count: 9,
+          capacity: 50,
+          score: 1,
+        },
+      ],
+    }
+    const host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    act(() => root?.render(<CivStatsModal world={world as unknown as WorldState} onClose={() => {}} />))
+    const values = [...document.querySelectorAll('.civ-cal-value')].map((el) => el.textContent)
+    expect(eraWord('bronze')).not.toBe('bronze')
+    expect(values).toContain(eraWord('bronze'))
+    const subs = [...document.querySelectorAll('.civ-row-sub')].map((el) => el.textContent)
+    expect(subs).toContain('Dorf')
   })
 })

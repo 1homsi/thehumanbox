@@ -281,7 +281,15 @@
       "heading": "集落",
       "empty": "まだ安定した集落はありません",
       "completedBuildings": "完成した建物 {count} 棟",
-      "capacity": "収容 {count}"
+      "capacity": "収容 {count}",
+      "tier": {
+        "wilderness": "未開地",
+        "camp": "野営地",
+        "hamlet": "集落",
+        "village": "村",
+        "town": "町",
+        "city": "都市"
+      }
     },
     "agriculture": {
       "heading": "農業",

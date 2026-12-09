@@ -293,7 +293,15 @@
       "heading": "Osady",
       "empty": "Brak stabilnych osad",
       "completedBuildings": "ukończone budynki: {count}",
-      "capacity": "pojemność {count}"
+      "capacity": "pojemność {count}",
+      "tier": {
+        "wilderness": "dzicz",
+        "camp": "obozowisko",
+        "hamlet": "przysiółek",
+        "village": "wieś",
+        "town": "miasteczko",
+        "city": "miasto"
+      }
     },
     "agriculture": {
       "heading": "Rolnictwo",
