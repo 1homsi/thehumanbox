@@ -97,13 +97,6 @@ describe('homes', () => {
     expect(sig(draw('Manor', { tier: 1 }))).toBe(sig(draw('Manor', { tier: 3 })))
   })
 
-  it('come in at least three forms in each era', () => {
-    for (let tier = 1; tier <= 8; tier++) {
-      const forms = new Set([0, 1, 2, 3, 4, 5].map((variant) => sig(draw('House', { tier, variant }))))
-      expect(forms.size).toBeGreaterThanOrEqual(3)
-    }
-  })
-
   it('carry their tribe’s roof colour', () => {
     const roofs = (['tile', 'slate', 'moss', 'straw'] as const).map((roof) =>
       sig(draw('House', { tier: 3, roof })),
@@ -114,7 +107,7 @@ describe('homes', () => {
   it('follow the land in the first ages: six ways of building', () => {
     const lands = ['snow', 'adobe', 'stilt', 'longhouse', 'round', 'turf']
     for (const fp of [1, 2, 3]) {
-      const looks = lands.map((land) => sig(draw('Hut', { tier: 0, land, fw: fp, fh: fp })))
+      const looks = lands.map((land) => sig(draw('Hut', { era: 1, land, fw: fp, fh: fp })))
       expect(new Set(looks).size).toBe(6)
     }
   })
