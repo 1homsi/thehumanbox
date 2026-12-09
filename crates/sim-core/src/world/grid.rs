@@ -1,5 +1,7 @@
 mod blank;
+mod trail_dirty;
 mod worldgen;
+pub use trail_dirty::TrailDirty;
 // Tests read the worlds they generate again from disk (see test_worlds.rs).
 #[cfg(test)]
 mod test_worlds;
@@ -83,7 +85,7 @@ pub struct WorldGrid {
     /// a HashSet so leave_trail can `insert` without worrying about
     /// duplicates; decay passes compact entries that decay back to
     /// zero so the set self-prunes.
-    pub trail_dirty: crate::hashing::FxHashSet<u32>,
+    pub trail_dirty: TrailDirty,
 }
 
 impl WorldGrid {
@@ -144,7 +146,7 @@ impl WorldGrid {
             elevation: vec![0.0f32; size],
             depth: vec![0.0f32; size],
             road: vec![ROAD_NONE; size],
-            trail_dirty: crate::hashing::FxHashSet::default(),
+            trail_dirty: TrailDirty::default(),
         }
     }
 
@@ -533,7 +535,7 @@ impl WorldGrid {
     /// the given factors, and removes the index from the dirty set
     /// once all three layers are within `TRAIL_EPS` of zero.
     fn decay_dirty(
-        dirty: &mut crate::hashing::FxHashSet<u32>,
+        dirty: &mut TrailDirty,
         food: &mut [f32],
         water: &mut [f32],
         path: &mut [f32],
