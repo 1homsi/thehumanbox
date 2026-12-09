@@ -80,20 +80,31 @@ fn town_endpoints(
     first_lineage: &str,
     second_lineage: &str,
 ) -> Option<([i32; 2], [i32; 2])> {
-    let centre = |lineage: &str| {
-        let settlement = snapshots
-            .iter()
-            .find(|settlement| settlement.lineage_id == lineage && settlement.tier >= 1)?;
-        Some(
-            crate::sim::civ::civ_tick::town::main_town(sim, lineage)
-                .map_or(settlement.center, |town| town.center),
-        )
-    };
-    let (first, second) = (centre(first_lineage)?, centre(second_lineage)?);
-    if !valid_world_point(first) || !valid_world_point(second) {
+    let first = town_centre(sim, snapshots, first_lineage)?;
+    let second = town_centre(sim, snapshots, second_lineage)?;
+    Some((first, second))
+}
+
+pub(super) fn settlement_centre(sim: &Simulation, lineage: &str) -> Option<[i32; 2]> {
+    if lineage.is_empty() {
         return None;
     }
-    Some((first, second))
+    town_centre(sim, &settlements::snapshots_this_tick(sim), lineage)
+}
+
+fn town_centre(
+    sim: &Simulation,
+    snapshots: &[settlements::SettlementSnapshot],
+    lineage: &str,
+) -> Option<[i32; 2]> {
+    let settlement = snapshots
+        .iter()
+        .find(|settlement| settlement.lineage_id == lineage && settlement.tier >= 1)?;
+    Some(
+        crate::sim::civ::civ_tick::town::main_town(sim, lineage)
+            .map_or(settlement.center, |town| town.center),
+    )
+    .filter(|&centre| valid_world_point(centre))
 }
 
 pub fn establish_route(sim: &mut Simulation, actor_idx: usize, partner_idx: usize) -> bool {

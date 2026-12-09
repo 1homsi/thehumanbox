@@ -326,24 +326,28 @@ pub fn action_is_possible(sim: &Simulation, actor_idx: usize, action: usize, nea
             if sim.trade_routes.len() >= MAX_TRADE_ROUTES {
                 return false;
             }
+            let mut actor_centre = None;
+            let mut tried: Vec<crate::intern::Sym> = Vec::new();
             nearby.iter().copied().any(|partner_idx| {
                 let Some(partner) = sim.organisms.get(partner_idx).filter(|organism| organism.alive) else {
                     return false;
                 };
-                if partner.lineage_id == actor.lineage_id {
+                if partner.lineage_id == actor.lineage_id || tried.contains(&partner.lineage_id) {
                     return false;
                 }
-                let Some((actor_center, partner_center)) =
-                    settlement_endpoints(sim, &actor.lineage_id, &partner.lineage_id)
-                else {
+                tried.push(partner.lineage_id);
+                if actor_centre
+                    .get_or_insert_with(|| settlement_centre(sim, &actor.lineage_id))
+                    .is_none()
+                    || settlement_centre(sim, &partner.lineage_id).is_none()
+                {
                     return false;
+                }
+                let (lineage_a, lineage_b) = if actor.lineage_id.as_str() <= partner.lineage_id.as_str() {
+                    (actor.lineage_id, partner.lineage_id)
+                } else {
+                    (partner.lineage_id, actor.lineage_id)
                 };
-                let (lineage_a, _, lineage_b, _) = canonical_endpoints(
-                    actor.lineage_id.to_string(),
-                    actor_center,
-                    partner.lineage_id.to_string(),
-                    partner_center,
-                );
                 !sim.trade_routes
                     .iter()
                     .any(|route| route.lineage_a == lineage_a && route.lineage_b == lineage_b)
