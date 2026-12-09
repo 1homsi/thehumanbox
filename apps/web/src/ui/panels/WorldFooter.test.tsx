@@ -34,4 +34,8 @@ describe('WorldFooter era', () => {
   it('names it in words, not as its id, in English', () => {
     expect(era('pre_stone')).toBe('PRE STONE')
   })
+
+  it('names the world before its first era', () => {
+    expect(era('genesis')).toBe('GENESIS')
+  })
 })

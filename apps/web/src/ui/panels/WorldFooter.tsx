@@ -9,18 +9,6 @@ interface Props {
   world: WorldState
 }
 
-const ERA_KEY: Record<string, MessageKey> = {
-  genesis: 'panels.footer.eras.genesis',
-  forager: 'panels.footer.eras.forager',
-  fire: 'panels.footer.eras.fire',
-  shelter: 'panels.footer.eras.shelter',
-  tribal: 'panels.footer.eras.tribal',
-  invention: 'panels.footer.eras.invention',
-  cooking: 'panels.footer.eras.cooking',
-  masonry: 'panels.footer.eras.masonry',
-  equilibrium: 'panels.footer.eras.equilibrium',
-}
-
 const WEATHER_KEY: Record<string, MessageKey> = {
   clear: 'panels.weather.clear',
   rain: 'panels.weather.rain',
@@ -65,8 +53,11 @@ export function WorldFooter({ world }: Props) {
     return { ally, rivals, neutral }
   }, [world.tribal_relations])
 
-  const eraKey = world.current_era ? ERA_KEY[world.current_era] : undefined
-  const era = world.current_era ? (eraKey ? t(eraKey) : eraWord(world.current_era).toUpperCase()) : '-'
+  const era = !world.current_era
+    ? '-'
+    : world.current_era === 'genesis'
+      ? t('panels.footer.eras.genesis')
+      : eraWord(world.current_era).toUpperCase()
   const dayPct = Math.round((world.day_progress ?? 0) * 100)
   const phase = world.is_day ? t('panels.footer.day') : t('panels.footer.night')
   const weatherKind = world.weather?.kind ?? 'clear'

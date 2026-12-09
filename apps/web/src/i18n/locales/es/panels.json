@@ -92,15 +92,7 @@
   "footer": {
     "era": "era",
     "eras": {
-      "genesis": "GÉNESIS",
-      "forager": "RECOLECTORA",
-      "fire": "FUEGO",
-      "shelter": "REFUGIO",
-      "tribal": "TRIBAL",
-      "invention": "INVENCIÓN",
-      "cooking": "COCINA",
-      "masonry": "ALBAÑILERÍA",
-      "equilibrium": "EQUILIBRIO"
+      "genesis": "GÉNESIS"
     },
     "day": "día",
     "night": "noche",

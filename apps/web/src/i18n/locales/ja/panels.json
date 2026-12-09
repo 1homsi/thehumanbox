@@ -92,15 +92,7 @@
   "footer": {
     "era": "時代",
     "eras": {
-      "genesis": "創世",
-      "forager": "採集",
-      "fire": "火",
-      "shelter": "住居",
-      "tribal": "部族",
-      "invention": "発明",
-      "cooking": "調理",
-      "masonry": "石工",
-      "equilibrium": "均衡"
+      "genesis": "創世"
     },
     "day": "昼",
     "night": "夜",
