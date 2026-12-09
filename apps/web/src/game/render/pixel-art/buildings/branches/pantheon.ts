@@ -187,9 +187,18 @@ function crackedDome(look: Look): Art {
     }
   }
   const dir = flip ? -1 : 1
-  for (let j = 0; j < Math.min(3, dh); j++)
-    for (let i = 0; i < 3 - j; i++)
-      a.set(mid + dir * (r - 2 - i) - (dir < 0 ? 1 : 0), g - wh - 2 - dh + 1 + j, 0)
+  const br = Math.max(2, Math.round(r * 0.45))
+  const bcx = mid + dir * Math.round(r * 0.6) - (dir < 0 ? 1 : 0)
+  const bcy = g - wh - 2 - dh + Math.round(dh * 0.15)
+  const dome = g - wh - 2
+  for (let j = -br - 1; j <= br + 1; j++)
+    for (let i = -br - 1; i <= br + 1; i++) {
+      const y = bcy + j
+      if (y > dome || !a.get(bcx + i, y)) continue
+      const d = Math.hypot(i, j)
+      if (d <= br) a.set(bcx + i, y, 0)
+      else if (d <= br + 1.2) a.set(bcx + i, y, C.grey1)
+    }
   let px = mid - dir
   for (let y = g - wh - 1 - dh; y < g - 1; y++) {
     px += wrap(y, 3) === 0 ? dir : wrap(y, 3) === 1 ? -dir : 0
