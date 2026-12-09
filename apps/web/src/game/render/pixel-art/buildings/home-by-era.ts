@@ -1,4 +1,5 @@
 import type { Art } from '../art.ts'
+import { INK, ROOF } from '../palette.ts'
 import type { Look } from './kit.ts'
 import { branchOf, lookStep } from '../../../model/era-branches.ts'
 import { ERA_ORDER, TIER_FIRST_ERA } from '../../../model/era-tier.ts'
@@ -34,6 +35,30 @@ export function homeBranch(look: Look): EraHome | undefined {
   return branch && branch.step === homeEra(look) ? BRANCH_HOMES[branch.name] : undefined
 }
 
+function sameArt(a: Art, b: Art): boolean {
+  return a.w === b.w && a.h === b.h && a.px.every((c, i) => c === b.px[i])
+}
+
+function capInTribeColour(a: Art, roof: NonNullable<Look['roof']>): Art {
+  const ramp = ROOF[roof]
+  let rows = 0
+  for (let y = 0; y < a.h && rows < 2; y++) {
+    let painted = false
+    for (let x = 0; x < a.w; x++) {
+      const c = a.get(x, y)
+      if (c === 0 || c === INK) continue
+      a.set(x, y, ramp[rows + 1])
+      painted = true
+    }
+    if (painted) rows++
+  }
+  return a
+}
+
 export function home(look: Look): Art {
-  return (homeBranch(look) ?? ERA_HOMES[homeEra(look)])(look)
+  const branch = homeBranch(look)
+  if (!branch) return ERA_HOMES[homeEra(look)](look)
+  const art = branch(look)
+  if (!look.roof || !sameArt(art, branch({ ...look, roof: undefined }))) return art
+  return capInTribeColour(art, look.roof)
 }
