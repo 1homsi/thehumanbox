@@ -416,14 +416,17 @@ function shardArc(a: Art, cx: number, base: number, r: number, thick: number, fr
       const d = i * i + j * j
       if (d > r * r + r || d < (r - thick) * (r - thick)) continue
       if (i < from || i > to) continue
-      a.set(cx + i, base + j, d < (r - thick + 1) * (r - thick + 1) + r ? DEAD[2] : i < 0 ? DEAD[0] : DEAD[1])
+      let c: number = i < 0 ? DEAD[0] : DEAD[1]
+      if (d < (r - thick + 1) * (r - thick + 1) + r) c = DEAD[2]
+      else if (d > (r - 1) * (r - 1) + r) c = i < 0 ? C.grey6 : C.grey5
+      a.set(cx + i, base + j, c)
     }
 }
 
 function shardTent(look: Look): Art {
   const { a, w, x, g, h, cx, tall, lit, tone, flip } = ground(look)
   const R = room(look)
-  const r1 = clamp(Math.min((w >> 1) - 1, tall ? h - 4 : h + 1), 4, R - 6)
+  const r1 = clamp(tall ? Math.min((w >> 1) - 1, h - 4) : Math.min((w >> 1) + 1, h + 3), 4, R - 6)
   const r2 = clamp(Math.round(r1 * 0.65), 3, r1)
   const off = flip ? -1 : 1
   shardArc(a, cx - off * 2, g, r1, 3, flip ? -2 : -r1, flip ? r1 : 2)
