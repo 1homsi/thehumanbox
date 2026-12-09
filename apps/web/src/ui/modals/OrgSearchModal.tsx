@@ -144,6 +144,7 @@ export function OrgSearchModal({ organisms, onTrack, onClose, lineageNames }: Pr
       <div className={clsx('org-search-toolbar', selectedOrg && 'org-search-toolbar--behind-detail')}>
         <input
           className="org-search-input"
+          aria-label={t('dialogs.orgSearch.searchLabel')}
           placeholder={t('dialogs.orgSearch.placeholder')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}

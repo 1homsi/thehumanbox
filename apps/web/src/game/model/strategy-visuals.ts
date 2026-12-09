@@ -1,9 +1,12 @@
+import { formatNumber, t } from '../../i18n'
+import { GUIDANCE_LABEL } from '../../shared/guidance-words'
+
 export const STRATEGY_VISUALS = {
-  hunt: { symbol: '⊕', label: 'hunt', color: '#e6a85c' },
-  explore: { symbol: '✦', label: 'explore', color: '#70c8ff' },
-  settle: { symbol: '⌂', label: 'settle', color: '#8ed081' },
-  trade: { symbol: '⇄', label: 'trade', color: '#e6ca72' },
-  defend: { symbol: '◆', label: 'defend', color: '#ff806d' },
+  hunt: { symbol: '⊕', color: '#e6a85c' },
+  explore: { symbol: '✦', color: '#70c8ff' },
+  settle: { symbol: '⌂', color: '#8ed081' },
+  trade: { symbol: '⇄', color: '#e6ca72' },
+  defend: { symbol: '◆', color: '#ff806d' },
 } as const
 
 type StrategyName = keyof typeof STRATEGY_VISUALS
@@ -28,6 +31,7 @@ export function activeStrategy(entry: StrategyEntry | undefined, tick: number): 
   return {
     strategy,
     ...STRATEGY_VISUALS[strategy],
+    label: t(GUIDANCE_LABEL[strategy]),
     ticksRemaining: entry.expires_tick - tick,
   }
 }
@@ -94,5 +98,5 @@ export function strategyBeaconPositions(
 
 export function strategyTimeLabel(ticksRemaining: number): string {
   const days = Math.max(1, Math.ceil(ticksRemaining / 600))
-  return `${days}d`
+  return t('common.daysShort', { days: formatNumber(days) })
 }

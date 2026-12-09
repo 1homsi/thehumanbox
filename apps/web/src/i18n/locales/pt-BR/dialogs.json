@@ -505,6 +505,7 @@
     "summary": "{shown} exibidos · {alive} vivos · {dead} mortos",
     "close": "Fechar",
     "placeholder": "buscar por nome, pensamento ou ID da linhagem…",
+    "searchLabel": "Buscar organismos",
     "statusAll": "todos",
     "statusAlive": "vivos",
     "statusDead": "mortos",
@@ -711,6 +712,7 @@
     "sexWords": "as palavras deles para os dois sexos:",
     "sexNote": "(criadas pela geração fundadora)",
     "placeholder": "pesquisar conceitos e palavras criadas ({count})…",
+    "searchLabel": "Pesquisar conceitos e palavras",
     "clearSearch": "Limpar pesquisa",
     "matches": {
       "one": "{count} resultado",

@@ -526,6 +526,7 @@
     "summary": "pokazano: {shown} · żywych: {alive} · zmarłych: {dead}",
     "close": "Zamknij",
     "placeholder": "szukaj po imieniu, myśli lub identyfikatorze rodu…",
+    "searchLabel": "Szukaj organizmów",
     "statusAll": "wszystkie",
     "statusAlive": "żywe",
     "statusDead": "zmarłe",
@@ -742,6 +743,7 @@
     "sexWords": "ich słowa dla dwóch płci:",
     "sexNote": "(ustalone przez pierwsze pokolenie)",
     "placeholder": "szukaj pojęć i ukutych słów ({count})…",
+    "searchLabel": "Szukaj pojęć i słów",
     "clearSearch": "Wyczyść wyszukiwanie",
     "matches": {
       "one": "{count} wynik",

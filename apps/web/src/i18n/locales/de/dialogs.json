@@ -505,6 +505,7 @@
     "summary": "{shown} angezeigt · {alive} lebend · {dead} tot",
     "close": "Schließen",
     "placeholder": "nach Name, Gedanke oder Linien-ID suchen…",
+    "searchLabel": "Organismen durchsuchen",
     "statusAll": "alle",
     "statusAlive": "lebend",
     "statusDead": "tot",
@@ -711,6 +712,7 @@
     "sexWords": "ihre Wörter für die beiden Arten:",
     "sexNote": "(von der Gründergeneration geprägt)",
     "placeholder": "{count} Begriffe oder geprägte Wörter durchsuchen…",
+    "searchLabel": "Begriffe und Wörter durchsuchen",
     "clearSearch": "Suche löschen",
     "matches": {
       "one": "{count} Treffer",

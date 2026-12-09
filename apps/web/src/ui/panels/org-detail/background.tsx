@@ -40,7 +40,7 @@ export function WealthSection({ org }: { org: OrganismState }) {
         <>
           <div className="org-detail-section">{t('person.background.wealth')}</div>
           <div className="org-memory" style={{ marginBottom: 6 }}>
-            <span style={{ cursor: 'default' }}>💰 {org.wealth}</span>
+            <span style={{ cursor: 'default' }}>💰 {formatNumber(org.wealth)}</span>
           </div>
         </>
       )}
