@@ -261,6 +261,9 @@ impl Simulation {
         }
         if on_beat(self.tick_count, 600, ERAS_PHASE) {
             self.update_lineage_eras();
+            if on_beat(self.tick_count, SEASON_LENGTH, ERAS_PHASE) {
+                self.update_lineage_branches();
+            }
             self.tick_water_depletion();
         }
 

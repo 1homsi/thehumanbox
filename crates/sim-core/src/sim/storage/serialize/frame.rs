@@ -606,6 +606,15 @@ impl Simulation {
                     .map(|(lid, era)| json!({ "lineage_id": lid, "era_name": era.name() }))
                     .collect();
                 obj.insert("lineage_eras".to_string(), serde_json::Value::Array(eras_json));
+                let branches: std::collections::BTreeMap<&str, &str> = self
+                    .lineage_branches
+                    .iter()
+                    .filter_map(|(lid, state)| state.branch.map(|b| (lid.as_str(), b.name)))
+                    .collect();
+                obj.insert(
+                    "lineage_branches".to_string(),
+                    serde_json::to_value(&branches).unwrap_or_default(),
+                );
                 let inequality: Vec<serde_json::Value> =
                     crate::sim::civ::society::inequality::lineage_inequality(&self.organisms)
                         .into_iter()

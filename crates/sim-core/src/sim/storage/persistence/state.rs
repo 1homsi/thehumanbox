@@ -197,6 +197,9 @@ pub struct SaveState {
     pub(super) lineage_eras: HashMap<crate::intern::Sym, crate::sim::era::Era>,
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub(super) lineage_era_since: HashMap<crate::intern::Sym, u64>,
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub(super) lineage_branches:
+        HashMap<crate::intern::Sym, crate::sim::simulation::era_branches::LineageBranchSave>,
     #[serde(default)]
     pub(super) lineage_generations_reached: HashMap<String, u32>,
     #[serde(default)]

@@ -64,6 +64,7 @@ fn main() {
         full,
         frames,
         biomes,
+        branches,
     } = args::parse();
 
     if world_report {
@@ -126,6 +127,7 @@ fn main() {
 
     let mut tick_times_us: Vec<u64> = Vec::new();
     let mut motion = motion::Motion::default();
+    let mut branch_log = BranchLog::default();
     let mut json_sizes_bytes: Vec<usize> = Vec::new();
     let mut profile_writer = profile_out.as_ref().map(|path| {
         let mut w = BufWriter::new(File::create(path).unwrap_or_else(|err| {
@@ -193,6 +195,9 @@ fn main() {
             }
         }
         let tick_us = t0.elapsed().as_micros() as u64;
+        if branches {
+            branch_log.observe(&sim);
+        }
         tick_times_us.push(tick_us);
         // The page is sent a delta frame after every tick at 1x; timed apart from the tick.
         let (frame_us, frame_bytes) = if frames {

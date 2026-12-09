@@ -233,6 +233,17 @@ impl Simulation {
                     (*lineage, since.unwrap_or(state.tick_count))
                 })
                 .collect(),
+            lineage_branches: state
+                .lineage_branches
+                .iter()
+                .filter_map(|(lid, save)| {
+                    let era = state.lineage_eras.get(lid).copied()?;
+                    Some((
+                        *lid,
+                        crate::sim::simulation::era_branches::LineageBranch::from_save(save, era),
+                    ))
+                })
+                .collect(),
             lineage_eras: state.lineage_eras,
             lineage_generations_reached: state.lineage_generations_reached,
             lineage_unrest: state.lineage_unrest,
