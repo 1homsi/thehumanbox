@@ -47,6 +47,7 @@ const FLEECE_PINK: Ramp = [C.grey9, C.plum5, C.plum4, C.plum3]
 const FLEECE_BLUE: Ramp = [C.grey9, C.blue5, C.blue4, C.blue3]
 const DUST: Ramp = [C.tan4, C.tan3, C.tan2, C.tan1]
 const STORM: Ramp = [C.grey6, C.grey5, C.grey4, C.grey3]
+const THUNDERHEAD: Ramp = [C.grey8, C.grey7, C.grey6, C.grey5]
 const CRADLE: Ramp = [C.grey9, C.tan5, C.tan4, C.tan3]
 const MIST: Ramp = [C.grey9, C.grey8, C.grey8, C.grey7]
 const SHRINE: Ramp = [C.blue3, C.blue2, C.blue1, C.blue0]
@@ -257,14 +258,15 @@ function anvil(look: Look): Art {
       a.set(cx + i, y, i > half - 2 ? STORM[2] : i < -half + 2 ? STORM[0] : STORM[1])
   }
   const cw = w + 4
-  for (let j = 0; j < capH; j++) {
-    const inset = j === 0 ? 2 : j === 1 ? 1 : 0
-    a.hline(x - 2 + inset, top + j, cw - inset * 2, j === 0 ? STORM[0] : j === capH - 1 ? C.plum1 : STORM[1])
-  }
+  const r = Math.max(2, capH - 1)
+  const puffs = Math.max(2, Math.round((cw - 2 * r) / (r * 1.4)) + 1)
+  const puffX = (k: number) => x - 2 + r + Math.round((k * (cw - 1 - 2 * r)) / (puffs - 1))
+  const puffY = (k: number) => top + r + (k % 2 ? 1 : 0)
+  for (let k = 0; k < puffs; k++) orb(a, puffX(k), puffY(k), r, THUNDERHEAD, top + capH)
+  a.hline(x - 2, top + capH - 1, cw, C.plum1)
   a.hline(x - 2, top + capH, cw, band[2])
-  a.rect(x - 2 + cw - 3, top + 1, 2, capH - 2, STORM[2])
-  const rods = Math.max(2, Math.floor(cw / 7))
-  for (let k = 0; k < rods; k++) rod(a, x - 1 + Math.round(((k + 0.5) * (cw - 2)) / rods), top - 4, 4)
+  const mid = puffs >> 1
+  rod(a, puffX(mid), puffY(mid) - r - 4, 4)
   bolt(a, flip ? x : x + w - 1, top + capH + 1, Math.min(7, g - top - capH - 2), dir)
   for (let y = top + capH + 3; y < g - 6; y += 5) a.rect(cx - 1, y, 2, 2, lit ? C.gold5 : C.plum2)
   a.rect(cx - 1, g - 4, 3, 4, C.plum0).set(cx, g - 4, band[1])
