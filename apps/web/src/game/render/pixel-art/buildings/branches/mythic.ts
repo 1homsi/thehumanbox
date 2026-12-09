@@ -219,16 +219,26 @@ function antlerHall(look: Look): Art {
 }
 
 const BLIGHT: Ramp = [C.grey6, C.grey5, C.grey4, C.grey3]
-const STORM = [C.grey3, C.grey2, C.grey1, C.plum0] as const
+const STORM = [C.grey7, C.grey5, C.grey4, C.plum1] as const
 const CURSE_ROOF: Ramp = [C.plum2, C.plum1, C.plum0, C.grey1]
 
 function stormCloud(a: Art, cx: number, y: number, half: number, rows: number) {
-  for (let i = -half + 1; i <= half; i++) {
-    const taper = Math.max(0, 3 - Math.min(i + half - 1, half - i))
-    const off = [2, 1, 0, 1, 2][wrap(i, 5)] + taper
-    for (let j = Math.min(off, rows - 1); j < rows; j++)
-      a.set(cx + i, y + j, j === off ? STORM[0] : j === rows - 1 ? STORM[3] : i > 0 ? STORM[2] : STORM[1])
+  const base = y + rows - 1
+  const n = Math.max(2, Math.round((half * 2) / 8) + 1)
+  const step = (half * 2 - 5) / (n - 1)
+  const body = (i: number) => (i > half * 0.5 ? STORM[2] : STORM[1])
+  for (let j = 1; j <= 2; j++) for (let i = -half + 1; i <= half; i++) a.set(cx + i, base - j, body(i))
+  for (let k = 0; k < n; k++) {
+    const lx = Math.round(cx - half + 3 + k * step)
+    const r = k === n >> 1 ? rows - 3.5 : k === 0 || k === n - 1 ? rows - 5.5 : rows - 4.5
+    for (let j = -Math.ceil(r); j <= 0; j++)
+      for (let i = -Math.ceil(r); i <= Math.ceil(r); i++) {
+        if (i * i + j * j > r * r + 0.5) continue
+        const edge = (i - 1) * (i - 1) + (j - 1) * (j - 1) > r * r
+        a.set(lx + i, base - 2 + j, edge && i <= 0 && j < 0 ? STORM[0] : body(lx + i - cx))
+      }
   }
+  for (let i = -half + 1; i <= half; i++) a.set(cx + i, base, STORM[3])
 }
 
 function bolt(a: Art, x: number, y0: number, y1: number) {
@@ -243,7 +253,7 @@ function stormHall(look: Look): Art {
   const { a, w, x, g, cx, st, H, lit, flip } = site(look)
   const roof = roofOf(look, CURSE_ROOF)
   const half = (w >> 1) + 2
-  const ch = 5
+  const ch = 8
   const gap = 3
   const rise = clamp(Math.round(w / 3), 3, 9)
   const h = clamp(st * 6 + 3, 6, H - rise - ch - gap)
@@ -270,7 +280,7 @@ function stormSpire(look: Look): Art {
   const { a, w, g, cx, st, H, lit, flip } = site(look)
   const roof = roofOf(look, CURSE_ROOF)
   const tw = clamp(Math.round(w * 0.55), 6, 20)
-  const ch = 5
+  const ch = 8
   const rise = clamp(tw, 5, 14)
   const h = clamp(st * 7 + 6, 8, H - rise - ch + 2)
   const tx = cx + 1 - (tw >> 1)
