@@ -105,4 +105,28 @@ describe('useSimulation worker errors', () => {
     })
     expect(captureException).not.toHaveBeenCalled()
   })
+
+  it('shows a failed engine start in a browser without Object.hasOwn', () => {
+    const original = Object.hasOwn
+    Reflect.deleteProperty(Object, 'hasOwn')
+    try {
+      expect(() =>
+        fromWorker({
+          type: 'error',
+          fatal: true,
+          code: 'engine_failed',
+          phase: 'engine',
+          detail: 'invalid value type externref',
+          message: 'wasm init failed: invalid value type externref',
+        }),
+      ).not.toThrow()
+    } finally {
+      Object.hasOwn = original
+    }
+    expect(sim?.localSaveStatus).toMatchObject({
+      phase: 'error',
+      fatal: true,
+      message: 'the simulation engine could not load: invalid value type externref',
+    })
+  })
 })

@@ -61,7 +61,7 @@ export async function raceEngines<T>(
   try {
     return await Promise.any([threads, single])
   } catch (error) {
-    throw error instanceof AggregateError ? (error.errors.at(-1) ?? error) : error
+    throw error instanceof AggregateError ? (error.errors[error.errors.length - 1] ?? error) : error
   }
 }
 
