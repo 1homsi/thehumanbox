@@ -143,6 +143,22 @@ describe('TribeCard', () => {
     expect(host.querySelector('.tribe-card-name-input')).not.toBeNull()
   })
 
+  it('gives screen readers the level of each of the tribe needs', () => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = createRoot(host)
+    roots.push(root)
+    act(() => useUIStore.setState({ focus: 'lineage:a' }))
+    act(() => root.render(card(world(['a']))))
+    const meters = [...host.querySelectorAll('.tribe-need-bar[role="meter"]')]
+    expect(meters.map((m) => m.getAttribute('aria-label'))).toEqual([
+      t('panels.tribe.food'),
+      t('panels.tribe.water'),
+      t('panels.tribe.health'),
+    ])
+    expect(meters.every((m) => m.getAttribute('aria-valuenow') === '90')).toBe(true)
+  })
+
   it('groups a large tribe and its sick count the way the rest of the interface does', () => {
     const host = document.createElement('div')
     document.body.append(host)
