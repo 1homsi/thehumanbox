@@ -73,6 +73,12 @@ describe('describeOutcome', () => {
     )
   })
 
+  it('groups the digits of a large toll', () => {
+    expect(
+      describeOutcome({ applied: true, code: 'disaster_killed', count: 2400, name: null, buildings: 1500 }),
+    ).toBe('2,400 people killed · The disaster damaged 1,500 buildings')
+  })
+
   it('says how many people were healed', () => {
     const text = describeOutcome({ applied: true, code: 'healed', count: 3, name: null })
     expect(text).toBe('healed 3 people')
