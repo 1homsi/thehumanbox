@@ -1206,6 +1206,13 @@
       "ally": "союзники",
       "neutral": "нейтральні",
       "rivals": "суперники"
+    },
+    "religion": {
+      "animism": "анімізм",
+      "polytheism": "політеїзм",
+      "monotheism": "монотеїзм",
+      "philosophical": "філософія",
+      "secular": "світське вчення"
     }
   },
   "wordSplit": {

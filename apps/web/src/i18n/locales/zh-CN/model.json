@@ -1173,6 +1173,13 @@
       "ally": "盟友",
       "neutral": "中立",
       "rivals": "敌对"
+    },
+    "religion": {
+      "animism": "万物有灵论",
+      "polytheism": "多神教",
+      "monotheism": "一神教",
+      "philosophical": "哲学",
+      "secular": "世俗信条"
     }
   },
   "wordSplit": {

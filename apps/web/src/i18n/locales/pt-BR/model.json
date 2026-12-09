@@ -1184,6 +1184,13 @@
       "ally": "aliados",
       "neutral": "neutros",
       "rivals": "rivais"
+    },
+    "religion": {
+      "animism": "animismo",
+      "polytheism": "politeísmo",
+      "monotheism": "monoteísmo",
+      "philosophical": "filosofia",
+      "secular": "credo secular"
     }
   },
   "wordSplit": {

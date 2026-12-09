@@ -1173,6 +1173,13 @@
       "ally": "müttefik",
       "neutral": "tarafsız",
       "rivals": "rakipler"
+    },
+    "religion": {
+      "animism": "animizm",
+      "polytheism": "çoktanrıcılık",
+      "monotheism": "tektanrıcılık",
+      "philosophical": "felsefe",
+      "secular": "laik inanç"
     }
   },
   "wordSplit": {

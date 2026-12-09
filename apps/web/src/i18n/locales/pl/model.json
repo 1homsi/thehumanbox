@@ -1206,6 +1206,13 @@
       "ally": "sojusznicy",
       "neutral": "neutralni",
       "rivals": "rywale"
+    },
+    "religion": {
+      "animism": "animizm",
+      "polytheism": "politeizm",
+      "monotheism": "monoteizm",
+      "philosophical": "filozofia",
+      "secular": "świeckie credo"
     }
   },
   "wordSplit": {
