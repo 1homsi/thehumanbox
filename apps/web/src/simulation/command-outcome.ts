@@ -1,4 +1,4 @@
-import { t, type MessageKey } from '../i18n'
+import { formatNumber, t, type MessageKey } from '../i18n'
 import { REGISTRY } from './actions/registry'
 
 /**
@@ -67,7 +67,7 @@ export function describeDamage(outcome: CommandOutcome): string | null {
     : outcome.homes
       ? 'header.sandbox.damage.homes'
       : 'header.sandbox.damage.buildings'
-  return t(key, { count, cause, tribe })
+  return t(key, { count: formatNumber(count), cause, tribe })
 }
 
 /** The outcome when a command could not be sent or read back. */
@@ -156,6 +156,6 @@ export function describeOutcome(outcome: CommandOutcome): string | null {
   if (!key) return null
   const damage = outcome.code.startsWith('disaster_') ? describeDamage(outcome) : null
   if (outcome.code === 'disaster_buildings' && damage) return damage
-  const said = t(key, { count: outcome.count, name: outcome.name ?? '' })
+  const said = t(key, { count: formatNumber(outcome.count), name: outcome.name ?? '' })
   return damage ? `${said} · ${damage}` : said
 }
