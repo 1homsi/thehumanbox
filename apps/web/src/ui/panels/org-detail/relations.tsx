@@ -1,6 +1,6 @@
 import { Tooltip } from '../../toolbar/Tooltip'
 import type { OrganismState } from '../../../shared/types'
-import { t } from '../../../i18n'
+import { formatPercent, t } from '../../../i18n'
 
 export function RelationsSection({ org, tn }: { org: OrganismState; tn: (lid: string) => string }) {
   const allies = Object.entries(org.attitudes ?? {})
@@ -21,7 +21,7 @@ export function RelationsSection({ org, tn }: { org: OrganismState; tn: (lid: st
                 tip={t('person.relations.allied', { name: tn(lid), percent: (v * 100).toFixed(0) })}
               >
                 <span className="relation-tag ally" style={{ cursor: 'default' }}>
-                  ♥ {tn(lid)} {(v * 100).toFixed(0)}%
+                  ♥ {tn(lid)} {formatPercent(v)}
                 </span>
               </Tooltip>
             ))}
@@ -34,7 +34,7 @@ export function RelationsSection({ org, tn }: { org: OrganismState; tn: (lid: st
                 })}
               >
                 <span className="relation-tag enemy" style={{ cursor: 'default' }}>
-                  ✕ {tn(lid)} {(v * 100).toFixed(0)}%
+                  ✕ {tn(lid)} {formatPercent(v)}
                 </span>
               </Tooltip>
             ))}
