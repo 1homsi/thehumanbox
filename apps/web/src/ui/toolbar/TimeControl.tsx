@@ -20,6 +20,8 @@ function speedNote(mult: number): string | undefined {
 /** The share of the asked speed under which the readout says the world is falling behind. */
 const LAGGING_SHARE = 0.8
 
+const MAXED_NOTE_MS = 4000
+
 /** Keys that step the speed. `[` and `]` already walk through people, so these sit beside them. */
 const SLOWER_KEY = ','
 const FASTER_KEY = '.'
@@ -68,6 +70,14 @@ export function TimeControl({ paused, speed, onPick }: Props) {
   // The speed list still takes any speed for someone who wants to try.
   const maxed = lagging && faster !== null
   const [nudges, setNudges] = useState(0)
+  const [noteShown, setNoteShown] = useState(false)
+  const noteTimer = useRef<number | null>(null)
+  useEffect(
+    () => () => {
+      if (noteTimer.current !== null) window.clearTimeout(noteTimer.current)
+    },
+    [],
+  )
 
   const togglePause = () =>
     onPick({
@@ -80,6 +90,9 @@ export function TimeControl({ paused, speed, onPick }: Props) {
   const step = (direction: 1 | -1) => {
     if (direction > 0 && maxed) {
       setNudges((n) => n + 1)
+      setNoteShown(true)
+      if (noteTimer.current !== null) window.clearTimeout(noteTimer.current)
+      noteTimer.current = window.setTimeout(() => setNoteShown(false), MAXED_NOTE_MS)
       return
     }
     const next = direction > 0 ? faster : slower
@@ -129,6 +142,8 @@ export function TimeControl({ paused, speed, onPick }: Props) {
         actual: formatAchievedSpeed(achieved ?? 0),
       })
     : undefined
+  const maxedNote =
+    maxed && noteShown ? t('dock.time.maxedNote', { actual: formatAchievedSpeed(achieved ?? 0) }) : undefined
 
   return (
     <div className={clsx('time-control', paused && 'paused', lagging && 'lagging')} ref={root}>
@@ -245,8 +260,13 @@ export function TimeControl({ paused, speed, onPick }: Props) {
       </Tooltip>
       {/* Says when the world falls behind or catches up, without moving focus. */}
       <span className="time-sr" role="status" aria-live="polite">
-        {lagNote ?? ''}
+        {maxedNote ?? lagNote ?? ''}
       </span>
+      {maxedNote && !listOpen && (
+        <span className="time-maxed-note" aria-hidden="true">
+          {maxedNote}
+        </span>
+      )}
       {listOpen && (
         <div
           ref={speedList}
