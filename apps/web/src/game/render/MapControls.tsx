@@ -41,7 +41,7 @@ export function MapControls({ commandRef, cameraRef, zoomRange, onLocate }: Prop
     <div className="map-controls" data-map-ui>
       <button
         type="button"
-        className="map-control-btn"
+        className="map-control-btn ph-no-rageclick"
         aria-label={t('common.zoomIn')}
         title={limit === 'max' ? t('common.zoomInLimit') : undefined}
         disabled={limit === 'max'}
@@ -54,7 +54,7 @@ export function MapControls({ commandRef, cameraRef, zoomRange, onLocate }: Prop
       </button>
       <button
         type="button"
-        className="map-control-btn"
+        className="map-control-btn ph-no-rageclick"
         aria-label={t('common.zoomOut')}
         title={limit === 'min' ? t('common.zoomOutLimit') : undefined}
         disabled={limit === 'min'}

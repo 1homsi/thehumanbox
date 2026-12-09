@@ -167,7 +167,7 @@ function CountControl({
     <div className="dock-size dock-count" role="group" aria-label={t('dock.aria.count')}>
       <button
         type="button"
-        className="dock-size-nudge"
+        className="dock-size-nudge ph-no-rageclick"
         aria-label={t('dock.aria.fewer')}
         disabled={value <= slot.min}
         onClick={() => onChange(value - 1)}
@@ -179,7 +179,7 @@ function CountControl({
       </output>
       <button
         type="button"
-        className="dock-size-nudge"
+        className="dock-size-nudge ph-no-rageclick"
         aria-label={t('dock.aria.more')}
         disabled={value >= slot.max}
         onClick={() => onChange(value + 1)}
@@ -610,7 +610,7 @@ export function SandboxToolbar({
         >
           <button
             type="button"
-            className="dock-size-nudge"
+            className="dock-size-nudge ph-no-rageclick"
             aria-label={t('dock.aria.smallerBrush')}
             title={smaller === null ? t('dock.aria.smallestBrush') : undefined}
             disabled={smaller === null}
@@ -649,7 +649,7 @@ export function SandboxToolbar({
           )}
           <button
             type="button"
-            className="dock-size-nudge"
+            className="dock-size-nudge ph-no-rageclick"
             aria-label={t('dock.aria.largerBrush')}
             title={larger === null ? t('dock.aria.largestBrush') : undefined}
             disabled={larger === null}

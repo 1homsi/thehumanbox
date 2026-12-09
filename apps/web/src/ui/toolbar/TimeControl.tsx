@@ -165,7 +165,7 @@ export function TimeControl({ paused, speed, onPick }: Props) {
       >
         <button
           type="button"
-          className="time-step"
+          className="time-step ph-no-rageclick"
           aria-label={t('dock.time.slower')}
           aria-keyshortcuts={SLOWER_KEY}
           disabled={slower === null}
@@ -232,7 +232,7 @@ export function TimeControl({ paused, speed, onPick }: Props) {
       >
         <button
           type="button"
-          className={clsx('time-step', maxed && 'maxed')}
+          className={clsx('time-step', maxed ? 'maxed' : 'ph-no-rageclick')}
           aria-label={t('dock.time.faster')}
           aria-keyshortcuts={FASTER_KEY}
           // Not `disabled`: the tip saying why has to stay reachable by hover, long press and focus.
