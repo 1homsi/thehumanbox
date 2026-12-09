@@ -391,11 +391,18 @@ function hutling(a: Art, cx: number, base: number, roof: Ramp) {
 }
 
 function soleWidth(t: number): number {
-  if (t < 0.08) return 0.7
-  if (t < 0.38) return 1
-  if (t < 0.5) return 0.8
-  if (t < 0.7) return 0.6
+  if (t < 0.06) return 0.7
+  if (t < 0.32) return 1
+  if (t < 0.42) return 0.8
+  if (t < 0.7) return 0.55
   if (t < 0.9) return 0.75
+  return 0.5
+}
+
+function outerWidth(t: number): number {
+  if (t < 0.06) return 0.6
+  if (t < 0.4) return 0.95
+  if (t < 0.9) return 0.8
   return 0.55
 }
 
@@ -403,25 +410,45 @@ function giantPrint(look: Look): Art {
   const { a, w, g, cx, st, H, flip } = site(look)
   const roof = roofOf(look, THRALL_ROOF)
   const half = (w >> 1) + 1
-  const span = Math.max(2, Math.round(half * 0.8)) * 2
-  const sp = Math.max(2, Math.floor(span / 5))
-  const ph = clamp(st * 6 + 6, 8, H - sp - 3)
+  const n = half >= 7 ? 5 : 4
+  const big = clamp(Math.round(half / 3), 2, 5)
+  const toes = [big, ...Array.from({ length: n - 1 }, (_, k) => clamp(big - 1 - (k >> 1), 1, big))]
+  const reach = toes.reduce((s, t) => s + t + 1, -1)
+  const ph = clamp(Math.max(st * 6 + 6, Math.round(half * 2.4)), 8, H - big - 6)
   const top = g - ph
+  const dir = flip ? -1 : 1
   for (let j = 0; j < ph; j++) {
-    const hw = Math.max(2, Math.round(half * soleWidth(j / ph)))
-    for (let i = -hw + 1; i <= hw; i++) {
-      const edge = i === -hw + 1 || i === hw || j === 0 || j === ph - 1
-      a.set(cx + i, top + j, edge ? MUD[0] : i < -hw + 3 ? MUD[1] : MUD[2])
+    const t = j / ph
+    const lo = 1 - Math.max(2, Math.round(half * soleWidth(t)))
+    const hi = Math.max(2, Math.round(half * outerWidth(t)))
+    for (let i = lo; i <= hi; i++) {
+      const edge = i === lo || i === hi || j === 0 || j === ph - 1
+      a.set(cx + dir * i + (flip ? 1 : 0), top + j, edge ? MUD[0] : i < lo + 2 ? MUD[1] : MUD[2])
     }
   }
-  const tw = Math.max(1, sp - 1)
-  for (let k = 0; k < 5; k++) {
-    const size = Math.max(1, k === 0 ? sp + 1 : k === 4 ? sp - 2 : sp - 1)
-    const bx = cx - (span >> 1) + 1 + (flip ? 4 - k : k) * sp
-    a.rect(bx, top - size - 1, tw, size, MUD[2]).hline(bx, top - size - 1, tw, MUD[0])
-  }
+  let tx = 1 - (reach >> 1)
+  toes.forEach((t, k) => {
+    const th = t + (k === 0 ? 1 : 0)
+    let ground = top
+    while (
+      ground < g &&
+      [...Array(t).keys()].every((i) => !a.get(cx + dir * (tx + i) + (flip ? 1 : 0), ground))
+    )
+      ground++
+    const ty = ground - 2 - th
+    for (let i = 0; i < t; i++) {
+      const px = cx + dir * (tx + i) + (flip ? 1 : 0)
+      a.vline(px, ty, th, MUD[1]).set(px, ty, MUD[0])
+    }
+    if (t >= 3) {
+      a.set(cx + dir * tx + (flip ? 1 : 0), ty, 0)
+      a.set(cx + dir * (tx + t - 1) + (flip ? 1 : 0), ty, 0)
+    }
+    tx += t + 1
+  })
   for (let base = g - 2; base - 6 > top + 1; base -= 8) {
-    const hw = Math.max(2, Math.round(half * soleWidth((base - top) / ph)))
+    const t = (base - 6 - top) / ph
+    const hw = Math.max(2, Math.round(half * Math.min(soleWidth(t), outerWidth(t))))
     const n = Math.max(1, Math.floor((hw * 2 - 2) / 7))
     for (let k = 0; k < n; k++) hutling(a, cx + Math.round(k * 7 - ((n - 1) * 7) / 2), base, roof)
   }
