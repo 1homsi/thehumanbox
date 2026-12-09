@@ -207,6 +207,20 @@
       "veil": "still, sieht, was andere übersehen",
       "spear": "zielsicher, direkt, unerschrocken",
       "seed": "jetzt noch klein, aber alles kommt noch"
+    },
+    "sign": {
+      "ember": "Glut",
+      "wave": "Welle",
+      "stone": "Stein",
+      "root": "Wurzel",
+      "bough": "Ast",
+      "crane": "Kranich",
+      "wolf": "Wolf",
+      "dawn": "Morgenröte",
+      "hearth": "Herd",
+      "veil": "Schleier",
+      "spear": "Speer",
+      "seed": "Samen"
     }
   },
   "traits": {

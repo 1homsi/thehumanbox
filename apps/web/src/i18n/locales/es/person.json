@@ -207,6 +207,20 @@
       "veil": "callado, ve lo que otros pasan por alto",
       "spear": "de puntería certera, franco, sin miedo",
       "seed": "pequeño por ahora, pero todo está por llegar"
+    },
+    "sign": {
+      "ember": "ascua",
+      "wave": "ola",
+      "stone": "piedra",
+      "root": "raíz",
+      "bough": "rama",
+      "crane": "grulla",
+      "wolf": "lobo",
+      "dawn": "alba",
+      "hearth": "hogar",
+      "veil": "velo",
+      "spear": "lanza",
+      "seed": "semilla"
     }
   },
   "traits": {

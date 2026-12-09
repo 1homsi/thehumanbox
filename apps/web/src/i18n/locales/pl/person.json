@@ -207,6 +207,20 @@
       "veil": "cichy, widzi to, co inni przeoczają",
       "spear": "celny, prostolinijny, nieustraszony",
       "seed": "teraz mały, ale wszystko dopiero nadejdzie"
+    },
+    "sign": {
+      "ember": "żar",
+      "wave": "fala",
+      "stone": "kamień",
+      "root": "korzeń",
+      "bough": "konar",
+      "crane": "żuraw",
+      "wolf": "wilk",
+      "dawn": "świt",
+      "hearth": "ognisko",
+      "veil": "zasłona",
+      "spear": "włócznia",
+      "seed": "ziarno"
     }
   },
   "traits": {

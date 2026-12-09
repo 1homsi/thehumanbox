@@ -210,6 +210,20 @@
       "veil": "quiet, sees what others miss",
       "spear": "true-aimed, blunt, unafraid",
       "seed": "small now, but everything is coming"
+    },
+    "sign": {
+      "ember": "ember",
+      "wave": "wave",
+      "stone": "stone",
+      "root": "root",
+      "bough": "bough",
+      "crane": "crane",
+      "wolf": "wolf",
+      "dawn": "dawn",
+      "hearth": "hearth",
+      "veil": "veil",
+      "spear": "spear",
+      "seed": "seed"
     }
   },
   "traits": {

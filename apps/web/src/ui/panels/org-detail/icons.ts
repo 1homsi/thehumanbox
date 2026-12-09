@@ -1,4 +1,4 @@
-import { t, type MessageKey } from '../../../i18n'
+import { hasMessage, t, type MessageKey } from '../../../i18n'
 
 /**
  * The entry for an id the simulation sent, or undefined. Only the table's own keys count, so an id such as
@@ -134,6 +134,11 @@ const ZODIAC_FLAVOR_KEY: Record<string, MessageKey | undefined> = {
 export function aspirationTip(id: string): string {
   const key = ownEntry(ASPIRATION_TIP_KEY, id)
   return key ? t(key) : ''
+}
+
+export function zodiacName(sign: string): string {
+  const key = `person.zodiac.sign.${sign}`
+  return hasMessage(key) ? t(key as MessageKey) : sign
 }
 
 /** The flavour line for a zodiac sign, or '' when the sign is unknown. */
