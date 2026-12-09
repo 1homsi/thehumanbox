@@ -85,7 +85,7 @@ export function AllLineagesModal({
               <span className="lineage-id">{tribeName(lid)}</span>
               <span className="lineage-count">
                 {cause && <span className="lineage-peril">⚠</span>}
-                {info.count}
+                {formatNumber(info.count)}
               </span>
               <span className="lineage-gen">
                 {t('dialogs.lineages.generation', { gen: shownGeneration(info.minGen) })}
