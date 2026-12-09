@@ -152,7 +152,7 @@ function LineagesListImpl() {
                   className="lineage-eldest"
                   title={t('panels.lineages.oldest', { line: eldestLine(r.eldest) })}
                 >
-                  ⌛{t('panels.lineages.eldestDays', { days: r.eldest.days })}
+                  ⌛{t('panels.lineages.eldestDays', { days: formatNumber(r.eldest.days) })}
                 </span>
               )}
               <span className="lineage-gen">

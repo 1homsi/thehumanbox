@@ -3,7 +3,7 @@
 // children, trade, how they died) and their most telling life events. Nothing
 // here is a new fact; it only puts the existing ones into words.
 
-import { t } from '../../i18n'
+import { formatNumber, t } from '../../i18n'
 
 /** A day in ticks, the same as DAY_LENGTH in ui/panels/org-detail/format.ts. */
 const DAY_TICKS = 600
@@ -72,11 +72,11 @@ export function lifeStory(
   }
 
   if (org.alive) {
-    lines.push(t('model.life.living', { count: days }))
+    lines.push(t('model.life.living', { count: formatNumber(days) }))
   } else if (org.death_cause) {
-    lines.push(t('model.life.diedOf', { cause: org.death_cause, count: days }))
+    lines.push(t('model.life.diedOf', { cause: org.death_cause, count: formatNumber(days) }))
   } else {
-    lines.push(t('model.life.died', { count: days }))
+    lines.push(t('model.life.died', { count: formatNumber(days) }))
   }
   return lines
 }

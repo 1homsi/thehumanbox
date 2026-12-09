@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { oldestLiving } from '../../../game/model/oldest-living'
 import type { OrganismState } from '../../../shared/types'
-import { t } from '../../../i18n'
+import { formatNumber, t } from '../../../i18n'
 
 /** The five oldest living people in the world, with their tribe and age in days. */
 export function OldestList({
@@ -27,7 +27,7 @@ export function OldestList({
           <span style={{ color: '#777' }}>
             {' '}
             · {lineageNames?.[r.lineage_id] ?? r.lineage_id.slice(0, 6)} ·{' '}
-            {t('dialogs.stats.ageDays', { count: r.days })}
+            {t('dialogs.stats.ageDays', { count: formatNumber(r.days) })}
           </span>
         </li>
       ))}
