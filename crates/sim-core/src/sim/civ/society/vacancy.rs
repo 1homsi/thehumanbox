@@ -46,6 +46,8 @@ struct Tribe {
 thread_local! {
     static CENSUS: std::cell::RefCell<Option<FxHashMap<String, (f32, f32)>>> =
         const { std::cell::RefCell::new(None) };
+    static UNCLAIMED: std::cell::RefCell<Option<(u64, Vec<usize>)>> =
+        const { std::cell::RefCell::new(None) };
 }
 
 pub(crate) fn with_one_census<R>(sim: &mut Simulation, run: impl FnOnce(&mut Simulation) -> R) -> R {
@@ -54,8 +56,10 @@ pub(crate) fn with_one_census<R>(sim: &mut Simulation, run: impl FnOnce(&mut Sim
         .map(|(lineage, t)| (lineage.to_string(), (t.x, t.y)))
         .collect();
     CENSUS.set(Some(census));
+    UNCLAIMED.set(None);
     let out = run(sim);
     CENSUS.set(None);
+    UNCLAIMED.set(None);
     out
 }
 
@@ -150,36 +154,61 @@ fn take_over(
     wanted: impl Fn(BuildingKind) -> bool,
     verb: &str,
 ) -> Option<BuildingKind> {
-    let standing = |b: &crate::sim::tech::buildings::Building| {
-        !b.decorative && b.is_complete() && !b.is_ruined() && wanted(b.kind)
-    };
-    if !sim.buildings.iter().any(standing) {
-        return None;
-    }
-    let nearest = |centre: (f32, f32), living: &dyn Fn(&str) -> bool| {
-        let (cx, cy) = crate::sim::civ::civ_tick::town::main_town(sim, lineage)
-            .map_or(centre, |town| (town.center[0] as f32, town.center[1] as f32));
+    let usable =
+        |b: &crate::sim::tech::buildings::Building| !b.decorative && b.is_complete() && !b.is_ruined();
+    let standing = |b: &crate::sim::tech::buildings::Building| usable(b) && wanted(b.kind);
+    let orphaned = |living: &dyn Fn(&str) -> bool,
+                    keep: &dyn Fn(&crate::sim::tech::buildings::Building) -> bool| {
         sim.buildings
             .iter()
             .enumerate()
-            .filter(|(_, b)| standing(b))
-            .filter(|(_, b)| b.owner_lineage.as_deref().is_none_or(|l| !living(l)))
-            .map(|(i, b)| ((b.x as f32 - cx).det_hypot(b.y as f32 - cy), i))
+            .filter(|(_, b)| keep(b) && b.owner_lineage.as_deref().is_none_or(|l| !living(l)))
+            .map(|(i, _)| i)
+            .collect::<Vec<usize>>()
+    };
+    let nearest = |centre: (f32, f32), candidates: Vec<usize>| {
+        if candidates.is_empty() {
+            return None;
+        }
+        let (cx, cy) = crate::sim::civ::civ_tick::town::main_town(sim, lineage)
+            .map_or(centre, |town| (town.center[0] as f32, town.center[1] as f32));
+        candidates
+            .into_iter()
+            .map(|i| {
+                let b = &sim.buildings[i];
+                ((b.x as f32 - cx).det_hypot(b.y as f32 - cy), i)
+            })
             .filter(|(d, _)| *d <= MOVE_IN_RADIUS as f32)
             .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
     };
     let counted = CENSUS.with_borrow(|census| {
         census.as_ref().map(|c| {
-            c.get(lineage)
-                .map(|&centre| nearest(centre, &|l| c.contains_key(l)))
+            c.get(lineage).map(|&centre| {
+                let version = sim.buildings.version();
+                let candidates = UNCLAIMED.with_borrow_mut(|cache| {
+                    if cache.as_ref().is_none_or(|(built_for, _)| *built_for != version) {
+                        *cache = Some((version, orphaned(&|l| c.contains_key(l), &usable)));
+                    }
+                    cache.as_ref().map_or_else(Vec::new, |(_, list)| {
+                        list.iter()
+                            .copied()
+                            .filter(|&i| wanted(sim.buildings[i].kind))
+                            .collect()
+                    })
+                });
+                nearest(centre, candidates)
+            })
         })
     });
     let best = match counted {
         Some(found) => found?,
         None => {
+            if !sim.buildings.iter().any(standing) {
+                return None;
+            }
             let tribes = living_tribes(sim);
             let t = tribes.get(lineage)?;
-            nearest((t.x, t.y), &|l| tribes.contains_key(l))
+            nearest((t.x, t.y), orphaned(&|l| tribes.contains_key(l), &standing))
         }
     };
     let (_, i) = best?;
@@ -595,6 +624,30 @@ mod tests {
             .events
             .iter()
             .any(|e| e.detail.contains("took over the empty city hall")));
+    }
+
+    #[test]
+    fn takeovers_in_one_census_pass_see_each_claim_and_each_new_building() {
+        let mut sim = world();
+        for i in 0..6 {
+            sim.organisms.push(person(&format!("p{i}"), "clan", 40.0, 40.0));
+        }
+        sim.buildings.push(built(1, BuildingKind::CityHall, 48, "gone"));
+        sim.buildings.push(built(2, BuildingKind::CityHall, 52, "gone"));
+        with_one_census(&mut sim, |sim| {
+            assert!(take_over_empty(sim, "clan", BuildingKind::CityHall));
+            assert_eq!(sim.buildings[0].owner_lineage.as_deref(), Some("clan"));
+            assert_eq!(sim.buildings[1].owner_lineage.as_deref(), Some("gone"));
+            assert!(take_over_empty(sim, "clan", BuildingKind::CityHall));
+            assert_eq!(sim.buildings[1].owner_lineage.as_deref(), Some("clan"));
+            assert!(!take_over_empty(sim, "clan", BuildingKind::CityHall));
+            sim.buildings.push(built(3, BuildingKind::CityHall, 56, "gone"));
+            assert!(take_over_empty(sim, "clan", BuildingKind::CityHall));
+        });
+        assert!(sim
+            .buildings
+            .iter()
+            .all(|b| b.owner_lineage.as_deref() == Some("clan")));
     }
 
     #[test]
