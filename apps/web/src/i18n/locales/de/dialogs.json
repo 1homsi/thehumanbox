@@ -14,10 +14,6 @@
     "localBody": "Stämme leben von allein. Betet einer, klicke auf seine Blase, um zu antworten.",
     "tutorial": "Tutorial"
   },
-  "worlds": {
-    "introArchives": "Deine Weltarchive werden auf diesem Computer gespeichert.",
-    "introPrivate": "Deine private Welt lebt in diesem Browser und verbindet sich nie mit einem gehosteten Simulationsserver."
-  },
   "about": {
     "title": "Über",
     "heading": "ÜBER",

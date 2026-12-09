@@ -14,10 +14,6 @@
     "localBody": "部落自己生活。当某个部落祈祷时，点击它的气泡即可回应。",
     "tutorial": "教程"
   },
-  "worlds": {
-    "introArchives": "你的世界存档保存在这台电脑上。",
-    "introPrivate": "你的私人世界运行在这个浏览器中，从不连接托管的模拟服务器。"
-  },
   "about": {
     "title": "关于",
     "heading": "关于",

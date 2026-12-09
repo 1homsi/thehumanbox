@@ -14,10 +14,6 @@
     "localBody": "Le tribù vivono da sole. Quando una prega, clicca sulla sua bolla per rispondere.",
     "tutorial": "Tutorial"
   },
-  "worlds": {
-    "introArchives": "Gli archivi del tuo mondo sono salvati su questo computer.",
-    "introPrivate": "Il tuo mondo privato vive in questo browser e non si collega mai a un server di simulazione ospitato."
-  },
   "about": {
     "title": "Info",
     "heading": "INFO",

@@ -14,10 +14,6 @@
     "localBody": "Plemiona żyją same. Gdy któryś się modli, kliknij jego dymek, aby odpowiedzieć.",
     "tutorial": "Samouczek"
   },
-  "worlds": {
-    "introArchives": "Archiwa twojego świata są zapisane na tym komputerze.",
-    "introPrivate": "Twój prywatny świat działa w tej przeglądarce i nigdy nie łączy się z hostowanym serwerem symulacji."
-  },
   "about": {
     "title": "O programie",
     "heading": "O PROGRAMIE",

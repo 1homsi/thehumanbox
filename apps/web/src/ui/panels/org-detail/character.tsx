@@ -1,38 +1,9 @@
 import { Tooltip } from '../../toolbar/Tooltip'
 import { cbColor } from '../../../shared/constants'
 import { MiniBar } from './bars'
-import {
-  ASPIRATION_EMOJI,
-  ZODIAC_GLYPH,
-  aspirationLabel,
-  aspirationTip,
-  ownEntry,
-  zodiacFlavor,
-  zodiacName,
-} from './icons'
+import { ZODIAC_GLYPH, ownEntry, zodiacFlavor, zodiacName } from './icons'
 import type { OrganismState, OrgDetail } from '../../../shared/types'
 import { t, type MessageKey } from '../../../i18n'
-
-export function AspirationSection({ org }: { org: OrganismState }) {
-  return (
-    <>
-      {org.aspiration && (
-        <>
-          <div className="org-detail-section">{t('person.aspiration.title')}</div>
-          <div className="relation-list">
-            <span
-              className="relation-tag"
-              style={{ background: '#1a1408', color: '#f6d062', cursor: 'default' }}
-              title={aspirationTip(org.aspiration)}
-            >
-              {ownEntry(ASPIRATION_EMOJI, org.aspiration) ?? '✦'} {aspirationLabel(org.aspiration)}
-            </span>
-          </div>
-        </>
-      )}
-    </>
-  )
-}
 
 /** How a skill level reads: the same lines the simulation marks milestones at. */
 function skillRank(level: number): string {

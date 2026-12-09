@@ -14,10 +14,6 @@
     "localBody": "Tribes live on their own. When one prays, click its bubble to answer.",
     "tutorial": "Tutorial"
   },
-  "worlds": {
-    "introArchives": "Your world archives are saved on this computer.",
-    "introPrivate": "Your private world lives in this browser and never connects to a hosted simulation server."
-  },
   "about": {
     "title": "About",
     "heading": "ABOUT",

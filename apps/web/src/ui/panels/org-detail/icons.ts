@@ -29,19 +29,6 @@ export const ERA_ICON: Record<string, string> = {
   Information: '💻',
 }
 
-export const ASPIRATION_EMOJI: Record<string, string> = {
-  seeker: '🔍',
-  wanderer: '🧭',
-  warrior: '⚔️',
-  connector: '🤝',
-  builder: '🔨',
-  devout: '🕯️',
-  sage: '📜',
-  provider: '🌾',
-  artist: '🎨',
-  healer: '🌿',
-}
-
 /** Every aspiration the simulation hands out (crates/sim-core civ_tick/people.rs), in the order the search lists them. */
 export const ASPIRATIONS = [
   'seeker',

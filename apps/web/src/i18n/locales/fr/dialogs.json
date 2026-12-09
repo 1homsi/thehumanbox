@@ -14,10 +14,6 @@
     "localBody": "Les tribus vivent seules. Quand l’une prie, cliquez sur sa bulle pour répondre.",
     "tutorial": "Tutoriel"
   },
-  "worlds": {
-    "introArchives": "Vos archives de monde sont sauvegardées sur cet ordinateur.",
-    "introPrivate": "Votre monde privé vit dans ce navigateur et ne se connecte jamais à un serveur de simulation hébergé."
-  },
   "about": {
     "title": "À propos",
     "heading": "À PROPOS",

@@ -8,8 +8,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { hasMessage, loadLocale } from '../../../i18n'
 import type { OrganismState } from '../../../shared/types'
-import { AspirationSection } from './character'
-import { ASPIRATIONS, MOODS } from './icons'
+import { ASPIRATIONS, MOODS, aspirationLabel } from './icons'
 import { StatusChips } from './status'
 
 beforeAll(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true))
@@ -68,9 +67,7 @@ describe('mood and aspiration in the person panel', () => {
 
   it('reads in English', () => {
     expect(render(<StatusChips org={org} />).textContent).toContain('feels joyful')
-    act(() => root?.unmount())
-    root = null
-    expect(render(<AspirationSection org={org} />).textContent).toContain('seeker')
+    expect(aspirationLabel('seeker')).toContain('seeker')
   })
 
   it('reads in German with no English id left', async () => {
@@ -78,9 +75,7 @@ describe('mood and aspiration in the person panel', () => {
     const status = render(<StatusChips org={org} />).textContent ?? ''
     expect(status).toContain('fühlt sich fröhlich')
     expect(status).not.toContain('joyful')
-    act(() => root?.unmount())
-    root = null
-    const aspiration = render(<AspirationSection org={org} />).textContent ?? ''
+    const aspiration = aspirationLabel('seeker')
     expect(aspiration).toContain('Sucher')
     expect(aspiration).not.toContain('seeker')
   })
@@ -88,17 +83,13 @@ describe('mood and aspiration in the person panel', () => {
   it('shows an id that happens to name an Object property as sent', () => {
     const odd = { ...org, mood: 'constructor', aspiration: 'toString' } as unknown as OrganismState
     expect(render(<StatusChips org={odd} />).textContent).toContain('feels constructor')
-    act(() => root?.unmount())
-    root = null
-    expect(render(<AspirationSection org={odd} />).textContent).toContain('toString')
+    expect(aspirationLabel('toString')).toBe('toString')
   })
 
   it('shows a word it does not know as sent', async () => {
     await loadLocale('de')
     const odd = { ...org, mood: 'wistful', aspiration: 'stargazer' } as unknown as OrganismState
     expect(render(<StatusChips org={odd} />).textContent).toContain('wistful')
-    act(() => root?.unmount())
-    root = null
-    expect(render(<AspirationSection org={odd} />).textContent).toContain('stargazer')
+    expect(aspirationLabel('stargazer')).toBe('stargazer')
   })
 })

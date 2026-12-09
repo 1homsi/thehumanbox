@@ -14,10 +14,6 @@
     "localBody": "As tribos vivem por conta própria. Quando uma reza, clique na bolha dela para responder.",
     "tutorial": "Tutorial"
   },
-  "worlds": {
-    "introArchives": "Os arquivos do seu mundo são salvos neste computador.",
-    "introPrivate": "Seu mundo privado vive neste navegador e nunca se conecta a um servidor de simulação hospedado."
-  },
   "about": {
     "title": "Sobre",
     "heading": "SOBRE",

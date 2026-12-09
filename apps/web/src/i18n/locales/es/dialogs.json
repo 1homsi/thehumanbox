@@ -14,10 +14,6 @@
     "localBody": "Las tribus viven por su cuenta. Cuando una reza, haz clic en su burbuja para responder.",
     "tutorial": "Tutorial"
   },
-  "worlds": {
-    "introArchives": "Tus archivos de mundo se guardan en este equipo.",
-    "introPrivate": "Tu mundo privado vive en este navegador y nunca se conecta a un servidor de simulación alojado."
-  },
   "about": {
     "title": "Acerca de",
     "heading": "ACERCA DE",
