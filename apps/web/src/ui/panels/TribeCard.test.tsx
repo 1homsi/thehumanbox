@@ -446,6 +446,42 @@ describe('TribeCard', () => {
     )
   })
 
+  it('says on the card what a help or prayer press did to the tribe', async () => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = createRoot(host)
+    roots.push(root)
+    const w = {
+      ...world(['a']),
+      tribes_in_peril: [
+        { lineage_id: 'a', tribe: 'Ash', population: 1, peak: 9, cause: 'dwindling', since: 0 },
+      ],
+      prayers: [{ id: 1, lineage_id: 'a', tribe: 'Ash', kind: 'food', x: 4, y: 5, created: 0, expires: 99 }],
+    } as unknown as WorldState
+    const onTool = vi.fn(() => Promise.resolve('blessed Ash'))
+    const onAnswer = vi.fn(() => Promise.resolve('fed Ash'))
+    act(() => useUIStore.setState({ focus: 'lineage:a' }))
+    act(() =>
+      root.render(
+        <TribeCard
+          world={w}
+          onAnswer={onAnswer}
+          onTool={onTool}
+          onRename={() => Promise.resolve(true)}
+          onTeach={() => {}}
+        />,
+      ),
+    )
+
+    await act(async () => host.querySelector<HTMLButtonElement>('.tribe-peril-help')!.click())
+    expect(onTool).toHaveBeenCalledWith('bless', { x: 0, y: 0 })
+    expect([...host.querySelectorAll('.tribe-next-note')].map((n) => n.textContent)).toContain('blessed Ash')
+
+    await act(async () => host.querySelector<HTMLButtonElement>('.tribe-card-prayer')!.click())
+    expect(onAnswer).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }))
+    expect([...host.querySelectorAll('.tribe-next-note')].map((n) => n.textContent)).toContain('fed Ash')
+  })
+
   it('says what an inspire or teach press did, and inspires a tribe with no settlement yet', async () => {
     const host = document.createElement('div')
     document.body.append(host)
@@ -486,7 +522,7 @@ describe('TribeCard', () => {
         b.textContent?.includes(label),
       )!
 
-    act(() => button(t('panels.tribe.inspire')).click())
+    await act(async () => button(t('panels.tribe.inspire')).click())
     expect(onTool).toHaveBeenCalledWith('inspire', { x: 0, y: 0 })
     expect(host.querySelector('.tribe-next-note')?.textContent).toBe(t('panels.tribe.inspireReady'))
 

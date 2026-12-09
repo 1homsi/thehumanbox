@@ -34,9 +34,8 @@ import { knownTribeName } from '../../state/worldStore'
 
 interface Props {
   world: WorldState
-  onAnswer: (prayer: PrayerInfo) => void
-  /** Pick up a dock tool by id, looking at the tribe. */
-  onTool: (toolId: string, at: { x: number; y: number }) => void
+  onAnswer: (prayer: PrayerInfo) => Promise<string | null> | void
+  onTool: (toolId: string, at: { x: number; y: number }) => Promise<string | null> | void
   /** Give the tribe a name of the player's choosing. */
   onRename: (lineage: string, name: string) => Promise<boolean>
   /** Teach the tribe the next secret it lacks. */
@@ -45,15 +44,7 @@ interface Props {
 
 const NOTE_MS = 5_000
 
-function NextAgeActions({
-  canTeach,
-  onInspire,
-  onTeach,
-}: {
-  canTeach: boolean
-  onInspire: () => void
-  onTeach: () => Promise<boolean> | void
-}) {
+function useCardNote(): [string | null, (text: string) => void] {
   const [note, setNote] = useState<string | null>(null)
   const timer = useRef<number | null>(null)
   const mounted = useRef(true)
@@ -70,6 +61,19 @@ function NextAgeActions({
     if (timer.current !== null) window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => setNote(null), NOTE_MS)
   }
+  return [note, show]
+}
+
+function NextAgeActions({
+  canTeach,
+  onInspire,
+  onTeach,
+}: {
+  canTeach: boolean
+  onInspire: () => Promise<string | null> | void
+  onTeach: () => Promise<boolean> | void
+}) {
+  const [note, show] = useCardNote()
   return (
     <>
       <span className="tribe-next-actions">
@@ -78,8 +82,7 @@ function NextAgeActions({
           className="tribe-inspire"
           title={t('panels.tribe.inspireTitle')}
           onClick={() => {
-            onInspire()
-            show(t('panels.tribe.inspireReady'))
+            void Promise.resolve(onInspire()).then((text) => show(text ?? t('panels.tribe.inspireReady')))
           }}
         >
           ✦ {t('panels.tribe.inspire')}
@@ -307,6 +310,8 @@ const CRAFT_KEYS: Record<string, MessageKey> = {
 export function TribeCard({ world, onAnswer, onTool, onRename, onTeach }: Props) {
   const focus = useUIStore((s) => s.focus)
   const setFocus = useUIStore((s) => s.setFocus)
+  const [helpNote, showHelpNote] = useCardNote()
+  const [prayerNote, showPrayerNote] = useCardNote()
   const lineage = focusedTribe(focus)
   if (lineage === null) return null
   const status = tribeStatus(world, lineage)
@@ -346,8 +351,10 @@ export function TribeCard({ world, onAnswer, onTool, onRename, onTeach }: Props)
   const help = peril ? PERIL_HELP[peril.cause] : null
   const lookAtTribe = (tool: string) => {
     const home = tribeHome(world, status.id)
-    if (home) onTool(tool, { x: Math.round(home.x), y: Math.round(home.y) })
+    return home ? onTool(tool, { x: Math.round(home.x), y: Math.round(home.y) }) : undefined
   }
+  const noteHelp = (result: Promise<string | null> | void) =>
+    void result?.then((text) => text && showHelpNote(text))
 
   return (
     <div
@@ -409,7 +416,7 @@ export function TribeCard({ world, onAnswer, onTool, onRename, onTeach }: Props)
               reason: t(help.reason),
             })}
           </span>
-          <button className="tribe-peril-help" onClick={() => lookAtTribe(help.tool)}>
+          <button className="tribe-peril-help" onClick={() => noteHelp(lookAtTribe(help.tool))}>
             {t(help.action)}
           </button>
         </div>
@@ -419,10 +426,15 @@ export function TribeCard({ world, onAnswer, onTool, onRename, onTeach }: Props)
           <span>⚔ {t('panels.tribe.atWar', { enemies: enemies.join(', ') })}</span>
           <button
             className="tribe-peril-help"
-            onClick={() => onTool('peace', { x: field.location[0], y: field.location[1] })}
+            onClick={() => noteHelp(onTool('peace', { x: field.location[0], y: field.location[1] }))}
           >
             {t('panels.tribe.makePeace')}
           </button>
+        </div>
+      )}
+      {helpNote && (
+        <div className="tribe-next-note" role="status">
+          {helpNote}
         </div>
       )}
       <TribeUrgency key={status.id} tick={world.tick} urgency={urgency} />
@@ -558,11 +570,19 @@ export function TribeCard({ world, onAnswer, onTool, onRename, onTeach }: Props)
         </div>
       )}
       {prayer && (
-        <button className="tribe-card-prayer" onClick={() => onAnswer(prayer)}>
+        <button
+          className="tribe-card-prayer"
+          onClick={() => void onAnswer(prayer)?.then((text) => text && showPrayerNote(text))}
+        >
           <ToolSprite icon={PRAYER_KINDS[prayer.kind]?.icon ?? '🙏'} size={16} />
           <span>{prayerPleaText(prayer.kind) ?? t('panels.tribe.praying')}</span>
           <span className="tribe-card-help">{t('panels.tribe.help')}</span>
         </button>
+      )}
+      {prayerNote && (
+        <div className="tribe-next-note" role="status">
+          {prayerNote}
+        </div>
       )}
     </div>
   )
