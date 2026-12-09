@@ -286,7 +286,6 @@ export function formatNumber(value: number | null | undefined, options?: Intl.Nu
   return value.toLocaleString(active, options)
 }
 
-/** Format a share (0.5 is half) as a whole percentage the way the active language writes it. */
 export function formatPercent(share: number | null | undefined): string {
   return formatNumber(share, { style: 'percent', maximumFractionDigits: 0 })
 }
