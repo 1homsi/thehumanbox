@@ -340,7 +340,7 @@ function halfHouse(look: Look): Art {
     a.vline(px(i), g - hh, hh, k % 3 === 2 ? RUIN[1] : RUIN[0]).set(px(i), g - hh, C.grey6)
     a.set(px(i), g - 1, RUIN[2])
     const ry = ridge + Math.round((k * rise) / half) + 1
-    if (k % 3 !== 2 && ry < g - hh - 1) a.set(px(i), ry, C.tan0)
+    if (k < Math.ceil(half * 0.6) && ry < g - hh - 2) a.set(px(i), ry, C.tan3).set(px(i), ry + 1, C.tan1)
   }
   if (half >= 6) a.rect(Math.min(px(half + 2), px(half + 3)), g - Math.min(H - 2, 6), 2, 2, C.grey1)
   a.hline(Math.min(px(w - 4), px(w - 1)), g - 1, 4, C.grey3).set(px(w - 3), g - 2, C.grey3)
