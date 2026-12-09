@@ -4,6 +4,7 @@ import { Bar } from './bars'
 import { TOOL_ICON } from './icons'
 import type { OrganismState, ReligionInfo } from '../../../shared/types'
 import { formatNumber, t } from '../../../i18n'
+import { diseaseWord } from '../../sim-words'
 
 export function EducationSection({ org }: { org: OrganismState }) {
   return (
@@ -109,10 +110,13 @@ export function DiseasesSection({ org }: { org: OrganismState }) {
             {(org.diseases ?? []).map((d, i) => (
               <Tooltip
                 key={`${d.kind}-${i}`}
-                tip={t('person.background.sickSince', { kind: d.kind, tick: formatNumber(d.started_tick) })}
+                tip={t('person.background.sickSince', {
+                  kind: diseaseWord(d.kind),
+                  tick: formatNumber(d.started_tick),
+                })}
               >
                 <span className="relation-tag enemy" style={{ cursor: 'default' }}>
-                  🦠 {d.kind}
+                  🦠 {diseaseWord(d.kind)}
                 </span>
               </Tooltip>
             ))}

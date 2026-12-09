@@ -1206,6 +1206,18 @@
       "ally": "союзники",
       "neutral": "нейтральные",
       "rivals": "соперники"
+    },
+    "disease": {
+      "cold": "простуда",
+      "flu": "грипп",
+      "fever": "лихорадка",
+      "plague": "чума",
+      "cholera": "холера",
+      "pox": "оспа",
+      "tuberculosis": "туберкулёз",
+      "influenza": "инфлюэнца",
+      "malaria": "малярия",
+      "scurvy": "цинга"
     }
   },
   "wordSplit": {

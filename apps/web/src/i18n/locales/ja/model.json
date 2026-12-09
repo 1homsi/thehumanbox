@@ -1173,6 +1173,18 @@
       "ally": "同盟",
       "neutral": "中立",
       "rivals": "対立"
+    },
+    "disease": {
+      "cold": "風邪",
+      "flu": "インフルエンザ",
+      "fever": "熱病",
+      "plague": "ペスト",
+      "cholera": "コレラ",
+      "pox": "天然痘",
+      "tuberculosis": "結核",
+      "influenza": "流行性感冒",
+      "malaria": "マラリア",
+      "scurvy": "壊血病"
     }
   },
   "wordSplit": {

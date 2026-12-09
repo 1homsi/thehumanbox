@@ -1187,6 +1187,18 @@
       "ally": "ally",
       "neutral": "neutral",
       "rivals": "rivals"
+    },
+    "disease": {
+      "cold": "cold",
+      "flu": "flu",
+      "fever": "fever",
+      "plague": "plague",
+      "cholera": "cholera",
+      "pox": "pox",
+      "tuberculosis": "tuberculosis",
+      "influenza": "influenza",
+      "malaria": "malaria",
+      "scurvy": "scurvy"
     }
   },
   "wordSplit": {

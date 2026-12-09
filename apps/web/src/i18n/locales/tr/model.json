@@ -1173,6 +1173,18 @@
       "ally": "müttefik",
       "neutral": "tarafsız",
       "rivals": "rakipler"
+    },
+    "disease": {
+      "cold": "soğuk algınlığı",
+      "flu": "grip",
+      "fever": "ateş",
+      "plague": "veba",
+      "cholera": "kolera",
+      "pox": "çiçek",
+      "tuberculosis": "verem",
+      "influenza": "influenza",
+      "malaria": "sıtma",
+      "scurvy": "iskorbüt"
     }
   },
   "wordSplit": {
