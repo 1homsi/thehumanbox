@@ -271,6 +271,20 @@
     "sentence": "Bu kabilede {surname} ailesi: {living} canlı, en yaşlısı {days} günlük."
   },
   "death": {
+    "cause": {
+      "beasts": "vahşi hayvan saldırısı",
+      "combat": "çatışma",
+      "dehydration": "susuzluk",
+      "disaster": "felaket",
+      "drowning": "boğulma",
+      "execution": "idam",
+      "fire": "yangın",
+      "murder": "cinayet",
+      "oldAge": "yaşlılık",
+      "sickness": "hastalık",
+      "starvation": "açlık",
+      "war": "savaş"
+    },
     "line": "{age} yaşında {cause} nedeniyle öldü"
   },
   "life": {

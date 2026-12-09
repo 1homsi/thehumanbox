@@ -272,6 +272,20 @@
     "sentence": "A família {surname} nesta tribo: {living} vivos, o mais velho com {days} dias de vida."
   },
   "death": {
+    "cause": {
+      "beasts": "ataque de feras",
+      "combat": "ferimentos de combate",
+      "dehydration": "sede",
+      "disaster": "desastre",
+      "drowning": "afogamento",
+      "execution": "execução",
+      "fire": "queimaduras",
+      "murder": "assassinato",
+      "oldAge": "velhice",
+      "sickness": "doença",
+      "starvation": "fome",
+      "war": "ferimentos de guerra"
+    },
     "line": "Morreu de {cause} aos {age}"
   },
   "life": {

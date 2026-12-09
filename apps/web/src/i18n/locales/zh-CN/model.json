@@ -271,6 +271,20 @@
     "sentence": "本部族的{surname}家族：{living} 人在世，最年长者 {days} 天。"
   },
   "death": {
+    "cause": {
+      "beasts": "野兽袭击",
+      "combat": "打斗",
+      "dehydration": "干渴",
+      "disaster": "灾难",
+      "drowning": "溺水",
+      "execution": "处决",
+      "fire": "火灾",
+      "murder": "谋杀",
+      "oldAge": "衰老",
+      "sickness": "疾病",
+      "starvation": "饥饿",
+      "war": "战争"
+    },
     "line": "死于{cause}，享年 {age}"
   },
   "life": {

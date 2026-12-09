@@ -278,6 +278,20 @@
     "sentence": "Семья {surname} в этом племени: живых {living}, старейший прожил {days} дн."
   },
   "death": {
+    "cause": {
+      "beasts": "нападения зверей",
+      "combat": "ран в бою",
+      "dehydration": "жажды",
+      "disaster": "бедствия",
+      "drowning": "утопления",
+      "execution": "казни",
+      "fire": "огня",
+      "murder": "убийства",
+      "oldAge": "старости",
+      "sickness": "болезни",
+      "starvation": "голода",
+      "war": "ран на войне"
+    },
     "line": "Умер от {cause} в возрасте {age}"
   },
   "life": {

@@ -271,6 +271,20 @@
     "sentence": "この部族の{surname}家：生存 {living} 人、最年長は {days} 日。"
   },
   "death": {
+    "cause": {
+      "beasts": "獣",
+      "combat": "争い",
+      "dehydration": "渇き",
+      "disaster": "災害",
+      "drowning": "溺死",
+      "execution": "処刑",
+      "fire": "火災",
+      "murder": "殺人",
+      "oldAge": "老衰",
+      "sickness": "病",
+      "starvation": "飢え",
+      "war": "戦争"
+    },
     "line": "{cause}で死去、享年{age}"
   },
   "life": {

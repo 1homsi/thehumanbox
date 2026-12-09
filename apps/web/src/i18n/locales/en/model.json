@@ -275,6 +275,20 @@
     "sentence": "The {surname} family in this tribe: {living} living, the eldest {days} days old."
   },
   "death": {
+    "cause": {
+      "beasts": "wild beasts",
+      "combat": "fighting",
+      "dehydration": "dehydration",
+      "disaster": "disaster",
+      "drowning": "drowning",
+      "execution": "execution",
+      "fire": "fire",
+      "murder": "murder",
+      "oldAge": "old age",
+      "sickness": "sickness",
+      "starvation": "starvation",
+      "war": "war"
+    },
     "line": "Died of {cause} at age {age}"
   },
   "life": {

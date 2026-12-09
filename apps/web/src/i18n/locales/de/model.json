@@ -272,6 +272,20 @@
     "sentence": "Die Familie {surname} in diesem Stamm: {living} leben, der älteste ist {days} Tage alt."
   },
   "death": {
+    "cause": {
+      "beasts": "Raubtierangriff",
+      "combat": "Kampfwunden",
+      "dehydration": "Durst",
+      "disaster": "Katastrophe",
+      "drowning": "Ertrinken",
+      "execution": "Hinrichtung",
+      "fire": "Verbrennungen",
+      "murder": "Mord",
+      "oldAge": "Altersschwäche",
+      "sickness": "Krankheit",
+      "starvation": "Hunger",
+      "war": "Kriegswunden"
+    },
     "line": "Gestorben an {cause} im Alter von {age}"
   },
   "life": {
