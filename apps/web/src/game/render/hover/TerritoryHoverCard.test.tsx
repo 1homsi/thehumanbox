@@ -6,7 +6,7 @@ import { TerritoryHoverCard } from './TerritoryHoverCard'
 import { buildTerritoryIndex } from '../../model/territory'
 import type { WorldState } from '../../../shared/types'
 import type { MapCamera } from '../camera-controls'
-import { loadLocale, t } from '../../../i18n'
+import { formatNumber, loadLocale, t } from '../../../i18n'
 import { TILE_ID } from '../../model/terrain-ids'
 
 beforeAll(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true))
@@ -127,8 +127,8 @@ describe('TerritoryHoverCard', () => {
       const world = tribeWorld()
       world.settlements![0].building_count = 10001
       const text = hoverCardText(world)
-      expect(text).toContain(t('model.territory.buildings', { count: '10001' }))
-      expect(text).toContain('10001 budynków')
+      expect(text).toContain(t('model.territory.buildings', { count: formatNumber(10001) }))
+      expect(text).toContain(`${formatNumber(10001)} budynków`)
     } finally {
       await loadLocale('en')
     }
