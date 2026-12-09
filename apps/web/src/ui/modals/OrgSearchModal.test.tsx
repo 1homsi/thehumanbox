@@ -82,6 +82,39 @@ describe('OrgSearchModal', () => {
     expect(list.scrollTop).toBe(240)
   })
 
+  it('opens a person from the keyboard, but not from a key on the track button inside the row', () => {
+    const onTrack = vi.fn()
+    const root = createRoot(document.createElement('div'))
+    roots.push(root)
+    act(() =>
+      root.render(<OrgSearchModal organisms={[organism('a')]} onTrack={onTrack} onClose={() => {}} />),
+    )
+    const entry = el('.org-search-entry')
+    expect(entry.tabIndex).toBe(0)
+    expect(entry.getAttribute('role')).toBe('button')
+    const enter = (target: Element) =>
+      act(() => {
+        target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+      })
+    enter(el('.org-track-btn'))
+    expect(entry.getAttribute('aria-pressed')).toBe('false')
+    enter(entry)
+    expect(el('.org-search-entry').getAttribute('aria-pressed')).toBe('true')
+    expect(el('.org-search-back')).not.toBeNull()
+  })
+
+  it('picks a tribe from the list with buttons a keyboard can reach', () => {
+    render([organism('a'), { ...organism('b'), lineage_id: 'lineage-b' } as OrganismState])
+    const toggle = el('.tribe-dropdown-btn')
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    act(() => toggle.click())
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    const items = [...document.querySelectorAll<HTMLElement>('.tribe-dropdown-item')]
+    expect(items.map((i) => i.tagName)).toEqual(['BUTTON', 'BUTTON', 'BUTTON'])
+    act(() => items[2]!.click())
+    expect(document.querySelectorAll('.org-search-entry')).toHaveLength(1)
+  })
+
   it('shows a founder as generation 1, as the card does', () => {
     render([{ ...organism('a'), generation: 0 } as OrganismState])
     const meta = el('.org-search-meta').textContent ?? ''
