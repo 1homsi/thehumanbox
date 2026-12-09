@@ -509,6 +509,29 @@ function LiveApp() {
     [armedTool, onPickTool],
   )
 
+  const applyToolAt = useCallback(
+    async (tool: SandboxTool, wx: number, wy: number, count?: number): Promise<string> => {
+      const label = toolName(tool)
+      const x = Math.round(wx)
+      const y = Math.round(wy)
+      setSandboxStatus(t('header.sandbox.toolAt', { tool: label, x, y }))
+      const outcome = await sendCommand(tool.build!(x, y, brush, count))
+      if (outcome.applied) {
+        countToolApply(tool.id)
+        useTutorial.getState().noteTool(tool.id)
+        useOpeningGuide.getState().noteResult({ tool: tool.id, code: outcome.code, name: outcome.name })
+      }
+      const text =
+        describeOutcome(outcome) ??
+        (outcome.applied
+          ? t('model.status.applied', { label, x, y })
+          : t('model.status.failed', { label, reason: toolFailure(tool) }))
+      setTemporarySandboxStatus(text)
+      return text
+    },
+    [brush, sendCommand, setTemporarySandboxStatus],
+  )
+
   const handleSandboxApply = useCallback(
     (wx: number, wy: number) => {
       if (!sandboxControlsEnabled || !armedTool) return
@@ -556,26 +579,24 @@ function LiveApp() {
         return
       }
       if (!armedTool.build) return
-      const label = toolName(armedTool)
-      const x = Math.round(wx)
-      const y = Math.round(wy)
-      setSandboxStatus(t('header.sandbox.toolAt', { tool: label, x, y }))
-      const tool = armedTool
-      void sendCommand(tool.build!(x, y, brush, armedCount)).then((outcome) => {
-        if (outcome.applied) {
-          countToolApply(tool.id)
-          useTutorial.getState().noteTool(tool.id)
-          useOpeningGuide.getState().noteResult({ tool: tool.id, code: outcome.code, name: outcome.name })
-        }
-        setTemporarySandboxStatus(
-          describeOutcome(outcome) ??
-            (outcome.applied
-              ? t('model.status.applied', { label, x, y })
-              : t('model.status.failed', { label, reason: toolFailure(tool) })),
-        )
-      })
+      void applyToolAt(armedTool, wx, wy, armedCount)
     },
-    [armedTool, armedCount, brush, sandboxControlsEnabled, sendCommand, setTemporarySandboxStatus],
+    [armedTool, armedCount, sandboxControlsEnabled, applyToolAt, sendCommand, setTemporarySandboxStatus],
+  )
+
+  const handleUseToolAt = useCallback(
+    async (toolId: string | null, at: { x: number; y: number }): Promise<string | null> => {
+      useCameraFocus.getState().focusTile(at.x, at.y)
+      const tool = toolById(toolId)
+      if (!tool) return null
+      if (!sandboxControlsEnabled || !tool.build || PAIR_TOOLS[tool.id]) {
+        if (armedTool?.id !== tool.id) onPickTool(tool)
+        return null
+      }
+      trackEvent('tool_pick', { tool: tool.id, kind: 'card', speed: null })
+      return applyToolAt(tool, at.x, at.y)
+    },
+    [armedTool, applyToolAt, onPickTool, sandboxControlsEnabled],
   )
 
   const guideLineage = useCallback(
@@ -990,8 +1011,10 @@ function LiveApp() {
               {!currentScene && !viewFlags.hideUI && (
                 <TribeCard
                   world={world}
-                  onAnswer={handleAnswerPrayer}
-                  onTool={handlePickToolAt}
+                  onAnswer={(prayer) =>
+                    handleUseToolAt(prayerTool(prayer.kind), { x: prayer.x, y: prayer.y })
+                  }
+                  onTool={handleUseToolAt}
                   onRename={(lineage, name) =>
                     sendCommand({ cmd: 'rename_tribe', lineage, name }).then((outcome) => outcome.applied)
                   }
