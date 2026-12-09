@@ -444,7 +444,7 @@ function saucer(a: Art, cx: number, y: number, hw: number, look: Look, banded: b
   for (let j = 0; j < 5; j++)
     for (let i = -halves[j] + 1; i <= halves[j]; i++) {
       const far = i > halves[j] * 0.55
-      let c = far && j < 3 ? (j === 2 ? C.grey7 : C.grey8) : tones[j]
+      let c: number = far && j < 3 ? (j === 2 ? C.grey7 : C.grey8) : tones[j]
       if (banded && j === 1) c = far ? bandShade : band
       a.set(cx + i, y + j, c)
     }
