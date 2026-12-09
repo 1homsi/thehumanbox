@@ -134,7 +134,14 @@ function RoomScene({
     () => placeOccupants(ctx.occupants, painter.slots, eras),
     [ctx.occupants, painter, eras],
   )
-  useEffect(() => onPeopleAtlasChange(() => people.touch()), [people])
+  useEffect(
+    () =>
+      onPeopleAtlasChange(() => {
+        people.markAtlasDirty()
+        people.touch()
+      }),
+    [people],
+  )
 
   const live = useRef({ placed, painter, isDay: ctx.isDay, selectedOrgId, hovered: null as string | null })
   live.current.placed = placed

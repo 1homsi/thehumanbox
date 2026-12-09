@@ -16,6 +16,7 @@ import {
 import { TILE } from '../../model/palette'
 import { orgVariant } from '../../model/org-variant'
 import { isFocused } from '../cf/people/people-sprites'
+import { beginPeoplePass } from '../pixel-art/people/atlas'
 
 import type { DrawFrame } from './frame'
 import { lineageDress } from '../../../shared/lineageEras'
@@ -28,6 +29,7 @@ export function draw_people(f: DrawFrame) {
   const { ctx, world, selectedOrgId, focus, viewFlags, cameraZoom, ox, oy, r0, r1, c0, c1, organisms, t } = f
   const characterDetail = zoomDetailLevel(cameraZoom)
   if (characterDetail === 'overview' && selectedOrgId == null) return
+  beginPeoplePass()
 
   const visible = organisms.filter(
     (org) =>
