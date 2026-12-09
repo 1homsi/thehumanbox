@@ -252,8 +252,14 @@ function sunkBlock(look: Look): Art {
   return finish(a)
 }
 
-function wheel(a: Art, cx: number, cy: number) {
-  a.rect(cx - 1, cy - 1, 3, 3, C.tan0).set(cx, cy, C.grey6)
+function wheel(a: Art, cx: number, cy: number, r: number) {
+  for (let dy = -r; dy <= r; dy++)
+    for (let dx = -r; dx <= r; dx++) {
+      const d = Math.hypot(dx, dy)
+      if (Math.abs(d - r) < 0.6) a.set(cx + dx, cy + dy, C.tan0)
+      else if (d < r && (dx === 0 || dy === 0)) a.set(cx + dx, cy + dy, C.tan3)
+    }
+  a.set(cx, cy, C.grey6)
 }
 
 function cart(
@@ -266,17 +272,21 @@ function cart(
   flip: boolean,
 ) {
   const TARP = [C.blue3, C.gold4, tone[0], C.tan3]
-  a.hline(x, g - 3, w, PLANK[1]).hline(x, g - 4, w, PLANK[0])
+  const r = w >= 12 ? 3 : 2
+  const cy = g - 1 - r
+  const bed = cy - 1
+  a.hline(x, bed, w, PLANK[1]).hline(x, bed - 1, w, PLANK[0])
   for (let j = 0; j < load; j++) {
     const inset = j === load - 1 ? 2 : j === load - 2 ? 1 : 0
     for (let i = x + 1 + inset; i < x + w - 1 - inset; i++)
-      a.set(i, g - 5 - j, TARP[mod((i >> 1) + (j >> 1), 4)])
+      a.set(i, bed - 2 - j, TARP[mod((i >> 1) + (j >> 1), 4)])
   }
-  for (let i = x + 3; i < x + w - 2; i += 4) a.vline(i, g - 4 - load, load, C.tan1)
-  wheel(a, x + 2, g - 2)
-  wheel(a, x + w - 3, g - 2)
-  const hx = flip ? x + w : x - 3
-  a.hline(hx, g - 4, 3, PLANK[2])
+  for (let i = x + 3; i < x + w - 2; i += 4) a.vline(i, bed - 1 - load, load, C.tan1)
+  wheel(a, flip ? x + w - 1 - (w >> 1) : x + (w >> 1), cy, r)
+  const fx = flip ? x + w : x - 1
+  const dir = flip ? 1 : -1
+  line(a, fx, bed - 1, fx + dir * (r + 2), g - 1, PLANK[2])
+  line(a, fx, bed, fx + dir * (r + 1), g - 1, PLANK[2])
 }
 
 function cartCamp(look: Look): Art {
