@@ -50,5 +50,16 @@
     "drawFailed": "Le monde n’a pas pu être dessiné. Relance le moteur de rendu pour retrouver la carte.",
     "canvasUnavailable": "Le navigateur n’a pas pu créer de canevas 2D. Essaie de recharger la page.",
     "retry": "Relancer le rendu"
+  },
+  "battle": {
+    "skirmish": "escarmouche",
+    "raid": "raid",
+    "siege": "siège",
+    "battle": "bataille",
+    "war": "guerre",
+    "plaque": {
+      "one": "{name} · {count} tombé",
+      "other": "{name} · {count} tombés"
+    }
   }
 }

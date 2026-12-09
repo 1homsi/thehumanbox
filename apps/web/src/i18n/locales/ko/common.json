@@ -50,5 +50,16 @@
     "drawFailed": "세계를 그릴 수 없습니다. 렌더러를 다시 시도하면 지도가 돌아옵니다.",
     "canvasUnavailable": "브라우저가 2D 캔버스를 만들 수 없습니다. 페이지를 새로고침해 보세요.",
     "retry": "렌더러 다시 시도"
+  },
+  "battle": {
+    "skirmish": "소규모 교전",
+    "raid": "습격",
+    "siege": "공성전",
+    "battle": "전투",
+    "war": "전쟁",
+    "plaque": {
+      "one": "{name} · 전사 {count}명",
+      "other": "{name} · 전사 {count}명"
+    }
   }
 }

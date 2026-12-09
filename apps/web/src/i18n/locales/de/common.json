@@ -50,5 +50,16 @@
     "drawFailed": "Die Welt konnte nicht gezeichnet werden. Starte den Renderer neu, um die Karte wiederherzustellen.",
     "canvasUnavailable": "Der Browser konnte keine 2D-Zeichenfläche erstellen. Lade die Seite neu.",
     "retry": "Renderer neu starten"
+  },
+  "battle": {
+    "skirmish": "Scharmützel",
+    "raid": "Überfall",
+    "siege": "Belagerung",
+    "battle": "Schlacht",
+    "war": "Krieg",
+    "plaque": {
+      "one": "{name} · {count} Gefallener",
+      "other": "{name} · {count} Gefallene"
+    }
   }
 }

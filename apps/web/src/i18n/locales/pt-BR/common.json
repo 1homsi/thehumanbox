@@ -50,5 +50,16 @@
     "drawFailed": "Não foi possível desenhar o mundo. Tente o renderizador de novo para recuperar o mapa.",
     "canvasUnavailable": "O navegador não conseguiu criar um canvas 2D. Tente recarregar a página.",
     "retry": "Tentar renderizador de novo"
+  },
+  "battle": {
+    "skirmish": "escaramuça",
+    "raid": "ataque",
+    "siege": "cerco",
+    "battle": "batalha",
+    "war": "guerra",
+    "plaque": {
+      "one": "{name} · {count} caído",
+      "other": "{name} · {count} caídos"
+    }
   }
 }

@@ -50,5 +50,16 @@
     "drawFailed": "Impossibile disegnare il mondo. Riavvia il renderer per ripristinare la mappa.",
     "canvasUnavailable": "Il browser non è riuscito a creare un canvas 2D. Prova a ricaricare la pagina.",
     "retry": "Riavvia renderer"
+  },
+  "battle": {
+    "skirmish": "scaramuccia",
+    "raid": "razzia",
+    "siege": "assedio",
+    "battle": "battaglia",
+    "war": "guerra",
+    "plaque": {
+      "one": "{name} · {count} caduto",
+      "other": "{name} · {count} caduti"
+    }
   }
 }

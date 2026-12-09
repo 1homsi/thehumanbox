@@ -50,5 +50,16 @@
     "drawFailed": "The world could not be drawn. Retry the renderer to restore the map.",
     "canvasUnavailable": "The browser could not create a 2D canvas. Try reloading this page.",
     "retry": "Retry renderer"
+  },
+  "battle": {
+    "skirmish": "skirmish",
+    "raid": "raid",
+    "siege": "siege",
+    "battle": "battle",
+    "war": "war",
+    "plaque": {
+      "one": "{name} · {count} fallen",
+      "other": "{name} · {count} fallen"
+    }
   }
 }

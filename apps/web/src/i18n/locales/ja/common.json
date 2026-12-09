@@ -50,5 +50,16 @@
     "drawFailed": "世界を描画できませんでした。レンダラーを再試行するとマップが戻ります。",
     "canvasUnavailable": "ブラウザが2Dキャンバスを作成できませんでした。ページを再読み込みしてください。",
     "retry": "レンダラーを再試行"
+  },
+  "battle": {
+    "skirmish": "小競り合い",
+    "raid": "襲撃",
+    "siege": "包囲戦",
+    "battle": "合戦",
+    "war": "戦争",
+    "plaque": {
+      "one": "{name} · 戦死 {count}",
+      "other": "{name} · 戦死 {count}"
+    }
   }
 }
