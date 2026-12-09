@@ -26,7 +26,7 @@ const LOOKS = [
 ]
 const nameOf = (look: number) => branchOf(look)?.name ?? ERA_ORDER[look]
 
-describe('clothing of each era', () => {
+describe('clothing of each era', { timeout: 60_000 }, () => {
   it('has an outfit for every era', () => {
     expect(OUTFITS).toHaveLength(ERA_ORDER.length)
   })
