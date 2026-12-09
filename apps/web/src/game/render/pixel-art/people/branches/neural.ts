@@ -61,8 +61,8 @@ const theUnplugged: Make = (w) => {
     chest: (x, r, waist) => {
       if (waist) return ROPE
       if (r === 0 && x === 0) return w.skin[1]
-      if ((x + r) % 3 === 0) return WEAVE
       if (r === 2 && x === 1) return patch
+      if ((x + r) % 3 === 0) return WEAVE
       return x < 0 ? HOMESPUN[0] : HOMESPUN[1]
     },
     arm: (side, r) => (r >= 3 ? (side < 0 ? w.skin[0] : w.skin[1]) : side < 0 ? HOMESPUN[1] : HOMESPUN[2]),
