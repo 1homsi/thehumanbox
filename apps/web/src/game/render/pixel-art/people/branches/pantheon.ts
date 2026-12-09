@@ -7,7 +7,7 @@ const wrap = (v: number, n: number) => ((v % n) + n) % n
 const lastOf = (w: Wearer, hem: number) =>
   Math.min(hem, w.stage === 'adult' ? 3 : w.stage === 'child' ? 1 : 2) - 1
 
-const ROBE: Tones = ['#f7f5ee', '#e4e0d4', '#bdb8aa']
+const ROBE: Tones = ['#c4464c', '#a0323a', '#74222b']
 const IRON = '#4a4a52'
 const CHAIN = '#c89a34'
 
@@ -58,7 +58,7 @@ const jealousGods: Make = (w) => {
           ? { kind: 'hood', c: [ROBE[0], ROBE[2]] }
           : undefined,
     stick: GOLD[2],
-    wrap: ['#f7f5ef', '#d9a13b'],
+    wrap: ['#c4464d', '#d9a13b'],
   }
 }
 
