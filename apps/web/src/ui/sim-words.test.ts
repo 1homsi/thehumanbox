@@ -46,7 +46,7 @@ describe('words for the discoveries the simulation records', () => {
       path.dirname(fileURLToPath(import.meta.url)),
       '../../../../crates/sim-core/src/sim/tech/tech_tree',
     )
-    for (const file of ['ancient.rs', 'historic.rs', 'near_future.rs']) {
+    for (const file of ['ancient.rs', 'historic.rs', 'near_future.rs', 'cosmic.rs']) {
       const names = [...readFileSync(path.join(dir, file), 'utf8').matchAll(/^ {8}name: "([^"]+)"/gm)].map(
         (m) => m[1]!,
       )
