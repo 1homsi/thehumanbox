@@ -682,6 +682,7 @@
     "help": "pokaż lub ukryj tę listę",
     "hide": "ukryj interfejs",
     "fit": "dopasuj świat",
+    "pan": "przesuń mapę (gdy mapa ma fokus)",
     "doubleClick": "przybliż w tym miejscu (z Shift oddal)",
     "doubleClickKeys": "dwuklik",
     "tools": "wybierz pierwsze dziesięć narzędzi na pasku"
