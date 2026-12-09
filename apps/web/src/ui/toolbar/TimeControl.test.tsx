@@ -96,6 +96,32 @@ describe('the time control', () => {
     expect(q('.time-speed-list')).toBeNull()
   })
 
+  it('moves through the speed list with the arrow keys and hands focus back on Escape', () => {
+    render({ speed: 10 })
+    click(q('.time-speed-value'))
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Speed 10×')
+    const press = (k: string) =>
+      act(() => {
+        document.activeElement!.dispatchEvent(
+          new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }),
+        )
+      })
+    const labels = speedTools().map((tool) => `Speed ${formatSpeed(tool.time?.mult ?? 1)}`)
+    const at = labels.indexOf('Speed 10×')
+    press('ArrowDown')
+    expect(document.activeElement?.getAttribute('aria-label')).toBe(labels[at + 1])
+    press('ArrowUp')
+    press('ArrowUp')
+    expect(document.activeElement?.getAttribute('aria-label')).toBe(labels[at - 1])
+    press('End')
+    expect(document.activeElement?.getAttribute('aria-label')).toBe(labels[labels.length - 1])
+    press('ArrowDown')
+    expect(document.activeElement?.getAttribute('aria-label')).toBe(labels[0])
+    press('Escape')
+    expect(q('.time-speed-list')).toBeNull()
+    expect(document.activeElement).toBe(q('.time-speed-value'))
+  })
+
   it('an Escape that closes the speed list does not also disarm the held tool', () => {
     // The app's own Escape handler listens on the window and disarms the tool unless something took the key.
     const disarm = vi.fn()

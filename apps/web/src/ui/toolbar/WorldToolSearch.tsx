@@ -14,15 +14,21 @@ type ToolResult = ReturnType<typeof searchWorldTools>[number]
 // frame, so the list only re-renders when the results or the handler change.
 const ToolResults = memo(function ToolResults({
   results,
+  enterPicksFirst,
   onPick,
 }: {
   results: ToolResult[]
+  enterPicksFirst: boolean
   onPick: (tool: SandboxTool) => void
 }) {
   return (
     <div className="tool-search-results">
-      {results.map(({ category, tool }) => (
-        <button key={tool.id} onClick={() => onPick(tool)}>
+      {results.map(({ category, tool }, i) => (
+        <button
+          key={tool.id}
+          className={enterPicksFirst && i === 0 ? 'tool-search-default' : undefined}
+          onClick={() => onPick(tool)}
+        >
           <span className="tool-search-icon" aria-hidden="true">
             <ToolSprite icon={tool.icon} />
           </span>
@@ -115,7 +121,7 @@ export function WorldToolSearch({
         onKeyDown={(e) => {
           // An Enter that commits a composed word (Japanese, Chinese, Korean input) is not a pick.
           if (e.nativeEvent.isComposing || e.keyCode === 229) return
-          if (e.key === 'Enter' && query.trim() && results.length === 1) {
+          if (e.key === 'Enter' && query.trim() && results.length > 0) {
             e.preventDefault()
             pick(results[0].tool)
           }
@@ -124,7 +130,7 @@ export function WorldToolSearch({
       <p className="tool-search-count" role="status">
         {t(query ? 'dock.search.found' : 'dock.search.available', { count: formatNumber(results.length) })}
       </p>
-      <ToolResults results={results} onPick={pick} />
+      <ToolResults results={results} enterPicksFirst={query.trim() !== ''} onPick={pick} />
       {!results.length && <p className="tool-search-empty">{t('dock.search.empty')}</p>}
     </dialog>,
     document.body,

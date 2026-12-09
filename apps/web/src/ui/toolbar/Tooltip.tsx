@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, cloneElement } from 'react'
+import { useEffect, useId, useState, useRef, cloneElement } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import type { ReactElement, ReactNode } from 'react'
@@ -30,6 +30,9 @@ export function Tooltip({ tip, children }: Props) {
   const shownOn = useRef<HTMLElement | null>(null)
   const longPressTimer = useRef<number | null>(null)
   const shownByLongPress = useRef(false)
+  const tipId = useId()
+  const shown = rect !== null && tip != null && tip !== ''
+  const ownDescription = children.props['aria-describedby'] as string | undefined
 
   const show = (target: HTMLElement) => {
     shownOn.current = target
@@ -89,6 +92,7 @@ export function Tooltip({ tip, children }: Props) {
   }
 
   const child = cloneElement(children, {
+    'aria-describedby': shown ? [ownDescription, tipId].filter(Boolean).join(' ') : ownDescription,
     onMouseEnter: (e: React.MouseEvent) => {
       show(e.currentTarget as HTMLElement)
       ;(children.props.onMouseEnter as ((e: React.MouseEvent) => void) | undefined)?.(e)
@@ -156,11 +160,11 @@ export function Tooltip({ tip, children }: Props) {
   return (
     <>
       {child}
-      {rect &&
-        tip != null &&
-        tip !== '' &&
+      {shown &&
         createPortal(
           <div
+            id={tipId}
+            role="tooltip"
             className={clsx('ui-tooltip', above ? 'ui-tooltip--above' : 'ui-tooltip--below')}
             style={{
               left: clampedLeft,

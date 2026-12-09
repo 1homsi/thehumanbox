@@ -8,6 +8,7 @@ import {
   aspirationTip,
   ownEntry,
   zodiacFlavor,
+  zodiacName,
 } from './icons'
 import type { OrganismState, OrgDetail } from '../../../shared/types'
 import { t, type MessageKey } from '../../../i18n'
@@ -130,7 +131,7 @@ export function ZodiacSection({ org }: { org: OrganismState }) {
               style={{ background: '#0e1018', color: '#9ad0f0', cursor: 'default' }}
               title={zodiacFlavor(org.zodiac)}
             >
-              {ownEntry(ZODIAC_GLYPH, org.zodiac) ?? '✦'} {org.zodiac}
+              {ownEntry(ZODIAC_GLYPH, org.zodiac) ?? '✦'} {zodiacName(org.zodiac)}
             </span>
             <span style={{ color: '#666', fontSize: 11, marginLeft: 6, fontStyle: 'italic' }}>
               {zodiacFlavor(org.zodiac)}

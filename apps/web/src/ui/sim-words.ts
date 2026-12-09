@@ -296,6 +296,10 @@ export function treatyWord(kind: string): string {
   return keyedWord('model.words.treaty', kind)
 }
 
+export function religionKindWord(kind: string): string {
+  return keyedWord('model.words.religion', kind)
+}
+
 export function memoryKindWord(kind: string): string {
   return keyedWord('person.memories.kind', kind)
 }

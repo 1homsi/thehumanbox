@@ -3,7 +3,14 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import { hasMessage, loadLocale } from '../i18n'
-import { buildingKindWord, discoveryWord, itemWord, moonPhaseWord, seasonWord } from './sim-words'
+import {
+  buildingKindWord,
+  discoveryWord,
+  itemWord,
+  moonPhaseWord,
+  religionKindWord,
+  seasonWord,
+} from './sim-words'
 
 describe('words for the ids the simulation sends', () => {
   afterEach(async () => {
@@ -23,6 +30,19 @@ describe('words for the ids the simulation sends', () => {
     expect(buildingKindWord('hut')).toBe('Hütte')
     expect(moonPhaseWord('full_moon')).toBe('Vollmond')
     expect(seasonWord('recovery')).toBe('Erholung')
+    expect(religionKindWord('monotheism')).toBe('Monotheismus')
+  })
+
+  it('names every kind of religion the simulation founds', () => {
+    const file = path.join(
+      path.dirname(fileURLToPath(import.meta.url)),
+      '../../../../crates/sim-core/src/sim/civ/society/culture.rs',
+    )
+    const names = [...readFileSync(file, 'utf8').matchAll(/ReligionKind::\w+ => "([a-z_]+)"/g)].map(
+      (m) => m[1]!,
+    )
+    expect(names.length).toBeGreaterThan(0)
+    expect(names.filter((name) => !hasMessage(`model.words.religion.${name}`))).toEqual([])
   })
 })
 
@@ -70,7 +90,7 @@ describe('words for the discoveries the simulation records', () => {
       path.dirname(fileURLToPath(import.meta.url)),
       '../../../../crates/sim-core/src/sim/tech/tech_tree',
     )
-    for (const file of ['ancient.rs', 'historic.rs', 'near_future.rs']) {
+    for (const file of ['ancient.rs', 'historic.rs', 'near_future.rs', 'cosmic.rs']) {
       const names = [...readFileSync(path.join(dir, file), 'utf8').matchAll(/^ {8}name: "([^"]+)"/gm)].map(
         (m) => m[1]!,
       )

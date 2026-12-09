@@ -92,15 +92,7 @@
   "footer": {
     "era": "dönem",
     "eras": {
-      "genesis": "YARATILIŞ",
-      "forager": "TOPLAYICI",
-      "fire": "ATEŞ",
-      "shelter": "BARINAK",
-      "tribal": "KABİLE",
-      "invention": "BULUŞ",
-      "cooking": "PİŞİRME",
-      "masonry": "DUVARCILIK",
-      "equilibrium": "DENGE"
+      "genesis": "YARATILIŞ"
     },
     "day": "gündüz",
     "night": "gece",
@@ -164,6 +156,7 @@
   "prayerHover": {
     "open": "Açmak ve yardım etmek için tıklayın"
   },
+  "prayerThanks": "teşekkürler",
   "prayerChip": {
     "tipTitle": "dualar",
     "tipBody": {

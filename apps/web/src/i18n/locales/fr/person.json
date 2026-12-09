@@ -207,6 +207,20 @@
       "veil": "discret, voit ce que les autres manquent",
       "spear": "juste dans sa visée, franc, sans peur",
       "seed": "petit pour l'instant, mais tout arrive"
+    },
+    "sign": {
+      "ember": "braise",
+      "wave": "vague",
+      "stone": "pierre",
+      "root": "racine",
+      "bough": "rameau",
+      "crane": "grue",
+      "wolf": "loup",
+      "dawn": "aube",
+      "hearth": "foyer",
+      "veil": "voile",
+      "spear": "lance",
+      "seed": "graine"
     }
   },
   "traits": {

@@ -10,10 +10,18 @@ import { governmentWord } from '../../shared/government-words'
 import { useSceneStore } from '../../state/scene'
 import { farmStage } from '../../game/model/farms'
 import { getBuildingState } from '../../game/model/building-state'
+import { currencyWord } from '../../game/model/currency'
 import { calendarAt } from '../../game/model/calendar'
 import { fightName } from '../../game/render/battles'
 import { formatNumber, hasMessage, t, type MessageKey } from '../../i18n'
-import { buildingKindWord, goodWord, moonPhaseWord, seasonWord, treatyWord } from '../sim-words'
+import {
+  buildingKindWord,
+  goodWord,
+  moonPhaseWord,
+  religionKindWord,
+  seasonWord,
+  treatyWord,
+} from '../sim-words'
 import { nationColour, relationTone, type RelationTone } from '../../game/model/nations'
 
 interface Props {
@@ -451,7 +459,7 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                           {gov ? `${GOV_EMOJI[gov.kind] ?? ''} ${governmentWord(gov.kind)}` : '-'}
                         </td>
                         <td role="cell" data-label={t('dialogs.civ.lineages.currency')}>
-                          {currencies[l.id] ?? '-'}
+                          {currencies[l.id] ? currencyWord(currencies[l.id]!) : '-'}
                         </td>
                         <td
                           role="cell"
@@ -713,7 +721,7 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                   <span className="civ-row-head">
                     {'\u{271D}\u{FE0F}'} {r.name}
                   </span>
-                  <span className="civ-row-sub">{r.kind}</span>
+                  {r.kind && <span className="civ-row-sub">{religionKindWord(r.kind)}</span>}
                   <span className="civ-row-tag">
                     {t('dialogs.civ.religions.adherents', { count: formatNumber(r.adherents ?? 0) })}
                   </span>

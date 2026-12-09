@@ -57,6 +57,7 @@ export function CalendarTag({ world }: { world: WorldState }) {
           `phase-${parts.phase}`,
         )}
         style={{ cursor: 'default' }}
+        tabIndex={0}
       >
         <span className="time-tag-year">{t('panels.calendar.year', { year: parts.year })}</span>
         <span className="time-tag-sep" aria-hidden="true">

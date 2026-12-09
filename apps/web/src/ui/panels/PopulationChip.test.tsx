@@ -80,4 +80,14 @@ describe('PopulationChip', () => {
     const tip = document.querySelector('.ui-tooltip')?.textContent ?? ''
     expect(tip).toContain('4 people are sick.')
   })
+
+  it('can be reached with Tab, which shows the same tooltip', () => {
+    const chip = render(156, 1)
+    expect(chip!.tabIndex).toBe(0)
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }))
+      chip!.focus()
+    })
+    expect(document.querySelector('.ui-tooltip')?.textContent ?? '').toContain('156 alive.')
+  })
 })

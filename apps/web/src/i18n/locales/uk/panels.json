@@ -92,15 +92,7 @@
   "footer": {
     "era": "епоха",
     "eras": {
-      "genesis": "СТВОРЕННЯ",
-      "forager": "ЗБИРАЧІ",
-      "fire": "ВОГОНЬ",
-      "shelter": "ПРИТУЛОК",
-      "tribal": "ПЛЕМІННА",
-      "invention": "ВИНАХОДИ",
-      "cooking": "ГОТУВАННЯ",
-      "masonry": "КАМ'ЯНЕ",
-      "equilibrium": "РІВНОВАГА"
+      "genesis": "СТВОРЕННЯ"
     },
     "day": "день",
     "night": "ніч",
@@ -168,6 +160,7 @@
   "prayerHover": {
     "open": "Натисніть, щоб відкрити і допомогти"
   },
+  "prayerThanks": "дякую",
   "prayerChip": {
     "tipTitle": "молитви",
     "tipBody": {

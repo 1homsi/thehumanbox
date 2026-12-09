@@ -1,6 +1,7 @@
 // When a prayer disappears, show what happened on the map: a golden glow
 // and "thank you" when it was answered, a grey sigh when it lapsed.
 import type { FaithInfo, PrayerInfo } from '../../shared/types'
+import { t as message } from '../../i18n'
 
 interface Effect {
   x: number
@@ -99,9 +100,10 @@ export function drawPrayerFeedback(
       ctx.font = 'bold 6px monospace'
       ctx.textAlign = 'center'
       ctx.fillStyle = '#2a201a'
-      ctx.fillText('thank you', 1, -14 - t * 10 + 1)
+      const thanks = message('panels.prayerThanks')
+      ctx.fillText(thanks, 1, -14 - t * 10 + 1)
       ctx.fillStyle = '#fff1b0'
-      ctx.fillText('thank you', 0, -14 - t * 10)
+      ctx.fillText(thanks, 0, -14 - t * 10)
     } else {
       // A grey bubble with trailing dots sinks and fades: nobody answered.
       const y = Math.round(-16 + t * 6)

@@ -43,7 +43,7 @@ export function PopulationChip({ population, sick }: Props) {
   )
   return (
     <Tooltip tip={tip}>
-      <span className={clsx('hdr-chip', 'population-badge', sick > 0 && 'has-sick')}>
+      <span className={clsx('hdr-chip', 'population-badge', sick > 0 && 'has-sick')} tabIndex={0}>
         {population > 0 && (
           <>
             <ToolSprite icon="🚶" size={16} />

@@ -92,15 +92,7 @@
   "footer": {
     "era": "ère",
     "eras": {
-      "genesis": "GENÈSE",
-      "forager": "CUEILLEURS",
-      "fire": "FEU",
-      "shelter": "ABRI",
-      "tribal": "TRIBAL",
-      "invention": "INVENTION",
-      "cooking": "CUISINE",
-      "masonry": "MAÇONNERIE",
-      "equilibrium": "ÉQUILIBRE"
+      "genesis": "GENÈSE"
     },
     "day": "jour",
     "night": "nuit",
@@ -164,6 +156,7 @@
   "prayerHover": {
     "open": "Cliquez pour ouvrir et aider"
   },
+  "prayerThanks": "merci",
   "prayerChip": {
     "tipTitle": "prières",
     "tipBody": {
