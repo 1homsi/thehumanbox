@@ -523,21 +523,15 @@
   "scene": {
     "out": "fuera",
     "nearby": "cerca",
-    "shopNearby": "Cerca",
     "homeOut": "Ahora mismo fuera",
-    "villageAway": "En la aldea, pero no en la plaza",
     "tavernAway": "Cerca, pero no en la taberna",
     "templeAway": "Cerca, pero no en el templo",
     "noOneHome": "nadie en casa",
     "insideCount": "{count} dentro",
-    "emptySquare": "plaza vacía",
-    "inSquareCount": "{count} en la plaza",
     "emptyTavern": "taberna vacía",
-    "shopClosed": "tienda cerrada",
     "noOneInPrayer": "nadie rezando",
     "drinkingCount": "{count} bebiendo",
     "inPrayerCount": "{count} rezando",
-    "atWorkCount": "{count} trabajando",
     "day": "día",
     "night": "noche",
     "role": {
@@ -570,12 +564,6 @@
     "activity": {
       "atHome": "en casa",
       "idling": "holgazaneando",
-      "visiting": "de visita",
-      "working": {
-        "forge": "trabajando en la forja",
-        "bakery": "trabajando en la panadería",
-        "mill": "trabajando en el molino"
-      },
       "serving": "sirviendo",
       "drinking": "bebiendo",
       "lookingIn": "mirando desde la puerta",

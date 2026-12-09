@@ -526,21 +526,15 @@
   "scene": {
     "out": "out",
     "nearby": "nearby",
-    "shopNearby": "Nearby",
     "homeOut": "Currently out",
-    "villageAway": "In the village but not in the square",
     "tavernAway": "Nearby but not in the tavern",
     "templeAway": "Nearby but not in the temple",
     "noOneHome": "no one home",
     "insideCount": "{count} inside",
-    "emptySquare": "empty square",
-    "inSquareCount": "{count} in the square",
     "emptyTavern": "empty tavern",
-    "shopClosed": "shop closed",
     "noOneInPrayer": "no one in prayer",
     "drinkingCount": "{count} drinking",
     "inPrayerCount": "{count} in prayer",
-    "atWorkCount": "{count} at work",
     "day": "day",
     "night": "night",
     "role": {
@@ -573,12 +567,6 @@
     "activity": {
       "atHome": "at home",
       "idling": "idling",
-      "visiting": "visiting",
-      "working": {
-        "forge": "working at the forge",
-        "bakery": "working at the bakery",
-        "mill": "working at the mill"
-      },
       "serving": "serving",
       "drinking": "drinking",
       "lookingIn": "looking in",

@@ -6,8 +6,6 @@ import { getSceneRenderer } from '../core/registry'
 import '../home'
 import '../tavern'
 import '../temple'
-import '../forge'
-import '../settlement'
 
 interface Props {
   world: WorldState
