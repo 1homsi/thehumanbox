@@ -99,9 +99,9 @@ pub(crate) fn lineage_can_afford_construction(sim: &Simulation, lineage: &str, k
     let cost = project_cost(sim, lineage, kind);
     let tribe = crate::intern::Sym::existing(lineage);
     let (wood, stone, wealth) = sim
-        .organisms
-        .iter()
-        .filter(|org| org.alive && Some(org.lineage_id) == tribe)
+        .living()
+        .map(|(_, org)| org)
+        .filter(|org| Some(org.lineage_id) == tribe)
         .fold((0u32, 0u32, 0u64), |(wood, stone, wealth), org| {
             (
                 wood + u32::from(org.inv_wood),
