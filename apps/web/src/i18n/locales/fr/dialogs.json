@@ -339,7 +339,11 @@
         "one": "{count} caravane en route",
         "other": "{count} caravanes en route"
       },
-      "totals": "{deliveries} livraisons · {volume} biens transportés",
+      "totals": "{deliveries} · {volume} biens transportés",
+      "deliveryCount": {
+        "one": "{count} livraison",
+        "other": "{count} livraisons"
+      },
       "routeStats": "{distance} cases · {delivered} livrés · {volume} de volume",
       "enRoute": "{count} en route",
       "readyToUnload": "prêt à décharger",

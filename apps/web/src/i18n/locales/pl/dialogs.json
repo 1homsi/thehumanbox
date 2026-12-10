@@ -354,7 +354,8 @@
         "many": "{count} karawan w drodze",
         "other": "{count} karawany w drodze"
       },
-      "totals": "dostawy: {deliveries} · przewiezione towary: {volume}",
+      "totals": "{deliveries} · przewiezione towary: {volume}",
+      "deliveryCount": "dostawy: {count}",
       "routeStats": "odległość w kafelkach: {distance} · dostarczono: {delivered} · wolumen: {volume}",
       "enRoute": "w drodze: {count}",
       "readyToUnload": "gotowe do rozładunku",

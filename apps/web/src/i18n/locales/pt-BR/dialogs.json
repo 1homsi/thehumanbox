@@ -339,7 +339,8 @@
         "one": "{count} caravana em viagem",
         "other": "{count} caravanas em viagem"
       },
-      "totals": "entregas: {deliveries} · bens transportados: {volume}",
+      "totals": "{deliveries} · bens transportados: {volume}",
+      "deliveryCount": "entregas: {count}",
       "routeStats": "casas: {distance} · entregues: {delivered} · volume: {volume}",
       "enRoute": "a caminho: {count}",
       "readyToUnload": "pronto para descarregar",
