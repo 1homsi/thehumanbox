@@ -89,7 +89,7 @@ describe('OrgSearchModal', () => {
     expect(list.scrollTop).toBe(240)
   })
 
-  it('opens a person from the keyboard, but not from a key on the track button inside the row', () => {
+  it('opens a person with a real button that sits beside the track button, not around it', () => {
     const onTrack = vi.fn()
     const root = createRoot(document.createElement('div'))
     roots.push(root)
@@ -97,17 +97,30 @@ describe('OrgSearchModal', () => {
       root.render(<OrgSearchModal organisms={[organism('a')]} onTrack={onTrack} onClose={() => {}} />),
     )
     const entry = el('.org-search-entry')
-    expect(entry.tabIndex).toBe(0)
-    expect(entry.getAttribute('role')).toBe('button')
-    const enter = (target: Element) =>
-      act(() => {
-        target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
-      })
-    enter(el('.org-track-btn'))
-    expect(entry.getAttribute('aria-pressed')).toBe('false')
-    enter(entry)
-    expect(el('.org-search-entry').getAttribute('aria-pressed')).toBe('true')
+    expect(entry.getAttribute('role')).toBeNull()
+    expect(entry.hasAttribute('tabindex')).toBe(false)
+    const pick = el<HTMLButtonElement>('.org-search-pick')
+    expect(pick.tagName).toBe('BUTTON')
+    expect(pick.textContent).toBe('person a')
+    expect(pick.contains(el('.org-track-btn'))).toBe(false)
+    expect(entry.querySelectorAll('button').length).toBe(2)
+
+    act(() => el('.org-track-btn').click())
+    expect(onTrack).toHaveBeenCalledWith('a')
+    expect(pick.getAttribute('aria-pressed')).toBe('false')
+    act(() => pick.click())
+    expect(el('.org-search-pick').getAttribute('aria-pressed')).toBe('true')
     expect(el('.org-search-back')).not.toBeNull()
+  })
+
+  it('reads each vitals bar as its word and share', () => {
+    render([{ ...organism('a'), energy: 0.5, hydration: 0.25, health: 1 } as OrganismState])
+    const bars = [...document.querySelectorAll('.org-search-bars [role="img"]')]
+    expect(bars.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'energy 50%',
+      'hydration 25%',
+      'health 100%',
+    ])
   })
 
   it('picks a tribe from the list with buttons a keyboard can reach', () => {
