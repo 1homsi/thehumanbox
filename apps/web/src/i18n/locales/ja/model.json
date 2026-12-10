@@ -274,7 +274,7 @@
   },
   "death": {
     "cause": {
-      "beasts": "獣",
+      "beasts": "獣の襲撃",
       "combat": "争い",
       "dehydration": "渇き",
       "disaster": "災害",
