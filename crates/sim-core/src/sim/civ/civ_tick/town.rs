@@ -140,16 +140,7 @@ fn reserved_by_other(sim: &Simulation, x: i32, y: i32, id: u32) -> bool {
 }
 
 fn built_tiles(sim: &Simulation) -> HashSet<(i32, i32)> {
-    let mut covered = HashSet::default();
-    for building in sim.buildings.iter().filter(|b| !b.decorative) {
-        let (width, height) = building.footprint();
-        for dy in 0..i32::from(height) {
-            for dx in 0..i32::from(width) {
-                covered.insert((building.x + dx, building.y + dy));
-            }
-        }
-    }
-    covered
+    super::footprint_set(sim.buildings.iter().filter(|b| !b.decorative))
 }
 
 fn chebyshev(a: [i32; 2], b: [i32; 2]) -> i32 {

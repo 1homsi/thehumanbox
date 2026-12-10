@@ -51,7 +51,7 @@ use milestones::*;
 use people::*;
 use politics::*;
 use props::*;
-pub(super) use props::{footprint_cells, prop_site_is_clear};
+pub(super) use props::{footprint_cells, footprint_set, prop_site_is_clear};
 use religion::*;
 use targets::*;
 use watches::*;

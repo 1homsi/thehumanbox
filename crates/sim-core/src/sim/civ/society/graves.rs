@@ -7,7 +7,7 @@
 
 use crate::hashing::FxHashSet;
 use crate::math::DetMath;
-use crate::sim::civ::civ_tick::{footprint_cells, prop_site_is_clear};
+use crate::sim::civ::civ_tick::{footprint_cells, footprint_set, prop_site_is_clear};
 use crate::sim::simulation::Simulation;
 use crate::sim::tech::buildings::{Building, BuildingKind};
 
@@ -84,11 +84,7 @@ impl Simulation {
             return;
         }
         let queue: Vec<(String, f32, f32)> = std::mem::take(&mut self.grave_queue);
-        let mut occupied: FxHashSet<(i32, i32)> = self
-            .buildings
-            .iter()
-            .flat_map(|b| footprint_cells(b.kind, b.x, b.y))
-            .collect();
+        let mut occupied = footprint_set(self.buildings.iter());
         let mut laid = 0;
         for (lineage, x, y) in queue {
             if laid >= PER_PASS {

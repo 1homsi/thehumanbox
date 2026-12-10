@@ -9,6 +9,23 @@ pub(in crate::sim::civ) fn footprint_cells(
     (y..y + i32::from(h)).flat_map(move |ty| (x..x + i32::from(w)).map(move |tx| (tx, ty)))
 }
 
+pub(in crate::sim::civ) fn footprint_set<'a>(
+    buildings: impl Iterator<Item = &'a Building> + Clone,
+) -> HashSet<(i32, i32)> {
+    let cells = buildings
+        .clone()
+        .map(|b| {
+            let (w, h) = b.kind.footprint();
+            usize::from(w) * usize::from(h)
+        })
+        .sum();
+    let mut out = HashSet::with_capacity_and_hasher(cells, Default::default());
+    for b in buildings {
+        out.extend(footprint_cells(b.kind, b.x, b.y));
+    }
+    out
+}
+
 pub(in crate::sim::civ) fn prop_site_is_clear(
     grid: &crate::world::grid::WorldGrid,
     occupied: &HashSet<(i32, i32)>,
@@ -37,12 +54,7 @@ pub(in crate::sim::civ) fn prop_site_is_clear(
 // Repair legacy decorative overlap without moving or deleting anyone's home,
 // construction project, or ruin. A tile set also reserves props added this tick.
 pub(super) fn reconcile_prop_sites(sim: &mut Simulation) -> HashSet<(i32, i32)> {
-    let mut occupied: HashSet<_> = sim
-        .buildings
-        .iter()
-        .filter(|b| !b.decorative)
-        .flat_map(|b| footprint_cells(b.kind, b.x, b.y))
-        .collect();
+    let mut occupied = footprint_set(sim.buildings.iter().filter(|b| !b.decorative));
     let before = sim.buildings.len();
     sim.buildings.retain(|b| {
         if !b.decorative {
