@@ -6,6 +6,7 @@ import { ToolSprite } from '../toolbar/ToolSprite'
 import { useNerdStats, useUIStore, useViewFlag } from '../../state/store'
 import { startTour, isTourSupported } from '../tour/tour'
 import { useIsMobile } from '../../shared/hooks/useIsMobile'
+import { scrollEdgeClasses, useScrollEdges } from '../../shared/hooks/useScrollEdges'
 import { useSimulationData } from '../../simulation/simulationData'
 import { LOW_PERF } from '../../shared/perf'
 import { readLowPerf, toggleLowPerf } from '../../shared/perf-mode'
@@ -444,6 +445,7 @@ function HelpTab({ onClose }: { onClose: () => void }) {
 export function DesktopSettingsModal({ onClose }: Props) {
   const desktop = getDesktop()
   const [tab, setTab] = useState<TabId>('world')
+  const [tabsRef, tabEdges] = useScrollEdges<HTMLElement>()
   const [settings, setSettings] = useState<DesktopSettings | null>(null)
   const [status, setStatus] = useState<SimStatus | null>(null)
   const [busy, setBusy] = useState(false)
@@ -628,7 +630,11 @@ export function DesktopSettingsModal({ onClose }: Props) {
         onClose={onClose}
       />
       <div className="settings-layout">
-        <nav className="settings-tabs" aria-label={t('settings.sectionsAria')}>
+        <nav
+          className={clsx('settings-tabs', scrollEdgeClasses(tabEdges))}
+          aria-label={t('settings.sectionsAria')}
+          ref={tabsRef}
+        >
           {tabs.map((entry) => (
             <button
               key={entry.id}
