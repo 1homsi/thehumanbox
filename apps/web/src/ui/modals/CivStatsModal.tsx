@@ -12,6 +12,7 @@ import { farmStage } from '../../game/model/farms'
 import { getBuildingState } from '../../game/model/building-state'
 import { currencyWord } from '../../game/model/currency'
 import { calendarAt } from '../../game/model/calendar'
+import { compactDate, eventDate } from '../event-date'
 import { fightName } from '../../game/render/battles'
 import { formatNumber, formatPercent, hasMessage, t, type MessageKey } from '../../i18n'
 import {
@@ -1162,8 +1163,10 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
             {headlines.length === 0 && <div className="civ-empty">{t('dialogs.civ.headlines.empty')}</div>}
             {headlines.slice(0, 12).map((h, i) => (
               <div key={`${h.tick}-${i}`} className="civ-headline">
-                <span className="civ-headline-tick">
-                  {t('dialogs.civ.common.tick', { tick: formatNumber(h.tick) })}
+                <span className="civ-headline-tick" title={eventDate(h.tick)}>
+                  {compactDate(h.tick).year}
+                  <br />
+                  {compactDate(h.tick).day}
                 </span>
                 <span className="civ-headline-text">{h.text}</span>
               </div>

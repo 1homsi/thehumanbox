@@ -346,6 +346,7 @@
     },
     "headlines": {
       "heading": "Manchetes",
+      "seasonDay": "{season} {day}",
       "empty": "Nenhum evento notável ainda"
     }
   },

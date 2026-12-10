@@ -343,6 +343,7 @@
     },
     "headlines": {
       "heading": "헤드라인",
+      "seasonDay": "{season} {day}일",
       "empty": "아직 주목할 만한 사건이 없습니다"
     }
   },

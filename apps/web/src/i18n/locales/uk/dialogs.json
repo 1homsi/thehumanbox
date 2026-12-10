@@ -363,6 +363,7 @@
     },
     "headlines": {
       "heading": "Заголовки",
+      "seasonDay": "{season} {day}",
       "empty": "Помітних подій ще немає"
     }
   },

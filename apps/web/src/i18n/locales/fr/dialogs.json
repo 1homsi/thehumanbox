@@ -346,6 +346,7 @@
     },
     "headlines": {
       "heading": "Gros titres",
+      "seasonDay": "{season} {day}",
       "empty": "Aucun événement notable pour l'instant"
     }
   },

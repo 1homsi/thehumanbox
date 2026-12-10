@@ -363,6 +363,7 @@
     },
     "headlines": {
       "heading": "Заголовки",
+      "seasonDay": "{season} {day}",
       "empty": "Значимых событий пока нет"
     }
   },

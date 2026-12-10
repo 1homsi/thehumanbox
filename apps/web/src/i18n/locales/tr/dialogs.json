@@ -343,6 +343,7 @@
     },
     "headlines": {
       "heading": "Manşetler",
+      "seasonDay": "{season} {day}",
       "empty": "Henüz dikkate değer bir olay yok"
     }
   },

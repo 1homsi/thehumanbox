@@ -363,6 +363,7 @@
     },
     "headlines": {
       "heading": "Nagłówki",
+      "seasonDay": "{season} {day}",
       "empty": "Brak znaczących wydarzeń"
     }
   },

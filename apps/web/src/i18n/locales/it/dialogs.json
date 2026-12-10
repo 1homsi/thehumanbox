@@ -343,6 +343,7 @@
     },
     "headlines": {
       "heading": "Titoli",
+      "seasonDay": "{season} {day}",
       "empty": "Nessun evento notevole ancora"
     }
   },
