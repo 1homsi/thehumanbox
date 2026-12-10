@@ -161,6 +161,12 @@
     "showMe": "给我看看",
     "dismiss": "关闭"
   },
+  "firstNudge": {
+    "title": "你的子民有了自己的故事",
+    "body": "在编年史中看看他们至今经历了什么。",
+    "open": "去看看",
+    "dismiss": "关闭"
+  },
   "prayerHover": {
     "open": "点击打开并提供帮助"
   },

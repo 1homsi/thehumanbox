@@ -191,6 +191,9 @@
   min-height: 26px;
   flex-shrink: 0;
 }
+.tree-hint {
+  color: var(--px-muted-raised);
+}
 .tree-tooltip-thought {
   font-style: italic;
   color: #667;
@@ -354,6 +357,24 @@
 .org-search-name {
   font-size: 12px;
   font-weight: 600;
+}
+.org-search-pick {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.org-search-entry .org-search-pick:focus-visible {
+  outline: none;
+}
+.org-search-entry:has(.org-search-pick:focus-visible) {
+  outline: 2px solid #d8c89a;
+  outline-offset: 2px;
+  border-radius: 3px;
 }
 .org-search-badges {
   font-size: 10px;

@@ -9,7 +9,7 @@ import { ToolSprite } from '../toolbar/ToolSprite'
 import { calendarAt } from '../../game/model/calendar'
 import { yearlySeries } from '../../game/model/yearly'
 import { legendsOf } from '../../game/model/legends'
-import { deathCauses, discoveryMilestones } from '../../game/model/stats-story'
+import { deathCauses, discoveryMilestones, popHistoryToNow } from '../../game/model/stats-story'
 import { eventDate } from '../event-date'
 import { DAY_LENGTH } from './stats/constants'
 import { PopChart } from './stats/PopChart'
@@ -52,7 +52,7 @@ export function StatsModal({ world: liveWorld, onClose }: Props) {
   const currentDay = Math.floor(world.tick / DAY_LENGTH)
   const history = world.history
 
-  const popHistory = world.pop_history ?? []
+  const popHistory = popHistoryToNow(world.pop_history ?? [], world.tick, liveCount)
   const years = yearlySeries(history.births_by_year ?? [], history.deaths_by_year ?? [])
   const wealth = history.wealth_gap_by_year ?? []
   const relations = world.tribal_relations ?? []
@@ -65,7 +65,7 @@ export function StatsModal({ world: liveWorld, onClose }: Props) {
 
   const people = (
     <>
-      {popHistory.length >= 3 && (
+      {popHistory.length >= 2 && (
         <StatSection
           title={t('dialogs.stats.sec.population')}
           tip={t('dialogs.stats.sec.populationTip')}
@@ -76,17 +76,21 @@ export function StatsModal({ world: liveWorld, onClose }: Props) {
           </div>
         </StatSection>
       )}
-      {years.length >= 2 && (
-        <StatSection
-          title={t('dialogs.stats.sec.birthsDeaths')}
-          tip={t('dialogs.stats.sec.birthsDeathsTip')}
-          wide
-        >
+      <StatSection
+        title={t('dialogs.stats.sec.birthsDeaths')}
+        tip={t('dialogs.stats.sec.birthsDeathsTip')}
+        wide
+      >
+        {years.length >= 2 ? (
           <div className="stats-chart-wrap">
             <YearlyChart births={history.births_by_year ?? []} deaths={history.deaths_by_year ?? []} />
           </div>
-        </StatSection>
-      )}
+        ) : (
+          <p className="stats-note">
+            {t('dialogs.stats.sec.birthsDeathsSoon', { year: formatNumber(calendarAt(world.tick).year) })}
+          </p>
+        )}
+      </StatSection>
       {liveCount > 0 && (
         <StatSection title={t('dialogs.stats.sec.ages')} tip={t('dialogs.stats.sec.agesTip')}>
           <AgePyramid organisms={living} />

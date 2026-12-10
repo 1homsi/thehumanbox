@@ -81,3 +81,24 @@ describe('WorldToolSearch with several matches', () => {
     expect(onPick).toHaveBeenCalledWith(matches[0]!.tool)
   })
 })
+
+describe('WorldToolSearch before it is first opened', () => {
+  it('keeps the tool list out of the page until the search opens, then keeps it', () => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    const render = (open: boolean) =>
+      act(() => root?.render(<WorldToolSearch open={open} onClose={() => {}} onPick={() => {}} />))
+
+    render(false)
+    expect(document.querySelector('.world-tool-search')).not.toBeNull()
+    expect(document.querySelector('.tool-search-results')).toBeNull()
+
+    render(true)
+    const all = searchWorldTools('')
+    expect(document.querySelectorAll('.tool-search-results button')).toHaveLength(all.length)
+
+    render(false)
+    expect(document.querySelectorAll('.tool-search-results button')).toHaveLength(all.length)
+  })
+})

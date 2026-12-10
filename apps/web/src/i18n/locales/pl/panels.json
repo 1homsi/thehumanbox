@@ -166,6 +166,12 @@
     "showMe": "pokaż mi",
     "dismiss": "Zamknij"
   },
+  "firstNudge": {
+    "title": "Twoi ludzie mają już swoją historię",
+    "body": "Zobacz w Kronikach, co ich dotąd spotkało.",
+    "open": "przeczytaj",
+    "dismiss": "Zamknij"
+  },
   "prayerHover": {
     "open": "Kliknij, aby otworzyć i pomóc"
   },

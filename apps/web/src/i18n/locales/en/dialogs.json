@@ -57,6 +57,13 @@
     "day": "day {day}",
     "livesIntro": "The lives of its people and the deeds of its tribes: who grew old, who loved, who was lost.",
     "noLives": "No lives recorded yet. They appear as people grow old, pair up and pass on.",
+    "firsts": {
+      "heading": "The first days",
+      "born": "Born so far: {count}",
+      "none": "No babies yet. Couples pledge themselves first, and their children follow a few days later.",
+      "eldest": "of the {tribe}, the eldest child born in this world",
+      "newest": "of the {tribe}, the newest arrival"
+    },
     "date": "Year {year} · {season} · Day {day}",
     "tabsAria": "Chronicle sections",
     "filtersAria": "Show only",
@@ -215,6 +222,10 @@
         "failed": "failed"
       },
       "tick": "t{tick}"
+    },
+    "later": {
+      "heading": "Still to come",
+      "intro": "Your tribes are young. These fill in on their own as they settle, trade, worship and quarrel. Leave the world running, or speed up time to see them sooner."
     },
     "governments": {
       "heading": "Governments & Leaders",
@@ -697,6 +708,7 @@
       "populationTip": "Everyone alive, counted over time.",
       "birthsDeaths": "Born and died, year by year",
       "birthsDeathsTip": "Green bars are births and purple bars are deaths, one pair per year.",
+      "birthsDeathsSoon": "One pair of bars per year, so this chart starts once year {year} is over. Until then the Born this year card above keeps count. Speed up time to get there sooner.",
       "ages": "Children, adults and elders",
       "agesTip": "Blue is men and boys, pink is women and girls.",
       "families": "Families and health",
@@ -742,6 +754,7 @@
       "other": "{count} children"
     },
     "hint": "scroll to zoom · drag to pan · hover a node for info ·",
+    "hintTouch": "pinch to zoom · drag to pan · tap a person for info ·",
     "bondedPair": "bonded pair",
     "fitAllTitle": "Fit all generations",
     "fitAliveTitle": "Fit only living organisms",
@@ -763,7 +776,7 @@
     "intro": "Each lineage develops its own words. Words mutate across generations and spread through contact.",
     "sexWords": "their words for the two kinds:",
     "sexNote": "(coined by the founding generation)",
-    "placeholder": "search {count} concepts or coined words…",
+    "placeholder": "search {count} words…",
     "searchLabel": "Search concepts and words",
     "clearSearch": "Clear search",
     "matches": {
