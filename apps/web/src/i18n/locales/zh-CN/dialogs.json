@@ -806,6 +806,18 @@
   },
   "returning": {
     "title": "欢迎回来，现在是第{year}年。",
+    "recapBirths": {
+      "one": "{count}人出生",
+      "other": "{count}人出生"
+    },
+    "recapDeaths": {
+      "one": "{count}人死亡",
+      "other": "{count}人死亡"
+    },
+    "recapPair": "{births}，{deaths}",
+    "recapCounts": "上次：{counts}。",
+    "recapCountsEra": "上次：{counts}，世界进入了{era}时代。",
+    "recapEra": "上次，世界进入了{era}时代。",
     "peril": "{tribe}濒临灭亡：{remaining}，{reason}。你可以{action}。",
     "campaign": "{tribe}还在完成你交给他们的任务。{progress}。",
     "goal": "下一个目标：{goal}（{progress}）。",

@@ -8,6 +8,7 @@
     "dead": "МЕРТВІ ({count})",
     "generation": "п{generation} · {age}",
     "unstar": "Зняти позначку",
+    "unstarName": "Зняти позначку: {name}",
     "gone": "ЗНИКЛІ ({count})",
     "vanished": "зник зі світу"
   },

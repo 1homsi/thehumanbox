@@ -806,6 +806,18 @@
   },
   "returning": {
     "title": "{year}년에 다시 오신 것을 환영합니다.",
+    "recapBirths": {
+      "one": "출생 {count}명",
+      "other": "출생 {count}명"
+    },
+    "recapDeaths": {
+      "one": "사망 {count}명",
+      "other": "사망 {count}명"
+    },
+    "recapPair": "{births}, {deaths}",
+    "recapCounts": "지난번: {counts}.",
+    "recapCountsEra": "지난번: {counts}, 그리고 세계가 {era} 시대에 접어들었습니다.",
+    "recapEra": "지난번에 세계가 {era} 시대에 접어들었습니다.",
     "peril": "{tribe}이(가) 위기에 처했습니다: {remaining}, {reason}. 할 수 있는 일: {action}.",
     "campaign": "{tribe}은(는) 당신이 맡긴 일을 아직 하고 있습니다. {progress}.",
     "goal": "다음 목표: {goal} ({progress}).",

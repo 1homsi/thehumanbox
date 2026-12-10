@@ -401,6 +401,10 @@
   color: var(--px-gold-text, #f3d17a);
   font-weight: 700;
 }
+.return-hint-recap {
+  display: block;
+  color: var(--px-muted, #b8a888);
+}
 .return-hint-chronicles {
   flex: none;
 }

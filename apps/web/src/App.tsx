@@ -77,6 +77,7 @@ import { YEAR_TICKS } from './game/model/calendar'
 import { reconcileFocus, reconcileViewerSelection } from './shared/viewerSelection'
 import { useUIStore } from './state/store'
 import { useIsPhoneSheetViewport } from './shared/hooks/useIsPhoneSheetViewport'
+import { useTribeFocusClosesDrawer } from './shared/hooks/useTribeFocusClosesDrawer'
 import {
   hasOpenSheet as snapshotHasOpenSheet,
   shouldPauseForPhoneSheet,
@@ -166,6 +167,7 @@ function LiveApp() {
   // while no modal renders cannot leave the map paused.
   const modalSheetOpen = useSyncExternalStore(subscribeToOpenSheets, snapshotHasOpenSheet, () => false)
   const phoneSheetViewport = useIsPhoneSheetViewport()
+  useTribeFocusClosesDrawer(phoneSheetViewport)
   const pauseForPhoneSheet = shouldPauseForPhoneSheet(modalSheetOpen, phoneSheetViewport)
   const {
     world,
