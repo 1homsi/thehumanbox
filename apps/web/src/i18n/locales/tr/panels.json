@@ -19,6 +19,14 @@
     "showAll": "Tümü gösteriliyor. Yalnızca önemli olanları görmek için tıklayın."
   },
   "eventRow": {
+    "detail": {
+      "curse": "lanetlendi: kötü şans, korku ve hastalık üzerine çöktü",
+      "disease_death": "hastalığa yenik düştü",
+      "forsaken": "tanrılar tarafından terk edilmiş hissediyor",
+      "loss": "anne artık taşıyamayınca gebelik sona erdi",
+      "service": "rahip tapınakta haftalık ayini yönetiyor",
+      "speech": "lider meydanda bir konuşma yapıyor"
+    },
     "goThere": "Oraya git"
   },
   "headlines": {

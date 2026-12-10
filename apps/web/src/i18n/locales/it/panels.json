@@ -19,6 +19,14 @@
     "showAll": "Mostra tutto. Clicca per mostrare solo ciò che conta."
   },
   "eventRow": {
+    "detail": {
+      "curse": "è stato maledetto: sfortuna, paura e malattia si sono abbattute su di lui",
+      "disease_death": "è morto di malattia",
+      "forsaken": "si sentono abbandonati dagli dèi",
+      "loss": "la gravidanza si è interrotta quando la madre non ha più potuto portarla avanti",
+      "service": "il sacerdote guida la funzione settimanale al tempio",
+      "speech": "il capo tiene un discorso in piazza"
+    },
     "goThere": "Vai lì"
   },
   "headlines": {
