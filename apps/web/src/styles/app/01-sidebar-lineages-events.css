@@ -210,7 +210,7 @@
   text-decoration: underline;
 }
 .event-tick {
-  color: #777;
+  color: var(--px-muted);
   width: 38px;
   flex-shrink: 0;
 }
@@ -262,7 +262,7 @@
 }
 .org-meta {
   font-size: 9px;
-  color: #888;
+  color: var(--px-muted);
   margin-left: auto;
 }
 
@@ -273,7 +273,7 @@
 }
 .bar-label {
   font-size: 8px;
-  color: #888;
+  color: var(--px-muted);
   width: 10px;
 }
 /* A word, not a one-glyph label: wide enough for "hydration" in most languages, so the bars line up, and
@@ -316,5 +316,5 @@
 }
 .org-memory span {
   font-size: 8px;
-  color: #777;
+  color: var(--px-muted);
 }
