@@ -8,6 +8,7 @@ import { Modal, ModalHeader } from './Modal'
 import { PixelIcon, type SpriteName } from '../toolbar/ToolSprite'
 import { shownGeneration } from '../../game/model/generations'
 import { formatNumber, formatPercent, t, type MessageKey } from '../../i18n'
+import { scrollEdgeClasses, useScrollEdges } from '../../shared/hooks/useScrollEdges'
 import { ASPIRATIONS, aspirationLabel, ownEntry } from '../panels/org-detail/icons'
 
 const DAY_LENGTH = 600
@@ -61,6 +62,7 @@ export function OrgSearchModal({ organisms, onTrack, onClose, lineageNames }: Pr
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [tribeOpen, setTribeOpen] = useState(false)
   const tribeRef = useRef<HTMLDivElement>(null)
+  const [filtersRef, filterEdges] = useScrollEdges<HTMLDivElement>()
   const listRef = useRef<HTMLDivElement>(null)
   // Set by the back button: the list is hidden while a person is open, so its scroll is reset once it shows again.
   const returningToList = useRef(false)
@@ -157,7 +159,7 @@ export function OrgSearchModal({ organisms, onTrack, onClose, lineageNames }: Pr
           autoFocus={autoFocus}
         />
         <div className="org-search-filterbar">
-          <div className="org-search-filters">
+          <div className={clsx('org-search-filters', scrollEdgeClasses(filterEdges))} ref={filtersRef}>
             {(['all', 'alive', 'dead'] as StatusFilter[]).map((s) => (
               <button
                 key={s}
