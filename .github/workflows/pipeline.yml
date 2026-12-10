@@ -768,8 +768,14 @@ jobs:
           # [skip ci]: a run for this commit would do nothing, and while
           # queued it would replace (cancel) a merge's pending run.
           git commit -m "chore: release $NEW [skip-bump] [skip ci]"
-          git pull --rebase origin main
-          git push
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push; then
+              exit 0
+            fi
+            sleep $((attempt * 3))
+          done
+          exit 1
 
   release-gate:
     name: Release gate (all checks completed)
