@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { WorldState } from '../../shared/types'
-import { t } from '../../i18n'
+import { formatNumber, t } from '../../i18n'
 import {
   enqueueFamine,
   type FamineWatch,
@@ -131,7 +131,9 @@ export function FamineWarningToast({ world }: { world: WorldState | null }) {
   if (typeof shown.lineage !== 'string') {
     return (
       <div className="famine-toast famine-risk" role="status" aria-live="polite">
-        <span className="famine-toast-text">{t('panels.famine.more', { count: shown.count })}</span>
+        <span className="famine-toast-text">
+          {t('panels.famine.more', { count: formatNumber(shown.count) })}
+        </span>
         <button className="famine-toast-close" aria-label={t('panels.famine.dismiss')} onClick={dismissAll}>
           ×
         </button>
