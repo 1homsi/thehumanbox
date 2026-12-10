@@ -502,6 +502,14 @@ pub(super) fn find_construction_site(
     preferred_y: i32,
 ) -> Option<(i32, i32)> {
     let search = SiteSearch::new(sim, lineage, kind, preferred_x, preferred_y);
+    let (left, top, right, bottom) = search.within_reach?;
+    if ((preferred_x + SITE_SEARCH_RADIUS) as f32) < left
+        || ((preferred_x - SITE_SEARCH_RADIUS) as f32) > right
+        || ((preferred_y + SITE_SEARCH_RADIUS) as f32) < top
+        || ((preferred_y - SITE_SEARCH_RADIUS) as f32) > bottom
+    {
+        return None;
+    }
     if search.accepts(preferred_x, preferred_y) {
         return Some((preferred_x, preferred_y));
     }
