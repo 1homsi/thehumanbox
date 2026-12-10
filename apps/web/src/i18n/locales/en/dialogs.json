@@ -833,6 +833,18 @@
   },
   "returning": {
     "title": "Welcome back to year {year}.",
+    "recapBirths": {
+      "one": "{count} birth",
+      "other": "{count} births"
+    },
+    "recapDeaths": {
+      "one": "{count} death",
+      "other": "{count} deaths"
+    },
+    "recapPair": "{births}, {deaths}",
+    "recapCounts": "Last time: {counts}.",
+    "recapCountsEra": "Last time: {counts}, and the world entered the {era} age.",
+    "recapEra": "Last time: the world entered the {era} age.",
     "peril": "{tribe} is on the brink: {remaining}, {reason}. You could {action}.",
     "campaign": "{tribe} is still on the task you gave them. {progress}.",
     "goal": "Your next goal: {goal} ({progress}).",

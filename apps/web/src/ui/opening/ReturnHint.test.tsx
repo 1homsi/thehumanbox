@@ -8,6 +8,7 @@ import { useOpeningGuide } from '../../state/opening-guide'
 import { useUIStore } from '../../state/store'
 import { useCameraFocus } from '../../state/camera-focus'
 import { RETURN_HINT_SECONDS, ReturnHint } from './ReturnHint'
+import { sessionRecapLine } from './session-recap'
 
 const track = vi.hoisted(() => vi.fn())
 vi.mock('../../shared/observability', () => ({ trackEvent: track }))
@@ -70,7 +71,8 @@ describe('ReturnHint', () => {
     settle()
     expect(host.textContent).toContain(t('dialogs.returning.title', { year: '1' }))
     expect(host.textContent).toContain('Ash is on the brink')
-    expect(track).toHaveBeenCalledWith('return_hint_shown', { kind: 'peril', hours_away: 20 })
+    expect(track).toHaveBeenCalledWith('return_hint_shown', { kind: 'peril', hours_away: 20, recap: false })
+    expect(host.querySelector('.return-hint-recap')).toBeNull()
   })
 
   it('stays away for a fresh world, a first visit, or a reload within the hour', () => {
@@ -166,5 +168,17 @@ describe('ReturnHint', () => {
     for (let i = 0; i < RETURN_HINT_SECONDS; i++) act(() => vi.advanceTimersByTime(1000))
     expect(timed.querySelector('.return-hint')).toBeNull()
     expect(track).toHaveBeenCalledWith('return_hint_closed', { kind: 'peril', how: 'timeout' })
+  })
+
+  it('adds one line about what happened during the last session', () => {
+    const recap = { births: 12, deaths: 3, era: null }
+    const session = { note: vi.fn(), flush: vi.fn(), recap: () => recap }
+    const host = render({ session })
+    settle()
+    expect(session.note).toHaveBeenCalledWith(world, expect.any(Number))
+    expect(host.querySelector('.return-hint-recap')?.textContent).toBe(sessionRecapLine(recap))
+    expect(track).toHaveBeenCalledWith('return_hint_shown', { kind: 'peril', hours_away: 20, recap: true })
+    act(() => window.dispatchEvent(new Event('pagehide')))
+    expect(session.flush).toHaveBeenCalled()
   })
 })

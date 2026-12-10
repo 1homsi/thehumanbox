@@ -827,6 +827,22 @@
   },
   "returning": {
     "title": "Witaj z powrotem w roku {year}.",
+    "recapBirths": {
+      "one": "{count} narodziny",
+      "few": "{count} narodziny",
+      "many": "{count} narodzin",
+      "other": "{count} narodzin"
+    },
+    "recapDeaths": {
+      "one": "{count} zgon",
+      "few": "{count} zgony",
+      "many": "{count} zgonów",
+      "other": "{count} zgonu"
+    },
+    "recapPair": "{births}, {deaths}",
+    "recapCounts": "Ostatnio: {counts}.",
+    "recapCountsEra": "Ostatnio: {counts}, a świat wszedł w erę: {era}.",
+    "recapEra": "Ostatnio świat wszedł w erę: {era}.",
     "peril": "{tribe} jest na krawędzi: {remaining}, {reason}. Możesz: {action}.",
     "campaign": "{tribe} wciąż wykonuje zadanie, które mu dałeś. {progress}.",
     "goal": "Twój następny cel: {goal} ({progress}).",

@@ -794,6 +794,18 @@
   },
   "returning": {
     "title": "Willkommen zurück im Jahr {year}.",
+    "recapBirths": {
+      "one": "{count} Geburt",
+      "other": "{count} Geburten"
+    },
+    "recapDeaths": {
+      "one": "{count} Todesfall",
+      "other": "{count} Todesfälle"
+    },
+    "recapPair": "{births}, {deaths}",
+    "recapCounts": "Letztes Mal: {counts}.",
+    "recapCountsEra": "Letztes Mal: {counts}, und die Welt trat in das Zeitalter {era} ein.",
+    "recapEra": "Letztes Mal trat die Welt in das Zeitalter {era} ein.",
     "peril": "{tribe} steht am Abgrund: {remaining}, {reason}. Du könntest: {action}.",
     "campaign": "{tribe} arbeitet noch an der Aufgabe, die du ihnen gegeben hast. {progress}.",
     "goal": "Dein nächstes Ziel: {goal} ({progress}).",

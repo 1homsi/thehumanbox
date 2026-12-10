@@ -791,6 +791,18 @@
   },
   "returning": {
     "title": "おかえりなさい。{year}年目です。",
+    "recapBirths": {
+      "one": "{count}人誕生",
+      "other": "{count}人誕生"
+    },
+    "recapDeaths": {
+      "one": "{count}人死亡",
+      "other": "{count}人死亡"
+    },
+    "recapPair": "{births}、{deaths}",
+    "recapCounts": "前回：{counts}。",
+    "recapCountsEra": "前回：{counts}。世界は{era}の時代に入りました。",
+    "recapEra": "前回、世界は{era}の時代に入りました。",
     "peril": "{tribe}は危機にあります：{remaining}、{reason}。{action}ことができます。",
     "campaign": "{tribe}はあなたが与えた務めを続けています。{progress}。",
     "goal": "次の目標：{goal}（{progress}）。",

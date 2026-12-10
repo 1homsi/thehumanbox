@@ -794,6 +794,18 @@
   },
   "returning": {
     "title": "Bienvenido de nuevo al año {year}.",
+    "recapBirths": {
+      "one": "{count} nacimiento",
+      "other": "{count} nacimientos"
+    },
+    "recapDeaths": {
+      "one": "{count} muerte",
+      "other": "{count} muertes"
+    },
+    "recapPair": "{births}, {deaths}",
+    "recapCounts": "La última vez: {counts}.",
+    "recapCountsEra": "La última vez: {counts}, y el mundo entró en la era {era}.",
+    "recapEra": "La última vez, el mundo entró en la era {era}.",
     "peril": "{tribe} está al borde: {remaining}, {reason}. Podrías: {action}.",
     "campaign": "{tribe} sigue con la tarea que le diste. {progress}.",
     "goal": "Tu próximo objetivo: {goal} ({progress}).",
