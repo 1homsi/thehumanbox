@@ -409,6 +409,21 @@ describe('emotes', () => {
     expect(emote.x[0] - 8 + 4).toBe(Math.round(box.px - 3.5) - 1)
   })
 
+  it('keeps the bubble above the head it floats over, even at the bottom of its bob', () => {
+    for (const stage of ['adult', 'elder', 'teen', 'child'] as const) {
+      for (const id of ['p', 'q', 'rr', 'sss', 'tall-one']) {
+        const { emote, sprites } = setup()
+        const who = org(id, 12.3, 8.7, { thought: 'praying', age_stage: stage })
+        sprites.rebuild(input([who]))
+        sprites.animate(0, 1)
+        const bob = Math.round(Math.sin(orgAnimPhase(id)) * 1.2)
+        const lowestInk = emote.y[0] - 8 - bob + 11 + 1
+        const headTop = painterBox(who).top + HUMAN_FEET_ROW - HUMAN_HEIGHT[stage]
+        expect(lowestInk).toBeLessThan(headTop)
+      }
+    }
+  })
+
   it('draws no bubbles when zoomed out, and none for hidden sleepers', () => {
     const far = setup()
     far.sprites.rebuild(input([org('p', 1, 1, { thought: 'praying' })], { zoom: 0.4 }))

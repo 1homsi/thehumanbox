@@ -646,7 +646,7 @@ export class PeopleSprites {
           emotes.push(
             j,
             -8.5,
-            -bodyR * 2.4 - 12,
+            headTop - 13,
             16,
             16,
             emoteFrame(emote),
