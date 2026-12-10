@@ -401,6 +401,9 @@
   color: var(--px-gold-text, #f3d17a);
   font-weight: 700;
 }
+.return-hint-chronicles {
+  flex: none;
+}
 @keyframes opening-line-in {
   from {
     opacity: 0;

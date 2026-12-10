@@ -103,14 +103,76 @@ export function cloudRuns(puffs: readonly Puff[], scale: number): CloudRun[] {
   return runs
 }
 
-/** A cloud's two tones of runs, built about its anchor once: a drifting cloud only moves, it never changes shape. */
-const cloudShapes = new Map<string, { outer: CloudRun[]; core: CloudRun[] }>()
+export const CLOUD_DOT = TILE / 4
 
-/**
- * One cloud's shadow as flat pixel art: a hard-edged silhouette on the tile grid in one tone, and a smaller core in
- * a second tone over it, moving across the map a whole cell at a time. It was a stack of soft translucent rects at
- * every size, which read as a blur over the map (#883).
- */
+export type CloudRect = readonly [x: number, y: number, w: number, h: number]
+
+export interface CloudShape {
+  solid: CloudRect[]
+  body: CloudRect[]
+  rim: CloudRect[]
+  box: readonly [number, number, number, number]
+}
+
+function mergeRuns(runs: readonly CloudRun[]): CloudRect[] {
+  const rects: CloudRect[] = []
+  const open = new Map<number, [number, number, number, number]>()
+  for (const [r, c, n] of runs) {
+    const key = c * 65536 + n
+    const y = r * CLOUD_CELL
+    const prev = open.get(key)
+    if (prev && prev[1] + prev[3] === y) prev[3] += CLOUD_CELL
+    else {
+      if (prev) rects.push(prev)
+      open.set(key, [c * CLOUD_CELL, y, n * CLOUD_CELL, CLOUD_CELL])
+    }
+  }
+  for (const rect of open.values()) rects.push(rect)
+  return rects
+}
+
+export function cloudShape(puffs: readonly Puff[]): CloudShape {
+  const outline = cloudRuns(puffs, 1)
+  const covered = new Set<number>()
+  const at = (r: number, c: number) => (r + 32768) * 65536 + c + 32768
+  for (const [r, c, n] of outline) for (let i = 0; i < n; i++) covered.add(at(r, c + i))
+  const has = (r: number, c: number) => covered.has(at(r, c))
+  const edge = (r: number, c: number) => !has(r - 1, c) || !has(r + 1, c) || !has(r, c - 1) || !has(r, c + 1)
+  const inner: CloudRun[] = []
+  const rim: CloudRect[] = []
+  let x0 = Infinity
+  let x1 = -Infinity
+  for (const [r, c0, n] of outline) {
+    x0 = Math.min(x0, c0 * CLOUD_CELL)
+    x1 = Math.max(x1, (c0 + n) * CLOUD_CELL)
+    let start: number | null = null
+    for (let c = c0; c <= c0 + n; c++) {
+      const inside = c < c0 + n && !edge(r, c)
+      if (c < c0 + n && !inside) {
+        const off = ((r + c) & 1) * CLOUD_DOT
+        rim.push([c * CLOUD_CELL + off, r * CLOUD_CELL + off, CLOUD_DOT, CLOUD_DOT])
+      }
+      if (inside && start === null) start = c
+      else if (!inside && start !== null) {
+        inner.push([r, start, c - start])
+        start = null
+      }
+    }
+  }
+  const y0 = outline.length > 0 ? outline[0][0] * CLOUD_CELL : 0
+  const y1 = outline.length > 0 ? (outline[outline.length - 1][0] + 1) * CLOUD_CELL : 0
+  return { solid: mergeRuns(outline), body: mergeRuns(inner), rim, box: [x0, y0, x1, y1] }
+}
+
+const cloudShapes = new Map<string, CloudShape>()
+
+export interface CloudView {
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+}
+
 export function drawCloudShape(
   ctx: Pick<CanvasRenderingContext2D, 'fillRect' | 'fillStyle'>,
   cx: number,
@@ -120,25 +182,33 @@ export function drawCloudShape(
   alpha: number,
   color: string,
   bumpSeed: number,
+  view: CloudView | null = null,
+  dither = true,
 ) {
   const key = `${Math.round(cloudW)}|${Math.round(cloudH)}|${bumpSeed}`
   let shape = cloudShapes.get(key)
   if (!shape) {
-    const puffs = cloudPuffs(0, 0, cloudW, cloudH, bumpSeed)
-    shape = { outer: cloudRuns(puffs, 1), core: cloudRuns(puffs, 0.6) }
+    shape = cloudShape(cloudPuffs(0, 0, cloudW, cloudH, bumpSeed))
     if (cloudShapes.size > 64) cloudShapes.clear()
     cloudShapes.set(key, shape)
   }
-  const ac = Math.round(cx / CLOUD_CELL)
-  const ar = Math.round(cy / CLOUD_CELL)
-  const fill = (runs: readonly CloudRun[]) => {
-    for (const [r, c, n] of runs)
-      ctx.fillRect((ac + c) * CLOUD_CELL, (ar + r) * CLOUD_CELL, n * CLOUD_CELL, CLOUD_CELL)
+  const ax = Math.round(cx / CLOUD_CELL) * CLOUD_CELL
+  const ay = Math.round(cy / CLOUD_CELL) * CLOUD_CELL
+  const vx0 = view ? view.x0 - ax : -Infinity
+  const vy0 = view ? view.y0 - ay : -Infinity
+  const vx1 = view ? view.x1 - ax : Infinity
+  const vy1 = view ? view.y1 - ay : Infinity
+  const [bx0, by0, bx1, by1] = shape.box
+  if (bx1 <= vx0 || bx0 >= vx1 || by1 <= vy0 || by0 >= vy1) return
+  ctx.fillStyle = `rgba(${color},${alpha})`
+  const fill = (rects: readonly CloudRect[]) => {
+    for (const [x, y, w, h] of rects)
+      if (x + w > vx0 && x < vx1 && y + h > vy0 && y < vy1) ctx.fillRect(ax + x, ay + y, w, h)
   }
-  ctx.fillStyle = `rgba(${color},${alpha * 0.55})`
-  fill(shape.outer)
-  ctx.fillStyle = `rgba(${color},${alpha * 0.45})`
-  fill(shape.core)
+  if (dither) {
+    fill(shape.body)
+    fill(shape.rim)
+  } else fill(shape.solid)
 }
 
 export interface DecorRegion {
@@ -776,13 +846,15 @@ export function drawClouds(
   H: number,
   weather: WorldState['weather'],
   t: number,
+  view: CloudView | null = null,
+  dither = true,
 ) {
   if (!weather || weather.kind === 'clear') return
   const isStorm = weather.kind === 'storm'
   const count = isStorm ? 9 : 5
   // The shade of a cloud is the map's one shadow colour, light enough that the ground and everything on it
   // stays readable under it: a cool navy at up to 0.6 turned storm clouds into dark holes in the map.
-  const baseAlpha = weather.intensity * (isStorm ? 0.4 : 0.24)
+  const baseAlpha = weather.intensity * (isStorm ? 0.22 : 0.14)
   const color = SHADOW.rgb.join(',')
 
   ctx.save()
@@ -800,7 +872,7 @@ export function drawClouds(
     const cloudH = cloudW * (0.28 + (i % 3) * 0.07)
     const alpha = baseAlpha * (0.75 + (0.25 * ((i * 13 + 7) % 10)) / 10)
 
-    drawCloudShape(ctx, cx, cy, cloudW, cloudH, alpha, color, i * 7 + 3)
+    drawCloudShape(ctx, cx, cy, cloudW, cloudH, alpha, color, i * 7 + 3, view, dither)
   }
   ctx.restore()
 }

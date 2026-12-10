@@ -153,6 +153,18 @@ describe('ReturnHint', () => {
     expect(openGoals).toHaveBeenCalled()
   })
 
+  it('opens the chronicles so a returning player can catch up on the story', () => {
+    useUIStore.setState({ showChronicles: false })
+    const host = render()
+    settle()
+    const button = host.querySelector<HTMLButtonElement>('.return-hint-chronicles')!
+    expect(button.textContent).toBe(t('dialogs.chronicles.title'))
+    act(() => button.click())
+    expect(useUIStore.getState().showChronicles).toBe(true)
+    expect(track).toHaveBeenCalledWith('return_hint_used', { kind: 'peril', action: 'chronicles' })
+    expect(host.querySelector('.return-hint')).toBeNull()
+  })
+
   it('can be closed, and goes by itself after its time', () => {
     const closed = render()
     settle()

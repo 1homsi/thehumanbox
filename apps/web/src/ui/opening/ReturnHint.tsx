@@ -95,8 +95,8 @@ export function ReturnHint({ world, resumed, onPickToolAt, hoursAway = visitInfo
     setClosed(true)
     trackEvent('return_hint_closed', { kind: hint.kind, how: 'close' })
   }
-  const use = (go: () => void) => {
-    trackEvent('return_hint_used', { kind: hint.kind })
+  const use = (go: () => void, extra?: { action: string }) => {
+    trackEvent('return_hint_used', { kind: hint.kind, ...extra })
     setClosed(true)
     go()
   }
@@ -146,6 +146,13 @@ export function ReturnHint({ world, resumed, onPickToolAt, hoursAway = visitInfo
           {action.label}
         </button>
       )}
+      <button
+        type="button"
+        className="lang-btn return-hint-chronicles"
+        onClick={() => use(() => useUIStore.getState().openChronicles(), { action: 'chronicles' })}
+      >
+        {t('dialogs.chronicles.title')}
+      </button>
       <button type="button" className="opening-skip" onClick={close}>
         {t('dialogs.opening.done')}
       </button>
