@@ -96,6 +96,24 @@ pub(super) fn dispatch_route_index(
     }
 
     let actor_lineage = actor.lineage_id;
+    let snapshots = std::cell::OnceCell::new();
+    let actor_centre = std::cell::OnceCell::new();
+    let reachable = |receiver: &str| {
+        if actor_lineage.is_empty() || receiver.is_empty() || actor_lineage == receiver {
+            return false;
+        }
+        let snapshots = snapshots.get_or_init(|| {
+            if fresh {
+                std::sync::Arc::new(settlements::snapshots(sim))
+            } else {
+                settlements::snapshots_this_tick(sim)
+            }
+        });
+        actor_centre
+            .get_or_init(|| town_centre(sim, snapshots, &actor_lineage))
+            .is_some()
+            && town_centre(sim, snapshots, receiver).is_some()
+    };
     let mut candidates: Vec<(usize, usize, u64, u32)> = sim
         .trade_routes
         .iter()
@@ -109,11 +127,7 @@ pub(super) fn dispatch_route_index(
                 return None;
             };
             if partner_lineage.is_some_and(|requested| requested != receiver_lineage)
-                || if fresh {
-                    settlement_endpoints_now(sim, &actor_lineage, receiver_lineage).is_none()
-                } else {
-                    settlement_endpoints(sim, &actor_lineage, receiver_lineage).is_none()
-                }
+                || !reachable(receiver_lineage)
                 || route_is_embargoed(sim, &actor_lineage, receiver_lineage)
             {
                 return None;
