@@ -401,7 +401,10 @@
       "building": "wird gebaut",
       "sailing": "unter Segel",
       "moored": "am Hafen vertäut",
-      "cargo": "{count} Waren an Bord"
+      "cargo": {
+        "one": "{count} Ware an Bord",
+        "other": "{count} Waren an Bord"
+      }
     },
     "animal": {
       "named": "heißt {name}",

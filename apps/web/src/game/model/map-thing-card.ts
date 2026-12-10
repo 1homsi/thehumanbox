@@ -6,7 +6,7 @@ import type {
   VehicleInfo,
   WorldState,
 } from '../../shared/types'
-import { t, type MessageKey } from '../../i18n'
+import { formatNumber, t, type MessageKey } from '../../i18n'
 import { animalKindWord, buildingKindWord, cropWord, goodWord, vehicleKindWord } from '../../ui/sim-words'
 import { PLANT_KIND } from '../render/plantings'
 import { getBuildingState, type BuildingState } from './building-state'
@@ -172,7 +172,8 @@ function vehicleCard(world: WorldState, vehicle: VehicleInfo): ThingCard {
   if (vehicle.building) lines.push(t('model.thing.vehicle.building'))
   else if (vehicle.sailing) lines.push(t('model.thing.vehicle.sailing'))
   else if (vehicle.harbour) lines.push(t('model.thing.vehicle.moored'))
-  if (vehicle.cargo && vehicle.cargo > 0) lines.push(t('model.thing.vehicle.cargo', { count: vehicle.cargo }))
+  if (vehicle.cargo && vehicle.cargo > 0)
+    lines.push(t('model.thing.vehicle.cargo', { count: formatNumber(vehicle.cargo) }))
   return { title: capitalise(vehicleKindWord(vehicle.kind)), lines }
 }
 

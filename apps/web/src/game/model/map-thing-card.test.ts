@@ -193,6 +193,14 @@ describe('vehicle cards', () => {
     })
   })
 
+  it('says a boat carrying one good in the singular', () => {
+    const w = world({ vehicles: [vehicle({ id: 5, kind: 'ship', harbour: [4, 4], cargo: 1 })] })
+    expect(mapThingCard(w, { kind: 'vehicle', id: 5 })?.lines).toEqual([
+      'moored at harbour',
+      'carrying 1 good',
+    ])
+  })
+
   it('names a train or cart with no one aboard as just its kind', () => {
     const w = world({ vehicles: [vehicle({ id: 3, kind: 'train' })] })
     expect(mapThingCard(w, { kind: 'vehicle', id: 3 })).toEqual({ title: 'Train', lines: [] })

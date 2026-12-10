@@ -401,7 +401,10 @@
       "building": "em construção",
       "sailing": "navegando a vela",
       "moored": "atracado no porto",
-      "cargo": "levando {count} mercadorias"
+      "cargo": {
+        "one": "levando {count} mercadoria",
+        "other": "levando {count} mercadorias"
+      }
     },
     "animal": {
       "named": "chamado {name}",

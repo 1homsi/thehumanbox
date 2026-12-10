@@ -401,7 +401,10 @@
       "building": "en construction",
       "sailing": "sous voile",
       "moored": "amarré au port",
-      "cargo": "transporte {count} marchandises"
+      "cargo": {
+        "one": "transporte {count} marchandise",
+        "other": "transporte {count} marchandises"
+      }
     },
     "animal": {
       "named": "nommé {name}",

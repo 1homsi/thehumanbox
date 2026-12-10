@@ -429,7 +429,12 @@
       "building": "w budowie",
       "sailing": "pod żaglami",
       "moored": "przycumowany w porcie",
-      "cargo": "wiezie {count} towarów"
+      "cargo": {
+        "one": "wiezie {count} towar",
+        "few": "wiezie {count} towary",
+        "many": "wiezie {count} towarów",
+        "other": "wiezie {count} towaru"
+      }
     },
     "animal": {
       "named": "imię: {name}",
