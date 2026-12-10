@@ -341,7 +341,7 @@
 .more-dropdown-action kbd {
   order: 2;
   margin-left: auto;
-  color: var(--px-muted);
+  color: var(--px-muted-raised);
   font: inherit;
   font-size: 12px;
 }
@@ -350,7 +350,7 @@
   flex-basis: 100%;
   min-width: 0;
   overflow: hidden;
-  color: var(--px-muted);
+  color: var(--px-muted-raised);
   font-size: 10px;
   letter-spacing: 0.02em;
   text-overflow: ellipsis;
@@ -863,7 +863,7 @@ body.thb-photo-mode .headline-ticker {
 }
 .stats-rel-status.status-neutral {
   background: var(--px-raised);
-  color: var(--px-muted);
+  color: var(--px-muted-raised);
 }
 .stats-rel-status.status-rivals {
   background: #5a1f19;
@@ -905,7 +905,7 @@ body.thb-photo-mode .headline-ticker {
 .civ-modal :is(.civ-campaign-badge, .civ-chip, .civ-row-tag) {
   background: var(--px-raised);
   border: 2px solid var(--px-ink);
-  color: var(--px-muted);
+  color: var(--px-muted-raised);
 }
 
 /* Small pixel tag for experimental settings. */
