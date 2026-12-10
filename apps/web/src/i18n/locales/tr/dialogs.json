@@ -700,7 +700,10 @@
   "tree": {
     "title": "Aile ağacı",
     "heading": "AİLE AĞACI",
-    "summary": "{alive} hayatta · {ancestors} ata · {generations} kuşak",
+    "summary": "{alive} · {ancestors} · {generations}",
+    "aliveCount": "{count} hayatta",
+    "ancestorCount": "{count} ata",
+    "generationCount": "{count} kuşak",
     "reload": "Mevcut dünyadan yeniden yükle",
     "close": "Kapat",
     "generation": "kuşak {gen}",

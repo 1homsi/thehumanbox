@@ -703,7 +703,19 @@
   "tree": {
     "title": "Arbre généalogique",
     "heading": "ARBRE GÉNÉALOGIQUE",
-    "summary": "{alive} vivants · {ancestors} ancêtres · {generations} générations",
+    "summary": "{alive} · {ancestors} · {generations}",
+    "aliveCount": {
+      "one": "{count} vivant",
+      "other": "{count} vivants"
+    },
+    "ancestorCount": {
+      "one": "{count} ancêtre",
+      "other": "{count} ancêtres"
+    },
+    "generationCount": {
+      "one": "{count} génération",
+      "other": "{count} générations"
+    },
     "reload": "Recharger depuis le monde actuel",
     "close": "fermer",
     "generation": "génération {gen}",

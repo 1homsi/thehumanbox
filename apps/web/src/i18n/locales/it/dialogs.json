@@ -700,7 +700,19 @@
   "tree": {
     "title": "Albero genealogico",
     "heading": "ALBERO GENEALOGICO",
-    "summary": "{alive} vivi · {ancestors} antenati · {generations} generazioni",
+    "summary": "{alive} · {ancestors} · {generations}",
+    "aliveCount": {
+      "one": "{count} vivo",
+      "other": "{count} vivi"
+    },
+    "ancestorCount": {
+      "one": "{count} antenato",
+      "other": "{count} antenati"
+    },
+    "generationCount": {
+      "one": "{count} generazione",
+      "other": "{count} generazioni"
+    },
     "reload": "Ricarica dal mondo attuale",
     "close": "Chiudi",
     "generation": "generazione {gen}",

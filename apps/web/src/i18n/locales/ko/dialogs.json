@@ -700,7 +700,10 @@
   "tree": {
     "title": "가계도",
     "heading": "가계도",
-    "summary": "생존 {alive} · 조상 {ancestors} · 세대 {generations}",
+    "summary": "{alive} · {ancestors} · {generations}",
+    "aliveCount": "생존 {count}",
+    "ancestorCount": "조상 {count}",
+    "generationCount": "세대 {count}",
     "reload": "현재 세계에서 다시 로드",
     "close": "닫기",
     "generation": "{gen}세대",

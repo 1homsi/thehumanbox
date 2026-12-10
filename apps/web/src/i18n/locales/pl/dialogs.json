@@ -734,7 +734,10 @@
   "tree": {
     "title": "Drzewo rodzinne",
     "heading": "DRZEWO RODZINNE",
-    "summary": "żywych: {alive} · przodków: {ancestors} · pokoleń: {generations}",
+    "summary": "{alive} · {ancestors} · {generations}",
+    "aliveCount": "żywych: {count}",
+    "ancestorCount": "przodków: {count}",
+    "generationCount": "pokoleń: {count}",
     "reload": "Przeładuj z bieżącego świata",
     "close": "Zamknij",
     "generation": "pokolenie {gen}",

@@ -505,9 +505,13 @@ export function FamilyTreeModal({ organisms: livOrgs, sexWords, focusId = null, 
       <ModalHeader
         title={t('dialogs.tree.heading')}
         sub={t('dialogs.tree.summary', {
-          alive: formatNumber(organisms.filter((o) => o.alive).length),
-          ancestors: formatNumber(organisms.filter((o) => !o.alive).length),
-          generations: formatNumber((maxGen ?? 0) + 1),
+          alive: t('dialogs.tree.aliveCount', {
+            count: formatNumber(organisms.filter((o) => o.alive).length),
+          }),
+          ancestors: t('dialogs.tree.ancestorCount', {
+            count: formatNumber(organisms.filter((o) => !o.alive).length),
+          }),
+          generations: t('dialogs.tree.generationCount', { count: formatNumber((maxGen ?? 0) + 1) }),
         })}
         onClose={onClose}
         closeLabel={t('dialogs.tree.close')}
