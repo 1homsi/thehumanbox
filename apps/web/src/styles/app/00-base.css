@@ -168,7 +168,7 @@ body.thb-app-minimized *::after {
   border-bottom: 1px solid #2f241c;
 }
 .cmd-input::placeholder {
-  color: #6e6555;
+  color: var(--px-muted);
 }
 .cmd-list {
   overflow-y: auto;
@@ -193,14 +193,17 @@ body.thb-app-minimized *::after {
   font-size: 12px;
 }
 .cmd-hint {
-  color: #8c7c63;
+  color: var(--px-muted-raised);
   font-size: 10px;
   font-style: italic;
+}
+.cmd-row-active .cmd-hint {
+  color: var(--px-text);
 }
 .cmd-empty {
   padding: 18px;
   text-align: center;
-  color: #6e6555;
+  color: var(--px-muted);
   font-size: 11px;
   font-style: italic;
 }
@@ -249,7 +252,7 @@ body.thb-photo-mode .headline-ticker {
   border-top: 1px solid #2f241c;
   padding: 8px 14px;
   font-size: 10px;
-  color: #6e6555;
+  color: var(--px-muted);
   letter-spacing: 0.04em;
 }
 
@@ -426,7 +429,7 @@ body.thb-photo-mode .headline-ticker {
 }
 .status.offline {
   background: #2a1a1a;
-  color: #cc5555;
+  color: #e0907e;
 }
 
 .tick {
@@ -522,7 +525,7 @@ body.thb-photo-mode .headline-ticker {
 .waiting-detail {
   max-width: 380px;
   font-size: 10px;
-  color: #6b5f50;
+  color: var(--px-muted);
   overflow-wrap: anywhere;
   user-select: text;
 }

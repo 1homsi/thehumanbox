@@ -100,7 +100,7 @@ export function InnerLifeSection({ detail }: { detail: OrgDetail | null }) {
               >
                 {oldest && oldest.kind !== 'core' && (
                   <div>
-                    <span style={{ color: '#666', minWidth: 90, display: 'inline-block' }}>
+                    <span style={{ color: 'var(--px-muted)', minWidth: 90, display: 'inline-block' }}>
                       {t('person.life.oldest')}
                     </span>
                     <span style={{ color: '#a8c0e0' }}>{oldest.text}</span>
@@ -108,7 +108,7 @@ export function InnerLifeSection({ detail }: { detail: OrgDetail | null }) {
                 )}
                 {proudest && (
                   <div>
-                    <span style={{ color: '#666', minWidth: 90, display: 'inline-block' }}>
+                    <span style={{ color: 'var(--px-muted)', minWidth: 90, display: 'inline-block' }}>
                       {t('person.life.proudest')}
                     </span>
                     <span style={{ color: '#f6c46a' }}>{proudest.text}</span>
@@ -116,7 +116,7 @@ export function InnerLifeSection({ detail }: { detail: OrgDetail | null }) {
                 )}
                 {heaviest && (
                   <div>
-                    <span style={{ color: '#666', minWidth: 90, display: 'inline-block' }}>
+                    <span style={{ color: 'var(--px-muted)', minWidth: 90, display: 'inline-block' }}>
                       {t('person.life.heaviest')}
                     </span>
                     <span style={{ color: '#6090c0' }}>{heaviest.text}</span>

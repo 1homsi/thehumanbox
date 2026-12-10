@@ -35,7 +35,7 @@
 }
 .org-detail-section {
   font-size: 8px;
-  color: #777;
+  color: var(--px-muted);
   text-transform: uppercase;
   letter-spacing: 0.1em;
   margin: 8px 0 3px;
@@ -100,7 +100,7 @@
 }
 .thought-tick {
   font-size: 8px;
-  color: #777;
+  color: var(--px-muted);
   flex-shrink: 0;
   width: 54px;
 }

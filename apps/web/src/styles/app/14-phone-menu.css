@@ -122,7 +122,7 @@
 }
 .phone-menu-status {
   margin-left: 10px;
-  color: #a8987c;
+  color: var(--px-muted-raised);
   font-size: 10px;
 }
 .phone-menu-row:disabled {
@@ -130,7 +130,7 @@
 }
 .phone-menu-section {
   margin: 16px 2px 8px;
-  color: #8f8272;
+  color: var(--px-muted);
   font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -173,7 +173,7 @@
   text-align: center;
 }
 .phone-menu-body .more-dropdown-section {
-  color: #8f8272;
+  color: var(--px-muted);
   font-size: 11px;
   padding: 4px 2px 0;
 }
