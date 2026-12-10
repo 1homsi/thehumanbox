@@ -14,7 +14,7 @@ export function OldestList({
   const rows = useMemo(() => oldestLiving(organisms), [organisms])
   if (rows.length === 0) {
     return (
-      <div style={{ color: '#444', fontSize: 11, textAlign: 'center', padding: '12px 0' }}>
+      <div style={{ color: 'var(--px-muted)', fontSize: 11, textAlign: 'center', padding: '12px 0' }}>
         {t('dialogs.stats.nobodyAlive')}
       </div>
     )
@@ -24,7 +24,7 @@ export function OldestList({
       {rows.map((r, i) => (
         <li key={`${r.name}-${i}`}>
           <span style={{ color: '#e8c46a' }}>{r.name}</span>
-          <span style={{ color: '#777' }}>
+          <span style={{ color: 'var(--px-muted)' }}>
             {' '}
             · {lineageNames?.[r.lineage_id] ?? r.lineage_id.slice(0, 6)} ·{' '}
             {t('dialogs.stats.ageDays', { count: formatNumber(r.days) })}

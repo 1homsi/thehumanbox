@@ -9,7 +9,7 @@ export function GenerationBars({ organisms }: { organisms: OrganismState[] }) {
   const rows = useMemo(() => generationCounts(organisms), [organisms])
   if (rows.length === 0) {
     return (
-      <div style={{ color: '#444', fontSize: 11, textAlign: 'center', padding: '12px 0' }}>
+      <div style={{ color: 'var(--px-muted)', fontSize: 11, textAlign: 'center', padding: '12px 0' }}>
         {t('dialogs.stats.nobodyAlive')}
       </div>
     )

@@ -77,11 +77,11 @@ function EventRow({ ev }: { ev: LifeEvent }) {
         <span style={{ color, fontSize: 8, textTransform: 'uppercase', letterSpacing: 1 }}>
           {lifeCategoryWord(ev.category)}
         </span>
-        {day && <span style={{ color: '#555', fontSize: 8, marginLeft: 'auto' }}>{day}</span>}
+        {day && <span style={{ color: 'var(--px-muted)', fontSize: 8, marginLeft: 'auto' }}>{day}</span>}
       </div>
       <div style={{ color: '#ccc', fontSize: 10, marginTop: 2, lineHeight: 1.4 }}>{lifeEntryText(ev)}</div>
       {ev.related_name && ev.category !== 'event' && (
-        <div style={{ color: '#666', fontSize: 9, marginTop: 1 }}>↳ {ev.related_name}</div>
+        <div style={{ color: 'var(--px-muted)', fontSize: 9, marginTop: 1 }}>↳ {ev.related_name}</div>
       )}
     </div>
   )
@@ -387,7 +387,7 @@ export function LifeModal({ orgId, orgName, onClose }: Props) {
             )}
 
             {life.events.length === 0 ? (
-              <div style={{ color: '#555', fontSize: 10, textAlign: 'center', padding: 12 }}>
+              <div style={{ color: 'var(--px-muted)', fontSize: 10, textAlign: 'center', padding: 12 }}>
                 {t('dialogs.life.noEvents')}
               </div>
             ) : (

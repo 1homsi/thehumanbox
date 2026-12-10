@@ -11,7 +11,7 @@ export function WealthGapChart({ values }: { values: number[] }) {
   const years = useMemo(() => wealthGapYears(values), [values])
   if (years.length === 0) {
     return (
-      <div style={{ color: '#444', fontSize: 11, textAlign: 'center', padding: '20px 0' }}>
+      <div style={{ color: 'var(--px-muted)', fontSize: 11, textAlign: 'center', padding: '20px 0' }}>
         {t('dialogs.stats.firstYear')}
       </div>
     )

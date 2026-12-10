@@ -12,7 +12,7 @@
 }
 .lang-sex-label {
   font-size: 9px;
-  color: #666;
+  color: var(--px-muted-raised);
   font-style: italic;
 }
 .lang-sex-word {
@@ -33,7 +33,7 @@
 }
 .lang-sex-note {
   font-size: 8px;
-  color: #444;
+  color: var(--px-muted-raised);
   font-style: italic;
   margin-left: auto;
 }
@@ -47,7 +47,7 @@
   font-family: monospace;
 }
 .lang-unknown {
-  color: #444;
+  color: var(--px-muted);
 }
 .lang-word-match {
   background: rgba(255, 220, 80, 0.15);
@@ -90,21 +90,21 @@
   border-color: #d49a55;
 }
 .lang-search::placeholder {
-  color: #555;
+  color: var(--px-muted);
 }
 .lang-search-count {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: 10px;
-  color: #888;
+  color: var(--px-muted);
   font-family: monospace;
   white-space: nowrap;
 }
 .lang-search-clear {
   background: transparent;
   border: 1px solid #3b2d22;
-  color: #888;
+  color: var(--px-muted);
   font-size: 10px;
   padding: 2px 6px;
   border-radius: 3px;
@@ -116,7 +116,7 @@
 }
 .lang-empty {
   text-align: center;
-  color: #555;
+  color: var(--px-muted);
   font-style: italic;
   font-family: monospace;
   font-size: 11px;
@@ -310,7 +310,7 @@
   text-align: left;
   font-family: monospace;
   font-size: 10px;
-  color: #777;
+  color: var(--px-muted);
   cursor: pointer;
   transition: background 0.1s;
 }
@@ -381,7 +381,7 @@
 }
 .org-search-meta {
   font-size: 9px;
-  color: #555;
+  color: var(--px-muted-raised);
   margin-left: auto;
 }
 .org-search-thought {
@@ -417,7 +417,7 @@
 }
 .org-memorial-disc {
   font-size: 8px;
-  color: #558;
+  color: var(--px-muted);
   background: #111822;
   border: 1px solid #223;
   border-radius: 3px;

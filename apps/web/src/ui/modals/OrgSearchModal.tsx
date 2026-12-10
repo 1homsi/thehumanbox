@@ -285,9 +285,9 @@ export function OrgSearchModal({ organisms, onTrack, onClose, lineageNames }: Pr
                     type="button"
                     className="org-search-name org-search-pick"
                     aria-pressed={isSelected}
-                    style={{ color: org.alive ? '#eee' : '#888' }}
+                    style={{ color: org.alive ? '#eee' : 'var(--px-muted-raised)' }}
                   >
-                    {!org.alive && <span style={{ color: '#555', marginRight: 4 }}>✝</span>}
+                    {!org.alive && <span style={{ marginRight: 4 }}>✝</span>}
                     {personName(org)}
                   </button>
                   <span className="org-search-badges">

@@ -200,7 +200,9 @@ export function NotableOrgsModal({ organisms, onClose }: Props) {
                     <span className="notable-gen">
                       {t('dialogs.notable.gen', { gen: shownGeneration(r.org.generation) })}
                     </span>
-                    {!r.org.alive && <span style={{ color: '#444', marginLeft: 6 }}>†</span>}
+                    {!r.org.alive && (
+                      <span style={{ color: 'var(--px-muted-raised)', marginLeft: 6 }}>†</span>
+                    )}
                   </span>
                   <span className="notable-value">{r.label}</span>
                 </button>
