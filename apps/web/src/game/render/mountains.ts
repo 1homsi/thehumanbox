@@ -44,28 +44,39 @@ export function mountainHeights(
   const x1 = window ? Math.min(width - 1, window.x1 + pad) : width - 1
   const y1 = window ? Math.min(height - 1, window.y1 + pad) : height - 1
   const h = new Uint8Array(width * height)
+  const high: number[] = []
   for (let y = y0; y <= y1; y++) {
     const row = tiles[y]
     if (!row) continue
-    for (let x = x0; x <= x1; x++) if (isHighAt(tiles, x, y)) h[y * width + x] = MAX_HEIGHT
-  }
-  for (let pass = 0; pass < MAX_HEIGHT; pass++) {
-    for (let y = y0; y <= y1; y++) {
-      for (let x = x0; x <= x1; x++) {
-        const i = y * width + x
-        if (h[i] === 0) continue
-        let low = MAX_HEIGHT
-        const west = x <= 0 ? 0 : h[i - 1]
-        if (west < low) low = west
-        const east = x + 1 >= width ? 0 : h[i + 1]
-        if (east < low) low = east
-        const north = y <= 0 ? 0 : h[i - width]
-        if (north < low) low = north
-        const south = y + 1 >= height ? 0 : h[i + width]
-        if (south < low) low = south
-        if (low + 1 < h[i]) h[i] = low + 1
+    for (let x = x0; x <= x1; x++) {
+      const t = row[x]
+      if (t === TILE_ID.ROCK || (t === TILE_ID.SNOW && isHighAt(tiles, x, y))) {
+        h[y * width + x] = MAX_HEIGHT
+        high.push(y * width + x)
       }
     }
+  }
+  const last = width * height - width
+  for (let pass = 0; pass < MAX_HEIGHT; pass++) {
+    let lowered = false
+    for (let k = 0; k < high.length; k++) {
+      const i = high[k]
+      const x = i % width
+      let low = MAX_HEIGHT
+      const west = x <= 0 ? 0 : h[i - 1]
+      if (west < low) low = west
+      const east = x + 1 >= width ? 0 : h[i + 1]
+      if (east < low) low = east
+      const north = i < width ? 0 : h[i - width]
+      if (north < low) low = north
+      const south = i >= last ? 0 : h[i + width]
+      if (south < low) low = south
+      if (low + 1 < h[i]) {
+        h[i] = low + 1
+        lowered = true
+      }
+    }
+    if (!lowered) break
   }
   return h
 }
