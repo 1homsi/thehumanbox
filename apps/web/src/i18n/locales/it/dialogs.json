@@ -728,7 +728,7 @@
     "intro": "Ogni stirpe sviluppa le proprie parole. Le parole mutano di generazione in generazione e si diffondono attraverso il contatto.",
     "sexWords": "le loro parole per i due tipi:",
     "sexNote": "(coniate dalla generazione fondatrice)",
-    "placeholder": "cerca tra {count} concetti o parole coniate…",
+    "placeholder": "cerca tra {count} parole…",
     "searchLabel": "Cerca concetti e parole",
     "clearSearch": "Cancella ricerca",
     "matches": {

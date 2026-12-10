@@ -220,14 +220,11 @@ impl Simulation {
                 let heir_idx: Option<usize> = {
                     let mut found: Option<usize> = None;
                     if let Some(pid) = partner_id.as_ref() {
-                        found = self.organisms.iter().position(|o| o.alive && &o.id == pid);
+                        found = self.living().find(|(_, o)| &o.id == pid).map(|(i, _)| i);
                     }
                     if found.is_none() {
                         let mut best: Option<(usize, u32)> = None;
-                        for (i, o) in self.organisms.iter().enumerate() {
-                            if !o.alive {
-                                continue;
-                            }
+                        for (i, o) in self.living() {
                             if o.parent_id != dead_id && o.father_id.as_deref() != Some(&dead_id) {
                                 continue;
                             }
@@ -242,8 +239,8 @@ impl Simulation {
                     }
                     if found.is_none() {
                         let mut best: Option<(usize, i32)> = None;
-                        for (i, o) in self.organisms.iter().enumerate() {
-                            if !o.alive || o.lineage_id != dead_lid {
+                        for (i, o) in self.living() {
+                            if o.lineage_id != dead_lid {
                                 continue;
                             }
                             let d = (o.x - self.organisms[idx].x).abs() as i32
@@ -288,8 +285,8 @@ impl Simulation {
             // Without these, a parent's death didn't reach their
             // distant children or cross-tribe friends.
             let mut griever_set: crate::hashing::FxHashSet<usize> = crate::hashing::FxHashSet::default();
-            for (i, o) in self.organisms.iter().enumerate() {
-                if i == idx || !o.alive {
+            for (i, o) in self.living() {
+                if i == idx {
                     continue;
                 }
                 let near_kin =
@@ -329,12 +326,9 @@ impl Simulation {
             if let Some(lesson) = lesson {
                 let dead = &self.organisms[idx];
                 let witnesses: Vec<usize> = self
-                    .organisms
-                    .iter()
-                    .enumerate()
+                    .living()
                     .filter(|&(i, o)| {
                         i != idx
-                            && o.alive
                             && !griever_set.contains(&i)
                             && ((o.x as i32 - dx).abs() + (o.y as i32 - dy).abs() <= 12
                                 || crate::sim::agents::lessons::close_kin(o, dead))
