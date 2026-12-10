@@ -450,7 +450,7 @@
       "competing": "rywalizuje z {name} o tę samą osobę",
       "movedInWith": "zamieszkał z {name}",
       "movedInWithMe": "{name} zamieszkał u mnie",
-      "fedByChild": "karmione przez moje dziecko: {name}",
+      "fedByChild": "karmiony przez moje dziecko: {name}",
       "partedWays": "rozstał się z {name}"
     },
     "category": {
