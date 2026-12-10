@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 
 const DONE_KEY = 'thb-opening-done-v1'
+const BEAT_KEY = 'thb-opening-beat-v1'
 
 /**
  * The beats of a first game, in order. Each one shows a little more of the screen:
@@ -26,8 +27,27 @@ function wasDone(): boolean {
   }
 }
 
+function readBeat(): OpeningBeat | null {
+  try {
+    if (window.localStorage.getItem(DONE_KEY) === '1') return null
+    const raw = window.localStorage.getItem(BEAT_KEY)
+    return OPENING_BEATS.find((b) => b === raw) ?? null
+  } catch {
+    return null
+  }
+}
+
+function writeBeat(beat: OpeningBeat) {
+  try {
+    window.localStorage.setItem(BEAT_KEY, beat)
+  } catch {
+    return
+  }
+}
+
 function saveDone() {
   try {
+    window.localStorage.removeItem(BEAT_KEY)
     window.localStorage.setItem(DONE_KEY, '1')
   } catch {
     // Nothing to keep it in; it simply ends for this visit.
@@ -74,7 +94,7 @@ interface OpeningGuideState {
 }
 
 export const useOpeningGuide = create<OpeningGuideState>((set, get) => ({
-  beat: null,
+  beat: readBeat(),
   tribe: null,
   beatSeconds: 0,
   acted: false,
@@ -83,6 +103,7 @@ export const useOpeningGuide = create<OpeningGuideState>((set, get) => ({
   result: null,
   start: () => {
     if (get().beat || wasDone()) return
+    writeBeat('meet')
     set({
       beat: 'meet',
       tribe: null,
@@ -93,7 +114,8 @@ export const useOpeningGuide = create<OpeningGuideState>((set, get) => ({
       result: null,
     })
   },
-  replay: () =>
+  replay: () => {
+    writeBeat('meet')
     set({
       beat: 'meet',
       tribe: null,
@@ -102,7 +124,8 @@ export const useOpeningGuide = create<OpeningGuideState>((set, get) => ({
       actedAt: null,
       suggested: null,
       result: null,
-    }),
+    })
+  },
   setTribe: (tribe) => set({ tribe }),
   tick: () => set((s) => (s.beat ? { beatSeconds: s.beatSeconds + 1 } : s)),
   advance: () => {
@@ -110,6 +133,7 @@ export const useOpeningGuide = create<OpeningGuideState>((set, get) => ({
     if (!beat) return
     const next = OPENING_BEATS[OPENING_BEATS.indexOf(beat) + 1]
     if (!next) return get().finish()
+    writeBeat(next)
     set({ beat: next, beatSeconds: 0, actedAt: null })
   },
   noteAction: () => set((s) => (s.beat ? { acted: true, actedAt: s.actedAt ?? s.beatSeconds } : s)),
