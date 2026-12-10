@@ -67,13 +67,15 @@ pub fn tick_tech_progress(
         .map(|id| (crate::organism::organism::discovery_name(id), id))
         .collect();
     by_name.sort_unstable();
+    let index = node_index();
     let mut text = String::new();
-    let spans: Vec<(u32, (usize, usize))> = by_name
+    let spans: Vec<(u32, (usize, usize), &[usize])> = by_name
         .iter()
         .map(|&(name, id)| {
             let start = text.len();
             text.push_str(name);
-            (id, (start, text.len()))
+            let nodes = index.by_name.get(name).map_or(&[][..], Vec::as_slice);
+            (id, (start, text.len()), nodes)
         })
         .collect();
     let mut tribes: Vec<(String, Known, Vec<usize>)> = tribes
@@ -81,13 +83,13 @@ pub fn tick_tech_progress(
         .map(|(lineage, tribe)| {
             let known = spans
                 .iter()
-                .filter(|&&(id, _)| {
+                .filter(|&&(id, _, _)| {
                     tribe
                         .discoveries
                         .get(id as usize / 64)
                         .is_some_and(|w| w & (1 << (id % 64)) != 0)
                 })
-                .map(|&(id, (start, end))| (start, end, id))
+                .map(|&(id, (start, end), nodes)| (start, end, id, nodes))
                 .collect();
             (lineage.to_string(), Known(known), tribe.members)
         })
@@ -114,7 +116,6 @@ pub fn tick_tech_progress(
         }
     }
     let evidence_kinds = node_evidence_kinds();
-    let index = node_index();
     for (lid, disc, members) in &tribes {
         let pop = members.len();
         if pop == 0 {
@@ -130,7 +131,7 @@ pub fn tick_tech_progress(
             governments.get(lid),
         );
 
-        let known = index.known(disc.names(&text));
+        let known = index.known(disc.nodes());
         for ((i, node), &evidence_kind) in tech.iter().enumerate().zip(evidence_kinds) {
             if known.has(i) {
                 continue;
@@ -204,22 +205,22 @@ pub fn tick_tech_progress(
     }
 }
 
-struct Known(Vec<(usize, usize, u32)>);
+struct Known<'n>(Vec<(usize, usize, u32, &'n [usize])>);
 
-impl Known {
-    fn names<'a>(&'a self, text: &'a str) -> impl Iterator<Item = &'a str> + 'a {
-        self.0.iter().map(move |&(start, end, _)| &text[start..end])
+impl Known<'_> {
+    fn nodes(&self) -> impl Iterator<Item = &[usize]> + '_ {
+        self.0.iter().map(|&(_, _, _, nodes)| nodes)
     }
 
     fn names_and_ids<'a>(&'a self, text: &'a str) -> impl Iterator<Item = (&'a str, u32)> + 'a {
         self.0
             .iter()
-            .map(move |&(start, end, id)| (&text[start..end], id))
+            .map(move |&(start, end, id, _)| (&text[start..end], id))
     }
 
     fn contains(&self, text: &str, name: &str) -> bool {
         self.0
-            .binary_search_by(|&(start, end, _)| text[start..end].cmp(name))
+            .binary_search_by(|&(start, end, _, _)| text[start..end].cmp(name))
             .is_ok()
     }
 }
@@ -594,10 +595,10 @@ impl KnownNodes {
 }
 
 impl NodeIndex {
-    fn known<'a>(&self, disc: impl Iterator<Item = &'a str>) -> KnownNodes {
+    fn known<'a>(&self, disc: impl Iterator<Item = &'a [usize]>) -> KnownNodes {
         let mut bits = vec![0u64; all_tech().len().div_ceil(64)];
-        for name in disc {
-            for &i in self.by_name.get(name).map_or(&[][..], Vec::as_slice) {
+        for nodes in disc {
+            for &i in nodes {
                 bits[i / 64] |= 1 << (i % 64);
             }
         }
