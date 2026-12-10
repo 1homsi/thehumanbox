@@ -22,7 +22,13 @@ import { SimulationDataProvider } from './simulation/SimulationDataProvider'
 import { SandboxToolbar } from './ui/toolbar/SandboxToolbar'
 import { nextBrush } from './ui/toolbar/dock-tabs'
 import { WorldToolSearch } from './ui/toolbar/WorldToolSearch'
-import { saveBlocked, worldActionForKey, type WorldActions, type WorldSave } from './ui/toolbar/world-actions'
+import {
+  saveBlocked,
+  saveWorld,
+  worldActionForKey,
+  type WorldActions,
+  type WorldSave,
+} from './ui/toolbar/world-actions'
 import { HotkeyHelp } from './ui/toolbar/HotkeyHelp'
 import { PhotoModeExit } from './ui/toolbar/PhotoModeExit'
 import { ConfirmHost } from './ui/modals/ConfirmDialog'
@@ -305,7 +311,7 @@ function LiveApp() {
   const worldSave: WorldSave | undefined =
     world && (isLocalWebWorld || (desktop && desktopMode === 'local'))
       ? {
-          onSave: () => void saveLocalWorld(),
+          onSave: () => saveWorld(saveLocalWorld, saveFromKey.current ? 'key' : 'menu'),
           busy:
             localSaveStatus.phase === 'loading' ||
             localSaveStatus.phase === 'retrying' ||
