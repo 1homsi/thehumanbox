@@ -1332,6 +1332,27 @@
       "federation": "федерація",
       "corporate": "корпоративний"
     },
+    "law": {
+      "no_murder": "заборона вбивства",
+      "no_theft": "заборона крадіжки",
+      "property_rights": "право власності",
+      "inheritance": "спадкування",
+      "marriage": "шлюб",
+      "military_service": "військова служба",
+      "taxation": "податки",
+      "compulsory_education": "обовʼязкова освіта",
+      "state_religion": "державна релігія",
+      "freedom_of_worship": "свобода віросповідання",
+      "freedom_of_speech": "свобода слова",
+      "no_slavery": "заборона рабства",
+      "equal_rights": "рівноправність",
+      "safety_net": "соціальний захист",
+      "universal_healthcare": "загальна охорона здоровʼя",
+      "child_labour_ban": "заборона дитячої праці",
+      "environmental_protection": "охорона довкілля",
+      "digital_rights": "цифрові права",
+      "universal_suffrage": "загальне виборче право"
+    },
     "good": {
       "food": "їжа",
       "water": "вода",

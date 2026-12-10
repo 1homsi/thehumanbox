@@ -1299,6 +1299,27 @@
       "federation": "연방",
       "corporate": "기업 체제"
     },
+    "law": {
+      "no_murder": "살인 금지",
+      "no_theft": "절도 금지",
+      "property_rights": "재산권",
+      "inheritance": "상속",
+      "marriage": "혼인",
+      "military_service": "병역",
+      "taxation": "과세",
+      "compulsory_education": "의무 교육",
+      "state_religion": "국교",
+      "freedom_of_worship": "신앙의 자유",
+      "freedom_of_speech": "표현의 자유",
+      "no_slavery": "노예제 금지",
+      "equal_rights": "평등권",
+      "safety_net": "사회 안전망",
+      "universal_healthcare": "보편적 의료",
+      "child_labour_ban": "아동 노동 금지",
+      "environmental_protection": "환경 보호",
+      "digital_rights": "디지털 권리",
+      "universal_suffrage": "보통 선거"
+    },
     "good": {
       "food": "식량",
       "water": "물",
