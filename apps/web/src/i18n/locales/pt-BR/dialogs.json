@@ -130,8 +130,7 @@
     "close": "Fechar",
     "common": {
       "people": "pessoas: {count}",
-      "more": "+{count} a mais",
-      "tick": "tick {tick}"
+      "more": "+{count} a mais"
     },
     "calendar": {
       "year": "ano",
@@ -217,8 +216,7 @@
         "expired": "expirada",
         "redirected": "redirecionada",
         "failed": "falhada"
-      },
-      "tick": "t{tick}"
+      }
     },
     "later": {
       "heading": "Ainda por vir",

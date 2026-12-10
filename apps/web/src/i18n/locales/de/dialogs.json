@@ -130,8 +130,7 @@
     "close": "Schließen",
     "common": {
       "people": "{count} Personen",
-      "more": "+{count} weitere",
-      "tick": "Tick {tick}"
+      "more": "+{count} weitere"
     },
     "calendar": {
       "year": "Jahr",
@@ -217,8 +216,7 @@
         "expired": "abgelaufen",
         "redirected": "umgeleitet",
         "failed": "fehlgeschlagen"
-      },
-      "tick": "T{tick}"
+      }
     },
     "later": {
       "heading": "Kommt noch",

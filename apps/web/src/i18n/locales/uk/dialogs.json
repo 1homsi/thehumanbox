@@ -142,8 +142,7 @@
     "close": "Закрити",
     "common": {
       "people": "людей: {count}",
-      "more": "+ще {count}",
-      "tick": "тік {tick}"
+      "more": "+ще {count}"
     },
     "calendar": {
       "year": "рік",
@@ -229,8 +228,7 @@
         "expired": "минув термін",
         "redirected": "перенаправлено",
         "failed": "не вдалося"
-      },
-      "tick": "т{tick}"
+      }
     },
     "later": {
       "heading": "Ще попереду",

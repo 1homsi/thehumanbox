@@ -130,8 +130,7 @@
     "close": "Kapat",
     "common": {
       "people": "{count} kişi",
-      "more": "+{count} daha",
-      "tick": "tik {tick}"
+      "more": "+{count} daha"
     },
     "calendar": {
       "year": "yıl",
@@ -217,8 +216,7 @@
         "expired": "süresi doldu",
         "redirected": "yönlendirildi",
         "failed": "başarısız"
-      },
-      "tick": "t{tick}"
+      }
     },
     "later": {
       "heading": "Sırada olanlar",

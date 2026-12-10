@@ -130,8 +130,7 @@
     "close": "Chiudi",
     "common": {
       "people": "{count} persone",
-      "more": "+{count} altri",
-      "tick": "tick {tick}"
+      "more": "+{count} altri"
     },
     "calendar": {
       "year": "anno",
@@ -217,8 +216,7 @@
         "expired": "scaduta",
         "redirected": "reindirizzata",
         "failed": "fallita"
-      },
-      "tick": "t{tick}"
+      }
     },
     "later": {
       "heading": "Ancora a venire",

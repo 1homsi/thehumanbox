@@ -142,8 +142,7 @@
     "close": "Закрыть",
     "common": {
       "people": "{count} чел.",
-      "more": "+ещё {count}",
-      "tick": "тик {tick}"
+      "more": "+ещё {count}"
     },
     "calendar": {
       "year": "год",
@@ -229,8 +228,7 @@
         "expired": "истекла",
         "redirected": "перенаправлена",
         "failed": "не удалась"
-      },
-      "tick": "т{tick}"
+      }
     },
     "later": {
       "heading": "Ещё впереди",

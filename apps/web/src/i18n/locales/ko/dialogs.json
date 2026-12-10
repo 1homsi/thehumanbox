@@ -130,8 +130,7 @@
     "close": "닫기",
     "common": {
       "people": "{count}명",
-      "more": "+{count}개 더",
-      "tick": "tick {tick}"
+      "more": "+{count}개 더"
     },
     "calendar": {
       "year": "년",
@@ -217,8 +216,7 @@
         "expired": "기한 만료",
         "redirected": "방향 변경",
         "failed": "실패"
-      },
-      "tick": "t{tick}"
+      }
     },
     "later": {
       "heading": "앞으로 나올 것",
