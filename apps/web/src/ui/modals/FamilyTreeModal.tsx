@@ -624,7 +624,7 @@ export function FamilyTreeModal({ organisms: livOrgs, sexWords, focusId = null, 
             </>
           )}
         </span>
-        <span style={{ color: '#333', marginLeft: 'auto' }}>{formatPercent(tf.k)}</span>
+        <span className="tree-zoom-level">{formatPercent(tf.k)}</span>
       </div>
     </Modal>
   )
