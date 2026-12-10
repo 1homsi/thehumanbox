@@ -24,6 +24,17 @@ describe('the first days of a world', () => {
     expect(days?.newest).toBeNull()
   })
 
+  it('leaves out a newborn whose generation has not reached the page yet', () => {
+    const newborn = { id: 'n', age: 4, alive: true } as unknown as ReturnType<typeof person>
+    const days = firstDays({
+      tick: 2580,
+      history: { births: 3 },
+      organisms: [person('a', 1, 900), person('b', 1, 120), newborn],
+    })
+    expect(days?.eldest?.id).toBe('a')
+    expect(days?.newest?.id).toBe('b')
+  })
+
   it('has nobody to name before the first birth', () => {
     expect(firstDays({ tick: 600, history: { births: 0 }, organisms: [person('founder', 0, 9000)] })).toEqual(
       {
