@@ -235,8 +235,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: . -> target
-      # rust-cache keeps only the dependencies; this keeps the workspace's own
-      # incremental state, from this PR's last push or else from main.
       - name: Restore incremental compilation
         uses: actions/cache/restore@v6
         with:
@@ -267,7 +265,7 @@ jobs:
            cargo nextest run --release --locked --no-fail-fast ${{ matrix.build }} ${{ matrix.run }} > nextest.log 2>&1
            echo $? > nextest.status.tmp && mv nextest.status.tmp nextest.status) &
       - name: Save incremental compilation
-        if: matrix.save
+        if: matrix.save && github.ref == 'refs/heads/main'
         uses: actions/cache/save@v6
         with:
           path: target/release/incremental
@@ -853,8 +851,14 @@ jobs:
           # [skip ci]: a run for this commit would do nothing, and while
           # queued it would replace (cancel) a merge's pending run.
           git commit -m "chore: release $NEW [skip-bump] [skip ci]"
-          git pull --rebase origin main
-          git push
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push; then
+              exit 0
+            fi
+            sleep $((attempt * 3))
+          done
+          exit 1
 
   release-gate:
     name: Release gate (all checks completed)

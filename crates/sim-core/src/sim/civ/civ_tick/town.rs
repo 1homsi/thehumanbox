@@ -251,11 +251,7 @@ fn residents_of(sim: &Simulation, lineage: &str) -> HashMap<u32, usize> {
         return out;
     };
     let towns: Vec<&Town> = sim.towns.iter().filter(|t| t.lineage == lineage).collect();
-    for o in sim
-        .organisms
-        .iter()
-        .filter(|o| o.alive && o.lineage_id == lineage)
-    {
+    for (_, o) in sim.living().filter(|(_, o)| o.lineage_id == lineage) {
         let home = [o.home_x as i32, o.home_y as i32];
         if let Some(t) = towns
             .iter()
