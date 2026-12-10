@@ -26,7 +26,16 @@ function render(detail?: string): HTMLElement {
   document.body.append(host)
   root = createRoot(host)
   act(() => root?.render(<WorldCrashedNotice detail={detail} />))
-  return host
+  return document.body
+}
+
+function Page({ crashed }: { crashed: boolean }) {
+  return (
+    <>
+      <button id="behind">behind</button>
+      {crashed && <WorldCrashedNotice />}
+    </>
+  )
 }
 
 describe('the world crashed notice', () => {
@@ -37,5 +46,35 @@ describe('the world crashed notice', () => {
     expect(host.textContent).toContain('panicked at tick.rs:10:5')
     act(() => host.querySelector('button')?.click())
     expect(reloadAppSafely).toHaveBeenCalledOnce()
+  })
+
+  it('names itself from its title and body', () => {
+    const page = render()
+    const dialog = page.querySelector('[role="alertdialog"]')!
+    expect(document.getElementById(dialog.getAttribute('aria-labelledby')!)?.textContent).toBe(
+      'The world stopped',
+    )
+    expect(dialog.getAttribute('aria-describedby')).toBeTruthy()
+  })
+
+  it('keeps keyboard focus inside the notice and gives it back if the notice goes away', async () => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    act(() => root?.render(<Page crashed={false} />))
+    const behind = host.querySelector<HTMLButtonElement>('#behind')!
+    act(() => behind.focus())
+    act(() => root?.render(<Page crashed />))
+    const reload = document.querySelector<HTMLButtonElement>('[role="alertdialog"] button')!
+    expect(document.activeElement).toBe(reload)
+
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    act(() => reload.dispatchEvent(tab))
+    expect(tab.defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(reload)
+
+    act(() => root?.render(<Page crashed={false} />))
+    await act(() => new Promise((r) => setTimeout(r, 0)))
+    expect(document.activeElement).toBe(behind)
   })
 })
