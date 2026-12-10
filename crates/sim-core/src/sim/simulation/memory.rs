@@ -94,6 +94,7 @@ impl Simulation {
             i += 1;
             keep[i - 1]
         });
+        self.forget_living();
     }
 }
 

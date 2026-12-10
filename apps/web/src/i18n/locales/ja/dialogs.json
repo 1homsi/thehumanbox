@@ -721,7 +721,7 @@
     "intro": "各系譜は独自の言葉を育てます。言葉は世代を経て変化し、接触によって広がります。",
     "sexWords": "二つの種類を表す言葉:",
     "sexNote": "(創始の世代が生み出した)",
-    "placeholder": "{count} 個の概念や造語を検索…",
+    "placeholder": "{count} 語を検索…",
     "searchLabel": "概念と言葉を検索",
     "clearSearch": "検索をクリア",
     "matches": {
