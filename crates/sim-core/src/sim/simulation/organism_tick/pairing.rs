@@ -4,6 +4,12 @@ use crate::sim::agents::relations::RIVAL_TRUST;
 
 const MATE_SEEK_EVERY: u64 = 16;
 
+fn gossip_about(org: &Organism, listener: crate::intern::Sym) -> impl Iterator<Item = (&String, &f32)> {
+    org.org_trust
+        .iter()
+        .filter(move |(id, v)| v.abs() > 0.4 && **id != listener)
+}
+
 impl Simulation {
     /// Partnership and family: friend-seeking, courtship and conversation, partners, and reproduction.
     pub(super) fn org_pairing(&mut self, f: &mut OrgFrame<'_>) {
@@ -371,22 +377,13 @@ impl Simulation {
                     let their_lid = self.organisms[ci].lineage_id;
                     let att = self.organisms[idx].attitude_toward(&their_lid);
                     let combined_energy = self.organisms[idx].energy + self.organisms[ci].energy;
-                    let gossip_target: Option<(String, f32)> = {
-                        let cid = self.organisms[ci].id;
-                        self.organisms[idx]
-                            .org_trust
-                            .iter()
-                            .filter(|(id, v)| v.abs() > 0.4 && **id != cid)
-                            .max_by(|a, b| {
-                                a.1.abs()
-                                    .partial_cmp(&b.1.abs())
-                                    .unwrap_or(std::cmp::Ordering::Equal)
-                            })
-                            .map(|(id, v)| (id.clone(), *v))
-                    };
+                    let cid = self.organisms[ci].id;
                     let kind = if att < -0.3 {
                         "argue"
-                    } else if gossip_target.is_some() && att >= 0.0 && self.rng.random::<f32>() < 0.5 {
+                    } else if gossip_about(&self.organisms[idx], cid).next().is_some()
+                        && att >= 0.0
+                        && self.rng.random::<f32>() < 0.5
+                    {
                         "gossip"
                     } else if combined_energy > 1.5 && att >= 0.0 {
                         "excited"
@@ -394,6 +391,17 @@ impl Simulation {
                         "chat"
                     };
                     if self.rng.random::<f32>() < crate::sim::simulation::town_lod::chance(0.004, f.dt) {
+                        let gossip_target: Option<(String, f32)> = if kind == "gossip" {
+                            gossip_about(&self.organisms[idx], cid)
+                                .max_by(|a, b| {
+                                    a.1.abs()
+                                        .partial_cmp(&b.1.abs())
+                                        .unwrap_or(std::cmp::Ordering::Equal)
+                                })
+                                .map(|(id, v)| (id.clone(), *v))
+                        } else {
+                            None
+                        };
                         let (conv_a, conv_b) = courtship::generate_conversation_pair(
                             &self.organisms[idx],
                             &self.organisms[ci],
