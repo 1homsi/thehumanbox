@@ -288,6 +288,28 @@ describe('the lagging mark', () => {
     expect(props.onPick).toHaveBeenLastCalledWith(speedTools().find((t) => t.id === 'fast5000'))
   })
 
+  it('says in words that the world is at this computer’s top speed when faster is pressed anyway', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      render({ speed: 2 })
+      runTicks([
+        [0, 0],
+        [1000, 8],
+        [2000, 16],
+      ])
+      expect(q('.time-maxed-note')).toBeNull()
+      click(q('[aria-label="faster"]'))
+      const note = 'Running as fast as this computer allows (about 0.96×). Faster will not speed it up.'
+      expect(q('.time-maxed-note')?.textContent).toBe(note)
+      expect(q('[role="status"]')?.textContent).toBe(note)
+      act(() => vi.advanceTimersByTime(5000))
+      expect(q('.time-maxed-note')).toBeNull()
+      expect(q('[role="status"]')?.textContent).toMatch(/^Asked for 2×/)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('lets faster step again once the world keeps up', () => {
     const props = render({ speed: 40 })
     runTicks([

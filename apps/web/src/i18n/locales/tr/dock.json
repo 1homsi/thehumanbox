@@ -520,6 +520,7 @@
     "fasterTo": "daha hızlı · {speed}",
     "fastest": "Bu en yüksek hız.",
     "maxed": "Bu bilgisayar zaten olabildiğince hızlı (yaklaşık {actual}). Yine de daha yükseğini denemek için listeden bir hız seç.",
+    "maxedNote": "Bu bilgisayarın izin verdiği kadar hızlı çalışıyor (yaklaşık {actual}). Hızlandırmak daha hızlı yapmaz.",
     "pausedAt": "{speed} hızında duraklatıldı",
     "speedAt": "hız {speed}",
     "chooseAny": "Herhangi bir hız seçin.",

@@ -520,6 +520,7 @@
     "fasterTo": "più veloce · {speed}",
     "fastest": "Questa è la velocità massima.",
     "maxed": "Già alla velocità massima di questo computer (circa {actual}). Scegli una velocità dall'elenco per provare comunque più in alto.",
+    "maxedNote": "Va alla velocità massima che questo computer consente (circa {actual}). Accelerare non lo renderà più veloce.",
     "pausedAt": "in pausa a {speed}",
     "speedAt": "velocità {speed}",
     "chooseAny": "Scegli la velocità che preferisci.",

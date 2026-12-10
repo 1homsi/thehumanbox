@@ -532,6 +532,23 @@
     transform: scale(1);
   }
 }
+.time-maxed-note {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  z-index: 2;
+  width: max-content;
+  max-width: 220px;
+  padding: 6px 10px;
+  background: var(--px-wood);
+  border: 2px solid var(--px-ink);
+  box-shadow: var(--px-frame-shadow);
+  color: var(--px-text);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  pointer-events: none;
+}
 /* The speeds, in a framed wood panel like the header's ⋯ menu. */
 .time-speed-list {
   position: absolute;
