@@ -17,6 +17,10 @@
     inset 0 0 0 1px var(--px-gold),
     inset 0 0 0 2px var(--px-ink);
 }
+.person-card.selected .person-card-name .org-surname,
+.person-card.selected .person-card-sub {
+  color: var(--px-text);
+}
 .person-card.needs-help .person-card-now {
   color: #f0b79a;
 }
