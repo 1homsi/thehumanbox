@@ -312,11 +312,14 @@ function MacUpdateControl() {
   const desktop = getDesktop()
   const [checking, setChecking] = useState(false)
   const [message, setMessage] = useState(() => t('updates.checkTitle'))
+  const resetTimer = useRef(0)
+  useEffect(() => () => window.clearTimeout(resetTimer.current), [])
 
   if (!desktop || desktop.platform !== 'darwin') return null
 
   async function check() {
     if (!desktop || checking) return
+    window.clearTimeout(resetTimer.current)
     setChecking(true)
     setMessage(t('updates.checking'))
     try {
@@ -326,7 +329,7 @@ function MacUpdateControl() {
       setMessage(t('updates.failed'))
     } finally {
       setChecking(false)
-      window.setTimeout(() => setMessage(t('updates.checkTitle')), 3500)
+      resetTimer.current = window.setTimeout(() => setMessage(t('updates.checkTitle')), 3500)
     }
   }
 
