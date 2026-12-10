@@ -116,38 +116,7 @@ impl Simulation {
         use crate::world::grid::{HEIGHT, WIDTH};
         let size = WIDTH * HEIGHT;
         // Landmasses, by walkable tiles, and who lives on each.
-        let mut comp = vec![u32::MAX; size];
-        let mut comp_size: Vec<usize> = Vec::new();
-        for start in 0..size {
-            let (sx, sy) = ((start % WIDTH) as i32, (start / WIDTH) as i32);
-            if comp[start] != u32::MAX
-                || !self.grid.get(sx, sy).walkable()
-                || self.grid.get(sx, sy) == Tile::Water
-            {
-                continue;
-            }
-            let id = comp_size.len() as u32;
-            let mut queue = std::collections::VecDeque::from([start]);
-            comp[start] = id;
-            let mut n = 0usize;
-            while let Some(i) = queue.pop_front() {
-                n += 1;
-                let (x, y) = ((i % WIDTH) as i32, (i / WIDTH) as i32);
-                for (dx, dy) in CARDINAL {
-                    let (nx, ny) = (x + dx, y + dy);
-                    if !WorldGrid::in_bounds(nx, ny) {
-                        continue;
-                    }
-                    let ni = WorldGrid::idx(nx, ny);
-                    let t = self.grid.get(nx, ny);
-                    if comp[ni] == u32::MAX && t.walkable() && t != Tile::Water {
-                        comp[ni] = id;
-                        queue.push_back(ni);
-                    }
-                }
-            }
-            comp_size.push(n);
-        }
+        let (comp, comp_size) = self.grid.land_components();
         let mut residents = vec![0usize; comp_size.len()];
         for o in self.organisms.iter().filter(|o| o.alive) {
             let i = WorldGrid::idx(o.x as i32, o.y as i32);

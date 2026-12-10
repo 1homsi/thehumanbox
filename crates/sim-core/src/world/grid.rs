@@ -289,6 +289,70 @@ impl WorldGrid {
         x >= 0 && x < WIDTH as i32 && y >= 0 && y < HEIGHT as i32
     }
 
+    pub fn land_components(&self) -> (Vec<u32>, Vec<usize>) {
+        let mut is_land = [false; 256];
+        for (v, land) in is_land.iter_mut().enumerate() {
+            let t = Tile::from_i8(v as u8 as i8);
+            *land = t.walkable() && t != Tile::Water;
+        }
+        let land = |i: usize| is_land[self.tiles[i] as u8 as usize];
+        fn find(root: &mut [u32], mut r: usize) -> usize {
+            while root[r] as usize != r {
+                let up = root[root[r] as usize];
+                root[r] = up;
+                r = up as usize;
+            }
+            r
+        }
+        let mut runs: Vec<(usize, usize)> = Vec::new();
+        let mut root: Vec<u32> = Vec::new();
+        let mut above = 0..0;
+        for y in 0..HEIGHT {
+            let first = runs.len();
+            let mut i = y * WIDTH;
+            let row_end = i + WIDTH;
+            while i < row_end {
+                if !land(i) {
+                    i += 1;
+                    continue;
+                }
+                let start = i;
+                while i < row_end && land(i) {
+                    i += 1;
+                }
+                let r = runs.len();
+                runs.push((start, i));
+                root.push(r as u32);
+                let mut mine = r;
+                for p in above.clone() {
+                    let (p0, p1) = runs[p];
+                    if p1 + WIDTH <= start || p0 + WIDTH >= i {
+                        continue;
+                    }
+                    let theirs = find(&mut root, p);
+                    let (low, high) = (mine.min(theirs), mine.max(theirs));
+                    root[high] = low as u32;
+                    mine = low;
+                }
+            }
+            above = first..runs.len();
+        }
+        let mut comp = vec![u32::MAX; WIDTH * HEIGHT];
+        let mut sizes: Vec<usize> = Vec::new();
+        let mut label = vec![u32::MAX; runs.len()];
+        for (r, &(start, end)) in runs.iter().enumerate() {
+            let top = find(&mut root, r);
+            if top == r {
+                label[r] = sizes.len() as u32;
+                sizes.push(0);
+            }
+            let id = label[top];
+            comp[start..end].fill(id);
+            sizes[id as usize] += end - start;
+        }
+        (comp, sizes)
+    }
+
     pub fn get(&self, x: i32, y: i32) -> Tile {
         if Self::in_bounds(x, y) {
             Tile::from_i8(self.tiles[Self::idx(x, y)])
@@ -1488,6 +1552,46 @@ pub fn structure_delta(prev: &[[u16; 3]], cur: &[[u16; 3]]) -> Vec<[u16; 3]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn land_components_match_a_tile_by_tile_flood_on_a_generated_world() {
+        for seed in [3, 11] {
+            let grid = WorldGrid::new(seed);
+            let land = |x: i32, y: i32| {
+                let t = grid.get(x, y);
+                t.walkable() && t != Tile::Water
+            };
+            let mut expected = vec![u32::MAX; WIDTH * HEIGHT];
+            let mut sizes: Vec<usize> = Vec::new();
+            for start in 0..WIDTH * HEIGHT {
+                let (sx, sy) = ((start % WIDTH) as i32, (start / WIDTH) as i32);
+                if expected[start] != u32::MAX || !land(sx, sy) {
+                    continue;
+                }
+                let id = sizes.len() as u32;
+                expected[start] = id;
+                let mut queue = VecDeque::from([start]);
+                let mut n = 0;
+                while let Some(i) = queue.pop_front() {
+                    n += 1;
+                    let (x, y) = ((i % WIDTH) as i32, (i / WIDTH) as i32);
+                    for (dx, dy) in [(0, -1), (0, 1), (-1, 0), (1, 0)] {
+                        let (nx, ny) = (x + dx, y + dy);
+                        if WorldGrid::in_bounds(nx, ny)
+                            && expected[WorldGrid::idx(nx, ny)] == u32::MAX
+                            && land(nx, ny)
+                        {
+                            expected[WorldGrid::idx(nx, ny)] = id;
+                            queue.push_back(WorldGrid::idx(nx, ny));
+                        }
+                    }
+                }
+                sizes.push(n);
+            }
+            assert!(sizes.len() > 1);
+            assert_eq!(grid.land_components(), (expected, sizes));
+        }
+    }
 
     #[test]
     fn four_soil_steps_at_once_match_four_single_steps() {
