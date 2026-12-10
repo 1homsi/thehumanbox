@@ -1,6 +1,6 @@
-import { useEffect, useRef, type MutableRefObject } from 'react'
+import { useEffect, useMemo, useRef, type MutableRefObject } from 'react'
 import type { WorldState } from '../../shared/types'
-import { famineStages, type FamineStage } from '../model/famine-warning'
+import { famineStagesOf, type FamineStage } from '../model/famine-warning'
 import { tribeHome } from '../model/tribe-peril'
 import type { MapCamera, MapSize } from './camera-controls'
 import { tileOnScreen } from './map-screen'
@@ -35,12 +35,15 @@ interface Props {
 export function FamineTints({ world, cameraRef, viewport }: Props) {
   const ox = world.grid.origin_x ?? 0
   const oy = world.grid.origin_y ?? 0
-  const tints: Tint[] = []
-  for (const [lineage, stage] of famineStages(world)) {
-    if (stage === 'gone') continue
-    const home = tribeHome(world, lineage)
-    if (home) tints.push({ lineage, stage, home })
-  }
+  const tints = useMemo(() => {
+    const out: Tint[] = []
+    for (const [lineage, stage] of famineStagesOf(world)) {
+      if (stage === 'gone') continue
+      const home = tribeHome(world, lineage)
+      if (home) out.push({ lineage, stage, home })
+    }
+    return out
+  }, [world])
   const boxes = useRef(new Map<string, HTMLDivElement>())
   const latest = useRef({ tints, ox, oy, viewport })
   latest.current = { tints, ox, oy, viewport }
