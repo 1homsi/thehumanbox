@@ -412,7 +412,10 @@
       "building": "being built",
       "sailing": "under sail",
       "moored": "moored at harbour",
-      "cargo": "carrying {count} goods"
+      "cargo": {
+        "one": "carrying {count} good",
+        "other": "carrying {count} goods"
+      }
     },
     "animal": {
       "named": "named {name}",
