@@ -725,7 +725,7 @@
     "intro": "Cada linhagem desenvolve as próprias palavras. As palavras mudam de geração em geração e se espalham pelo contato.",
     "sexWords": "as palavras deles para os dois sexos:",
     "sexNote": "(criadas pela geração fundadora)",
-    "placeholder": "pesquisar conceitos e palavras criadas ({count})…",
+    "placeholder": "buscar em {count} palavras…",
     "searchLabel": "Pesquisar conceitos e palavras",
     "clearSearch": "Limpar pesquisa",
     "matches": {

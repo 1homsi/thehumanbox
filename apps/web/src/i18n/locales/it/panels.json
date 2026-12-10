@@ -162,6 +162,12 @@
     "showMe": "mostrami",
     "dismiss": "Chiudi"
   },
+  "firstNudge": {
+    "title": "Il tuo popolo ora ha una storia",
+    "body": "Scopri nelle Cronache cosa gli è successo finora.",
+    "open": "leggila",
+    "dismiss": "Chiudi"
+  },
   "prayerHover": {
     "open": "Clicca per aprire e aiutare"
   },
