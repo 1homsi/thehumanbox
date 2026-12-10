@@ -661,6 +661,7 @@
       "populationTip": "Tous les vivants, comptés au fil du temps.",
       "birthsDeaths": "Naissances et décès, année par année",
       "birthsDeathsTip": "Les barres vertes sont les naissances, les violettes les décès, une paire par année.",
+      "birthsDeathsSoon": "Une paire de barres par an : ce graphique commence donc à la fin de l’année {year}. D’ici là, la carte « Nés cette année » ci-dessus tient le compte. Accélérez le temps pour y arriver plus vite.",
       "ages": "Enfants, adultes et anciens",
       "agesTip": "Bleu pour les hommes et garçons, rose pour les femmes et filles.",
       "families": "Familles et santé",

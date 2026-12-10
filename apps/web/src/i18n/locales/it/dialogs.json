@@ -658,6 +658,7 @@
       "populationTip": "Tutti i vivi, contati nel tempo.",
       "birthsDeaths": "Nati e morti, anno per anno",
       "birthsDeathsTip": "Le barre verdi sono nascite, quelle viola morti, una coppia per anno.",
+      "birthsDeathsSoon": "Una coppia di barre all’anno, quindi questo grafico parte quando finisce l’anno {year}. Fino ad allora la scheda «Nati quest’anno» qui sopra tiene il conto. Accelera il tempo per arrivarci prima.",
       "ages": "Bambini, adulti e anziani",
       "agesTip": "Blu per uomini e ragazzi, rosa per donne e ragazze.",
       "families": "Famiglie e salute",

@@ -3,6 +3,7 @@ import type { WorldState } from '../../shared/types'
 import {
   deathCauses,
   ideasKnown,
+  popHistoryToNow,
   populationStory,
   relationsStory,
   traitLevel,
@@ -57,6 +58,33 @@ describe('the population story', () => {
       organisms: alive(10, 0.1),
     })
     expect(story.why).toBe('tightFood')
+  })
+})
+
+describe('the population line', () => {
+  it('ends at the people alive now when the last daily sample is older', () => {
+    expect(
+      popHistoryToNow(
+        [
+          [0, 120],
+          [600, 120],
+        ],
+        2580,
+        149,
+      ),
+    ).toEqual([
+      [0, 120],
+      [600, 120],
+      [2580, 149],
+    ])
+  })
+
+  it('adds nothing when the last sample is from this tick', () => {
+    expect(popHistoryToNow([[600, 120]], 600, 121)).toEqual([[600, 120]])
+  })
+
+  it('starts from now in a world with no samples yet', () => {
+    expect(popHistoryToNow([], 10, 120)).toEqual([[10, 120]])
   })
 })
 

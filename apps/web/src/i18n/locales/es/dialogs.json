@@ -661,6 +661,7 @@
       "populationTip": "Todos los vivos, contados a lo largo del tiempo.",
       "birthsDeaths": "Nacidos y muertos, año a año",
       "birthsDeathsTip": "Las barras verdes son nacimientos y las moradas muertes, un par por año.",
+      "birthsDeathsSoon": "Un par de barras por año, así que este gráfico empieza cuando termine el año {year}. Hasta entonces, la tarjeta «Nacidos este año» de arriba lleva la cuenta. Acelera el tiempo para llegar antes.",
       "ages": "Niños, adultos y ancianos",
       "agesTip": "Azul son hombres y niños, rosa mujeres y niñas.",
       "families": "Familias y salud",
