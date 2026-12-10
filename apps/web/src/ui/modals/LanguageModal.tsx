@@ -4,6 +4,7 @@ import { lineageColor } from '../../shared/constants'
 import { useFrozenSnapshot } from '../../shared/hooks/useFrozenSnapshot'
 import { Modal, ModalHeader } from './Modal'
 import { formatNumber, t, type MessageKey } from '../../i18n'
+import { scrollEdgeClasses, useScrollEdges } from '../../shared/hooks/useScrollEdges'
 
 const CONCEPT_SECTIONS: { label: MessageKey; concepts: string[] }[] = [
   {
@@ -586,6 +587,7 @@ export function LanguageModal({ organisms, lineageWords, sexWords, onClose, line
 
   const [query, setQuery] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
+  const [tableRef, tableEdges] = useScrollEdges<HTMLDivElement>()
   const q = query.trim().toLowerCase()
 
   const filteredSections = useMemo(() => {
@@ -659,7 +661,7 @@ export function LanguageModal({ organisms, lineageWords, sexWords, onClose, line
           )}
         </div>
 
-        <div className="lang-table-wrap">
+        <div ref={tableRef} className={`lang-table-wrap ${scrollEdgeClasses(tableEdges)}`}>
           {filteredSections.map((section) => (
             <div key={section.label} className="lang-section">
               <div className="lang-section-header">{t(section.label)}</div>
