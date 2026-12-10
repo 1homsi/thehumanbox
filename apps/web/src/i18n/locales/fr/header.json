@@ -50,7 +50,7 @@
     "restored": "monde restauré à {when}",
     "newWorld": "nouveau monde local prêt",
     "saving": "enregistrement de {when}…",
-    "saved": "enregistré localement · {when}",
+    "saved": "dernier enregistrement local · {when}",
     "savingWorld": "enregistrement du monde…"
   },
   "sandbox": {

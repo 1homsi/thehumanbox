@@ -50,7 +50,7 @@
     "restored": "Welt wiederhergestellt: {when}",
     "newWorld": "neue lokale Welt bereit",
     "saving": "speichere {when}…",
-    "saved": "lokal gespeichert · {when}",
+    "saved": "zuletzt lokal gespeichert · {when}",
     "savingWorld": "speichere die Welt…"
   },
   "sandbox": {

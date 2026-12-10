@@ -50,7 +50,7 @@
     "restored": "mundo restaurado a {when}",
     "newWorld": "nuevo mundo local listo",
     "saving": "guardando {when}…",
-    "saved": "guardado localmente · {when}",
+    "saved": "guardado localmente por última vez · {when}",
     "savingWorld": "guardando el mundo…"
   },
   "sandbox": {

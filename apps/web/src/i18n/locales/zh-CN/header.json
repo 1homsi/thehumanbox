@@ -47,7 +47,7 @@
     "restored": "已恢复世界：{when}",
     "newWorld": "新的本地世界已就绪",
     "saving": "正在保存：{when}…",
-    "saved": "已保存到本地 · {when}",
+    "saved": "上次本地保存 · {when}",
     "savingWorld": "正在保存世界…"
   },
   "sandbox": {

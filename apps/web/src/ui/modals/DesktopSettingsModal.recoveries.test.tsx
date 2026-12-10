@@ -67,7 +67,9 @@ describe('web recovery saves', () => {
 
 describe('save status', () => {
   it('says when the world was saved in the calendar the player sees', () => {
-    expect(t('header.save.saved', { when: eventDate(1200) })).toBe('saved locally · Year 1, Summer · day 3')
+    expect(t('header.save.saved', { when: eventDate(1200) })).toBe(
+      'last saved locally · Year 1, Summer · day 3',
+    )
     expect(t('header.save.saving', { when: eventDate(1200) })).toBe('saving Year 1, Summer · day 3…')
     expect(t('header.save.restored', { when: eventDate(1200) })).toBe(
       'world restored to Year 1, Summer · day 3',
