@@ -152,6 +152,7 @@ export function AppHeader({
           <Tooltip
             tip={t('header.tickTip', {
               tick: formatNumber(world.tick),
+              count: formatNumber(Math.floor(world.tick / 600)),
               days: formatNumber(Math.floor(world.tick / 600)),
             })}
           >

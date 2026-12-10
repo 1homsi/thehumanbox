@@ -5,7 +5,10 @@
   "star": "stella",
   "live": "LIVE",
   "connecting": "connessione…",
-  "tickTip": "Tick di simulazione {tick}. 600 tick equivalgono a un giorno nel mondo. Sono passati {days} giorni.",
+  "tickTip": {
+    "one": "Tick di simulazione {tick}. 600 tick equivalgono a un giorno nel mondo. È passato {days} giorno.",
+    "other": "Tick di simulazione {tick}. 600 tick equivalgono a un giorno nel mondo. Sono passati {days} giorni."
+  },
   "tick": "tick {tick}",
   "moonTitle": "luna: {phase}",
   "moonBody": "Anno {year}, giorno {day}.",

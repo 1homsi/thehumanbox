@@ -5,7 +5,12 @@
   "star": "gwiazdka",
   "live": "LIVE",
   "connecting": "łączenie…",
-  "tickTip": "Takt symulacji {tick}. 600 taktów to jeden dzień w świecie. Minęło {days} dni.",
+  "tickTip": {
+    "one": "Takt symulacji {tick}. 600 taktów to jeden dzień w świecie. Minął {days} dzień.",
+    "few": "Takt symulacji {tick}. 600 taktów to jeden dzień w świecie. Minęły {days} dni.",
+    "many": "Takt symulacji {tick}. 600 taktów to jeden dzień w świecie. Minęło {days} dni.",
+    "other": "Takt symulacji {tick}. 600 taktów to jeden dzień w świecie. Minęło {days} dnia."
+  },
   "tick": "takt {tick}",
   "moonTitle": "księżyc: {phase}",
   "moonBody": "Rok {year}, dzień {day}.",
