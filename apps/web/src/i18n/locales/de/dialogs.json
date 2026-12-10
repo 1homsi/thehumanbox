@@ -130,8 +130,7 @@
     "close": "Schließen",
     "common": {
       "people": "{count} Personen",
-      "more": "+{count} weitere",
-      "tick": "Tick {tick}"
+      "more": "+{count} weitere"
     },
     "calendar": {
       "year": "Jahr",
@@ -162,7 +161,7 @@
       "focusOn": "Fokus auf {strategy}",
       "aligned": "{progress}/{target} passende Handlungen",
       "rewardEarned": "Belohnung erhalten",
-      "ticksLeft": "noch {ticks} Ticks",
+      "timeLeft": "noch {duration}",
       "progressAria": "Kampagne {strategy} von {lineage}",
       "reward": "Belohnung: {reward}",
       "defaultReward": "Moral der Linie",
@@ -217,8 +216,7 @@
         "expired": "abgelaufen",
         "redirected": "umgeleitet",
         "failed": "fehlgeschlagen"
-      },
-      "tick": "T{tick}"
+      }
     },
     "later": {
       "heading": "Kommt noch",
@@ -345,7 +343,7 @@
       "routeStats": "{distance} Kacheln · {delivered} geliefert · {volume} Volumen",
       "enRoute": "{count} unterwegs",
       "readyToUnload": "bereit zum Entladen",
-      "ticksAway": "{ticks} Ticks entfernt"
+      "timeAway": "noch {duration} unterwegs"
     },
     "tradeLog": {
       "heading": "Letzte Handelsgeschäfte",
@@ -419,9 +417,9 @@
     "stuck": "⚠ dieser Organismus steckt fest: dieselbe Handlung {count} Mal hintereinander",
     "noEvents": "noch keine Ereignisse erfasst",
     "entry": {
-      "closeFriends": "wurde eng befreundet mit {name}",
+      "closeFriends": "freundete sich eng mit {name} an",
       "madePeace": "schloss Frieden mit {name}",
-      "lostBeloved": "verlor meine geliebte Person {name}",
+      "lostBeloved": "verlor meine große Liebe {name}",
       "witnessedDie": "sah {name} sterben",
       "inheritedHome": "erbte das Familienhaus von {name}",
       "fellInLove": "verliebte sich in {name}",
@@ -517,9 +515,9 @@
     "devout": "Am frömmsten",
     "piety": "{percent}% Frömmigkeit",
     "joy": "Gerade am fröhlichsten",
-    "joyTicks": "{count} Freude-Ticks",
+    "joyLeft": "Freude noch {duration}",
     "grief": "Trägt die tiefste Trauer",
-    "griefTicks": "{count} Trauer-Ticks",
+    "griefLeft": "Trauer noch {duration}",
     "aspiration": "Hat ein Lebensziel"
   },
   "orgSearch": {

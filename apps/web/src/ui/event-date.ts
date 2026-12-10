@@ -42,3 +42,8 @@ export function compactDate(tick: number): { year: string; day: string } {
     }),
   }
 }
+
+export function oneLineDate(tick: number): string {
+  const { year, day } = compactDate(tick)
+  return `${year} ${day}`
+}

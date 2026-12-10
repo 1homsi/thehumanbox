@@ -3,6 +3,19 @@
   "age": {
     "years": "{years} 岁"
   },
+  "duration": {
+    "lessThanDay": "不到 1 天",
+    "days": {
+      "other": "{count} 天"
+    },
+    "years": {
+      "other": "{count} 年"
+    },
+    "yearsAndDays": "{years}{days}",
+    "aboutYears": {
+      "other": "约 {count} 年"
+    }
+  },
   "peril": {
     "sickness": {
       "reason": "疾病正在夺走他们",
@@ -1200,7 +1213,7 @@
       "godhood_rites": "神格仪式",
       "divine_council": "众神议会",
       "sacred_mathematics": "神圣数学",
-      "omega_point": "欧米茄点",
+      "omega_point": "奥米伽点",
       "final_theory": "终极理论",
       "closing_loop": "闭合循环",
       "new_big_bang": "新的大爆炸",
@@ -1285,7 +1298,7 @@
       "mythic": "神话",
       "demiurge": "造物主",
       "pantheon": "万神殿",
-      "omega": "欧米茄",
+      "omega": "奥米伽",
       "rebirth": "重生"
     },
     "government": {

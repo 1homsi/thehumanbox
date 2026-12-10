@@ -11,8 +11,8 @@ import { useSceneStore } from '../../state/scene'
 import { farmStage } from '../../game/model/farms'
 import { getBuildingState } from '../../game/model/building-state'
 import { currencyWord } from '../../game/model/currency'
-import { calendarAt } from '../../game/model/calendar'
-import { compactDate, eventDate } from '../event-date'
+import { calendarAt, durationWords } from '../../game/model/calendar'
+import { compactDate, eventDate, oneLineDate } from '../event-date'
 import { fightName } from '../../game/render/battles'
 import { formatNumber, formatPercent, hasMessage, t, type MessageKey } from '../../i18n'
 import {
@@ -624,7 +624,7 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                             <span>
                               {active.completed
                                 ? t('dialogs.civ.campaigns.rewardEarned')
-                                : t('dialogs.civ.campaigns.ticksLeft', { ticks: formatNumber(remaining) })}
+                                : t('dialogs.civ.campaigns.timeLeft', { duration: durationWords(remaining) })}
                             </span>
                           </div>
                           <span
@@ -725,8 +725,8 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                         <span className="civ-campaign-effort">
                           {formatNumber(campaign.progress)}/{formatNumber(campaign.target)}
                         </span>
-                        <span className="civ-campaign-tick">
-                          {t('dialogs.civ.history.tick', { tick: formatNumber(campaign.ended_tick) })}
+                        <span className="civ-campaign-tick" title={eventDate(campaign.ended_tick)}>
+                          {oneLineDate(campaign.ended_tick)}
                         </span>
                       </div>
                     )
@@ -1164,7 +1164,7 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                         <span className="civ-row-tag">
                           {eta === 0
                             ? t('dialogs.civ.trade.readyToUnload')
-                            : t('dialogs.civ.trade.ticksAway', { ticks: formatNumber(eta) })}
+                            : t('dialogs.civ.trade.timeAway', { duration: durationWords(eta) })}
                         </span>
                       </div>
                     )
@@ -1196,8 +1196,8 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                     <span className="civ-row-tag">
                       {t('dialogs.civ.tradeLog.coins', { count: formatNumber(trade.price) })}
                     </span>
-                    <span className="civ-row-tag">
-                      {t('dialogs.civ.common.tick', { tick: formatNumber(trade.tick) })}
+                    <span className="civ-row-tag" title={eventDate(trade.tick)}>
+                      {oneLineDate(trade.tick)}
                     </span>
                   </div>
                 )

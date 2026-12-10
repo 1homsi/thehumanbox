@@ -187,7 +187,14 @@ impl Simulation {
                 .collect(),
             tick_count: state.tick_count,
             population_limit: crate::sim::config::DEFAULT_MAX_POPULATION,
-            events: state.events.into_iter().collect(),
+            events: state
+                .events
+                .into_iter()
+                .map(|mut e| {
+                    e.news = crate::sim::world_events::is_news(&e.etype);
+                    e
+                })
+                .collect(),
             history: state.history,
             drought,
             weather: WeatherState {

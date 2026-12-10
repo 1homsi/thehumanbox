@@ -130,8 +130,7 @@
     "close": "关闭",
     "common": {
       "people": "{count} 人",
-      "more": "另有 {count} 个",
-      "tick": "tick {tick}"
+      "more": "另有 {count} 个"
     },
     "calendar": {
       "year": "年",
@@ -162,7 +161,7 @@
       "focusOn": "专注于{strategy}",
       "aligned": "{progress}/{target} 次符合的行动",
       "rewardEarned": "已获得奖励",
-      "ticksLeft": "剩余 {ticks} tick",
+      "timeLeft": "剩余 {duration}",
       "progressAria": "{lineage}的{strategy}行动",
       "reward": "奖励：{reward}",
       "defaultReward": "血脉士气",
@@ -217,8 +216,7 @@
         "expired": "已过期",
         "redirected": "已改向",
         "failed": "已失败"
-      },
-      "tick": "t{tick}"
+      }
     },
     "later": {
       "heading": "即将出现",
@@ -342,7 +340,7 @@
       "routeStats": "{distance} 格 · 已送达 {delivered} · 运量 {volume}",
       "enRoute": "在途 {count}",
       "readyToUnload": "可卸货",
-      "ticksAway": "还有 {ticks} tick"
+      "timeAway": "还有 {duration} 到达"
     },
     "tradeLog": {
       "heading": "近期交易",
@@ -514,9 +512,9 @@
     "devout": "最虔诚",
     "piety": "{percent}% 虔诚",
     "joy": "当下最快乐",
-    "joyTicks": "{count} 个喜悦 tick",
+    "joyLeft": "喜悦还剩 {duration}",
     "grief": "心中悲痛最深",
-    "griefTicks": "{count} 个悲伤 tick",
+    "griefLeft": "哀伤还剩 {duration}",
     "aspiration": "有人生志向"
   },
   "orgSearch": {

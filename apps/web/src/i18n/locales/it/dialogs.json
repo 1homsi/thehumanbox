@@ -130,8 +130,7 @@
     "close": "Chiudi",
     "common": {
       "people": "{count} persone",
-      "more": "+{count} altri",
-      "tick": "tick {tick}"
+      "more": "+{count} altri"
     },
     "calendar": {
       "year": "anno",
@@ -162,7 +161,7 @@
       "focusOn": "concentrarsi su {strategy}",
       "aligned": "{progress}/{target} azioni allineate",
       "rewardEarned": "ricompensa ottenuta",
-      "ticksLeft": "{ticks} tick rimasti",
+      "timeLeft": "ancora {duration}",
       "progressAria": "campagna {strategy} di {lineage}",
       "reward": "Ricompensa: {reward}",
       "defaultReward": "morale della stirpe",
@@ -217,8 +216,7 @@
         "expired": "scaduta",
         "redirected": "reindirizzata",
         "failed": "fallita"
-      },
-      "tick": "t{tick}"
+      }
     },
     "later": {
       "heading": "Ancora a venire",
@@ -342,7 +340,7 @@
       "routeStats": "{distance} caselle · {delivered} consegnati · {volume} di volume",
       "enRoute": "{count} in viaggio",
       "readyToUnload": "pronto per lo scarico",
-      "ticksAway": "tra {ticks} tick"
+      "timeAway": "tra {duration}"
     },
     "tradeLog": {
       "heading": "Scambi recenti",
@@ -514,9 +512,9 @@
     "devout": "Più devoto",
     "piety": "{percent}% devozione",
     "joy": "Più gioioso in questo momento",
-    "joyTicks": "{count} tick di gioia",
+    "joyLeft": "gioia per ancora {duration}",
     "grief": "Porta il dolore più profondo",
-    "griefTicks": "{count} tick di dolore",
+    "griefLeft": "lutto per ancora {duration}",
     "aspiration": "Ha uno scopo di vita"
   },
   "orgSearch": {

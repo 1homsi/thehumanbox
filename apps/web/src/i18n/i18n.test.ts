@@ -65,11 +65,21 @@ describe('locale files', () => {
       it('keeps every placeholder', () => {
         const wrong: string[] = []
         for (const [key, text] of table) {
-          const english = source.get(key) ?? source.get(`${baseKey(key)}#other`)
+          const english = source.get(key) ?? source.get(`${baseKey(key)}#other`) ?? source.get(baseKey(key))
           if (english === undefined) continue
           if (placeholders(text).join() !== placeholders(english).join()) wrong.push(key)
         }
         expect(wrong).toEqual([])
+      })
+
+      it('gives a plural both few and many when it gives either', () => {
+        const forms = new Map<string, Set<string>>()
+        for (const key of table.keys()) {
+          const [base, form] = key.split('#')
+          if (form) forms.set(base, (forms.get(base) ?? new Set()).add(form))
+        }
+        const partial = [...forms].filter(([, set]) => set.has('few') !== set.has('many')).map(([key]) => key)
+        expect(partial).toEqual([])
       })
 
       it('leaves nothing empty', () => {

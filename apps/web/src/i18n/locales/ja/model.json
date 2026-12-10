@@ -3,6 +3,19 @@
   "age": {
     "years": "{years} 年"
   },
+  "duration": {
+    "lessThanDay": "1 日未満",
+    "days": {
+      "other": "{count} 日"
+    },
+    "years": {
+      "other": "{count} 年"
+    },
+    "yearsAndDays": "{years}{days}",
+    "aboutYears": {
+      "other": "約 {count} 年"
+    }
+  },
   "peril": {
     "sickness": {
       "reason": "病が人々を奪っている",
@@ -274,7 +287,7 @@
   },
   "death": {
     "cause": {
-      "beasts": "獣",
+      "beasts": "獣の襲撃",
       "combat": "争い",
       "dehydration": "渇き",
       "disaster": "災害",

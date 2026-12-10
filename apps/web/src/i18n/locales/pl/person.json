@@ -132,7 +132,7 @@
       "curiosity": "Popęd ciekawości – znudzone, najedzone organizmy wędrują dalej.",
       "spiritual": "Głębia duchowa – rośnie w bezpiecznym schronieniu nocą. Przyciąga pielgrzymki do świątyń."
     },
-    "ticks": "{count} tyknięć"
+    "timeLeft": "zostało: {duration}"
   },
   "aspiration": {
     "label": {

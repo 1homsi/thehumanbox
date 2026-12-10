@@ -74,6 +74,17 @@ export function famineStages(world: Omit<FamineWorld, 'tick'>): Map<string, Fami
   return stages
 }
 
+const stagesByWorld = new WeakMap<object, ReadonlyMap<string, FamineStage>>()
+
+export function famineStagesOf(world: Omit<FamineWorld, 'tick'>): ReadonlyMap<string, FamineStage> {
+  let stages = stagesByWorld.get(world)
+  if (!stages) {
+    stages = famineStages(world)
+    stagesByWorld.set(world, stages)
+  }
+  return stages
+}
+
 /**
  * The warnings due since the last look. The first look, and any look after the world went back in time (a
  * loaded save), only learns the state: loading a game never warns about what was already true. A tribe is
@@ -82,8 +93,8 @@ export function famineStages(world: Omit<FamineWorld, 'tick'>): Map<string, Fami
 export function watchFamine(
   watch: FamineWatch | null,
   world: FamineWorld,
-): { warnings: FamineWarning[]; watch: FamineWatch; stages: Map<string, FamineStage> } {
-  const stages = famineStages(world)
+): { warnings: FamineWarning[]; watch: FamineWatch; stages: ReadonlyMap<string, FamineStage> } {
+  const stages = famineStagesOf(world)
   if (!watch || world.tick < watch.worldTick) {
     return {
       warnings: [],

@@ -130,8 +130,7 @@
     "close": "Kapat",
     "common": {
       "people": "{count} kişi",
-      "more": "+{count} daha",
-      "tick": "tik {tick}"
+      "more": "+{count} daha"
     },
     "calendar": {
       "year": "yıl",
@@ -162,7 +161,7 @@
       "focusOn": "odak: {strategy}",
       "aligned": "{progress}/{target} uyumlu eylem",
       "rewardEarned": "ödül kazanıldı",
-      "ticksLeft": "{ticks} tik kaldı",
+      "timeLeft": "{duration} kaldı",
       "progressAria": "{lineage} soy hattının {strategy} kampanyası",
       "reward": "Ödül: {reward}",
       "defaultReward": "soy hattı morali",
@@ -217,12 +216,11 @@
         "expired": "süresi doldu",
         "redirected": "yönlendirildi",
         "failed": "başarısız"
-      },
-      "tick": "t{tick}"
+      }
     },
     "later": {
       "heading": "Sırada olanlar",
-      "intro": "Kabilelerin daha genç. Yerleştikçe, ticaret yaptıkça, tapındıkça ve kavga ettikçe burası kendiliğinden dolar. Dünyayı akışına bırak ya da daha erken görmek için zamanı hızlandır."
+      "intro": "Kabilelerin henüz genç. Yerleştikçe, ticaret yaptıkça, tapındıkça ve kavga ettikçe burası kendiliğinden dolar. Dünyayı akışına bırak ya da daha erken görmek için zamanı hızlandır."
     },
     "governments": {
       "heading": "Yönetimler ve liderler",
@@ -342,7 +340,7 @@
       "routeStats": "{distance} kare · {delivered} teslim edildi · {volume} hacim",
       "enRoute": "yolda {count}",
       "readyToUnload": "boşaltmaya hazır",
-      "ticksAway": "{ticks} tik uzakta"
+      "timeAway": "{duration} uzakta"
     },
     "tradeLog": {
       "heading": "Son ticaretler",
@@ -423,7 +421,7 @@
       "inheritedHome": "aile evini {name} kişisinden miras aldı",
       "fellInLove": "{name} kişisine âşık oldu",
       "gaveBirth": "{name} kişisini dünyaya getirdi",
-      "welcomed": "{name} kişisini dünyaya karşıladı",
+      "welcomed": "{name} kişisinin dünyaya gelişini sevinçle karşıladı",
       "competing": "aynı kişi için {name} ile rekabet ediyor",
       "movedInWith": "{name} kişisinin yanına taşındı",
       "movedInWithMe": "{name} benim yanıma taşındı",
@@ -514,9 +512,9 @@
     "devout": "En dindar",
     "piety": "%{percent} dindarlık",
     "joy": "Şu anda en neşeli",
-    "joyTicks": "{count} neşe tiki",
+    "joyLeft": "neşe {duration} daha",
     "grief": "En derin yası taşıyan",
-    "griefTicks": "{count} yas tiki",
+    "griefLeft": "yas {duration} daha",
     "aspiration": "Bir yaşam amacı var"
   },
   "orgSearch": {

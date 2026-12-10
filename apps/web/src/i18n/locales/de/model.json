@@ -3,6 +3,22 @@
   "age": {
     "years": "{years} J."
   },
+  "duration": {
+    "lessThanDay": "weniger als ein Tag",
+    "days": {
+      "one": "{count} Tag",
+      "other": "{count} Tage"
+    },
+    "years": {
+      "one": "{count} Jahr",
+      "other": "{count} Jahre"
+    },
+    "yearsAndDays": "{years} und {days}",
+    "aboutYears": {
+      "one": "etwa {count} Jahr",
+      "other": "etwa {count} Jahre"
+    }
+  },
   "peril": {
     "sickness": {
       "reason": "Krankheit rafft sie dahin",
@@ -1325,7 +1341,7 @@
       "no_slavery": "Sklavereiverbot",
       "equal_rights": "Gleichberechtigung",
       "safety_net": "soziales Netz",
-      "universal_healthcare": "Gesundheit für alle",
+      "universal_healthcare": "allgemeine Krankenversicherung",
       "child_labour_ban": "Kinderarbeitsverbot",
       "environmental_protection": "Umweltschutz",
       "digital_rights": "digitale Rechte",

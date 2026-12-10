@@ -7,6 +7,7 @@ import type { OrganismState } from '../../shared/types'
 import { lineageColor } from '../../shared/constants'
 import { useUIStore } from '../../state/store'
 import { shownGeneration } from '../../game/model/generations'
+import { durationWords } from '../../game/model/calendar'
 import { formatNumber, t, type MessageKey } from '../../i18n'
 import { scrollEdgeClasses, useScrollEdges } from '../../shared/hooks/useScrollEdges'
 
@@ -101,7 +102,7 @@ const CATEGORIES: Array<{
     label: 'dialogs.notable.joy',
     icon: 'sun',
     scoreOf: (o) => o.joy_ticks ?? 0,
-    format: (o) => t('dialogs.notable.joyTicks', { count: formatNumber(o.joy_ticks ?? 0) }),
+    format: (o) => t('dialogs.notable.joyLeft', { duration: durationWords(o.joy_ticks ?? 0) }),
     filter: (o) => o.alive && (o.joy_ticks ?? 0) > 0,
   },
   {
@@ -109,7 +110,7 @@ const CATEGORIES: Array<{
     label: 'dialogs.notable.grief',
     icon: 'drop',
     scoreOf: (o) => o.grief_ticks ?? 0,
-    format: (o) => t('dialogs.notable.griefTicks', { count: formatNumber(o.grief_ticks ?? 0) }),
+    format: (o) => t('dialogs.notable.griefLeft', { duration: durationWords(o.grief_ticks ?? 0) }),
     filter: (o) => o.alive && (o.grief_ticks ?? 0) > 0,
   },
   {

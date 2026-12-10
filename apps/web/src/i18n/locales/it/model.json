@@ -3,6 +3,22 @@
   "age": {
     "years": "{years} anni"
   },
+  "duration": {
+    "lessThanDay": "meno di un giorno",
+    "days": {
+      "one": "{count} giorno",
+      "other": "{count} giorni"
+    },
+    "years": {
+      "one": "{count} anno",
+      "other": "{count} anni"
+    },
+    "yearsAndDays": "{years} e {days}",
+    "aboutYears": {
+      "one": "circa {count} anno",
+      "other": "circa {count} anni"
+    }
+  },
   "peril": {
     "sickness": {
       "reason": "la malattia se li porta via",

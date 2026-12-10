@@ -3,6 +3,28 @@
   "age": {
     "years": "{years} г."
   },
+  "duration": {
+    "lessThanDay": "меньше дня",
+    "days": {
+      "one": "{count} день",
+      "few": "{count} дня",
+      "many": "{count} дней",
+      "other": "{count} дня"
+    },
+    "years": {
+      "one": "{count} год",
+      "few": "{count} года",
+      "many": "{count} лет",
+      "other": "{count} года"
+    },
+    "yearsAndDays": "{years} и {days}",
+    "aboutYears": {
+      "one": "около {count} года",
+      "few": "около {count} лет",
+      "many": "около {count} лет",
+      "other": "около {count} года"
+    }
+  },
   "peril": {
     "sickness": {
       "reason": "их уносит болезнь",

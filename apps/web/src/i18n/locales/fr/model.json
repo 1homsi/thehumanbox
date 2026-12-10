@@ -3,6 +3,22 @@
   "age": {
     "years": "{years} ans"
   },
+  "duration": {
+    "lessThanDay": "moins d'un jour",
+    "days": {
+      "one": "{count} jour",
+      "other": "{count} jours"
+    },
+    "years": {
+      "one": "{count} an",
+      "other": "{count} ans"
+    },
+    "yearsAndDays": "{years} et {days}",
+    "aboutYears": {
+      "one": "environ {count} an",
+      "other": "environ {count} ans"
+    }
+  },
   "peril": {
     "sickness": {
       "reason": "la maladie les emporte",
@@ -1325,7 +1341,7 @@
       "no_slavery": "abolition de l’esclavage",
       "equal_rights": "égalité des droits",
       "safety_net": "filet de sécurité sociale",
-      "universal_healthcare": "santé universelle",
+      "universal_healthcare": "couverture santé universelle",
       "child_labour_ban": "interdiction du travail des enfants",
       "environmental_protection": "protection de l’environnement",
       "digital_rights": "droits numériques",

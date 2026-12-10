@@ -3,6 +3,28 @@
   "age": {
     "years": "{years} l."
   },
+  "duration": {
+    "lessThanDay": "mniej niż dzień",
+    "days": {
+      "one": "{count} dzień",
+      "few": "{count} dni",
+      "many": "{count} dni",
+      "other": "{count} dnia"
+    },
+    "years": {
+      "one": "{count} rok",
+      "few": "{count} lata",
+      "many": "{count} lat",
+      "other": "{count} roku"
+    },
+    "yearsAndDays": "{years} i {days}",
+    "aboutYears": {
+      "one": "około {count} roku",
+      "few": "około {count} lat",
+      "many": "około {count} lat",
+      "other": "około {count} roku"
+    }
+  },
   "peril": {
     "sickness": {
       "reason": "choroba ich zabiera",
@@ -1181,7 +1203,7 @@
       "transcend": "transcendencja",
       "dyson_swarm": "rój Dysona",
       "galactic_net": "sieć galaktyczna",
-      "kardashev2": "Kardaszow typu II",
+      "kardashev2": "typ II Kardaszowa",
       "dyson_sphere": "sfera Dysona",
       "stellar_engineering": "inżynieria gwiezdna",
       "megaswarm": "megarój",

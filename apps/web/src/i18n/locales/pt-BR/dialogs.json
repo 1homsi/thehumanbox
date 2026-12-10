@@ -130,8 +130,7 @@
     "close": "Fechar",
     "common": {
       "people": "pessoas: {count}",
-      "more": "+{count} a mais",
-      "tick": "tick {tick}"
+      "more": "+{count} a mais"
     },
     "calendar": {
       "year": "ano",
@@ -162,7 +161,7 @@
       "focusOn": "foco em {strategy}",
       "aligned": "{progress}/{target} ações alinhadas",
       "rewardEarned": "recompensa conquistada",
-      "ticksLeft": "ticks restantes: {ticks}",
+      "timeLeft": "faltam {duration}",
       "progressAria": "campanha {strategy} de {lineage}",
       "reward": "Recompensa: {reward}",
       "defaultReward": "moral da linhagem",
@@ -217,8 +216,7 @@
         "expired": "expirada",
         "redirected": "redirecionada",
         "failed": "falhada"
-      },
-      "tick": "t{tick}"
+      }
     },
     "later": {
       "heading": "Ainda por vir",
@@ -345,7 +343,7 @@
       "routeStats": "casas: {distance} · entregues: {delivered} · volume: {volume}",
       "enRoute": "a caminho: {count}",
       "readyToUnload": "pronto para descarregar",
-      "ticksAway": "ticks até a chegada: {ticks}"
+      "timeAway": "chega em {duration}"
     },
     "tradeLog": {
       "heading": "Negociações recentes",
@@ -426,7 +424,7 @@
       "inheritedHome": "herdou a casa da família de {name}",
       "fellInLove": "apaixonou-se por {name}",
       "gaveBirth": "deu à luz {name}",
-      "welcomed": "deu as boas-vindas a {name} ao mundo",
+      "welcomed": "recebeu {name} no mundo",
       "competing": "disputa com {name} a mesma pessoa",
       "movedInWith": "mudou-se para a casa de {name}",
       "movedInWithMe": "{name} mudou-se para a minha casa",
@@ -517,9 +515,9 @@
     "devout": "Mais devotos",
     "piety": "{percent}% de devoção",
     "joy": "Mais felizes agora",
-    "joyTicks": "ticks de alegria: {count}",
+    "joyLeft": "alegria por mais {duration}",
     "grief": "Com o luto mais profundo",
-    "griefTicks": "ticks de luto: {count}",
+    "griefLeft": "luto por mais {duration}",
     "aspiration": "Tem um propósito de vida"
   },
   "orgSearch": {

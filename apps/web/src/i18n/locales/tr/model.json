@@ -3,6 +3,19 @@
   "age": {
     "years": "{years} yıl"
   },
+  "duration": {
+    "lessThanDay": "bir günden az",
+    "days": {
+      "other": "{count} gün"
+    },
+    "years": {
+      "other": "{count} yıl"
+    },
+    "yearsAndDays": "{years} {days}",
+    "aboutYears": {
+      "other": "yaklaşık {count} yıl"
+    }
+  },
   "peril": {
     "sickness": {
       "reason": "hastalık onları alıp götürüyor",
@@ -1314,7 +1327,7 @@
       "no_slavery": "kölelik yasağı",
       "equal_rights": "eşit haklar",
       "safety_net": "sosyal güvenlik ağı",
-      "universal_healthcare": "herkese sağlık",
+      "universal_healthcare": "genel sağlık sigortası",
       "child_labour_ban": "çocuk işçiliği yasağı",
       "environmental_protection": "çevre koruma",
       "digital_rights": "dijital haklar",
@@ -1414,7 +1427,7 @@
       "fever": "ateş",
       "plague": "veba",
       "cholera": "kolera",
-      "pox": "çiçek",
+      "pox": "çiçek hastalığı",
       "tuberculosis": "verem",
       "influenza": "influenza",
       "malaria": "sıtma",

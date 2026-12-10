@@ -132,7 +132,7 @@
       "curiosity": "Spinta alla curiosità – gli organismi annoiati e sazi vanno più lontano.",
       "spiritual": "Profondità spirituale – cresce in un riparo sicuro di notte. Attira pellegrinaggi ai templi."
     },
-    "ticks": "{count} tick"
+    "timeLeft": "ancora {duration}"
   },
   "aspiration": {
     "label": {
@@ -283,7 +283,7 @@
     "salienceRecalled": "{kind} – salienza {percent}% · richiamato {count} volte",
     "salienceOnly": "salienza {percent}%",
     "kind": {
-      "core": "fondante",
+      "core": "fondamentale",
       "episode": "episodio",
       "fact": "fatto",
       "bond": "legame",

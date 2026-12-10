@@ -132,7 +132,7 @@
       "curiosity": "Impulso de curiosidad – los organismos aburridos y bien alimentados se alejan más.",
       "spiritual": "Profundidad espiritual – sube en un refugio seguro por la noche. Atrae peregrinaciones a los templos."
     },
-    "ticks": "{count} ticks"
+    "timeLeft": "quedan {duration}"
   },
   "aspiration": {
     "label": {
