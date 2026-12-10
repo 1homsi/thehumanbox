@@ -2,7 +2,7 @@
 // old age carries `death_cause` "old age" (sim/simulation/organism_tick/mortality.rs),
 // and every age is in ticks.
 
-import { t } from '../../i18n'
+import { formatNumber, t } from '../../i18n'
 import { ageInYears } from './calendar'
 
 interface LongestLife {
@@ -65,7 +65,7 @@ export function longevityLines(longevity: Longevity, lineageName: (lineage: stri
     }),
     t('model.longevity.average', {
       age: ageInYears(averageAge),
-      deaths: t('model.longevity.deaths', { count: deaths }),
+      deaths: t('model.longevity.deaths', { count: formatNumber(deaths) }),
     }),
   ]
 }
