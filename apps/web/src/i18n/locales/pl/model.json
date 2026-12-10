@@ -1332,6 +1332,27 @@
       "federation": "federacja",
       "corporate": "korporacja"
     },
+    "law": {
+      "no_murder": "zakaz zabójstwa",
+      "no_theft": "zakaz kradzieży",
+      "property_rights": "prawo własności",
+      "inheritance": "dziedziczenie",
+      "marriage": "małżeństwo",
+      "military_service": "służba wojskowa",
+      "taxation": "podatki",
+      "compulsory_education": "obowiązek szkolny",
+      "state_religion": "religia państwowa",
+      "freedom_of_worship": "wolność wyznania",
+      "freedom_of_speech": "wolność słowa",
+      "no_slavery": "zakaz niewolnictwa",
+      "equal_rights": "równe prawa",
+      "safety_net": "siatka bezpieczeństwa socjalnego",
+      "universal_healthcare": "powszechna opieka zdrowotna",
+      "child_labour_ban": "zakaz pracy dzieci",
+      "environmental_protection": "ochrona środowiska",
+      "digital_rights": "prawa cyfrowe",
+      "universal_suffrage": "powszechne prawo wyborcze"
+    },
     "good": {
       "food": "żywność",
       "water": "woda",

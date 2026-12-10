@@ -1299,6 +1299,27 @@
       "federation": "連邦",
       "corporate": "企業体制"
     },
+    "law": {
+      "no_murder": "殺人の禁止",
+      "no_theft": "窃盗の禁止",
+      "property_rights": "財産権",
+      "inheritance": "相続",
+      "marriage": "婚姻",
+      "military_service": "兵役",
+      "taxation": "課税",
+      "compulsory_education": "義務教育",
+      "state_religion": "国教",
+      "freedom_of_worship": "信教の自由",
+      "freedom_of_speech": "言論の自由",
+      "no_slavery": "奴隷制の禁止",
+      "equal_rights": "平等の権利",
+      "safety_net": "社会保障",
+      "universal_healthcare": "国民皆保険",
+      "child_labour_ban": "児童労働の禁止",
+      "environmental_protection": "環境保護",
+      "digital_rights": "デジタル権",
+      "universal_suffrage": "普通選挙"
+    },
     "good": {
       "food": "食料",
       "water": "水",

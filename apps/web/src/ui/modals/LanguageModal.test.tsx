@@ -63,4 +63,43 @@ describe('LanguageModal in a world with no tribes', () => {
     expect(document.querySelector('.lang-search-clear')).toBeNull()
     expect(document.activeElement).toBe(search)
   })
+
+  it('fades the table edge that has more columns to scroll to', () => {
+    const widths = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains('lang-table-wrap') ? 1092 : 0
+    })
+    const client = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains('lang-table-wrap') ? 328 : 0
+    })
+    const host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    act(() =>
+      root?.render(
+        <LanguageModal
+          organisms={[]}
+          lineageWords={{}}
+          sexWords={['m', 'f']}
+          onClose={() => {}}
+          lineageNames={{}}
+        />,
+      ),
+    )
+    const wrap = document.querySelector<HTMLElement>('.lang-table-wrap')!
+    expect(wrap.classList.contains('scroll-edges')).toBe(true)
+    expect(wrap.classList.contains('more-after')).toBe(true)
+    expect(wrap.classList.contains('more-before')).toBe(false)
+    act(() => {
+      wrap.scrollLeft = 764
+      wrap.dispatchEvent(new Event('scroll'))
+    })
+    expect(wrap.classList.contains('more-before')).toBe(true)
+    expect(wrap.classList.contains('more-after')).toBe(false)
+    widths.mockRestore()
+    client.mockRestore()
+  })
 })
