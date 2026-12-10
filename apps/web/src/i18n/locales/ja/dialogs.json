@@ -647,10 +647,12 @@
         "one": "の友好",
         "other": "の友好"
       },
+      "rivalryCount": "対立{count}",
+      "friendshipCount": "友好{count}",
       "tiesWhy": {
-        "war": "部族が戦っている。対立{rivals}、友好{allies}。",
-        "tense": "緊張状態。対立{rivals}に対し友好{allies}。",
-        "peace": "おおむね平和。友好{allies}、対立{rivals}。",
+        "war": "部族が戦っている。{rivals}、{allies}。",
+        "tense": "緊張状態。{rivals}に対し{allies}。",
+        "peace": "おおむね平和。{allies}、{rivals}。",
         "met": "部族同士は出会ったが、まだ友好も対立もない。",
         "alone": "部族同士はまだ出会っていない。"
       }

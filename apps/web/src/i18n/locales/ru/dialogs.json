@@ -681,10 +681,12 @@
         "many": "дружб",
         "other": "дружбы"
       },
+      "rivalryCount": "вражды: {count}",
+      "friendshipCount": "дружбы: {count}",
       "tiesWhy": {
-        "war": "Племена воюют. Вражды: {rivals}, дружбы: {allies}.",
-        "tense": "Напряжённо: вражды {rivals} против дружбы {allies}.",
-        "peace": "В основном мир: дружбы {allies}, вражды {rivals}.",
+        "war": "Племена воюют ({rivals}, {allies}).",
+        "tense": "Напряжённо ({rivals}, {allies}).",
+        "peace": "В основном мир ({allies}, {rivals}).",
         "met": "Племена встретились, но пока без дружбы и вражды.",
         "alone": "Племена ещё не встречались."
       }

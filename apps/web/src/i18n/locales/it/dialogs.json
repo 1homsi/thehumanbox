@@ -647,10 +647,15 @@
         "one": "amicizia",
         "other": "amicizie"
       },
+      "rivalryCount": "{count} rivalità",
+      "friendshipCount": {
+        "one": "{count} amicizia",
+        "other": "{count} amicizie"
+      },
       "tiesWhy": {
-        "war": "Ci sono tribù in lotta. {rivals} rivalità, {allies} amicizie.",
-        "tense": "Tensione: {rivals} rivalità contro {allies} amicizie.",
-        "peace": "Per lo più in pace: {allies} amicizie, {rivals} rivalità.",
+        "war": "Ci sono tribù in lotta. {rivals}, {allies}.",
+        "tense": "Tensione: {rivals} contro {allies}.",
+        "peace": "Per lo più in pace: {allies}, {rivals}.",
         "met": "Le tribù si conoscono, ma non ci sono ancora amicizie né rivalità.",
         "alone": "Le tribù non si sono ancora incontrate."
       }

@@ -681,10 +681,12 @@
         "many": "przyjaźni",
         "other": "przyjaźni"
       },
+      "rivalryCount": "rywalizacje: {count}",
+      "friendshipCount": "przyjaźnie: {count}",
       "tiesWhy": {
-        "war": "Plemiona walczą. Rywalizacje: {rivals}, przyjaźnie: {allies}.",
-        "tense": "Napięcie: rywalizacje {rivals} wobec przyjaźni {allies}.",
-        "peace": "Głównie pokój: przyjaźnie {allies}, rywalizacje {rivals}.",
+        "war": "Plemiona walczą ({rivals}, {allies}).",
+        "tense": "Napięcie ({rivals}, {allies}).",
+        "peace": "Głównie pokój ({allies}, {rivals}).",
         "met": "Plemiona się poznały, ale nie ma jeszcze przyjaźni ani rywalizacji.",
         "alone": "Plemiona jeszcze się nie spotkały."
       }
