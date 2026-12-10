@@ -84,7 +84,11 @@ export function AllLineagesModal({
               <span className="lineage-dot" style={{ background: lineageColor(lid) }} />
               <span className="lineage-id">{tribeName(lid)}</span>
               <span className="lineage-count">
-                {cause && <span className="lineage-peril">⚠</span>}
+                {cause && (
+                  <span className="lineage-peril" role="img" aria-label={t('panels.lineages.brink')}>
+                    ⚠
+                  </span>
+                )}
                 {formatNumber(info.count)}
               </span>
               <span className="lineage-gen">
