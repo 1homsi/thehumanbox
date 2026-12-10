@@ -106,7 +106,7 @@
 }
 .tribe-need {
   display: grid;
-  grid-template-columns: 44px 1fr;
+  grid-template-columns: 10ch 1fr;
   align-items: center;
   gap: 6px;
   margin: 3px 0;

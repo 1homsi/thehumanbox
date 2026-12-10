@@ -23,6 +23,7 @@ import { deleteWorld, listRecoveryWorlds, loadWorld, type RecoveryWorld } from '
 import { unpackSave } from '../../simulation/saveContainer'
 import { DESKTOP_PAUSE_WHEN_HIDDEN_EVENT } from '../../shared/desktopVisibility'
 import { formatDateTime, formatNumber, t } from '../../i18n'
+import { trackEvent } from '../../shared/observability'
 import { LanguageTab } from './LanguageTab'
 import { ModsTab } from './ModsTab'
 import { useTribeFollow } from '../../state/tribe-follow'
@@ -49,6 +50,7 @@ function WorldSourceSection() {
   }, [source])
 
   async function exportSavedWorld(id: string, label: string) {
+    const kind = id === OWN_WORLD_ID ? 'own' : 'recovery'
     setStorageBusy(true)
     setStorageMessage(null)
     try {
@@ -65,7 +67,9 @@ function WorldSourceSection() {
       link.click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
       setStorageMessage(t('settings.web.exported', { tick: formatNumber(saved.tick) }))
+      trackEvent('world_export', { kind, ok: true })
     } catch (error) {
+      trackEvent('world_export', { kind, ok: false })
       setStorageMessage(
         t('settings.web.exportFailed', { error: error instanceof Error ? error.message : String(error) }),
       )
@@ -168,7 +172,9 @@ function WorldSourceSection() {
                     body: t('settings.web.restoreBody', { tick: formatNumber(recovery.tick) }),
                     confirmLabel: t('settings.web.restoreConfirm'),
                   })
-                  if (confirmed) requestOwnWorldRecovery(recovery.id)
+                  if (!confirmed) return
+                  const ok = requestOwnWorldRecovery(recovery.id)
+                  trackEvent('world_restore', { kind: 'recovery', ok }, { send_instantly: true })
                 }}
               >
                 {t('common.restore')}
@@ -578,12 +584,14 @@ export function DesktopSettingsModal({ onClose }: Props) {
     setSafetyMessage(t('settings.desktop.exporting'))
     try {
       const result = await desktop.world.exportActive()
+      trackEvent('world_export', { kind: 'desktop', ok: result.exported })
       setSafetyMessage(
         result.exported
           ? t('settings.desktop.exportedTo', { path: result.filePath ?? '' })
           : t('settings.desktop.exportCancelled'),
       )
     } catch (error) {
+      trackEvent('world_export', { kind: 'desktop', ok: false })
       setSafetyMessage(t('settings.web.exportFailed', { error: errorText(error) }))
     }
   }

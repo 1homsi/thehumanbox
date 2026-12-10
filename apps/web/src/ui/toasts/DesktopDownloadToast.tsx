@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getDesktop } from '../../shared/desktop'
 import { trackEvent } from '../../shared/observability'
 import { screenBusy, TOAST_RETRY_MS } from './screenBusy'
@@ -42,6 +42,8 @@ function shouldShow(): boolean {
 export function DesktopDownloadToast() {
   const [visible, setVisible] = useState(false)
   const [copied, setCopied] = useState(false)
+  const copiedTimer = useRef(0)
+  useEffect(() => () => window.clearTimeout(copiedTimer.current), [])
 
   useEffect(() => {
     if (!shouldShow()) return
@@ -72,7 +74,8 @@ export function DesktopDownloadToast() {
       .writeText(INSTALL_CMD)
       .then(() => {
         setCopied(true)
-        window.setTimeout(() => setCopied(false), 1800)
+        window.clearTimeout(copiedTimer.current)
+        copiedTimer.current = window.setTimeout(() => setCopied(false), 1800)
       })
       .catch(() => {
         /* noop */

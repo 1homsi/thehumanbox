@@ -141,7 +141,7 @@ function LineagesListImpl() {
               <span className="lineage-id">{r.name}</span>
               <span className="lineage-count">
                 {r.peril && (
-                  <span className="lineage-peril" aria-label={t('panels.lineages.brink')}>
+                  <span className="lineage-peril" role="img" aria-label={t('panels.lineages.brink')}>
                     ⚠
                   </span>
                 )}

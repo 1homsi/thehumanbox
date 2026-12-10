@@ -809,6 +809,18 @@
   },
   "returning": {
     "title": "Bon retour en l'an {year}.",
+    "recapBirths": {
+      "one": "{count} naissance",
+      "other": "{count} naissances"
+    },
+    "recapDeaths": {
+      "one": "{count} décès",
+      "other": "{count} décès"
+    },
+    "recapPair": "{births}, {deaths}",
+    "recapCounts": "La dernière fois : {counts}.",
+    "recapCountsEra": "La dernière fois : {counts}, et le monde est entré dans l'ère {era}.",
+    "recapEra": "La dernière fois, le monde est entré dans l'ère {era}.",
     "peril": "{tribe} est au bord du gouffre : {remaining}, {reason}. Vous pourriez : {action}.",
     "campaign": "{tribe} poursuit la tâche que vous lui avez confiée. {progress}.",
     "goal": "Votre prochain objectif : {goal} ({progress}).",
