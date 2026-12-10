@@ -35,6 +35,7 @@ mod flocks;
 mod helpers;
 mod herds;
 mod lineage;
+mod living;
 mod memory;
 mod organism_tick;
 mod schools;
@@ -163,6 +164,7 @@ pub struct Simulation {
     pub(crate) command_report: Option<crate::sim::command::outcome::Report>,
     /// The people queued at each ferry pier, and the passengers aboard (see `tech/ferry.rs`); not saved.
     pub(crate) ferry_queues: crate::sim::tech::ferry::FerryQueues,
+    pub(crate) living: living::Living,
     pub battles: Vec<super::warfare::Battle>,
     pub next_battle_id: u32,
     pub treaties: Vec<super::warfare::Treaty>,
@@ -389,6 +391,7 @@ impl Simulation {
             next_vehicle_id: 1,
             ferry_survey: Default::default(),
             ferry_queues: Default::default(),
+            living: Default::default(),
             command_report: None,
             battles: Vec::new(),
             next_battle_id: 1,

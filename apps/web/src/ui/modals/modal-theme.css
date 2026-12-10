@@ -45,7 +45,7 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   text-shadow: 0 2px 0 #000;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .thb-modal-header > .thb-modal-title {
   margin-right: auto;
