@@ -412,6 +412,9 @@
   .org-search-detail .person-sheet.org-detail {
     padding: 0 calc(14px + var(--safe-right)) 14px calc(14px + var(--safe-left));
   }
+  .org-search-detail .person-sheet-head {
+    top: 44px;
+  }
   .org-search-toolbar--behind-detail {
     display: none;
   }
@@ -420,7 +423,7 @@
     display: flex;
     position: sticky;
     top: 0;
-    z-index: 1;
+    z-index: 3;
     align-items: center;
     width: 100%;
     min-height: 44px;
