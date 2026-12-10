@@ -739,7 +739,16 @@
   "tree": {
     "title": "Family tree",
     "heading": "FAMILY TREE",
-    "summary": "{alive} alive · {ancestors} ancestors · {generations} generations",
+    "summary": "{alive} · {ancestors} · {generations}",
+    "aliveCount": "{count} alive",
+    "ancestorCount": {
+      "one": "{count} ancestor",
+      "other": "{count} ancestors"
+    },
+    "generationCount": {
+      "one": "{count} generation",
+      "other": "{count} generations"
+    },
     "reload": "Reload from current world",
     "close": "Close",
     "generation": "generation {gen}",

@@ -734,7 +734,10 @@
   "tree": {
     "title": "Родинне дерево",
     "heading": "РОДИННЕ ДЕРЕВО",
-    "summary": "живих: {alive} · предків: {ancestors} · поколінь: {generations}",
+    "summary": "{alive} · {ancestors} · {generations}",
+    "aliveCount": "живих: {count}",
+    "ancestorCount": "предків: {count}",
+    "generationCount": "поколінь: {count}",
     "reload": "Перезавантажити з поточного світу",
     "close": "Закрити",
     "generation": "покоління {gen}",

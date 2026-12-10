@@ -700,7 +700,10 @@
   "tree": {
     "title": "家谱",
     "heading": "家谱",
-    "summary": "{alive} 人在世 · {ancestors} 位祖先 · {generations} 代",
+    "summary": "{alive} · {ancestors} · {generations}",
+    "aliveCount": "{count} 人在世",
+    "ancestorCount": "{count} 位祖先",
+    "generationCount": "{count} 代",
     "reload": "从当前世界重新加载",
     "close": "关闭",
     "generation": "第 {gen} 代",

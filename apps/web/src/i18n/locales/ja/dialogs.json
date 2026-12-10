@@ -700,7 +700,10 @@
   "tree": {
     "title": "家系図",
     "heading": "家系図",
-    "summary": "生存 {alive} · 祖先 {ancestors} · 世代 {generations}",
+    "summary": "{alive} · {ancestors} · {generations}",
+    "aliveCount": "生存 {count}",
+    "ancestorCount": "祖先 {count}",
+    "generationCount": "世代 {count}",
     "reload": "現在の世界から再読み込み",
     "close": "閉じる",
     "generation": "世代 {gen}",

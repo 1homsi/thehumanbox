@@ -703,7 +703,19 @@
   "tree": {
     "title": "Árbol familiar",
     "heading": "ÁRBOL FAMILIAR",
-    "summary": "{alive} vivos · {ancestors} antepasados · {generations} generaciones",
+    "summary": "{alive} · {ancestors} · {generations}",
+    "aliveCount": {
+      "one": "{count} vivo",
+      "other": "{count} vivos"
+    },
+    "ancestorCount": {
+      "one": "{count} antepasado",
+      "other": "{count} antepasados"
+    },
+    "generationCount": {
+      "one": "{count} generación",
+      "other": "{count} generaciones"
+    },
     "reload": "Recargar desde el mundo actual",
     "close": "cerrar",
     "generation": "generación {gen}",

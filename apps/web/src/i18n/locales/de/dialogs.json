@@ -703,7 +703,16 @@
   "tree": {
     "title": "Familienbaum",
     "heading": "FAMILIENBAUM",
-    "summary": "{alive} lebend · {ancestors} Vorfahren · {generations} Generationen",
+    "summary": "{alive} · {ancestors} · {generations}",
+    "aliveCount": "{count} lebend",
+    "ancestorCount": {
+      "one": "{count} Vorfahr",
+      "other": "{count} Vorfahren"
+    },
+    "generationCount": {
+      "one": "{count} Generation",
+      "other": "{count} Generationen"
+    },
     "reload": "Aus der aktuellen Welt neu laden",
     "close": "Schließen",
     "generation": "Generation {gen}",
