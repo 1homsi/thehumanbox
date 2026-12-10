@@ -294,10 +294,6 @@ fn plan_offer(
     let tables = resolved::tables();
     let gate = tables.org_gate(org);
     let bits = ctx_bits(sim, idx, ix, iy, &context);
-    // Which bands the era, age and qualification gates let through changes only
-    // when something about the organism that those gates read does, so it is
-    // worked out then and remembered per organism slot; the bands still left
-    // are asked about the situation, in the same order as before.
     let band_count = tables.band_count();
     assert!(
         band_count <= MAX_BAND_WORDS * 64,
@@ -305,18 +301,16 @@ fn plan_offer(
     );
     let mut pass_mask = [0u64; MAX_BAND_WORDS];
     let key = tables.gate_key(&gate, era);
-    GATE_PASSES.with_borrow_mut(|slots| {
-        if slots.len() <= idx {
-            slots.resize_with(idx + 1, || None);
+    GATE_PASSES.with_borrow_mut(|passes| {
+        if let Some(cached) = passes.get(&key) {
+            pass_mask = *cached;
+            return;
         }
-        let slot = &mut slots[idx];
-        match slot {
-            Some((cached_key, cached)) if *cached_key == key => pass_mask = *cached,
-            _ => {
-                tables.org_pass_mask(&gate, era, &mut pass_mask);
-                *slot = Some((key, pass_mask));
-            }
+        if passes.len() >= GATE_PASSES_KEPT {
+            passes.clear();
         }
+        tables.org_pass_mask(&gate, era, &mut pass_mask);
+        passes.insert(key, pass_mask);
     });
     let base_bands = tables.base.len();
     let mut eligible_by_family = [0u64; ACTION_FAMILY_COUNT];
@@ -414,13 +408,11 @@ fn action_passes_judges(
 /// Words in the per-organism mask of bands the organism gates let through.
 const MAX_BAND_WORDS: usize = 32;
 
-/// The gate state a pass mask was built for, and the mask.
-type GatePass = (resolved::GateKey, [u64; MAX_BAND_WORDS]);
+const GATE_PASSES_KEPT: usize = 1024;
 
 thread_local! {
-    /// By organism slot.
-    static GATE_PASSES: std::cell::RefCell<Vec<Option<GatePass>>> =
-        const { std::cell::RefCell::new(Vec::new()) };
+    static GATE_PASSES: std::cell::RefCell<crate::hashing::FxHashMap<resolved::GateKey, [u64; MAX_BAND_WORDS]>> =
+        std::cell::RefCell::new(crate::hashing::FxHashMap::default());
 }
 
 /// Candidate ids as inclusive ranges, in the order they are offered.
