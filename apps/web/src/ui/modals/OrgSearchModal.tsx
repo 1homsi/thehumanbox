@@ -7,7 +7,7 @@ import { OrgDetail } from '../panels/OrgDetail'
 import { Modal, ModalHeader } from './Modal'
 import { PixelIcon, type SpriteName } from '../toolbar/ToolSprite'
 import { shownGeneration } from '../../game/model/generations'
-import { formatNumber, t, type MessageKey } from '../../i18n'
+import { formatNumber, formatPercent, t, type MessageKey } from '../../i18n'
 import { ASPIRATIONS, aspirationLabel, ownEntry } from '../panels/org-detail/icons'
 
 const DAY_LENGTH = 600
@@ -140,7 +140,6 @@ export function OrgSearchModal({ organisms, onTrack, onClose, lineageNames }: Pr
         closeLabel={t('dialogs.orgSearch.close')}
       />
 
-      {}
       <div className={clsx('org-search-toolbar', selectedOrg && 'org-search-toolbar--behind-detail')}>
         <input
           className="org-search-input"
@@ -258,7 +257,6 @@ export function OrgSearchModal({ organisms, onTrack, onClose, lineageNames }: Pr
         </div>
       </div>
 
-      {}
       <div className={clsx('org-search-body', selectedOrg && 'has-selection')}>
         <div className="org-search-list" ref={listRef}>
           {filtered.length === 0 && <div className="org-search-empty">{t('dialogs.orgSearch.empty')}</div>}
@@ -271,21 +269,18 @@ export function OrgSearchModal({ organisms, onTrack, onClose, lineageNames }: Pr
                 key={org.id}
                 className={clsx('org-search-entry', !org.alive && 'dead', isSelected && 'selected')}
                 style={{ borderLeft: `3px solid ${org.alive ? color : '#3a3a3a'}` }}
-                role="button"
-                tabIndex={0}
-                aria-pressed={isSelected}
                 onClick={() => setSelectedId(isSelected ? null : org.id)}
-                onKeyDown={(e) => {
-                  if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
-                  e.preventDefault()
-                  setSelectedId(isSelected ? null : org.id)
-                }}
               >
                 <div className="org-search-entry-top">
-                  <span className="org-search-name" style={{ color: org.alive ? '#eee' : '#888' }}>
+                  <button
+                    type="button"
+                    className="org-search-name org-search-pick"
+                    aria-pressed={isSelected}
+                    style={{ color: org.alive ? '#eee' : '#888' }}
+                  >
                     {!org.alive && <span style={{ color: '#555', marginRight: 4 }}>✝</span>}
                     {personName(org)}
-                  </span>
+                  </button>
                   <span className="org-search-badges">
                     {/* An aspiration this build does not know still shows, as ✦ like the person panel. */}
                     {org.aspiration &&
@@ -330,14 +325,20 @@ export function OrgSearchModal({ organisms, onTrack, onClose, lineageNames }: Pr
                     <div className="org-search-bars">
                       <div
                         className="org-mini-bar"
+                        role="img"
+                        aria-label={`${t('person.vitals.energy')} ${formatPercent(org.energy)}`}
                         style={{ width: `${org.energy * 100}%`, background: cbColor('#55dd55') }}
                       />
                       <div
                         className="org-mini-bar"
+                        role="img"
+                        aria-label={`${t('person.vitals.hydration')} ${formatPercent(org.hydration)}`}
                         style={{ width: `${org.hydration * 100}%`, background: '#4499ff' }}
                       />
                       <div
                         className="org-mini-bar"
+                        role="img"
+                        aria-label={`${t('person.vitals.health')} ${formatPercent(org.health)}`}
                         style={{ width: `${org.health * 100}%`, background: cbColor('#ff6644') }}
                       />
                     </div>
