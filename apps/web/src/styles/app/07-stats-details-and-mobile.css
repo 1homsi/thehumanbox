@@ -188,11 +188,12 @@
   padding: 8px 14px;
   border-top: 1px solid #372a21;
   font-size: 10px;
-  color: #666;
+  color: var(--px-muted);
   flex-shrink: 0;
 }
 .tree-legend-key {
   margin-left: 8px;
+  text-shadow: 0 1px 0 var(--px-ink);
 }
 .tree-zoom-level {
   margin-left: auto;

@@ -611,7 +611,7 @@ export function FamilyTreeModal({ organisms: livOrgs, sexWords, focusId = null, 
         <button className="tree-zoom-btn" onClick={() => zoomBy(0.8)} aria-label={t('common.zoomOut')}>
           －
         </button>
-        <span className="tree-legend-key" style={{ color: '#444' }}>
+        <span className="tree-legend-key">
           🔥 {t('dialogs.tree.legendFire')} · 🏠 {t('dialogs.tree.legendShelter')} · †{' '}
           {t('dialogs.tree.legendDeceased')} · <span style={{ color: '#c97' }}>♥</span>{' '}
           {t('dialogs.tree.legendBonded')} ·{' '}
