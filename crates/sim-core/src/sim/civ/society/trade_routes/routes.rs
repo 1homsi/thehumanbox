@@ -44,22 +44,6 @@ pub(super) fn manhattan_distance(first: [i32; 2], second: [i32; 2]) -> u64 {
     u64::from(first[0].abs_diff(second[0])) + u64::from(first[1].abs_diff(second[1]))
 }
 
-pub(super) fn settlement_endpoints(
-    sim: &Simulation,
-    first_lineage: &str,
-    second_lineage: &str,
-) -> Option<([i32; 2], [i32; 2])> {
-    if first_lineage.is_empty() || second_lineage.is_empty() || first_lineage == second_lineage {
-        return None;
-    }
-    town_endpoints(
-        sim,
-        &settlements::snapshots_this_tick(sim),
-        first_lineage,
-        second_lineage,
-    )
-}
-
 /// `settlement_endpoints` from a fresh census, for the steps that commit something (a route laid, a
 /// caravan sent with cargo): within a tick the shared snapshots can be stale, and a tribe whose last
 /// person died earlier in the tick must not be sent goods.
@@ -92,7 +76,7 @@ pub(super) fn settlement_centre(sim: &Simulation, lineage: &str) -> Option<[i32;
     town_centre(sim, &settlements::snapshots_this_tick(sim), lineage)
 }
 
-fn town_centre(
+pub(super) fn town_centre(
     sim: &Simulation,
     snapshots: &[settlements::SettlementSnapshot],
     lineage: &str,
