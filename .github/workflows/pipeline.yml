@@ -500,7 +500,7 @@ jobs:
           github-token: ${{ github.token }}
       - name: Find a run that built this wasm
         id: built
-        if: ${{ steps.wasm-cache.outputs.cache-hit != 'true' }}
+        if: ${{ github.event_name == 'pull_request' && steps.wasm-cache.outputs.cache-hit != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
           REPO_ID: ${{ github.repository_id }}
