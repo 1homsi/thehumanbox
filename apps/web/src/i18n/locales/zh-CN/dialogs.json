@@ -57,6 +57,13 @@
     "day": "第 {day} 天",
     "livesIntro": "这里记录人们的一生与部落的事迹：谁老去，谁相爱，谁离开。",
     "noLives": "还没有记录任何生平。人们变老、结为伴侣、离世时，这里便会出现记录。",
+    "firsts": {
+      "heading": "最初的日子",
+      "born": "至今出生：{count}",
+      "none": "还没有婴儿。先有伴侣结合，几天后孩子才会出生。",
+      "eldest": "（{tribe}）这个世界出生的最年长的孩子",
+      "newest": "（{tribe}）最新出生的孩子"
+    },
     "date": "第 {year} 年 · {season} · 第 {day} 天",
     "tabsAria": "编年史分区",
     "filtersAria": "只显示",

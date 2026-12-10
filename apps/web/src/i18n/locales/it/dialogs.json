@@ -57,6 +57,13 @@
     "day": "giorno {day}",
     "livesIntro": "Le vite della sua gente e le imprese delle sue tribù: chi è invecchiato, chi ha amato, chi è andato perduto.",
     "noLives": "Ancora nessuna vita registrata. Compaiono quando le persone invecchiano, si uniscono e muoiono.",
+    "firsts": {
+      "heading": "I primi giorni",
+      "born": "Nati finora: {count}",
+      "none": "Ancora nessun bambino. Prima si formano le coppie, e i loro figli arrivano qualche giorno dopo.",
+      "eldest": "dei {tribe}, il figlio più grande nato in questo mondo",
+      "newest": "dei {tribe}, l’ultimo arrivato"
+    },
     "date": "Anno {year} · {season} · Giorno {day}",
     "tabsAria": "Sezioni della cronaca",
     "filtersAria": "Mostra solo",

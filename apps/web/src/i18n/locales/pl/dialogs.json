@@ -57,6 +57,13 @@
     "day": "dzień {day}",
     "livesIntro": "Życie jego ludzi i czyny jego plemion: kto się zestarzał, kto kochał, kto odszedł.",
     "noLives": "Nie zapisano jeszcze żadnych żyć. Pojawią się, gdy ludzie się zestarzeją, połączą w pary i odejdą.",
+    "firsts": {
+      "heading": "Pierwsze dni",
+      "born": "Urodzeni do tej pory: {count}",
+      "none": "Jeszcze nie ma dzieci. Najpierw łączą się pary, a ich dzieci przychodzą na świat kilka dni później.",
+      "eldest": "z plemienia {tribe}, najstarsze dziecko urodzone w tym świecie",
+      "newest": "z plemienia {tribe}, najnowszy przybysz"
+    },
     "date": "Rok {year} · {season} · Dzień {day}",
     "tabsAria": "Działy kroniki",
     "filtersAria": "Pokaż tylko",

@@ -57,6 +57,13 @@
     "day": "Tag {day}",
     "livesIntro": "Das Leben seiner Menschen und die Taten seiner Stämme: wer alt wurde, wer liebte, wer verloren ging.",
     "noLives": "Noch keine Leben verzeichnet. Sie erscheinen, wenn Menschen alt werden, sich verbinden und sterben.",
+    "firsts": {
+      "heading": "Die ersten Tage",
+      "born": "Bisher geboren: {count}",
+      "none": "Noch keine Babys. Zuerst finden Paare zueinander, ihre Kinder folgen ein paar Tage später.",
+      "eldest": "von den {tribe}, das älteste in dieser Welt geborene Kind",
+      "newest": "von den {tribe}, der jüngste Neuankömmling"
+    },
     "date": "Jahr {year} · {season} · Tag {day}",
     "tabsAria": "Bereiche der Chronik",
     "filtersAria": "Nur zeigen",

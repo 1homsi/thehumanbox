@@ -57,6 +57,13 @@
     "day": "day {day}",
     "livesIntro": "The lives of its people and the deeds of its tribes: who grew old, who loved, who was lost.",
     "noLives": "No lives recorded yet. They appear as people grow old, pair up and pass on.",
+    "firsts": {
+      "heading": "The first days",
+      "born": "Born so far: {count}",
+      "none": "No babies yet. Couples pledge themselves first, and their children follow a few days later.",
+      "eldest": "of the {tribe}, the eldest child born in this world",
+      "newest": "of the {tribe}, the newest arrival"
+    },
     "date": "Year {year} · {season} · Day {day}",
     "tabsAria": "Chronicle sections",
     "filtersAria": "Show only",
