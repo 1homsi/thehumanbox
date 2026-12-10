@@ -316,16 +316,53 @@ jobs:
           github-token: ${{ github.token }}
       - uses: actions/checkout@v7
         if: steps.earlier.outcome != 'success'
+      - name: Find a run that fingerprinted these sources
+        id: built
+        if: steps.earlier.outcome != 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO_ID: ${{ github.repository_id }}
+        run: |
+          set -uo pipefail
+          key=native-fingerprint-$({
+            find crates/sim-core -type f -not -path '*/target/*' -print0 | sort -z | xargs -0 sha256sum
+            sed '/^name = "simulation-rs"$/{n;d;}' Cargo.lock
+            grep -v '^version = ' apps/server/Cargo.toml
+            cat Cargo.toml .github/workflows/pipeline.yml
+          } | sha256sum | cut -c1-32)
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$key&per_page=20" --jq "
+              [.artifacts[] | select(.expired == false
+                and .workflow_run.repository_id == $REPO_ID
+                and .workflow_run.head_repository_id == $REPO_ID)]
+              | sort_by(.created_at) | reverse | .[].workflow_run.id"); do
+            [ "$run" = "$GITHUB_RUN_ID" ] && continue
+            if [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .path)" = .github/workflows/pipeline.yml ]; then
+              echo "run $run fingerprinted $key"
+              echo "run=$run" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "no run fingerprinted $key"
+      - name: The fingerprint of the run that fingerprinted these sources
+        id: same
+        if: steps.built.outputs.run != ''
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: native-fingerprint
+          run-id: ${{ steps.built.outputs.run }}
+          github-token: ${{ github.token }}
       - uses: rui314/setup-mold@v1
-        if: steps.earlier.outcome != 'success'
+        if: steps.earlier.outcome != 'success' && steps.same.outcome != 'success'
       - uses: dtolnay/rust-toolchain@stable
-        if: steps.earlier.outcome != 'success'
+        if: steps.earlier.outcome != 'success' && steps.same.outcome != 'success'
       - uses: Swatinem/rust-cache@v2
-        if: steps.earlier.outcome != 'success'
+        if: steps.earlier.outcome != 'success' && steps.same.outcome != 'success'
         with:
           workspaces: . -> target
       - name: Build the native fingerprint
-        if: steps.earlier.outcome != 'success'
+        if: steps.earlier.outcome != 'success' && steps.same.outcome != 'success'
         run: cargo run --release --locked -p sim-core --example save_fingerprint -- 42 3000 > native-fingerprint.txt
       - uses: actions/upload-artifact@v7
         if: steps.earlier.outcome != 'success'
@@ -334,6 +371,15 @@ jobs:
           path: native-fingerprint.txt
           # As long as the pass records, so a later run that skips the sim area can use it.
           retention-days: 90
+      - name: Mark these sources as fingerprinted
+        if: steps.earlier.outcome != 'success'
+        run: printf 'run %s\nsha %s\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" > fingerprint-built.txt
+      - uses: actions/upload-artifact@v7
+        if: steps.earlier.outcome != 'success'
+        with:
+          name: ${{ steps.built.outputs.key }}
+          path: fingerprint-built.txt
+          retention-days: 7
       - name: Hand it to the determinism job
         id: out
         run: |
