@@ -235,8 +235,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: . -> target
-      # rust-cache keeps only the dependencies; this keeps the workspace's own
-      # incremental state, from this PR's last push or else from main.
       - name: Restore incremental compilation
         uses: actions/cache/restore@v6
         with:
@@ -267,7 +265,7 @@ jobs:
            cargo nextest run --release --locked --no-fail-fast ${{ matrix.build }} ${{ matrix.run }} > nextest.log 2>&1
            echo $? > nextest.status.tmp && mv nextest.status.tmp nextest.status) &
       - name: Save incremental compilation
-        if: matrix.save
+        if: matrix.save && github.ref == 'refs/heads/main'
         uses: actions/cache/save@v6
         with:
           path: target/release/incremental
