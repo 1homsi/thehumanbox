@@ -339,7 +339,11 @@
         "one": "{count} Karawane unterwegs",
         "other": "{count} Karawanen unterwegs"
       },
-      "totals": "{deliveries} Lieferungen · {volume} Waren bewegt",
+      "totals": "{deliveries} · {volume} Waren bewegt",
+      "deliveryCount": {
+        "one": "{count} Lieferung",
+        "other": "{count} Lieferungen"
+      },
       "routeStats": "{distance} Kacheln · {delivered} geliefert · {volume} Volumen",
       "enRoute": "{count} unterwegs",
       "readyToUnload": "bereit zum Entladen",

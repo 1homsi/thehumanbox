@@ -336,7 +336,8 @@
         "one": "yolda {count} kervan",
         "other": "yolda {count} kervan"
       },
-      "totals": "{deliveries} teslimat · {volume} mal taşındı",
+      "totals": "{deliveries} · {volume} mal taşındı",
+      "deliveryCount": "{count} teslimat",
       "routeStats": "{distance} kare · {delivered} teslim edildi · {volume} hacim",
       "enRoute": "yolda {count}",
       "readyToUnload": "boşaltmaya hazır",

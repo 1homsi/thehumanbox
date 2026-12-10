@@ -336,7 +336,8 @@
         "one": "{count} 支商队在途",
         "other": "{count} 支商队在途"
       },
-      "totals": "{deliveries} 次交付 · 运送 {volume} 件商品",
+      "totals": "{deliveries} · 运送 {volume} 件商品",
+      "deliveryCount": "{count} 次交付",
       "routeStats": "{distance} 格 · 已送达 {delivered} · 运量 {volume}",
       "enRoute": "在途 {count}",
       "readyToUnload": "可卸货",

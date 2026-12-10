@@ -336,7 +336,11 @@
         "one": "{count} carovana in viaggio",
         "other": "{count} carovane in viaggio"
       },
-      "totals": "{deliveries} consegne · {volume} beni spostati",
+      "totals": "{deliveries} · {volume} beni spostati",
+      "deliveryCount": {
+        "one": "{count} consegna",
+        "other": "{count} consegne"
+      },
       "routeStats": "{distance} caselle · {delivered} consegnati · {volume} di volume",
       "enRoute": "{count} in viaggio",
       "readyToUnload": "pronto per lo scarico",

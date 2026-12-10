@@ -240,6 +240,26 @@ describe('CivStatsModal in a young world', () => {
     expect(missing).not.toContain('stone_tools')
   })
 
+  it('counts a single trade delivery in the singular', () => {
+    renderCiv({
+      ...worldWithRenamedLeader(),
+      trade_routes: [
+        {
+          id: 1,
+          lineage_a: 'L',
+          lineage_b: 'L',
+          a_center: [0, 0],
+          b_center: [1, 1],
+          deliveries: 1,
+          volume: 3,
+          last_dispatch_tick: 0,
+        },
+      ],
+    } as unknown as WorldState)
+    const subs = [...document.querySelectorAll('.civ-row-sub')].map((el) => el.textContent ?? '')
+    expect(subs).toContain('1 delivery · 3 goods moved')
+  })
+
   it('drops the milestone id the simulation puts in front of a headline', () => {
     renderCiv({
       ...worldWithRenamedLeader(),

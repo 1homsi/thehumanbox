@@ -351,7 +351,11 @@
         "one": "{count} caravan traveling",
         "other": "{count} caravans traveling"
       },
-      "totals": "{deliveries} deliveries · {volume} goods moved",
+      "totals": "{deliveries} · {volume} goods moved",
+      "deliveryCount": {
+        "one": "{count} delivery",
+        "other": "{count} deliveries"
+      },
       "routeStats": "{distance} tiles · {delivered} delivered · {volume} volume",
       "enRoute": "{count} en route",
       "readyToUnload": "ready to unload",

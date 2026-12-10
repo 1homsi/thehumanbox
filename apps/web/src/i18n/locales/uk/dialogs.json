@@ -354,7 +354,8 @@
         "many": "{count} караванів у дорозі",
         "other": "{count} каравана у дорозі"
       },
-      "totals": "доставок: {deliveries} · переміщено товарів: {volume}",
+      "totals": "{deliveries} · переміщено товарів: {volume}",
+      "deliveryCount": "доставок: {count}",
       "routeStats": "{distance} клітинок · доставлено: {delivered} · обсяг: {volume}",
       "enRoute": "у дорозі: {count}",
       "readyToUnload": "готово до розвантаження",

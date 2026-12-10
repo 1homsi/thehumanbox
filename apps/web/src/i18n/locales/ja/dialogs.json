@@ -336,7 +336,8 @@
         "one": "移動中のキャラバン {count} 隊",
         "other": "移動中のキャラバン {count} 隊"
       },
-      "totals": "配送 {deliveries} 回 · 移動した品物 {volume}",
+      "totals": "{deliveries} · 移動した品物 {volume}",
+      "deliveryCount": "配送 {count} 回",
       "routeStats": "{distance} マス · 配送 {delivered} · 輸送量 {volume}",
       "enRoute": "移動中 {count}",
       "readyToUnload": "荷下ろし可能",
