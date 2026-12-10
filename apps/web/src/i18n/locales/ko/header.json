@@ -47,7 +47,7 @@
     "restored": "{when}의 세계를 복원함",
     "newWorld": "새 로컬 세계 준비 완료",
     "saving": "{when} 저장 중…",
-    "saved": "로컬에 저장됨 · {when}",
+    "saved": "마지막 로컬 저장 · {when}",
     "savingWorld": "세계를 저장하는 중…"
   },
   "sandbox": {

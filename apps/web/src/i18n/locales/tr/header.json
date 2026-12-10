@@ -47,7 +47,7 @@
     "restored": "dünya geri yüklendi: {when}",
     "newWorld": "yeni yerel dünya hazır",
     "saving": "kaydediliyor: {when}…",
-    "saved": "yerel olarak kaydedildi · {when}",
+    "saved": "son yerel kayıt · {when}",
     "savingWorld": "dünya kaydediliyor…"
   },
   "sandbox": {

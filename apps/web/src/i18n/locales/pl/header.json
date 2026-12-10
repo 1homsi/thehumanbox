@@ -52,7 +52,7 @@
     "restored": "świat przywrócony: {when}",
     "newWorld": "nowy lokalny świat gotowy",
     "saving": "zapisywanie: {when}…",
-    "saved": "zapisano lokalnie · {when}",
+    "saved": "ostatni zapis lokalny · {when}",
     "savingWorld": "zapisywanie świata…"
   },
   "sandbox": {

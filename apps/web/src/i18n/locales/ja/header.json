@@ -47,7 +47,7 @@
     "restored": "{when}の世界を復元",
     "newWorld": "新しいローカル世界の準備ができました",
     "saving": "{when}を保存中…",
-    "saved": "ローカルに保存 · {when}",
+    "saved": "最終ローカル保存 · {when}",
     "savingWorld": "世界を保存中…"
   },
   "sandbox": {
