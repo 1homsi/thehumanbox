@@ -270,6 +270,7 @@ describe('the lagging mark', () => {
     const faster = q('[aria-label="faster"]')
     expect(faster?.classList.contains('maxed')).toBe(true)
     expect(faster?.getAttribute('aria-disabled')).toBe('true')
+    expect(faster?.classList.contains('ph-no-rageclick')).toBe(false)
     // Left enabled, so the tip saying why still shows on hover and focus.
     expect(faster?.hasAttribute('disabled')).toBe(false)
     vi.mocked(props.onPick).mockClear()
@@ -297,6 +298,7 @@ describe('the lagging mark', () => {
     const faster = q('[aria-label="faster"]')
     expect(faster?.classList.contains('maxed')).toBe(false)
     expect(faster?.hasAttribute('aria-disabled')).toBe(false)
+    expect(faster?.classList.contains('ph-no-rageclick')).toBe(true)
     click(faster)
     expect(props.onPick).toHaveBeenLastCalledWith(
       expect.objectContaining({ time: { control: 'speed', mult: 50 } }),
