@@ -325,10 +325,7 @@ struct SiteSearch<'a> {
     window_y: i32,
     window_width: i32,
     window_height: i32,
-    /// Cells covered by a standing non-decorative building, inside the window.
-    occupied: Vec<bool>,
-    /// Cells a town keeps open (its plaza and streets), inside the window.
-    reserved: Vec<bool>,
+    cells: std::cell::OnceCell<(Vec<bool>, Vec<bool>)>,
     /// Positions of the lineage's workers who can work on a site.
     workers: Vec<(f32, f32)>,
     within_reach: Option<(f32, f32, f32, f32)>,
@@ -358,29 +355,6 @@ impl<'a> SiteSearch<'a> {
         let window_y = preferred_y - margin;
         let window_width = 2 * margin + i32::from(width) + 4;
         let window_height = 2 * margin + i32::from(height) + 4;
-        let mut occupied = vec![false; (window_width * window_height) as usize];
-        for building in sim.buildings.iter().filter(|building| !building.decorative) {
-            let (building_width, building_height) = building.footprint();
-            let left = building.x.max(window_x);
-            let top = building.y.max(window_y);
-            let right = (building.x + i32::from(building_width)).min(window_x + window_width);
-            let bottom = (building.y + i32::from(building_height)).min(window_y + window_height);
-            for y in top..bottom {
-                for x in left..right {
-                    occupied[((y - window_y) * window_width + (x - window_x)) as usize] = true;
-                }
-            }
-        }
-        let mut reserved = vec![false; occupied.len()];
-        for town in &sim.towns {
-            town.each_reserved_tile(|x, y| {
-                if (window_x..window_x + window_width).contains(&x)
-                    && (window_y..window_y + window_height).contains(&y)
-                {
-                    reserved[((y - window_y) * window_width + (x - window_x)) as usize] = true;
-                }
-            });
-        }
         let counted = HANDS.with_borrow(|hands| {
             hands.as_ref().map(|by_tribe| {
                 crate::intern::Sym::existing(lineage)
@@ -416,11 +390,41 @@ impl<'a> SiteSearch<'a> {
             window_y,
             window_width,
             window_height,
-            occupied,
-            reserved,
+            cells: std::cell::OnceCell::new(),
             workers,
             within_reach,
         }
+    }
+
+    fn cells(&self) -> &(Vec<bool>, Vec<bool>) {
+        self.cells.get_or_init(|| {
+            let (window_x, window_y) = (self.window_x, self.window_y);
+            let (window_width, window_height) = (self.window_width, self.window_height);
+            let mut occupied = vec![false; (window_width * window_height) as usize];
+            for building in self.sim.buildings.iter().filter(|building| !building.decorative) {
+                let (building_width, building_height) = building.footprint();
+                let left = building.x.max(window_x);
+                let top = building.y.max(window_y);
+                let right = (building.x + i32::from(building_width)).min(window_x + window_width);
+                let bottom = (building.y + i32::from(building_height)).min(window_y + window_height);
+                for y in top..bottom {
+                    for x in left..right {
+                        occupied[((y - window_y) * window_width + (x - window_x)) as usize] = true;
+                    }
+                }
+            }
+            let mut reserved = vec![false; occupied.len()];
+            for town in &self.sim.towns {
+                town.each_reserved_tile(|x, y| {
+                    if (window_x..window_x + window_width).contains(&x)
+                        && (window_y..window_y + window_height).contains(&y)
+                    {
+                        reserved[((y - window_y) * window_width + (x - window_x)) as usize] = true;
+                    }
+                });
+            }
+            (occupied, reserved)
+        })
     }
 
     /// Whether a `width` by `height` footprint at (x, y) overlaps a standing
@@ -448,19 +452,21 @@ impl<'a> SiteSearch<'a> {
                 }
             });
         }
+        let occupied = &self.cells().0;
         (y..y + h).any(|cy| {
             let row = (cy - self.window_y) * self.window_width - self.window_x;
-            (x..x + w).any(|cx| self.occupied[(row + cx) as usize])
+            (x..x + w).any(|cx| occupied[(row + cx) as usize])
         })
     }
 
     /// Whether a footprint at (x, y) covers a tile a town keeps open.
     fn touches_reserved(&self, x: i32, y: i32, width: u8, height: u8) -> bool {
+        let reserved = &self.cells().1;
         (y..y + i32::from(height)).any(|cy| {
             (x..x + i32::from(width)).any(|cx| {
                 let (wx, wy) = (cx - self.window_x, cy - self.window_y);
                 if (0..self.window_width).contains(&wx) && (0..self.window_height).contains(&wy) {
-                    self.reserved[(wy * self.window_width + wx) as usize]
+                    reserved[(wy * self.window_width + wx) as usize]
                 } else {
                     super::town::town_reserved(self.sim, cx, cy)
                 }
