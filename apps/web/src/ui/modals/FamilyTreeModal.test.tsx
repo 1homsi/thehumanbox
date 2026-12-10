@@ -29,3 +29,29 @@ describe('FamilyTreeModal zoom buttons', () => {
     expect(t('common.zoomIn')).toBe('Vergrößern')
   })
 })
+
+describe('FamilyTreeModal hint', () => {
+  const render = (hoverNone: boolean) => {
+    const spy = vi
+      .spyOn(window, 'matchMedia')
+      .mockImplementation(
+        (q: string) => ({ matches: q === '(hover: none)' && hoverNone, media: q }) as MediaQueryList,
+      )
+    const host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    act(() => root?.render(<FamilyTreeModal organisms={[]} currentTick={0} onClose={() => {}} />))
+    spy.mockRestore()
+    return document.querySelector('.tree-hint')?.textContent ?? ''
+  }
+
+  it('tells touch screens to tap a person', () => {
+    const text = render(true)
+    expect(text).toContain(t('dialogs.tree.hintTouch'))
+    expect(text).not.toContain('hover')
+  })
+
+  it('keeps the hover wording where there is a mouse', () => {
+    expect(render(false)).toContain(t('dialogs.tree.hint'))
+  })
+})
