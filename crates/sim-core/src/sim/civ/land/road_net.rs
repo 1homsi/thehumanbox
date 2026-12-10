@@ -442,16 +442,7 @@ fn chebyshev(a: [i32; 2], b: [i32; 2]) -> i32 {
 }
 
 fn footprint_cells(sim: &Simulation) -> FxHashSet<(i32, i32)> {
-    let mut out = FxHashSet::default();
-    for b in &sim.buildings {
-        let (w, h) = b.footprint();
-        for y in b.y..b.y + i32::from(h) {
-            for x in b.x..b.x + i32::from(w) {
-                out.insert((x, y));
-            }
-        }
-    }
-    out
+    crate::sim::civ::civ_tick::footprint_set(sim.buildings.iter())
 }
 
 pub(crate) fn road_cost<'a>(
