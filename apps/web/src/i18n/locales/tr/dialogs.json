@@ -57,6 +57,13 @@
     "day": "gün {day}",
     "livesIntro": "Halkının hayatları ve kabilelerinin işleri: kim yaşlandı, kim sevdi, kim kayboldu.",
     "noLives": "Henüz kayıtlı hayat yok. İnsanlar yaşlandıkça, eşleştikçe ve öldükçe belirirler.",
+    "firsts": {
+      "heading": "İlk günler",
+      "born": "Şimdiye dek doğan: {count}",
+      "none": "Henüz bebek yok. Önce çiftler birbirine söz verir, çocukları birkaç gün sonra gelir.",
+      "eldest": "({tribe}), bu dünyada doğan en büyük çocuk",
+      "newest": "({tribe}), en yeni gelen"
+    },
     "date": "Yıl {year} · {season} · Gün {day}",
     "tabsAria": "Kronik bölümleri",
     "filtersAria": "Yalnızca göster",
