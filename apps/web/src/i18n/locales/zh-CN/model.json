@@ -1,7 +1,7 @@
 {
   "progressOf": "{done} / {total}",
   "age": {
-    "years": "{years} 岁"
+    "years": "{count} 岁"
   },
   "duration": {
     "lessThanDay": "不到 1 天",

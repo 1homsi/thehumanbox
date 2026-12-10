@@ -1,7 +1,10 @@
 {
   "progressOf": "{done} sur {total}",
   "age": {
-    "years": "{years} ans"
+    "years": {
+      "one": "{count} an",
+      "other": "{count} ans"
+    }
   },
   "duration": {
     "lessThanDay": "moins d'un jour",

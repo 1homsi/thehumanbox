@@ -1,7 +1,7 @@
 {
   "progressOf": "{done} / {total}",
   "age": {
-    "years": "{years} yıl"
+    "years": "{count} yıl"
   },
   "duration": {
     "lessThanDay": "bir günden az",
