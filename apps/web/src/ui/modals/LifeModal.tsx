@@ -7,6 +7,7 @@ import { useSimulationData } from '../../simulation/simulationData'
 import { shownGeneration } from '../../game/model/generations'
 import { formatNumber, t } from '../../i18n'
 import { lifeCategoryWord } from './life-category'
+import { lifeEntryText } from '../../game/model/life-entry'
 
 const DAY_LENGTH = 600
 
@@ -78,7 +79,7 @@ function EventRow({ ev }: { ev: LifeEvent }) {
         </span>
         {day && <span style={{ color: '#555', fontSize: 8, marginLeft: 'auto' }}>{day}</span>}
       </div>
-      <div style={{ color: '#ccc', fontSize: 10, marginTop: 2, lineHeight: 1.4 }}>{ev.text}</div>
+      <div style={{ color: '#ccc', fontSize: 10, marginTop: 2, lineHeight: 1.4 }}>{lifeEntryText(ev)}</div>
       {ev.related_name && ev.category !== 'event' && (
         <div style={{ color: '#666', fontSize: 9, marginTop: 1 }}>↳ {ev.related_name}</div>
       )}

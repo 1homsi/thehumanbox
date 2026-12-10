@@ -403,6 +403,21 @@
     "events": "eventi di vita ({count})",
     "stuck": "⚠ questo organismo è bloccato: la stessa azione {count} volte di seguito",
     "noEvents": "nessun evento registrato ancora",
+    "entry": {
+      "closeFriends": "è diventato amico intimo di {name}",
+      "madePeace": "ha fatto pace con {name}",
+      "lostBeloved": "ho perso il mio amato {name}",
+      "witnessedDie": "ha visto morire {name}",
+      "inheritedHome": "ha ereditato la casa di famiglia da {name}",
+      "fellInLove": "si è innamorato di {name}",
+      "gaveBirth": "ha dato alla luce {name}",
+      "welcomed": "ha accolto {name} nel mondo",
+      "competing": "in competizione con {name} per la stessa persona",
+      "movedInWith": "è andato a vivere da {name}",
+      "movedInWithMe": "{name} è venuto a vivere da me",
+      "fedByChild": "nutrito da mio figlio {name}",
+      "partedWays": "si è separato da {name}"
+    },
     "category": {
       "achievement": "impresa",
       "apprenticeship": "apprendistato",

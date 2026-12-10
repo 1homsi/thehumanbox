@@ -53,20 +53,19 @@ pub(super) fn tick_cross_lineage_knowledge(sim: &mut Simulation, spatial: &Spati
             continue;
         }
 
-        // Reservoir sample a discovery without materialising a set-difference.
-        let mut selected: Option<&String> = None;
-        let mut choices = 0u32;
-        for discovery in &teacher.discoveries {
-            if learner.discoveries.contains(discovery) {
-                continue;
-            }
-            choices += 1;
-            if sim.rng.random_range(0..choices) == 0 {
+        let mut selected: Option<&str> = None;
+        for (k, discovery) in teacher
+            .discoveries
+            .unknown_to(&learner.discoveries)
+            .into_iter()
+            .enumerate()
+        {
+            if sim.rng.random_range(0..k as u32 + 1) == 0 {
                 selected = Some(discovery);
             }
         }
         if let Some(discovery) = selected {
-            to_grant.push((learner_idx, teacher_idx, discovery.clone()));
+            to_grant.push((learner_idx, teacher_idx, discovery.to_string()));
         }
     }
 

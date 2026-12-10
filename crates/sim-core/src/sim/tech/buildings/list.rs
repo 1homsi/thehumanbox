@@ -12,7 +12,8 @@ use super::*;
 pub struct BuildingList {
     items: Vec<Building>,
     version: u64,
-    index: std::sync::RwLock<PositionIndex>,
+    index: std::sync::OnceLock<PositionIndex>,
+    spare: std::sync::Mutex<Option<PositionIndex>>,
 }
 
 /// Side of an index cell, in tiles.
@@ -67,6 +68,16 @@ impl BuildingList {
         Self::from(Vec::new())
     }
 
+    fn invalidate(&mut self) {
+        self.version += 1;
+        if let Some(index) = self.index.take() {
+            *self
+                .spare
+                .get_mut()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(index);
+        }
+    }
+
     pub fn version(&self) -> u64 {
         self.version
     }
@@ -88,26 +99,16 @@ impl BuildingList {
         radius: i32,
         mut visit: impl FnMut(usize, &Building) -> bool,
     ) -> bool {
-        // Many threads may read at once (see `sim::par`); only a stale index takes the write lock to rebuild.
-        let stale = self
-            .index
-            .read()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .built_for
-            != Some(self.version);
-        if stale {
+        let index = self.index.get_or_init(|| {
             let mut index = self
-                .index
-                .write()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if index.built_for != Some(self.version) {
-                index.rebuild(&self.items, self.version);
-            }
-        }
-        let index = self
-            .index
-            .read()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+                .spare
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .take()
+                .unwrap_or_default();
+            index.rebuild(&self.items, self.version);
+            index
+        });
         let (x0, y0) = index.cell(x - radius, y - radius);
         let (x1, y1) = index.cell(x + radius, y + radius);
         for cy in y0..=y1 {
@@ -135,6 +136,7 @@ impl From<Vec<Building>> for BuildingList {
             items,
             version: 0,
             index: Default::default(),
+            spare: Default::default(),
         }
     }
 }
@@ -155,7 +157,7 @@ impl std::ops::Deref for BuildingList {
 
 impl std::ops::DerefMut for BuildingList {
     fn deref_mut(&mut self) -> &mut Vec<Building> {
-        self.version += 1;
+        self.invalidate();
         &mut self.items
     }
 }
@@ -174,7 +176,7 @@ impl<'a> IntoIterator for &'a mut BuildingList {
     type IntoIter = std::slice::IterMut<'a, Building>;
 
     fn into_iter(self) -> Self::IntoIter {
-        self.version += 1;
+        self.invalidate();
         self.items.iter_mut()
     }
 }

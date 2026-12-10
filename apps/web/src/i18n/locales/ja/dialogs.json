@@ -403,6 +403,21 @@
     "events": "人生の出来事 ({count})",
     "stuck": "⚠ この生物は行き詰まっています: 同じ行動が {count} 回連続しています",
     "noEvents": "記録された出来事はまだありません",
+    "entry": {
+      "closeFriends": "{name}と親友になった",
+      "madePeace": "{name}と仲直りした",
+      "lostBeloved": "愛する{name}を失った",
+      "witnessedDie": "{name}の死を見届けた",
+      "inheritedHome": "{name}から家族の家を受け継いだ",
+      "fellInLove": "{name}に恋をした",
+      "gaveBirth": "{name}を産んだ",
+      "welcomed": "{name}をこの世に迎えた",
+      "competing": "同じ相手をめぐって{name}と張り合っている",
+      "movedInWith": "{name}の家に移り住んだ",
+      "movedInWithMe": "{name}が私の家に移り住んだ",
+      "fedByChild": "子の{name}に食べさせてもらった",
+      "partedWays": "{name}と別れた"
+    },
     "category": {
       "achievement": "功績",
       "apprenticeship": "弟子入り",
