@@ -647,10 +647,12 @@
         "one": "개의 우호",
         "other": "개의 우호"
       },
+      "rivalryCount": "적대 {count}",
+      "friendshipCount": "우호 {count}",
       "tiesWhy": {
-        "war": "부족들이 싸우고 있다. 적대 {rivals}, 우호 {allies}.",
-        "tense": "긴장 상태: 적대 {rivals} 대 우호 {allies}.",
-        "peace": "대체로 평화롭다: 우호 {allies}, 적대 {rivals}.",
+        "war": "부족들이 싸우고 있다. {rivals}, {allies}.",
+        "tense": "긴장 상태: {rivals} 대 {allies}.",
+        "peace": "대체로 평화롭다: {allies}, {rivals}.",
         "met": "부족들이 서로 만났지만 아직 우호도 적대도 없다.",
         "alone": "부족들이 아직 서로 만나지 않았다."
       }

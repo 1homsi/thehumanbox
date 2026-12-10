@@ -680,10 +680,18 @@
         "one": "friendship",
         "other": "friendships"
       },
+      "rivalryCount": {
+        "one": "{count} rivalry",
+        "other": "{count} rivalries"
+      },
+      "friendshipCount": {
+        "one": "{count} friendship",
+        "other": "{count} friendships"
+      },
       "tiesWhy": {
-        "war": "Tribes are fighting. {rivals} rivalries, {allies} friendships.",
-        "tense": "Tense: {rivals} rivalries against {allies} friendships.",
-        "peace": "Mostly at peace: {allies} friendships, {rivals} rivalries.",
+        "war": "Tribes are fighting. {rivals}, {allies}.",
+        "tense": "Tense: {rivals} against {allies}.",
+        "peace": "Mostly at peace: {allies}, {rivals}.",
         "met": "The tribes have met, but no friendships or rivalries yet.",
         "alone": "The tribes have not met each other yet."
       }

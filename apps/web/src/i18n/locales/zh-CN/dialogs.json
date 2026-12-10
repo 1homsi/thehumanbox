@@ -647,10 +647,12 @@
         "one": "段友谊",
         "other": "段友谊"
       },
+      "rivalryCount": "敌对{count}",
+      "friendshipCount": "友好{count}",
       "tiesWhy": {
-        "war": "部落正在交战。敌对{rivals}，友好{allies}。",
-        "tense": "局势紧张：敌对{rivals}对友好{allies}。",
-        "peace": "大体和平：友好{allies}，敌对{rivals}。",
+        "war": "部落正在交战。{rivals}，{allies}。",
+        "tense": "局势紧张：{rivals}对{allies}。",
+        "peace": "大体和平：{allies}，{rivals}。",
         "met": "各部落已经相遇，但还没有结下友谊或敌意。",
         "alone": "各部落还没有相遇。"
       }

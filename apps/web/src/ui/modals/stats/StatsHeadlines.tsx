@@ -111,9 +111,8 @@ export function StatsHeadlines({ world }: { world: WorldState }) {
         }
         tone={ties.mood === 'war' || ties.mood === 'tense' ? 'bad' : ties.mood === 'peace' ? 'good' : 'calm'}
         meaning={t(`dialogs.stats.head.tiesWhy.${ties.mood}`, {
-          allies: formatNumber(ties.allies),
-          rivals: formatNumber(ties.rivals),
-          wars: formatNumber(ties.wars),
+          allies: t('dialogs.stats.head.friendshipCount', { count: formatNumber(ties.allies) }),
+          rivals: t('dialogs.stats.head.rivalryCount', { count: formatNumber(ties.rivals) }),
         })}
       />
     </div>

@@ -647,10 +647,12 @@
         "one": "dostluk",
         "other": "dostluk"
       },
+      "rivalryCount": "{count} rekabet",
+      "friendshipCount": "{count} dostluk",
       "tiesWhy": {
-        "war": "Kabileler savaşıyor. {rivals} rekabet, {allies} dostluk.",
-        "tense": "Gergin: {allies} dostluğa karşı {rivals} rekabet.",
-        "peace": "Çoğunlukla barış: {allies} dostluk, {rivals} rekabet.",
+        "war": "Kabileler savaşıyor. {rivals}, {allies}.",
+        "tense": "Gergin: {rivals}, buna karşılık {allies}.",
+        "peace": "Çoğunlukla barış: {allies}, {rivals}.",
         "met": "Kabileler tanıştı ama henüz dostluk ya da rekabet yok.",
         "alone": "Kabileler henüz birbiriyle karşılaşmadı."
       }
