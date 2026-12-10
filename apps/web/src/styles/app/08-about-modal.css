@@ -40,7 +40,7 @@
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.14em;
-  color: #665e50;
+  color: var(--px-muted);
   text-transform: uppercase;
   margin: 14px 0 6px 0;
 }
@@ -55,7 +55,7 @@
   line-height: 1.45;
 }
 .about-k {
-  color: #6e6555;
+  color: var(--px-muted);
 }
 .about-v {
   color: #d8d2c4;
@@ -72,7 +72,7 @@
 }
 .about-loading {
   font-size: 11px;
-  color: #6e6555;
+  color: var(--px-muted);
   font-style: italic;
 }
 .about-err {
@@ -260,7 +260,7 @@ body.thb-colorblind .header .time-tag.hard-winter {
   font-size: 10px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #8b7e69;
+  color: var(--px-muted);
 }
 .civ-cal-value {
   font-size: 15px;
@@ -270,7 +270,7 @@ body.thb-colorblind .header .time-tag.hard-winter {
 }
 .civ-cal-sub {
   font-size: 11px;
-  color: #8a8170;
+  color: var(--px-muted);
 }
 .civ-cal-moon {
   font-size: 17px;
@@ -339,7 +339,7 @@ body.thb-colorblind .header .time-tag.hard-winter {
   border-bottom: 1px solid #3a2d22;
 }
 .civ-table th {
-  color: #8a8170;
+  color: var(--px-muted);
   font-weight: 600;
 }
 /* Phones: one card per lineage instead of a table wider than the sheet (Gov, Currency and the actions
@@ -368,7 +368,7 @@ body.thb-colorblind .header .time-tag.hard-winter {
   }
   .civ-table td::before {
     content: attr(data-label);
-    color: #8a8170;
+    color: var(--px-muted);
     font-weight: 600;
   }
   .civ-table td:first-child {
@@ -501,7 +501,7 @@ body.thb-colorblind .header .time-tag.hard-winter {
 .civ-empty,
 .org-search-empty {
   font-size: 11px;
-  color: #8c7c63;
+  color: var(--px-muted);
   font-style: italic;
   letter-spacing: 0.02em;
   padding: 16px 12px;
@@ -510,7 +510,6 @@ body.thb-colorblind .header .time-tag.hard-winter {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  opacity: 0.9;
 }
 .civ-empty::before,
 .org-search-empty::before {
@@ -537,7 +536,7 @@ body.thb-colorblind .header .time-tag.hard-winter {
 }
 .civ-headline-tick {
   font-size: 10px;
-  color: #6e6555;
+  color: var(--px-muted);
   width: 64px;
   flex-shrink: 0;
   font-family: monospace;
@@ -630,7 +629,7 @@ body.thb-colorblind .header .time-tag.hard-winter {
   font-weight: 600;
 }
 .civ-campaign-board-kicker {
-  color: #8b7b69;
+  color: var(--px-muted);
   font-size: 8px;
   letter-spacing: 0.11em;
   text-transform: uppercase;
@@ -675,7 +674,7 @@ body.thb-colorblind .header .time-tag.hard-winter {
   white-space: nowrap;
 }
 .civ-campaign-pop {
-  color: #796f64;
+  color: var(--px-muted);
   font-size: 8px;
 }
 .civ-campaign-badge {
@@ -795,7 +794,7 @@ body.thb-colorblind .header .time-tag.hard-winter {
   white-space: nowrap;
 }
 .civ-campaign-tick {
-  color: #786f64;
+  color: var(--px-muted);
 }
 .civ-build-grid {
   display: flex;

@@ -26,7 +26,7 @@ export function PopChart({ history }: { history: [number, number][] }) {
 
   if (!points || points.length < 2) {
     return (
-      <div style={{ color: '#444', fontSize: 11, textAlign: 'center', padding: '20px 0' }}>
+      <div style={{ color: 'var(--px-muted)', fontSize: 11, textAlign: 'center', padding: '20px 0' }}>
         {t('dialogs.stats.accumulating')}
       </div>
     )

@@ -140,7 +140,7 @@ function WorldSourceSection() {
           <div style={{ fontSize: 10, color: '#999', textTransform: 'uppercase', letterSpacing: 1 }}>
             {t('settings.web.recoverySaves')}
           </div>
-          <div style={{ fontSize: 10, color: '#666', margin: '5px 0 7px', lineHeight: 1.45 }}>
+          <div style={{ fontSize: 10, color: 'var(--px-muted)', margin: '5px 0 7px', lineHeight: 1.45 }}>
             {t('settings.web.recoveryNote')}
           </div>
           {recoveries.slice(0, 8).map((recovery) => (

@@ -209,7 +209,7 @@
   font-size: 10px;
 }
 .stats-tick {
-  color: #444;
+  color: var(--px-muted);
   font-size: 9px;
   min-width: 36px;
 }
@@ -218,7 +218,7 @@
   min-width: 70px;
 }
 .stats-detail {
-  color: #666;
+  color: var(--px-muted);
   flex: 1;
 }
 .stats-death-grid {

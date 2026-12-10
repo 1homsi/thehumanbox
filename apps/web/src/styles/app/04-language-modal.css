@@ -281,6 +281,6 @@
 }
 .lang-lineage-count {
   font-size: 8px;
-  color: #888;
+  color: var(--px-muted);
   margin-left: 4px;
 }

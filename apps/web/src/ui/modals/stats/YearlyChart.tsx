@@ -11,7 +11,7 @@ export function YearlyChart({ births, deaths }: { births: number[]; deaths: numb
   const years = useMemo(() => yearlySeries(births, deaths), [births, deaths])
   if (years.length === 0) {
     return (
-      <div style={{ color: '#444', fontSize: 11, textAlign: 'center', padding: '20px 0' }}>
+      <div style={{ color: 'var(--px-muted)', fontSize: 11, textAlign: 'center', padding: '20px 0' }}>
         {t('dialogs.stats.firstYear')}
       </div>
     )
