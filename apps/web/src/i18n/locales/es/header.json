@@ -44,10 +44,10 @@
   "save": {
     "loading": "cargando el guardado local…",
     "retrying": "reintentando el almacenamiento local…",
-    "restored": "mundo restaurado en el tick {tick}",
+    "restored": "mundo restaurado a {when}",
     "newWorld": "nuevo mundo local listo",
-    "saving": "guardando el tick {tick}…",
-    "saved": "guardado localmente · tick {tick}",
+    "saving": "guardando {when}…",
+    "saved": "guardado localmente · {when}",
     "savingWorld": "guardando el mundo…"
   },
   "sandbox": {

@@ -44,10 +44,10 @@
   "save": {
     "loading": "ローカルの保存データを読み込み中…",
     "retrying": "ローカルストレージを再試行中…",
-    "restored": "ティック{tick}で世界を復元",
+    "restored": "{when}の世界を復元",
     "newWorld": "新しいローカル世界の準備ができました",
-    "saving": "ティック{tick}を保存中…",
-    "saved": "ローカルに保存 · ティック{tick}",
+    "saving": "{when}を保存中…",
+    "saved": "ローカルに保存 · {when}",
     "savingWorld": "世界を保存中…"
   },
   "sandbox": {
