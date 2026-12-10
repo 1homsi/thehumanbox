@@ -75,6 +75,20 @@ describe('ReturnHint', () => {
     expect(host.querySelector('.return-hint-recap')).toBeNull()
   })
 
+  it('says how many people live in the world, and leaves it out when nobody is left', () => {
+    const host = render()
+    settle()
+    expect(host.textContent).toContain(t('dialogs.returning.people', { count: '2' }))
+    expect(host.textContent).toContain('2 people live in your world.')
+    act(() => roots.splice(0).forEach((root) => root.unmount()))
+
+    const gone = { ...world, organisms: world.organisms.map((o) => ({ ...o, alive: false })) } as WorldState
+    const empty = render({ world: gone })
+    settle()
+    expect(empty.textContent).toContain(t('dialogs.returning.empty'))
+    expect(empty.textContent).not.toContain('live in your world')
+  })
+
   it('stays away for a fresh world, a first visit, or a reload within the hour', () => {
     for (const props of [{ resumed: false }, { hoursAway: null }, { hoursAway: 0.2 }]) {
       const host = render(props)
@@ -153,6 +167,18 @@ describe('ReturnHint', () => {
     expect(host.textContent).toContain(t('dialogs.returning.goal', { goal: 'Grow', progress: '1 of 5' }))
     act(() => host.querySelector<HTMLButtonElement>('.opening-try')!.click())
     expect(openGoals).toHaveBeenCalled()
+  })
+
+  it('opens the chronicles so a returning player can catch up on the story', () => {
+    useUIStore.setState({ showChronicles: false })
+    const host = render()
+    settle()
+    const button = host.querySelector<HTMLButtonElement>('.return-hint-chronicles')!
+    expect(button.textContent).toBe(t('dialogs.chronicles.title'))
+    act(() => button.click())
+    expect(useUIStore.getState().showChronicles).toBe(true)
+    expect(track).toHaveBeenCalledWith('return_hint_used', { kind: 'peril', action: 'chronicles' })
+    expect(host.querySelector('.return-hint')).toBeNull()
   })
 
   it('can be closed, and goes by itself after its time', () => {

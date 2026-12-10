@@ -427,6 +427,21 @@
     "events": "wydarzenia życia ({count})",
     "stuck": "⚠ ten organizm utknął: ta sama czynność {count} razy z rzędu",
     "noEvents": "brak zapisanych wydarzeń",
+    "entry": {
+      "closeFriends": "zaprzyjaźnił się blisko z {name}",
+      "madePeace": "pogodził się z {name}",
+      "lostBeloved": "straciłem ukochaną osobę: {name}",
+      "witnessedDie": "widział śmierć: {name}",
+      "inheritedHome": "odziedziczył rodzinny dom po: {name}",
+      "fellInLove": "zakochał się: {name}",
+      "gaveBirth": "urodziła: {name}",
+      "welcomed": "powitał na świecie: {name}",
+      "competing": "rywalizuje z {name} o tę samą osobę",
+      "movedInWith": "zamieszkał z {name}",
+      "movedInWithMe": "{name} zamieszkał u mnie",
+      "fedByChild": "karmione przez moje dziecko: {name}",
+      "partedWays": "rozstał się z {name}"
+    },
     "category": {
       "achievement": "osiągnięcie",
       "apprenticeship": "terminowanie",
@@ -846,6 +861,12 @@
     "peril": "{tribe} jest na krawędzi: {remaining}, {reason}. Możesz: {action}.",
     "campaign": "{tribe} wciąż wykonuje zadanie, które mu dałeś. {progress}.",
     "goal": "Twój następny cel: {goal} ({progress}).",
+    "people": {
+      "one": "W twoim świecie żyje {count} osoba.",
+      "few": "W twoim świecie żyją {count} osoby.",
+      "many": "W twoim świecie żyje {count} osób.",
+      "other": "W twoim świecie żyje {count} osoby."
+    },
     "age": "{tribe} zmierza ku epoce: {era}. Następnie potrzebuje: {secret}.",
     "tribe": "{tribe} jest tam, gdzie go zostawiłeś. Obserwuj albo wkrocz z mocą.",
     "empty": "Nikt nie pozostał przy życiu. Dodaj ludzi paskiem na dole albo zacznij nowy świat w Ustawieniach.",

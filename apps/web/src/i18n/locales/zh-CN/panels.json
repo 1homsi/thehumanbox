@@ -19,6 +19,14 @@
     "showAll": "当前显示全部事件。点击仅显示重要事件。"
   },
   "eventRow": {
+    "detail": {
+      "curse": "遭到诅咒：厄运、恐惧和疾病降临其身",
+      "disease_death": "死于疾病",
+      "forsaken": "觉得被众神抛弃了",
+      "loss": "母亲再也无法承受，妊娠终止了",
+      "service": "祭司在神庙主持每周的礼拜",
+      "speech": "首领在广场上发表演讲"
+    },
     "goThere": "前往此处"
   },
   "headlines": {

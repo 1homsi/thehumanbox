@@ -405,6 +405,9 @@
   display: block;
   color: var(--px-muted, #b8a888);
 }
+.return-hint-chronicles {
+  flex: none;
+}
 @keyframes opening-line-in {
   from {
     opacity: 0;

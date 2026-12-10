@@ -19,6 +19,14 @@
     "showAll": "Pokazano wszystko. Kliknij, aby pokazać tylko to, co ważne."
   },
   "eventRow": {
+    "detail": {
+      "curse": "został przeklęty: spadły na niego pech, strach i choroba",
+      "disease_death": "uległ chorobie",
+      "forsaken": "czują się opuszczeni przez bogów",
+      "loss": "ciąża się skończyła, gdy matka nie mogła jej dłużej donosić",
+      "service": "kapłan prowadzi cotygodniowe nabożeństwo w świątyni",
+      "speech": "przywódca wygłasza przemowę na placu"
+    },
     "goThere": "Przejdź tam"
   },
   "headlines": {

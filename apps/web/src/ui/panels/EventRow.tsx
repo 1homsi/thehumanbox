@@ -4,6 +4,7 @@ import { useUIStore } from '../../state/store'
 import { useWorldStore } from '../../state/worldStore'
 import { EVENT_ICONS, EVENT_COLORS } from '../../shared/constants'
 import { eventTarget } from '../../game/model/event-target'
+import { eventDetailText } from '../../game/model/event-detail'
 import { formatNumber, t } from '../../i18n'
 import { tribeFocus } from '../../shared/viewerSelection'
 
@@ -42,7 +43,7 @@ export function EventRow({ event }: { event: SimEvent }) {
         {EVENT_ICONS[event.type]}
       </span>
       <span className="event-actor">{event.actor}</span>
-      <span className="event-detail">{event.detail}</span>
+      <span className="event-detail">{eventDetailText(event)}</span>
     </div>
   )
 }

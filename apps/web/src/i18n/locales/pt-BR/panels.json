@@ -19,6 +19,14 @@
     "showAll": "Mostrando tudo. Clique para mostrar só o que importa."
   },
   "eventRow": {
+    "detail": {
+      "curse": "foi amaldiçoado: azar, medo e doença caíram sobre ele",
+      "disease_death": "sucumbiu à doença",
+      "forsaken": "sentem-se abandonados pelos deuses",
+      "loss": "a gravidez terminou quando a mãe não pôde mais levá-la adiante",
+      "service": "o sacerdote conduz o culto semanal no templo",
+      "speech": "o líder faz um discurso na praça"
+    },
     "goThere": "Ir até lá"
   },
   "headlines": {

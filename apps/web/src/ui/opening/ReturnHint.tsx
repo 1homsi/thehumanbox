@@ -14,7 +14,7 @@ import { visitInfo } from '../../shared/visits'
 import { screenBusy } from '../toasts/screenBusy'
 import { ToolSprite } from '../toolbar/ToolSprite'
 import { toolName } from '../toolbar/tool-tips'
-import { returnHintLine } from './opening-lines'
+import { returnHintLine, returnPeopleLine } from './opening-lines'
 import { sessionRecapLine, sessionTracker, type SessionRecap, type SessionTracker } from './session-recap'
 
 /** Away at least this long counts as coming back; a reload or a language change does not. */
@@ -126,8 +126,8 @@ export function ReturnHint({
     setClosed(true)
     trackEvent('return_hint_closed', { kind: hint.kind, how: 'close' })
   }
-  const use = (go: () => void) => {
-    trackEvent('return_hint_used', { kind: hint.kind })
+  const use = (go: () => void, extra?: { action: string }) => {
+    trackEvent('return_hint_used', { kind: hint.kind, ...extra })
     setClosed(true)
     go()
   }
@@ -138,6 +138,7 @@ export function ReturnHint({
     if (home) useCameraFocus.getState().focusTile(Math.round(home.x), Math.round(home.y))
   }
 
+  const people = returnPeopleLine(world)
   let action: { label: string; icon?: string; run: () => void } | null = null
   if (hint.kind === 'peril') {
     const tool = onPickToolAt ? toolById(hint.tool) : undefined
@@ -169,6 +170,7 @@ export function ReturnHint({
         <strong className="return-hint-year">
           {t('dialogs.returning.title', { year: formatNumber(calendarAt(world.tick).year) })}
         </strong>{' '}
+        {people && `${people} `}
         {returnHintLine(hint)}
         {recap && <span className="return-hint-recap">{sessionRecapLine(recap)}</span>}
       </p>
@@ -178,6 +180,13 @@ export function ReturnHint({
           {action.label}
         </button>
       )}
+      <button
+        type="button"
+        className="lang-btn return-hint-chronicles"
+        onClick={() => use(() => useUIStore.getState().openChronicles(), { action: 'chronicles' })}
+      >
+        {t('dialogs.chronicles.title')}
+      </button>
       <button type="button" className="opening-skip" onClick={close}>
         {t('dialogs.opening.done')}
       </button>

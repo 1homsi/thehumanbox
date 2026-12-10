@@ -14,14 +14,14 @@ import { drawClouds } from '../../decorations'
 import { firstCellAtRow, specialTileIndex } from '../../special-tiles'
 import { OCEAN } from '../../art-palette'
 import { emitShimmerRects, emitStarRects, emitWaveletRects, waterCellIndex } from '../../water-fx'
-import type { CfFrame } from './frame'
+import { painterView, type CfFrame } from './frame'
 import { OWNER_COLOURS, ownerReason } from './owner-reason'
 
 type Ctx = CanvasRenderingContext2D
 
 /** Clouds drifting over the ground (they were part of `draw_overlays`). */
 export function paintClouds(ctx: Ctx, f: CfFrame): void {
-  drawClouds(ctx, f.W, f.H, f.world.weather, f.t)
+  drawClouds(ctx, f.W, f.H, f.world.weather, f.t, painterView(f, TILE), f.zoom >= 1.5)
 }
 
 export function paintOwners(ctx: Ctx, f: CfFrame): void {
