@@ -44,10 +44,10 @@
   "save": {
     "loading": "正在加载本地存档…",
     "retrying": "正在重试本地存储…",
-    "restored": "已在第 {tick} 时刻恢复世界",
+    "restored": "已恢复世界：{when}",
     "newWorld": "新的本地世界已就绪",
-    "saving": "正在保存第 {tick} 时刻…",
-    "saved": "已保存到本地 · 第 {tick} 时刻",
+    "saving": "正在保存：{when}…",
+    "saved": "已保存到本地 · {when}",
     "savingWorld": "正在保存世界…"
   },
   "sandbox": {

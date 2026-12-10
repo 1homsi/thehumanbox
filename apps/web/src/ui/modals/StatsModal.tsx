@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import clsx from 'clsx'
 import type { WorldState } from '../../shared/types'
 import { eraWord } from '../../shared/era-words'
@@ -11,6 +11,7 @@ import { yearlySeries } from '../../game/model/yearly'
 import { legendsOf } from '../../game/model/legends'
 import { deathCauses, discoveryMilestones, popHistoryToNow } from '../../game/model/stats-story'
 import { eventDate } from '../event-date'
+import { requestFreshFrame } from '../../simulation/fresh-frame'
 import { DAY_LENGTH } from './stats/constants'
 import { PopChart } from './stats/PopChart'
 import { YearlyChart } from './stats/YearlyChart'
@@ -43,7 +44,19 @@ type Tab = (typeof TABS)[number]
 const TAB_ICON: Record<Tab, string> = { people: '👥', tribes: '🏘️', world: '🗺️', records: '⭐' }
 
 export function StatsModal({ world: liveWorld, onClose }: Props) {
-  const { frozen: world, reload } = useFrozenSnapshot(() => liveWorld)
+  const { frozen: world, reload: freeze } = useFrozenSnapshot(() => liveWorld)
+  const staleHistory = useRef<WorldState['history'] | null>(liveWorld.history)
+  useEffect(() => requestFreshFrame(), [])
+  useEffect(() => {
+    if (staleHistory.current === null || liveWorld.history === staleHistory.current) return
+    staleHistory.current = null
+    freeze()
+  }, [liveWorld.history, freeze])
+  const reload = () => {
+    staleHistory.current = liveWorld.history
+    freeze()
+    requestFreshFrame()
+  }
   const nerdStats = useNerdStats()
   const openCiv = useUIStore((s) => s.openCiv)
   const [tab, setTab] = useState<Tab>('people')

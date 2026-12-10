@@ -354,6 +354,7 @@
     },
     "headlines": {
       "heading": "見出し",
+      "seasonDay": "{season}{day}日目",
       "empty": "まだ注目すべき出来事はありません"
     }
   },

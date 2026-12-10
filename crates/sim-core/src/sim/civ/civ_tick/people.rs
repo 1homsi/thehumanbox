@@ -1,4 +1,5 @@
 use super::*;
+use crate::organism::organism::Hot;
 
 pub(super) fn tick_age_stages(sim: &mut Simulation) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
@@ -205,7 +206,7 @@ pub(super) fn tick_specialties(sim: &mut Simulation) {
                     o.traits.aggression,
                     o.traits.social_tendency,
                     o.lineage_id.to_string(),
-                    o.discoveries.contains("writing"),
+                    o.discoveries.has(Hot::Writing),
                 ))
             } else {
                 None
@@ -587,8 +588,8 @@ pub(super) fn tick_education(sim: &mut Simulation) {
         if near_school && org.age_stage() != AgeStage::Infant {
             org.schooling_ticks = org.schooling_ticks.saturating_add(300);
             org.literacy = (org.literacy + 0.05).min(1.0);
-        } else if org.discoveries.contains("language") || org.discoveries.contains("writing") {
-            let cap = if org.discoveries.contains("writing") {
+        } else if org.discoveries.has(Hot::Language) || org.discoveries.has(Hot::Writing) {
+            let cap = if org.discoveries.has(Hot::Writing) {
                 0.6
             } else {
                 0.35

@@ -369,6 +369,7 @@
     },
     "headlines": {
       "heading": "Headlines",
+      "seasonDay": "{season} {day}",
       "empty": "No notable events yet"
     }
   },

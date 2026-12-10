@@ -44,10 +44,10 @@
   "save": {
     "loading": "yerel kayıt yükleniyor…",
     "retrying": "yerel depolama yeniden deneniyor…",
-    "restored": "dünya {tick} tikinde geri yüklendi",
+    "restored": "dünya geri yüklendi: {when}",
     "newWorld": "yeni yerel dünya hazır",
-    "saving": "{tick} tiki kaydediliyor…",
-    "saved": "yerel olarak kaydedildi · tik {tick}",
+    "saving": "kaydediliyor: {when}…",
+    "saved": "yerel olarak kaydedildi · {when}",
     "savingWorld": "dünya kaydediliyor…"
   },
   "sandbox": {
