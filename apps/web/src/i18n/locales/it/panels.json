@@ -631,7 +631,10 @@
     "losing": "{name} perde persone per la fame",
     "gone": "{name} è scomparsa per fame",
     "go": "Vai a {name}",
-    "more": "Altre {count} tribù sono a corto di cibo",
+    "more": {
+      "one": "Ancora {count} tribù è a corto di cibo",
+      "other": "Altre {count} tribù sono a corto di cibo"
+    },
     "dismiss": "Chiudi"
   },
   "world": {

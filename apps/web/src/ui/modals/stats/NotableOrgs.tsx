@@ -20,7 +20,7 @@ export function NotableOrgs({ organisms }: { organisms: WorldState['organisms'] 
       <span className="notable-list">
         {list.map((o) => (
           <span key={o.id} className="notable-entry" style={{ color: lineageColor(o.lineage_id) }}>
-            {personName(o)} <span style={{ color: '#666' }}>{pick(o)}</span>
+            {personName(o)} <span style={{ color: 'var(--px-muted)' }}>{pick(o)}</span>
           </span>
         ))}
       </span>

@@ -1,7 +1,7 @@
 {
   "progressOf": "{done} / {total}",
   "age": {
-    "years": "{years} 年"
+    "years": "{count} 年"
   },
   "duration": {
     "lessThanDay": "1 日未満",
@@ -282,8 +282,10 @@
   },
   "family": {
     "line": "{surname} ×{living}",
-    "longestLine": "{surname} ×{living}、最年長 {days} 日（最長寿）",
-    "sentence": "この部族の{surname}家：生存 {living} 人、最年長は {days} 日。"
+    "longestLine": "{surname} ×{living}、最年長 {days}（最長寿）",
+    "sentence": "この部族の{surname}家：{living}、最年長は {days}。",
+    "dayCount": "{count} 日",
+    "livingCount": "生存 {count} 人"
   },
   "death": {
     "cause": {

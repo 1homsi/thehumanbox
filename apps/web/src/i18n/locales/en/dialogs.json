@@ -351,7 +351,11 @@
         "one": "{count} caravan traveling",
         "other": "{count} caravans traveling"
       },
-      "totals": "{deliveries} deliveries · {volume} goods moved",
+      "totals": "{deliveries} · {volume} goods moved",
+      "deliveryCount": {
+        "one": "{count} delivery",
+        "other": "{count} deliveries"
+      },
       "routeStats": "{distance} tiles · {delivered} delivered · {volume} volume",
       "enRoute": "{count} en route",
       "readyToUnload": "ready to unload",
@@ -680,10 +684,18 @@
         "one": "friendship",
         "other": "friendships"
       },
+      "rivalryCount": {
+        "one": "{count} rivalry",
+        "other": "{count} rivalries"
+      },
+      "friendshipCount": {
+        "one": "{count} friendship",
+        "other": "{count} friendships"
+      },
       "tiesWhy": {
-        "war": "Tribes are fighting. {rivals} rivalries, {allies} friendships.",
-        "tense": "Tense: {rivals} rivalries against {allies} friendships.",
-        "peace": "Mostly at peace: {allies} friendships, {rivals} rivalries.",
+        "war": "Tribes are fighting. {rivals}, {allies}.",
+        "tense": "Tense: {rivals} against {allies}.",
+        "peace": "Mostly at peace: {allies}, {rivals}.",
         "met": "The tribes have met, but no friendships or rivalries yet.",
         "alone": "The tribes have not met each other yet."
       }
@@ -733,7 +745,16 @@
   "tree": {
     "title": "Family tree",
     "heading": "FAMILY TREE",
-    "summary": "{alive} alive · {ancestors} ancestors · {generations} generations",
+    "summary": "{alive} · {ancestors} · {generations}",
+    "aliveCount": "{count} alive",
+    "ancestorCount": {
+      "one": "{count} ancestor",
+      "other": "{count} ancestors"
+    },
+    "generationCount": {
+      "one": "{count} generation",
+      "other": "{count} generations"
+    },
     "reload": "Reload from current world",
     "close": "Close",
     "generation": "generation {gen}",

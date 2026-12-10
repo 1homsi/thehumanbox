@@ -5,7 +5,10 @@
   "star": "Stern",
   "live": "LIVE",
   "connecting": "Verbindung wird hergestellt…",
-  "tickTip": "Simulations-Tick {tick}. 600 Ticks ergeben einen Tag in der Welt. {days} Tage sind vergangen.",
+  "tickTip": {
+    "one": "Simulations-Tick {tick}. 600 Ticks ergeben einen Tag in der Welt. {days} Tag ist vergangen.",
+    "other": "Simulations-Tick {tick}. 600 Ticks ergeben einen Tag in der Welt. {days} Tage sind vergangen."
+  },
   "tick": "Tick {tick}",
   "moonTitle": "Mond: {phase}",
   "moonBody": "Jahr {year}, Tag {day}.",

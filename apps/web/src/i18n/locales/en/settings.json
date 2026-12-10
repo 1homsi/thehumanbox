@@ -192,7 +192,10 @@
     "none": "No mods yet.",
     "storedNote": "Mods are kept in this browser and saved with your world, so an exported world brings its mods along.",
     "worldModsTitle": "Some of this world's mods are off",
-    "worldModsBody": "{count} mod(s) saved with this world no longer pass the checks, so their powers are off. The world plays on without them; Settings → Mods says what is wrong.",
+    "worldModsBody": {
+      "one": "{count} mod saved with this world no longer passes the checks, so its powers are off. The world plays on without it; Settings → Mods says what is wrong.",
+      "other": "{count} mods saved with this world no longer pass the checks, so their powers are off. The world plays on without them; Settings → Mods says what is wrong."
+    },
     "by": "by {author}",
     "enable": "Use {name}",
     "remove": "Remove",

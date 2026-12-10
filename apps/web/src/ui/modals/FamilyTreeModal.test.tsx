@@ -55,3 +55,14 @@ describe('FamilyTreeModal hint', () => {
     expect(render(false)).toContain(t('dialogs.tree.hint'))
   })
 })
+
+describe('FamilyTreeModal summary', () => {
+  it('counts one generation in the singular', () => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    act(() => root?.render(<FamilyTreeModal organisms={[]} currentTick={0} onClose={() => {}} />))
+    expect(document.body.textContent).toContain('0 alive · 0 ancestors · 1 generation')
+    expect(document.body.textContent).not.toContain('1 generations')
+  })
+})

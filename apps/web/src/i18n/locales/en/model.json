@@ -1,7 +1,10 @@
 {
   "progressOf": "{done} of {total}",
   "age": {
-    "years": "{years} yrs"
+    "years": {
+      "one": "{count} yr",
+      "other": "{count} yrs"
+    }
   },
   "duration": {
     "lessThanDay": "less than a day",
@@ -289,8 +292,13 @@
   },
   "family": {
     "line": "{surname} ×{living}",
-    "longestLine": "{surname} ×{living}, eldest {days} days (longest-lived)",
-    "sentence": "The {surname} family in this tribe: {living} living, the eldest {days} days old."
+    "longestLine": "{surname} ×{living}, eldest {days} (longest-lived)",
+    "sentence": "The {surname} family in this tribe: {living}, the eldest {days} old.",
+    "dayCount": {
+      "one": "{count} day",
+      "other": "{count} days"
+    },
+    "livingCount": "{count} living"
   },
   "death": {
     "cause": {
@@ -404,7 +412,10 @@
       "building": "being built",
       "sailing": "under sail",
       "moored": "moored at harbour",
-      "cargo": "carrying {count} goods"
+      "cargo": {
+        "one": "carrying {count} good",
+        "other": "carrying {count} goods"
+      }
     },
     "animal": {
       "named": "named {name}",

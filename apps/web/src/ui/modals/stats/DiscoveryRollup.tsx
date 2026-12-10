@@ -15,7 +15,9 @@ export function DiscoveryRollup({ organisms }: { organisms: WorldState['organism
 
   if (rows.length === 0) {
     return (
-      <div style={{ color: '#333', fontSize: 11, padding: '8px 0' }}>{t('dialogs.stats.noDiscoveries')}</div>
+      <div style={{ color: 'var(--px-muted)', fontSize: 11, padding: '8px 0' }}>
+        {t('dialogs.stats.noDiscoveries')}
+      </div>
     )
   }
   const visible = showAll ? rows : rows.slice(0, TOP_N)

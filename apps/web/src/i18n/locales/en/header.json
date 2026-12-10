@@ -5,7 +5,10 @@
   "star": "star",
   "live": "LIVE",
   "connecting": "connecting…",
-  "tickTip": "Simulation tick {tick}. 600 ticks are one in-world day. {days} days have passed.",
+  "tickTip": {
+    "one": "Simulation tick {tick}. 600 ticks are one in-world day. {days} day has passed.",
+    "other": "Simulation tick {tick}. 600 ticks are one in-world day. {days} days have passed."
+  },
   "tick": "tick {tick}",
   "moonTitle": "moon: {phase}",
   "moonBody": "Year {year}, day {day}.",

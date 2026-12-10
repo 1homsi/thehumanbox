@@ -145,7 +145,7 @@ export function MemoriesSection({
                     )}
                   </span>
                   <span
-                    style={{ color: '#444', fontFamily: 'monospace', fontSize: 9, marginLeft: 6 }}
+                    style={{ color: 'var(--px-muted)', fontFamily: 'monospace', fontSize: 9, marginLeft: 6 }}
                     title={t('person.memories.salienceOnly', { percent: (m.salience * 100).toFixed(0) })}
                   >
                     {'▮'.repeat(bars)}

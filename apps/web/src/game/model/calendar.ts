@@ -71,5 +71,5 @@ export function ageInYears(ageTicks: number): string {
           maximumFractionDigits: 1,
         })
       : formatNumber(Math.floor(years))
-  return t('model.age.years', { years: shown })
+  return t('model.age.years', { count: shown })
 }

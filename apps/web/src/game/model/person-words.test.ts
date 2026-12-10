@@ -8,6 +8,7 @@ import {
   storyEvents,
   tribeName,
 } from './person-words'
+import { loadLocale } from '../../i18n'
 import { YEAR_TICKS } from './calendar'
 
 const even = {
@@ -43,6 +44,17 @@ describe('person words', () => {
   it('says age as a life stage and whole years', () => {
     expect(ageWords({ age: YEAR_TICKS / 2 })).toBe('first year')
     expect(ageWords({ age: YEAR_TICKS * 3.7, age_stage: 'adult' })).toBe('adult, 3 yrs')
+  })
+
+  it('says one year in the singular', async () => {
+    expect(ageWords({ age: YEAR_TICKS * 1.5, age_stage: 'child' })).toBe('child, 1 yr')
+    await loadLocale('fr')
+    try {
+      expect(ageWords({ age: YEAR_TICKS * 1.5 })).toBe('1 an')
+      expect(ageWords({ age: YEAR_TICKS * 4 })).toBe('4 ans')
+    } finally {
+      await loadLocale('en')
+    }
   })
 
   it('turns what they are doing into a readable line', () => {

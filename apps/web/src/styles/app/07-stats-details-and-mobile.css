@@ -12,7 +12,7 @@
 }
 .age-label {
   flex: 0 0 40px;
-  color: #888;
+  color: var(--px-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   font-size: 9px;
@@ -55,7 +55,7 @@
 }
 .trait-label {
   flex: 0 0 90px;
-  color: #888;
+  color: var(--px-muted);
   text-transform: capitalize;
 }
 .trait-bar-wrap {
@@ -89,7 +89,7 @@
   align-items: center;
   justify-content: space-between;
   font-size: 10px;
-  color: #888;
+  color: var(--px-muted);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   margin-bottom: 2px;
@@ -131,7 +131,7 @@
   font-variant-numeric: tabular-nums;
 }
 .disc-pct {
-  color: #666;
+  color: var(--px-muted);
   font-size: 10px;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -151,7 +151,7 @@
 }
 .notable-label {
   flex: 0 0 80px;
-  color: #888;
+  color: var(--px-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   font-size: 9px;
@@ -188,11 +188,12 @@
   padding: 8px 14px;
   border-top: 1px solid #372a21;
   font-size: 10px;
-  color: #666;
+  color: var(--px-muted);
   flex-shrink: 0;
 }
 .tree-legend-key {
   margin-left: 8px;
+  text-shadow: 0 1px 0 var(--px-ink);
 }
 .tree-zoom-level {
   margin-left: auto;

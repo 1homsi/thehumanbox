@@ -1106,7 +1106,9 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                   </span>
                   <span className="civ-row-sub">
                     {t('dialogs.civ.trade.totals', {
-                      deliveries: formatNumber(tradeRoutes.reduce((sum, route) => sum + route.deliveries, 0)),
+                      deliveries: t('dialogs.civ.trade.deliveryCount', {
+                        count: formatNumber(tradeRoutes.reduce((sum, route) => sum + route.deliveries, 0)),
+                      }),
                       volume: formatNumber(tradeRoutes.reduce((sum, route) => sum + route.volume, 0)),
                     })}
                   </span>

@@ -192,7 +192,10 @@
     "none": "Nenhum mod ainda.",
     "storedNote": "Os mods ficam neste navegador e são salvos com o seu mundo, então um mundo exportado leva seus mods junto.",
     "worldModsTitle": "Alguns mods deste mundo estão desligados",
-    "worldModsBody": "{count} mod(s) salvo(s) com este mundo não passam mais nas verificações, então seus poderes estão desligados. O mundo segue sem eles; Configurações → Mods diz o que há de errado.",
+    "worldModsBody": {
+      "one": "{count} mod salvo com este mundo não passa mais nas verificações, então seus poderes estão desligados. O mundo segue sem ele; Configurações → Mods diz o que há de errado.",
+      "other": "{count} mods salvos com este mundo não passam mais nas verificações, então seus poderes estão desligados. O mundo segue sem eles; Configurações → Mods diz o que há de errado."
+    },
     "by": "por {author}",
     "enable": "Usar {name}",
     "remove": "Remover",

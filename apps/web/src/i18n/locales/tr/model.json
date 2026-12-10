@@ -1,7 +1,7 @@
 {
   "progressOf": "{done} / {total}",
   "age": {
-    "years": "{years} yıl"
+    "years": "{count} yıl"
   },
   "duration": {
     "lessThanDay": "bir günden az",
@@ -282,8 +282,10 @@
   },
   "family": {
     "line": "{surname} ×{living}",
-    "longestLine": "{surname} ×{living}, en yaşlısı {days} günlük (en uzun ömürlü)",
-    "sentence": "Bu kabilede {surname} ailesi: {living} canlı, en yaşlısı {days} günlük."
+    "longestLine": "{surname} ×{living}, en yaşlısı {days} (en uzun ömürlü)",
+    "sentence": "Bu kabilede {surname} ailesi: {living}, en yaşlısı {days}.",
+    "dayCount": "{count} günlük",
+    "livingCount": "{count} canlı"
   },
   "death": {
     "cause": {

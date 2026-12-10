@@ -19,19 +19,19 @@ interface Props {
 
 const KIND_META: Record<string, { icon: SpriteName; label: MessageKey; color: string }> = {
   courtship: { icon: 'ring', label: 'dialogs.conversations.kinds.courtship', color: '#d4a843' },
-  bonded: { icon: 'heart', label: 'dialogs.conversations.kinds.bonded', color: '#c07090' },
-  farewell: { icon: 'dove', label: 'dialogs.conversations.kinds.farewell', color: '#778' },
+  bonded: { icon: 'heart', label: 'dialogs.conversations.kinds.bonded', color: '#cc7a9c' },
+  farewell: { icon: 'dove', label: 'dialogs.conversations.kinds.farewell', color: 'var(--px-muted-raised)' },
   chat: { icon: 'v_bubble', label: 'dialogs.conversations.kinds.chat', color: '#5b9' },
   gossip: { icon: 'v_eye', label: 'dialogs.conversations.kinds.gossip', color: '#b98ad0' },
   excited: { icon: 'sparkle', label: 'dialogs.conversations.kinds.excited', color: '#7bbbff' },
-  argue: { icon: 'bolt', label: 'dialogs.conversations.kinds.argue', color: '#e06030' },
+  argue: { icon: 'bolt', label: 'dialogs.conversations.kinds.argue', color: '#e8703f' },
 }
 
 function kindMeta(kind: string): { icon: SpriteName; label: string; color: string } {
   const meta = KIND_META[kind]
   return meta
     ? { icon: meta.icon, label: t(meta.label), color: meta.color }
-    : { icon: 'v_bubble', label: kind, color: '#666' }
+    : { icon: 'v_bubble', label: kind, color: 'var(--px-muted-raised)' }
 }
 
 const ConvoBlock = memo(function ConvoBlock({
@@ -52,13 +52,13 @@ const ConvoBlock = memo(function ConvoBlock({
   const trust = selfOrg.org_trust?.[entry.with_id] ?? 0
   const rel =
     selfOrg.partner_id === entry.with_id
-      ? { text: t('dialogs.conversations.relPartner'), color: '#c07090' }
+      ? { text: t('dialogs.conversations.relPartner'), color: '#cc7a9c' }
       : selfOrg.friends?.[entry.with_id]
         ? { text: t('dialogs.conversations.relFriend'), color: '#5b9' }
         : trust > 0.25
           ? { text: t('dialogs.conversations.relTrusts'), color: '#7bbbff' }
           : trust < -0.25
-            ? { text: t('dialogs.conversations.relWary'), color: '#e06030' }
+            ? { text: t('dialogs.conversations.relWary'), color: '#e8703f' }
             : null
 
   return (
@@ -157,7 +157,7 @@ function ConversationsModalBody({ org, allOrgs, sexWords, onClose }: Props) {
             </span>
           )}
           {partnerOrg && (
-            <span style={{ color: '#c07090', marginLeft: 8 }}>
+            <span style={{ color: '#cc7a9c', marginLeft: 8 }}>
               ♥ <span style={{ color: lineageColor(partnerOrg.lineage_id) }}>{personName(partnerOrg)}</span>
             </span>
           )}

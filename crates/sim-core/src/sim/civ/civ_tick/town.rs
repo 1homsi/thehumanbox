@@ -140,16 +140,7 @@ fn reserved_by_other(sim: &Simulation, x: i32, y: i32, id: u32) -> bool {
 }
 
 fn built_tiles(sim: &Simulation) -> HashSet<(i32, i32)> {
-    let mut covered = HashSet::default();
-    for building in sim.buildings.iter().filter(|b| !b.decorative) {
-        let (width, height) = building.footprint();
-        for dy in 0..i32::from(height) {
-            for dx in 0..i32::from(width) {
-                covered.insert((building.x + dx, building.y + dy));
-            }
-        }
-    }
-    covered
+    super::footprint_set(sim.buildings.iter().filter(|b| !b.decorative))
 }
 
 fn chebyshev(a: [i32; 2], b: [i32; 2]) -> i32 {
@@ -573,9 +564,12 @@ fn lay_town(
 }
 
 fn owned_count(sim: &Simulation, lineage: &str, kinds: &[BuildingKind]) -> usize {
+    let Some(tribe) = crate::intern::Sym::existing(lineage) else {
+        return 0;
+    };
     sim.buildings
         .iter()
-        .filter(|b| !b.decorative && b.owner_lineage.as_deref() == Some(lineage) && kinds.contains(&b.kind))
+        .filter(|b| b.owner_lineage == Some(tribe) && !b.decorative && kinds.contains(&b.kind))
         .count()
 }
 

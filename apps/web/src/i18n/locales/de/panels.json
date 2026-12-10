@@ -631,7 +631,10 @@
     "losing": "{name} verliert Menschen durch Hunger",
     "gone": "{name} ist verhungert",
     "go": "Zu {name}",
-    "more": "{count} weitere Stämme haben zu wenig Nahrung",
+    "more": {
+      "one": "{count} weiterer Stamm hat zu wenig Nahrung",
+      "other": "{count} weitere Stämme haben zu wenig Nahrung"
+    },
     "dismiss": "Schließen"
   },
   "world": {

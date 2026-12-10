@@ -336,7 +336,8 @@
         "one": "이동 중인 캐러밴 {count}개",
         "other": "이동 중인 캐러밴 {count}개"
       },
-      "totals": "배송 {deliveries}회 · 이동한 물품 {volume}",
+      "totals": "{deliveries} · 이동한 물품 {volume}",
+      "deliveryCount": "배송 {count}회",
       "routeStats": "{distance}타일 · 배송 {delivered} · 물량 {volume}",
       "enRoute": "이동 중 {count}",
       "readyToUnload": "하역 준비 완료",
@@ -647,10 +648,12 @@
         "one": "개의 우호",
         "other": "개의 우호"
       },
+      "rivalryCount": "적대 {count}",
+      "friendshipCount": "우호 {count}",
       "tiesWhy": {
-        "war": "부족들이 싸우고 있다. 적대 {rivals}, 우호 {allies}.",
-        "tense": "긴장 상태: 적대 {rivals} 대 우호 {allies}.",
-        "peace": "대체로 평화롭다: 우호 {allies}, 적대 {rivals}.",
+        "war": "부족들이 싸우고 있다. {rivals}, {allies}.",
+        "tense": "긴장 상태: {rivals} 대 {allies}.",
+        "peace": "대체로 평화롭다: {allies}, {rivals}.",
         "met": "부족들이 서로 만났지만 아직 우호도 적대도 없다.",
         "alone": "부족들이 아직 서로 만나지 않았다."
       }
@@ -700,7 +703,10 @@
   "tree": {
     "title": "가계도",
     "heading": "가계도",
-    "summary": "생존 {alive} · 조상 {ancestors} · 세대 {generations}",
+    "summary": "{alive} · {ancestors} · {generations}",
+    "aliveCount": "생존 {count}",
+    "ancestorCount": "조상 {count}",
+    "generationCount": "세대 {count}",
     "reload": "현재 세계에서 다시 로드",
     "close": "닫기",
     "generation": "{gen}세대",

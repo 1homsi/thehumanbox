@@ -354,7 +354,8 @@
         "many": "{count} караванів у дорозі",
         "other": "{count} каравана у дорозі"
       },
-      "totals": "доставок: {deliveries} · переміщено товарів: {volume}",
+      "totals": "{deliveries} · переміщено товарів: {volume}",
+      "deliveryCount": "доставок: {count}",
       "routeStats": "{distance} клітинок · доставлено: {delivered} · обсяг: {volume}",
       "enRoute": "у дорозі: {count}",
       "readyToUnload": "готово до розвантаження",
@@ -681,10 +682,12 @@
         "many": "дружб",
         "other": "дружби"
       },
+      "rivalryCount": "ворожнеч: {count}",
+      "friendshipCount": "дружб: {count}",
       "tiesWhy": {
-        "war": "Племена воюють. Ворожнеч: {rivals}, дружб: {allies}.",
-        "tense": "Напружено: ворожнеч {rivals} проти дружб {allies}.",
-        "peace": "Переважно мир: дружб {allies}, ворожнеч {rivals}.",
+        "war": "Племена воюють ({rivals}, {allies}).",
+        "tense": "Напружено ({rivals}, {allies}).",
+        "peace": "Переважно мир ({allies}, {rivals}).",
         "met": "Племена зустрілися, але поки без дружби й ворожнечі.",
         "alone": "Племена ще не зустрічалися."
       }
@@ -734,7 +737,10 @@
   "tree": {
     "title": "Родинне дерево",
     "heading": "РОДИННЕ ДЕРЕВО",
-    "summary": "живих: {alive} · предків: {ancestors} · поколінь: {generations}",
+    "summary": "{alive} · {ancestors} · {generations}",
+    "aliveCount": "живих: {count}",
+    "ancestorCount": "предків: {count}",
+    "generationCount": "поколінь: {count}",
     "reload": "Перезавантажити з поточного світу",
     "close": "Закрити",
     "generation": "покоління {gen}",

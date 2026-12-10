@@ -336,7 +336,11 @@
         "one": "{count} carovana in viaggio",
         "other": "{count} carovane in viaggio"
       },
-      "totals": "{deliveries} consegne · {volume} beni spostati",
+      "totals": "{deliveries} · {volume} beni spostati",
+      "deliveryCount": {
+        "one": "{count} consegna",
+        "other": "{count} consegne"
+      },
       "routeStats": "{distance} caselle · {delivered} consegnati · {volume} di volume",
       "enRoute": "{count} in viaggio",
       "readyToUnload": "pronto per lo scarico",
@@ -647,10 +651,15 @@
         "one": "amicizia",
         "other": "amicizie"
       },
+      "rivalryCount": "{count} rivalità",
+      "friendshipCount": {
+        "one": "{count} amicizia",
+        "other": "{count} amicizie"
+      },
       "tiesWhy": {
-        "war": "Ci sono tribù in lotta. {rivals} rivalità, {allies} amicizie.",
-        "tense": "Tensione: {rivals} rivalità contro {allies} amicizie.",
-        "peace": "Per lo più in pace: {allies} amicizie, {rivals} rivalità.",
+        "war": "Ci sono tribù in lotta. {rivals}, {allies}.",
+        "tense": "Tensione: {rivals} contro {allies}.",
+        "peace": "Per lo più in pace: {allies}, {rivals}.",
         "met": "Le tribù si conoscono, ma non ci sono ancora amicizie né rivalità.",
         "alone": "Le tribù non si sono ancora incontrate."
       }
@@ -700,7 +709,19 @@
   "tree": {
     "title": "Albero genealogico",
     "heading": "ALBERO GENEALOGICO",
-    "summary": "{alive} vivi · {ancestors} antenati · {generations} generazioni",
+    "summary": "{alive} · {ancestors} · {generations}",
+    "aliveCount": {
+      "one": "{count} vivo",
+      "other": "{count} vivi"
+    },
+    "ancestorCount": {
+      "one": "{count} antenato",
+      "other": "{count} antenati"
+    },
+    "generationCount": {
+      "one": "{count} generazione",
+      "other": "{count} generazioni"
+    },
     "reload": "Ricarica dal mondo attuale",
     "close": "Chiudi",
     "generation": "generazione {gen}",

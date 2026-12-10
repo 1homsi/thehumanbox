@@ -339,7 +339,11 @@
         "one": "{count} caravana en camino",
         "other": "{count} caravanas en camino"
       },
-      "totals": "{deliveries} entregas · {volume} bienes transportados",
+      "totals": "{deliveries} · {volume} bienes transportados",
+      "deliveryCount": {
+        "one": "{count} entrega",
+        "other": "{count} entregas"
+      },
       "routeStats": "{distance} casillas · {delivered} entregados · {volume} de volumen",
       "enRoute": "{count} en camino",
       "readyToUnload": "listo para descargar",
@@ -650,10 +654,18 @@
         "one": "amistad",
         "other": "amistades"
       },
+      "rivalryCount": {
+        "one": "{count} rivalidad",
+        "other": "{count} rivalidades"
+      },
+      "friendshipCount": {
+        "one": "{count} amistad",
+        "other": "{count} amistades"
+      },
       "tiesWhy": {
-        "war": "Hay tribus luchando. {rivals} rivalidades, {allies} amistades.",
-        "tense": "Tensión: {rivals} rivalidades frente a {allies} amistades.",
-        "peace": "Casi todo en paz: {allies} amistades, {rivals} rivalidades.",
+        "war": "Hay tribus luchando. {rivals}, {allies}.",
+        "tense": "Tensión: {rivals} frente a {allies}.",
+        "peace": "Casi todo en paz: {allies}, {rivals}.",
         "met": "Las tribus ya se conocen, pero aún no hay amistades ni rivalidades.",
         "alone": "Las tribus aún no se han encontrado."
       }
@@ -703,7 +715,19 @@
   "tree": {
     "title": "Árbol familiar",
     "heading": "ÁRBOL FAMILIAR",
-    "summary": "{alive} vivos · {ancestors} antepasados · {generations} generaciones",
+    "summary": "{alive} · {ancestors} · {generations}",
+    "aliveCount": {
+      "one": "{count} vivo",
+      "other": "{count} vivos"
+    },
+    "ancestorCount": {
+      "one": "{count} antepasado",
+      "other": "{count} antepasados"
+    },
+    "generationCount": {
+      "one": "{count} generación",
+      "other": "{count} generaciones"
+    },
     "reload": "Recargar desde el mundo actual",
     "close": "cerrar",
     "generation": "generación {gen}",

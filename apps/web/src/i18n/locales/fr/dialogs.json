@@ -339,7 +339,11 @@
         "one": "{count} caravane en route",
         "other": "{count} caravanes en route"
       },
-      "totals": "{deliveries} livraisons · {volume} biens transportés",
+      "totals": "{deliveries} · {volume} biens transportés",
+      "deliveryCount": {
+        "one": "{count} livraison",
+        "other": "{count} livraisons"
+      },
       "routeStats": "{distance} cases · {delivered} livrés · {volume} de volume",
       "enRoute": "{count} en route",
       "readyToUnload": "prêt à décharger",
@@ -650,10 +654,18 @@
         "one": "amitié",
         "other": "amitiés"
       },
+      "rivalryCount": {
+        "one": "{count} rivalité",
+        "other": "{count} rivalités"
+      },
+      "friendshipCount": {
+        "one": "{count} amitié",
+        "other": "{count} amitiés"
+      },
       "tiesWhy": {
-        "war": "Des tribus se battent. {rivals} rivalités, {allies} amitiés.",
-        "tense": "Tendu : {rivals} rivalités contre {allies} amitiés.",
-        "peace": "Surtout en paix : {allies} amitiés, {rivals} rivalités.",
+        "war": "Des tribus se battent. {rivals}, {allies}.",
+        "tense": "Tendu : {rivals} contre {allies}.",
+        "peace": "Surtout en paix : {allies}, {rivals}.",
         "met": "Les tribus se connaissent, mais sans amitiés ni rivalités pour l’instant.",
         "alone": "Les tribus ne se sont pas encore rencontrées."
       }
@@ -703,7 +715,19 @@
   "tree": {
     "title": "Arbre généalogique",
     "heading": "ARBRE GÉNÉALOGIQUE",
-    "summary": "{alive} vivants · {ancestors} ancêtres · {generations} générations",
+    "summary": "{alive} · {ancestors} · {generations}",
+    "aliveCount": {
+      "one": "{count} vivant",
+      "other": "{count} vivants"
+    },
+    "ancestorCount": {
+      "one": "{count} ancêtre",
+      "other": "{count} ancêtres"
+    },
+    "generationCount": {
+      "one": "{count} génération",
+      "other": "{count} générations"
+    },
     "reload": "Recharger depuis le monde actuel",
     "close": "fermer",
     "generation": "génération {gen}",

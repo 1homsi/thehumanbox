@@ -1,7 +1,7 @@
 {
   "progressOf": "{done} von {total}",
   "age": {
-    "years": "{years} J."
+    "years": "{count} J."
   },
   "duration": {
     "lessThanDay": "weniger als ein Tag",
@@ -286,8 +286,16 @@
   },
   "family": {
     "line": "{surname} ×{living}",
-    "longestLine": "{surname} ×{living}, ältester {days} Tage (am längsten gelebt)",
-    "sentence": "Die Familie {surname} in diesem Stamm: {living} leben, der älteste ist {days} Tage alt."
+    "longestLine": "{surname} ×{living}, ältester {days} (am längsten gelebt)",
+    "sentence": "Die Familie {surname} in diesem Stamm: {living}, der älteste ist {days} alt.",
+    "dayCount": {
+      "one": "{count} Tag",
+      "other": "{count} Tage"
+    },
+    "livingCount": {
+      "one": "{count} lebt",
+      "other": "{count} leben"
+    }
   },
   "death": {
     "cause": {
@@ -401,7 +409,10 @@
       "building": "wird gebaut",
       "sailing": "unter Segel",
       "moored": "am Hafen vertäut",
-      "cargo": "{count} Waren an Bord"
+      "cargo": {
+        "one": "{count} Ware an Bord",
+        "other": "{count} Waren an Bord"
+      }
     },
     "animal": {
       "named": "heißt {name}",

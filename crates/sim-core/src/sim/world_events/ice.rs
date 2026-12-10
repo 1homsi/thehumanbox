@@ -14,6 +14,11 @@ const THAW_CHANCE: f32 = 0.1;
 /// Shallow water: a water tile with land on a side. Ice does not count as land, so a frozen shore
 /// does not freeze the open water beside it.
 fn shore_beside(grid: &WorldGrid, x: i32, y: i32) -> bool {
+    if x > 0 && y > 0 && x < WIDTH as i32 - 1 && y < HEIGHT as i32 - 1 {
+        let at = y as usize * WIDTH + x as usize;
+        let open = |i: usize| !matches!(Tile::from_i8(grid.tiles[i]), Tile::Water | Tile::Ice | Tile::Void);
+        return open(at + 1) || open(at - 1) || open(at + WIDTH) || open(at - WIDTH);
+    }
     [(1, 0), (-1, 0), (0, 1), (0, -1)]
         .iter()
         .any(|&(dx, dy)| !matches!(grid.get(x + dx, y + dy), Tile::Water | Tile::Ice | Tile::Void))

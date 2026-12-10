@@ -153,7 +153,7 @@ const primaryBtn: React.CSSProperties = {
 const dismissBtn: React.CSSProperties = {
   background: 'transparent',
   border: 'none',
-  color: '#777',
+  color: 'var(--px-muted)',
   fontSize: 14,
   cursor: 'pointer',
   padding: '2px 6px',

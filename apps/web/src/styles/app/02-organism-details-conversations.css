@@ -139,12 +139,12 @@
   gap: 5px;
 }
 .cv-sep {
-  color: #445;
+  color: var(--px-muted-raised);
   font-size: 9px;
 }
 .cv-day {
   font-size: 8px;
-  color: #445;
+  color: var(--px-muted-raised);
   margin-left: auto;
   flex-shrink: 0;
 }
@@ -225,7 +225,7 @@
 }
 .cv-meaning {
   font-size: 9.5px;
-  color: #666;
+  color: var(--px-muted-raised);
   font-style: normal;
   line-height: 1.3;
 }

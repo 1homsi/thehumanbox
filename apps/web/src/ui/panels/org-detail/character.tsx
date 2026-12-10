@@ -104,7 +104,7 @@ export function ZodiacSection({ org }: { org: OrganismState }) {
             >
               {ownEntry(ZODIAC_GLYPH, org.zodiac) ?? '✦'} {zodiacName(org.zodiac)}
             </span>
-            <span style={{ color: '#666', fontSize: 11, marginLeft: 6, fontStyle: 'italic' }}>
+            <span style={{ color: 'var(--px-muted)', fontSize: 11, marginLeft: 6, fontStyle: 'italic' }}>
               {zodiacFlavor(org.zodiac)}
             </span>
           </div>

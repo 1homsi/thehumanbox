@@ -76,7 +76,7 @@ type AgeOrg = Pick<OrganismState, 'age'> & { age_stage?: string }
 
 export function ageWords(org: AgeOrg): string {
   const years = Math.floor(org.age / YEAR_TICKS)
-  const span = years < 1 ? t('person.age.firstYear') : t('model.age.years', { years: formatNumber(years) })
+  const span = years < 1 ? t('person.age.firstYear') : t('model.age.years', { count: formatNumber(years) })
   const stageKey = org.age_stage ? `person.status.ageStage.${org.age_stage}` : ''
   if (!stageKey || !hasMessage(stageKey)) return span
   return t('person.age.stageAndSpan', { stage: t(stageKey as MessageKey), span })

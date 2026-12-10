@@ -336,7 +336,8 @@
         "one": "yolda {count} kervan",
         "other": "yolda {count} kervan"
       },
-      "totals": "{deliveries} teslimat · {volume} mal taşındı",
+      "totals": "{deliveries} · {volume} mal taşındı",
+      "deliveryCount": "{count} teslimat",
       "routeStats": "{distance} kare · {delivered} teslim edildi · {volume} hacim",
       "enRoute": "yolda {count}",
       "readyToUnload": "boşaltmaya hazır",
@@ -647,10 +648,12 @@
         "one": "dostluk",
         "other": "dostluk"
       },
+      "rivalryCount": "{count} rekabet",
+      "friendshipCount": "{count} dostluk",
       "tiesWhy": {
-        "war": "Kabileler savaşıyor. {rivals} rekabet, {allies} dostluk.",
-        "tense": "Gergin: {allies} dostluğa karşı {rivals} rekabet.",
-        "peace": "Çoğunlukla barış: {allies} dostluk, {rivals} rekabet.",
+        "war": "Kabileler savaşıyor. {rivals}, {allies}.",
+        "tense": "Gergin: {rivals}, buna karşılık {allies}.",
+        "peace": "Çoğunlukla barış: {allies}, {rivals}.",
         "met": "Kabileler tanıştı ama henüz dostluk ya da rekabet yok.",
         "alone": "Kabileler henüz birbiriyle karşılaşmadı."
       }
@@ -700,7 +703,10 @@
   "tree": {
     "title": "Aile ağacı",
     "heading": "AİLE AĞACI",
-    "summary": "{alive} hayatta · {ancestors} ata · {generations} kuşak",
+    "summary": "{alive} · {ancestors} · {generations}",
+    "aliveCount": "{count} hayatta",
+    "ancestorCount": "{count} ata",
+    "generationCount": "{count} kuşak",
     "reload": "Mevcut dünyadan yeniden yükle",
     "close": "Kapat",
     "generation": "kuşak {gen}",

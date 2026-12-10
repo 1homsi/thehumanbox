@@ -336,7 +336,8 @@
         "one": "移動中のキャラバン {count} 隊",
         "other": "移動中のキャラバン {count} 隊"
       },
-      "totals": "配送 {deliveries} 回 · 移動した品物 {volume}",
+      "totals": "{deliveries} · 移動した品物 {volume}",
+      "deliveryCount": "配送 {count} 回",
       "routeStats": "{distance} マス · 配送 {delivered} · 輸送量 {volume}",
       "enRoute": "移動中 {count}",
       "readyToUnload": "荷下ろし可能",
@@ -647,10 +648,12 @@
         "one": "の友好",
         "other": "の友好"
       },
+      "rivalryCount": "対立{count}",
+      "friendshipCount": "友好{count}",
       "tiesWhy": {
-        "war": "部族が戦っている。対立{rivals}、友好{allies}。",
-        "tense": "緊張状態。対立{rivals}に対し友好{allies}。",
-        "peace": "おおむね平和。友好{allies}、対立{rivals}。",
+        "war": "部族が戦っている。{rivals}、{allies}。",
+        "tense": "緊張状態。{rivals}に対し{allies}。",
+        "peace": "おおむね平和。{allies}、{rivals}。",
         "met": "部族同士は出会ったが、まだ友好も対立もない。",
         "alone": "部族同士はまだ出会っていない。"
       }
@@ -700,7 +703,10 @@
   "tree": {
     "title": "家系図",
     "heading": "家系図",
-    "summary": "生存 {alive} · 祖先 {ancestors} · 世代 {generations}",
+    "summary": "{alive} · {ancestors} · {generations}",
+    "aliveCount": "生存 {count}",
+    "ancestorCount": "祖先 {count}",
+    "generationCount": "世代 {count}",
     "reload": "現在の世界から再読み込み",
     "close": "閉じる",
     "generation": "世代 {gen}",

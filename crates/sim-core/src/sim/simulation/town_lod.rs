@@ -1180,17 +1180,22 @@ impl Simulation {
                 (p.0 - target.0).abs() + (p.1 - target.1).abs(),
             )
         };
-        let best = DIRECTIONS
-            .iter()
-            .map(|&(dx, dy)| (here.0 + dx, here.1 + dy))
-            .filter(|&(x, y)| {
-                let tile = self.grid.get(x, y);
-                tile.walkable()
-                    && tile != Tile::Fire
-                    && (!self.grid.is_wet(tile, x, y) || (ford && self.grid.depth_at(x, y) <= FORDABLE))
-            })
-            .min_by_key(|&p| reach(p));
-        if let Some(p) = best.filter(|&p| reach(p) < reach(here)) {
+        let mut best: Option<((i32, i32), (i32, i32))> = None;
+        for &(dx, dy) in DIRECTIONS.iter() {
+            let (x, y) = (here.0 + dx, here.1 + dy);
+            let r = reach((x, y));
+            if r >= reach(here) || best.is_some_and(|(b, _)| b <= r) {
+                continue;
+            }
+            let tile = self.grid.get(x, y);
+            if tile.walkable()
+                && tile != Tile::Fire
+                && (!self.grid.is_wet(tile, x, y) || (ford && self.grid.depth_at(x, y) <= FORDABLE))
+            {
+                best = Some((r, (x, y)));
+            }
+        }
+        if let Some((_, p)) = best {
             let o = &mut self.organisms[idx];
             o.x += (p.0 - here.0) as f32;
             o.y += (p.1 - here.1) as f32;

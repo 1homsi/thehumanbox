@@ -1,7 +1,10 @@
 {
   "progressOf": "{done} de {total}",
   "age": {
-    "years": "{years} años"
+    "years": {
+      "one": "{count} año",
+      "other": "{count} años"
+    }
   },
   "duration": {
     "lessThanDay": "menos de un día",
@@ -286,8 +289,13 @@
   },
   "family": {
     "line": "{surname} ×{living}",
-    "longestLine": "{surname} ×{living}, el mayor con {days} días (el más longevo)",
-    "sentence": "La familia {surname} en esta tribu: {living} con vida, el mayor tiene {days} días."
+    "longestLine": "{surname} ×{living}, el mayor con {days} (el más longevo)",
+    "sentence": "La familia {surname} en esta tribu: {living}, el mayor tiene {days}.",
+    "dayCount": {
+      "one": "{count} día",
+      "other": "{count} días"
+    },
+    "livingCount": "{count} con vida"
   },
   "death": {
     "cause": {
@@ -401,7 +409,10 @@
       "building": "en construcción",
       "sailing": "navegando a vela",
       "moored": "amarrado en el puerto",
-      "cargo": "lleva {count} mercancías"
+      "cargo": {
+        "one": "lleva {count} mercancía",
+        "other": "lleva {count} mercancías"
+      }
     },
     "animal": {
       "named": "llamado {name}",

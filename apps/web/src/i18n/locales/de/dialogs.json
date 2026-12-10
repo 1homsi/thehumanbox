@@ -339,7 +339,11 @@
         "one": "{count} Karawane unterwegs",
         "other": "{count} Karawanen unterwegs"
       },
-      "totals": "{deliveries} Lieferungen · {volume} Waren bewegt",
+      "totals": "{deliveries} · {volume} Waren bewegt",
+      "deliveryCount": {
+        "one": "{count} Lieferung",
+        "other": "{count} Lieferungen"
+      },
       "routeStats": "{distance} Kacheln · {delivered} geliefert · {volume} Volumen",
       "enRoute": "{count} unterwegs",
       "readyToUnload": "bereit zum Entladen",
@@ -650,10 +654,18 @@
         "one": "Freundschaft",
         "other": "Freundschaften"
       },
+      "rivalryCount": {
+        "one": "{count} Rivalität",
+        "other": "{count} Rivalitäten"
+      },
+      "friendshipCount": {
+        "one": "{count} Freundschaft",
+        "other": "{count} Freundschaften"
+      },
       "tiesWhy": {
-        "war": "Stämme kämpfen. {rivals} Rivalitäten, {allies} Freundschaften.",
-        "tense": "Angespannt: {rivals} Rivalitäten gegen {allies} Freundschaften.",
-        "peace": "Meist friedlich: {allies} Freundschaften, {rivals} Rivalitäten.",
+        "war": "Stämme kämpfen. {rivals}, {allies}.",
+        "tense": "Angespannt: {rivals} gegen {allies}.",
+        "peace": "Meist friedlich: {allies}, {rivals}.",
         "met": "Die Stämme kennen sich, aber noch ohne Freundschaften oder Rivalitäten.",
         "alone": "Die Stämme haben sich noch nicht getroffen."
       }
@@ -703,7 +715,16 @@
   "tree": {
     "title": "Familienbaum",
     "heading": "FAMILIENBAUM",
-    "summary": "{alive} lebend · {ancestors} Vorfahren · {generations} Generationen",
+    "summary": "{alive} · {ancestors} · {generations}",
+    "aliveCount": "{count} lebend",
+    "ancestorCount": {
+      "one": "{count} Vorfahr",
+      "other": "{count} Vorfahren"
+    },
+    "generationCount": {
+      "one": "{count} Generation",
+      "other": "{count} Generationen"
+    },
     "reload": "Aus der aktuellen Welt neu laden",
     "close": "Schließen",
     "generation": "Generation {gen}",
