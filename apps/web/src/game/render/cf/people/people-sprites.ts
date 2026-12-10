@@ -31,7 +31,8 @@ import {
   CARRY_WOOD_GLYPH,
   glyphFrame,
 } from '../atlas-bake'
-import { emoteFor } from '../../activity-emotes'
+import { EMOTES, emoteFor, type Emote } from '../../activity-emotes'
+import { addBadge, badgeCandidates, thinBadges } from './badge-thinning'
 import { BEAT_ABOVE, BEAT_PERIOD, workActivityCode } from '../../activity-visuals'
 import {
   ATTACHED_MIRROR,
@@ -133,6 +134,8 @@ export function isFocused(org: OrganismState, focus: string): boolean {
 const WHITE = 0xffffffff
 /** Emotes for a state many people share at once: shown close up only (see rebuild). */
 const CLOSE_ONLY_EMOTES = new Set(['fear', 'sick', 'grief'])
+const BADGE_SPACING = 2
+const RING_SPACING = 2.5
 const BLACK = rgba32(...INK)
 const CAST_SHADOW = rgba32(...SHADOW.rgb)
 const CROWN = rgba32(...SAND.desert)
@@ -416,6 +419,11 @@ export class PeopleSprites {
     this.orgs.length = 0
 
     const riders: number[] = []
+    const badges = badgeCandidates()
+    const badgeSlots: number[] = []
+    const badgeEmotes: Emote[] = []
+    const rings = badgeCandidates()
+    const ringSlots: number[] = []
     let j = 0
     for (const org of orgs) {
       if (!org.alive) continue
@@ -552,30 +560,15 @@ export class PeopleSprites {
       const signalling = thought.startsWith('"') || thought.startsWith("'")
       // Signal rings, sickness glows and tribe rings under every figure turned a crowd into overlapping
       // coloured circles at the standard zoom: they show close up (detail) and on the selected person only.
+      const pinned = isSelected || id === hoveredId
       if (full && (signalling || thought === 'sounding alarm')) {
         const hot = thought.includes('!') || thought === 'sounding alarm'
-        soft.push(
-          j,
-          0,
-          0,
-          20,
-          20,
-          DECAL.ring,
-          0,
-          withAlpha(hot ? rgba32(255, 68, 136) : rgba32(255, 255, 68), 0.6 * fa),
-        )
+        addBadge(rings, org.x, org.y, (hot ? 0 : 1) + (focused ? 0 : 4), pinned)
+        ringSlots.push(j, fa, hot ? 0 : 1)
       } else if (standard && (thought === 'challenging' || thought === 'challenging alone')) {
         const hot = thought === 'challenging'
-        soft.push(
-          j,
-          0,
-          0,
-          22,
-          22,
-          DECAL.diamond,
-          0,
-          withAlpha(hot ? rgba32(255, 34, 0) : rgba32(204, 68, 34), (hot ? 0.85 : 0.7) * fa),
-        )
+        addBadge(rings, org.x, org.y, (hot ? 2 : 3) + (focused ? 0 : 4), pinned)
+        ringSlots.push(j, fa, hot ? 2 : 3)
       }
       if (full && org.infection > 0.15) {
         soft.push(j, 0, 0, 16, 16, DECAL.disc, 0, withAlpha(rgba32(187, 255, 68), org.infection * 0.3 * fa))
@@ -641,21 +634,11 @@ export class PeopleSprites {
         // marks; at the standard zoom only what someone is doing shows (praying, trading, fighting).
         const found = emoteFor(org)
         const emote = found && (full || isSelected || !CLOSE_ONLY_EMOTES.has(found)) ? found : null
-        // The painter's outlined icon (see drawEmote), its bottom a pixel above the head.
-        if (emote)
-          emotes.push(
-            j,
-            -8.5,
-            -bodyR * 2.4 - 12,
-            16,
-            16,
-            emoteFrame(emote),
-            0,
-            withAlpha(WHITE, fa),
-            ATTACHED_SNAP,
-            0,
-            this.phase[j],
-          )
+        if (emote) {
+          addBadge(badges, org.x, org.y, EMOTES.indexOf(emote) + (focused ? 0 : EMOTES.length), pinned)
+          badgeSlots.push(j, fa, bodyR)
+          badgeEmotes.push(emote)
+        }
       }
 
       if (org.is_leader) {
@@ -729,6 +712,55 @@ export class PeopleSprites {
       j++
     }
     this.n = j
+
+    const spread = detail === 'detail' ? 1 : 1.5
+    const shownBadges = thinBadges(badges, BADGE_SPACING * spread)
+    for (let b = 0; b < shownBadges.length; b++) {
+      if (!shownBadges[b]) continue
+      const k = badgeSlots[b * 3]
+      emotes.push(
+        k,
+        -8.5,
+        -badgeSlots[b * 3 + 2] * 2.4 - 12,
+        16,
+        16,
+        emoteFrame(badgeEmotes[b]),
+        0,
+        withAlpha(WHITE, badgeSlots[b * 3 + 1]),
+        ATTACHED_SNAP,
+        0,
+        this.phase[k],
+      )
+    }
+    const shownRings = thinBadges(rings, RING_SPACING * spread)
+    for (let b = 0; b < shownRings.length; b++) {
+      if (!shownRings[b]) continue
+      const k = ringSlots[b * 3]
+      const ka = ringSlots[b * 3 + 1]
+      const rank = ringSlots[b * 3 + 2]
+      if (rank < 2)
+        soft.push(
+          k,
+          0,
+          0,
+          20,
+          20,
+          DECAL.ring,
+          0,
+          withAlpha(rank === 0 ? rgba32(255, 68, 136) : rgba32(255, 255, 68), 0.6 * ka),
+        )
+      else
+        soft.push(
+          k,
+          0,
+          0,
+          22,
+          22,
+          DECAL.diamond,
+          0,
+          withAlpha(rank === 2 ? rgba32(255, 34, 0) : rgba32(204, 68, 34), (rank === 2 ? 0.85 : 0.7) * ka),
+        )
+    }
 
     // Rider boats follow the people in the layer, so a person's layer index is its slot.
     for (let r = 0; r < riders.length; r += 2) {

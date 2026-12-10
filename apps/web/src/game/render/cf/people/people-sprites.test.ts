@@ -409,6 +409,25 @@ describe('emotes', () => {
     expect(emote.x[0] - 8 + 4).toBe(Math.round(box.px - 3.5) - 1)
   })
 
+  it('a crowd shows one badge and one signal ring, the selected person keeps theirs', () => {
+    const crowd = Array.from({ length: 12 }, (_, i) =>
+      org(`f${i}`, 10 + (i % 4) * 0.4, 10 + Math.floor(i / 4) * 0.4, { thought: 'fleeing' }),
+    )
+    const yelling = crowd.map((o) => ({ ...o, thought: '"Run!"' }))
+    const apart = org('far', 30, 30, { thought: 'fleeing' })
+    const { emote, sprites } = setup()
+    sprites.rebuild(input([...crowd, apart]))
+    expect(emote.count).toBe(2)
+    sprites.rebuild(input([...crowd, apart], { selectedId: 'f5' }))
+    expect(emote.count).toBe(2)
+    expect([emote.ids[0], emote.ids[1]].map((k) => sprites.ids[k])).toContain('f5')
+    const rings = setup()
+    rings.sprites.rebuild(input(crowd.map((o) => ({ ...o, thought: 'exploring' }))))
+    const quiet = rings.soft.count
+    rings.sprites.rebuild(input(yelling))
+    expect(rings.soft.count).toBe(quiet + 1)
+  })
+
   it('draws no bubbles when zoomed out, and none for hidden sleepers', () => {
     const far = setup()
     far.sprites.rebuild(input([org('p', 1, 1, { thought: 'praying' })], { zoom: 0.4 }))
