@@ -1310,6 +1310,27 @@
       "federation": "Bund",
       "corporate": "Konzern"
     },
+    "law": {
+      "no_murder": "Mordverbot",
+      "no_theft": "Diebstahlverbot",
+      "property_rights": "Eigentumsrecht",
+      "inheritance": "Erbrecht",
+      "marriage": "Ehe",
+      "military_service": "Wehrpflicht",
+      "taxation": "Steuern",
+      "compulsory_education": "Schulpflicht",
+      "state_religion": "Staatsreligion",
+      "freedom_of_worship": "Religionsfreiheit",
+      "freedom_of_speech": "Redefreiheit",
+      "no_slavery": "Sklavereiverbot",
+      "equal_rights": "Gleichberechtigung",
+      "safety_net": "soziales Netz",
+      "universal_healthcare": "Gesundheit für alle",
+      "child_labour_ban": "Kinderarbeitsverbot",
+      "environmental_protection": "Umweltschutz",
+      "digital_rights": "digitale Rechte",
+      "universal_suffrage": "allgemeines Wahlrecht"
+    },
     "good": {
       "food": "Nahrung",
       "water": "Wasser",
