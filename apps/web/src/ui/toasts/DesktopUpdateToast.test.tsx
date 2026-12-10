@@ -58,6 +58,16 @@ describe('DesktopUpdateToast install', () => {
     expect(restartButton()?.disabled).toBe(false)
   })
 
+  it('announces the update as a status and a failed restart as an alert', async () => {
+    installUpdate.mockRejectedValue(new Error('Disk is full.'))
+    mountReady()
+    expect(document.querySelector('[role="status"]')?.textContent).toContain('1.2.3')
+    expect(document.querySelector('[role="alert"]')).toBeNull()
+    act(() => restartButton()?.click())
+    await flush()
+    expect(document.querySelector('[role="alert"]')?.textContent).toBe('Disk is full.')
+  })
+
   it('keeps the button busy while the app restarts', async () => {
     installUpdate.mockResolvedValue({ status: 'downloaded' })
     mountReady()
