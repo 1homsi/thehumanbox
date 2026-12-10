@@ -213,6 +213,10 @@
       },
       "tick": "t{tick}"
     },
+    "later": {
+      "heading": "À venir",
+      "intro": "Vos tribus sont jeunes. Tout ceci se remplira de lui-même à mesure qu’elles s’installent, commercent, prient et se querellent. Laissez le monde tourner, ou accélérez le temps pour le voir plus tôt."
+    },
     "governments": {
       "heading": "Gouvernements et dirigeants",
       "empty": "Aucun gouvernement pour l'instant",
