@@ -153,4 +153,3 @@ export const WALL = {
 } as const satisfies Record<string, Ramp>
 
 export type RoofName = keyof typeof ROOF
-export type WallName = keyof typeof WALL

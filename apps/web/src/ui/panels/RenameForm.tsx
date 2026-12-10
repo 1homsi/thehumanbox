@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { sendSandboxCommand } from '../../simulation/commandBus'
 import { useUIStore } from '../../state/store'
 import { personName } from '../../shared/personName'
+import { trackEvent } from '../../shared/observability'
 import type { OrganismState } from '../../shared/types'
 import { t } from '../../i18n'
 
@@ -45,14 +46,17 @@ export function RenameForm({ org }: { org: Pick<OrganismState, 'id' | 'name' | '
     setPending(true)
     // A refused name (no sandbox here, or the world turned it down) keeps the form open with a message,
     // so the player can try another name or cancel. The card would otherwise show the old name with no reason.
+    const first = !org.custom_name
     sendSandboxCommand({ cmd: 'rename_person', id: org.id, name }).then(
       (saved) => {
+        trackEvent('person_rename', { saved, first })
         if (!open.current) return
         setPending(false)
         if (saved) stopRename()
         else setRefused(true)
       },
       () => {
+        trackEvent('person_rename', { saved: false, first })
         if (!open.current) return
         setPending(false)
         setRefused(true)

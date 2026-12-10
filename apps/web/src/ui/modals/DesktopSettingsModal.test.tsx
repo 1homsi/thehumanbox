@@ -5,6 +5,9 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { DesktopSettingsModal } from './DesktopSettingsModal'
 import type { DesktopBridge, DesktopSettings } from '../../shared/desktop'
 import { settleConfirm } from '../../shared/confirm'
+import { trackEvent } from '../../shared/observability'
+
+vi.mock('../../shared/observability', () => ({ trackEvent: vi.fn() }))
 
 beforeAll(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true))
 afterAll(() => vi.unstubAllGlobals())
@@ -38,6 +41,7 @@ function bridge(overrides: {
   openWorlds?: () => Promise<unknown>
   openLogs?: () => Promise<unknown>
   migrateDataRoot?: () => Promise<unknown>
+  exportActive?: () => Promise<unknown>
 }): DesktopBridge {
   return {
     isDesktop: true,
@@ -62,6 +66,7 @@ function bridge(overrides: {
     world: {
       migrateDataRoot:
         overrides.migrateDataRoot ?? (() => Promise.resolve({ settings: SETTINGS, migrated: false })),
+      exportActive: overrides.exportActive ?? (() => Promise.resolve({ exported: false })),
     },
     on: () => () => {},
   } as unknown as DesktopBridge
@@ -321,5 +326,29 @@ describe('DesktopSettingsModal failures', () => {
     await click('open logs folder')
     expect(document.body.textContent).not.toContain('could not open the worlds folder')
     expect(document.body.textContent).toContain('could not open the logs folder: missing folder')
+  })
+})
+
+describe('DesktopSettingsModal world export', () => {
+  it('reports an export, a cancelled one and a failed one without the file path', async () => {
+    vi.mocked(trackEvent).mockReset()
+    const answers = [
+      () => Promise.resolve({ exported: true, filePath: '/Users/someone/world.save' }),
+      () => Promise.resolve({ exported: false }),
+      () => Promise.reject(new Error('disk full')),
+    ]
+    const m = await mount(bridge({ exportActive: () => answers.shift()!() }))
+    await m.flush()
+    for (let i = 0; i < 3; i++) {
+      await act(async () => {
+        m.button('export…').click()
+      })
+      await m.flush()
+    }
+    expect(vi.mocked(trackEvent).mock.calls).toEqual([
+      ['world_export', { kind: 'desktop', ok: true }],
+      ['world_export', { kind: 'desktop', ok: false }],
+      ['world_export', { kind: 'desktop', ok: false }],
+    ])
   })
 })
