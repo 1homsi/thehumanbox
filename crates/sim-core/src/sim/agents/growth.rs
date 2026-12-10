@@ -465,15 +465,34 @@ pub fn try_reproduce(
     // independent chance to pass it on. Sorted so the RNG draws don't depend
     // on hash-set iteration order.
     let mut parent_knowledge: Vec<(&str, u8)> = Vec::new();
-    for parent in [org_idx, partner_idx] {
-        for d in &organisms[parent].discoveries {
-            match parent_knowledge.iter_mut().find(|(name, _)| *name == d.as_str()) {
-                Some((_, knowers)) => *knowers += 1,
-                None => parent_knowledge.push((d.as_str(), 1)),
+    let mut mother = organisms[org_idx]
+        .discoveries
+        .iter()
+        .map(String::as_str)
+        .peekable();
+    let mut father = organisms[partner_idx]
+        .discoveries
+        .iter()
+        .map(String::as_str)
+        .peekable();
+    loop {
+        let entry = match (mother.peek().copied(), father.peek().copied()) {
+            (Some(m), Some(f)) if m == f => {
+                mother.next();
+                father.next();
+                (m, 2)
             }
-        }
+            (Some(m), f) if f.is_none_or(|f| m < f) => {
+                mother.next();
+                (m, 1)
+            }
+            _ => match father.next() {
+                Some(f) => (f, 1),
+                None => break,
+            },
+        };
+        parent_knowledge.push(entry);
     }
-    parent_knowledge.sort_unstable_by(|a, b| a.0.cmp(b.0));
     for (d, knowers) in parent_knowledge {
         let per_parent = if always_inherit.contains(&d) {
             1.0
