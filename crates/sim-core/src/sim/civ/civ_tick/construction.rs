@@ -381,20 +381,7 @@ impl<'a> SiteSearch<'a> {
                 }
             });
         }
-        let counted = HANDS.with_borrow(|hands| {
-            hands.as_ref().map(|by_tribe| {
-                crate::intern::Sym::existing(lineage)
-                    .and_then(|tribe| by_tribe.get(&tribe).cloned())
-                    .unwrap_or_default()
-            })
-        });
-        let workers: Vec<(f32, f32)> = counted.unwrap_or_else(|| {
-            sim.organisms
-                .iter()
-                .filter(|org| org.lineage_id == lineage && can_work_on_construction(org))
-                .map(|org| (org.x, org.y))
-                .collect()
-        });
+        let workers = hands_of(sim, lineage);
         let within_reach = workers.iter().fold(None, |bounds, &(x, y)| {
             let (left, top, right, bottom) = bounds.unwrap_or((x, y, x, y));
             Some((left.min(x), top.min(y), right.max(x), bottom.max(y)))
@@ -482,6 +469,23 @@ impl<'a> SiteSearch<'a> {
                 (worker_x - x as f32).abs() + (worker_y - y as f32).abs() <= CONSTRUCTION_WORKER_REACH
             })
     }
+}
+
+fn hands_of(sim: &Simulation, lineage: &str) -> Vec<(f32, f32)> {
+    let counted = HANDS.with_borrow(|hands| {
+        hands.as_ref().map(|by_tribe| {
+            crate::intern::Sym::existing(lineage)
+                .and_then(|tribe| by_tribe.get(&tribe).cloned())
+                .unwrap_or_default()
+        })
+    });
+    counted.unwrap_or_else(|| {
+        sim.organisms
+            .iter()
+            .filter(|org| org.lineage_id == lineage && can_work_on_construction(org))
+            .map(|org| (org.x, org.y))
+            .collect()
+    })
 }
 
 pub(super) fn find_construction_site(
@@ -1950,6 +1954,7 @@ pub(super) fn relocate_stalled_projects(sim: &mut Simulation, lineage: &str) {
     let Some(tribe) = crate::intern::Sym::existing(lineage) else {
         return;
     };
+    let workers = hands_of(sim, lineage);
     let stalled: Vec<usize> = sim
         .buildings
         .iter()
@@ -1959,11 +1964,8 @@ pub(super) fn relocate_stalled_projects(sim: &mut Simulation, lineage: &str) {
                 && !b.is_complete()
                 && !is_palisade_piece(b.kind)
                 && b.owner_lineage == Some(tribe)
-                && !sim.organisms.iter().any(|org| {
-                    org.lineage_id == tribe
-                        && can_work_on_construction(org)
-                        && (org.x - b.x as f32).abs() + (org.y - b.y as f32).abs()
-                            <= CONSTRUCTION_WORKER_REACH
+                && !workers.iter().any(|&(x, y)| {
+                    (x - b.x as f32).abs() + (y - b.y as f32).abs() <= CONSTRUCTION_WORKER_REACH
                 })
         })
         .map(|(index, _)| index)
