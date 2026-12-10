@@ -127,13 +127,6 @@
   outline-offset: 2px;
 }
 
-/* Modal-header action cluster: reload + close grouped at top-right */
-.modal-header-actions {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-  margin-left: auto;
-}
 .reload-btn {
   font-size: 11px;
   padding: 1px 6px;
