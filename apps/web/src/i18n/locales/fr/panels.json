@@ -19,6 +19,14 @@
     "showAll": "Affiche tout. Cliquer pour n'afficher que ce qui compte."
   },
   "eventRow": {
+    "detail": {
+      "curse": "a été maudit : malchance, peur et maladie se sont abattues sur lui",
+      "disease_death": "a succombé à la maladie",
+      "forsaken": "se sentent abandonnés par les dieux",
+      "loss": "la grossesse a pris fin quand la mère n'a plus pu la porter",
+      "service": "le prêtre célèbre l'office hebdomadaire au temple",
+      "speech": "le chef prononce un discours sur la place"
+    },
     "goThere": "Y aller"
   },
   "headlines": {

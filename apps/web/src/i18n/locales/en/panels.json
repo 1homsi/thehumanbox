@@ -19,6 +19,14 @@
     "showAll": "Showing everything. Click to show only what matters."
   },
   "eventRow": {
+    "detail": {
+      "curse": "was cursed: bad luck, fear and sickness fell on them",
+      "disease_death": "succumbed to illness",
+      "forsaken": "feel forsaken by the gods",
+      "loss": "the pregnancy ended when the mother could no longer carry it",
+      "service": "the priest leads the weekly service at the temple",
+      "speech": "the leader gives a speech on the plaza"
+    },
     "goThere": "Go there"
   },
   "headlines": {

@@ -19,6 +19,14 @@
     "showAll": "Zeigt alles. Klicken, um nur das Wichtige zu zeigen."
   },
   "eventRow": {
+    "detail": {
+      "curse": "wurde verflucht: Pech, Angst und Krankheit kamen über sie",
+      "disease_death": "erlag einer Krankheit",
+      "forsaken": "fühlen sich von den Göttern verlassen",
+      "loss": "die Schwangerschaft endete, als die Mutter sie nicht mehr tragen konnte",
+      "service": "der Priester hält den wöchentlichen Gottesdienst im Tempel",
+      "speech": "der Anführer hält eine Rede auf dem Platz"
+    },
     "goThere": "Dorthin gehen"
   },
   "headlines": {

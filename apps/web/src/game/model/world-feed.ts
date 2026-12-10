@@ -2,6 +2,7 @@ import type { SimEvent, WorldState } from '../../shared/types'
 import { HIDDEN_EVENT_TYPES } from '../../shared/constants'
 import { activeBattles } from '../render/battles'
 import { isNewsEvent } from './news'
+import { eventDetailText } from './event-detail'
 import { DAY_TICKS, YEAR_TICKS } from './calendar'
 
 export type FeedTone = 'bad' | 'warn' | 'good' | 'news'
@@ -165,9 +166,12 @@ export function agoOf(nowTick: number, tick: number): Ago {
   return { unit: 'years', count: Math.floor(ticks / YEAR_TICKS) }
 }
 
-export function eventLine(event: Pick<SimEvent, 'actor' | 'detail'>): { lead?: string; text: string } {
+export function eventLine(event: Pick<SimEvent, 'actor' | 'detail'> & { type?: string }): {
+  lead?: string
+  text: string
+} {
   const actor = (event.actor ?? '').trim()
-  const detail = (event.detail ?? '').trim()
+  const detail = eventDetailText(event).trim()
   if (!actor || /^(the )?world$/i.test(actor)) return { text: detail }
   if (detail.toLowerCase().startsWith(actor.toLowerCase())) {
     return { lead: actor, text: detail.slice(actor.length).trimStart() }

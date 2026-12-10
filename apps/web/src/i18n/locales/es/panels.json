@@ -19,6 +19,14 @@
     "showAll": "Mostrando todo. Haz clic para mostrar solo lo que importa."
   },
   "eventRow": {
+    "detail": {
+      "curse": "fue maldecido: la mala suerte, el miedo y la enfermedad cayeron sobre él",
+      "disease_death": "sucumbió a la enfermedad",
+      "forsaken": "se sienten abandonados por los dioses",
+      "loss": "el embarazo terminó cuando la madre ya no pudo llevarlo",
+      "service": "el sacerdote oficia el servicio semanal en el templo",
+      "speech": "el líder da un discurso en la plaza"
+    },
     "goThere": "Ir allí"
   },
   "headlines": {
