@@ -416,6 +416,8 @@ export function SandboxToolbar({
   const weather = useWorldStore((s) => s.world?.weather?.kind)
   const drought = useWorldStore((s) => s.world?.drought ?? false)
   const [flashId, setFlashId] = useState<string | null>(null)
+  const flashTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(flashTimer.current), [])
   const isViewActive = (tool: SandboxTool) =>
     isSandboxViewControlActive(tool.view, activeOverlay, activeViewFlags)
   // Weather and drought are states of the world, so their tools light up
@@ -463,7 +465,8 @@ export function SandboxToolbar({
     if (tool.mode === 'instant') {
       // Instant tools fire straight away; a flash shows the click landed.
       setFlashId(tool.id)
-      window.setTimeout(() => setFlashId((id) => (id === tool.id ? null : id)), 450)
+      window.clearTimeout(flashTimer.current)
+      flashTimer.current = window.setTimeout(() => setFlashId((id) => (id === tool.id ? null : id)), 450)
       if (isStateActive(tool)) {
         const off: SandboxTool =
           tool.id === 'drought_on'

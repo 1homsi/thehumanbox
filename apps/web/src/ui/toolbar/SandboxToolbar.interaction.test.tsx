@@ -315,6 +315,17 @@ describe('world dock buttons', { timeout: 20_000 }, () => {
     expect(props.onPick).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'storm' }))
   })
 
+  it('drops the click flash timer when the dock goes away', () => {
+    const clear = vi.spyOn(window, 'clearTimeout')
+    render({ armedToolId: null })
+    click(tab('deadly'))
+    click(container.querySelector('.dock-tile[data-tool="storm"]'))
+    const before = clear.mock.calls.length
+    act(() => root.unmount())
+    root = createRoot(container)
+    expect(clear.mock.calls.length).toBeGreaterThan(before)
+  })
+
   it('stays on screen but out of reach before the opening reaches its powers, then lights up', () => {
     useOpeningGuide.setState({ beat: 'meet' })
     const props = render()
