@@ -409,6 +409,9 @@
     flex: 1;
     min-height: 0;
   }
+  .org-search-detail .person-sheet.org-detail {
+    padding: 0 calc(14px + var(--safe-right)) 14px calc(14px + var(--safe-left));
+  }
   .org-search-toolbar--behind-detail {
     display: none;
   }
