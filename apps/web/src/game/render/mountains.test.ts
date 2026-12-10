@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { TILE } from '../model/palette'
 import { TILE_ID } from '../model/terrain-ids'
 import { SHADOW, SNOW } from './art-palette'
-import { MASS_CELL, MASS_SHADOW, drawMassTile, massTileKey, mountainHeights } from './mountains'
+import {
+  MASS_CELL,
+  MASS_SHADOW,
+  MAX_HEIGHT,
+  drawMassTile,
+  isHighAt,
+  massTileKey,
+  mountainHeights,
+} from './mountains'
 
 /** A square range of rock `size` tiles across, centred in a map of `map` tiles. */
 function range(size: number, map: number) {
@@ -114,5 +122,72 @@ describe('mountain relief', () => {
     expect(massTileKey(h, map, map, start + 5, start + 5, true)).not.toBe(
       massTileKey(h, map, map, start + 5, start + 5, false),
     )
+  })
+})
+
+describe('mountain heights', () => {
+  it('raises rock and the snow lying on it, never a snowfield away from rock', () => {
+    const size = 20
+    const tiles = Array.from({ length: size }, (_, y) =>
+      Array.from({ length: size }, (_, x): number => {
+        if (x >= 4 && x < 10 && y >= 4 && y < 10) return TILE_ID.ROCK
+        if (x < 14 && y < 14) return TILE_ID.SNOW
+        if (x >= 16 && y >= 16) return TILE_ID.SNOW
+        return TILE_ID.GRASS
+      }),
+    )
+    const h = mountainHeights(tiles, size, size)
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) expect(h[y * size + x] > 0).toBe(isHighAt(tiles, x, y))
+    }
+    expect(h[2 * size + 2]).toBeGreaterThan(0)
+    expect(h[1 * size + 1]).toBe(0)
+    expect(h[18 * size + 18]).toBe(0)
+  })
+
+  it('matches a plain erosion over every tile of the map, on the whole map and inside a window', () => {
+    const w = 70
+    const hh = 50
+    let seed = 3
+    const rand = () => {
+      seed = (seed * 1103515245 + 12345) % 2147483648
+      return seed / 2147483648
+    }
+    const tiles = Array.from({ length: hh }, () => Array.from({ length: w }, (): number => TILE_ID.GRASS))
+    for (let k = 0; k < 12; k++) {
+      const cx = Math.floor(rand() * w)
+      const cy = Math.floor(rand() * hh)
+      const r = 2 + Math.floor(rand() * 14)
+      for (let y = cy - r; y <= cy + r; y++)
+        for (let x = cx - r; x <= cx + r; x++) {
+          if (!tiles[y] || x < 0 || x >= w) continue
+          tiles[y][x] = rand() < 0.85 ? TILE_ID.ROCK : rand() < 0.5 ? TILE_ID.SNOW : TILE_ID.GRASS
+        }
+    }
+    for (let i = 0; i < 200; i++) tiles[Math.floor(rand() * hh)][Math.floor(rand() * w)] = TILE_ID.SNOW
+    const expected = new Uint8Array(w * hh)
+    for (let y = 0; y < hh; y++)
+      for (let x = 0; x < w; x++) if (isHighAt(tiles, x, y)) expected[y * w + x] = MAX_HEIGHT
+    for (let pass = 0; pass < MAX_HEIGHT; pass++) {
+      for (let y = 0; y < hh; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = y * w + x
+          if (expected[i] === 0) continue
+          const low = Math.min(
+            x <= 0 ? 0 : expected[i - 1],
+            x + 1 >= w ? 0 : expected[i + 1],
+            y <= 0 ? 0 : expected[i - w],
+            y + 1 >= hh ? 0 : expected[i + w],
+          )
+          if (low + 1 < expected[i]) expected[i] = low + 1
+        }
+      }
+    }
+    expect(expected.some((v) => v > 3)).toBe(true)
+    expect(Array.from(mountainHeights(tiles, w, hh))).toEqual(Array.from(expected))
+    const region = { x0: 20, y0: 15, x1: 45, y1: 33 }
+    const windowed = mountainHeights(tiles, w, hh, region)
+    for (let y = region.y0; y <= region.y1; y++)
+      for (let x = region.x0; x <= region.x1; x++) expect(windowed[y * w + x]).toBe(expected[y * w + x])
   })
 })
