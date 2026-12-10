@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DesktopDownloadToast, FIRST_DELAY_MIN_MS } from './DesktopDownloadToast'
 import { TOAST_RETRY_MS } from './screenBusy'
+import { t } from '../../i18n'
 
 beforeAll(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true))
 afterAll(() => vi.unstubAllGlobals())
@@ -57,5 +58,38 @@ describe('DesktopDownloadToast', () => {
     star.remove()
     wait(TOAST_RETRY_MS)
     expect(own()).not.toBeNull()
+  })
+
+  describe('the Copy button on a Mac', () => {
+    beforeEach(() => {
+      vi.stubGlobal('navigator', {
+        platform: 'MacIntel',
+        userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0)',
+        clipboard: { writeText: () => Promise.resolve() },
+      })
+    })
+    const copyButton = () => document.querySelector<HTMLButtonElement>('.desktop-toast-copy')!
+    const copy = () => act(async () => copyButton().click())
+
+    it('keeps the copied label up for its full time after a second copy', async () => {
+      mount()
+      wait(FIRST_DELAY_MIN_MS)
+      await copy()
+      expect(copyButton().textContent).toBe(t('dialogs.toast.copied'))
+      wait(1000)
+      await copy()
+      wait(1000)
+      expect(copyButton().textContent).toBe(t('dialogs.toast.copied'))
+      wait(800)
+      expect(copyButton().textContent).toBe(t('dialogs.toast.copy'))
+    })
+
+    it('leaves no timer behind when it goes away', async () => {
+      mount()
+      wait(FIRST_DELAY_MIN_MS)
+      await copy()
+      act(() => roots.splice(0).forEach((root) => root.unmount()))
+      expect(vi.getTimerCount()).toBe(0)
+    })
   })
 })
