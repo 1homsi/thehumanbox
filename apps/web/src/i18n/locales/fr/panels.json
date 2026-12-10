@@ -162,6 +162,12 @@
     "showMe": "montrez-moi",
     "dismiss": "Fermer"
   },
+  "firstNudge": {
+    "title": "Votre peuple a maintenant une histoire",
+    "body": "Découvrez dans les Chroniques ce qui lui est arrivé jusqu'ici.",
+    "open": "la lire",
+    "dismiss": "Fermer"
+  },
   "prayerHover": {
     "open": "Cliquez pour ouvrir et aider"
   },
