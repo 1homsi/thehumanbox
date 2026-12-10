@@ -192,7 +192,10 @@
     "none": "Aún no hay mods.",
     "storedNote": "Los mods se guardan en este navegador y con tu mundo, así que un mundo exportado lleva sus mods consigo.",
     "worldModsTitle": "Algunos mods de este mundo están desactivados",
-    "worldModsBody": "{count} mod(s) guardado(s) con este mundo ya no pasan las comprobaciones, así que sus poderes están desactivados. El mundo sigue sin ellos; Ajustes → Mods explica qué falla.",
+    "worldModsBody": {
+      "one": "{count} mod guardado con este mundo ya no pasa las comprobaciones, así que sus poderes están desactivados. El mundo sigue sin él; Ajustes → Mods explica qué falla.",
+      "other": "{count} mods guardados con este mundo ya no pasan las comprobaciones, así que sus poderes están desactivados. El mundo sigue sin ellos; Ajustes → Mods explica qué falla."
+    },
     "by": "de {author}",
     "enable": "Usar {name}",
     "remove": "Quitar",
