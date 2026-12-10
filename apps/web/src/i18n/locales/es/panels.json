@@ -162,6 +162,12 @@
     "showMe": "muéstramelo",
     "dismiss": "Cerrar"
   },
+  "firstNudge": {
+    "title": "Tu pueblo ya tiene una historia",
+    "body": "Mira en las Crónicas lo que les ha pasado hasta ahora.",
+    "open": "leerla",
+    "dismiss": "Cerrar"
+  },
   "prayerHover": {
     "open": "Haz clic para abrir y ayudar"
   },
