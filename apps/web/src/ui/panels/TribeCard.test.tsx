@@ -7,7 +7,10 @@ import { useUIStore } from '../../state/store'
 import { useWorldStore } from '../../state/worldStore'
 import { useTribeFollow } from '../../state/tribe-follow'
 import { t } from '../../i18n'
+import { trackEvent } from '../../shared/observability'
 import type { OrganismState, WorldState } from '../../shared/types'
+
+vi.mock('../../shared/observability', () => ({ trackEvent: vi.fn() }))
 
 beforeAll(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true))
 afterAll(() => vi.unstubAllGlobals())
@@ -203,6 +206,28 @@ describe('TribeCard', () => {
     expect(onRename).toHaveBeenCalledWith('a', 'Ashen')
     expect(host.querySelector('.tribe-card-name-input')).not.toBeNull()
     expect(host.querySelector('[role="alert"]')?.textContent).toBe(t('panels.rename.refused'))
+    expect(trackEvent).toHaveBeenLastCalledWith('tribe_rename', { saved: false })
+  })
+
+  it('reports a saved tribe name without the name itself', async () => {
+    vi.mocked(trackEvent).mockReset()
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = createRoot(host)
+    roots.push(root)
+
+    act(() => useUIStore.setState({ focus: 'lineage:a' }))
+    act(() => root.render(card(world(['a', 'b']))))
+    act(() => host.querySelector<HTMLButtonElement>('.tribe-card-rename')!.click())
+    const input = host.querySelector<HTMLInputElement>('.tribe-card-name-input')!
+    typeInto(input, 'Ashen')
+    act(() => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    })
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+
+    expect(trackEvent).toHaveBeenCalledTimes(1)
+    expect(trackEvent).toHaveBeenCalledWith('tribe_rename', { saved: true })
   })
 
   it('a blur while the name is being saved keeps the field open, and a refusal puts the cursor back in it', async () => {

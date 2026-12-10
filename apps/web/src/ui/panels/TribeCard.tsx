@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import { useEffect, useRef, useState } from 'react'
 import { useUIStore } from '../../state/store'
+import { trackEvent } from '../../shared/observability'
 import { popHistory, tribeSeries } from '../../state/worldStore'
 import { sparklinePoints, trend } from '../../game/model/pop-history'
 import type { PrayerInfo, WorldState } from '../../shared/types'
@@ -194,12 +195,14 @@ function TribeName({
     setPending(true)
     onRename(lineage, next).then(
       (saved) => {
+        trackEvent('tribe_rename', { saved })
         if (!open.current) return
         setPending(false)
         if (saved) setEditing(null)
         else setRefused(true)
       },
       () => {
+        trackEvent('tribe_rename', { saved: false })
         if (!open.current) return
         setPending(false)
         setRefused(true)

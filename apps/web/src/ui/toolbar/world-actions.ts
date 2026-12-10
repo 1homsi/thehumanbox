@@ -1,5 +1,6 @@
 import { keyName, typingTarget } from '../../game/model/shortcuts'
 import { t } from '../../i18n'
+import { trackEvent } from '../../shared/observability'
 
 /**
  * World actions that moved off the dock into the header's ⋯ menu (and the phone menu): finding a
@@ -42,6 +43,13 @@ export function phoneSaveLabel(save: WorldSave): string {
   if (state === 'saving') return t('dock.phone.saving')
   if (state === 'retry') return t('dock.phone.retry')
   return t('dock.phone.saveWorld')
+}
+
+export function saveWorld(save: () => Promise<boolean>, via: 'menu' | 'key'): void {
+  save().then(
+    (ok) => trackEvent('world_save', { ok, via }),
+    () => trackEvent('world_save', { ok: false, via }),
+  )
 }
 
 /** A save in progress, or one that failed for good, cannot be started again. */
