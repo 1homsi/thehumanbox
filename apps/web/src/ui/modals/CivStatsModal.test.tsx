@@ -184,3 +184,34 @@ describe('CivStatsModal in another language', () => {
     expect(subs).toContain('Dorf')
   })
 })
+
+describe('CivStatsModal percentages', () => {
+  it('writes a caravan trip the way the player language does', async () => {
+    await loadLocale('tr')
+    try {
+      const world = {
+        ...worldWithRenamedLeader(),
+        tick: 150,
+        caravans: [
+          {
+            id: 1,
+            sender_lineage: 'L',
+            receiver_lineage: 'L',
+            cargo: 'fish',
+            amount: 3,
+            departed_tick: 100,
+            arrives_tick: 200,
+          },
+        ],
+      }
+      const host = document.createElement('div')
+      document.body.append(host)
+      root = createRoot(host)
+      act(() => root?.render(<CivStatsModal world={world as unknown as WorldState} onClose={() => {}} />))
+      const rows = [...document.querySelectorAll('.civ-row-sub')].map((el) => el.textContent ?? '')
+      expect(rows.some((text) => text.endsWith('%50'))).toBe(true)
+    } finally {
+      await loadLocale('en')
+    }
+  })
+})

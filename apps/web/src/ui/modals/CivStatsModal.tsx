@@ -13,7 +13,7 @@ import { getBuildingState } from '../../game/model/building-state'
 import { currencyWord } from '../../game/model/currency'
 import { calendarAt } from '../../game/model/calendar'
 import { fightName } from '../../game/render/battles'
-import { formatNumber, hasMessage, t, type MessageKey } from '../../i18n'
+import { formatNumber, formatPercent, hasMessage, t, type MessageKey } from '../../i18n'
 import {
   buildingKindWord,
   goodWord,
@@ -479,7 +479,8 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                                     : 'civ-strategy-active'
                                 }
                               >
-                                {strategyLabel(activeStrategy.strategy)} {formatNumber(objectivePercent)}%
+                                {strategyLabel(activeStrategy.strategy)}{' '}
+                                {formatPercent(objectivePercent / 100)}
                               </span>
                             )}
                             {hasBrewing && canEnterTavern && (
@@ -1110,7 +1111,7 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                         </span>
                         <span className="civ-row-sub">
                           {GOOD_EMOJI[caravan.cargo] ?? '\u{1F4E6}'} {formatNumber(caravan.amount)}{' '}
-                          {goodWord(caravan.cargo)} · {formatNumber(Math.round(progress * 100))}%
+                          {goodWord(caravan.cargo)} · {formatPercent(progress)}
                         </span>
                         <span className="civ-row-tag">
                           {eta === 0
