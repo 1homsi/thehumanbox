@@ -55,7 +55,7 @@ pub(super) struct ResolvedTables {
 }
 
 /// See `ResolvedTables::gate_key`.
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub(super) struct GateKey {
     era: u8,
     age_ok: [bool; 4],
