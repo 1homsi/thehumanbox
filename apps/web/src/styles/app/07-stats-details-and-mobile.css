@@ -175,6 +175,7 @@
   font-size: 13px;
   cursor: pointer;
   line-height: 1.4;
+  white-space: nowrap;
 }
 .tree-zoom-btn:hover {
   background: #3b2d22;
@@ -189,6 +190,9 @@
   font-size: 10px;
   color: #666;
   flex-shrink: 0;
+}
+.tree-legend-key {
+  margin-left: 8px;
 }
 
 /* ── Mobile responsiveness ───────────────────────────────────────────── */
@@ -445,5 +449,14 @@
   .tree-modal {
     height: 90vh;
     height: 90dvh;
+  }
+  .tree-legend {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .tree-legend-key {
+    flex: 1 1 100%;
+    order: 1;
+    margin-left: 0;
   }
 }
