@@ -286,6 +286,71 @@ pub fn inherit_attributes_from_parents(
 // Checked every ~2000 ticks per organism.
 // ─────────────────────────────────────────────────────────────────────────────
 
+const EARNED_BY_DISCOVERY: &[(&[&str], &str)] = &[
+    (&["writing", "symbols", "develop_symbol"], "literate"),
+    (&["counting", "mathematics"], "numerate"),
+    (&["medicine", "herbalism"], "herbalist"),
+    (&["astronomy", "stargazing"], "astronomer"),
+    (&["philosophy", "meaning"], "philosopher"),
+    (&["trapping-game", "hunting"], "hunter"),
+    (&["bow"], "archer"),
+    (&["spear"], "spearman"),
+    (&["trap"], "trapper"),
+    (&["warfare", "war_doctrine"], "warlord"),
+    (&["fire-making", "fire"], "fire-keeper"),
+    (&["tool_making", "stone_tools"], "toolmaker"),
+    (&["axe"], "woodcutter"),
+    (&["build_hut", "construction"], "builder"),
+    (&["masonry"], "mason"),
+    (&["weaving", "basket"], "weaver"),
+    (&["metalworking", "smelting"], "smith"),
+    (&["pottery", "clay"], "potter"),
+    (&["carving"], "carver"),
+    (&["glassblowing", "glass"], "glassblower"),
+    (&["leatherwork"], "tanner"),
+    (&["farming", "agriculture", "horticulture"], "farmer"),
+    (&["crop_rotation"], "cultivator"),
+    (&["irrigation"], "irrigator"),
+    (&["composting"], "composter"),
+    (&["foraging", "gathering"], "forager"),
+    (&["cooking"], "cook"),
+    (&["brewing", "fermentation"], "brewer"),
+    (&["fishing"], "fisher"),
+    (&["beekeeping", "honey"], "beekeeper"),
+    (&["quarrying"], "quarrier"),
+    (&["borders", "establish_borders"], "border-lord"),
+    (&["territory", "claim_land"], "frontiersman"),
+    (&["navigation", "cartography"], "navigator"),
+    (&["sailing", "seafaring"], "seafarer"),
+    (&["mining"], "miner"),
+    (&["storytelling", "oral_history"], "storyteller"),
+    (&["song", "singing"], "singer"),
+    (&["dance", "dancing"], "dancer"),
+    (&["trade", "trading"], "trader"),
+    (&["diplomacy", "treaty"], "diplomat"),
+    (&["leadership", "governance"], "leader"),
+    (&["law", "lawmaking"], "lawgiver"),
+    (&["ritual", "ceremony"], "shaman"),
+    (&["teaching"], "teacher"),
+    (&["midwifery", "healing"], "healer"),
+];
+
+fn earned_by_discovery() -> &'static [(Vec<u32>, &'static str)] {
+    static IDS: std::sync::OnceLock<Vec<(Vec<u32>, &'static str)>> = std::sync::OnceLock::new();
+    IDS.get_or_init(|| {
+        EARNED_BY_DISCOVERY
+            .iter()
+            .map(|&(names, attribute)| {
+                let ids = names
+                    .iter()
+                    .map(|name| super::organism::discovery_id(name))
+                    .collect();
+                (ids, attribute)
+            })
+            .collect()
+    })
+}
+
 pub fn check_earned_attributes(org: &mut Organism) -> bool {
     let disc = &org.discoveries;
     let attrs = &mut org.attributes;
@@ -311,166 +376,19 @@ pub fn check_earned_attributes(org: &mut Organism) -> bool {
     if disc_count >= 35 {
         attrs.insert("oracle".into());
     }
-    if disc.contains("writing") || disc.contains("symbols") || disc.contains("develop_symbol") {
-        attrs.insert("literate".into());
-    }
-    if disc.contains("counting") || disc.contains("mathematics") {
-        attrs.insert("numerate".into());
-    }
-    if disc.contains("medicine") || disc.contains("herbalism") {
-        attrs.insert("herbalist".into());
-    }
-    if disc.contains("astronomy") || disc.contains("stargazing") {
-        attrs.insert("astronomer".into());
-    }
-    if disc.contains("philosophy") || disc.contains("meaning") {
-        attrs.insert("philosopher".into());
-    }
-
-    // ── Hunting / combat ───────────────────────────────────
-    if disc.contains("trapping-game") || disc.contains("hunting") {
-        attrs.insert("hunter".into());
-    }
-    if disc.contains("bow") {
-        attrs.insert("archer".into());
-    }
-    if disc.contains("spear") {
-        attrs.insert("spearman".into());
+    for (ids, attribute) in earned_by_discovery() {
+        if ids.iter().any(|&id| disc.has_id(id)) {
+            attrs.insert((*attribute).into());
+        }
     }
     if disc.contains("spear") && disc.contains("bow") {
         attrs.insert("marksman".into());
     }
-    if disc.contains("trap") {
-        attrs.insert("trapper".into());
-    }
-    if disc.contains("warfare") || disc.contains("war_doctrine") {
-        attrs.insert("warlord".into());
-    }
-
-    // ── Building / crafting ───────────────────────────────
-    if disc.contains("fire-making") || disc.contains("fire") {
-        attrs.insert("fire-keeper".into());
-    }
-    // The canonical discovery name is `tool_making`; `toolmaking` is never
-    // inserted anywhere, so it was dead weight in the condition.
-    if disc.contains("tool_making") || disc.contains("stone_tools") {
-        attrs.insert("toolmaker".into());
-    }
-    if disc.contains("axe") {
-        attrs.insert("woodcutter".into());
-    }
     if disc.contains("woodcutting") && disc.contains("build_hut") {
         attrs.insert("carpenter".into());
     }
-    if disc.contains("build_hut") || disc.contains("construction") {
-        attrs.insert("builder".into());
-    }
-    if disc.contains("masonry") {
-        attrs.insert("mason".into());
-    }
-    if disc.contains("weaving") || disc.contains("basket") {
-        attrs.insert("weaver".into());
-    }
-    if disc.contains("metalworking") || disc.contains("smelting") {
-        attrs.insert("smith".into());
-    }
-    if disc.contains("pottery") || disc.contains("clay") {
-        attrs.insert("potter".into());
-    }
-    if disc.contains("carving") {
-        attrs.insert("carver".into());
-    }
     if disc.contains("alchemy") || (disc.contains("medicine") && disc.contains("fire-making")) {
         attrs.insert("alchemist".into());
-    }
-    if disc.contains("glassblowing") || disc.contains("glass") {
-        attrs.insert("glassblower".into());
-    }
-    // The canonical discovery name is `leatherwork`; `leatherworking` and
-    // `tanning` are never inserted, so `tanner` was unreachable.
-    if disc.contains("leatherwork") {
-        attrs.insert("tanner".into());
-    }
-
-    // ── Agriculture / food ────────────────────────────────
-    if disc.contains("farming") || disc.contains("agriculture") || disc.contains("horticulture") {
-        attrs.insert("farmer".into());
-    }
-    if disc.contains("crop_rotation") {
-        attrs.insert("cultivator".into());
-    }
-    if disc.contains("irrigation") {
-        attrs.insert("irrigator".into());
-    }
-    if disc.contains("composting") {
-        attrs.insert("composter".into());
-    }
-    if disc.contains("foraging") || disc.contains("gathering") {
-        attrs.insert("forager".into());
-    }
-    if disc.contains("cooking") {
-        attrs.insert("cook".into());
-    }
-    if disc.contains("brewing") || disc.contains("fermentation") {
-        attrs.insert("brewer".into());
-    }
-    if disc.contains("fishing") {
-        attrs.insert("fisher".into());
-    }
-    if disc.contains("beekeeping") || disc.contains("honey") {
-        attrs.insert("beekeeper".into());
-    }
-
-    // ── Territory / exploration ───────────────────────────
-    if disc.contains("quarrying") {
-        attrs.insert("quarrier".into());
-    }
-    if disc.contains("borders") || disc.contains("establish_borders") {
-        attrs.insert("border-lord".into());
-    }
-    if disc.contains("territory") || disc.contains("claim_land") {
-        attrs.insert("frontiersman".into());
-    }
-    if disc.contains("navigation") || disc.contains("cartography") {
-        attrs.insert("navigator".into());
-    }
-    if disc.contains("sailing") || disc.contains("seafaring") {
-        attrs.insert("seafarer".into());
-    }
-    if disc.contains("mining") {
-        attrs.insert("miner".into());
-    }
-
-    // ── Social / leadership ───────────────────────────────
-    if disc.contains("storytelling") || disc.contains("oral_history") {
-        attrs.insert("storyteller".into());
-    }
-    if disc.contains("song") || disc.contains("singing") {
-        attrs.insert("singer".into());
-    }
-    if disc.contains("dance") || disc.contains("dancing") {
-        attrs.insert("dancer".into());
-    }
-    if disc.contains("trade") || disc.contains("trading") {
-        attrs.insert("trader".into());
-    }
-    if disc.contains("diplomacy") || disc.contains("treaty") {
-        attrs.insert("diplomat".into());
-    }
-    if disc.contains("leadership") || disc.contains("governance") {
-        attrs.insert("leader".into());
-    }
-    if disc.contains("law") || disc.contains("lawmaking") {
-        attrs.insert("lawgiver".into());
-    }
-    if disc.contains("ritual") || disc.contains("ceremony") {
-        attrs.insert("shaman".into());
-    }
-    if disc.contains("teaching") {
-        attrs.insert("teacher".into());
-    }
-    if disc.contains("midwifery") || disc.contains("healing") {
-        attrs.insert("healer".into());
     }
 
     // ── Life milestones ───────────────────────────────────
@@ -735,4 +653,41 @@ pub fn check_earned_attributes(org: &mut Organism) -> bool {
     }
 
     attrs.len() != prev
+}
+
+#[cfg(test)]
+mod earned_tests {
+    use super::*;
+    use rand::SeedableRng;
+
+    fn person() -> Organism {
+        let mut rng = rand::rngs::StdRng::seed_from_u64(1);
+        let traits = crate::organism::traits::Traits::random(&mut rng);
+        Organism::new("id", "Name".into(), 0.0, 0.0, 1, "p".into(), "lin", 5000, traits)
+    }
+
+    #[test]
+    fn every_discovery_in_the_table_earns_its_attribute() {
+        for &(names, attribute) in EARNED_BY_DISCOVERY {
+            for name in names {
+                let mut org = person();
+                assert!(!org.attributes.contains(attribute));
+                org.discoveries.insert((*name).to_string());
+                check_earned_attributes(&mut org);
+                assert!(
+                    org.attributes.contains(attribute),
+                    "{name} did not earn {attribute}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_discovery_lost_again_no_longer_earns_its_attribute() {
+        let mut org = person();
+        org.discoveries.insert("bow".to_string());
+        org.discoveries.remove("bow");
+        check_earned_attributes(&mut org);
+        assert!(!org.attributes.contains("archer"));
+    }
 }
