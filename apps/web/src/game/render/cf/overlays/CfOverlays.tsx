@@ -93,6 +93,8 @@ export function CfOverlays({
     let lastFrameAt = -Infinity
     let lastKey = ''
     let lastView = ''
+    let keyedFlags: ViewFlags | null = null
+    let flagsKey = ''
     const loop = new SleepyLoop((now) => {
       if (document.hidden || !shouldRenderFrame(now, lastFrameAt, LOW_PERF ? 24 : 30)) return true
       const cur = interp?.current.current ?? worldRef.current
@@ -112,7 +114,11 @@ export function CfOverlays({
       const interval = Math.max(50, curServerAt - prevServerAt)
       const k = interp && cur && prev ? interpolationFactor(now, receivedAt, interval) : 1
       // A settled map (no new frame, still camera, nobody selected moving) stops repainting.
-      const key = `${curServerAt}|${cam.x}|${cam.y}|${cam.zoom}|${overlayRef.current ?? ''}|${focusRef.current}|${selectedRef.current ?? ''}|${JSON.stringify(viewFlagsRef.current)}|${viewportDims.w}x${viewportDims.h}`
+      if (viewFlagsRef.current !== keyedFlags) {
+        keyedFlags = viewFlagsRef.current
+        flagsKey = JSON.stringify(keyedFlags)
+      }
+      const key = `${curServerAt}|${cam.x}|${cam.y}|${cam.zoom}|${overlayRef.current ?? ''}|${focusRef.current}|${selectedRef.current ?? ''}|${flagsKey}|${viewportDims.w}x${viewportDims.h}`
       // A repaint the renderer deferred (the heat map's refresh interval) keeps the loop awake until it runs.
       const settled = key === lastKey && !prayerEffectsActive() && !worldMomentsActive() && !renderer.pending
       if (interp && settled && now - receivedAt > interval + 160) return false
