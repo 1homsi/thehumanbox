@@ -1,7 +1,7 @@
 {
   "progressOf": "{done} з {total}",
   "age": {
-    "years": "{years} р."
+    "years": "{count} р."
   },
   "duration": {
     "lessThanDay": "менше дня",
