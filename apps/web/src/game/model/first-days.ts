@@ -18,7 +18,7 @@ export function firstDays<P extends Person>(world: {
   let eldest: P | null = null
   let newest: P | null = null
   for (const o of world.organisms) {
-    if (!o.alive || o.generation < 1) continue
+    if (!o.alive || !(o.generation >= 1)) continue
     if (!eldest || o.age > eldest.age) eldest = o
     if (!newest || o.age < newest.age) newest = o
   }
