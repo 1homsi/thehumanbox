@@ -1313,6 +1313,27 @@
       "federation": "federation",
       "corporate": "corporate"
     },
+    "law": {
+      "no_murder": "murder ban",
+      "no_theft": "theft ban",
+      "property_rights": "property rights",
+      "inheritance": "inheritance",
+      "marriage": "marriage",
+      "military_service": "military service",
+      "taxation": "taxation",
+      "compulsory_education": "compulsory education",
+      "state_religion": "state religion",
+      "freedom_of_worship": "freedom of worship",
+      "freedom_of_speech": "freedom of speech",
+      "no_slavery": "slavery ban",
+      "equal_rights": "equal rights",
+      "safety_net": "safety net",
+      "universal_healthcare": "universal healthcare",
+      "child_labour_ban": "child labour ban",
+      "environmental_protection": "environmental protection",
+      "digital_rights": "digital rights",
+      "universal_suffrage": "universal suffrage"
+    },
     "good": {
       "food": "food",
       "water": "water",
