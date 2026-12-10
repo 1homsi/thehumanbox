@@ -50,11 +50,15 @@ export function DesktopUpdateToast() {
     : t('dialogs.toast.updateDownloading', { version: state.info.version })
 
   return (
-    <div style={wrap}>
+    <div style={wrap} role="status" aria-live="polite">
       <div style={left}>
         <div style={titleStyle}>{title}</div>
         <div style={subStyle}>{subtitle}</div>
-        {error && <div style={errorStyle}>{error}</div>}
+        {error && (
+          <div style={errorStyle} role="alert">
+            {error}
+          </div>
+        )}
       </div>
       <div style={{ display: 'flex', gap: 6 }}>
         {isReady && (
