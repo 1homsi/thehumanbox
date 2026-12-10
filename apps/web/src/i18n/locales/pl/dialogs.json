@@ -57,6 +57,13 @@
     "day": "dzień {day}",
     "livesIntro": "Życie jego ludzi i czyny jego plemion: kto się zestarzał, kto kochał, kto odszedł.",
     "noLives": "Nie zapisano jeszcze żadnych żyć. Pojawią się, gdy ludzie się zestarzeją, połączą w pary i odejdą.",
+    "firsts": {
+      "heading": "Pierwsze dni",
+      "born": "Urodzeni do tej pory: {count}",
+      "none": "Jeszcze nie ma dzieci. Najpierw łączą się pary, a ich dzieci przychodzą na świat kilka dni później.",
+      "eldest": "z plemienia {tribe}, najstarsze dziecko urodzone w tym świecie",
+      "newest": "z plemienia {tribe}, najnowszy przybysz"
+    },
     "date": "Rok {year} · {season} · Dzień {day}",
     "tabsAria": "Działy kroniki",
     "filtersAria": "Pokaż tylko",
@@ -224,6 +231,10 @@
         "failed": "nieudana"
       },
       "tick": "t{tick}"
+    },
+    "later": {
+      "heading": "Jeszcze przed nami",
+      "intro": "Twoje plemiona są młode. To wypełni się samo, gdy osiądą, zaczną handlować, modlić się i kłócić. Pozwól światu toczyć się dalej albo przyspiesz czas, by zobaczyć to wcześniej."
     },
     "governments": {
       "heading": "Rządy i przywódcy",
@@ -692,6 +703,7 @@
       "populationTip": "Wszyscy żyjący, liczeni w czasie.",
       "birthsDeaths": "Narodziny i zgony rok po roku",
       "birthsDeathsTip": "Zielone słupki to narodziny, fioletowe to zgony, para na każdy rok.",
+      "birthsDeathsSoon": "Jedna para słupków na rok, więc ten wykres zacznie się po końcu roku {year}. Do tego czasu liczy karta „Urodzeni w tym roku” powyżej. Przyspiesz czas, by dotrzeć tam szybciej.",
       "ages": "Dzieci, dorośli i starsi",
       "agesTip": "Niebieski to mężczyźni i chłopcy, różowy to kobiety i dziewczęta.",
       "families": "Rodziny i zdrowie",
@@ -734,6 +746,7 @@
     "father": "ojciec: {name}",
     "children": "dzieci: {count}",
     "hint": "przewiń, aby przybliżyć · przeciągnij, aby przesunąć · najedź na węzeł, aby zobaczyć informacje ·",
+    "hintTouch": "uszczypnij, aby przybliżyć · przeciągnij, aby przesunąć · dotknij osoby, aby zobaczyć informacje ·",
     "bondedPair": "para w związku",
     "fitAllTitle": "Dopasuj wszystkie pokolenia",
     "fitAliveTitle": "Dopasuj tylko żyjących",
@@ -755,7 +768,7 @@
     "intro": "Każdy ród tworzy własne słowa. Słowa zmieniają się z pokolenia na pokolenie i rozprzestrzeniają się przez kontakt.",
     "sexWords": "ich słowa dla dwóch płci:",
     "sexNote": "(ustalone przez pierwsze pokolenie)",
-    "placeholder": "szukaj pojęć i ukutych słów ({count})…",
+    "placeholder": "szukaj słów ({count})…",
     "searchLabel": "Szukaj pojęć i słów",
     "clearSearch": "Wyczyść wyszukiwanie",
     "matches": {

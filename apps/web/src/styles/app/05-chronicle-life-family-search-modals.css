@@ -191,6 +191,9 @@
   min-height: 26px;
   flex-shrink: 0;
 }
+.tree-hint {
+  color: var(--px-muted-raised);
+}
 .tree-tooltip-thought {
   font-style: italic;
   color: #667;

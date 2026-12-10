@@ -12,7 +12,7 @@ impl Simulation {
     pub(crate) fn rebuild_lineage_aggregates(&mut self) {
         let previous = std::mem::take(&mut self.lineage_aggregates);
         self.lineage_aggregates.reserve(self.lineage_names.len().max(8));
-        for org in self.organisms.iter().filter(|org| org.alive) {
+        for (_, org) in self.living.iter(&self.organisms) {
             add_member(self.lineage_aggregates.entry(org.lineage_id).or_default(), org);
         }
         // A tribe counted at the last rebuild with no one alive now has died out since then.

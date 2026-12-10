@@ -161,6 +161,12 @@
     "showMe": "見せて",
     "dismiss": "閉じる"
   },
+  "firstNudge": {
+    "title": "民に物語が生まれました",
+    "body": "これまでの出来事を年代記で見てみましょう。",
+    "open": "読む",
+    "dismiss": "閉じる"
+  },
   "prayerHover": {
     "open": "クリックして開き、助ける"
   },

@@ -162,6 +162,12 @@
     "showMe": "show me",
     "dismiss": "Dismiss"
   },
+  "firstNudge": {
+    "title": "Your people have a story now",
+    "body": "See what has happened to them so far in the Chronicles.",
+    "open": "read it",
+    "dismiss": "Dismiss"
+  },
   "prayerHover": {
     "open": "Click to open and help"
   },

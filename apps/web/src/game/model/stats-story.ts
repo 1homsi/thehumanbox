@@ -13,6 +13,15 @@ export interface PopulationStory {
   cause: string | null
 }
 
+export function popHistoryToNow(
+  samples: readonly [number, number][],
+  tick: number,
+  alive: number,
+): [number, number][] {
+  const last = samples[samples.length - 1]
+  return last && last[0] >= tick ? [...samples] : [...samples, [tick, alive]]
+}
+
 type Living = Pick<OrganismState, 'alive' | 'energy'>
 
 export function populationStory(

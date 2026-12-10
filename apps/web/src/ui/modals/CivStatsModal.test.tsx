@@ -6,6 +6,7 @@ import type { WorldState } from '../../shared/types'
 import { loadLocale, t } from '../../i18n'
 import { eraWord } from '../../shared/era-words'
 import { CivStatsModal } from './CivStatsModal'
+import { discoveryWord } from '../sim-words'
 
 beforeAll(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true))
 afterAll(() => vi.unstubAllGlobals())
@@ -138,13 +139,117 @@ describe('CivStatsModal nations', () => {
     expect((row?.querySelector('.civ-nation-swatch') as HTMLElement | null)?.style.background).not.toBe('')
   })
 
-  it('says so when there are no nations yet', () => {
+  it('says so under Still to come when there are no nations yet', () => {
     const host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
     act(() => root?.render(<CivStatsModal world={worldWithRenamedLeader()} onClose={() => {}} />))
-    const empties = [...document.querySelectorAll('.civ-empty')].map((el) => el.textContent)
-    expect(empties).toContain(t('dialogs.civ.nations.empty'))
+    const later = document.querySelector('.civ-later')?.textContent ?? ''
+    expect(later).toContain(t('dialogs.civ.nations.heading'))
+    expect(later).toContain(t('dialogs.civ.nations.empty'))
+  })
+})
+
+describe('CivStatsModal in a young world', () => {
+  const headings = () => [...document.querySelectorAll('.civ-section > h3')].map((el) => el.textContent)
+
+  function renderCiv(world: WorldState) {
+    const host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    act(() => root?.render(<CivStatsModal world={world} onClose={() => {}} />))
+  }
+
+  it('keeps sections with something in them and gathers the empty ones under Still to come', () => {
+    renderCiv(worldWithRenamedLeader())
+    expect(headings()).toContain(t('dialogs.civ.governments.heading'))
+    expect(headings()).toContain(t('dialogs.civ.tradeLog.heading'))
+    expect(headings()).not.toContain(t('dialogs.civ.conflicts.heading'))
+    expect(headings()).not.toContain(t('dialogs.civ.books.heading'))
+    expect(headings()).toContain(t('dialogs.civ.later.heading'))
+    const later = document.querySelector('.civ-later')?.textContent ?? ''
+    expect(later).toContain(t('dialogs.civ.later.intro'))
+    expect(later).toContain(t('dialogs.civ.conflicts.empty'))
+    expect(later).toContain(t('dialogs.civ.books.empty'))
+    expect(later).not.toContain(t('dialogs.civ.governments.heading'))
+    expect(document.querySelectorAll('.civ-empty')).toHaveLength(0)
+  })
+
+  it('shows a section in its place once it has something, and drops Still to come when nothing is left', () => {
+    const full = {
+      ...worldWithRenamedLeader(),
+      religions: [{ id: 'r', name: 'First Word', adherents: 1, founder_lineage: 'L' }],
+      battles: [
+        {
+          id: 1,
+          scale: 'skirmish',
+          attackers: ['L'],
+          defenders: ['L'],
+          casualties_a: 0,
+          casualties_d: 0,
+          ended: false,
+        },
+      ],
+      treaties: [{ a_lineage: 'L', b_lineage: 'L', kind: 'alliance' }],
+      nations: [
+        {
+          id: 1,
+          name: 'Ovarra',
+          colour: 1,
+          ruler: 'L',
+          members: ['L'],
+          towns: [],
+          cohesion: 1,
+          relations: [],
+        },
+      ],
+      buildings: [{ kind: 'hut' }],
+      settlements: [{ lineage_id: 'L', name: 'Lionhold', tier: 1, tier_name: 'camp', population: 2 }],
+      farms: [{ crop: 'wheat' }],
+      organisms: worldWithRenamedLeader().organisms.map((o) => ({ ...o, tools: { meat: 1 } })),
+      books: [{ id: 'b', title: 'Lore', copies: 1 }],
+      artworks: [{ id: 'a', kind: 'sculpture', title: 'Head', creator_name: 'Ada' }],
+      trade_routes: [
+        {
+          id: 1,
+          lineage_a: 'L',
+          lineage_b: 'L',
+          a_center: [0, 0],
+          b_center: [1, 1],
+          deliveries: 0,
+          volume: 0,
+          last_dispatch_tick: 0,
+        },
+      ],
+      headlines: [{ tick: 1, text: 'Something happened' }],
+    }
+    renderCiv(full as unknown as WorldState)
+    expect(headings()).toContain(t('dialogs.civ.conflicts.heading'))
+    expect(headings()).toContain(t('dialogs.civ.books.heading'))
+    expect(document.querySelector('.civ-later')).toBeNull()
+  })
+
+  it('names what a tribe still needs for its next era in words, not ids', () => {
+    renderCiv({
+      ...worldWithRenamedLeader(),
+      lineage_sizes: [{ id: 'L', count: 2 }],
+      lineage_era_progress: [{ lineage_id: 'L', next_era: 'stone', ready: false, missing: ['stone_tools'] }],
+    } as unknown as WorldState)
+    const missing = document.querySelector('.civ-era-missing')?.textContent ?? ''
+    expect(missing).toContain(discoveryWord('stone_tools'))
+    expect(missing).not.toContain('stone_tools')
+  })
+
+  it('drops the milestone id the simulation puts in front of a headline', () => {
+    renderCiv({
+      ...worldWithRenamedLeader(),
+      headlines: [
+        { tick: 400, text: 'first_fire: the first flame is tamed' },
+        { tick: 450, text: 'The Jumeju sent 40 measures of grain: a gift.' },
+      ],
+    } as unknown as WorldState)
+    const texts = [...document.querySelectorAll('.civ-headline-text')].map((el) => el.textContent)
+    expect(texts).toEqual(['The first flame is tamed', 'The Jumeju sent 40 measures of grain: a gift.'])
   })
 })
 
