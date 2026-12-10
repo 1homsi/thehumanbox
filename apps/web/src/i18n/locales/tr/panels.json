@@ -162,6 +162,12 @@
     "showMe": "göster",
     "dismiss": "Kapat"
   },
+  "firstNudge": {
+    "title": "Halkının artık bir hikâyesi var",
+    "body": "Şimdiye kadar başlarına gelenleri Kronikler'de gör.",
+    "open": "oku",
+    "dismiss": "Kapat"
+  },
   "prayerHover": {
     "open": "Açmak ve yardım etmek için tıklayın"
   },

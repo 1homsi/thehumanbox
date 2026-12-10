@@ -725,7 +725,7 @@
     "intro": "각 혈통은 고유한 말을 발전시킵니다. 말은 세대를 거치며 변하고, 접촉을 통해 퍼집니다.",
     "sexWords": "두 종류를 가리키는 말:",
     "sexNote": "(창시 세대가 만든)",
-    "placeholder": "{count}개의 개념 또는 만들어진 말 검색…",
+    "placeholder": "{count}개 단어 검색…",
     "searchLabel": "개념과 단어 검색",
     "clearSearch": "검색 지우기",
     "matches": {

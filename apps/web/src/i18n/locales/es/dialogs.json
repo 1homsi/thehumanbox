@@ -728,7 +728,7 @@
     "intro": "Cada linaje desarrolla sus propias palabras. Las palabras cambian a lo largo de las generaciones y se difunden por el contacto.",
     "sexWords": "sus palabras para los dos tipos:",
     "sexNote": "(acuñadas por la generación fundadora)",
-    "placeholder": "buscar entre {count} conceptos o palabras acuñadas…",
+    "placeholder": "buscar en {count} palabras…",
     "searchLabel": "Buscar conceptos y palabras",
     "clearSearch": "Borrar búsqueda",
     "matches": {

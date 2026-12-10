@@ -69,6 +69,7 @@ impl Simulation {
             self.resolve_extinct_strategy_objectives();
         }
 
+        self.refresh_living();
         self.rebuild_lineage_aggregates();
         // Cross-lineage learning only runs every 500 ticks. Build the spatial
         // index on that cadence so contact lookup stays local instead of
@@ -706,6 +707,7 @@ impl Simulation {
                     }
                     true
                 });
+                self.forget_living();
                 // Retaining archived bodies shifts resident indices. Refresh
                 // the tick's ID map only on this rare path before dogs use it.
                 org_idx_by_id.clear();
