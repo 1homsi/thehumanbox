@@ -213,6 +213,10 @@
       },
       "tick": "t{tick}"
     },
+    "later": {
+      "heading": "Aún por llegar",
+      "intro": "Tus tribus son jóvenes. Esto se irá llenando solo a medida que se asienten, comercien, recen y se peleen. Deja que el mundo avance o acelera el tiempo para verlo antes."
+    },
     "governments": {
       "heading": "Gobiernos y líderes",
       "empty": "Aún no hay gobiernos",

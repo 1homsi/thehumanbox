@@ -216,6 +216,10 @@
       },
       "tick": "t{tick}"
     },
+    "later": {
+      "heading": "Still to come",
+      "intro": "Your tribes are young. These fill in on their own as they settle, trade, worship and quarrel. Leave the world running, or speed up time to see them sooner."
+    },
     "governments": {
       "heading": "Governments & Leaders",
       "empty": "No governments yet",

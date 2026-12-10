@@ -213,6 +213,10 @@
       },
       "tick": "t{tick}"
     },
+    "later": {
+      "heading": "Ainda por vir",
+      "intro": "Suas tribos são jovens. Isto se preenche sozinho conforme elas se assentam, comerciam, rezam e brigam. Deixe o mundo correr ou acelere o tempo para ver mais cedo."
+    },
     "governments": {
       "heading": "Governos e líderes",
       "empty": "Nenhum governo ainda",

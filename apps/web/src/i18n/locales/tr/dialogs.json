@@ -213,6 +213,10 @@
       },
       "tick": "t{tick}"
     },
+    "later": {
+      "heading": "Sırada olanlar",
+      "intro": "Kabilelerin daha genç. Yerleştikçe, ticaret yaptıkça, tapındıkça ve kavga ettikçe burası kendiliğinden dolar. Dünyayı akışına bırak ya da daha erken görmek için zamanı hızlandır."
+    },
     "governments": {
       "heading": "Yönetimler ve liderler",
       "empty": "Henüz yönetim yok",

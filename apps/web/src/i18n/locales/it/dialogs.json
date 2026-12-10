@@ -213,6 +213,10 @@
       },
       "tick": "t{tick}"
     },
+    "later": {
+      "heading": "Ancora a venire",
+      "intro": "Le tue tribù sono giovani. Questo si riempirà da solo man mano che si stabiliscono, commerciano, pregano e litigano. Lascia andare il mondo, o accelera il tempo per vederlo prima."
+    },
     "governments": {
       "heading": "Governi e capi",
       "empty": "Nessun governo ancora",

@@ -225,6 +225,10 @@
       },
       "tick": "t{tick}"
     },
+    "later": {
+      "heading": "Jeszcze przed nami",
+      "intro": "Twoje plemiona są młode. To wypełni się samo, gdy osiądą, zaczną handlować, modlić się i kłócić. Pozwól światu toczyć się dalej albo przyspiesz czas, by zobaczyć to wcześniej."
+    },
     "governments": {
       "heading": "Rządy i przywódcy",
       "empty": "Brak rządów",

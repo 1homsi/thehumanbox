@@ -213,6 +213,10 @@
       },
       "tick": "T{tick}"
     },
+    "later": {
+      "heading": "Kommt noch",
+      "intro": "Deine Stämme sind jung. Das hier füllt sich von selbst, wenn sie sesshaft werden, handeln, beten und streiten. Lass die Welt laufen oder beschleunige die Zeit, um es früher zu sehen."
+    },
     "governments": {
       "heading": "Regierungen & Anführer",
       "empty": "Noch keine Regierungen",
