@@ -734,6 +734,7 @@
     "father": "ojciec: {name}",
     "children": "dzieci: {count}",
     "hint": "przewiń, aby przybliżyć · przeciągnij, aby przesunąć · najedź na węzeł, aby zobaczyć informacje ·",
+    "hintTouch": "uszczypnij, aby przybliżyć · przeciągnij, aby przesunąć · dotknij osoby, aby zobaczyć informacje ·",
     "bondedPair": "para w związku",
     "fitAllTitle": "Dopasuj wszystkie pokolenia",
     "fitAliveTitle": "Dopasuj tylko żyjących",

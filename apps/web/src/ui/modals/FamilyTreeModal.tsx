@@ -20,6 +20,7 @@ import { useFrozenSnapshot } from '../../shared/hooks/useFrozenSnapshot'
 import { Modal, ModalHeader } from './Modal'
 import { shownGeneration } from '../../game/model/generations'
 import { formatNumber, formatPercent, t } from '../../i18n'
+import { fitView, openView } from './treeView'
 
 // Namespace shim so the rest of the file keeps using d3.X.* without
 // a sweep; tree-shaking still drops everything we don't list above.
@@ -139,6 +140,7 @@ export function FamilyTreeModal({ organisms: livOrgs, sexWords, focusId = null, 
   const zoomRef = useRef<d3ZoomBehavior<HTMLCanvasElement, unknown> | null>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
   const [hoverId, setHoverId] = useState<string | null>(null)
+  const [touch] = useState(() => !!window.matchMedia?.('(hover: none)').matches)
   const [tf, setTf] = useState<d3ZoomTransform>(d3.zoomIdentity)
   const tfRef = useRef(tf)
   tfRef.current = tf
@@ -231,16 +233,6 @@ export function FamilyTreeModal({ organisms: livOrgs, sexWords, focusId = null, 
     if (!canvas || !wrap || !zoom || !nodes.length) return
     const vw = wrap.clientWidth
     const vh = wrap.clientHeight
-    let minX = Infinity,
-      maxX = -Infinity,
-      minY = Infinity,
-      maxY = -Infinity
-    for (const n of nodes) {
-      if (n.x < minX) minX = n.x
-      if (n.x > maxX) maxX = n.x
-      if (n.y < minY) minY = n.y
-      if (n.y > maxY) maxY = n.y
-    }
     const focus = focusId != null ? nodes.find((n) => n.org.id === focusId) : undefined
     if (focus) {
       // Open on the chosen person at a readable scale, with them highlighted.
@@ -251,16 +243,14 @@ export function FamilyTreeModal({ organisms: livOrgs, sexWords, focusId = null, 
       d3.select(canvas).call(zoom.transform, d3.zoomIdentity.translate(tx, ty).scale(kFocus))
       return
     }
-    const PAD = 80
-    const treeW = maxX - minX + NODE_R * 2 + PAD * 2
-    const treeH = maxY - minY + NODE_R * 2 + PAD * 2
-    const k = Math.min(vw / treeW, vh / treeH, 1)
-    const kClamped = Math.max(k, 0.015)
-    const cx = (minX + maxX) / 2
-    const cy = (minY + maxY) / 2
-    const tx = vw / 2 - cx * kClamped
-    const ty = vh / 2 - cy * kClamped
-    d3.select(canvas).call(zoom.transform, d3.zoomIdentity.translate(tx, ty).scale(kClamped))
+    const view = openView(
+      nodes,
+      nodes.filter((n) => n.org.alive),
+      vw,
+      vh,
+      NODE_R,
+    )
+    d3.select(canvas).call(zoom.transform, d3.zoomIdentity.translate(view.x, view.y).scale(view.k))
   }, [nodes, focusId, canvasEl])
 
   const draw = useCallback(() => {
@@ -499,31 +489,11 @@ export function FamilyTreeModal({ organisms: livOrgs, sexWords, focusId = null, 
     if (!canvas || !wrap || !zoom) return
     const targets = nodes.filter(filter)
     if (targets.length === 0) return
-    const vw = wrap.clientWidth
-    const vh = wrap.clientHeight
-    let minX = Infinity,
-      maxX = -Infinity,
-      minY = Infinity,
-      maxY = -Infinity
-    for (const n of targets) {
-      if (n.x < minX) minX = n.x
-      if (n.x > maxX) maxX = n.x
-      if (n.y < minY) minY = n.y
-      if (n.y > maxY) maxY = n.y
-    }
-    const PAD = 80
-    const treeW = maxX - minX + NODE_R * 2 + PAD * 2
-    const treeH = maxY - minY + NODE_R * 2 + PAD * 2
-    const k = Math.min(vw / treeW, vh / treeH, 1)
-    const kClamped = Math.max(k, 0.015)
-    const cx = (minX + maxX) / 2
-    const cy = (minY + maxY) / 2
-    const tx = vw / 2 - cx * kClamped
-    const ty = vh / 2 - cy * kClamped
+    const view = fitView(targets, wrap.clientWidth, wrap.clientHeight, NODE_R)
     d3.select(canvas)
       .transition()
       .duration(200)
-      .call(zoom.transform, d3.zoomIdentity.translate(tx, ty).scale(kClamped))
+      .call(zoom.transform, d3.zoomIdentity.translate(view.x, view.y).scale(view.k))
   }
   const fitAll = () => fitTo(() => true)
   const fitAlive = () => fitTo((n) => n.org.alive)
@@ -597,8 +567,9 @@ export function FamilyTreeModal({ organisms: livOrgs, sexWords, focusId = null, 
             <span className="tree-tooltip-thought"> "{hovered.thought}"</span>
           </>
         ) : (
-          <span style={{ color: '#333' }}>
-            {t('dialogs.tree.hint')} <span style={{ color: '#c97' }}>─ ─</span> {t('dialogs.tree.bondedPair')}
+          <span className="tree-hint">
+            {t(touch ? 'dialogs.tree.hintTouch' : 'dialogs.tree.hint')}{' '}
+            <span style={{ color: '#c97' }}>─ ─</span> {t('dialogs.tree.bondedPair')}
           </span>
         )}
       </div>
@@ -611,6 +582,7 @@ export function FamilyTreeModal({ organisms: livOrgs, sexWords, focusId = null, 
         <canvas
           ref={setCanvas}
           onMouseMove={onMouseMove}
+          onClick={onMouseMove}
           onMouseLeave={() => setHoverId(null)}
           style={{
             display: 'block',

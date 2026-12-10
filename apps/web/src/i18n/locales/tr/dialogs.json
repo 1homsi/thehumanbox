@@ -700,6 +700,7 @@
     "father": "baba: {name}",
     "children": "{count} çocuk",
     "hint": "yakınlaştırmak için kaydır · kaydırmak için sürükle · bilgi için bir düğümün üzerine gel ·",
+    "hintTouch": "yakınlaştırmak için iki parmakla sıkıştır · kaydırmak için sürükle · bilgi için bir kişiye dokun ·",
     "bondedPair": "eşli çift",
     "fitAllTitle": "Tüm kuşakları sığdır",
     "fitAliveTitle": "Yalnızca hayatta olan canlıları sığdır",

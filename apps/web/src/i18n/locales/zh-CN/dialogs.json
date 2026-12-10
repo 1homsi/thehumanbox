@@ -700,6 +700,7 @@
     "father": "父亲：{name}",
     "children": "{count} 个孩子",
     "hint": "滚轮缩放 · 拖动平移 · 悬停节点查看信息 ·",
+    "hintTouch": "双指缩放 · 拖动平移 · 轻点人物查看信息 ·",
     "bondedPair": "结伴的一对",
     "fitAllTitle": "适配所有代",
     "fitAliveTitle": "仅适配在世的生物",

@@ -700,6 +700,7 @@
     "father": "padre: {name}",
     "children": "{count} figli",
     "hint": "scorri per ingrandire · trascina per spostarti · passa sopra un nodo per le info ·",
+    "hintTouch": "pizzica per ingrandire · trascina per spostarti · tocca una persona per le info ·",
     "bondedPair": "coppia legata",
     "fitAllTitle": "Adatta tutte le generazioni",
     "fitAliveTitle": "Adatta solo gli organismi in vita",

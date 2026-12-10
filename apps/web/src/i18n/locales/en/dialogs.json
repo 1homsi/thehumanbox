@@ -742,6 +742,7 @@
       "other": "{count} children"
     },
     "hint": "scroll to zoom · drag to pan · hover a node for info ·",
+    "hintTouch": "pinch to zoom · drag to pan · tap a person for info ·",
     "bondedPair": "bonded pair",
     "fitAllTitle": "Fit all generations",
     "fitAliveTitle": "Fit only living organisms",
