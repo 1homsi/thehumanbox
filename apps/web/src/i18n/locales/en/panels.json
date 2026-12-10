@@ -628,7 +628,10 @@
     "losing": "{name} is losing people to famine",
     "gone": "{name} has starved out",
     "go": "Go to {name}",
-    "more": "{count} more tribes are short of food",
+    "more": {
+      "one": "{count} more tribe is short of food",
+      "other": "{count} more tribes are short of food"
+    },
     "dismiss": "Dismiss"
   },
   "world": {

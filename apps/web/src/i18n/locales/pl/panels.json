@@ -194,7 +194,12 @@
   "peril": {
     "title": "na krawędzi",
     "tipOne": "Plemię {tribe} jest na krawędzi: {remaining}, {reason}.",
-    "tipMany": "{count} plemion jest na krawędzi. Kliknij, aby przechodzić do każdego po kolei.",
+    "tipMany": {
+      "one": "{count} plemię jest na krawędzi. Kliknij, aby przechodzić do każdego po kolei.",
+      "few": "{count} plemiona są na krawędzi. Kliknij, aby przechodzić do każdego po kolei.",
+      "many": "{count} plemion jest na krawędzi. Kliknij, aby przechodzić do każdego po kolei.",
+      "other": "{count} plemienia jest na krawędzi. Kliknij, aby przechodzić do każdego po kolei."
+    },
     "label": {
       "one": "{count} plemię na krawędzi",
       "few": "{count} plemiona na krawędzi",
@@ -660,7 +665,12 @@
     "losing": "{name} traci ludzi z powodu głodu",
     "gone": "{name} wymarło z głodu",
     "go": "Idź do: {name}",
-    "more": "Jeszcze {count} plemion ma za mało jedzenia",
+    "more": {
+      "one": "Jeszcze {count} plemię ma za mało jedzenia",
+      "few": "Jeszcze {count} plemiona mają za mało jedzenia",
+      "many": "Jeszcze {count} plemion ma za mało jedzenia",
+      "other": "Jeszcze {count} plemienia ma za mało jedzenia"
+    },
     "dismiss": "Zamknij"
   },
   "world": {

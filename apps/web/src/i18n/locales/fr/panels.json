@@ -628,7 +628,10 @@
     "losing": "{name} perd des gens à cause de la famine",
     "gone": "{name} a disparu de faim",
     "go": "Aller à {name}",
-    "more": "{count} autres tribus manquent de nourriture",
+    "more": {
+      "one": "{count} autre tribu manque de nourriture",
+      "other": "{count} autres tribus manquent de nourriture"
+    },
     "dismiss": "Fermer"
   },
   "world": {

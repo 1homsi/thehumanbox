@@ -4,7 +4,7 @@ import { useUIStore } from '../../state/store'
 import type { WorldState } from '../../shared/types'
 import { PERIL_HELP, remainingLine, tribeHome } from '../../game/model/tribe-peril'
 import { Tooltip } from '../toolbar/Tooltip'
-import { t } from '../../i18n'
+import { formatNumber, t } from '../../i18n'
 
 interface Props {
   world: WorldState
@@ -28,7 +28,7 @@ export function PerilChip({ world }: Props) {
           remaining: remainingLine(lead.population),
           reason: t(PERIL_HELP[lead.cause].reason),
         })
-      : t('panels.peril.tipMany', { count: perils.length })
+      : t('panels.peril.tipMany', { count: formatNumber(perils.length) })
   return (
     <Tooltip
       tip={
@@ -40,7 +40,7 @@ export function PerilChip({ world }: Props) {
     >
       <button
         className="hdr-chip peril-chip"
-        aria-label={t('panels.peril.label', { count: perils.length })}
+        aria-label={t('panels.peril.label', { count: formatNumber(perils.length) })}
         onClick={() => {
           const peril = perils[next % perils.length]!
           setNext((n) => n + 1)

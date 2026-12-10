@@ -194,6 +194,16 @@ describe('English singular and plural nouns', () => {
     )
     expect(t('panels.tribe.bakery', { count: formatNumber(1) })).toBe('bakery: 1 loaf')
   })
+
+  it('announces one more hungry tribe in the singular', async () => {
+    expect(t('panels.famine.more', { count: formatNumber(1) })).toBe('1 more tribe is short of food')
+    expect(t('panels.famine.more', { count: formatNumber(3) })).toBe('3 more tribes are short of food')
+    await loadLocale('pl')
+    expect(t('panels.famine.more', { count: formatNumber(1) })).toBe('Jeszcze 1 plemię ma za mało jedzenia')
+    expect(t('panels.peril.tipMany', { count: formatNumber(3) })).toMatch(/^3 plemiona są na krawędzi\./)
+    await loadLocale('ru')
+    expect(t('panels.peril.tipMany', { count: formatNumber(2) })).toMatch(/^2 племени на краю гибели\./)
+  })
 })
 
 describe('matchLocale', () => {
