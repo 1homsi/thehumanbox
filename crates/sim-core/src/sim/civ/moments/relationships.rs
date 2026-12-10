@@ -28,11 +28,18 @@ pub(in crate::sim::civ) fn tick_grudge_recall(sim: &mut Simulation) {
         }
     }
 
+    if snapshot.is_empty() {
+        return;
+    }
+    let spatial = crate::sim::spatial::SpatialIndex::build(&sim.organisms, 8);
+    let mut nearby: Vec<usize> = Vec::with_capacity(32);
     let tick = sim.tick_count;
     for (i, x, y, foes) in snapshot {
         let mut bumps = 0u32;
         let mut reconciled: Vec<(String, String)> = Vec::new();
-        for j in 0..n {
+        spatial.query_into(x as i32, y as i32, 6, &mut nearby);
+        nearby.sort_unstable();
+        for &j in &nearby {
             if j == i {
                 continue;
             }
