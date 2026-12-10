@@ -354,6 +354,7 @@
     },
     "headlines": {
       "heading": "头条",
+      "seasonDay": "{season}第{day}天",
       "empty": "暂无值得记录的事件"
     }
   },

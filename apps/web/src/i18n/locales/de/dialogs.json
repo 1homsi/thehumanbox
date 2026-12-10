@@ -357,6 +357,7 @@
     },
     "headlines": {
       "heading": "Schlagzeilen",
+      "seasonDay": "{season} {day}",
       "empty": "Noch keine nennenswerten Ereignisse"
     }
   },

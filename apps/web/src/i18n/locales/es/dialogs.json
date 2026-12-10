@@ -357,6 +357,7 @@
     },
     "headlines": {
       "heading": "Titulares",
+      "seasonDay": "{season} {day}",
       "empty": "Aún no hay eventos notables"
     }
   },
