@@ -520,7 +520,7 @@
     "fasterTo": "schneller · {speed}",
     "fastest": "Das ist die höchste Geschwindigkeit.",
     "maxed": "Schon so schnell, wie dieser Computer kann (etwa {actual}). Wähle eine Geschwindigkeit aus der Liste, um trotzdem mehr zu versuchen.",
-    "maxedNote": "Läuft so schnell, wie dieser Computer erlaubt (etwa {actual}). Schneller bringt hier nichts.",
+    "maxedNote": "Läuft so schnell, wie es dieser Computer erlaubt (etwa {actual}). Schneller bringt hier nichts.",
     "pausedAt": "pausiert bei {speed}",
     "speedAt": "Tempo {speed}",
     "chooseAny": "Wähle eine beliebige Geschwindigkeit.",
