@@ -74,6 +74,7 @@ describe("a world's mods travel with its save", () => {
     expect(entry.enabled).toBe(false)
     expect(entry.problems.length).toBeGreaterThan(0)
     expect(showNotice).toHaveBeenCalledOnce()
+    expect(vi.mocked(showNotice).mock.calls[0][1]).toMatch(/^1 mod saved with this world no longer passes/)
   })
 
   it('reads only well-formed entries from a frame', () => {

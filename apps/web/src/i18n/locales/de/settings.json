@@ -192,7 +192,10 @@
     "none": "Noch keine Mods.",
     "storedNote": "Mods bleiben in diesem Browser und werden mit deiner Welt gespeichert, sodass eine exportierte Welt ihre Mods mitbringt.",
     "worldModsTitle": "Einige Mods dieser Welt sind aus",
-    "worldModsBody": "{count} mit dieser Welt gespeicherte(r) Mod(s) bestehen die Prüfungen nicht mehr, daher sind ihre Kräfte aus. Die Welt läuft ohne sie weiter; Einstellungen → Mods sagt, was nicht stimmt.",
+    "worldModsBody": {
+      "one": "{count} mit dieser Welt gespeicherte Mod besteht die Prüfungen nicht mehr, daher sind ihre Kräfte aus. Die Welt läuft ohne sie weiter; Einstellungen → Mods sagt, was nicht stimmt.",
+      "other": "{count} mit dieser Welt gespeicherte Mods bestehen die Prüfungen nicht mehr, daher sind ihre Kräfte aus. Die Welt läuft ohne sie weiter; Einstellungen → Mods sagt, was nicht stimmt."
+    },
     "by": "von {author}",
     "enable": "{name} verwenden",
     "remove": "Entfernen",

@@ -192,7 +192,12 @@
     "none": "Na razie brak modów.",
     "storedNote": "Mody są przechowywane w tej przeglądarce i zapisywane razem ze światem, więc wyeksportowany świat zabiera je ze sobą.",
     "worldModsTitle": "Niektóre mody tego świata są wyłączone",
-    "worldModsBody": "Mody zapisane z tym światem ({count}) nie przechodzą już kontroli, więc ich moce są wyłączone. Świat działa dalej bez nich; Ustawienia → Mody mówią, co jest nie tak.",
+    "worldModsBody": {
+      "one": "{count} mod zapisany z tym światem nie przechodzi już kontroli, więc jego moce są wyłączone. Świat działa dalej bez niego; Ustawienia → Mody mówią, co jest nie tak.",
+      "few": "{count} mody zapisane z tym światem nie przechodzą już kontroli, więc ich moce są wyłączone. Świat działa dalej bez nich; Ustawienia → Mody mówią, co jest nie tak.",
+      "many": "{count} modów zapisanych z tym światem nie przechodzi już kontroli, więc ich moce są wyłączone. Świat działa dalej bez nich; Ustawienia → Mody mówią, co jest nie tak.",
+      "other": "Mody zapisane z tym światem ({count}) nie przechodzą już kontroli, więc ich moce są wyłączone. Świat działa dalej bez nich; Ustawienia → Mody mówią, co jest nie tak."
+    },
     "by": "autor: {author}",
     "enable": "Używaj {name}",
     "remove": "Usuń",

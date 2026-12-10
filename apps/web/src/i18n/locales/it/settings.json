@@ -192,7 +192,10 @@
     "none": "Ancora nessuna mod.",
     "storedNote": "Le mod restano in questo browser e vengono salvate con il tuo mondo, così un mondo esportato porta con sé le sue mod.",
     "worldModsTitle": "Alcune mod di questo mondo sono disattivate",
-    "worldModsBody": "{count} mod salvate con questo mondo non superano più i controlli, quindi i loro poteri sono disattivati. Il mondo continua senza; Impostazioni → Mod spiega cosa non va.",
+    "worldModsBody": {
+      "one": "{count} mod salvata con questo mondo non supera più i controlli, quindi i suoi poteri sono disattivati. Il mondo continua senza; Impostazioni → Mod spiega cosa non va.",
+      "other": "{count} mod salvate con questo mondo non superano più i controlli, quindi i loro poteri sono disattivati. Il mondo continua senza; Impostazioni → Mod spiega cosa non va."
+    },
     "by": "di {author}",
     "enable": "Usa {name}",
     "remove": "Rimuovi",
