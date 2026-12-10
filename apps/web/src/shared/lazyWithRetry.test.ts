@@ -40,6 +40,14 @@ it('does not reload ordinary failures or import successes', async () => {
   await expect(loadWithChunkRecovery(() => Promise.resolve('ready'))).resolves.toBe('ready')
   expect(reloadAppSafely).not.toHaveBeenCalled()
 })
+it("reloads when Safari is served the new build's HTML for an old chunk", async () => {
+  vi.mocked(reloadAppSafely).mockReturnValue(true)
+  const safari = new TypeError("'text/html' is not a valid JavaScript MIME type.")
+  void loadWithChunkRecovery(() => Promise.reject(safari))
+  await Promise.resolve()
+  await Promise.resolve()
+  expect(reloadAppSafely).toHaveBeenCalledOnce()
+})
 it('rejects instead of hanging when reload is in cooldown', async () => {
   sessionStorage.setItem('thb-chunk-reload-at', String(Date.now()))
   await expect(loadWithChunkRecovery(() => Promise.reject(failure))).rejects.toBe(failure)

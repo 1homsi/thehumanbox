@@ -9,7 +9,7 @@ const RELOAD_COOLDOWN_MS = 15_000
 function isChunkLoadError(err: unknown): boolean {
   if (!err) return false
   const msg = err instanceof Error ? err.message : String(err)
-  return /Failed to fetch dynamically imported module|Importing a module script failed|Failed to load module script|Loading chunk \d+ failed|Unable to preload CSS/i.test(
+  return /Failed to fetch dynamically imported module|Importing a module script failed|Failed to load module script|Loading chunk \d+ failed|Unable to preload CSS|'text\/html' is not a valid JavaScript MIME type/i.test(
     msg,
   )
 }
