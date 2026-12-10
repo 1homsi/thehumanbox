@@ -707,7 +707,7 @@ export function SandboxToolbar({
                 >
                   {t(tab.label)}
                   {unseenNewTools(tab.id, seenNew).length > 0 && (
-                    <span className="dock-new" aria-label={t('dock.aria.newTools')} />
+                    <span className="dock-new" role="img" aria-label={t('dock.aria.newTools')} />
                   )}
                 </button>
               </Tooltip>
@@ -733,7 +733,7 @@ export function SandboxToolbar({
                 >
                   {groupLabel(g)}
                   {unseenNewToolsInGroup(g.id, seenNew).length > 0 && (
-                    <span className="dock-new" aria-label={t('dock.aria.newTools')} />
+                    <span className="dock-new" role="img" aria-label={t('dock.aria.newTools')} />
                   )}
                 </button>
               ))}
