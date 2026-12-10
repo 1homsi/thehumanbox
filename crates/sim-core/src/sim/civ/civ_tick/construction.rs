@@ -853,8 +853,9 @@ pub(super) fn housing_target(
     population: usize,
 ) -> Option<BuildingKind> {
     use BuildingKind::*;
+    let tribe = crate::intern::Sym::existing(lineage);
     let capacity: usize = sim.buildings.iter()
-        .filter(|b| !b.decorative && !b.is_ruined() && b.owner_lineage.as_deref() == Some(lineage))
+        .filter(|b| tribe.is_some() && b.owner_lineage == tribe && !b.decorative && !b.is_ruined())
         .filter(|b| matches!(b.kind, Hut | House | Longhouse | Manor | TownHouse | Apartment | Skyscraper))
         // Reserved homes count too, so unfinished projects cannot cause a building flood.
         .map(|b| usize::from(b.kind.capacity())).sum();
@@ -1167,15 +1168,16 @@ fn start_lacking_craft_outside_limit(sim: &mut Simulation, lineage: &str, era: E
     if civic_project_first(sim, lineage) {
         return false;
     }
+    let tribe = crate::intern::Sym::existing(lineage);
     let agriculture = sim
         .organisms
         .iter()
-        .any(|o| o.alive && o.lineage_id == lineage && o.discoveries.contains("agriculture"));
+        .any(|o| o.alive && Some(o.lineage_id) == tribe && o.discoveries.contains("agriculture"));
     let mut craft_held: HashMap<BuildingKind, usize> = HashMap::default();
     for b in sim
         .buildings
         .iter()
-        .filter(|b| !b.decorative && !b.is_ruined() && b.owner_lineage.as_deref() == Some(lineage))
+        .filter(|b| tribe.is_some() && b.owner_lineage == tribe && !b.decorative && !b.is_ruined())
     {
         *craft_held.entry(b.kind).or_insert(0) += 1;
     }
@@ -2002,11 +2004,14 @@ pub(super) const CIVIC_FIRST_TICKS: u64 = 3 * BUILD_PASS_TICKS;
 /// `CIVIC_FIRST_TICKS`. Its builders come before the other sites, and the tribe starts no new home
 /// meanwhile, so a market or temple is finished instead of waiting behind a row of houses.
 pub(super) fn civic_project_first(sim: &Simulation, lineage: &str) -> bool {
+    let Some(tribe) = crate::intern::Sym::existing(lineage) else {
+        return false;
+    };
     sim.buildings.iter().any(|b| {
-        !b.decorative
+        b.owner_lineage == Some(tribe)
+            && !b.decorative
             && !b.is_ruined()
             && !b.is_complete()
-            && b.owner_lineage.as_deref() == Some(lineage)
             && is_civic_project(b.kind)
             && sim.tick_count.saturating_sub(b.built_at_tick) <= CIVIC_FIRST_TICKS
     })

@@ -573,9 +573,12 @@ fn lay_town(
 }
 
 fn owned_count(sim: &Simulation, lineage: &str, kinds: &[BuildingKind]) -> usize {
+    let Some(tribe) = crate::intern::Sym::existing(lineage) else {
+        return 0;
+    };
     sim.buildings
         .iter()
-        .filter(|b| !b.decorative && b.owner_lineage.as_deref() == Some(lineage) && kinds.contains(&b.kind))
+        .filter(|b| b.owner_lineage == Some(tribe) && !b.decorative && kinds.contains(&b.kind))
         .count()
 }
 
