@@ -298,8 +298,15 @@
   },
   "family": {
     "line": "{surname} ×{living}",
-    "longestLine": "{surname} ×{living}, найстарший {days} дн. (найдовше життя)",
-    "sentence": "Родина {surname} у цьому племені: живих {living}, найстаріший прожив {days} дн."
+    "longestLine": "{surname} ×{living}, найстаршому {days} (найдовше життя)",
+    "sentence": "Родина {surname} у цьому племені: {living}, найстаріший прожив {days}.",
+    "dayCount": {
+      "one": "{count} день",
+      "few": "{count} дні",
+      "many": "{count} днів",
+      "other": "{count} дня"
+    },
+    "livingCount": "живих {count}"
   },
   "death": {
     "cause": {

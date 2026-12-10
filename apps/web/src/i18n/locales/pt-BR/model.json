@@ -286,8 +286,16 @@
   },
   "family": {
     "line": "{surname} ×{living}",
-    "longestLine": "{surname} ×{living}, o mais velho com {days} dias (o mais longevo)",
-    "sentence": "A família {surname} nesta tribo: {living} vivos, o mais velho com {days} dias de vida."
+    "longestLine": "{surname} ×{living}, o mais velho com {days} (o mais longevo)",
+    "sentence": "A família {surname} nesta tribo: {living}, o mais velho com {days} de vida.",
+    "dayCount": {
+      "one": "{count} dia",
+      "other": "{count} dias"
+    },
+    "livingCount": {
+      "one": "{count} vivo",
+      "other": "{count} vivos"
+    }
   },
   "death": {
     "cause": {

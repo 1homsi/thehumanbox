@@ -282,8 +282,10 @@
   },
   "family": {
     "line": "{surname} ×{living}",
-    "longestLine": "{surname} ×{living}，最年长 {days} 天（最长寿）",
-    "sentence": "本部族的{surname}家族：{living} 人在世，最年长者 {days} 天。"
+    "longestLine": "{surname} ×{living}，最年长 {days}（最长寿）",
+    "sentence": "本部族的{surname}家族：{living}，最年长者 {days}。",
+    "dayCount": "{count} 天",
+    "livingCount": "{count} 人在世"
   },
   "death": {
     "cause": {

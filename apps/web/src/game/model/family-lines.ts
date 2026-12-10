@@ -3,7 +3,7 @@
 // marked as the longest-lived. A child takes the father's surname (else the
 // mother's), so a surname is a family line the sim already keeps.
 
-import { t } from '../../i18n'
+import { formatNumber, t } from '../../i18n'
 
 const DAY_TICKS = 600
 
@@ -46,8 +46,12 @@ export function familyLines(
 /** One family as a card line: "Mira ×5, eldest 41 days (longest-lived)". */
 export function familyLineText(f: FamilyLine): string {
   return f.longestLived
-    ? t('model.family.longestLine', { surname: f.surname, living: f.living, days: f.eldestDays })
-    : t('model.family.line', { surname: f.surname, living: f.living })
+    ? t('model.family.longestLine', {
+        surname: f.surname,
+        living: formatNumber(f.living),
+        days: t('model.family.dayCount', { count: formatNumber(f.eldestDays) }),
+      })
+    : t('model.family.line', { surname: f.surname, living: formatNumber(f.living) })
 }
 
 /**
@@ -66,7 +70,7 @@ export function familySentence(
   if (!line) return null
   return t('model.family.sentence', {
     surname: line.surname,
-    living: line.living,
-    days: line.eldestDays,
+    living: t('model.family.livingCount', { count: formatNumber(line.living) }),
+    days: t('model.family.dayCount', { count: formatNumber(line.eldestDays) }),
   })
 }
