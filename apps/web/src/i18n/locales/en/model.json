@@ -3,6 +3,22 @@
   "age": {
     "years": "{years} yrs"
   },
+  "duration": {
+    "lessThanDay": "less than a day",
+    "days": {
+      "one": "{count} day",
+      "other": "{count} days"
+    },
+    "years": {
+      "one": "{count} year",
+      "other": "{count} years"
+    },
+    "yearsAndDays": "{years} and {days}",
+    "aboutYears": {
+      "one": "about {count} year",
+      "other": "about {count} years"
+    }
+  },
   "peril": {
     "sickness": {
       "reason": "sickness is taking them",

@@ -174,7 +174,7 @@
       "focusOn": "skup się na: {strategy}",
       "aligned": "{progress}/{target} zgodnych działań",
       "rewardEarned": "nagroda zdobyta",
-      "ticksLeft": "zostało taktów: {ticks}",
+      "timeLeft": "zostało: {duration}",
       "progressAria": "Kampania rodu {lineage}: {strategy}",
       "reward": "Nagroda: {reward}",
       "defaultReward": "morale rodu",
@@ -360,7 +360,7 @@
       "routeStats": "odległość w kafelkach: {distance} · dostarczono: {delivered} · wolumen: {volume}",
       "enRoute": "w drodze: {count}",
       "readyToUnload": "gotowe do rozładunku",
-      "ticksAway": "takty do przybycia: {ticks}"
+      "timeAway": "do przybycia: {duration}"
     },
     "tradeLog": {
       "heading": "Ostatnie transakcje",
@@ -537,9 +537,9 @@
     "devout": "Najbardziej pobożni",
     "piety": "{percent}% pobożności",
     "joy": "Najbardziej radośni w tej chwili",
-    "joyTicks": "takty radości: {count}",
+    "joyLeft": "radość jeszcze przez: {duration}",
     "grief": "Najgłębiej pogrążeni w żalu",
-    "griefTicks": "takty żalu: {count}",
+    "griefLeft": "żałoba jeszcze przez: {duration}",
     "aspiration": "Ma życiowy cel"
   },
   "orgSearch": {

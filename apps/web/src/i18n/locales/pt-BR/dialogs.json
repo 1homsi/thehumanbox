@@ -162,7 +162,7 @@
       "focusOn": "foco em {strategy}",
       "aligned": "{progress}/{target} ações alinhadas",
       "rewardEarned": "recompensa conquistada",
-      "ticksLeft": "ticks restantes: {ticks}",
+      "timeLeft": "faltam {duration}",
       "progressAria": "campanha {strategy} de {lineage}",
       "reward": "Recompensa: {reward}",
       "defaultReward": "moral da linhagem",
@@ -345,7 +345,7 @@
       "routeStats": "casas: {distance} · entregues: {delivered} · volume: {volume}",
       "enRoute": "a caminho: {count}",
       "readyToUnload": "pronto para descarregar",
-      "ticksAway": "ticks até a chegada: {ticks}"
+      "timeAway": "chega em {duration}"
     },
     "tradeLog": {
       "heading": "Negociações recentes",
@@ -516,9 +516,9 @@
     "devout": "Mais devotos",
     "piety": "{percent}% de devoção",
     "joy": "Mais felizes agora",
-    "joyTicks": "ticks de alegria: {count}",
+    "joyLeft": "alegria por mais {duration}",
     "grief": "Com o luto mais profundo",
-    "griefTicks": "ticks de luto: {count}",
+    "griefLeft": "luto por mais {duration}",
     "aspiration": "Tem um propósito de vida"
   },
   "orgSearch": {

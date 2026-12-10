@@ -132,7 +132,7 @@
       "curiosity": "호기심 욕구 – 지루하고 배부른 생명체일수록 더 멀리 떠돕니다.",
       "spiritual": "영적 깊이 – 밤에 안전한 쉼터에서 오릅니다. 사원으로 순례를 이끕니다."
     },
-    "ticks": "{count} 틱"
+    "timeLeft": "{duration} 남음"
   },
   "aspiration": {
     "label": {

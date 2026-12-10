@@ -132,7 +132,7 @@
       "curiosity": "好奇驱动——无聊且吃饱的生物会走得更远。",
       "spiritual": "灵性深度——夜里在安全的住所中上升。吸引人们朝圣寺庙。"
     },
-    "ticks": "{count} tick"
+    "timeLeft": "剩余 {duration}"
   },
   "aspiration": {
     "label": {

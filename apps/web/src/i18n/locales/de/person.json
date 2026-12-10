@@ -132,7 +132,7 @@
       "curiosity": "Neugier-Antrieb – gelangweilte, satte Organismen wandern weiter.",
       "spiritual": "Spirituelle Tiefe – steigt nachts in einer sicheren Unterkunft. Zieht Pilgerreisen zu Tempeln an."
     },
-    "ticks": "{count} Ticks"
+    "timeLeft": "noch {duration}"
   },
   "aspiration": {
     "label": {

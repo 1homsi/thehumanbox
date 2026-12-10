@@ -3,6 +3,19 @@
   "age": {
     "years": "{years}년"
   },
+  "duration": {
+    "lessThanDay": "하루 미만",
+    "days": {
+      "other": "{count}일"
+    },
+    "years": {
+      "other": "{count}년"
+    },
+    "yearsAndDays": "{years} {days}",
+    "aboutYears": {
+      "other": "약 {count}년"
+    }
+  },
   "peril": {
     "sickness": {
       "reason": "병이 그들을 데려가고 있다",

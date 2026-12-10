@@ -165,7 +165,7 @@
       "focusOn": "focus on {strategy}",
       "aligned": "{progress}/{target} aligned actions",
       "rewardEarned": "reward earned",
-      "ticksLeft": "{ticks} ticks left",
+      "timeLeft": "{duration} left",
       "progressAria": "{lineage} {strategy} campaign",
       "reward": "Reward: {reward}",
       "defaultReward": "lineage morale",
@@ -357,7 +357,7 @@
       "routeStats": "{distance} tiles · {delivered} delivered · {volume} volume",
       "enRoute": "{count} en route",
       "readyToUnload": "ready to unload",
-      "ticksAway": "{ticks} ticks away"
+      "timeAway": "{duration} away"
     },
     "tradeLog": {
       "heading": "Recent Trades",
@@ -543,15 +543,9 @@
     "devout": "Most devout",
     "piety": "{percent}% piety",
     "joy": "Most joyful right now",
-    "joyTicks": {
-      "one": "{count} joy tick",
-      "other": "{count} joy ticks"
-    },
+    "joyLeft": "{duration} of joy left",
     "grief": "Carrying the deepest grief",
-    "griefTicks": {
-      "one": "{count} grief tick",
-      "other": "{count} grief ticks"
-    },
+    "griefLeft": "{duration} of grief left",
     "aspiration": "Has a life aim"
   },
   "orgSearch": {

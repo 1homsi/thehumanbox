@@ -162,7 +162,7 @@
       "focusOn": "{strategy}に集中",
       "aligned": "方針に沿った行動 {progress}/{target}",
       "rewardEarned": "報酬を獲得",
-      "ticksLeft": "残り {ticks} tick",
+      "timeLeft": "残り {duration}",
       "progressAria": "{lineage}の{strategy}キャンペーン",
       "reward": "報酬: {reward}",
       "defaultReward": "系譜の士気",
@@ -342,7 +342,7 @@
       "routeStats": "{distance} マス · 配送 {delivered} · 輸送量 {volume}",
       "enRoute": "移動中 {count}",
       "readyToUnload": "荷下ろし可能",
-      "ticksAway": "あと {ticks} tick"
+      "timeAway": "あと {duration}"
     },
     "tradeLog": {
       "heading": "最近の取引",
@@ -513,9 +513,9 @@
     "devout": "最も信心深い",
     "piety": "信心 {percent}%",
     "joy": "今いちばん喜びに満ちている",
-    "joyTicks": "喜び {count} tick",
+    "joyLeft": "喜び 残り {duration}",
     "grief": "最も深い悲しみを抱えている",
-    "griefTicks": "悲しみ {count} tick",
+    "griefLeft": "悲しみ 残り {duration}",
     "aspiration": "人生の目標がある"
   },
   "orgSearch": {

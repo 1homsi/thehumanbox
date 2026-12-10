@@ -132,7 +132,7 @@
       "curiosity": "好奇心の衝動――退屈で満たされた生き物は、より遠くへ歩き回ります。",
       "spiritual": "精神の深さ――夜、安全な住まいで高まります。寺院への巡礼を引き寄せます。"
     },
-    "ticks": "{count} ティック"
+    "timeLeft": "残り {duration}"
   },
   "aspiration": {
     "label": {

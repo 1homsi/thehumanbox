@@ -174,7 +174,7 @@
       "focusOn": "фокус: {strategy}",
       "aligned": "{progress}/{target} действий в нужном направлении",
       "rewardEarned": "награда получена",
-      "ticksLeft": "осталось тиков: {ticks}",
+      "timeLeft": "осталось: {duration}",
       "progressAria": "Кампания рода {lineage}: {strategy}",
       "reward": "Награда: {reward}",
       "defaultReward": "боевой дух рода",
@@ -360,7 +360,7 @@
       "routeStats": "расстояние в клетках: {distance} · доставлено: {delivered} · объём: {volume}",
       "enRoute": "в пути: {count}",
       "readyToUnload": "готово к разгрузке",
-      "ticksAway": "тиков до прибытия: {ticks}"
+      "timeAway": "до прибытия: {duration}"
     },
     "tradeLog": {
       "heading": "Недавние сделки",
@@ -537,9 +537,9 @@
     "devout": "Самые набожные",
     "piety": "{percent}% набожности",
     "joy": "Самые радостные сейчас",
-    "joyTicks": "тиков радости: {count}",
+    "joyLeft": "радость ещё: {duration}",
     "grief": "Глубже всех скорбят",
-    "griefTicks": "тиков скорби: {count}",
+    "griefLeft": "горе ещё: {duration}",
     "aspiration": "Имеет жизненную цель"
   },
   "orgSearch": {

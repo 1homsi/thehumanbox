@@ -1,6 +1,7 @@
 import { MiniBar } from './bars'
 import type { OrganismState } from '../../../shared/types'
-import { formatNumber, t } from '../../../i18n'
+import { t } from '../../../i18n'
+import { durationWords } from '../../../game/model/calendar'
 
 export function MentalState({ org }: { org: OrganismState }) {
   return (
@@ -57,7 +58,7 @@ export function MentalState({ org }: { org: OrganismState }) {
               <div className="trait-full-row">
                 <span className="trait-full-label">{t('person.mental.label.grieving')}</span>
                 <span className="bar-pct" style={{ color: '#9988bb' }}>
-                  {t('person.mental.ticks', { count: formatNumber(org.grief_ticks) })}
+                  {t('person.mental.timeLeft', { duration: durationWords(org.grief_ticks) })}
                 </span>
               </div>
             )}
@@ -65,7 +66,7 @@ export function MentalState({ org }: { org: OrganismState }) {
               <div className="trait-full-row">
                 <span className="trait-full-label">{t('person.mental.label.joyful')}</span>
                 <span className="bar-pct" style={{ color: '#f6c46a' }}>
-                  {t('person.mental.ticks', { count: formatNumber(org.joy_ticks) })}
+                  {t('person.mental.timeLeft', { duration: durationWords(org.joy_ticks) })}
                 </span>
               </div>
             )}

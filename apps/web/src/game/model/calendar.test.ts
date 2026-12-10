@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { loadLocale } from '../../i18n'
-import { ageInYears, calendarAt, YEAR_TICKS } from './calendar'
+import { ageInYears, calendarAt, DAY_TICKS, durationWords, YEAR_TICKS } from './calendar'
 
 describe('calendarAt', () => {
   it('starts in summer of year one', () => {
@@ -42,6 +42,48 @@ describe('ageInYears', () => {
     try {
       expect(ageInYears(YEAR_TICKS / 2)).toBe('0,5 J.')
       expect(ageInYears(YEAR_TICKS * 3 + 1200)).toBe('3,1 J.')
+    } finally {
+      await loadLocale('en')
+    }
+  })
+})
+
+describe('durationWords', () => {
+  it('says less than a day for a span shorter than a day', () => {
+    expect(durationWords(0)).toBe('less than a day')
+    expect(durationWords(DAY_TICKS - 1)).toBe('less than a day')
+    expect(durationWords(-50)).toBe('less than a day')
+  })
+
+  it('counts days with the right plural, rounded to the nearest day', () => {
+    expect(durationWords(DAY_TICKS)).toBe('1 day')
+    expect(durationWords(DAY_TICKS * 3)).toBe('3 days')
+    expect(durationWords(DAY_TICKS * 3 + 250)).toBe('3 days')
+    expect(durationWords(DAY_TICKS * 3 + 350)).toBe('4 days')
+  })
+
+  it('turns into years and days once a span reaches a year', () => {
+    expect(durationWords(YEAR_TICKS - 100)).toBe('1 year')
+    expect(durationWords(YEAR_TICKS)).toBe('1 year')
+    expect(durationWords(YEAR_TICKS + DAY_TICKS)).toBe('1 year and 1 day')
+    expect(durationWords(YEAR_TICKS + DAY_TICKS * 5)).toBe('1 year and 5 days')
+  })
+
+  it('rounds long spans to about so many years', () => {
+    expect(durationWords(YEAR_TICKS * 2)).toBe('about 2 years')
+    expect(durationWords(YEAR_TICKS * 2 + DAY_TICKS * 11)).toBe('about 3 years')
+    expect(durationWords(YEAR_TICKS * 40)).toBe('about 40 years')
+  })
+
+  it('uses the plural forms of the active language', async () => {
+    await loadLocale('ru')
+    try {
+      expect(durationWords(DAY_TICKS)).toBe('1 день')
+      expect(durationWords(DAY_TICKS * 3)).toBe('3 дня')
+      expect(durationWords(DAY_TICKS * 5)).toBe('5 дней')
+      expect(durationWords(YEAR_TICKS + DAY_TICKS * 2)).toBe('1 год и 2 дня')
+      expect(durationWords(YEAR_TICKS * 5)).toBe('около 5 лет')
+      expect(durationWords(100)).toBe('меньше дня')
     } finally {
       await loadLocale('en')
     }

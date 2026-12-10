@@ -3,6 +3,19 @@
   "age": {
     "years": "{years} yıl"
   },
+  "duration": {
+    "lessThanDay": "bir günden az",
+    "days": {
+      "other": "{count} gün"
+    },
+    "years": {
+      "other": "{count} yıl"
+    },
+    "yearsAndDays": "{years} {days}",
+    "aboutYears": {
+      "other": "yaklaşık {count} yıl"
+    }
+  },
   "peril": {
     "sickness": {
       "reason": "hastalık onları alıp götürüyor",
