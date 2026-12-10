@@ -803,6 +803,40 @@
     color: var(--bar-dim);
     font-size: 14px;
   }
+  .dock-thumb-open.holding {
+    container-type: inline-size;
+    gap: 6px;
+    padding: 0 6px 0 8px;
+  }
+  .dock-thumb-open.holding .dock-thumb-caret {
+    display: none;
+  }
+  @container (max-width: 150px) {
+    .dock-thumb-open svg {
+      width: 24px;
+      height: 24px;
+    }
+    .dock-thumb-sub {
+      display: none;
+    }
+    .dock-thumb-title {
+      display: -webkit-box;
+      font-size: 13px;
+      letter-spacing: 0.03em;
+      line-height: 1.15;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      hyphens: auto;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+    }
+  }
+  @container (max-width: 100px) {
+    .dock-thumb-open svg {
+      display: none;
+    }
+  }
   .sandbox-bar .dock-thumb-drop {
     flex: 0 0 auto;
     width: 40px;
@@ -871,6 +905,32 @@
   .sandbox-bar .time-speed-list button {
     padding: 9px 10px;
     font-size: 14px;
+  }
+}
+@media (max-width: 420px) {
+  .sandbox-bar {
+    padding-right: calc(6px + var(--safe-right));
+    padding-left: calc(6px + var(--safe-left));
+  }
+  .dock-thumb,
+  .dock-corner {
+    gap: 4px;
+  }
+  .sandbox-bar .dock-thumb-drop {
+    width: 34px;
+  }
+  .dock-size {
+    padding: 2px;
+  }
+  .dock-size-step,
+  .sandbox-bar .dock-size-nudge {
+    min-width: 24px;
+  }
+  .time-pause {
+    width: 42px;
+  }
+  .sandbox-bar .time-speed-value {
+    min-width: 44px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
