@@ -809,6 +809,10 @@
     "peril": "{tribe} tükenmenin eşiğinde: {remaining}, {reason}. Yapabileceğin: {action}.",
     "campaign": "{tribe} verdiğin görev üzerinde hâlâ çalışıyor. {progress}.",
     "goal": "Sıradaki hedefin: {goal} ({progress}).",
+    "people": {
+      "one": "Dünyanda {count} kişi yaşıyor.",
+      "other": "Dünyanda {count} kişi yaşıyor."
+    },
     "age": "{tribe}, {era} yolunda. Sırada gereken: {secret}.",
     "tribe": "{tribe} onları bıraktığın yerde. İzle ya da bir güçle araya gir.",
     "empty": "Hayatta kimse kalmadı. Aşağıdaki çubukla insan ekle ya da Ayarlar'dan yeni bir dünya başlat.",

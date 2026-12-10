@@ -809,6 +809,10 @@
     "peril": "{tribe}이(가) 위기에 처했습니다: {remaining}, {reason}. 할 수 있는 일: {action}.",
     "campaign": "{tribe}은(는) 당신이 맡긴 일을 아직 하고 있습니다. {progress}.",
     "goal": "다음 목표: {goal} ({progress}).",
+    "people": {
+      "one": "당신의 세계에 {count}명이 살고 있습니다.",
+      "other": "당신의 세계에 {count}명이 살고 있습니다."
+    },
     "age": "{tribe}은(는) {era}을(를) 향해 가고 있습니다. 다음에 필요한 것: {secret}.",
     "tribe": "{tribe}은(는) 당신이 떠날 때 그대로입니다. 지켜보거나 권능으로 개입하세요.",
     "empty": "살아 있는 사람이 없습니다. 아래 바로 사람을 추가하거나 설정에서 새 세계를 시작하세요.",

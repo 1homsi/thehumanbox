@@ -809,6 +809,10 @@
     "peril": "{tribe}は危機にあります：{remaining}、{reason}。{action}ことができます。",
     "campaign": "{tribe}はあなたが与えた務めを続けています。{progress}。",
     "goal": "次の目標：{goal}（{progress}）。",
+    "people": {
+      "one": "あなたの世界には{count}人が暮らしています。",
+      "other": "あなたの世界には{count}人が暮らしています。"
+    },
     "age": "{tribe}は{era}を目指しています。次に必要なのは{secret}です。",
     "tribe": "{tribe}はあなたが離れたときのままです。見守るか、力で介入しましょう。",
     "empty": "生きている人はいません。下のバーから人を加えるか、設定で新しい世界を始めましょう。",

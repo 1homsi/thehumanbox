@@ -14,7 +14,7 @@ import { visitInfo } from '../../shared/visits'
 import { screenBusy } from '../toasts/screenBusy'
 import { ToolSprite } from '../toolbar/ToolSprite'
 import { toolName } from '../toolbar/tool-tips'
-import { returnHintLine } from './opening-lines'
+import { returnHintLine, returnPeopleLine } from './opening-lines'
 
 /** Away at least this long counts as coming back; a reload or a language change does not. */
 export const RETURN_GAP_HOURS = 1
@@ -107,6 +107,7 @@ export function ReturnHint({ world, resumed, onPickToolAt, hoursAway = visitInfo
     if (home) useCameraFocus.getState().focusTile(Math.round(home.x), Math.round(home.y))
   }
 
+  const people = returnPeopleLine(world)
   let action: { label: string; icon?: string; run: () => void } | null = null
   if (hint.kind === 'peril') {
     const tool = onPickToolAt ? toolById(hint.tool) : undefined
@@ -138,6 +139,7 @@ export function ReturnHint({ world, resumed, onPickToolAt, hoursAway = visitInfo
         <strong className="return-hint-year">
           {t('dialogs.returning.title', { year: formatNumber(calendarAt(world.tick).year) })}
         </strong>{' '}
+        {people && `${people} `}
         {returnHintLine(hint)}
       </p>
       {action && (

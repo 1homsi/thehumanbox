@@ -809,6 +809,10 @@
     "peril": "{tribe} è sull'orlo della fine: {remaining}, {reason}. Potresti: {action}.",
     "campaign": "{tribe} sta ancora portando avanti il compito che le hai dato. {progress}.",
     "goal": "Il tuo prossimo obiettivo: {goal} ({progress}).",
+    "people": {
+      "one": "{count} persona vive nel tuo mondo.",
+      "other": "{count} persone vivono nel tuo mondo."
+    },
     "age": "{tribe} si avvicina a {era}. Ora le serve {secret}.",
     "tribe": "{tribe} è dove l'hai lasciata. Guardala o intervieni con un potere.",
     "empty": "Non è rimasto nessuno in vita. Aggiungi persone con la barra in basso o inizia un nuovo mondo in Impostazioni.",

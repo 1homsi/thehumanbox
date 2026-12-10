@@ -851,6 +851,10 @@
     "peril": "{tribe} is on the brink: {remaining}, {reason}. You could {action}.",
     "campaign": "{tribe} is still on the task you gave them. {progress}.",
     "goal": "Your next goal: {goal} ({progress}).",
+    "people": {
+      "one": "{count} person lives in your world.",
+      "other": "{count} people live in your world."
+    },
     "age": "{tribe} is working toward the {era}. Next they need {secret}.",
     "tribe": "{tribe} is where you left them. Watch them, or step in with a power.",
     "empty": "No one is left alive. Add people with the bar below, or start a new world in Settings.",
