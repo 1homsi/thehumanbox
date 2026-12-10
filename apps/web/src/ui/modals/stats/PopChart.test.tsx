@@ -62,4 +62,18 @@ describe('PopChart axis', () => {
     ])
     expect(yAxisLabels(svg)).toEqual(['0', '20', '40'])
   })
+
+  it('names each day once when the line ends partway through the last sampled day', () => {
+    const svg = render([
+      [600, 120],
+      [1200, 120],
+      [1800, 120],
+      [2400, 120],
+      [2583, 142],
+    ])
+    const days = [...svg.querySelectorAll('text')]
+      .filter((text) => text.getAttribute('text-anchor') === 'middle')
+      .map((text) => text.textContent)
+    expect(days).toEqual(['d1', 'd2', 'd3', 'd4'])
+  })
 })

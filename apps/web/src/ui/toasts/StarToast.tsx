@@ -118,18 +118,41 @@ function hasNewSettlement(world: WorldState, startingLineages: Set<string>): boo
   )
 }
 
+const wordSignatureCache = new WeakMap<object, SignatureSet>()
+const coupSignatureCache = new WeakMap<object, SignatureSet>()
+let lastWarSources: {
+  battles: WorldState['battles']
+  chronicle: WorldState['tribe_chronicle']
+  nations: WorldState['nations']
+  keys: SignatureSet
+} | null = null
+const newSignatureCache = new WeakMap<SignatureSet, WeakMap<SignatureSet, boolean>>()
+
 function wordSignatures(world: WorldState): SignatureSet | null {
-  if (world.lineage_words === undefined) return null
+  const source = world.lineage_words
+  if (source === undefined) return null
+  const cached = wordSignatureCache.get(source)
+  if (cached) return cached
   const keys = new Set<string>()
-  for (const [lineage, vocab] of Object.entries(world.lineage_words)) {
+  for (const [lineage, vocab] of Object.entries(source)) {
     for (const word of Object.keys(vocab)) keys.add(`${lineage}:${word}`)
   }
+  wordSignatureCache.set(source, keys)
   return keys
 }
 
 function warSignatures(world: WorldState): SignatureSet | null {
   if (world.battles === undefined && world.tribe_chronicle === undefined && world.nations === undefined) {
     return null
+  }
+  const last = lastWarSources
+  if (
+    last &&
+    last.battles === world.battles &&
+    last.chronicle === world.tribe_chronicle &&
+    last.nations === world.nations
+  ) {
+    return last.keys
   }
   const keys = new Set<string>()
   for (const battle of world.battles ?? []) keys.add(`battle:${battle.id}`)
@@ -145,23 +168,46 @@ function warSignatures(world: WorldState): SignatureSet | null {
       if (relation.status === 'war') keys.add(`nation:${nation.id}:${relation.with}`)
     }
   }
+  lastWarSources = {
+    battles: world.battles,
+    chronicle: world.tribe_chronicle,
+    nations: world.nations,
+    keys,
+  }
   return keys
 }
 
 function coupSignatures(world: WorldState): SignatureSet | null {
-  if (world.headlines === undefined) return null
+  const source = world.headlines
+  if (source === undefined) return null
+  const cached = coupSignatureCache.get(source)
+  if (cached) return cached
   const keys = new Set<string>()
-  for (const headline of world.headlines) {
+  for (const headline of source) {
     if (/coup/i.test(headline.text)) keys.add(`${headline.tick}:${headline.text}`)
   }
+  coupSignatureCache.set(source, keys)
   return keys
 }
 
 function hasNewSignature(current: SignatureSet, starting: SignatureSet): boolean {
+  if (current === starting) return false
+  let byStarting = newSignatureCache.get(current)
+  const cached = byStarting?.get(starting)
+  if (cached !== undefined) return cached
+  let found = false
   for (const item of current) {
-    if (!starting.has(item)) return true
+    if (!starting.has(item)) {
+      found = true
+      break
+    }
   }
-  return false
+  if (!byStarting) {
+    byStarting = new WeakMap()
+    newSignatureCache.set(current, byStarting)
+  }
+  byStarting.set(starting, found)
+  return found
 }
 
 function snapshotMoments(world: WorldState): MomentWatch {

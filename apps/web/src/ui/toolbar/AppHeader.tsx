@@ -179,7 +179,12 @@ export function AppHeader({
                   }),
                 )}
               >
-                <span className="hdr-chip moon-badge" tabIndex={0}>
+                <span
+                  className="hdr-chip moon-badge"
+                  role="img"
+                  aria-label={t('header.moonTitle', { phase: label })}
+                  tabIndex={0}
+                >
                   <ToolSprite icon="🌙" size={16} />
                   <span className="hdr-chip-label">{label}</span>
                 </span>
@@ -188,7 +193,12 @@ export function AppHeader({
           })()}
         {world?.current_era && world.current_era !== 'genesis' && world.current_era !== 'equilibrium' && (
           <Tooltip tip={tip(t('header.eraTitle', { era: eraWord(world.current_era) }), t('header.eraBody'))}>
-            <span className={clsx('hdr-chip', 'era-badge', `era-${world.current_era}`)} tabIndex={0}>
+            <span
+              className={clsx('hdr-chip', 'era-badge', `era-${world.current_era}`)}
+              role="img"
+              aria-label={t('header.eraTitle', { era: eraWord(world.current_era) })}
+              tabIndex={0}
+            >
               {eraWord(world.current_era)}
             </span>
           </Tooltip>
@@ -311,7 +321,7 @@ export function AppHeader({
 function MacUpdateControl() {
   const desktop = getDesktop()
   const [checking, setChecking] = useState(false)
-  const [message, setMessage] = useState(() => t('updates.checkTitle'))
+  const [message, setMessage] = useState<string | null>(null)
   const resetTimer = useRef(0)
   useEffect(() => () => window.clearTimeout(resetTimer.current), [])
 
@@ -329,21 +339,26 @@ function MacUpdateControl() {
       setMessage(t('updates.failed'))
     } finally {
       setChecking(false)
-      resetTimer.current = window.setTimeout(() => setMessage(t('updates.checkTitle')), 3500)
+      resetTimer.current = window.setTimeout(() => setMessage(null), 3500)
     }
   }
 
   return (
-    <Tooltip tip={message}>
-      <button
-        type="button"
-        className={clsx('mac-update-btn', checking && 'checking')}
-        onClick={check}
-        disabled={checking}
-        aria-label={t('updates.checkTitle')}
-      >
-        ↻
-      </button>
-    </Tooltip>
+    <>
+      <Tooltip tip={message ?? t('updates.checkTitle')}>
+        <button
+          type="button"
+          className={clsx('mac-update-btn', checking && 'checking')}
+          onClick={check}
+          disabled={checking}
+          aria-label={t('updates.checkTitle')}
+        >
+          ↻
+        </button>
+      </Tooltip>
+      <span className="time-sr" role="status">
+        {message}
+      </span>
+    </>
   )
 }

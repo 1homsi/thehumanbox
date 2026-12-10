@@ -57,6 +57,13 @@
     "day": "giorno {day}",
     "livesIntro": "Le vite della sua gente e le imprese delle sue tribù: chi è invecchiato, chi ha amato, chi è andato perduto.",
     "noLives": "Ancora nessuna vita registrata. Compaiono quando le persone invecchiano, si uniscono e muoiono.",
+    "firsts": {
+      "heading": "I primi giorni",
+      "born": "Nati finora: {count}",
+      "none": "Ancora nessun bambino. Prima si formano le coppie, e i loro figli arrivano qualche giorno dopo.",
+      "eldest": "dei {tribe}, il figlio più grande nato in questo mondo",
+      "newest": "dei {tribe}, l’ultimo arrivato"
+    },
     "date": "Anno {year} · {season} · Giorno {day}",
     "tabsAria": "Sezioni della cronaca",
     "filtersAria": "Mostra solo",
@@ -212,6 +219,10 @@
         "failed": "fallita"
       },
       "tick": "t{tick}"
+    },
+    "later": {
+      "heading": "Ancora a venire",
+      "intro": "Le tue tribù sono giovani. Questo si riempirà da solo man mano che si stabiliscono, commerciano, pregano e litigano. Lascia andare il mondo, o accelera il tempo per vederlo prima."
     },
     "governments": {
       "heading": "Governi e capi",
@@ -658,6 +669,7 @@
       "populationTip": "Tutti i vivi, contati nel tempo.",
       "birthsDeaths": "Nati e morti, anno per anno",
       "birthsDeathsTip": "Le barre verdi sono nascite, quelle viola morti, una coppia per anno.",
+      "birthsDeathsSoon": "Una coppia di barre all’anno, quindi questo grafico parte quando finisce l’anno {year}. Fino ad allora la scheda «Nati quest’anno» qui sopra tiene il conto. Accelera il tempo per arrivarci prima.",
       "ages": "Bambini, adulti e anziani",
       "agesTip": "Blu per uomini e ragazzi, rosa per donne e ragazze.",
       "families": "Famiglie e salute",
@@ -700,6 +712,7 @@
     "father": "padre: {name}",
     "children": "{count} figli",
     "hint": "scorri per ingrandire · trascina per spostarti · passa sopra un nodo per le info ·",
+    "hintTouch": "pizzica per ingrandire · trascina per spostarti · tocca una persona per le info ·",
     "bondedPair": "coppia legata",
     "fitAllTitle": "Adatta tutte le generazioni",
     "fitAliveTitle": "Adatta solo gli organismi in vita",
@@ -721,7 +734,7 @@
     "intro": "Ogni stirpe sviluppa le proprie parole. Le parole mutano di generazione in generazione e si diffondono attraverso il contatto.",
     "sexWords": "le loro parole per i due tipi:",
     "sexNote": "(coniate dalla generazione fondatrice)",
-    "placeholder": "cerca tra {count} concetti o parole coniate…",
+    "placeholder": "cerca tra {count} parole…",
     "searchLabel": "Cerca concetti e parole",
     "clearSearch": "Cancella ricerca",
     "matches": {

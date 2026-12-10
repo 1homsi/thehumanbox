@@ -9,9 +9,6 @@ import './world-tool-search.css'
 
 type ToolResult = ReturnType<typeof searchWorldTools>[number]
 
-// The dialog body holds a button and sprite for every world tool. It is mounted
-// even while the dialog is closed, and the app re-renders with every world
-// frame, so the list only re-renders when the results or the handler change.
 const ToolResults = memo(function ToolResults({
   results,
   enterPicksFirst,
@@ -59,6 +56,8 @@ export function WorldToolSearch({
   onPick: (tool: SandboxTool) => void
 }) {
   const [query, setQuery] = useState('')
+  const [listShown, setListShown] = useState(open)
+  if (open && !listShown) setListShown(true)
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const returnFocus = useRef<HTMLElement | null>(null)
@@ -130,7 +129,7 @@ export function WorldToolSearch({
       <p className="tool-search-count" role="status">
         {t(query ? 'dock.search.found' : 'dock.search.available', { count: formatNumber(results.length) })}
       </p>
-      <ToolResults results={results} enterPicksFirst={query.trim() !== ''} onPick={pick} />
+      {listShown && <ToolResults results={results} enterPicksFirst={query.trim() !== ''} onPick={pick} />}
       {!results.length && <p className="tool-search-empty">{t('dock.search.empty')}</p>}
     </dialog>,
     document.body,

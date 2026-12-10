@@ -57,6 +57,13 @@
     "day": "gün {day}",
     "livesIntro": "Halkının hayatları ve kabilelerinin işleri: kim yaşlandı, kim sevdi, kim kayboldu.",
     "noLives": "Henüz kayıtlı hayat yok. İnsanlar yaşlandıkça, eşleştikçe ve öldükçe belirirler.",
+    "firsts": {
+      "heading": "İlk günler",
+      "born": "Şimdiye dek doğan: {count}",
+      "none": "Henüz bebek yok. Önce çiftler birbirine söz verir, çocukları birkaç gün sonra gelir.",
+      "eldest": "({tribe}), bu dünyada doğan en büyük çocuk",
+      "newest": "({tribe}), en yeni gelen"
+    },
     "date": "Yıl {year} · {season} · Gün {day}",
     "tabsAria": "Kronik bölümleri",
     "filtersAria": "Yalnızca göster",
@@ -212,6 +219,10 @@
         "failed": "başarısız"
       },
       "tick": "t{tick}"
+    },
+    "later": {
+      "heading": "Sırada olanlar",
+      "intro": "Kabilelerin daha genç. Yerleştikçe, ticaret yaptıkça, tapındıkça ve kavga ettikçe burası kendiliğinden dolar. Dünyayı akışına bırak ya da daha erken görmek için zamanı hızlandır."
     },
     "governments": {
       "heading": "Yönetimler ve liderler",
@@ -658,6 +669,7 @@
       "populationTip": "Yaşayan herkes, zaman içinde sayıldı.",
       "birthsDeaths": "Yıl yıl doğanlar ve ölenler",
       "birthsDeathsTip": "Yeşil çubuklar doğum, mor çubuklar ölüm; her yıl için bir çift.",
+      "birthsDeathsSoon": "Her yıl için bir çift çubuk var, bu yüzden bu grafik {year}. yıl bitince başlar. O zamana kadar yukarıdaki “Bu yıl doğanlar” kartı sayar. Oraya daha çabuk varmak için zamanı hızlandır.",
       "ages": "Çocuklar, yetişkinler ve yaşlılar",
       "agesTip": "Mavi erkekler ve oğlanlar, pembe kadınlar ve kızlar.",
       "families": "Aileler ve sağlık",
@@ -700,6 +712,7 @@
     "father": "baba: {name}",
     "children": "{count} çocuk",
     "hint": "yakınlaştırmak için kaydır · kaydırmak için sürükle · bilgi için bir düğümün üzerine gel ·",
+    "hintTouch": "yakınlaştırmak için iki parmakla sıkıştır · kaydırmak için sürükle · bilgi için bir kişiye dokun ·",
     "bondedPair": "eşli çift",
     "fitAllTitle": "Tüm kuşakları sığdır",
     "fitAliveTitle": "Yalnızca hayatta olan canlıları sığdır",
@@ -721,7 +734,7 @@
     "intro": "Her soy hattı kendi kelimelerini geliştirir. Kelimeler kuşaklar boyunca değişir ve temas yoluyla yayılır.",
     "sexWords": "iki tür için kendi kelimeleri:",
     "sexNote": "(ilk kuşak tarafından türetilmiştir)",
-    "placeholder": "{count} kavram veya türetilmiş kelime içinde ara…",
+    "placeholder": "{count} kelimede ara…",
     "searchLabel": "Kavram ve kelimelerde ara",
     "clearSearch": "Aramayı temizle",
     "matches": {
