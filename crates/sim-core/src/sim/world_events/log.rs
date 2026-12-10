@@ -46,10 +46,7 @@ pub fn push_event(
         // Everyday chatter makes room first, so prayers, ruins, plagues and
         // new ages stay in the log long after the small talk has scrolled
         // away. If the log is all news, the oldest goes.
-        let chatter = events
-            .iter()
-            .take(MAX_RECENT_EVENTS / 2)
-            .position(|e| !is_news(&e.etype));
+        let chatter = events.iter().take(MAX_RECENT_EVENTS / 2).position(|e| !e.news);
         match chatter {
             Some(i) => {
                 events.remove(i);
