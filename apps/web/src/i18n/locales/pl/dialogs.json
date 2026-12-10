@@ -142,8 +142,7 @@
     "close": "Zamknij",
     "common": {
       "people": "ludzie: {count}",
-      "more": "+{count} więcej",
-      "tick": "takt {tick}"
+      "more": "+{count} więcej"
     },
     "calendar": {
       "year": "rok",
@@ -229,8 +228,7 @@
         "expired": "wygasła",
         "redirected": "przekierowana",
         "failed": "nieudana"
-      },
-      "tick": "t{tick}"
+      }
     },
     "later": {
       "heading": "Jeszcze przed nami",

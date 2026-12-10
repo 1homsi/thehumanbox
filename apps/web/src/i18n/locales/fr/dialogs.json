@@ -130,8 +130,7 @@
     "close": "fermer",
     "common": {
       "people": "{count} personnes",
-      "more": "+{count} de plus",
-      "tick": "tick {tick}"
+      "more": "+{count} de plus"
     },
     "calendar": {
       "year": "année",
@@ -217,8 +216,7 @@
         "expired": "expirée",
         "redirected": "redirigée",
         "failed": "échouée"
-      },
-      "tick": "t{tick}"
+      }
     },
     "later": {
       "heading": "À venir",
