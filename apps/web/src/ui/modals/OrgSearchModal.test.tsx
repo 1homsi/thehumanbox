@@ -52,6 +52,12 @@ describe('OrgSearchModal', () => {
     ])
   })
 
+  it('names each badge on a row as an image, so the row reads its aspiration and discoveries aloud', () => {
+    render([{ ...organism('a'), discoveries: ['spear', 'fire', 'pottery'] } as OrganismState])
+    const badges = [...document.querySelectorAll('.org-search-entry [role="img"]')]
+    expect(badges.map((b) => b.getAttribute('aria-label'))).toEqual(['seeker', 'fire', 'spear'])
+  })
+
   it('returning from a person to the list starts the list at the top', () => {
     render([organism('a'), organism('b')])
     const list = el('.org-search-list')

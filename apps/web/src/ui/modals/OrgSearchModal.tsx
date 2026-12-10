@@ -44,6 +44,13 @@ const ASPIRATION_SPRITE: Record<string, SpriteName> = {
   healer: 'bandage',
 }
 
+const DISCOVERY_BADGES: ReadonlyArray<[string, SpriteName]> = [
+  ['fire', 'fire'],
+  ['shelter', 'house'],
+  ['cooking', 'apple'],
+  ['spear', 'sword'],
+]
+
 export function OrgSearchModal({ organisms, onTrack, onClose, lineageNames }: Props) {
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<StatusFilter>('all')
@@ -292,15 +299,27 @@ export function OrgSearchModal({ organisms, onTrack, onClose, lineageNames }: Pr
                       (() => {
                         const sprite = ownEntry(ASPIRATION_SPRITE, org.aspiration)
                         return (
-                          <span title={aspirationLabel(org.aspiration)} className="org-search-badge">
+                          <span
+                            title={aspirationLabel(org.aspiration)}
+                            className="org-search-badge"
+                            role="img"
+                            aria-label={aspirationLabel(org.aspiration)}
+                          >
                             {sprite ? <PixelIcon name={sprite} size={11} /> : '✦'}
                           </span>
                         )
                       })()}
-                    {discs.includes('fire') && <PixelIcon name="fire" size={11} />}
-                    {discs.includes('shelter') && <PixelIcon name="house" size={11} />}
-                    {discs.includes('cooking') && <PixelIcon name="apple" size={11} />}
-                    {discs.includes('spear') && <PixelIcon name="sword" size={11} />}
+                    {DISCOVERY_BADGES.filter(([id]) => discs.includes(id)).map(([id, sprite]) => (
+                      <span
+                        key={id}
+                        title={discoveryWord(id)}
+                        className="org-search-badge"
+                        role="img"
+                        aria-label={discoveryWord(id)}
+                      >
+                        <PixelIcon name={sprite} size={11} />
+                      </span>
+                    ))}
                   </span>
                   <span className="org-search-meta" style={{ color: 'var(--dialog-muted)' }}>
                     {t('dialogs.orgSearch.genAge', {
