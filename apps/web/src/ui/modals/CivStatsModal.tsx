@@ -19,6 +19,7 @@ import {
   buildingKindWord,
   discoveryWord,
   goodWord,
+  lawWord,
   moonPhaseWord,
   religionKindWord,
   seasonWord,
@@ -757,7 +758,7 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                   <div className="civ-row-laws">
                     {g.laws.map((l) => (
                       <span key={l} className="civ-chip">
-                        {l}
+                        {lawWord(l)}
                       </span>
                     ))}
                   </div>

@@ -1299,6 +1299,27 @@
       "federation": "federasyon",
       "corporate": "şirketçi"
     },
+    "law": {
+      "no_murder": "cinayet yasağı",
+      "no_theft": "hırsızlık yasağı",
+      "property_rights": "mülkiyet hakkı",
+      "inheritance": "miras",
+      "marriage": "evlilik",
+      "military_service": "askerlik",
+      "taxation": "vergilendirme",
+      "compulsory_education": "zorunlu eğitim",
+      "state_religion": "devlet dini",
+      "freedom_of_worship": "ibadet özgürlüğü",
+      "freedom_of_speech": "ifade özgürlüğü",
+      "no_slavery": "kölelik yasağı",
+      "equal_rights": "eşit haklar",
+      "safety_net": "sosyal güvenlik ağı",
+      "universal_healthcare": "herkese sağlık",
+      "child_labour_ban": "çocuk işçiliği yasağı",
+      "environmental_protection": "çevre koruma",
+      "digital_rights": "dijital haklar",
+      "universal_suffrage": "genel oy hakkı"
+    },
     "good": {
       "food": "yiyecek",
       "water": "su",

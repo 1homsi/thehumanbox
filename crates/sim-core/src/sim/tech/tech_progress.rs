@@ -4,7 +4,7 @@ use rand_chacha::ChaCha8Rng;
 use std::collections::VecDeque;
 
 use super::tech_tree::all_tech;
-use crate::organism::organism::Organism;
+use crate::organism::organism::{Hot, Organism};
 use crate::organism::skills::{self, Skill};
 use crate::sim::civ::government::{Government, LawKind};
 use crate::sim::simulation::Event;
@@ -677,19 +677,19 @@ pub fn seed_baseline_discoveries(organisms: &mut [Organism], tick: u64) {
         if !org.alive {
             continue;
         }
-        if !org.discoveries.contains("foraging") {
+        if !org.discoveries.has(Hot::Foraging) {
             org.discoveries.insert("foraging".to_string());
         }
-        if tick >= 1200 && org.age > 200 && !org.discoveries.contains("fire") {
+        if tick >= 1200 && org.age > 200 && !org.discoveries.has(Hot::Fire) {
             org.discoveries.insert("fire".to_string());
         }
-        if tick >= 2400 && org.age > 400 && !org.discoveries.contains("shelter") {
+        if tick >= 2400 && org.age > 400 && !org.discoveries.has(Hot::Shelter) {
             org.discoveries.insert("shelter".to_string());
         }
         if tick >= 3600
             && org.age > 600
-            && !org.discoveries.contains("stone_tools")
-            && org.discoveries.contains("fire")
+            && !org.discoveries.has(Hot::StoneTools)
+            && org.discoveries.has(Hot::Fire)
         {
             org.discoveries.insert("stone_tools".to_string());
         }
