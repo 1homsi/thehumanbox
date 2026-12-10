@@ -418,6 +418,21 @@
     "events": "life events ({count})",
     "stuck": "⚠ this organism is stuck: same action {count} times in a row",
     "noEvents": "no recorded events yet",
+    "entry": {
+      "closeFriends": "became close friends with {name}",
+      "madePeace": "made peace with {name}",
+      "lostBeloved": "lost my beloved {name}",
+      "witnessedDie": "witnessed {name} die",
+      "inheritedHome": "inherited the family home from {name}",
+      "fellInLove": "fell in love with {name}",
+      "gaveBirth": "gave birth to {name}",
+      "welcomed": "welcomed {name} into the world",
+      "competing": "competing with {name} for the same person",
+      "movedInWith": "moved in with {name}",
+      "movedInWithMe": "{name} moved in with me",
+      "fedByChild": "fed by my child {name}",
+      "partedWays": "parted ways with {name}"
+    },
     "category": {
       "achievement": "achievement",
       "apprenticeship": "apprenticeship",

@@ -403,6 +403,21 @@
     "events": "yaşam olayları ({count})",
     "stuck": "⚠ bu canlı takılı kaldı: art arda {count} kez aynı eylem",
     "noEvents": "henüz kaydedilmiş olay yok",
+    "entry": {
+      "closeFriends": "{name} ile yakın arkadaş oldu",
+      "madePeace": "{name} ile barıştı",
+      "lostBeloved": "sevgili {name} kişisini kaybettim",
+      "witnessedDie": "{name} kişisinin ölümüne tanık oldu",
+      "inheritedHome": "aile evini {name} kişisinden miras aldı",
+      "fellInLove": "{name} kişisine âşık oldu",
+      "gaveBirth": "{name} kişisini dünyaya getirdi",
+      "welcomed": "{name} kişisini dünyaya karşıladı",
+      "competing": "aynı kişi için {name} ile rekabet ediyor",
+      "movedInWith": "{name} kişisinin yanına taşındı",
+      "movedInWithMe": "{name} benim yanıma taşındı",
+      "fedByChild": "çocuğum {name} beni besledi",
+      "partedWays": "{name} ile yollarını ayırdı"
+    },
     "category": {
       "achievement": "başarı",
       "apprenticeship": "çıraklık",

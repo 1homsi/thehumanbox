@@ -427,6 +427,21 @@
     "events": "події життя ({count})",
     "stuck": "⚠ цей організм застряг: та сама дія {count} разів поспіль",
     "noEvents": "записаних подій ще немає",
+    "entry": {
+      "closeFriends": "близько потоваришував: {name}",
+      "madePeace": "помирився: {name}",
+      "lostBeloved": "втратив кохану людину: {name}",
+      "witnessedDie": "бачив смерть: {name}",
+      "inheritedHome": "успадкував родинний дім: {name}",
+      "fellInLove": "закохався: {name}",
+      "gaveBirth": "народила: {name}",
+      "welcomed": "привітав появу на світ: {name}",
+      "competing": "суперничає за ту саму людину: {name}",
+      "movedInWith": "переїхав жити: {name}",
+      "movedInWithMe": "{name} переїхав до мене",
+      "fedByChild": "мене годує моя дитина {name}",
+      "partedWays": "розійшовся: {name}"
+    },
     "category": {
       "achievement": "досягнення",
       "apprenticeship": "учнівство",

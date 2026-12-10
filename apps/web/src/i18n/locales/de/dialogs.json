@@ -406,6 +406,21 @@
     "events": "Lebensereignisse ({count})",
     "stuck": "⚠ dieser Organismus steckt fest: dieselbe Handlung {count} Mal hintereinander",
     "noEvents": "noch keine Ereignisse erfasst",
+    "entry": {
+      "closeFriends": "wurde eng befreundet mit {name}",
+      "madePeace": "schloss Frieden mit {name}",
+      "lostBeloved": "verlor meine geliebte Person {name}",
+      "witnessedDie": "sah {name} sterben",
+      "inheritedHome": "erbte das Familienhaus von {name}",
+      "fellInLove": "verliebte sich in {name}",
+      "gaveBirth": "brachte {name} zur Welt",
+      "welcomed": "hieß {name} auf der Welt willkommen",
+      "competing": "wetteifert mit {name} um dieselbe Person",
+      "movedInWith": "zog bei {name} ein",
+      "movedInWithMe": "{name} zog bei mir ein",
+      "fedByChild": "von meinem Kind {name} versorgt",
+      "partedWays": "trennte sich von {name}"
+    },
     "category": {
       "achievement": "Leistung",
       "apprenticeship": "Lehre",

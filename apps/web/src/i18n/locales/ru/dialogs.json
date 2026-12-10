@@ -427,6 +427,21 @@
     "events": "события жизни ({count})",
     "stuck": "⚠ этот организм застрял: одно и то же действие подряд, повторов: {count}",
     "noEvents": "записанных событий пока нет",
+    "entry": {
+      "closeFriends": "близко подружился: {name}",
+      "madePeace": "помирился: {name}",
+      "lostBeloved": "потерял любимого человека: {name}",
+      "witnessedDie": "видел смерть: {name}",
+      "inheritedHome": "унаследовал семейный дом: {name}",
+      "fellInLove": "влюбился: {name}",
+      "gaveBirth": "родила: {name}",
+      "welcomed": "встретил появление на свет: {name}",
+      "competing": "соперничает за одного и того же человека: {name}",
+      "movedInWith": "переехал жить: {name}",
+      "movedInWithMe": "{name} переехал ко мне",
+      "fedByChild": "меня кормит мой ребёнок {name}",
+      "partedWays": "расстался: {name}"
+    },
     "category": {
       "achievement": "достижение",
       "apprenticeship": "ученичество",
