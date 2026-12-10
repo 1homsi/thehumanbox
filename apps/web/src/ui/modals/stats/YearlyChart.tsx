@@ -27,10 +27,10 @@ export function YearlyChart({ births, deaths }: { births: number[]; deaths: numb
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={t('dialogs.stats.birthsDeathsAria')}>
       <line x1={PAD.l} x2={W - PAD.r} y1={mid} y2={mid} stroke="#333" />
       <text x={PAD.l - 6} y={PAD.t + 10} fill="#777" fontSize="11" textAnchor="end">
-        {top}
+        {formatNumber(top)}
       </text>
       <text x={PAD.l - 6} y={H - PAD.b} fill="#777" fontSize="11" textAnchor="end">
-        {top}
+        {formatNumber(top)}
       </text>
       {years.map((y, i) => {
         const cx = PAD.l + slot * (i + 0.5)
