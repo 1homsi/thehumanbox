@@ -276,7 +276,7 @@ export function FamilyTreeModal({ organisms: livOrgs, sexWords, focusId = null, 
     ctx.scale(ts, ts)
 
     ctx.font = '9px monospace'
-    ctx.fillStyle = '#3a3028'
+    ctx.fillStyle = '#9d8c6e'
     ctx.textAlign = 'left'
     for (const lbl of generationLabels) {
       ctx.fillText(
