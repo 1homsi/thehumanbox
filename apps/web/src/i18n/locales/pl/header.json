@@ -44,10 +44,10 @@
   "save": {
     "loading": "wczytywanie lokalnego zapisu…",
     "retrying": "ponawianie zapisu lokalnego…",
-    "restored": "świat przywrócony w ticku {tick}",
+    "restored": "świat przywrócony: {when}",
     "newWorld": "nowy lokalny świat gotowy",
-    "saving": "zapisywanie ticku {tick}…",
-    "saved": "zapisano lokalnie · tick {tick}",
+    "saving": "zapisywanie: {when}…",
+    "saved": "zapisano lokalnie · {when}",
     "savingWorld": "zapisywanie świata…"
   },
   "sandbox": {

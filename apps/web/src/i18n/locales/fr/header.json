@@ -44,10 +44,10 @@
   "save": {
     "loading": "chargement de la sauvegarde locale…",
     "retrying": "nouvelle tentative de stockage local…",
-    "restored": "monde restauré au tick {tick}",
+    "restored": "monde restauré à {when}",
     "newWorld": "nouveau monde local prêt",
-    "saving": "enregistrement du tick {tick}…",
-    "saved": "enregistré localement · tick {tick}",
+    "saving": "enregistrement de {when}…",
+    "saved": "enregistré localement · {when}",
     "savingWorld": "enregistrement du monde…"
   },
   "sandbox": {
