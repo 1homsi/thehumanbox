@@ -320,3 +320,61 @@ describe('CivStatsModal percentages', () => {
     }
   })
 })
+
+describe('CivStatsModal durations', () => {
+  function worldWithCampaignAndCaravan(): WorldState {
+    return {
+      ...worldWithRenamedLeader(),
+      tick: 1000,
+      lineage_sizes: [{ id: 'L', count: 2 }],
+      lineage_strategies: {
+        L: { strategy: 'expand', expires_tick: 1000 + 1800, progress: 1, target: 5 },
+      },
+      caravans: [
+        {
+          id: 1,
+          sender_lineage: 'L',
+          receiver_lineage: 'L',
+          cargo: 'fish',
+          amount: 3,
+          departed_tick: 900,
+          arrives_tick: 1300,
+        },
+      ],
+    } as unknown as WorldState
+  }
+
+  function show(world: WorldState) {
+    const host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    act(() => root?.render(<CivStatsModal world={world} onClose={() => {}} />))
+    return host.ownerDocument
+  }
+
+  it('counts a campaign down in days, not ticks', () => {
+    const doc = show(worldWithCampaignAndCaravan())
+    const copy = doc.querySelector('.civ-campaign-progress-copy')?.textContent ?? ''
+    expect(copy).toContain('3 days left')
+    expect(copy).not.toContain('tick')
+  })
+
+  it('says a caravan less than a day out is less than a day away', () => {
+    const doc = show(worldWithCampaignAndCaravan())
+    const tags = [...doc.querySelectorAll('.civ-row-tag')].map((el) => el.textContent ?? '')
+    expect(tags).toContain('less than a day away')
+    expect(tags.some((text) => text.includes('ticks away'))).toBe(false)
+  })
+
+  it('writes both in the player language', async () => {
+    await loadLocale('de')
+    try {
+      const doc = show(worldWithCampaignAndCaravan())
+      expect(doc.querySelector('.civ-campaign-progress-copy')?.textContent).toContain('noch 3 Tage')
+      const tags = [...doc.querySelectorAll('.civ-row-tag')].map((el) => el.textContent ?? '')
+      expect(tags).toContain('noch weniger als ein Tag unterwegs')
+    } finally {
+      await loadLocale('en')
+    }
+  })
+})

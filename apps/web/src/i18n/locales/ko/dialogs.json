@@ -161,7 +161,7 @@
       "focusOn": "{strategy}에 집중",
       "aligned": "방향에 맞는 행동 {progress}/{target}",
       "rewardEarned": "보상 획득",
-      "ticksLeft": "남은 tick {ticks}",
+      "timeLeft": "{duration} 남음",
       "progressAria": "{lineage}의 {strategy} 캠페인",
       "reward": "보상: {reward}",
       "defaultReward": "혈통의 사기",
@@ -340,7 +340,7 @@
       "routeStats": "{distance}타일 · 배송 {delivered} · 물량 {volume}",
       "enRoute": "이동 중 {count}",
       "readyToUnload": "하역 준비 완료",
-      "ticksAway": "{ticks} tick 후"
+      "timeAway": "{duration} 후 도착"
     },
     "tradeLog": {
       "heading": "최근 거래",
@@ -512,9 +512,9 @@
     "devout": "가장 독실한",
     "piety": "신앙심 {percent}%",
     "joy": "지금 가장 기쁨에 찬",
-    "joyTicks": "기쁨 tick {count}",
+    "joyLeft": "기쁨 {duration} 남음",
     "grief": "가장 깊은 슬픔을 안고 있는",
-    "griefTicks": "슬픔 tick {count}",
+    "griefLeft": "슬픔 {duration} 남음",
     "aspiration": "삶의 목표가 있는"
   },
   "orgSearch": {

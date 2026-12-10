@@ -161,7 +161,7 @@
       "focusOn": "Fokus auf {strategy}",
       "aligned": "{progress}/{target} passende Handlungen",
       "rewardEarned": "Belohnung erhalten",
-      "ticksLeft": "noch {ticks} Ticks",
+      "timeLeft": "noch {duration}",
       "progressAria": "Kampagne {strategy} von {lineage}",
       "reward": "Belohnung: {reward}",
       "defaultReward": "Moral der Linie",
@@ -343,7 +343,7 @@
       "routeStats": "{distance} Kacheln · {delivered} geliefert · {volume} Volumen",
       "enRoute": "{count} unterwegs",
       "readyToUnload": "bereit zum Entladen",
-      "ticksAway": "{ticks} Ticks entfernt"
+      "timeAway": "noch {duration} unterwegs"
     },
     "tradeLog": {
       "heading": "Letzte Handelsgeschäfte",
@@ -515,9 +515,9 @@
     "devout": "Am frömmsten",
     "piety": "{percent}% Frömmigkeit",
     "joy": "Gerade am fröhlichsten",
-    "joyTicks": "{count} Freude-Ticks",
+    "joyLeft": "Freude noch {duration}",
     "grief": "Trägt die tiefste Trauer",
-    "griefTicks": "{count} Trauer-Ticks",
+    "griefLeft": "Trauer noch {duration}",
     "aspiration": "Hat ein Lebensziel"
   },
   "orgSearch": {

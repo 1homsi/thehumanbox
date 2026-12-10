@@ -132,10 +132,7 @@
       "curiosity": "Curiosity drive - bored, well-fed organisms wander further.",
       "spiritual": "Spiritual depth - rises in safe nighttime shelter. Draws pilgrimages to temples."
     },
-    "ticks": {
-      "one": "{count} tick",
-      "other": "{count} ticks"
-    }
+    "timeLeft": "{duration} left"
   },
   "aspiration": {
     "label": {

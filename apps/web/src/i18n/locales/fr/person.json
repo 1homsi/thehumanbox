@@ -132,7 +132,7 @@
       "curiosity": "Élan de curiosité – les organismes ennuyés et bien nourris s'éloignent davantage.",
       "spiritual": "Profondeur spirituelle – monte dans un abri sûr la nuit. Attire les pèlerinages vers les temples."
     },
-    "ticks": "{count} ticks"
+    "timeLeft": "encore {duration}"
   },
   "aspiration": {
     "label": {

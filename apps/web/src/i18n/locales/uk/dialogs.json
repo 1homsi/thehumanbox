@@ -173,7 +173,7 @@
       "focusOn": "фокус: {strategy}",
       "aligned": "{progress}/{target} узгоджених дій",
       "rewardEarned": "нагороду отримано",
-      "ticksLeft": "залишилось тіків: {ticks}",
+      "timeLeft": "залишилось: {duration}",
       "progressAria": "Кампанія «{strategy}», рід {lineage}",
       "reward": "Нагорода: {reward}",
       "defaultReward": "мораль роду",
@@ -358,7 +358,7 @@
       "routeStats": "{distance} клітинок · доставлено: {delivered} · обсяг: {volume}",
       "enRoute": "у дорозі: {count}",
       "readyToUnload": "готово до розвантаження",
-      "ticksAway": "за {ticks} тіків"
+      "timeAway": "до прибуття: {duration}"
     },
     "tradeLog": {
       "heading": "Останні торгівлі",
@@ -536,9 +536,9 @@
     "devout": "Найпобожніший",
     "piety": "побожність: {percent}%",
     "joy": "Найрадісніший зараз",
-    "joyTicks": "тіків радості: {count}",
+    "joyLeft": "радість ще: {duration}",
     "grief": "Несе найглибше горе",
-    "griefTicks": "тіків горя: {count}",
+    "griefLeft": "смуток ще: {duration}",
     "aspiration": "Має життєву мету"
   },
   "orgSearch": {

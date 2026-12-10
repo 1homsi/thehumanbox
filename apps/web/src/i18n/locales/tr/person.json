@@ -132,7 +132,7 @@
       "curiosity": "Merak dürtüsü – sıkılmış, tok organizmalar daha uzağa gider.",
       "spiritual": "Ruhsal derinlik – güvenli bir barınakta geceleri artar. Tapınaklara hac yolculuklarını çeker."
     },
-    "ticks": "{count} tik"
+    "timeLeft": "{duration} kaldı"
   },
   "aspiration": {
     "label": {

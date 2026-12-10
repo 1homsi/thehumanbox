@@ -3,6 +3,19 @@
   "age": {
     "years": "{years} 岁"
   },
+  "duration": {
+    "lessThanDay": "不到 1 天",
+    "days": {
+      "other": "{count} 天"
+    },
+    "years": {
+      "other": "{count} 年"
+    },
+    "yearsAndDays": "{years}{days}",
+    "aboutYears": {
+      "other": "约 {count} 年"
+    }
+  },
   "peril": {
     "sickness": {
       "reason": "疾病正在夺走他们",

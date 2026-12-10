@@ -38,6 +38,26 @@ export function calendarAt(tick: number): CalendarDate {
   }
 }
 
+const YEAR_DAYS = YEAR_TICKS / DAY_TICKS
+
+export function durationWords(ticks: number): string {
+  const span = Math.max(0, Number.isFinite(ticks) ? ticks : 0)
+  if (span < DAY_TICKS) return t('model.duration.lessThanDay')
+  const days = Math.round(span / DAY_TICKS)
+  if (days < YEAR_DAYS) return t('model.duration.days', { count: formatNumber(days) })
+  if (span >= 2 * YEAR_TICKS) {
+    return t('model.duration.aboutYears', { count: formatNumber(Math.round(span / YEAR_TICKS)) })
+  }
+  const years = Math.floor(days / YEAR_DAYS)
+  const restDays = days - years * YEAR_DAYS
+  const yearsText = t('model.duration.years', { count: formatNumber(years) })
+  if (restDays === 0) return yearsText
+  return t('model.duration.yearsAndDays', {
+    years: yearsText,
+    days: t('model.duration.days', { count: formatNumber(restDays) }),
+  })
+}
+
 /**
  * An age in ticks, as years: one decimal while young ("1.4 yrs", "1,4 J." in German), whole years after.
  * The decimal mark comes from the active language, so it is never written with `toFixed`.
