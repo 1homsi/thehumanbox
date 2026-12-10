@@ -498,6 +498,38 @@ jobs:
           path: apps/web/src/wasm
           run-id: ${{ needs.changes.outputs.client_run }}
           github-token: ${{ github.token }}
+      - name: Find a run that built this wasm
+        id: built
+        if: ${{ steps.wasm-cache.outputs.cache-hit != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO_ID: ${{ github.repository_id }}
+          KEY: ${{ steps.wasm-key.outputs.key }}
+        run: |
+          set -uo pipefail
+          if [ -f "$OUT/${{ matrix.js }}" ]; then exit 0; fi
+          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$KEY&per_page=20" --jq "
+              [.artifacts[] | select(.expired == false
+                and .workflow_run.repository_id == $REPO_ID
+                and .workflow_run.head_repository_id == $REPO_ID)]
+              | sort_by(.created_at) | reverse | .[].workflow_run.id"); do
+            [ "$run" = "$GITHUB_RUN_ID" ] && continue
+            if [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .path)" = .github/workflows/pipeline.yml ]; then
+              echo "run $run built $KEY"
+              echo "run=$run" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "no run built $KEY"
+      - name: Reuse the wasm of the run that built this key
+        if: ${{ steps.built.outputs.run != '' }}
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: sim-core-wasm-${{ matrix.variant }}
+          path: apps/web/src/wasm
+          run-id: ${{ steps.built.outputs.run }}
+          github-token: ${{ github.token }}
       # A pattern that matches nothing downloads nothing without failing, so
       # what counts is whether this package arrived.
       - name: Is this package here?
@@ -547,6 +579,13 @@ jobs:
         with:
           name: sim-core-wasm-${{ matrix.variant }}
           path: apps/web/src/wasm
+          retention-days: 7
+      - name: Mark the wasm key as built
+        run: printf 'run %s\nsha %s\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" > wasm-built.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.wasm-key.outputs.key }}
+          path: wasm-built.txt
           retention-days: 7
 
   # The browser sim must make the same world as the native one. Both sides come
