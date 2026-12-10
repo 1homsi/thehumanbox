@@ -424,7 +424,7 @@
       "inheritedHome": "a hérité de la maison familiale de {name}",
       "fellInLove": "est tombé amoureux de {name}",
       "gaveBirth": "a donné naissance à {name}",
-      "welcomed": "a accueilli {name} au monde",
+      "welcomed": "a accueilli {name} à sa naissance",
       "competing": "rivalise avec {name} pour la même personne",
       "movedInWith": "a emménagé chez {name}",
       "movedInWithMe": "{name} a emménagé chez moi",
@@ -446,7 +446,7 @@
       "danger": "danger",
       "death": "mort",
       "discovery": "découverte",
-      "elder": "aîné",
+      "elder": "ancien",
       "event": "événement",
       "farewell": "adieu",
       "friendship": "amitié",
@@ -837,8 +837,8 @@
     "campaign": "{tribe} poursuit la tâche que vous lui avez confiée. {progress}.",
     "goal": "Votre prochain objectif : {goal} ({progress}).",
     "people": {
-      "one": "{count} personne vit dans ton monde.",
-      "other": "{count} personnes vivent dans ton monde."
+      "one": "{count} personne vit dans votre monde.",
+      "other": "{count} personnes vivent dans votre monde."
     },
     "age": "{tribe} avance vers {era}. Il lui faut ensuite {secret}.",
     "tribe": "{tribe} est là où vous l'avez laissée. Regardez-la, ou intervenez avec un pouvoir.",
