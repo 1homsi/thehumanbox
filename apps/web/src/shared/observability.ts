@@ -5,6 +5,7 @@ import { isPhoneViewport } from './phone'
 import { readLowPerf } from './perf-mode'
 import { analyticsHost, isAutomationSandbox } from './analytics-host'
 import { scrubEventUrls } from './analytics-url'
+import { dropForeignExceptions } from './analytics-exceptions'
 import { milestonesCrossed, visitInfo, visitProps } from './visits'
 
 declare const __APP_VERSION__: string | undefined
@@ -92,7 +93,7 @@ export function initAnalytics(): void {
         capture_exceptions: true,
         capture_performance: false,
         disable_session_recording: true,
-        before_send: scrubEventUrls,
+        before_send: [dropForeignExceptions, scrubEventUrls],
       })
       posthog.register(contextProps())
       client = posthog
