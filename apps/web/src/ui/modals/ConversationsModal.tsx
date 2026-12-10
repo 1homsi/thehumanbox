@@ -157,7 +157,7 @@ function ConversationsModalBody({ org, allOrgs, sexWords, onClose }: Props) {
             </span>
           )}
           {partnerOrg && (
-            <span style={{ color: '#c07090', marginLeft: 8 }}>
+            <span style={{ color: '#cc7a9c', marginLeft: 8 }}>
               ♥ <span style={{ color: lineageColor(partnerOrg.lineage_id) }}>{personName(partnerOrg)}</span>
             </span>
           )}

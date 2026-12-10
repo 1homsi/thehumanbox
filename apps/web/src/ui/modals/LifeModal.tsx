@@ -182,7 +182,7 @@ export function LifeModal({ orgId, orgName, onClose }: Props) {
                 gap: 8,
                 marginBottom: 12,
                 fontSize: 9,
-                color: '#888',
+                color: 'var(--px-muted)',
               }}
             >
               <span>{t('dialogs.life.gen', { gen: formatNumber(shownGeneration(life.generation)) })}</span>
@@ -233,7 +233,7 @@ export function LifeModal({ orgId, orgName, onClose }: Props) {
                 <div
                   style={{
                     fontSize: 8,
-                    color: '#888',
+                    color: 'var(--px-muted)',
                     textTransform: 'uppercase',
                     letterSpacing: 1,
                     marginBottom: 4,
@@ -266,7 +266,7 @@ export function LifeModal({ orgId, orgName, onClose }: Props) {
                 <div
                   style={{
                     fontSize: 8,
-                    color: '#888',
+                    color: 'var(--px-muted)',
                     textTransform: 'uppercase',
                     letterSpacing: 1,
                     marginBottom: 4,
@@ -318,7 +318,7 @@ export function LifeModal({ orgId, orgName, onClose }: Props) {
                 <div
                   style={{
                     fontSize: 8,
-                    color: '#888',
+                    color: 'var(--px-muted)',
                     textTransform: 'uppercase',
                     letterSpacing: 1,
                     marginBottom: 6,
@@ -373,7 +373,7 @@ export function LifeModal({ orgId, orgName, onClose }: Props) {
             <div
               style={{
                 fontSize: 8,
-                color: '#888',
+                color: 'var(--px-muted)',
                 textTransform: 'uppercase',
                 letterSpacing: 1,
                 marginBottom: 8,

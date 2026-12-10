@@ -19,7 +19,7 @@ export function GenerationBars({ organisms }: { organisms: OrganismState[] }) {
     <div className="gen-bars" style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {rows.map((r) => (
         <div key={r.generation} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11 }}>
-          <span style={{ width: 52, color: '#888' }}>
+          <span style={{ width: 52, color: 'var(--px-muted)' }}>
             {t('dialogs.stats.gen', { gen: formatNumber(shownGeneration(r.generation)) })}
           </span>
           <span style={{ flex: 1, height: 8, background: '#1a1a1a', borderRadius: 2, overflow: 'hidden' }}>
