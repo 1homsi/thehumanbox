@@ -61,6 +61,11 @@ export function PopChart({ history }: { history: [number, number][] }) {
           (_, i) =>
             i === 0 || i === points.length - 1 || i % Math.max(1, Math.floor(points.length / 6)) === 0,
         )
+        .filter(
+          (p, i, shown) =>
+            i === shown.length - 1 ||
+            Math.floor(p.tick / DAY_LENGTH) !== Math.floor(shown[i + 1]!.tick / DAY_LENGTH),
+        )
         .map((p, i) => (
           <text
             key={i}

@@ -8,6 +8,7 @@ import { lineageColor } from '../../shared/constants'
 import { useUIStore } from '../../state/store'
 import { shownGeneration } from '../../game/model/generations'
 import { formatNumber, t, type MessageKey } from '../../i18n'
+import { scrollEdgeClasses, useScrollEdges } from '../../shared/hooks/useScrollEdges'
 
 const DAY_LENGTH = 600
 
@@ -124,6 +125,7 @@ const CATEGORIES: Array<{
 export function NotableOrgsModal({ organisms, onClose }: Props) {
   const [activeCat, setActiveCat] = useState<Category>('oldest')
   const selectOrg = useUIStore((s) => s.selectOrg)
+  const [lensesRef, lensEdges] = useScrollEdges<HTMLDivElement>()
 
   const rows = useMemo(() => {
     const cat = CATEGORIES.find((c) => c.id === activeCat)!
@@ -143,7 +145,7 @@ export function NotableOrgsModal({ organisms, onClose }: Props) {
         closeLabel={t('dialogs.notable.close')}
       />
 
-      <div className="notable-lenses">
+      <div className={clsx('notable-lenses', scrollEdgeClasses(lensEdges))} ref={lensesRef}>
         {CATEGORIES.map((cat) => {
           const isActive = activeCat === cat.id
           return (

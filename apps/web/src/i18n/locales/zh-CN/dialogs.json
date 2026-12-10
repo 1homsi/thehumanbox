@@ -57,6 +57,13 @@
     "day": "第 {day} 天",
     "livesIntro": "这里记录人们的一生与部落的事迹：谁老去，谁相爱，谁离开。",
     "noLives": "还没有记录任何生平。人们变老、结为伴侣、离世时，这里便会出现记录。",
+    "firsts": {
+      "heading": "最初的日子",
+      "born": "至今出生：{count}",
+      "none": "还没有婴儿。先有伴侣结合，几天后孩子才会出生。",
+      "eldest": "（{tribe}）这个世界出生的最年长的孩子",
+      "newest": "（{tribe}）最新出生的孩子"
+    },
     "date": "第 {year} 年 · {season} · 第 {day} 天",
     "tabsAria": "编年史分区",
     "filtersAria": "只显示",
@@ -212,6 +219,10 @@
         "failed": "已失败"
       },
       "tick": "t{tick}"
+    },
+    "later": {
+      "heading": "即将出现",
+      "intro": "你的部落还很年轻。随着他们定居、交易、信仰和争斗，这里会自己填满。让世界继续运转，或加快时间更早看到。"
     },
     "governments": {
       "heading": "政体与领袖",
@@ -658,6 +669,7 @@
       "populationTip": "所有在世的人，随时间统计。",
       "birthsDeaths": "每年的出生与死亡",
       "birthsDeathsTip": "绿色柱是出生，紫色柱是死亡，每年一组。",
+      "birthsDeathsSoon": "每年一组柱，所以这张图会在第 {year} 年结束后开始。在那之前，上方的“今年出生”卡片会持续计数。加快时间可以更快看到。",
       "ages": "儿童、成人与长者",
       "agesTip": "蓝色是男性和男孩，粉色是女性和女孩。",
       "families": "家庭与健康",
@@ -700,6 +712,7 @@
     "father": "父亲：{name}",
     "children": "{count} 个孩子",
     "hint": "滚轮缩放 · 拖动平移 · 悬停节点查看信息 ·",
+    "hintTouch": "双指缩放 · 拖动平移 · 轻点人物查看信息 ·",
     "bondedPair": "结伴的一对",
     "fitAllTitle": "适配所有代",
     "fitAliveTitle": "仅适配在世的生物",

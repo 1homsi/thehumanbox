@@ -1299,6 +1299,27 @@
       "federation": "联邦",
       "corporate": "企业体制"
     },
+    "law": {
+      "no_murder": "禁止谋杀",
+      "no_theft": "禁止盗窃",
+      "property_rights": "财产权",
+      "inheritance": "继承",
+      "marriage": "婚姻",
+      "military_service": "兵役",
+      "taxation": "税收",
+      "compulsory_education": "义务教育",
+      "state_religion": "国教",
+      "freedom_of_worship": "信仰自由",
+      "freedom_of_speech": "言论自由",
+      "no_slavery": "禁止奴隶制",
+      "equal_rights": "平等权利",
+      "safety_net": "社会保障",
+      "universal_healthcare": "全民医保",
+      "child_labour_ban": "禁止童工",
+      "environmental_protection": "环境保护",
+      "digital_rights": "数字权利",
+      "universal_suffrage": "普选权"
+    },
     "good": {
       "food": "食物",
       "water": "水",
