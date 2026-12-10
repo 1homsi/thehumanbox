@@ -300,7 +300,7 @@ pub(crate) fn tick_towns(sim: &mut Simulation) {
 
 fn found_towns(sim: &mut Simulation, homes: &HomesByLineage) {
     let homes = &settled_points(sim, homes);
-    let covered = built_tiles(sim);
+    let mut covered = None;
     let mut founded: Vec<(String, [i32; 2])> = Vec::new();
     for (lineage, list) in homes {
         let mut centres: Vec<[i32; 2]> = sim
@@ -324,11 +324,15 @@ fn found_towns(sim: &mut Simulation, homes: &HomesByLineage) {
             if count < need || centres.iter().any(|&c| chebyshev(c, at) <= TOWN_SPACING) {
                 continue;
             }
-            let centre = find_plaza_site(sim, &covered, at[0], at[1], 0).unwrap_or(at);
+            let covered = covered.get_or_insert_with(|| built_tiles(sim));
+            let centre = find_plaza_site(sim, covered, at[0], at[1], 0).unwrap_or(at);
             centres.push(centre);
             founded.push((lineage.to_string(), centre));
         }
     }
+    let Some(covered) = covered else {
+        return;
+    };
     let founded: Vec<(String, [i32; 2])> = founded
         .into_iter()
         .map(|(lineage, centre)| {
