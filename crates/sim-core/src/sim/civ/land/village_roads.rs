@@ -117,6 +117,21 @@ pub(crate) struct Way<'a> {
     pub weight: u32,
 }
 
+fn frontier_key(estimate: u32, cost: u32, x: i32, y: i32) -> u128 {
+    ((estimate as u128) << 96)
+        | ((cost as u128) << 64)
+        | (((x as u32 ^ 0x8000_0000) as u128) << 32)
+        | (y as u32 ^ 0x8000_0000) as u128
+}
+
+fn frontier_entry(key: u128) -> (u32, i32, i32) {
+    (
+        (key >> 64) as u32,
+        ((key >> 32) as u32 ^ 0x8000_0000) as i32,
+        (key as u32 ^ 0x8000_0000) as i32,
+    )
+}
+
 pub(crate) fn plan_way(grid: &WorldGrid, from: [i32; 2], to: [i32; 2], way: &Way) -> Option<Vec<[i32; 2]>> {
     let x0 = from[0].min(to[0]) - SEARCH_PAD;
     let y0 = from[1].min(to[1]) - SEARCH_PAD;
@@ -132,9 +147,15 @@ pub(crate) fn plan_way(grid: &WorldGrid, from: [i32; 2], to: [i32; 2], way: &Way
     let mut frontier = BinaryHeap::new();
     let start = index(from[0], from[1]);
     cost[start] = 0;
-    frontier.push(Reverse((guess(from[0], from[1]), 0u32, from[0], from[1])));
+    frontier.push(Reverse(frontier_key(
+        guess(from[0], from[1]),
+        0,
+        from[0],
+        from[1],
+    )));
     let mut expanded = 0;
-    while let Some(Reverse((_, g, x, y))) = frontier.pop() {
+    while let Some(Reverse(key)) = frontier.pop() {
+        let (g, x, y) = frontier_entry(key);
         if cost[index(x, y)] != g {
             continue;
         }
@@ -187,7 +208,7 @@ pub(crate) fn plan_way(grid: &WorldGrid, from: [i32; 2], to: [i32; 2], way: &Way
                         if next < cost[idx] {
                             cost[idx] = next;
                             parent[idx] = index(x, y);
-                            frontier.push(Reverse((next + guess(nx, ny), next, nx, ny)));
+                            frontier.push(Reverse(frontier_key(next + guess(nx, ny), next, nx, ny)));
                         }
                     }
                     break;
@@ -211,7 +232,7 @@ pub(crate) fn plan_way(grid: &WorldGrid, from: [i32; 2], to: [i32; 2], way: &Way
                 if next < cost[idx] {
                     cost[idx] = next;
                     parent[idx] = index(x, y);
-                    frontier.push(Reverse((next + guess(nx, ny), next, nx, ny)));
+                    frontier.push(Reverse(frontier_key(next + guess(nx, ny), next, nx, ny)));
                 }
             }
         }
