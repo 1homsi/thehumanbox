@@ -92,7 +92,7 @@
   gap: 10px;
   margin: 0 0 18px 0;
   font-size: 12px;
-  color: #8a8170;
+  color: var(--px-muted);
 }
 .welcome-language-select {
   min-width: 0;
@@ -121,7 +121,7 @@
   gap: 10px;
   margin: -12px 0 18px 0;
   font-size: 12px;
-  color: #8a8170;
+  color: var(--px-muted);
 }
 .welcome-language-english {
   flex: 0 0 auto;
@@ -344,7 +344,7 @@
 }
 .scene-occupant-act {
   font-size: 10px;
-  color: #8b8270;
+  color: var(--px-muted);
   font-style: italic;
 }
 
