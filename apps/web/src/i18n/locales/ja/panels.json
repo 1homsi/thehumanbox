@@ -8,6 +8,7 @@
     "dead": "死亡 ({count})",
     "generation": "第{generation}世代 · {age}",
     "unstar": "お気に入りを解除",
+    "unstarName": "{name}のお気に入りを解除",
     "gone": "消失 ({count})",
     "vanished": "世界から消えた"
   },

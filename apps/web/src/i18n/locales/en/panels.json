@@ -8,6 +8,7 @@
     "dead": "DEAD ({count})",
     "generation": "g{generation} · {age}",
     "unstar": "Unstar",
+    "unstarName": "Unstar {name}",
     "gone": "GONE ({count})",
     "vanished": "vanished from world"
   },
