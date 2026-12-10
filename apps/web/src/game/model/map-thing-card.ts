@@ -136,7 +136,9 @@ function buildingStateLine(state: BuildingState): string {
   if (state.isRuined)
     return t(state.isRepairing ? 'model.thing.building.rebuilding' : 'model.thing.building.ruined')
   if (!state.isComplete)
-    return t('model.thing.building.construction', { percent: Math.round(state.constructionProgress * 100) })
+    return t('model.thing.building.construction', {
+      percent: Math.min(99, Math.round(state.constructionProgress * 100)),
+    })
   if (state.isRepairing) return t('model.thing.building.repairing')
   if (state.isDamaged)
     return t('model.thing.building.damaged', { percent: Math.round(state.integrity * 100) })
