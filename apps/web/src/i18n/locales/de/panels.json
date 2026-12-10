@@ -162,6 +162,12 @@
     "showMe": "zeig es mir",
     "dismiss": "Schließen"
   },
+  "firstNudge": {
+    "title": "Deine Menschen haben jetzt eine Geschichte",
+    "body": "Sieh in den Chroniken nach, was ihnen bisher widerfahren ist.",
+    "open": "lesen",
+    "dismiss": "Schließen"
+  },
   "prayerHover": {
     "open": "Klicken, um es zu öffnen und zu helfen"
   },

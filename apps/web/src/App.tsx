@@ -77,6 +77,7 @@ import { YEAR_TICKS } from './game/model/calendar'
 import { reconcileFocus, reconcileViewerSelection } from './shared/viewerSelection'
 import { useUIStore } from './state/store'
 import { useIsPhoneSheetViewport } from './shared/hooks/useIsPhoneSheetViewport'
+import { useTribeFocusClosesDrawer } from './shared/hooks/useTribeFocusClosesDrawer'
 import {
   hasOpenSheet as snapshotHasOpenSheet,
   shouldPauseForPhoneSheet,
@@ -109,6 +110,7 @@ import { TutorialGuide } from './ui/opening/TutorialGuide'
 import { FirstLook } from './ui/opening/FirstLook'
 import { useOpeningGuide } from './state/opening-guide'
 import { ReturnHint } from './ui/opening/ReturnHint'
+import { FirstNudge } from './ui/opening/FirstNudge'
 import { useTutorial } from './state/tutorial'
 import { openPrayerOnMap } from './game/render/open-prayer'
 import { UpdateToast } from './ui/toasts/UpdateToast'
@@ -166,6 +168,7 @@ function LiveApp() {
   // while no modal renders cannot leave the map paused.
   const modalSheetOpen = useSyncExternalStore(subscribeToOpenSheets, snapshotHasOpenSheet, () => false)
   const phoneSheetViewport = useIsPhoneSheetViewport()
+  useTribeFocusClosesDrawer(phoneSheetViewport)
   const pauseForPhoneSheet = shouldPauseForPhoneSheet(modalSheetOpen, phoneSheetViewport)
   const {
     world,
@@ -1129,6 +1132,7 @@ function LiveApp() {
         )}
         <UpdateToast />
         <PrayerHint world={world ?? null} onAnswer={handleAnswerPrayer} />
+        <FirstNudge world={world ?? null} />
         <DesktopUpdateToast />
       </div>
     </SimulationDataProvider>
