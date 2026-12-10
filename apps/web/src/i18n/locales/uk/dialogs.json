@@ -842,6 +842,22 @@
   },
   "returning": {
     "title": "З поверненням! Іде рік {year}.",
+    "recapBirths": {
+      "one": "{count} народження",
+      "few": "{count} народження",
+      "many": "{count} народжень",
+      "other": "{count} народження"
+    },
+    "recapDeaths": {
+      "one": "{count} смерть",
+      "few": "{count} смерті",
+      "many": "{count} смертей",
+      "other": "{count} смерті"
+    },
+    "recapPair": "{births}, {deaths}",
+    "recapCounts": "Минулого разу: {counts}.",
+    "recapCountsEra": "Минулого разу: {counts}, а світ увійшов в епоху: {era}.",
+    "recapEra": "Минулого разу світ увійшов в епоху: {era}.",
     "peril": "{tribe} на межі: {remaining}, {reason}. Можна {action}.",
     "campaign": "{tribe} досі виконує ваше завдання. {progress}.",
     "goal": "Наступна ціль: {goal} ({progress}).",

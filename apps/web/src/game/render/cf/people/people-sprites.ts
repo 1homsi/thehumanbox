@@ -636,7 +636,7 @@ export class PeopleSprites {
         const emote = found && (full || isSelected || !CLOSE_ONLY_EMOTES.has(found)) ? found : null
         if (emote) {
           addBadge(badges, org.x, org.y, EMOTES.indexOf(emote) + (focused ? 0 : EMOTES.length), pinned)
-          badgeSlots.push(j, fa, bodyR)
+          badgeSlots.push(j, fa, headTop)
           badgeEmotes.push(emote)
         }
       }
@@ -721,7 +721,7 @@ export class PeopleSprites {
       emotes.push(
         k,
         -8.5,
-        -badgeSlots[b * 3 + 2] * 2.4 - 12,
+        badgeSlots[b * 3 + 2] - 13,
         16,
         16,
         emoteFrame(badgeEmotes[b]),
