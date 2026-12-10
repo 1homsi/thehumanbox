@@ -403,6 +403,21 @@
     "events": "생애 사건 ({count})",
     "stuck": "⚠ 이 생명체는 막혀 있습니다: 같은 행동이 {count}번 연속되었습니다",
     "noEvents": "기록된 사건이 아직 없습니다",
+    "entry": {
+      "closeFriends": "{name}와(과) 절친한 친구가 되었다",
+      "madePeace": "{name}와(과) 화해했다",
+      "lostBeloved": "사랑하는 {name}을(를) 잃었다",
+      "witnessedDie": "{name}의 죽음을 지켜보았다",
+      "inheritedHome": "{name}에게서 가족의 집을 물려받았다",
+      "fellInLove": "{name}와(과) 사랑에 빠졌다",
+      "gaveBirth": "{name}을(를) 낳았다",
+      "welcomed": "{name}을(를) 세상에 맞이했다",
+      "competing": "같은 사람을 두고 {name}와(과) 경쟁하고 있다",
+      "movedInWith": "{name}의 집으로 이사했다",
+      "movedInWithMe": "{name}이(가) 우리 집으로 이사 왔다",
+      "fedByChild": "내 아이 {name}이(가) 먹여 주었다",
+      "partedWays": "{name}와(과) 헤어졌다"
+    },
     "category": {
       "achievement": "업적",
       "apprenticeship": "수습",

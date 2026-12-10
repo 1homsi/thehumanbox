@@ -403,6 +403,21 @@
     "events": "生活事件（{count}）",
     "stuck": "⚠ 该生物卡住了：连续 {count} 次做同一件事",
     "noEvents": "尚无记录的事件",
+    "entry": {
+      "closeFriends": "与{name}成为了亲密的朋友",
+      "madePeace": "与{name}言归于好",
+      "lostBeloved": "失去了挚爱的{name}",
+      "witnessedDie": "目睹{name}离世",
+      "inheritedHome": "从{name}那里继承了家宅",
+      "fellInLove": "爱上了{name}",
+      "gaveBirth": "生下了{name}",
+      "welcomed": "迎接{name}来到这个世界",
+      "competing": "与{name}争夺同一个人",
+      "movedInWith": "搬去与{name}同住",
+      "movedInWithMe": "{name}搬来与我同住",
+      "fedByChild": "由我的孩子{name}供养",
+      "partedWays": "与{name}分道扬镳"
+    },
     "category": {
       "achievement": "成就",
       "apprenticeship": "学徒",

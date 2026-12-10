@@ -406,6 +406,21 @@
     "events": "eventos de vida ({count})",
     "stuck": "⚠ este organismo está atascado: la misma acción {count} veces seguidas",
     "noEvents": "aún no hay eventos registrados",
+    "entry": {
+      "closeFriends": "se hizo amigo íntimo de {name}",
+      "madePeace": "hizo las paces con {name}",
+      "lostBeloved": "perdí a mi amado {name}",
+      "witnessedDie": "vio morir a {name}",
+      "inheritedHome": "heredó la casa familiar de {name}",
+      "fellInLove": "se enamoró de {name}",
+      "gaveBirth": "dio a luz a {name}",
+      "welcomed": "dio la bienvenida al mundo a {name}",
+      "competing": "compite con {name} por la misma persona",
+      "movedInWith": "se mudó con {name}",
+      "movedInWithMe": "{name} se mudó conmigo",
+      "fedByChild": "alimentado por mi hijo {name}",
+      "partedWays": "se separó de {name}"
+    },
     "category": {
       "achievement": "logro",
       "apprenticeship": "aprendizaje",

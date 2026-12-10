@@ -406,6 +406,21 @@
     "events": "événements de vie ({count})",
     "stuck": "⚠ cet organisme est bloqué : la même action {count} fois de suite",
     "noEvents": "aucun événement enregistré pour l'instant",
+    "entry": {
+      "closeFriends": "est devenu ami proche de {name}",
+      "madePeace": "a fait la paix avec {name}",
+      "lostBeloved": "j'ai perdu mon bien-aimé {name}",
+      "witnessedDie": "a vu mourir {name}",
+      "inheritedHome": "a hérité de la maison familiale de {name}",
+      "fellInLove": "est tombé amoureux de {name}",
+      "gaveBirth": "a donné naissance à {name}",
+      "welcomed": "a accueilli {name} au monde",
+      "competing": "rivalise avec {name} pour la même personne",
+      "movedInWith": "a emménagé chez {name}",
+      "movedInWithMe": "{name} a emménagé chez moi",
+      "fedByChild": "nourri par mon enfant {name}",
+      "partedWays": "s'est séparé de {name}"
+    },
     "category": {
       "achievement": "exploit",
       "apprenticeship": "apprentissage",

@@ -5,6 +5,7 @@ import { lifeStory } from '../../../game/model/life-story'
 import { familySentence } from '../../../game/model/family-lines'
 import { deathLine } from '../../../game/model/death'
 import { doingNow, needLevel, standoutTraits, storyEvents } from '../../../game/model/person-words'
+import { lifeEntryText } from '../../../game/model/life-entry'
 import { formatNumber, formatPercent, t } from '../../../i18n'
 import type { OrganismState, OrgDetail } from '../../../shared/types'
 import { PixelIcon, type SpriteName } from '../../toolbar/ToolSprite'
@@ -238,7 +239,7 @@ export function StorySection({
                   {t('person.life.tick', { tick: formatNumber(e.tick) })}
                 </span>
               )}
-              {e.text}
+              {lifeEntryText(e)}
             </li>
           ))}
         </ul>

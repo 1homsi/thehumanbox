@@ -5,6 +5,7 @@
 
 import { formatNumber, t } from '../../i18n'
 import { deathCauseWord } from './death'
+import { lifeEntryText } from './life-entry'
 
 /** A day in ticks, the same as DAY_LENGTH in ui/panels/org-detail/format.ts. */
 const DAY_TICKS = 600
@@ -29,6 +30,7 @@ export interface StoryPerson {
 export interface StoryEvent {
   category: string
   text: string
+  related_name?: string
 }
 
 /** Life-log categories that make a story's major events (the death itself is its own line). */
@@ -69,7 +71,8 @@ export function lifeStory(
   if (children > 0) lines.push(t('model.life.children', { count: children }))
 
   for (const e of events.filter((e) => MAJOR.has(e.category)).slice(-MAX_EVENTS)) {
-    lines.push(t('model.life.event', { text: `${e.text.charAt(0).toUpperCase()}${e.text.slice(1)}` }))
+    const text = lifeEntryText(e)
+    lines.push(t('model.life.event', { text: `${text.charAt(0).toUpperCase()}${text.slice(1)}` }))
   }
 
   if (org.alive) {
