@@ -51,7 +51,7 @@ export function WorldCrashedNotice({ detail }: Props) {
             <p
               style={{
                 fontSize: 11,
-                color: '#7e7568',
+                color: 'var(--px-muted)',
                 maxWidth: 560,
                 maxHeight: 96,
                 overflow: 'auto',
