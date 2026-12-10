@@ -101,8 +101,14 @@ export function TutorialGuide({ world, armedToolId, onPickTool }: Props) {
           {t(armed ? text.armed : text.ask, { tribe: name, tool: tool ? toolName(tool) : '' })}
         </p>
       </div>
-      {tool && !armed && (
-        <button type="button" className="lang-btn primary tutorial-action" onClick={() => onPickTool(tool)}>
+      {tool && (
+        <button
+          type="button"
+          className={`lang-btn primary tutorial-action${armed ? ' active' : ''}`}
+          aria-pressed={armed}
+          disabled={armed}
+          onClick={() => onPickTool(tool)}
+        >
           <ToolSprite icon={tool.icon} size={16} />
           {toolName(tool)}
         </button>
