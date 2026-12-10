@@ -7,6 +7,7 @@ import { formatNumber, t } from '../../i18n'
 import { StatsModal } from './StatsModal'
 import { useWorldStore } from '../../state/worldStore'
 import { useUIStore } from '../../state/store'
+import { onFreshFrameRequest } from '../../simulation/fresh-frame'
 
 beforeAll(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true))
 afterAll(() => vi.unstubAllGlobals())
@@ -185,5 +186,26 @@ describe('StatsModal counts', () => {
 
     expect(document.body.textContent).toContain('Gonefolk')
     expect(document.body.textContent).not.toContain('gone-l')
+  })
+})
+
+describe('StatsModal fresh history', () => {
+  const bornCard = () => document.querySelectorAll('.stats-headline-value')[1]?.textContent
+
+  it('asks for a full frame on open and counts the births it brings', () => {
+    const asked = vi.fn()
+    const stop = onFreshFrameRequest(asked)
+    const stale = { ...emptyWorld({}), tick: 2500 } as unknown as WorldState
+    renderStats(stale)
+    expect(asked).toHaveBeenCalledTimes(1)
+    expect(bornCard()).toBe(formatNumber(0))
+
+    act(() => root?.render(<StatsModal world={{ ...stale, tick: 2510 }} onClose={() => undefined} />))
+    expect(bornCard()).toBe(formatNumber(0))
+
+    const fresh = { ...emptyWorld({ births: 30, births_by_year: [30] }), tick: 2520 } as unknown as WorldState
+    act(() => root?.render(<StatsModal world={fresh} onClose={() => undefined} />))
+    expect(bornCard()).toBe(formatNumber(30))
+    stop()
   })
 })
