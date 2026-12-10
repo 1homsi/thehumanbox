@@ -85,7 +85,7 @@ describe('FamineWarningToast', () => {
           { id: '3', alive: true, lineage_id: 'b', energy: food, x: 20, y: 20 },
           { id: '4', alive: true, lineage_id: 'b', energy: food, x: 20, y: 20 },
         ],
-        settlements: [...w.settlements, { lineage_id: 'b', center: [20, 20] }],
+        settlements: [...(w.settlements ?? []), { lineage_id: 'b', center: [20, 20] }],
       } as unknown as WorldState
     }
     const { host, rerender } = mount(two(100, 0.8))
