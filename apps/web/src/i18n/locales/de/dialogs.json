@@ -703,6 +703,7 @@
     "father": "Vater: {name}",
     "children": "{count} Kinder",
     "hint": "scrollen zum Zoomen · ziehen zum Verschieben · über einen Knoten fahren für Infos ·",
+    "hintTouch": "zum Zoomen spreizen · ziehen zum Verschieben · eine Person antippen für Infos ·",
     "bondedPair": "gebundenes Paar",
     "fitAllTitle": "Alle Generationen einpassen",
     "fitAliveTitle": "Nur lebende Organismen einpassen",

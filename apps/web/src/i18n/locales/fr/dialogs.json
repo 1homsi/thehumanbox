@@ -703,6 +703,7 @@
     "father": "père : {name}",
     "children": "{count} enfants",
     "hint": "molette pour zoomer · glisser pour déplacer · survoler un nœud pour les infos ·",
+    "hintTouch": "pincer pour zoomer · glisser pour déplacer · toucher une personne pour les infos ·",
     "bondedPair": "couple",
     "fitAllTitle": "Ajuster toutes les générations",
     "fitAliveTitle": "Ajuster uniquement les organismes vivants",

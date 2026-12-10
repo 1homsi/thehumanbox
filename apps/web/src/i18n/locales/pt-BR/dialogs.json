@@ -703,6 +703,7 @@
     "father": "pai: {name}",
     "children": "filhos: {count}",
     "hint": "role para dar zoom · arraste para mover · passe o mouse sobre um nó para ver detalhes ·",
+    "hintTouch": "pince para dar zoom · arraste para mover · toque em uma pessoa para ver detalhes ·",
     "bondedPair": "par unido",
     "fitAllTitle": "Ajustar todas as gerações",
     "fitAliveTitle": "Ajustar apenas os vivos",

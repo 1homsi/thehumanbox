@@ -700,6 +700,7 @@
     "father": "아버지: {name}",
     "children": "자녀 {count}명",
     "hint": "스크롤로 확대 · 드래그로 이동 · 노드에 마우스를 올리면 정보 표시 ·",
+    "hintTouch": "핀치로 확대 · 드래그로 이동 · 사람을 탭하면 정보 표시 ·",
     "bondedPair": "유대 관계인 두 사람",
     "fitAllTitle": "모든 세대에 맞추기",
     "fitAliveTitle": "살아 있는 생명체에만 맞추기",

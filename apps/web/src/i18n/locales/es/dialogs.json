@@ -703,6 +703,7 @@
     "father": "padre: {name}",
     "children": "{count} hijos",
     "hint": "rueda para acercar · arrastra para desplazarte · pasa el cursor sobre un nodo para ver información ·",
+    "hintTouch": "pellizca para acercar · arrastra para desplazarte · toca a una persona para ver información ·",
     "bondedPair": "pareja",
     "fitAllTitle": "Ajustar todas las generaciones",
     "fitAliveTitle": "Ajustar solo los organismos vivos",
