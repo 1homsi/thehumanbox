@@ -797,6 +797,10 @@
     "peril": "{tribe} steht am Abgrund: {remaining}, {reason}. Du könntest: {action}.",
     "campaign": "{tribe} arbeitet noch an der Aufgabe, die du ihnen gegeben hast. {progress}.",
     "goal": "Dein nächstes Ziel: {goal} ({progress}).",
+    "people": {
+      "one": "{count} Mensch lebt in deiner Welt.",
+      "other": "{count} Menschen leben in deiner Welt."
+    },
     "age": "{tribe} arbeitet auf {era} hin. Als Nächstes brauchen sie {secret}.",
     "tribe": "{tribe} ist da, wo du sie verlassen hast. Sieh zu oder greif mit einer Kraft ein.",
     "empty": "Niemand ist mehr am Leben. Füge mit der Leiste unten Menschen hinzu oder starte in den Einstellungen eine neue Welt.",

@@ -79,6 +79,11 @@ export function openingLine(
 }
 
 /** The sentence a returning player's hint says (see ReturnHint). */
+export function returnPeopleLine(world: Pick<WorldState, 'organisms'>): string | null {
+  const alive = world.organisms.filter((o) => o.alive !== false).length
+  return alive > 0 ? t('dialogs.returning.people', { count: formatNumber(alive) }) : null
+}
+
 export function returnHintLine(hint: ReturnHint): string {
   switch (hint.kind) {
     case 'empty':

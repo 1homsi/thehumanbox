@@ -797,6 +797,10 @@
     "peril": "{tribe} está à beira do fim: {remaining}, {reason}. Você pode: {action}.",
     "campaign": "{tribe} continua na tarefa que você deu. {progress}.",
     "goal": "Seu próximo objetivo: {goal} ({progress}).",
+    "people": {
+      "one": "{count} pessoa vive no seu mundo.",
+      "other": "{count} pessoas vivem no seu mundo."
+    },
     "age": "{tribe} caminha para {era}. Agora precisa de {secret}.",
     "tribe": "{tribe} está onde você deixou. Observe, ou intervenha com um poder.",
     "empty": "Não resta ninguém vivo. Adicione pessoas com a barra abaixo ou comece um mundo novo em Configurações.",

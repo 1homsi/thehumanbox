@@ -794,6 +794,10 @@
     "peril": "{tribe}濒临灭亡：{remaining}，{reason}。你可以{action}。",
     "campaign": "{tribe}还在完成你交给他们的任务。{progress}。",
     "goal": "下一个目标：{goal}（{progress}）。",
+    "people": {
+      "one": "你的世界里生活着{count}个人。",
+      "other": "你的世界里生活着{count}个人。"
+    },
     "age": "{tribe}正迈向{era}。接下来需要{secret}。",
     "tribe": "{tribe}还在你离开时的地方。继续观看，或用神力介入。",
     "empty": "已经没有人活着了。用下方的工具栏添加人口，或在设置中开始新世界。",

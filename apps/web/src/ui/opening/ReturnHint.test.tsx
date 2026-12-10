@@ -153,6 +153,20 @@ describe('ReturnHint', () => {
     expect(openGoals).toHaveBeenCalled()
   })
 
+  it('says how many people live in the world, and leaves it out when nobody is left', () => {
+    const host = render()
+    settle()
+    expect(host.textContent).toContain(t('dialogs.returning.people', { count: '2' }))
+    expect(host.textContent).toContain('2 people live in your world.')
+    act(() => roots.splice(0).forEach((root) => root.unmount()))
+
+    const gone = { ...world, organisms: world.organisms.map((o) => ({ ...o, alive: false })) } as WorldState
+    const empty = render({ world: gone })
+    settle()
+    expect(empty.textContent).toContain(t('dialogs.returning.empty'))
+    expect(empty.textContent).not.toContain('live in your world')
+  })
+
   it('can be closed, and goes by itself after its time', () => {
     const closed = render()
     settle()
