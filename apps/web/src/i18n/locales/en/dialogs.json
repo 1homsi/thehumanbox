@@ -133,8 +133,7 @@
         "one": "{count} person",
         "other": "{count} people"
       },
-      "more": "+{count} more",
-      "tick": "tick {tick}"
+      "more": "+{count} more"
     },
     "calendar": {
       "year": "year",
@@ -220,8 +219,7 @@
         "expired": "expired",
         "redirected": "redirected",
         "failed": "failed"
-      },
-      "tick": "t{tick}"
+      }
     },
     "later": {
       "heading": "Still to come",
@@ -369,6 +367,7 @@
     },
     "headlines": {
       "heading": "Headlines",
+      "seasonDay": "{season} {day}",
       "empty": "No notable events yet"
     }
   },

@@ -24,6 +24,7 @@ import { deleteWorld, listRecoveryWorlds, loadWorld, type RecoveryWorld } from '
 import { unpackSave } from '../../simulation/saveContainer'
 import { DESKTOP_PAUSE_WHEN_HIDDEN_EVENT } from '../../shared/desktopVisibility'
 import { formatDateTime, formatNumber, t } from '../../i18n'
+import { eventDate } from '../event-date'
 import { trackEvent } from '../../shared/observability'
 import { LanguageTab } from './LanguageTab'
 import { ModsTab } from './ModsTab'
@@ -67,7 +68,7 @@ function WorldSourceSection() {
       link.download = `thehumanbox-${label}-tick-${saved.tick}.world.save`
       link.click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
-      setStorageMessage(t('settings.web.exported', { tick: formatNumber(saved.tick) }))
+      setStorageMessage(t('settings.web.exported', { when: eventDate(saved.tick) }))
       trackEvent('world_export', { kind, ok: true })
     } catch (error) {
       trackEvent('world_export', { kind, ok: false })
@@ -149,7 +150,7 @@ function WorldSourceSection() {
             >
               <span style={{ flex: 1, minWidth: 160, fontSize: 10, color: '#bfae90' }}>
                 {t('settings.web.recoveryLine', {
-                  tick: formatNumber(recovery.tick),
+                  when: eventDate(recovery.tick),
                   date: formatDateTime(recovery.savedAt),
                   size: formatNumber(recovery.bytes / 1024 / 1024, {
                     minimumFractionDigits: 1,
@@ -170,7 +171,7 @@ function WorldSourceSection() {
                 onClick={async () => {
                   const confirmed = await askConfirm({
                     title: t('settings.web.restoreTitle'),
-                    body: t('settings.web.restoreBody', { tick: formatNumber(recovery.tick) }),
+                    body: t('settings.web.restoreBody', { when: eventDate(recovery.tick) }),
                     confirmLabel: t('settings.web.restoreConfirm'),
                   })
                   if (!confirmed) return
@@ -186,7 +187,7 @@ function WorldSourceSection() {
                 onClick={async () => {
                   const confirmed = await askConfirm({
                     title: t('settings.web.deleteTitle'),
-                    body: t('settings.web.deleteBody', { tick: formatNumber(recovery.tick) }),
+                    body: t('settings.web.deleteBody', { when: eventDate(recovery.tick) }),
                     confirmLabel: t('settings.web.deleteConfirm'),
                     danger: true,
                   })

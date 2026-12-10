@@ -130,8 +130,7 @@
     "close": "Kapat",
     "common": {
       "people": "{count} kişi",
-      "more": "+{count} daha",
-      "tick": "tik {tick}"
+      "more": "+{count} daha"
     },
     "calendar": {
       "year": "yıl",
@@ -217,12 +216,11 @@
         "expired": "süresi doldu",
         "redirected": "yönlendirildi",
         "failed": "başarısız"
-      },
-      "tick": "t{tick}"
+      }
     },
     "later": {
       "heading": "Sırada olanlar",
-      "intro": "Kabilelerin daha genç. Yerleştikçe, ticaret yaptıkça, tapındıkça ve kavga ettikçe burası kendiliğinden dolar. Dünyayı akışına bırak ya da daha erken görmek için zamanı hızlandır."
+      "intro": "Kabilelerin henüz genç. Yerleştikçe, ticaret yaptıkça, tapındıkça ve kavga ettikçe burası kendiliğinden dolar. Dünyayı akışına bırak ya da daha erken görmek için zamanı hızlandır."
     },
     "governments": {
       "heading": "Yönetimler ve liderler",
@@ -354,6 +352,7 @@
     },
     "headlines": {
       "heading": "Manşetler",
+      "seasonDay": "{season} {day}",
       "empty": "Henüz dikkate değer bir olay yok"
     }
   },
@@ -422,7 +421,7 @@
       "inheritedHome": "aile evini {name} kişisinden miras aldı",
       "fellInLove": "{name} kişisine âşık oldu",
       "gaveBirth": "{name} kişisini dünyaya getirdi",
-      "welcomed": "{name} kişisini dünyaya karşıladı",
+      "welcomed": "{name} kişisinin dünyaya gelişini sevinçle karşıladı",
       "competing": "aynı kişi için {name} ile rekabet ediyor",
       "movedInWith": "{name} kişisinin yanına taşındı",
       "movedInWithMe": "{name} benim yanıma taşındı",

@@ -907,3 +907,29 @@ fn a_save_in_an_older_form_is_told_apart_from_one_this_build_writes() {
         );
     }
 }
+
+#[test]
+fn events_saved_without_their_news_mark_reload_marked_by_type() {
+    let seed = 35;
+    let sim = Simulation::new(seed);
+    let mut state = sim.to_save_state();
+    state.events = vec![
+        Event {
+            tick: 1,
+            etype: "meteor".into(),
+            actor: "sky".into(),
+            detail: "a rock fell".into(),
+            news: false,
+        },
+        Event {
+            tick: 2,
+            etype: "trade".into(),
+            actor: "Ana".into(),
+            detail: "sold a pot".into(),
+            news: true,
+        },
+    ];
+    let loaded = Simulation::from_save(seed, state);
+    let news: Vec<bool> = loaded.events.iter().map(|e| e.news).collect();
+    assert_eq!(news, [true, false]);
+}

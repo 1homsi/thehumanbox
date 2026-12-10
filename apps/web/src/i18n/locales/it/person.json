@@ -283,7 +283,7 @@
     "salienceRecalled": "{kind} – salienza {percent}% · richiamato {count} volte",
     "salienceOnly": "salienza {percent}%",
     "kind": {
-      "core": "fondante",
+      "core": "fondamentale",
       "episode": "episodio",
       "fact": "fatto",
       "bond": "legame",

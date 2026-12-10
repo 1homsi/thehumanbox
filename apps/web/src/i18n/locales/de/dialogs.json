@@ -130,8 +130,7 @@
     "close": "Schließen",
     "common": {
       "people": "{count} Personen",
-      "more": "+{count} weitere",
-      "tick": "Tick {tick}"
+      "more": "+{count} weitere"
     },
     "calendar": {
       "year": "Jahr",
@@ -217,8 +216,7 @@
         "expired": "abgelaufen",
         "redirected": "umgeleitet",
         "failed": "fehlgeschlagen"
-      },
-      "tick": "T{tick}"
+      }
     },
     "later": {
       "heading": "Kommt noch",
@@ -357,6 +355,7 @@
     },
     "headlines": {
       "heading": "Schlagzeilen",
+      "seasonDay": "{season} {day}",
       "empty": "Noch keine nennenswerten Ereignisse"
     }
   },
@@ -418,9 +417,9 @@
     "stuck": "⚠ dieser Organismus steckt fest: dieselbe Handlung {count} Mal hintereinander",
     "noEvents": "noch keine Ereignisse erfasst",
     "entry": {
-      "closeFriends": "wurde eng befreundet mit {name}",
+      "closeFriends": "freundete sich eng mit {name} an",
       "madePeace": "schloss Frieden mit {name}",
-      "lostBeloved": "verlor meine geliebte Person {name}",
+      "lostBeloved": "verlor meine große Liebe {name}",
       "witnessedDie": "sah {name} sterben",
       "inheritedHome": "erbte das Familienhaus von {name}",
       "fellInLove": "verliebte sich in {name}",

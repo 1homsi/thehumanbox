@@ -12,6 +12,7 @@ import { farmStage } from '../../game/model/farms'
 import { getBuildingState } from '../../game/model/building-state'
 import { currencyWord } from '../../game/model/currency'
 import { calendarAt, durationWords } from '../../game/model/calendar'
+import { compactDate, eventDate, oneLineDate } from '../event-date'
 import { fightName } from '../../game/render/battles'
 import { formatNumber, formatPercent, hasMessage, t, type MessageKey } from '../../i18n'
 import {
@@ -724,8 +725,8 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                         <span className="civ-campaign-effort">
                           {formatNumber(campaign.progress)}/{formatNumber(campaign.target)}
                         </span>
-                        <span className="civ-campaign-tick">
-                          {t('dialogs.civ.history.tick', { tick: formatNumber(campaign.ended_tick) })}
+                        <span className="civ-campaign-tick" title={eventDate(campaign.ended_tick)}>
+                          {oneLineDate(campaign.ended_tick)}
                         </span>
                       </div>
                     )
@@ -1195,8 +1196,8 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                     <span className="civ-row-tag">
                       {t('dialogs.civ.tradeLog.coins', { count: formatNumber(trade.price) })}
                     </span>
-                    <span className="civ-row-tag">
-                      {t('dialogs.civ.common.tick', { tick: formatNumber(trade.tick) })}
+                    <span className="civ-row-tag" title={eventDate(trade.tick)}>
+                      {oneLineDate(trade.tick)}
                     </span>
                   </div>
                 )
@@ -1208,8 +1209,10 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
             <h3>{t('dialogs.civ.headlines.heading')}</h3>
             {headlines.slice(0, 12).map((h, i) => (
               <div key={`${h.tick}-${i}`} className="civ-headline">
-                <span className="civ-headline-tick">
-                  {t('dialogs.civ.common.tick', { tick: formatNumber(h.tick) })}
+                <span className="civ-headline-tick" title={eventDate(h.tick)}>
+                  {compactDate(h.tick).year}
+                  <br />
+                  {compactDate(h.tick).day}
                 </span>
                 <span className="civ-headline-text">{headlineText(h.text)}</span>
               </div>

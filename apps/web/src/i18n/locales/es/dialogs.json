@@ -130,8 +130,7 @@
     "close": "cerrar",
     "common": {
       "people": "{count} personas",
-      "more": "+{count} más",
-      "tick": "tick {tick}"
+      "more": "+{count} más"
     },
     "calendar": {
       "year": "año",
@@ -217,8 +216,7 @@
         "expired": "caducada",
         "redirected": "redirigida",
         "failed": "fallida"
-      },
-      "tick": "t{tick}"
+      }
     },
     "later": {
       "heading": "Aún por llegar",
@@ -357,6 +355,7 @@
     },
     "headlines": {
       "heading": "Titulares",
+      "seasonDay": "{season} {day}",
       "empty": "Aún no hay eventos notables"
     }
   },

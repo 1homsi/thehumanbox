@@ -30,3 +30,20 @@ export function dayHeading(tick: number): string {
     day: date.dayOfSeason,
   })
 }
+
+export function compactDate(tick: number): { year: string; day: string } {
+  const date = calendarAt(tick)
+  const seasonKey = SEASON_KEY[date.season]
+  return {
+    year: t('panels.calendar.year', { year: date.year }),
+    day: t('dialogs.civ.headlines.seasonDay', {
+      season: seasonKey ? t(seasonKey) : date.season,
+      day: date.dayOfSeason,
+    }),
+  }
+}
+
+export function oneLineDate(tick: number): string {
+  const { year, day } = compactDate(tick)
+  return `${year} ${day}`
+}

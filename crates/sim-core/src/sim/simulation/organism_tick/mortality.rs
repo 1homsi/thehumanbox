@@ -316,7 +316,6 @@ impl Simulation {
                 .take(5)
                 .map(|(&k, &v)| (k, v))
                 .collect();
-            let inherited_disc: Vec<String> = self.organisms[idx].discoveries.iter().cloned().collect();
 
             let dead_id = self.organisms[idx].id;
             let lesson = crate::organism::lessons::Lesson::of_death(&self.organisms[idx].death_cause);
@@ -441,11 +440,12 @@ impl Simulation {
                         .as_ref()
                         .is_some_and(|f| self.organisms[idx].id == *f);
                 if is_direct_kin {
-                    for d in &inherited_disc {
-                        if !self.organisms[*gi].discoveries.contains(d.as_str())
-                            && self.rng.random::<f32>() < 0.45
-                        {
-                            self.organisms[*gi].discoveries.insert(d.clone());
+                    let missing = self.organisms[idx]
+                        .discoveries
+                        .unknown_to(&self.organisms[*gi].discoveries);
+                    for d in missing {
+                        if self.rng.random::<f32>() < 0.45 {
+                            self.organisms[*gi].discoveries.insert(d.to_string());
                         }
                     }
                 }

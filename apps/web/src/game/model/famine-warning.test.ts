@@ -3,6 +3,7 @@ import type { WorldState } from '../../shared/types'
 import {
   enqueueFamine,
   famineStages,
+  famineStagesOf,
   FAMINE_RECOVERY_TICKS,
   FAMINE_RISK_FOOD,
   watchFamine,
@@ -83,6 +84,19 @@ describe('famineStages', () => {
     )
     expect(stages.get('starved')).toBe('gone')
     expect(stages.has('old')).toBe(false)
+  })
+})
+
+describe('famineStagesOf', () => {
+  it('works out a world frame once and hands the toast and the map tints the same stages', () => {
+    const world = frame(100, { hungry: 0.1, fed: 0.9 }, { tribe_losses: { fed: { starvation: 1 } } as never })
+    const shared = famineStagesOf(world)
+    expect([...shared]).toEqual([...famineStages(world)])
+    expect(famineStagesOf(world)).toBe(shared)
+    expect(watchFamine(null, world).stages).toBe(shared)
+    const next = frame(101, { hungry: 0.9, fed: 0.9 })
+    expect(famineStagesOf(next)).not.toBe(shared)
+    expect([...famineStagesOf(next)]).toEqual([])
   })
 })
 

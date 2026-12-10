@@ -287,7 +287,7 @@
   },
   "death": {
     "cause": {
-      "beasts": "짐승",
+      "beasts": "짐승의 습격",
       "combat": "싸움",
       "dehydration": "갈증",
       "disaster": "재난",
@@ -300,7 +300,7 @@
       "starvation": "굶주림",
       "war": "전쟁"
     },
-    "line": "{cause}로 사망, 나이 {age}"
+    "line": "{cause}(으)로 사망, 나이 {age}"
   },
   "life": {
     "childOfBoth": "{mother}와 {father}의 자식.",
@@ -317,7 +317,7 @@
       "other": "생존 중, {count}일째."
     },
     "diedOf": {
-      "other": "{cause}로 사망, {count}일째."
+      "other": "{cause}(으)로 사망, {count}일째."
     },
     "died": {
       "other": "{count}일째에 사망."

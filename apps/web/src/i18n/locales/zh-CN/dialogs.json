@@ -130,8 +130,7 @@
     "close": "关闭",
     "common": {
       "people": "{count} 人",
-      "more": "另有 {count} 个",
-      "tick": "tick {tick}"
+      "more": "另有 {count} 个"
     },
     "calendar": {
       "year": "年",
@@ -217,8 +216,7 @@
         "expired": "已过期",
         "redirected": "已改向",
         "failed": "已失败"
-      },
-      "tick": "t{tick}"
+      }
     },
     "later": {
       "heading": "即将出现",
@@ -354,6 +352,7 @@
     },
     "headlines": {
       "heading": "头条",
+      "seasonDay": "{season}第{day}天",
       "empty": "暂无值得记录的事件"
     }
   },

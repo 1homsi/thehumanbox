@@ -130,8 +130,7 @@
     "close": "閉じる",
     "common": {
       "people": "{count} 人",
-      "more": "+{count} 件",
-      "tick": "tick {tick}"
+      "more": "+{count} 件"
     },
     "calendar": {
       "year": "年",
@@ -217,8 +216,7 @@
         "expired": "期限切れ",
         "redirected": "方針変更",
         "failed": "失敗"
-      },
-      "tick": "t{tick}"
+      }
     },
     "later": {
       "heading": "これから",
@@ -354,6 +352,7 @@
     },
     "headlines": {
       "heading": "見出し",
+      "seasonDay": "{season}{day}日目",
       "empty": "まだ注目すべき出来事はありません"
     }
   },
