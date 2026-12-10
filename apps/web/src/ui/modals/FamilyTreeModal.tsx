@@ -406,12 +406,12 @@ export function FamilyTreeModal({ organisms: livOrgs, sexWords, focusId = null, 
 
       if (showText) {
         ctx.font = `${isHover ? 600 : 500} 9.5px monospace`
-        ctx.fillStyle = isAlive ? (isHover ? '#fff' : '#d0c8c0') : '#555'
+        ctx.fillStyle = isAlive ? (isHover ? '#fff' : '#d0c8c0') : '#857660'
         ctx.textAlign = 'center'
         ctx.fillText(personName(org) + (isAlive ? '' : ' †'), x, y + NODE_R + 13)
 
         ctx.font = '8px monospace'
-        ctx.fillStyle = '#4a3e35'
+        ctx.fillStyle = isAlive ? '#9d8c6e' : '#7a6c5a'
         ctx.fillText(
           t('dialogs.tree.ageGen', {
             days: formatNumber(Math.floor(org.age / DAY_LENGTH)),
