@@ -14,7 +14,7 @@ use crate::organism::organism::Organism;
 use crate::sim::simulation::Simulation;
 use crate::sim::transportation::{FerryLine, TransportKind, Vehicle};
 use crate::world::{
-    grid::{WorldGrid, HEIGHT, WIDTH},
+    grid::{WorldGrid, WIDTH},
     tiles::Tile,
 };
 
@@ -235,34 +235,7 @@ impl Simulation {
     }
 
     fn survey_landmasses(&mut self) {
-        let size = WIDTH * HEIGHT;
-        let mut landmass = vec![u32::MAX; size];
-        let mut count = 0u32;
-        for start in 0..size {
-            let (sx, sy) = ((start % WIDTH) as i32, (start / WIDTH) as i32);
-            let t = self.grid.get(sx, sy);
-            if landmass[start] != u32::MAX || !t.walkable() || t == Tile::Water {
-                continue;
-            }
-            landmass[start] = count;
-            let mut queue = VecDeque::from([start]);
-            while let Some(i) = queue.pop_front() {
-                let (x, y) = ((i % WIDTH) as i32, (i / WIDTH) as i32);
-                for (dx, dy) in CARDINAL {
-                    let (nx, ny) = (x + dx, y + dy);
-                    if !WorldGrid::in_bounds(nx, ny) {
-                        continue;
-                    }
-                    let ni = WorldGrid::idx(nx, ny);
-                    let t = self.grid.get(nx, ny);
-                    if landmass[ni] == u32::MAX && t.walkable() && t != Tile::Water {
-                        landmass[ni] = count;
-                        queue.push_back(ni);
-                    }
-                }
-            }
-            count += 1;
-        }
+        let (landmass, _) = self.grid.land_components();
         let mut kin: BTreeMap<String, Vec<u32>> = BTreeMap::new();
         for o in self.organisms.iter().filter(|o| o.alive) {
             let c = landmass[WorldGrid::idx(o.x as i32, o.y as i32)];
