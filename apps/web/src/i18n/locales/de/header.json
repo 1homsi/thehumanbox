@@ -44,10 +44,10 @@
   "save": {
     "loading": "lade lokalen Spielstand…",
     "retrying": "versuche den lokalen Speicher erneut…",
-    "restored": "Welt wiederhergestellt bei Tick {tick}",
+    "restored": "Welt wiederhergestellt: {when}",
     "newWorld": "neue lokale Welt bereit",
-    "saving": "speichere Tick {tick}…",
-    "saved": "lokal gespeichert · Tick {tick}",
+    "saving": "speichere {when}…",
+    "saved": "lokal gespeichert · {when}",
     "savingWorld": "speichere die Welt…"
   },
   "sandbox": {

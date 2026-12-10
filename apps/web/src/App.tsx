@@ -38,7 +38,8 @@ import { PrayerHint } from './ui/panels/PrayerHint'
 import { TribeCard } from './ui/panels/TribeCard'
 import { askConfirm } from './shared/confirm'
 import { toolFailure, toolName } from './ui/toolbar/tool-tips'
-import { formatNumber, t } from './i18n'
+import { t } from './i18n'
+import { eventDate } from './ui/event-date'
 import { describeOutcome } from './simulation/command-outcome'
 import { GUIDANCE_LABEL } from './shared/guidance-words'
 import {
@@ -328,12 +329,12 @@ function LiveApp() {
                 ? t('header.save.retrying')
                 : localSaveStatus.phase === 'ready'
                   ? localSaveStatus.restored
-                    ? t('header.save.restored', { tick: formatNumber(localSaveStatus.tick) })
+                    ? t('header.save.restored', { when: eventDate(localSaveStatus.tick) })
                     : t('header.save.newWorld')
                   : localSaveStatus.phase === 'saving'
-                    ? t('header.save.saving', { tick: formatNumber(localSaveStatus.tick) })
+                    ? t('header.save.saving', { when: eventDate(localSaveStatus.tick) })
                     : localSaveStatus.phase === 'saved'
-                      ? t('header.save.saved', { tick: formatNumber(localSaveStatus.tick) })
+                      ? t('header.save.saved', { when: eventDate(localSaveStatus.tick) })
                       : localSaveStatus.phase === 'error'
                         ? localSaveStatus.message
                         : undefined,

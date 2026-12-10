@@ -84,12 +84,18 @@ describe('PhoneMenu', () => {
     const unmount = mount({
       worldActions: {
         findTool,
-        save: { onSave, busy: false, error: false, retryable: false, status: 'saved locally · tick 900' },
+        save: {
+          onSave,
+          busy: false,
+          error: false,
+          retryable: false,
+          status: 'saved locally · Year 1, Spring · day 2',
+        },
       },
     })
     act(() => document.querySelector<HTMLElement>('.phone-menu-btn')!.click())
     expect(document.querySelector('.phone-menu-row')?.textContent).toContain('find a tool')
-    expect(button('save world')!.textContent).toContain('saved locally · tick 900')
+    expect(button('save world')!.textContent).toContain('saved locally · Year 1, Spring · day 2')
     act(() => button('save world')!.click())
     expect(onSave).toHaveBeenCalledTimes(1)
     // Saving keeps the sheet open so the status can be read; finding closes it for the search.

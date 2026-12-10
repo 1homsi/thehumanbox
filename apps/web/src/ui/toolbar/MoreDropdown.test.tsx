@@ -45,19 +45,19 @@ describe('the ⋯ menu', () => {
   })
 
   it('saves, and shows how the save went in the item', () => {
-    const world = save({ status: 'saved locally · tick 24,000' })
+    const world = save({ status: 'saved locally · Year 2, Spring · day 1' })
     render({ save: world })
     act(() => item('Save world')!.click())
     expect(world.onSave).toHaveBeenCalledTimes(1)
-    expect(item('Save world')?.textContent).toContain('saved locally · tick 24,000')
+    expect(item('Save world')?.textContent).toContain('saved locally · Year 2, Spring · day 1')
   })
 
   it('says saving while a save runs, and blocks a second one', () => {
-    render({ save: save({ busy: true, status: 'saving tick 9…' }) })
+    render({ save: save({ busy: true, status: 'saving Year 1, Spring · day 1…' }) })
     const busy = item('Saving…')
     expect(busy?.disabled).toBe(true)
     expect(busy?.getAttribute('aria-busy')).toBe('true')
-    expect(busy?.textContent).toContain('saving tick 9…')
+    expect(busy?.textContent).toContain('saving Year 1, Spring · day 1…')
   })
 
   it('offers a retry after a failed save that can be retried', () => {
