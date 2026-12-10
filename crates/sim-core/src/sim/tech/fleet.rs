@@ -58,6 +58,16 @@ struct WaterChart {
 
 impl WaterChart {
     fn new(grid: &WorldGrid, start: (i32, i32), centre: (i32, i32), radius: i32) -> Option<Self> {
+        Self::search(grid, start, centre, radius, None)
+    }
+
+    fn search(
+        grid: &WorldGrid,
+        start: (i32, i32),
+        centre: (i32, i32),
+        radius: i32,
+        goal: Option<(i32, i32)>,
+    ) -> Option<Self> {
         let side = 2 * radius + 1;
         let mut chart = WaterChart {
             x0: centre.0 - radius,
@@ -71,6 +81,9 @@ impl WaterChart {
             return None;
         }
         chart.steps[s] = 0;
+        if goal == Some(start) {
+            return Some(chart);
+        }
         let mut queue = std::collections::VecDeque::from([start]);
         while let Some(p) = queue.pop_front() {
             let here = chart.index(p)?;
@@ -80,6 +93,9 @@ impl WaterChart {
                 if chart.steps[qi] == u32::MAX && grid.get(q.0, q.1) == Tile::Water {
                     chart.steps[qi] = chart.steps[here] + 1;
                     chart.from[qi] = here as u32;
+                    if goal == Some(q) {
+                        return Some(chart);
+                    }
                     queue.push_back(q);
                 }
             }
@@ -216,6 +232,17 @@ impl Simulation {
             } else {
                 (TRADE_RANGE, TRADE_LOAD)
             };
+            let in_reach = self.vehicles.iter().any(|w| {
+                w.harbour.is_some_and(|h| {
+                    w.owner_lineage != owner
+                        && h != home
+                        && (h.0 - home.0).abs() <= range
+                        && (h.1 - home.1).abs() <= range
+                })
+            });
+            if !in_reach {
+                continue;
+            }
             let Some(chart) = WaterChart::new(&self.grid, home, home, range) else {
                 continue;
             };
@@ -373,7 +400,7 @@ impl Simulation {
     /// Sets the route of vehicle `i` to a water route from `from` to `to`, searched in a box of
     /// `radius` around `to`. Returns false, and keeps the old route, when there is none.
     fn plan_route(&mut self, i: usize, from: (i32, i32), to: (i32, i32), radius: i32) -> bool {
-        let Some(chart) = WaterChart::new(&self.grid, from, to, radius) else {
+        let Some(chart) = WaterChart::search(&self.grid, from, to, radius, Some(to)) else {
             return false;
         };
         let Some(route) = chart.route_to(to) else {
