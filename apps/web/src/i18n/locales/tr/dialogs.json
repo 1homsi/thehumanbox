@@ -806,6 +806,18 @@
   },
   "returning": {
     "title": "{year}. yıla tekrar hoş geldin.",
+    "recapBirths": {
+      "one": "{count} doğum",
+      "other": "{count} doğum"
+    },
+    "recapDeaths": {
+      "one": "{count} ölüm",
+      "other": "{count} ölüm"
+    },
+    "recapPair": "{births}, {deaths}",
+    "recapCounts": "Geçen sefer: {counts}.",
+    "recapCountsEra": "Geçen sefer: {counts}; dünya {era} çağına girdi.",
+    "recapEra": "Geçen sefer dünya {era} çağına girdi.",
     "peril": "{tribe} tükenmenin eşiğinde: {remaining}, {reason}. Yapabileceğin: {action}.",
     "campaign": "{tribe} verdiğin görev üzerinde hâlâ çalışıyor. {progress}.",
     "goal": "Sıradaki hedefin: {goal} ({progress}).",

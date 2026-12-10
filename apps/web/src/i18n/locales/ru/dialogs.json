@@ -842,6 +842,22 @@
   },
   "returning": {
     "title": "С возвращением! Идёт год {year}.",
+    "recapBirths": {
+      "one": "{count} рождение",
+      "few": "{count} рождения",
+      "many": "{count} рождений",
+      "other": "{count} рождения"
+    },
+    "recapDeaths": {
+      "one": "{count} смерть",
+      "few": "{count} смерти",
+      "many": "{count} смертей",
+      "other": "{count} смерти"
+    },
+    "recapPair": "{births}, {deaths}",
+    "recapCounts": "В прошлый раз: {counts}.",
+    "recapCountsEra": "В прошлый раз: {counts}, а мир вошёл в эпоху: {era}.",
+    "recapEra": "В прошлый раз мир вошёл в эпоху: {era}.",
     "peril": "{tribe} на грани: {remaining}, {reason}. Можно {action}.",
     "campaign": "{tribe} всё ещё выполняет ваше задание. {progress}.",
     "goal": "Следующая цель: {goal} ({progress}).",
