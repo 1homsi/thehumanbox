@@ -163,3 +163,60 @@ describe('ChroniclesModal opening', () => {
     expect(chroniclesDefaultTab(0, 0)).toBe('history')
   })
 })
+
+describe('ChroniclesModal first days', () => {
+  type ChronicleWorld = Parameters<typeof ChroniclesModal>[0]['world']
+  const baby = (id: string, name: string, age: number) =>
+    ({ id, name, alive: true, x: 4, y: 7, lineage_id: 'l1', generation: 1, age }) as OrganismState
+
+  function renderYoung(extra: object, onClose = () => undefined) {
+    const host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    const young = { ...world, ...extra } as unknown as ChronicleWorld
+    act(() => root?.render(<ChroniclesModal stories={[]} headlines={[]} world={young} onClose={onClose} />))
+  }
+
+  it('leads with the births so far and names the eldest and newest child, tribe and all', () => {
+    renderYoung({
+      tick: 2580,
+      history: { births: 29 },
+      organisms: [
+        { ...world.organisms[0], generation: 0, age: 9000 },
+        baby('b1', 'Razo', 900),
+        baby('b2', 'Pobidu', 60),
+      ],
+    })
+    const firsts = document.querySelector('.chron-firsts')
+    expect(firsts).not.toBeNull()
+    expect(document.querySelector('.chron-panel')?.firstElementChild).toBe(firsts)
+    expect(firsts?.textContent).toContain(t('dialogs.chronicles.firsts.born', { count: '29' }))
+    expect(firsts?.textContent).toContain('Razo')
+    expect(firsts?.textContent).toContain(t('dialogs.chronicles.firsts.eldest', { tribe: 'Gelup' }))
+    expect(firsts?.textContent).toContain('Pobidu')
+    expect(firsts?.textContent).toContain(t('dialogs.chronicles.firsts.newest', { tribe: 'Gelup' }))
+  })
+
+  it('opens the child it names and closes the chronicle', () => {
+    const onClose = vi.fn()
+    renderYoung({ tick: 2580, history: { births: 1 }, organisms: [baby('b1', 'Razo', 900)] }, onClose)
+    const button = [...document.querySelectorAll<HTMLButtonElement>('.chron-firsts button')].find((b) =>
+      b.textContent?.includes('Razo'),
+    )
+    act(() => button?.click())
+    expect(useUIStore.getState().selectedOrgId).toBe('b1')
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('says how babies come before the first one is born', () => {
+    renderYoung({ tick: 600, history: { births: 0 } })
+    expect(document.querySelector('.chron-firsts')?.textContent).toContain(
+      t('dialogs.chronicles.firsts.none'),
+    )
+  })
+
+  it('is gone once the first year is over', () => {
+    renderYoung({ tick: YEAR_TICKS + 1, history: { births: 40 }, organisms: [baby('b1', 'Razo', 900)] })
+    expect(document.querySelector('.chron-firsts')).toBeNull()
+  })
+})

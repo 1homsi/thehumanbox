@@ -62,6 +62,9 @@ hot_discoveries! {
     Alchemy => "alchemy",
     MedicineLore => "medicine_lore",
     Poultice => "poultice",
+    Foraging => "foraging",
+    Fire => "fire",
+    Shelter => "shelter",
 }
 
 /// What an organism has discovered. Reads go through `Deref` to the ordered

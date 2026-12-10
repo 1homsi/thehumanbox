@@ -57,6 +57,13 @@
     "day": "Tag {day}",
     "livesIntro": "Das Leben seiner Menschen und die Taten seiner Stämme: wer alt wurde, wer liebte, wer verloren ging.",
     "noLives": "Noch keine Leben verzeichnet. Sie erscheinen, wenn Menschen alt werden, sich verbinden und sterben.",
+    "firsts": {
+      "heading": "Die ersten Tage",
+      "born": "Bisher geboren: {count}",
+      "none": "Noch keine Babys. Zuerst finden Paare zueinander, ihre Kinder folgen ein paar Tage später.",
+      "eldest": "von den {tribe}, das älteste in dieser Welt geborene Kind",
+      "newest": "von den {tribe}, der jüngste Neuankömmling"
+    },
     "date": "Jahr {year} · {season} · Tag {day}",
     "tabsAria": "Bereiche der Chronik",
     "filtersAria": "Nur zeigen",
@@ -212,6 +219,10 @@
         "failed": "fehlgeschlagen"
       },
       "tick": "T{tick}"
+    },
+    "later": {
+      "heading": "Kommt noch",
+      "intro": "Deine Stämme sind jung. Das hier füllt sich von selbst, wenn sie sesshaft werden, handeln, beten und streiten. Lass die Welt laufen oder beschleunige die Zeit, um es früher zu sehen."
     },
     "governments": {
       "heading": "Regierungen & Anführer",
@@ -661,6 +672,7 @@
       "populationTip": "Alle Lebenden, über die Zeit gezählt.",
       "birthsDeaths": "Geboren und gestorben, Jahr für Jahr",
       "birthsDeathsTip": "Grüne Balken sind Geburten, lila Balken Todesfälle, ein Paar pro Jahr.",
+      "birthsDeathsSoon": "Ein Balkenpaar pro Jahr, darum beginnt diese Grafik, sobald Jahr {year} vorbei ist. Bis dahin zählt die Karte „Geboren dieses Jahr“ oben mit. Beschleunige die Zeit, um schneller dorthin zu kommen.",
       "ages": "Kinder, Erwachsene und Alte",
       "agesTip": "Blau sind Männer und Jungen, rosa Frauen und Mädchen.",
       "families": "Familie und Gesundheit",
@@ -703,6 +715,7 @@
     "father": "Vater: {name}",
     "children": "{count} Kinder",
     "hint": "scrollen zum Zoomen · ziehen zum Verschieben · über einen Knoten fahren für Infos ·",
+    "hintTouch": "zum Zoomen spreizen · ziehen zum Verschieben · eine Person antippen für Infos ·",
     "bondedPair": "gebundenes Paar",
     "fitAllTitle": "Alle Generationen einpassen",
     "fitAliveTitle": "Nur lebende Organismen einpassen",

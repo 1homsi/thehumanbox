@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import clsx from 'clsx'
-import type { StoryEntry, HeadlineInfo, WorldState } from '../../shared/types'
+import type { StoryEntry, HeadlineInfo, OrganismState, WorldState } from '../../shared/types'
+import { firstDays } from '../../game/model/first-days'
+import { personName } from '../../shared/personName'
+import { knownTribeName } from '../../state/worldStore'
 import { lineageColor } from '../../shared/constants'
 import { Modal } from './Modal'
 import { formatNumber, t } from '../../i18n'
@@ -29,7 +32,8 @@ import './chronicles.css'
 type ChronicleWorld = Pick<
   WorldState,
   'lineage_names' | 'settlements' | 'organisms' | 'lineage_sizes' | 'tribe_chronicle'
->
+> &
+  Partial<Pick<WorldState, 'tick' | 'history'>>
 
 interface Props {
   stories: StoryEntry[]
@@ -187,6 +191,58 @@ function Row({
   )
 }
 
+function FirstDays({ world, onGo }: { world: ChronicleWorld; onGo: () => void }) {
+  const days = firstDays(world)
+  if (!days) return null
+  const person = (o: OrganismState, key: 'eldest' | 'newest') => (
+    <li>
+      <button
+        type="button"
+        className="chron-row tone-good"
+        title={t('dialogs.chronicles.goThere')}
+        onClick={() => {
+          useUIStore.getState().selectOrg(o.id)
+          useCameraFocus.getState().focusTile(Math.round(o.x), Math.round(o.y))
+          onGo()
+        }}
+      >
+        <span className="chron-icon" aria-hidden="true">
+          <PixelIcon name={key === 'eldest' ? 'tribe' : 'sparkle'} size={16} />
+        </span>
+        <span className="chron-text">
+          <strong className="chron-lead" style={{ color: lineageColor(o.lineage_id) }}>
+            {personName(o)}{' '}
+          </strong>
+          {t(`dialogs.chronicles.firsts.${key}`, {
+            tribe: knownTribeName(world.lineage_names, o.lineage_id) ?? o.lineage_id.slice(0, 6),
+          })}
+        </span>
+      </button>
+    </li>
+  )
+  return (
+    <section className="chron-day chron-firsts">
+      <h3 className="chron-date">{t('dialogs.chronicles.firsts.heading')}</h3>
+      <ul className="chron-list">
+        <li>
+          <div className="chron-row chron-people tone-news">
+            <span className="chron-icon" aria-hidden="true">
+              <PixelIcon name="dna" size={16} />
+            </span>
+            <span className="chron-text">
+              {days.born > 0
+                ? t('dialogs.chronicles.firsts.born', { count: formatNumber(days.born) })
+                : t('dialogs.chronicles.firsts.none')}
+            </span>
+          </div>
+        </li>
+        {days.eldest && person(days.eldest, 'eldest')}
+        {days.newest && person(days.newest, 'newest')}
+      </ul>
+    </section>
+  )
+}
+
 export function ChroniclesModal({ stories, headlines = [], world, onClose }: Props) {
   useEffect(() => requestFreshFrame(), [])
   const nerd = useNerdStats()
@@ -257,6 +313,7 @@ export function ChroniclesModal({ stories, headlines = [], world, onClose }: Pro
           ))}
         </div>
         <div id="chron-panel" role="tabpanel" aria-labelledby={`chron-tab-${tab}`} className="chron-panel">
+          {world && <FirstDays world={world} onGo={onClose} />}
           <p className="lang-modal-sub chron-intro">
             {tab === 'history' ? t('dialogs.chronicles.historyIntro') : t('dialogs.chronicles.livesIntro')}
           </p>

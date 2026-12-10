@@ -637,5 +637,28 @@ describe('StarToast', () => {
       wait(STAR_DELAY_MIN_MS)
       expect(shownCalls()[0]?.[1]).toMatchObject({ trigger: 'timer' })
     })
+
+    it('reads an unchanged vocabulary and headline list once, not on every world frame', () => {
+      let reads = 0
+      const counted = <T extends object>(target: T): T =>
+        new Proxy(target, {
+          ownKeys: (t) => {
+            reads++
+            return Reflect.ownKeys(t)
+          },
+        })
+      const words = counted({ a: { water: 'miku' } }) as WorldState['lineage_words']
+      const headlines = [{ tick: 10, text: 'Mira seized power in a coup' }]
+      const update = mount(worldWith([], 0, { lineage_words: words, headlines }))
+      const afterFirst = reads
+      for (let tick = 10; tick <= 300; tick += 10) {
+        update(worldWith([], tick, { lineage_words: words, headlines }))
+      }
+      expect(afterFirst).toBeGreaterThan(0)
+      expect(reads).toBe(afterFirst)
+      update(worldWith([], 310, { lineage_words: { a: { water: 'miku', fire: 'tok' } }, headlines }))
+      wait(STAR_DELAY_MIN_MS)
+      expect(shownCalls()[0]?.[1]).toMatchObject({ trigger: 'first_word' })
+    })
   })
 })

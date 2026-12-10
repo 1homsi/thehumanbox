@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { WorldState } from '../../shared/types'
 import type { LineageStrategy } from '../../simulation/sandbox'
 import { Modal, ModalHeader } from './Modal'
@@ -16,6 +16,7 @@ import { fightName } from '../../game/render/battles'
 import { formatNumber, formatPercent, hasMessage, t, type MessageKey } from '../../i18n'
 import {
   buildingKindWord,
+  discoveryWord,
   goodWord,
   lawWord,
   moonPhaseWord,
@@ -185,6 +186,44 @@ const ART_EMOJI: Record<string, string> = {
   digital: '\u{1F5A5}\u{FE0F}',
 }
 
+const LATER_SECTIONS = [
+  'governments',
+  'religions',
+  'conflicts',
+  'diplomacy',
+  'nations',
+  'buildings',
+  'settlements',
+  'agriculture',
+  'goods',
+  'books',
+  'artworks',
+  'trade',
+  'tradeLog',
+  'headlines',
+] as const
+type LaterSection = (typeof LATER_SECTIONS)[number]
+
+function CivSection({
+  id,
+  later,
+  children,
+}: {
+  id: LaterSection
+  later: readonly LaterSection[]
+  children: ReactNode
+}) {
+  if (later.includes(id)) return null
+  return <section className="civ-section">{children}</section>
+}
+
+const MILESTONE_ID = /^[a-z][a-z0-9_]*: /
+
+function headlineText(text: string): string {
+  const plain = text.replace(MILESTONE_ID, '')
+  return plain === text ? text : plain.charAt(0).toLocaleUpperCase() + plain.slice(1)
+}
+
 export function CivStatsModal({ world, onClose, onGuide }: Props) {
   const [guidanceBusy, setGuidanceBusy] = useState<Record<string, boolean>>({})
   const [guidanceResult, setGuidanceResult] = useState<Record<string, string>>({})
@@ -321,6 +360,24 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
     }
   }, [world.organisms])
 
+  const emptyNow: Record<LaterSection, boolean> = {
+    governments: governments.length === 0,
+    religions: religions.length === 0,
+    conflicts: battles.length === 0,
+    diplomacy: treaties.length === 0,
+    nations: nations.length === 0,
+    buildings: buildingRows.length === 0,
+    settlements: !world.settlements?.length,
+    agriculture: !world.farms?.length,
+    goods: goodsTotalRows.length === 0,
+    books: books.length === 0,
+    artworks: artworks.length === 0,
+    trade: tradeRoutes.length === 0 && caravans.length === 0,
+    tradeLog: !world.trades?.length,
+    headlines: headlines.length === 0,
+  }
+  const later = LATER_SECTIONS.filter((id) => emptyNow[id])
+
   const moonGlyphs: Record<string, string> = {
     new_moon: '🌑',
     waxing_crescent: '🌒',
@@ -446,7 +503,7 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                               {progress.missing.length > 0 && (
                                 <span className="civ-era-missing">
                                   {t('dialogs.civ.lineages.missing', {
-                                    items: progress.missing.slice(0, 3).join(', '),
+                                    items: progress.missing.slice(0, 3).map(discoveryWord).join(', '),
                                   })}
                                   {progress.missing.length > 3 ? ' +' : ''}
                                 </span>
@@ -678,11 +735,8 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
             )}
           </section>
 
-          <section className="civ-section">
+          <CivSection id="governments" later={later}>
             <h3>{t('dialogs.civ.governments.heading')}</h3>
-            {governments.length === 0 && (
-              <div className="civ-empty">{t('dialogs.civ.governments.empty')}</div>
-            )}
             {governments.map((g) => (
               <div key={g.lineage_id} className="civ-row">
                 <span className="civ-row-head">
@@ -710,11 +764,10 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                 )}
               </div>
             ))}
-          </section>
+          </CivSection>
 
-          <section className="civ-section">
+          <CivSection id="religions" later={later}>
             <h3>{t('dialogs.civ.religions.heading')}</h3>
-            {religions.length === 0 && <div className="civ-empty">{t('dialogs.civ.religions.empty')}</div>}
             {religions.map((r) => {
               const lineageId = r.founder_lineage ?? r.lineage_id ?? ''
               const canEnterTemple = hasEnterableBuilding(world, TEMPLE_BUILDINGS, lineageId)
@@ -746,11 +799,10 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                 </div>
               )
             })}
-          </section>
+          </CivSection>
 
-          <section className="civ-section">
+          <CivSection id="conflicts" later={later}>
             <h3>{t('dialogs.civ.conflicts.heading')}</h3>
-            {battles.length === 0 && <div className="civ-empty">{t('dialogs.civ.conflicts.empty')}</div>}
             {battles.map((b) => {
               const atk = b.attackers.map(lineageById).join(', ')
               const def = b.defenders.map(lineageById).join(', ')
@@ -781,11 +833,10 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                 </div>
               )
             })}
-          </section>
+          </CivSection>
 
-          <section className="civ-section">
+          <CivSection id="diplomacy" later={later}>
             <h3>{t('dialogs.civ.diplomacy.heading')}</h3>
-            {treaties.length === 0 && <div className="civ-empty">{t('dialogs.civ.diplomacy.empty')}</div>}
             {treaties.map((treaty, i) => (
               <div key={`${treaty.a_lineage}-${treaty.b_lineage}-${i}`} className="civ-row">
                 <span className="civ-row-head">
@@ -800,11 +851,10 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                 </span>
               </div>
             ))}
-          </section>
+          </CivSection>
 
-          <section className="civ-section">
+          <CivSection id="nations" later={later}>
             <h3>{t('dialogs.civ.nations.heading')}</h3>
-            {nations.length === 0 && <div className="civ-empty">{t('dialogs.civ.nations.empty')}</div>}
             {nations.map((nation) => {
               const capital =
                 world.settlements?.find((s) => s.lineage_id === nation.ruler)?.name ??
@@ -872,11 +922,10 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                 </div>
               )
             })}
-          </section>
+          </CivSection>
 
-          <section className="civ-section">
+          <CivSection id="buildings" later={later}>
             <h3>{t('dialogs.civ.buildings.heading')}</h3>
-            {buildingRows.length === 0 && <div className="civ-empty">{t('dialogs.civ.buildings.empty')}</div>}
             <div className="civ-build-grid">
               {buildingRows.map(([kind, count]) => (
                 <span key={kind} className="civ-chip">
@@ -889,9 +938,9 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                 </span>
               )}
             </div>
-          </section>
+          </CivSection>
 
-          <section className="civ-section">
+          <CivSection id="settlements" later={later}>
             <h3>{t('dialogs.civ.settlements.heading')}</h3>
             {!world.settlements?.length ? (
               <div className="civ-empty">{t('dialogs.civ.settlements.empty')}</div>
@@ -918,9 +967,9 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                 </div>
               ))
             )}
-          </section>
+          </CivSection>
 
-          <section className="civ-section">
+          <CivSection id="agriculture" later={later}>
             <h3>{t('dialogs.civ.agriculture.heading')}</h3>
             {!world.farms?.length ? (
               <div className="civ-empty">{t('dialogs.civ.agriculture.empty')}</div>
@@ -962,11 +1011,10 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                 )}
               </>
             )}
-          </section>
+          </CivSection>
 
-          <section className="civ-section">
+          <CivSection id="goods" later={later}>
             <h3>{t('dialogs.civ.goods.heading')}</h3>
-            {goodsTotalRows.length === 0 && <div className="civ-empty">{t('dialogs.civ.goods.empty')}</div>}
             <div className="civ-build-grid">
               {goodsTotalRows.map(([kind, total]) => (
                 <span key={kind} className="civ-chip" title={goodWord(kind)}>
@@ -1011,11 +1059,10 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                 </div>
               </div>
             )}
-          </section>
+          </CivSection>
 
-          <section className="civ-section">
+          <CivSection id="books" later={later}>
             <h3>{t('dialogs.civ.books.heading')}</h3>
-            {books.length === 0 && <div className="civ-empty">{t('dialogs.civ.books.empty')}</div>}
             {books.slice(0, 6).map((b) => (
               <div key={b.id} className="civ-row">
                 <span className="civ-row-head">
@@ -1029,11 +1076,10 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                 </span>
               </div>
             ))}
-          </section>
+          </CivSection>
 
-          <section className="civ-section">
+          <CivSection id="artworks" later={later}>
             <h3>{t('dialogs.civ.artworks.heading')}</h3>
-            {artworks.length === 0 && <div className="civ-empty">{t('dialogs.civ.artworks.empty')}</div>}
             {artworks.slice(0, 6).map((a) => (
               <div key={a.id} className="civ-row">
                 <span className="civ-row-head">
@@ -1042,9 +1088,9 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                 <span className="civ-row-sub">{t('dialogs.civ.artworks.by', { name: a.creator_name })}</span>
               </div>
             ))}
-          </section>
+          </CivSection>
 
-          <section className="civ-section">
+          <CivSection id="trade" later={later}>
             <h3>{t('dialogs.civ.trade.heading')}</h3>
             {tradeRoutes.length === 0 && caravans.length === 0 ? (
               <div className="civ-empty">{t('dialogs.civ.trade.empty')}</div>
@@ -1124,9 +1170,9 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                   })}
               </>
             )}
-          </section>
+          </CivSection>
 
-          <section className="civ-section">
+          <CivSection id="tradeLog" later={later}>
             <h3>{t('dialogs.civ.tradeLog.heading')}</h3>
             {(() => {
               const trades = world.trades ?? []
@@ -1156,20 +1202,32 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                 )
               })
             })()}
-          </section>
+          </CivSection>
 
-          <section className="civ-section">
+          <CivSection id="headlines" later={later}>
             <h3>{t('dialogs.civ.headlines.heading')}</h3>
-            {headlines.length === 0 && <div className="civ-empty">{t('dialogs.civ.headlines.empty')}</div>}
             {headlines.slice(0, 12).map((h, i) => (
               <div key={`${h.tick}-${i}`} className="civ-headline">
                 <span className="civ-headline-tick">
                   {t('dialogs.civ.common.tick', { tick: formatNumber(h.tick) })}
                 </span>
-                <span className="civ-headline-text">{h.text}</span>
+                <span className="civ-headline-text">{headlineText(h.text)}</span>
               </div>
             ))}
-          </section>
+          </CivSection>
+
+          {later.length > 0 && (
+            <section className="civ-section civ-section--span civ-later">
+              <h3>{t('dialogs.civ.later.heading')}</h3>
+              <p className="civ-later-intro">{t('dialogs.civ.later.intro')}</p>
+              {later.map((id) => (
+                <div key={id} className="civ-row">
+                  <span className="civ-row-head">{t(`dialogs.civ.${id}.heading`)}</span>
+                  <span className="civ-row-sub">{t(`dialogs.civ.${id}.empty`)}</span>
+                </div>
+              ))}
+            </section>
+          )}
         </div>
       </div>
     </Modal>

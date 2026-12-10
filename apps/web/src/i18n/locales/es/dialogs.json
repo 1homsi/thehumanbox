@@ -57,6 +57,13 @@
     "day": "día {day}",
     "livesIntro": "Las vidas de su gente y las hazañas de sus tribus: quién envejeció, quién amó, quién se perdió.",
     "noLives": "Aún no hay vidas registradas. Aparecen cuando la gente envejece, se empareja y muere.",
+    "firsts": {
+      "heading": "Los primeros días",
+      "born": "Nacidos hasta ahora: {count}",
+      "none": "Aún no hay bebés. Primero se forman parejas, y sus hijos llegan unos días después.",
+      "eldest": "de los {tribe}, el hijo mayor nacido en este mundo",
+      "newest": "de los {tribe}, la llegada más reciente"
+    },
     "date": "Año {year} · {season} · Día {day}",
     "tabsAria": "Secciones de la crónica",
     "filtersAria": "Mostrar solo",
@@ -212,6 +219,10 @@
         "failed": "fallida"
       },
       "tick": "t{tick}"
+    },
+    "later": {
+      "heading": "Aún por llegar",
+      "intro": "Tus tribus son jóvenes. Esto se irá llenando solo a medida que se asienten, comercien, recen y se peleen. Deja que el mundo avance o acelera el tiempo para verlo antes."
     },
     "governments": {
       "heading": "Gobiernos y líderes",
@@ -661,6 +672,7 @@
       "populationTip": "Todos los vivos, contados a lo largo del tiempo.",
       "birthsDeaths": "Nacidos y muertos, año a año",
       "birthsDeathsTip": "Las barras verdes son nacimientos y las moradas muertes, un par por año.",
+      "birthsDeathsSoon": "Un par de barras por año, así que este gráfico empieza cuando termine el año {year}. Hasta entonces, la tarjeta «Nacidos este año» de arriba lleva la cuenta. Acelera el tiempo para llegar antes.",
       "ages": "Niños, adultos y ancianos",
       "agesTip": "Azul son hombres y niños, rosa mujeres y niñas.",
       "families": "Familias y salud",
@@ -703,6 +715,7 @@
     "father": "padre: {name}",
     "children": "{count} hijos",
     "hint": "rueda para acercar · arrastra para desplazarte · pasa el cursor sobre un nodo para ver información ·",
+    "hintTouch": "pellizca para acercar · arrastra para desplazarte · toca a una persona para ver información ·",
     "bondedPair": "pareja",
     "fitAllTitle": "Ajustar todas las generaciones",
     "fitAliveTitle": "Ajustar solo los organismos vivos",

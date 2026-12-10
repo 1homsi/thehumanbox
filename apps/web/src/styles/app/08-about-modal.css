@@ -520,6 +520,12 @@ body.thb-colorblind .header .time-tag.hard-winter {
   font-style: normal;
   line-height: 1;
 }
+.civ-later-intro {
+  margin: 0 0 8px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #a8987c;
+}
 .civ-headline {
   padding: 4px 0;
   border-bottom: 1px solid #3a2d22;
