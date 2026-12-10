@@ -8,6 +8,7 @@
     "dead": "TOTE ({count})",
     "generation": "G{generation} · {age}",
     "unstar": "Markierung entfernen",
+    "unstarName": "Markierung von {name} entfernen",
     "gone": "VERSCHWUNDEN ({count})",
     "vanished": "aus der Welt verschwunden"
   },

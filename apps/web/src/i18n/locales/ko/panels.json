@@ -8,6 +8,7 @@
     "dead": "사망 ({count})",
     "generation": "{generation}세대 · {age}",
     "unstar": "즐겨찾기 해제",
+    "unstarName": "{name} 즐겨찾기 해제",
     "gone": "사라짐 ({count})",
     "vanished": "세계에서 사라졌습니다"
   },

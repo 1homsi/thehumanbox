@@ -8,6 +8,7 @@
     "dead": "MORTOS ({count})",
     "generation": "g{generation} · {age}",
     "unstar": "Remover dos favoritos",
+    "unstarName": "Remover {name} dos favoritos",
     "gone": "DESAPARECIDOS ({count})",
     "vanished": "desapareceu do mundo"
   },

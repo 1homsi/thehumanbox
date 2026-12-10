@@ -134,6 +134,48 @@ describe('RightPanel', () => {
     expect(card).toContain('yrs')
   })
 
+  it('names the starred filter and says whether it is on', async () => {
+    useUIStore.setState({ panelOpen: true, starredOrgIds: ['p0'], showStarredOnly: false })
+    const { host, draw } = await renderPanel([person(0), person(1)])
+    const toggle = () => host.querySelector<HTMLButtonElement>('button.starred-toggle')!
+    expect(toggle().getAttribute('aria-label')).toBe('Show only starred (1)')
+    expect(toggle().getAttribute('aria-pressed')).toBe('false')
+    act(() => toggle().click())
+    await act(async () => draw())
+    expect(toggle().getAttribute('aria-pressed')).toBe('true')
+    useUIStore.setState({ starredOrgIds: [], showStarredOnly: false })
+  })
+
+  it('names each unstar button after the person it unstars', () => {
+    useUIStore.setState({ panelOpen: true, starredOrgIds: ['d', 'gone1234567'], showStarredOnly: true })
+    const dead = {
+      id: 'd',
+      name: 'Dee',
+      alive: false,
+      age: 6000,
+      generation: 1,
+      lineage_id: 'L',
+    } as unknown as OrganismState
+    const host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    act(() =>
+      root?.render(
+        <RightPanel
+          world={{ organisms: [dead], lineage_names: {} } as unknown as WorldState}
+          liveOrgs={[]}
+          deadOrgs={[dead]}
+          selectedOrg={null}
+        />,
+      ),
+    )
+    const names = [...host.querySelectorAll('button.unstar-dead-btn')].map((b) =>
+      b.getAttribute('aria-label'),
+    )
+    expect(names).toEqual(['Unstar Dee', 'Unstar gone1234'])
+    useUIStore.setState({ starredOrgIds: [], showStarredOnly: false })
+  })
+
   it('draws a short page of cards and adds more as the list scrolls', async () => {
     useUIStore.setState({ panelOpen: true })
     const people = Array.from({ length: 600 }, (_, i) => person(i))

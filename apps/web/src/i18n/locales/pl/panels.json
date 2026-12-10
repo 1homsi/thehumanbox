@@ -8,6 +8,7 @@
     "dead": "ZMARLI ({count})",
     "generation": "g{generation} · {age}",
     "unstar": "Usuń oznaczenie",
+    "unstarName": "Usuń oznaczenie: {name}",
     "gone": "ZNIKNIĘCI ({count})",
     "vanished": "zniknął ze świata"
   },

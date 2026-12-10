@@ -8,6 +8,7 @@
     "dead": "ÖLÜLER ({count})",
     "generation": "N{generation} · {age}",
     "unstar": "Yıldızı kaldır",
+    "unstarName": "Yıldızı kaldır: {name}",
     "gone": "KAYBOLANLAR ({count})",
     "vanished": "dünyadan kayboldu"
   },

@@ -122,6 +122,8 @@ export function RightPanel({ world, liveOrgs, deadOrgs, selectedOrg }: Props) {
                 type="button"
                 className={clsx('starred-toggle', showStarredOnly && 'active')}
                 onClick={toggleShowStarred}
+                aria-pressed={showStarredOnly}
+                aria-label={t('panels.right.showStarred', { count: formatNumber(starredOrgIds.length) })}
                 title={
                   showStarredOnly
                     ? t('panels.right.showAll')
@@ -176,6 +178,7 @@ export function RightPanel({ world, liveOrgs, deadOrgs, selectedOrg }: Props) {
                           className="unstar-dead-btn"
                           onClick={() => useUIStore.getState().toggleStar(org.id)}
                           title={t('panels.right.unstar')}
+                          aria-label={t('panels.right.unstarName', { name: personName(org) })}
                         >
                           ★
                         </button>
@@ -200,6 +203,7 @@ export function RightPanel({ world, liveOrgs, deadOrgs, selectedOrg }: Props) {
                         className="unstar-dead-btn"
                         onClick={() => useUIStore.getState().toggleStar(id)}
                         title={t('panels.right.unstar')}
+                        aria-label={t('panels.right.unstarName', { name: id.slice(0, 8) })}
                       >
                         ★
                       </button>
