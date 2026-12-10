@@ -127,11 +127,12 @@ export function FamineWarningToast({ world }: { world: WorldState | null }) {
 
   if (!shown) return null
   const dismiss = () => setQueue((q) => q.filter((x) => x.id !== shown.id))
+  const dismissAll = () => setQueue([])
   if (typeof shown.lineage !== 'string') {
     return (
       <div className="famine-toast famine-risk" role="status" aria-live="polite">
         <span className="famine-toast-text">{t('panels.famine.more', { count: shown.count })}</span>
-        <button className="famine-toast-close" aria-label={t('panels.famine.dismiss')} onClick={dismiss}>
+        <button className="famine-toast-close" aria-label={t('panels.famine.dismiss')} onClick={dismissAll}>
           ×
         </button>
       </div>
@@ -158,7 +159,7 @@ export function FamineWarningToast({ world }: { world: WorldState | null }) {
       <button className="famine-toast-go" onClick={goTo}>
         {t('panels.famine.go', { name })}
       </button>
-      <button className="famine-toast-close" aria-label={t('panels.famine.dismiss')} onClick={dismiss}>
+      <button className="famine-toast-close" aria-label={t('panels.famine.dismiss')} onClick={dismissAll}>
         ×
       </button>
     </div>

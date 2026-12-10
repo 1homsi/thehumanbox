@@ -40,3 +40,9 @@
   color: #c9b97e;
   padding: 2px 7px;
 }
+@media (pointer: coarse) {
+  .famine-toast-close {
+    min-width: 36px;
+    min-height: 36px;
+  }
+}
