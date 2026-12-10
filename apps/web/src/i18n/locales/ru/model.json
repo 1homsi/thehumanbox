@@ -276,8 +276,15 @@
   },
   "family": {
     "line": "{surname} ×{living}",
-    "longestLine": "{surname} ×{living}, старейший {days} дн. (дольше всех живущий)",
-    "sentence": "Семья {surname} в этом племени: живых {living}, старейший прожил {days} дн."
+    "longestLine": "{surname} ×{living}, старейшему {days} (дольше всех живущий)",
+    "sentence": "Семья {surname} в этом племени: {living}, старейший прожил {days}.",
+    "dayCount": {
+      "one": "{count} день",
+      "few": "{count} дня",
+      "many": "{count} дней",
+      "other": "{count} дня"
+    },
+    "livingCount": "живых {count}"
   },
   "death": {
     "cause": {

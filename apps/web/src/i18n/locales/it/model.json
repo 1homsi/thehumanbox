@@ -270,8 +270,13 @@
   },
   "family": {
     "line": "{surname} ×{living}",
-    "longestLine": "{surname} ×{living}, il più anziano ha {days} giorni (il più longevo)",
-    "sentence": "La famiglia {surname} in questa tribù: {living} in vita, il più anziano ha {days} giorni."
+    "longestLine": "{surname} ×{living}, il più anziano ha {days} (il più longevo)",
+    "sentence": "La famiglia {surname} in questa tribù: {living}, il più anziano ha {days}.",
+    "dayCount": {
+      "one": "{count} giorno",
+      "other": "{count} giorni"
+    },
+    "livingCount": "{count} in vita"
   },
   "death": {
     "cause": {

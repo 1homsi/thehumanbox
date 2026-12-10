@@ -269,8 +269,10 @@
   },
   "family": {
     "line": "{surname} ×{living}",
-    "longestLine": "{surname} ×{living}, 최고령 {days}일 (최장수 가문)",
-    "sentence": "이 부족의 {surname} 가문: 생존 {living}명, 최고령 {days}일."
+    "longestLine": "{surname} ×{living}, 최고령 {days} (최장수 가문)",
+    "sentence": "이 부족의 {surname} 가문: {living}, 최고령 {days}.",
+    "dayCount": "{count}일",
+    "livingCount": "생존 {count}명"
   },
   "death": {
     "cause": {

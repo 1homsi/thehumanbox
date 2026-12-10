@@ -58,4 +58,13 @@ describe('familyLines', () => {
     expect(familySentence({ lineage_id: 'a' }, orgs)).toBeNull()
     expect(familySentence({ surname: 'Nobody', lineage_id: 'a' }, orgs)).toBeNull()
   })
+
+  it('groups long ages and counts a single day in the singular', () => {
+    expect(familyLineText({ surname: 'Mira', living: 5, eldestDays: 1200, longestLived: true })).toBe(
+      'Mira ×5, eldest 1,200 days (longest-lived)',
+    )
+    expect(familySentence({ surname: 'Bo', lineage_id: 'a' }, [p('Bo', 'a', 600)])).toBe(
+      'The Bo family in this tribe: 1 living, the eldest 1 day old.',
+    )
+  })
 })
