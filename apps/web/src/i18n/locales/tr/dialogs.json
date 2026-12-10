@@ -669,6 +669,7 @@
       "populationTip": "Yaşayan herkes, zaman içinde sayıldı.",
       "birthsDeaths": "Yıl yıl doğanlar ve ölenler",
       "birthsDeathsTip": "Yeşil çubuklar doğum, mor çubuklar ölüm; her yıl için bir çift.",
+      "birthsDeathsSoon": "Her yıl için bir çift çubuk var, bu yüzden bu grafik {year}. yıl bitince başlar. O zamana kadar yukarıdaki “Bu yıl doğanlar” kartı sayar. Oraya daha çabuk varmak için zamanı hızlandır.",
       "ages": "Çocuklar, yetişkinler ve yaşlılar",
       "agesTip": "Mavi erkekler ve oğlanlar, pembe kadınlar ve kızlar.",
       "families": "Aileler ve sağlık",

@@ -106,6 +106,41 @@ describe('StatsModal story', () => {
     expect(document.body.textContent).not.toContain(t('dialogs.stats.firstYear'))
   })
 
+  it('in the first year says when the births and deaths chart starts instead of hiding it', () => {
+    renderStats({
+      ...emptyWorld({ births: 3, births_by_year: [3] }),
+      tick: 2580,
+      organisms: [person('Ana', 0.5)],
+    } as unknown as WorldState)
+    expect(document.body.textContent).toContain(t('dialogs.stats.sec.birthsDeaths'))
+    expect(document.body.textContent).toContain(
+      t('dialogs.stats.sec.birthsDeathsSoon', { year: formatNumber(1) }),
+    )
+  })
+
+  it('draws the births and deaths chart, not the note, once a second year has begun', () => {
+    renderStats({
+      ...emptyWorld({ births_by_year: [3, 2], deaths_by_year: [0, 1] }),
+      tick: 13000,
+      organisms: [person('Ana', 0.5)],
+    } as unknown as WorldState)
+    expect(document.body.textContent).toContain(t('dialogs.stats.sec.birthsDeaths'))
+    expect(document.body.textContent).not.toContain(
+      t('dialogs.stats.sec.birthsDeathsSoon', { year: formatNumber(2) }),
+    )
+  })
+
+  it('draws the population line from the first daily sample up to everyone alive now', () => {
+    renderStats({
+      ...emptyWorld({}),
+      tick: 583,
+      pop_history: [[0, 120]],
+      organisms: [person('Ana', 0.5), person('Bo', 0.5)],
+    } as unknown as WorldState)
+    expect(document.body.textContent).toContain(t('dialogs.stats.sec.population'))
+    expect(document.querySelector('.stats-chart-wrap svg')).not.toBeNull()
+  })
+
   it('shows traits as words, and the numbers only with Stats for nerds', () => {
     renderStats({ ...emptyWorld({}), organisms: [person('Ana', 0.81)] } as unknown as WorldState)
     expect(document.body.textContent).toContain('very high')

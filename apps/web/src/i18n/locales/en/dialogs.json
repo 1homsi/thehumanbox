@@ -708,6 +708,7 @@
       "populationTip": "Everyone alive, counted over time.",
       "birthsDeaths": "Born and died, year by year",
       "birthsDeathsTip": "Green bars are births and purple bars are deaths, one pair per year.",
+      "birthsDeathsSoon": "One pair of bars per year, so this chart starts once year {year} is over. Until then the Born this year card above keeps count. Speed up time to get there sooner.",
       "ages": "Children, adults and elders",
       "agesTip": "Blue is men and boys, pink is women and girls.",
       "families": "Families and health",

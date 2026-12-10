@@ -672,6 +672,7 @@
       "populationTip": "Alle Lebenden, über die Zeit gezählt.",
       "birthsDeaths": "Geboren und gestorben, Jahr für Jahr",
       "birthsDeathsTip": "Grüne Balken sind Geburten, lila Balken Todesfälle, ein Paar pro Jahr.",
+      "birthsDeathsSoon": "Ein Balkenpaar pro Jahr, darum beginnt diese Grafik, sobald Jahr {year} vorbei ist. Bis dahin zählt die Karte „Geboren dieses Jahr“ oben mit. Beschleunige die Zeit, um schneller dorthin zu kommen.",
       "ages": "Kinder, Erwachsene und Alte",
       "agesTip": "Blau sind Männer und Jungen, rosa Frauen und Mädchen.",
       "families": "Familie und Gesundheit",
