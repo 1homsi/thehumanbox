@@ -78,6 +78,7 @@
     "keys": "Touches du clavier",
     "keysDesc": "Les touches auxquelles le jeu répond. Appuie sur ? sur la carte pour les voir là aussi."
   },
+  "quotaWarning": "Environ {mb} Mio restants. Exportez une sauvegarde.",
   "web": {
     "playMode": "Mode de jeu",
     "privateWorld": "monde privé du navigateur",

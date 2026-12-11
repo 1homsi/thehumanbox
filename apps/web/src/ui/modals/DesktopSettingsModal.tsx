@@ -23,6 +23,7 @@ import {
   requestOwnWorldReset,
 } from '../../simulation/worldSource'
 import { deleteWorld, listRecoveryWorlds, loadWorld, type RecoveryWorld } from '../../simulation/wasmDb'
+import { lowQuota } from '../../simulation/quota-warning'
 import { unpackSave } from '../../simulation/saveContainer'
 import { DESKTOP_PAUSE_WHEN_HIDDEN_EVENT } from '../../shared/desktopVisibility'
 import { formatDateTime, formatNumber, t } from '../../i18n'
@@ -44,6 +45,23 @@ function WorldSourceSection() {
   const source = getWorldSource()
   const [recoveries, setRecoveries] = useState<RecoveryWorld[]>([])
   const [storageMessage, setStorageMessage] = useState<string | null>(null)
+  const [remaining, setRemaining] = useState<number | null>(null)
+  useEffect(() => {
+    if (source !== 'wasm') return
+    let active = true
+    async function check() {
+      try {
+        const estimate = await navigator.storage?.estimate?.()
+        if (active && estimate) setRemaining(lowQuota(estimate))
+      } catch {
+        /* Some browsers restrict estimates. */
+      }
+    }
+    void check()
+    return () => {
+      active = false
+    }
+  }, [source, recoveries])
   const [storageBusy, setStorageBusy] = useState(false)
 
   useEffect(() => {
@@ -111,6 +129,11 @@ function WorldSourceSection() {
 
   return (
     <Section title={t('settings.web.playMode')}>
+      {remaining !== null && (
+        <p role="status" className="settings-note" style={{ color: 'var(--px-gold-text)' }}>
+          {t('settings.quotaWarning', { mb: formatNumber(remaining) })}
+        </p>
+      )}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <span className="lang-btn active">🎮 {t('settings.web.privateWorld')}</span>
         {source === 'wasm' && (
