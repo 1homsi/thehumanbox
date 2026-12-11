@@ -237,6 +237,12 @@ mod wasm_facade {
                 .unwrap_or_default()
         }
 
+        /// Small save preview without producing a second full frame.
+        #[wasm_bindgen(js_name = livingPopulation)]
+        pub fn living_population(&self) -> usize {
+            self.inner.organisms.iter().filter(|org| org.alive).count()
+        }
+
         #[wasm_bindgen(js_name = tickCount)]
         pub fn tick_count(&self) -> u64 {
             self.inner.tick_count

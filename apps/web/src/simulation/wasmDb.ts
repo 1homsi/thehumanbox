@@ -96,14 +96,19 @@ async function withRetry<T>(operation: () => Promise<T>): Promise<T> {
   throw lastError
 }
 
-export interface SavedWorld {
+interface SavePreview {
+  population?: number
+  version?: string
+}
+
+export interface SavedWorld extends SavePreview {
   blob: Uint8Array
   seed: string
   tick: number
   savedAt: number
 }
 
-export interface RecoveryWorld {
+export interface RecoveryWorld extends SavePreview {
   id: string
   seed: string
   tick: number
@@ -173,6 +178,8 @@ export async function listRecoveryWorlds(id: string): Promise<RecoveryWorld[]> {
             tick: world.tick,
             savedAt: world.savedAt,
             bytes: world.blob.byteLength,
+            population: world.population,
+            version: world.version,
           },
         ]
       : [],

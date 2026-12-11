@@ -183,6 +183,18 @@ function WorldSourceSection() {
                     maximumFractionDigits: 1,
                   }),
                 })}
+                {(recovery.population !== undefined || recovery.version) && (
+                  <strong style={{ display: 'block', color: 'var(--px-text)', marginTop: 4, fontSize: 12 }}>
+                    {[
+                      recovery.population !== undefined
+                        ? t('dialogs.tree.aliveCount', { count: formatNumber(recovery.population) })
+                        : null,
+                      recovery.version ? 'v' + recovery.version : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </strong>
+                )}
               </span>
               <button
                 className="lang-btn"

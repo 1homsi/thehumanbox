@@ -465,6 +465,8 @@ async function serializeBetweenTicks(running: SimInstance): Promise<Uint8Array |
   }
 }
 
+declare const __APP_VERSION__: string | undefined
+
 async function persist(urgent = false): Promise<boolean> {
   if (!sim || !storageReady) return false
   if (urgent) urgentPersist = true
@@ -484,6 +486,12 @@ async function persist(urgent = false): Promise<boolean> {
         if (!running) return false
         const tick = guarded(null, () => Number(running.tickCount()))
         if (tick === null) return false
+        // Capture alongside tick, before chunked serialization yields to the next frame.
+        const population =
+          'livingPopulation' in running && typeof running.livingPopulation === 'function'
+            ? (running.livingPopulation() as number)
+            : undefined
+        const version = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : undefined
         post({ type: 'saving', tick })
         const blob = quick ? serializeAtOnce(running) : await serializeBetweenTicks(running)
         if (!blob && sim && !simFailed && (sim !== running || urgentPersist)) {
@@ -493,7 +501,7 @@ async function persist(urgent = false): Promise<boolean> {
         if (!blob) return false
         if (blob.byteLength === 0) throw new Error('simulation produced an empty save')
         const savedAt = Date.now()
-        const world = { blob, seed, tick, savedAt }
+        const world = { blob, seed, tick, savedAt, population, version }
         if (quick) await saveWorld(worldId, world)
         else if ((await writeCompressed(world, blob)) === 'cancelled') continue
         post({ type: 'saved', tick, savedAt })
