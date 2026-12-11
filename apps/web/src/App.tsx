@@ -62,6 +62,7 @@ import {
   viewKeyAction,
 } from './game/model/shortcuts'
 import { tribeHome } from './game/model/tribe-peril'
+import { placementPulse } from './shared/haptics'
 import { useCameraFocus } from './state/camera-focus'
 import type { PrayerInfo } from './shared/types'
 import { DesktopDownloadToast } from './ui/toasts/DesktopDownloadToast'
@@ -529,6 +530,7 @@ function LiveApp() {
       setSandboxStatus(t('header.sandbox.toolAt', { tool: label, x, y }))
       const outcome = await sendCommand(tool.build!(x, y, brush, count))
       if (outcome.applied) {
+        placementPulse()
         countToolApply(tool.id)
         useTutorial.getState().noteTool(tool.id)
         useOpeningGuide.getState().noteResult({ tool: tool.id, code: outcome.code, name: outcome.name })

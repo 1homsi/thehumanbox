@@ -48,6 +48,8 @@
     "toolNames": "Nazwy narzędzi",
     "toolNamesDesc": "Pokazuj nazwę każdego narzędzia pod jego ikoną na dolnym pasku."
   },
+  "vibrationHint": "Krótki impuls potwierdza umieszczenie.",
+  "vibration": "Wibracje przy umieszczaniu",
   "accessibility": {
     "section": "Dostępność",
     "colorBlind": "Paleta dla daltonistów",

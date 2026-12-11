@@ -48,6 +48,8 @@
     "toolNames": "Araç adları",
     "toolNamesDesc": "Alt çubukta her aracın adını simgesinin altında göster."
   },
+  "vibrationHint": "Kısa titreşim başarılı yerleştirmeyi onaylar.",
+  "vibration": "Yerleştirme titreşimi",
   "accessibility": {
     "section": "Erişilebilirlik",
     "colorBlind": "Renk körlüğü paleti",

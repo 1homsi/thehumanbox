@@ -48,6 +48,8 @@
     "toolNames": "Tool names",
     "toolNamesDesc": "Show each tool’s name under its icon in the bottom bar."
   },
+  "vibrationHint": "A short pulse confirms a successful placement.",
+  "vibration": "Placement vibration",
   "accessibility": {
     "section": "Accessibility",
     "colorBlind": "Colorblind palette",

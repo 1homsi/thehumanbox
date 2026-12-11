@@ -48,6 +48,8 @@
     "toolNames": "ツール名",
     "toolNamesDesc": "下のバーで各ツールのアイコンの下に名前を表示します。"
   },
+  "vibrationHint": "配置が成功すると短く振動します。",
+  "vibration": "配置時の振動",
   "accessibility": {
     "section": "アクセシビリティ",
     "colorBlind": "色覚多様性パレット",

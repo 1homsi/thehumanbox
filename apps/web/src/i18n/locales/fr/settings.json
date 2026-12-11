@@ -48,6 +48,8 @@
     "toolNames": "Noms des outils",
     "toolNamesDesc": "Affiche le nom de chaque outil sous son icône dans la barre du bas."
   },
+  "vibrationHint": "Une courte vibration confirme le placement.",
+  "vibration": "Vibration au placement",
   "accessibility": {
     "section": "Accessibilité",
     "colorBlind": "Palette pour daltoniens",

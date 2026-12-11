@@ -48,6 +48,8 @@
     "toolNames": "도구 이름",
     "toolNamesDesc": "아래 막대에서 각 도구 아이콘 아래에 이름을 보여 줍니다."
   },
+  "vibrationHint": "배치에 성공하면 짧게 진동합니다.",
+  "vibration": "배치 진동",
   "accessibility": {
     "section": "접근성",
     "colorBlind": "색맹용 팔레트",

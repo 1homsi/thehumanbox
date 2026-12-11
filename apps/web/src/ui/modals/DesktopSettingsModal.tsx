@@ -9,6 +9,7 @@ import { startTour, isTourSupported } from '../tour/tour'
 import { useIsMobile } from '../../shared/hooks/useIsMobile'
 import { scrollEdgeClasses, useScrollEdges } from '../../shared/hooks/useScrollEdges'
 import { useSimulationData } from '../../simulation/simulationData'
+import { useHaptics } from '../../shared/haptics'
 import { LOW_PERF } from '../../shared/perf'
 import { readLowPerf, toggleLowPerf } from '../../shared/perf-mode'
 import { readRunInBackground, setRunInBackground } from '../../shared/run-in-background'
@@ -373,19 +374,31 @@ function DisplayTab() {
 }
 
 function AccessibilityTab() {
+  const vibration = useHaptics()
   const setViewFlag = useUIStore((s) => s.setViewFlag)
   const colorBlind = useViewFlag('colorBlind')
   return (
-    <SettingRow
-      title={t('settings.accessibility.colorBlind')}
-      desc={t('settings.accessibility.colorBlindDesc')}
-    >
-      <Switch
-        checked={!!colorBlind}
-        onChange={(v) => setViewFlag('colorBlind', v)}
-        label={t('settings.accessibility.colorBlind')}
-      />
-    </SettingRow>
+    <>
+      <SettingRow
+        title={t('settings.accessibility.colorBlind')}
+        desc={t('settings.accessibility.colorBlindDesc')}
+      >
+        <Switch
+          checked={!!colorBlind}
+          onChange={(v) => setViewFlag('colorBlind', v)}
+          label={t('settings.accessibility.colorBlind')}
+        />
+      </SettingRow>
+      {typeof navigator.vibrate === 'function' && (
+        <SettingRow title={t('settings.vibration')} desc={t('settings.vibrationHint')}>
+          <Switch
+            checked={vibration}
+            onChange={(on) => useHaptics.setState(on)}
+            label={t('settings.vibration')}
+          />
+        </SettingRow>
+      )}
+    </>
   )
 }
 
