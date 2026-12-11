@@ -381,9 +381,20 @@ export function shipyard(look: Look): Art {
     for (let i = x + 3; i < x + w - 2; i += 3) a.rect(i, g - 3, 2, 1, C.gold2)
     a.hline(x + 3, g - 5, w - 7, C.gold3).hline(x + 2, g - 4, w - 5, C.gold2)
   }
+  // A striped yard pennant, diagonal timber braces and brass fasteners.
+  a.vline(x, g - 21, 6, C.tan2)
+  a.stamp(rows('rrrrr..', 'ddwwrrr', '..wwdd.', '....d..'), x + 1, g - 21, {
+    r: C.red3,
+    d: C.red2,
+    w: C.tan5,
+  })
+  for (let i = 1; i <= 3; i++) {
+    a.set(x + i, g - 10 - i, C.gold2).set(x + w - 1 - i, g - 10 - i, C.gold1)
+  }
   // The lifting frame: two legs, a beam, the tackle hanging from it.
   a.vline(x, g - 14, 12, C.gold2).vline(x + w - 1, g - 14, 12, C.gold1)
   a.hline(x - 1, g - 15, w + 2, C.gold3).hline(x - 1, g - 14, w + 2, C.gold1)
+  a.set(x, g - 14, C.gold5).set(x + w - 1, g - 14, C.gold4)
   a.set(x + 1, g - 13, C.gold1).set(x + w - 2, g - 13, C.gold1)
   a.vline(x + (w >> 1), g - 13, stage >= 3 ? 3 : 6, C.tan3).rect(
     x + (w >> 1) - 1,

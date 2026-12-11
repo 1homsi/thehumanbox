@@ -30,21 +30,21 @@ export const GREY_HAIR: readonly Pair[] = [
   ['#cfc9bb', '#9c968b'],
 ]
 export const ACCENT = {
-  rust: '#b4492f',
-  teal: '#2f8079',
-  ochre: '#d9a03a',
-  indigo: '#43518f',
-  plum: '#83456f',
-  moss: '#5d7f34',
+  rust: '#d55335',
+  teal: '#248b86',
+  ochre: '#efb846',
+  indigo: '#465795',
+  plum: '#994577',
+  moss: '#64883e',
   cream: '#f3e8cb',
 } as const
 export const DYES: readonly Dye[] = [
   { cloth: ['#efe3c3', '#d9c79d', '#ac9872'], legs: ['#8a6f55', '#69523e'], accent: ACCENT.rust },
-  { cloth: ['#e3a07a', '#c87a55', '#94553b'], legs: ['#7e8aa5', '#5d6884'], accent: ACCENT.cream },
-  { cloth: ['#b5cfba', '#8eae9b', '#647f70'], legs: ['#9a8d76', '#766a56'], accent: ACCENT.ochre },
-  { cloth: ['#ecd08a', '#d0aa5f', '#9d7b40'], legs: ['#6f7f9b', '#53607a'], accent: ACCENT.indigo },
-  { cloth: ['#d2a6bb', '#ad8098', '#7e5a6e'], legs: ['#8c826f', '#6b6252'], accent: ACCENT.moss },
-  { cloth: ['#aec0da', '#889dc0', '#627495'], legs: ['#8f7458', '#6c553f'], accent: ACCENT.rust },
+  { cloth: ['#f2ac78', '#d67146', '#903e32'], legs: ['#7e8aa5', '#5d6884'], accent: ACCENT.cream },
+  { cloth: ['#a4d9bf', '#61ae96', '#396f69'], legs: ['#9a8d76', '#766a56'], accent: ACCENT.ochre },
+  { cloth: ['#ffe19a', '#e5aa4a', '#9d7b40'], legs: ['#6f7f9b', '#53607a'], accent: ACCENT.indigo },
+  { cloth: ['#e8acc3', '#b76f96', '#7e5a6e'], legs: ['#8c826f', '#6b6252'], accent: ACCENT.moss },
+  { cloth: ['#aacfe6', '#709bca', '#627495'], legs: ['#8f7458', '#6c553f'], accent: ACCENT.rust },
 ]
 export const HIDES: readonly Tones[] = [
   ['#dcd6c8', '#b5ad9d', '#867e70'],
@@ -87,7 +87,7 @@ export const SANDAL = hex(SAND.dune)
 export const CAP_GREY: Pair = [hex(ROCK.mid), hex(ROCK.shade)]
 export const STICK = '#6e4c30'
 
-export const GOLD: Tones = ['#f2d16b', '#d9a03a', '#a87428']
+export const GOLD: Tones = ['#f2d16b', '#efb846', '#a87428']
 export const BRONZE: Tones = ['#e0a868', '#bd7f42', '#8a5a2c']
 export const LINEN: Tones = ['#f6efdc', '#e2d6b8', '#b9ab8a']
 export const STEEL: Tones = ['#dfe5e8', '#b4bfc6', '#85919a']

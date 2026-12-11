@@ -1,15 +1,15 @@
-import { FRESH_WATER, INK, ROCK, SAND, SNOW, hex, type Rgb } from './art-palette'
+import { FRESH_WATER, INK, ROCK, SAND, SNOW, hex, type Rgb } from './art-palette.ts'
 
 export const FAUNA_ATLAS_WIDTH = 64
 export const FAUNA_ATLAS_HEIGHT = 32
 
 // Local hide, beak, and collar tones beyond art-palette.ts.
-const HIDE_LIT: Rgb = [142, 102, 66]
-const HIDE_MID: Rgb = [110, 77, 48]
-const HIDE_SHADE: Rgb = [78, 54, 34]
-const GOLD_LIT: Rgb = [214, 174, 78]
+const HIDE_LIT: Rgb = [186, 128, 72]
+const HIDE_MID: Rgb = [136, 82, 51]
+const HIDE_SHADE: Rgb = [80, 46, 38]
+const GOLD_LIT: Rgb = [244, 193, 80]
 const GOLD_MID: Rgb = [184, 138, 54]
-const BEAK_ORANGE: Rgb = [196, 104, 62]
+const BEAK_ORANGE: Rgb = [224, 113, 55]
 const COLLAR_RED: Rgb = [176, 66, 52]
 
 const FAUNA_PALETTE: Record<string, string> = {
@@ -43,8 +43,8 @@ const FAUNA_GRIDS = {
     '.kdddkk.....',
     'kkddddk.....',
     '..kddtkkkkk.',
-    '..kddttttTk.',
-    '...kttTTTTkw',
+    '..ksdtststk.',
+    '...kstTtTTkw',
     '...kTTTTTbk.',
     '...kTk..kbk.',
     '...kTk..kbk.',
@@ -53,7 +53,7 @@ const FAUNA_GRIDS = {
   boar: [
     '.kkkkkk...',
     'kttttTTk..',
-    'ktttTTTTkk',
+    'kttTtTTTkk',
     'kTTTTTbkTk',
     'kTTTbbbkwk',
     '.kbbbbbbk.',

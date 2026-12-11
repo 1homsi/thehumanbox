@@ -2,22 +2,22 @@ import { FOREST, GRASS, INK, SNOW, hex, type Rgb } from './art-palette'
 
 // Tones beyond art-palette.ts. Each crown has a ramp from the leaves catching the light to the deep shade
 // between them, so overlapping trees read as a canopy with volume rather than flat discs.
-const LEAF_HIGHLIGHT: Rgb = [146, 164, 84]
-const LEAF_DEEP: Rgb = [42, 58, 36]
+const LEAF_HIGHLIGHT: Rgb = [176, 190, 91]
+const LEAF_DEEP: Rgb = [34, 48, 40]
 const PINE: readonly Rgb[] = [
-  [96, 128, 88],
-  [70, 100, 70],
+  [111, 155, 114],
+  [65, 114, 94],
   [50, 76, 56],
   [34, 54, 42],
 ]
 const BIRCH: readonly Rgb[] = [
-  [170, 178, 96],
+  [196, 198, 103],
   [140, 152, 78],
   [108, 124, 62],
   [78, 94, 48],
 ]
 const AUTUMN_RED: readonly Rgb[] = [
-  [222, 140, 84],
+  [245, 157, 76],
   [196, 104, 62],
   [168, 74, 44],
   [118, 48, 30],
@@ -80,13 +80,13 @@ const SPRITE_DEFS: Record<string, SpriteDef> = {
       '..kkHHLLLMMMDk.',
       '.kHLLMLLMDDDHLk',
       'kHHHHLMMDHHHLLk',
-      'kHHHLLMDLHLLLMk',
+      'kHLLLMMDLHLLLMk',
       'kHLLLDHHHMMLMMk',
       'kLLLDHHHLLLMMMk',
-      'kLLMHHLLLMMMMDk',
-      'kMMMHLLLMMMDDDk',
-      'kMMDLLLMMMDDDDk',
-      'kXXDDMMMMDDDDXk',
+      'kLMMDHLLLMMMDMk',
+      'kMMXDHLLMMDLMDk',
+      'kMDDMLLMMDDDMXk',
+      'kXXDDMMDDXXDXk.',
       '.kkXXMXXXXXXXk.',
       '...kkXbbbkkkk..',
       '.....ktTbk.....',

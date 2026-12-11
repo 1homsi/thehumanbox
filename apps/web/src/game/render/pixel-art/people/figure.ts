@@ -280,6 +280,10 @@ function drawHair(
     return
   }
   for (const x of [-1, 0, 1]) head(x, 1, x < 0 ? lit : mid)
+  if (stage !== 'elder' && appearance % 3 === 1) {
+    head(back, 0, lit)
+    head(0, 0, mid)
+  }
   for (const x of [-2, -1, 0, 1, 2]) head(x, plan.face, x < 0 ? lit : mid)
   if (stage === 'child') {
     if (sex === 'female') head(back * 3, plan.face + 1, mid)

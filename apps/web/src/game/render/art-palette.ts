@@ -12,33 +12,33 @@ export const SHADOW = { rgb: [28, 20, 12] as Rgb, alpha: 0.32 } as const
 
 /** Sea depth bands, deepest first. Past the edge of the world the sea stays `abyss`. */
 export const OCEAN = {
-  abyss: [22, 48, 61],
-  deep: [28, 61, 76],
-  open: [35, 80, 93],
-  shelf: [46, 101, 105],
-  shallows: [74, 128, 121],
+  abyss: [19, 43, 64],
+  deep: [24, 59, 85],
+  open: [28, 83, 105],
+  shelf: [36, 113, 127],
+  shallows: [66, 151, 144],
   /** The thin light line where water meets the shore. */
-  surf: [185, 205, 176],
+  surf: [207, 231, 197],
 } as const satisfies Record<string, Rgb>
 
 /** Rivers and lakes: calmer and greener than the open sea. */
 export const FRESH_WATER = {
-  deep: [52, 98, 104],
-  mid: [61, 111, 116],
-  edge: [96, 141, 132],
+  deep: [40, 92, 105],
+  mid: [49, 118, 125],
+  edge: [104, 164, 144],
 } as const satisfies Record<string, Rgb>
 
 export const GRASS = {
-  lush: [107, 127, 63],
-  base: [125, 139, 74],
-  light: [143, 156, 85],
+  lush: [88, 124, 67],
+  base: [116, 145, 78],
+  light: [148, 169, 91],
   dry: [156, 148, 85],
 } as const satisfies Record<string, Rgb>
 
 export const FOREST = {
-  dark: [61, 82, 48],
-  mid: [79, 104, 56],
-  light: [106, 131, 68],
+  dark: [43, 76, 55],
+  mid: [65, 105, 63],
+  light: [108, 143, 69],
 } as const satisfies Record<string, Rgb>
 
 export const SAND = {
