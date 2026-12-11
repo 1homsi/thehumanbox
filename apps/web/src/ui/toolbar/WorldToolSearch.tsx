@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ToolSprite } from './ToolSprite'
 import type { SandboxTool } from '../../simulation/sandbox'
+import { recentTools } from './recent-tools'
 import { searchWorldTools } from './tool-search'
 import { toolName } from './tool-tips'
 import { t, formatNumber } from '../../i18n'
@@ -61,7 +62,16 @@ export function WorldToolSearch({
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const returnFocus = useRef<HTMLElement | null>(null)
-  const results = useMemo(() => searchWorldTools(query), [query])
+  const results = useMemo(() => {
+    const hits = searchWorldTools(query)
+    if (!open || query.trim()) return hits
+    const recent = recentTools()
+    const top = recent.flatMap((id) => hits.filter((hit) => hit.tool.id === id))
+    return [
+      ...top.map((hit) => ({ ...hit, category: t('settings.recentTools') })),
+      ...hits.filter((hit) => !recent.includes(hit.tool.id)),
+    ]
+  }, [query, open])
   const onPickRef = useRef(onPick)
   useEffect(() => {
     onPickRef.current = onPick
