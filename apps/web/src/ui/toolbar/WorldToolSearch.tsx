@@ -68,7 +68,7 @@ export function WorldToolSearch({
     const recent = recentTools()
     const top = recent.flatMap((id) => hits.filter((hit) => hit.tool.id === id))
     return [
-      ...top.map((hit) => ({ ...hit, category: t('settings.recentTools') })),
+      ...top.map((hit) => ({ ...hit, category: t('dock.recentTools') })),
       ...hits.filter((hit) => !recent.includes(hit.tool.id)),
     ]
   }, [query, open])
