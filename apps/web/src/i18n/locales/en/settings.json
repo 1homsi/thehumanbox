@@ -1,7 +1,16 @@
 {
   "title": "Settings",
   "sectionsAria": "Settings sections",
+  "audio": {
+    "enabled": "Sound",
+    "desc": "Play game audio on this device.",
+    "master": "Master volume",
+    "ambience": "Ambience",
+    "effects": "Effects",
+    "music": "Music"
+  },
   "tabs": {
+    "audio": "Audio",
     "world": "world",
     "display": "display",
     "language": "language",

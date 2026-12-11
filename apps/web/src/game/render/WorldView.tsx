@@ -1,3 +1,4 @@
+import { useGameAudio } from '../audio/useGameAudio'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Game, World, Camera2D } from 'xipjs'
 import type { PrayerInfo, WorldState } from '../../shared/types'
@@ -92,6 +93,7 @@ export function WorldView({
   const containerRef = useRef<HTMLDivElement>(null)
   const commandRef = useRef<MapCommand | null>(null)
   const cameraStateRef = useRef({ x: cx, y: cy, zoom: 1.5 })
+  useGameAudio(latestWorld, cameraStateRef)
   // Dev builds only: lets cf-compare.html drive and read the camera.
   if (import.meta.env.DEV) (window as unknown as { __thbCamera?: unknown }).__thbCamera = cameraStateRef
   // `?bench`: the benchmark harness drives the camera through window.__thbBench.

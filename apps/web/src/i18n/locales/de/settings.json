@@ -1,7 +1,16 @@
 {
   "title": "Einstellungen",
   "sectionsAria": "Abschnitte der Einstellungen",
+  "audio": {
+    "enabled": "Ton",
+    "desc": "Spielton auf diesem Gerät abspielen.",
+    "master": "Gesamtlautstärke",
+    "ambience": "Umgebung",
+    "effects": "Effekte",
+    "music": "Musik"
+  },
   "tabs": {
+    "audio": "Audio",
     "world": "Welt",
     "display": "Anzeige",
     "language": "Sprache",

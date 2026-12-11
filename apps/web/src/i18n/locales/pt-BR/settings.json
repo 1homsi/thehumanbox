@@ -1,7 +1,16 @@
 {
   "title": "Configurações",
   "sectionsAria": "Seções de configurações",
+  "audio": {
+    "enabled": "Som",
+    "desc": "Reproduzir o áudio do jogo neste dispositivo.",
+    "master": "Volume geral",
+    "ambience": "Ambiente",
+    "effects": "Efeitos",
+    "music": "Música"
+  },
   "tabs": {
+    "audio": "Áudio",
     "world": "mundo",
     "display": "tela",
     "language": "idioma",

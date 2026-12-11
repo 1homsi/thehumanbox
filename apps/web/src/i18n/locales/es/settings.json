@@ -1,7 +1,16 @@
 {
   "title": "Ajustes",
   "sectionsAria": "Secciones de ajustes",
+  "audio": {
+    "enabled": "Sonido",
+    "desc": "Reproducir el sonido del juego en este dispositivo.",
+    "master": "Volumen general",
+    "ambience": "Ambiente",
+    "effects": "Efectos",
+    "music": "Música"
+  },
   "tabs": {
+    "audio": "Audio",
     "world": "mundo",
     "display": "pantalla",
     "language": "idioma",

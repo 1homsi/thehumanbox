@@ -1,7 +1,16 @@
 {
   "title": "设置",
   "sectionsAria": "设置分区",
+  "audio": {
+    "enabled": "游戏声音",
+    "desc": "在此设备上播放游戏声音。",
+    "master": "主音量",
+    "ambience": "环境音",
+    "effects": "音效",
+    "music": "音乐"
+  },
   "tabs": {
+    "audio": "音频",
     "world": "世界",
     "display": "显示",
     "language": "语言",

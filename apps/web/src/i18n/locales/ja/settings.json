@@ -1,7 +1,16 @@
 {
   "title": "設定",
   "sectionsAria": "設定のセクション",
+  "audio": {
+    "enabled": "ゲーム音",
+    "desc": "この端末でゲームの音を再生します。",
+    "master": "全体音量",
+    "ambience": "環境音",
+    "effects": "効果音",
+    "music": "音楽"
+  },
   "tabs": {
+    "audio": "オーディオ",
     "world": "世界",
     "display": "表示",
     "language": "言語",
