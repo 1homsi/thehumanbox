@@ -1,9 +1,9 @@
 {
+  "title": "设置",
+  "sectionsAria": "设置分区",
   "balanced": "均衡",
   "musicOnly": "仅音乐",
   "natureOnly": "仅自然音",
-  "title": "设置",
-  "sectionsAria": "设置分区",
   "audio": {
     "enabled": "游戏声音",
     "desc": "在此设备上播放游戏声音。",

@@ -1,9 +1,9 @@
 {
+  "title": "Configurações",
+  "sectionsAria": "Seções de configurações",
   "balanced": "Equilibrado",
   "musicOnly": "Só música",
   "natureOnly": "Só natureza",
-  "title": "Configurações",
-  "sectionsAria": "Seções de configurações",
   "audio": {
     "enabled": "Som",
     "desc": "Reproduzir o áudio do jogo neste dispositivo.",

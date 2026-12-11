@@ -1,9 +1,9 @@
 {
+  "title": "設定",
+  "sectionsAria": "設定のセクション",
   "balanced": "バランス",
   "musicOnly": "音楽のみ",
   "natureOnly": "自然音のみ",
-  "title": "設定",
-  "sectionsAria": "設定のセクション",
   "audio": {
     "enabled": "ゲーム音",
     "desc": "この端末でゲームの音を再生します。",

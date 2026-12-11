@@ -1,9 +1,9 @@
 {
+  "title": "Ajustes",
+  "sectionsAria": "Secciones de ajustes",
   "balanced": "Equilibrado",
   "musicOnly": "Solo música",
   "natureOnly": "Solo naturaleza",
-  "title": "Ajustes",
-  "sectionsAria": "Secciones de ajustes",
   "audio": {
     "enabled": "Sonido",
     "desc": "Reproducir el sonido del juego en este dispositivo.",
