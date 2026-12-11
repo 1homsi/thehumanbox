@@ -37,6 +37,10 @@
     "time": "時間"
   },
   "peopleGroup": "人物",
+  "illnessWords": "病気 疫病",
+  "fireWords": "山火事 消火",
+  "dryWords": "干ばつ 渇き",
+  "hungerWords": "食糧不足 飢饉 空腹",
   "tools": {
     "spawn1": "一人",
     "spawn5": "部族",

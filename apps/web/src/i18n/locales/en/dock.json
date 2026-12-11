@@ -37,6 +37,10 @@
     "time": "time"
   },
   "peopleGroup": "people",
+  "illnessWords": "sickness illness disease",
+  "fireWords": "wildfire fire extinguish",
+  "dryWords": "drought dry thirst",
+  "hungerWords": "food shortage hunger famine starvation",
   "tools": {
     "spawn1": "person",
     "spawn5": "tribe",

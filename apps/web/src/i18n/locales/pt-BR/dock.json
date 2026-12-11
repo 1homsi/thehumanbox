@@ -37,6 +37,10 @@
     "time": "tempo"
   },
   "peopleGroup": "pessoas",
+  "illnessWords": "doença doente",
+  "fireWords": "incêndio fogo apagar",
+  "dryWords": "seca sede",
+  "hungerWords": "falta de comida fome",
   "tools": {
     "spawn1": "pessoa",
     "spawn5": "tribo",

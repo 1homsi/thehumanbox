@@ -37,6 +37,10 @@
     "time": "czas"
   },
   "peopleGroup": "ludzie",
+  "illnessWords": "choroba chory",
+  "fireWords": "pożar ugasić",
+  "dryWords": "susza pragnienie",
+  "hungerWords": "brak żywności głód",
   "tools": {
     "spawn1": "osoba",
     "spawn5": "plemię",

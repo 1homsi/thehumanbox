@@ -37,6 +37,10 @@
     "time": "Zeit"
   },
   "peopleGroup": "Personen",
+  "illnessWords": "Krankheit krank",
+  "fireWords": "Waldbrand Feuer löschen",
+  "dryWords": "Dürre trocken Durst",
+  "hungerWords": "Nahrungsmangel Hunger Hungersnot",
   "tools": {
     "spawn1": "Person",
     "spawn5": "Stamm",

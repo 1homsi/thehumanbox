@@ -2,6 +2,18 @@ import { SANDBOX_CATEGORIES, type SandboxCategory, type SandboxTool } from '../.
 import { englishTip, toolName, toolTip } from './tool-tips'
 import { groupName } from './dock-tabs'
 
+import english from '../../i18n/locales/en/dock.json'
+import { t } from '../../i18n'
+
+const aliases: Partial<Record<string, 'hungerWords' | 'dryWords' | 'fireWords' | 'illnessWords'>> = {
+  gift_food: 'hungerWords',
+  harvest: 'hungerWords',
+  rain: 'dryWords',
+  water: 'dryWords',
+  douse: 'fireWords',
+  heal: 'illnessWords',
+  cure: 'illnessWords',
+}
 /** The words a tool is found by, in one language: its name, id, category and tip. */
 interface Words {
   label: string
@@ -28,7 +40,10 @@ function wordScore(word: string, tool: SandboxTool, { label, category, tip }: Wo
 function bestScore(word: string, tool: SandboxTool, category: SandboxCategory): number {
   const inLanguage: Words = { label: toolName(tool), category: groupName(category), tip: toolTip(tool) }
   const inEnglish: Words = { label: tool.label, category: category.label, tip: englishTip(tool) }
-  return Math.max(wordScore(word, tool, inLanguage), wordScore(word, tool, inEnglish))
+  const key = aliases[tool.id]
+  const alias =
+    key && (t(`dock.${key}` as const) + ' ' + english[key]).toLowerCase().split(/\s+/).includes(word)
+  return Math.max(alias ? 1 : 0, wordScore(word, tool, inLanguage), wordScore(word, tool, inEnglish))
 }
 
 export function searchWorldTools(query: string) {
