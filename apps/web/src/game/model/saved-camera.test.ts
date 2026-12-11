@@ -45,3 +45,17 @@ describe('the saved camera', () => {
     expect(readSavedCamera(WORLD)).toEqual({ x: 100, y: 50, zoom: 3 })
   })
 })
+
+it('returns to independent views and binds pending writes to the original seed', () => {
+  const seed = (value: string) => window.localStorage.setItem('thb-wasm-seed', value)
+  saveCamera({ x: 60, y: 90, zoom: 4 }, WORLD)
+  seed('8')
+  flushSavedCamera()
+  expect(readSavedCamera(WORLD)).toBeNull()
+  saveCamera({ x: 200, y: 150, zoom: 2 }, WORLD)
+  flushSavedCamera()
+  seed('7')
+  expect(readSavedCamera(WORLD)).toEqual({ x: 60, y: 90, zoom: 4 })
+  seed('8')
+  expect(readSavedCamera(WORLD)?.zoom).toBe(2)
+})

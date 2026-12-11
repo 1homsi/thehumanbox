@@ -88,17 +88,19 @@ export function CanvasCameraController({
 
   useEffect(() => {
     window.addEventListener('pagehide', flushSavedCamera)
-    // Another world took this one's place: show the whole new world, not the old one's saved view.
+    // Use the replacement world's saved view when available.
     const unsubscribe = useWorldReplaced.subscribe((state, previous) => {
       if (state.generation === previous.generation) return
-      commandRef.current = { kind: 'fit' }
+      const saved = readSavedCamera({ w: worldW, h: worldH })
+      commandRef.current = saved ? null : { kind: 'fit' }
+      if (saved) applyRef.current(saved)
     })
     return () => {
       window.removeEventListener('pagehide', flushSavedCamera)
       unsubscribe()
       flushSavedCamera()
     }
-  }, [commandRef])
+  }, [commandRef, worldW, worldH])
 
   useEffect(() => {
     if (followTarget)

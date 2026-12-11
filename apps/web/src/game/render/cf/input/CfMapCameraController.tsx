@@ -195,14 +195,16 @@ export function CfMapCameraController({
     }
   }, [])
 
-  // Another world took this one's place (the simulation hook has dropped the saved view): show it whole.
+  // Re-run the opening logic against the replacement world's seed.
   useEffect(
     () =>
       useWorldReplaced.subscribe((state, previous) => {
         if (state.generation === previous.generation) return
-        commandRef.current = { kind: 'fit' }
+        commandRef.current = null
+        initialized.current = false
+        engine.loop.markDirty()
       }),
-    [commandRef],
+    [commandRef, engine],
   )
 
   // A new viewport or world: draw once so the camera is clamped to it (the loop sleeps until woken).

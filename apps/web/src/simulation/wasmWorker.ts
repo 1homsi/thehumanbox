@@ -361,7 +361,7 @@ function replaceSimulation(candidate: SimInstance, nextSeed: string) {
   seed = nextSeed
   previous?.free()
   // The page's watches (famine warnings and the like) start over: the world they were watching is gone.
-  post({ type: 'world_replaced' })
+  post({ type: 'world_replaced', seed: nextSeed })
 }
 
 function markStorageReady(restored: boolean) {

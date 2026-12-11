@@ -5,7 +5,7 @@ import { FAILED_OUTCOME, parseCommandOutcome, type CommandOutcome } from './comm
 import { useWorldStore } from '../state/worldStore'
 import { useUIStore } from '../state/store'
 import { useWorldReplaced } from '../state/world-replaced'
-import { clearSavedCamera } from '../game/model/saved-camera'
+import { clearSavedCamera, flushSavedCamera } from '../game/model/saved-camera'
 import { binaryFramesReady, fetchSnapshotWithProgress, loadBinaryFrameDecoder, parseWorldFrame } from './wire'
 import { mergeFrame, type MergeCaches } from './merge'
 import { forgetWorldMods, receiveWorldMods } from './actions/world-mods'
@@ -455,8 +455,10 @@ export function useSimulation(source: WorldSource = 'native'): {
           animalCache.current = new Map()
           gridCache.current = null
           mergeBaseResetRef.current = true
-          // Here rather than in the map, which is not mounted while a home is open: the old view goes either way.
-          clearSavedCamera()
+          // Flush the previous seed before controllers read the replacement view.
+          flushSavedCamera()
+          if (m.seed) setOwnWorldSeed(m.seed)
+          else clearSavedCamera()
           useWorldReplaced.getState().bump()
         } else if (m.type === 'reset_done') {
           clearOwnWorldResetRequest()
