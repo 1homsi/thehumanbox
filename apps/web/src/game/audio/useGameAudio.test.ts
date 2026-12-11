@@ -1,3 +1,4 @@
+import type { WorldState } from '../../shared/types'
 // @vitest-environment happy-dom
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -31,7 +32,7 @@ it('only opens after opt-in and releases the device on mute and unmount', () => 
     },
   )
   function Game() {
-    useGameAudio()
+    useGameAudio({ current: {} as WorldState }, { current: { x: 0, y: 0, zoom: 1 } })
     return null
   }
   const root = createRoot(document.createElement('div'))

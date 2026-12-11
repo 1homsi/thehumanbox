@@ -1,11 +1,16 @@
+import type { Camera } from './position'
+import { Soundscape } from './soundscape'
+import type { WorldState } from '../../shared/types'
+import type { RefObject } from 'react'
 import { useEffect } from 'react'
 import { Mixer } from './mixer'
 import { useAudioSettings } from './settings'
 
 // Audio belongs to the mounted world. Never request an audio device before a gesture.
-export function useGameAudio() {
+export function useGameAudio(world: RefObject<WorldState>, camera: RefObject<Camera>) {
   useEffect(() => {
     let mixer: Mixer | undefined
+    let timer: number | undefined
     function unlock() {
       const levels = useAudioSettings.getState()
       if (!levels.enabled || document.hidden || !window.AudioContext) return
@@ -16,6 +21,10 @@ export function useGameAudio() {
           return
         }
         mixer.apply(levels)
+        const scene = new Soundscape(mixer)
+        timer = window.setInterval(() => {
+          if (!document.hidden && mixer?.ctx.state === 'running') scene.update(world.current, camera.current)
+        }, 250)
       }
       if (mixer.ctx.state !== 'running') void mixer.ctx.resume().catch(() => {})
     }
@@ -31,6 +40,7 @@ export function useGameAudio() {
       }
       mixer?.apply(levels)
       if (!levels.enabled && mixer) {
+        window.clearInterval(timer)
         void mixer.ctx.close().catch(() => {})
         mixer = undefined
       }
@@ -39,11 +49,12 @@ export function useGameAudio() {
     window.addEventListener('keydown', unlock)
     document.addEventListener('visibilitychange', visibility)
     return () => {
+      window.clearInterval(timer)
       unsubscribe()
       window.removeEventListener('pointerdown', unlock)
       window.removeEventListener('keydown', unlock)
       document.removeEventListener('visibilitychange', visibility)
       void mixer?.ctx.close().catch(() => {})
     }
-  }, [])
+  }, [world, camera])
 }
