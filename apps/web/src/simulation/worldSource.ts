@@ -274,7 +274,7 @@ export function requestOwnWorldRecovery(recoveryId: string): boolean {
     void showNotice(t('dialogs.worldNotice.storageUnavailable'), t('dialogs.worldNotice.notRecovered'))
     return false
   }
-  const camera = forgetSavedCameraForReload()
+  const camera = forgetSavedCameraForReload(true)
   return reloadAppSafely({
     operation: 'recovery',
     onFailure: () => {
