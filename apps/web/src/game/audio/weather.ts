@@ -31,8 +31,8 @@ export class WeatherAudio {
       if (flash && flash.slot !== this.lastStrike) {
         this.lastStrike = flash.slot
         const delay = 0.25 + Math.abs(flash.x) * 0.75
-        m.burst('ambience', 110, 0.95 * intensity, 2.8, delay)
-        m.burst('ambience', 62, 0.8 * intensity, 2, delay + 0.44)
+        m.burst('ambience', 110, 0.95 * intensity, 2.8, delay, flash.x)
+        m.burst('ambience', 62, 0.8 * intensity, 2, delay + 0.44, flash.x * 0.5)
       }
     }
     return !storm && !snow && world.season !== 'scarcity'

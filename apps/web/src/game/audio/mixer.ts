@@ -5,7 +5,7 @@ export class Mixer {
   private master: GainNode
   private buses: Record<Channel, GainNode>
   private noise?: AudioBuffer
-  private beds = new Map<string, GainNode>()
+  private beds = new Map<string, { gain: GainNode; stereo?: StereoPannerNode }>()
 
   // Share a single noise buffer across the continuously filtered layers.
   private noiseSource() {
@@ -19,7 +19,18 @@ export class Mixer {
     return source
   }
 
-  burst(channel: Channel, hz: number, volume: number, duration: number, delay = 0) {
+  private route(output: GainNode, channel: Channel, pan: number) {
+    if (!this.ctx.createStereoPanner) {
+      output.connect(this.buses[channel])
+      return
+    }
+    const stereo = this.ctx.createStereoPanner()
+    stereo.pan.value = pan
+    output.connect(stereo).connect(this.buses[channel])
+    return stereo
+  }
+
+  burst(channel: Channel, hz: number, volume: number, duration: number, delay = 0, pan = 0) {
     const t = this.ctx.currentTime + delay
     const source = this.noiseSource()
     const filter = this.ctx.createBiquadFilter()
@@ -29,14 +40,15 @@ export class Mixer {
     env.gain.setValueAtTime(0, t)
     env.gain.linearRampToValueAtTime(volume, t + Math.min(0.04, duration / 5))
     env.gain.exponentialRampToValueAtTime(0.0001, t + duration)
-    source.connect(filter).connect(env).connect(this.buses[channel])
+    source.connect(filter).connect(env)
+    this.route(env, channel, pan)
     source.start(t, Math.random())
     source.stop(t + duration)
   }
 
-  bed(id: string, hz: number, volume: number) {
-    let gain = this.beds.get(id)
-    if (!gain) {
+  bed(id: string, hz: number, volume: number, pan = 0) {
+    let bed = this.beds.get(id)
+    if (!bed) {
       if (volume <= 0) return
       const source = this.noiseSource()
       source.loop = true
@@ -44,13 +56,15 @@ export class Mixer {
       filter.type = 'bandpass'
       filter.frequency.value = hz
       filter.Q.value = 0.8
-      gain = this.ctx.createGain()
+      const gain = this.ctx.createGain()
       gain.gain.value = 0
-      source.connect(filter).connect(gain).connect(this.buses.ambience)
+      source.connect(filter).connect(gain)
+      bed = { gain, stereo: this.route(gain, 'ambience', pan) }
       source.start(0, Math.random() * 3)
-      this.beds.set(id, gain)
+      this.beds.set(id, bed)
     }
-    gain.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.55)
+    bed.stereo?.pan.setTargetAtTime(pan, this.ctx.currentTime, 0.18)
+    bed.gain.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.55)
   }
 
   constructor(ctx: AudioContext) {
@@ -73,7 +87,7 @@ export class Mixer {
       this.buses[ch].gain.setTargetAtTime(levels[ch] / 100, now, 0.02)
   }
 
-  tone(channel: Channel, hz: number, volume: number, duration: number, delay = 0, endHz = hz) {
+  tone(channel: Channel, hz: number, volume: number, duration: number, delay = 0, endHz = hz, pan = 0) {
     const t = this.ctx.currentTime + delay
     const source = this.ctx.createOscillator()
     source.frequency.setValueAtTime(hz, t)
@@ -82,7 +96,8 @@ export class Mixer {
     env.gain.setValueAtTime(0, t)
     env.gain.linearRampToValueAtTime(volume, t + Math.min(0.012, duration / 4))
     env.gain.exponentialRampToValueAtTime(0.0001, t + duration)
-    source.connect(env).connect(this.buses[channel])
+    source.connect(env)
+    this.route(env, channel, pan)
     source.start(t)
     source.stop(t + duration)
   }
