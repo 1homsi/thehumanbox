@@ -742,6 +742,7 @@
       "emptyRecords": "No records yet. Let the world run a little longer."
     }
   },
+  "closeFamily": "Close family",
   "tree": {
     "title": "Family tree",
     "heading": "FAMILY TREE",

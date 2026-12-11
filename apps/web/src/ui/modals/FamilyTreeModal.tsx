@@ -1,3 +1,4 @@
+import { closeFamily } from './close-family'
 import { personName } from '../../shared/personName'
 import { useMemo, useRef, useState, useCallback, useEffect } from 'react'
 import { stratify as d3stratify, hierarchy as d3hierarchy, tree as d3tree } from 'd3-hierarchy'
@@ -145,7 +146,12 @@ export function FamilyTreeModal({ organisms: livOrgs, sexWords, focusId = null, 
   const tfRef = useRef(tf)
   tfRef.current = tf
 
-  const { nodes, maxGen } = useMemo(() => layoutTree(organisms), [organisms])
+  const [focused, setFocused] = useState(false)
+  const visible = useMemo(
+    () => (focused && focusId ? closeFamily(organisms, focusId) : organisms),
+    [organisms, focused, focusId],
+  )
+  const { nodes, maxGen } = useMemo(() => layoutTree(visible), [visible])
 
   const generationLabels = useMemo(() => {
     const seen = new Map<number, number>()
@@ -506,12 +512,14 @@ export function FamilyTreeModal({ organisms: livOrgs, sexWords, focusId = null, 
         title={t('dialogs.tree.heading')}
         sub={t('dialogs.tree.summary', {
           alive: t('dialogs.tree.aliveCount', {
-            count: formatNumber(organisms.filter((o) => o.alive).length),
+            count: formatNumber(visible.filter((o) => o.alive).length),
           }),
           ancestors: t('dialogs.tree.ancestorCount', {
-            count: formatNumber(organisms.filter((o) => !o.alive).length),
+            count: formatNumber(visible.filter((o) => !o.alive).length),
           }),
-          generations: t('dialogs.tree.generationCount', { count: formatNumber((maxGen ?? 0) + 1) }),
+          generations: t('dialogs.tree.generationCount', {
+            count: formatNumber(focused ? generationLabels.length : (maxGen ?? 0) + 1),
+          }),
         })}
         onClose={onClose}
         closeLabel={t('dialogs.tree.close')}
@@ -602,6 +610,12 @@ export function FamilyTreeModal({ organisms: livOrgs, sexWords, focusId = null, 
         <button className="tree-zoom-btn" onClick={() => zoomBy(1.25)} aria-label={t('common.zoomIn')}>
           ＋
         </button>
+        {focusId && (
+          <button className="tree-zoom-btn" aria-pressed={focused} onClick={() => setFocused(!focused)}>
+            {focused ? '✓ ' : ''}
+            {t('dialogs.closeFamily')}
+          </button>
+        )}
         <button className="tree-zoom-btn" onClick={fitAll} title={t('dialogs.tree.fitAllTitle')}>
           {t('dialogs.tree.fitAll')}
         </button>
