@@ -1,4 +1,5 @@
 {
+  "quotaWarning": "약 {mb} MiB 남음. 백업을 내보내세요.",
   "title": "설정",
   "sectionsAria": "설정 섹션",
   "audio": {

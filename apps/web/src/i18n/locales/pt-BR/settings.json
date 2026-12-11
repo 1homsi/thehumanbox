@@ -1,4 +1,5 @@
 {
+  "quotaWarning": "Restam cerca de {mb} MiB. Exporte uma cópia.",
   "title": "Configurações",
   "sectionsAria": "Seções de configurações",
   "audio": {

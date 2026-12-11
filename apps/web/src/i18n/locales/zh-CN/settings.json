@@ -1,4 +1,5 @@
 {
+  "quotaWarning": "剩余约 {mb} MiB。请导出备份。",
   "title": "设置",
   "sectionsAria": "设置分区",
   "audio": {

@@ -1,4 +1,5 @@
 {
+  "quotaWarning": "About {mb} MiB left. Export a backup now.",
   "title": "Settings",
   "sectionsAria": "Settings sections",
   "audio": {
