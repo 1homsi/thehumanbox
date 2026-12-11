@@ -24,7 +24,10 @@ vi.mock('../../simulation/worldSource', () => ({
 }))
 vi.mock('../../simulation/wasmDb', () => ({
   listRecoveryWorlds: () =>
-    Promise.resolve([{ id: 'r1', seed: 's', tick: 1200, savedAt: 0, bytes: 1048576 }]),
+    Promise.resolve([
+      { id: 'r1', seed: 's', tick: 1200, savedAt: 0, bytes: 1048576, population: 0, version: '0.10.36' },
+      { id: 'old', seed: '2', tick: 15, savedAt: 0, bytes: 500 },
+    ]),
   loadWorld: vi.fn(),
   deleteWorld: vi.fn(),
 }))
@@ -52,6 +55,7 @@ describe('web recovery saves', () => {
     })
     expect(document.body.textContent).toContain('Year 1, Summer · day 3 · ')
     expect(document.body.textContent).not.toContain('tick 1,200')
+    expect(document.body.textContent).toContain('0 alive · v0.10.36')
     const button = (label: string) =>
       [...document.querySelectorAll('button')].find((el) => el.textContent?.trim() === label)
     await act(async () => {
