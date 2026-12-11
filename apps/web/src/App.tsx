@@ -84,6 +84,7 @@ import {
   shouldPauseForPhoneSheet,
   subscribeToOpenSheets,
 } from './ui/modals/openSheets'
+import { rememberTool } from './ui/toolbar/recent-tools'
 import { useWorldStore } from './state/worldStore'
 import { nearestLivingPerson } from './simulation/nearestPerson'
 import { IS_LOCAL_SERVER } from './shared/config'
@@ -390,6 +391,7 @@ function LiveApp() {
   const onPickTool = useCallback(
     (tool: SandboxTool) => {
       pairFirstRef.current = null
+      rememberTool(tool.id)
       trackEvent('tool_pick', {
         tool: tool.id,
         kind: tool.view ? 'view' : tool.time ? 'time' : tool.mode === 'instant' ? 'instant' : 'armed',
