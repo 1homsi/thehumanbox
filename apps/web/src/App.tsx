@@ -62,6 +62,7 @@ import {
   viewKeyAction,
 } from './game/model/shortcuts'
 import { tribeHome } from './game/model/tribe-peril'
+import { placementPulse } from './shared/haptics'
 import { useCameraFocus } from './state/camera-focus'
 import type { PrayerInfo } from './shared/types'
 import { DesktopDownloadToast } from './ui/toasts/DesktopDownloadToast'
@@ -84,7 +85,6 @@ import {
   shouldPauseForPhoneSheet,
   subscribeToOpenSheets,
 } from './ui/modals/openSheets'
-import { placementPulse } from './shared/haptics'
 import { useWorldStore } from './state/worldStore'
 import { nearestLivingPerson } from './simulation/nearestPerson'
 import { IS_LOCAL_SERVER } from './shared/config'

@@ -1,6 +1,4 @@
 {
-  "vibrationHint": "Un breve impulso conferma il posizionamento.",
-  "vibration": "Vibrazione al posizionamento",
   "title": "Impostazioni",
   "sectionsAria": "Sezioni delle impostazioni",
   "audio": {
@@ -47,6 +45,8 @@
     "toolNames": "Nomi degli strumenti",
     "toolNamesDesc": "Mostra il nome di ogni strumento sotto la sua icona nella barra in basso."
   },
+  "vibrationHint": "Un breve impulso conferma il posizionamento.",
+  "vibration": "Vibrazione al posizionamento",
   "accessibility": {
     "section": "Accessibilità",
     "colorBlind": "Palette per daltonici",

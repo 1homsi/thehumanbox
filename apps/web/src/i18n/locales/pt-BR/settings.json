@@ -1,6 +1,4 @@
 {
-  "vibrationHint": "Um pulso curto confirma a colocação.",
-  "vibration": "Vibração ao colocar",
   "title": "Configurações",
   "sectionsAria": "Seções de configurações",
   "audio": {
@@ -47,6 +45,8 @@
     "toolNames": "Nomes das ferramentas",
     "toolNamesDesc": "Mostra o nome de cada ferramenta sob o ícone na barra inferior."
   },
+  "vibrationHint": "Um pulso curto confirma a colocação.",
+  "vibration": "Vibração ao colocar",
   "accessibility": {
     "section": "Acessibilidade",
     "colorBlind": "Paleta para daltonismo",

@@ -1,6 +1,4 @@
 {
-  "vibrationHint": "成功放置后短暂振动。",
-  "vibration": "放置振动",
   "title": "设置",
   "sectionsAria": "设置分区",
   "audio": {
@@ -47,6 +45,8 @@
     "toolNames": "工具名称",
     "toolNamesDesc": "在底部工具栏的每个图标下显示工具名称。"
   },
+  "vibrationHint": "成功放置后短暂振动。",
+  "vibration": "放置振动",
   "accessibility": {
     "section": "无障碍",
     "colorBlind": "色盲调色板",
