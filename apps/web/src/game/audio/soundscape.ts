@@ -1,3 +1,4 @@
+import { WeatherAudio } from './weather'
 import type { WorldState } from '../../shared/types'
 import { BIOME_ID, TILE_ID } from '../model/terrain-ids'
 import { TILE } from '../model/palette'
@@ -33,6 +34,7 @@ export function habitat(grid: WorldState['grid'], camera: Camera) {
 
 export class Soundscape {
   private mixer: Mixer
+  private weather = new WeatherAudio()
   private nextCall = 0
   constructor(mixer: Mixer) {
     this.mixer = mixer
@@ -43,7 +45,8 @@ export class Soundscape {
     const local = habitat(world.grid, camera)
     m.bed('shore', 440, local.surf * (0.26 + 0.12 * Math.sin(t * 1.15) + 0.04 * Math.sin(t * 2.4)))
     m.bed('leaves', 1850, local.trees * (0.044 + 0.016 * Math.sin(t * 0.74)))
-    if (t >= this.nextCall) {
+    const wildlife = this.weather.update(m, world, Date.now())
+    if (wildlife && t >= this.nextCall) {
       this.nextCall = t + 2.6 + Math.random() * 4
       if (world.is_day && local.trees > 0) {
         const pitch = 1800 + Math.random() * 650

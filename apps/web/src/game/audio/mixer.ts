@@ -8,7 +8,7 @@ export class Mixer {
   private beds = new Map<string, GainNode>()
 
   // Share a single noise buffer across the continuously filtered layers.
-  noiseSource() {
+  private noiseSource() {
     if (!this.noise) {
       this.noise = this.ctx.createBuffer(1, this.ctx.sampleRate * 4, this.ctx.sampleRate)
       const data = this.noise.getChannelData(0)
@@ -17,6 +17,21 @@ export class Mixer {
     const source = this.ctx.createBufferSource()
     source.buffer = this.noise
     return source
+  }
+
+  burst(channel: Channel, hz: number, volume: number, duration: number, delay = 0) {
+    const t = this.ctx.currentTime + delay
+    const source = this.noiseSource()
+    const filter = this.ctx.createBiquadFilter()
+    filter.type = 'bandpass'
+    filter.frequency.value = hz
+    const env = this.ctx.createGain()
+    env.gain.setValueAtTime(0, t)
+    env.gain.linearRampToValueAtTime(volume, t + Math.min(0.04, duration / 5))
+    env.gain.exponentialRampToValueAtTime(0.0001, t + duration)
+    source.connect(filter).connect(env).connect(this.buses[channel])
+    source.start(t, Math.random())
+    source.stop(t + duration)
   }
 
   bed(id: string, hz: number, volume: number) {
