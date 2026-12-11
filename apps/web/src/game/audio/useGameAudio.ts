@@ -30,7 +30,7 @@ export function useGameAudio(world: RefObject<WorldState>, camera: RefObject<Cam
     }
     function visibility() {
       if (document.hidden) void mixer?.ctx.suspend().catch(() => {})
-      else if (mixer) unlock()
+      else if (mixer || navigator.userActivation?.hasBeenActive) unlock()
     }
     const unsubscribe = useAudioSettings.subscribe((levels, previous) => {
       if (levels.enabled && !previous.enabled) {
@@ -45,6 +45,8 @@ export function useGameAudio(world: RefObject<WorldState>, camera: RefObject<Cam
         mixer = undefined
       }
     })
+    // Returning from an interior remounts the map after the Back gesture.
+    if (navigator.userActivation?.hasBeenActive) unlock()
     window.addEventListener('pointerdown', unlock)
     window.addEventListener('keydown', unlock)
     document.addEventListener('visibilitychange', visibility)
