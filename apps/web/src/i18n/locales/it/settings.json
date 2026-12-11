@@ -1,5 +1,4 @@
 {
-  "quotaWarning": "Restano circa {mb} MiB. Esporta una copia.",
   "title": "Impostazioni",
   "sectionsAria": "Sezioni delle impostazioni",
   "audio": {
@@ -74,6 +73,7 @@
     "keys": "Tasti",
     "keysDesc": "I tasti a cui il gioco risponde. Premi ? sulla mappa per vederli anche lì."
   },
+  "quotaWarning": "Restano circa {mb} MiB. Esporta una copia.",
   "web": {
     "playMode": "Modalità di gioco",
     "privateWorld": "mondo privato nel browser",

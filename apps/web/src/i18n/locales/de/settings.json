@@ -1,5 +1,4 @@
 {
-  "quotaWarning": "Noch etwa {mb} MiB. Jetzt Sicherung exportieren.",
   "title": "Einstellungen",
   "sectionsAria": "Abschnitte der Einstellungen",
   "audio": {
@@ -74,6 +73,7 @@
     "keys": "Tastenkürzel",
     "keysDesc": "Die Tasten, auf die das Spiel reagiert. Drück ? auf der Karte, um sie dort zu sehen."
   },
+  "quotaWarning": "Noch etwa {mb} MiB. Jetzt Sicherung exportieren.",
   "web": {
     "playMode": "Spielmodus",
     "privateWorld": "private Browser-Welt",

@@ -1,5 +1,4 @@
 {
-  "quotaWarning": "About {mb} MiB left. Export a backup now.",
   "title": "Settings",
   "sectionsAria": "Settings sections",
   "audio": {
@@ -74,6 +73,7 @@
     "keys": "Keyboard keys",
     "keysDesc": "The keys the game answers to. Press ? on the map to see them there too."
   },
+  "quotaWarning": "About {mb} MiB left. Export a backup now.",
   "web": {
     "playMode": "Play mode",
     "privateWorld": "private browser world",

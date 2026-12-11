@@ -1,5 +1,4 @@
 {
-  "quotaWarning": "Pozostało około {mb} MiB. Wyeksportuj kopię.",
   "title": "Ustawienia",
   "sectionsAria": "Sekcje ustawień",
   "audio": {
@@ -74,6 +73,7 @@
     "keys": "Klawisze",
     "keysDesc": "Klawisze, na które reaguje gra. Naciśnij ? na mapie, by zobaczyć je także tam."
   },
+  "quotaWarning": "Pozostało około {mb} MiB. Wyeksportuj kopię.",
   "web": {
     "playMode": "Tryb gry",
     "privateWorld": "prywatny świat w przeglądarce",

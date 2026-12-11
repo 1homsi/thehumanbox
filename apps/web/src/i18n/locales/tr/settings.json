@@ -1,5 +1,4 @@
 {
-  "quotaWarning": "Yaklaşık {mb} MiB kaldı. Yedek dışa aktarın.",
   "title": "Ayarlar",
   "sectionsAria": "Ayar bölümleri",
   "audio": {
@@ -74,6 +73,7 @@
     "keys": "Klavye tuşları",
     "keysDesc": "Oyunun tepki verdiği tuşlar. Haritada ? tuşuna basarak orada da görebilirsin."
   },
+  "quotaWarning": "Yaklaşık {mb} MiB kaldı. Yedek dışa aktarın.",
   "web": {
     "playMode": "Oyun modu",
     "privateWorld": "özel tarayıcı dünyası",
