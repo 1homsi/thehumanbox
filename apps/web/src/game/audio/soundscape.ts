@@ -1,3 +1,4 @@
+import { Music } from './music'
 import { WeatherAudio } from './weather'
 import type { WorldState } from '../../shared/types'
 import { BIOME_ID, TILE_ID } from '../model/terrain-ids'
@@ -48,6 +49,7 @@ export function habitat(grid: WorldState['grid'], camera: Camera) {
 export class Soundscape {
   private mixer: Mixer
   private weather = new WeatherAudio()
+  private music = new Music()
   private activity = new ActivityAudio()
   private nextCall = 0
   constructor(mixer: Mixer) {
@@ -56,6 +58,7 @@ export class Soundscape {
   update(world: WorldState, camera: Camera) {
     const m = this.mixer
     const t = m.ctx.currentTime
+    this.music.update(m, world)
     this.activity.update(m, world, camera)
     const local = habitat(world.grid, camera)
     m.bed(
