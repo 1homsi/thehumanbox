@@ -1,4 +1,5 @@
-import { Soundscape, type Camera } from './soundscape'
+import type { Camera } from './position'
+import { Soundscape } from './soundscape'
 import type { WorldState } from '../../shared/types'
 import type { RefObject } from 'react'
 import { useEffect } from 'react'
