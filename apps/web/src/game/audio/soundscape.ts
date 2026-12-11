@@ -1,21 +1,11 @@
+import { Music } from './music'
 import { WeatherAudio } from './weather'
 import type { WorldState } from '../../shared/types'
 import { BIOME_ID, TILE_ID } from '../model/terrain-ids'
 import { TILE } from '../model/palette'
 import type { Mixer } from './mixer'
-export type Camera = { x: number; y: number; zoom: number }
-
-// Local sources use grid coordinates. Pull the stereo field inward at overview zoom.
-export function position(camera: Camera, x: number, y: number) {
-  const dx = x - camera.x / TILE,
-    dy = y - camera.y / TILE
-  const detail = Math.min(1, camera.zoom / 1.5)
-  return {
-    pan: Math.max(-0.85, Math.min(0.85, dx / 10)) * detail,
-    volume: detail * Math.max(0, 1 - Math.hypot(dx, dy) / 16),
-  }
-}
-
+import { position, type Camera } from './position'
+import { ActivityAudio } from './activity'
 // Camera pixels are local to the grid, even for worlds with a nonzero origin.
 export function habitat(grid: WorldState['grid'], camera: Camera) {
   const cx = Math.floor(camera.x / TILE),
@@ -59,6 +49,8 @@ export function habitat(grid: WorldState['grid'], camera: Camera) {
 export class Soundscape {
   private mixer: Mixer
   private weather = new WeatherAudio()
+  private music = new Music()
+  private activity = new ActivityAudio()
   private nextCall = 0
   constructor(mixer: Mixer) {
     this.mixer = mixer
@@ -66,6 +58,8 @@ export class Soundscape {
   update(world: WorldState, camera: Camera) {
     const m = this.mixer
     const t = m.ctx.currentTime
+    this.music.update(m, world)
+    this.activity.update(m, world, camera)
     const local = habitat(world.grid, camera)
     m.bed(
       'shore',
