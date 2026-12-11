@@ -71,7 +71,6 @@ export function WorldView({
   const viewFlags = useUIStore((s) => s.viewFlags)
   const onOrgSelect = useUIStore((s) => s.selectOrg)
   // Dev builds only: the console and the browser checks read and steer the UI through this.
-  useGameAudio()
   const latestWorld = useRef(world)
   latestWorld.current = world
   useEffect(() => {
@@ -94,6 +93,7 @@ export function WorldView({
   const containerRef = useRef<HTMLDivElement>(null)
   const commandRef = useRef<MapCommand | null>(null)
   const cameraStateRef = useRef({ x: cx, y: cy, zoom: 1.5 })
+  useGameAudio(latestWorld, cameraStateRef)
   // Dev builds only: lets cf-compare.html drive and read the camera.
   if (import.meta.env.DEV) (window as unknown as { __thbCamera?: unknown }).__thbCamera = cameraStateRef
   // `?bench`: the benchmark harness drives the camera through window.__thbBench.
