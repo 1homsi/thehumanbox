@@ -27,6 +27,7 @@ import { lowQuota } from '../../simulation/quota-warning'
 import { unpackSave } from '../../simulation/saveContainer'
 import { DESKTOP_PAUSE_WHEN_HIDDEN_EVENT } from '../../shared/desktopVisibility'
 import { formatDateTime, formatNumber, t } from '../../i18n'
+import { exportName } from '../../simulation/export-name'
 import { eventDate } from '../event-date'
 import { trackEvent } from '../../shared/observability'
 import { LanguageTab } from './LanguageTab'
@@ -71,7 +72,7 @@ function WorldSourceSection() {
       .catch((error) => setStorageMessage(t('settings.web.listFailed', { error: String(error) })))
   }, [source])
 
-  async function exportSavedWorld(id: string, label: string) {
+  async function exportSavedWorld(id: string) {
     const kind = id === OWN_WORLD_ID ? 'own' : 'recovery'
     setStorageBusy(true)
     setStorageMessage(null)
@@ -85,10 +86,10 @@ function WorldSourceSection() {
       const url = URL.createObjectURL(new Blob([bytes], { type: 'application/json' }))
       const link = document.createElement('a')
       link.href = url
-      link.download = `thehumanbox-${label}-tick-${saved.tick}.world.save`
+      link.download = exportName(saved.seed, saved.tick, kind === 'recovery')
       link.click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
-      setStorageMessage(t('settings.web.exported', { when: eventDate(saved.tick) }))
+      setStorageMessage(t('settings.web.exported', { when: eventDate(saved.tick) }) + ' · ' + link.download)
       trackEvent('world_export', { kind, ok: true })
     } catch (error) {
       trackEvent('world_export', { kind, ok: false })
@@ -141,7 +142,7 @@ function WorldSourceSection() {
             <button
               className="lang-btn"
               disabled={storageBusy}
-              onClick={() => void exportSavedWorld(OWN_WORLD_ID, 'my-world')}
+              onClick={() => void exportSavedWorld(OWN_WORLD_ID)}
             >
               ↓ {t('settings.web.exportSave')}
             </button>
@@ -186,7 +187,7 @@ function WorldSourceSection() {
               <button
                 className="lang-btn"
                 disabled={storageBusy}
-                onClick={() => void exportSavedWorld(recovery.id, 'recovery')}
+                onClick={() => void exportSavedWorld(recovery.id)}
               >
                 {t('common.export')}
               </button>
