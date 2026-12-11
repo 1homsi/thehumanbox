@@ -1,4 +1,8 @@
 {
+  "illnessWords": "choroba chory",
+  "fireWords": "pożar ugasić",
+  "dryWords": "susza pragnienie",
+  "hungerWords": "brak żywności głód",
   "title": "Ustawienia",
   "sectionsAria": "Sekcje ustawień",
   "audio": {

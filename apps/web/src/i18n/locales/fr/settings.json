@@ -1,4 +1,8 @@
 {
+  "illnessWords": "maladie malade",
+  "fireWords": "incendie feu éteindre",
+  "dryWords": "sécheresse soif",
+  "hungerWords": "manque de nourriture faim famine",
   "title": "Paramètres",
   "sectionsAria": "Sections des paramètres",
   "audio": {

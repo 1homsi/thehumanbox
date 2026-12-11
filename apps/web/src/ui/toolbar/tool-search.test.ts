@@ -24,3 +24,14 @@ describe('searchable world tools', () => {
     expect(ids).toContain('plant_mushroom')
   })
 })
+
+it('matches problems without overriding exact labels', () => {
+  for (const [q, id] of [
+    ['food shortage', 'gift_food'],
+    ['drought', 'rain'],
+    ['wildfire', 'douse'],
+    ['illness', 'heal'],
+  ])
+    expect(searchWorldTools(q).some((hit) => hit.tool.id === id)).toBe(true)
+  expect(searchWorldTools('fire')[0].tool.id).toBe('fire')
+})

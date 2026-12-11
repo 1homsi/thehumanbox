@@ -1,4 +1,8 @@
 {
+  "illnessWords": "doença doente",
+  "fireWords": "incêndio fogo apagar",
+  "dryWords": "seca sede",
+  "hungerWords": "falta de comida fome",
   "title": "Configurações",
   "sectionsAria": "Seções de configurações",
   "audio": {

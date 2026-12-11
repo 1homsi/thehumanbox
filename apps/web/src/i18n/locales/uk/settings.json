@@ -1,4 +1,8 @@
 {
+  "illnessWords": "хвороба хворий",
+  "fireWords": "пожежа гасити",
+  "dryWords": "посуха спрага",
+  "hungerWords": "нестача їжі голод",
   "title": "Налаштування",
   "sectionsAria": "Розділи налаштувань",
   "audio": {

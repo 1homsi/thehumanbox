@@ -1,4 +1,8 @@
 {
+  "illnessWords": "malattia malato",
+  "fireWords": "incendio fuoco spegnere",
+  "dryWords": "siccità sete",
+  "hungerWords": "carenza di cibo fame carestia",
   "title": "Impostazioni",
   "sectionsAria": "Sezioni delle impostazioni",
   "audio": {

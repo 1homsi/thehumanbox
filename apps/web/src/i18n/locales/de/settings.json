@@ -1,4 +1,8 @@
 {
+  "illnessWords": "Krankheit krank",
+  "fireWords": "Waldbrand Feuer löschen",
+  "dryWords": "Dürre trocken Durst",
+  "hungerWords": "Nahrungsmangel Hunger Hungersnot",
   "title": "Einstellungen",
   "sectionsAria": "Abschnitte der Einstellungen",
   "audio": {

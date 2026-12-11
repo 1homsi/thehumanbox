@@ -1,4 +1,8 @@
 {
+  "illnessWords": "질병 감염",
+  "fireWords": "산불 화재 진화",
+  "dryWords": "가뭄 갈증",
+  "hungerWords": "식량 부족 기근 배고픔",
   "title": "설정",
   "sectionsAria": "설정 섹션",
   "audio": {
