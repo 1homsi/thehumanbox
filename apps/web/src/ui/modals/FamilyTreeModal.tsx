@@ -613,7 +613,7 @@ export function FamilyTreeModal({ organisms: livOrgs, sexWords, focusId = null, 
         {focusId && (
           <button className="tree-zoom-btn" aria-pressed={focused} onClick={() => setFocused(!focused)}>
             {focused ? '✓ ' : ''}
-            {t('settings.closeFamily')}
+            {t('dialogs.closeFamily')}
           </button>
         )}
         <button className="tree-zoom-btn" onClick={fitAll} title={t('dialogs.tree.fitAllTitle')}>
