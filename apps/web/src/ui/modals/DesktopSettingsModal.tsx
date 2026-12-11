@@ -1,4 +1,4 @@
-import { useAudioSettings } from '../../game/audio/settings'
+import { presets, useAudioSettings } from '../../game/audio/settings'
 import { useEffect, useState } from 'react'
 import clsx from 'clsx'
 import { Modal, ModalHeader } from './Modal'
@@ -286,6 +286,23 @@ function AudioTab() {
           label={t('settings.audio.enabled')}
         />
       </SettingRow>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBlock: 12 }}>
+        {(['balanced', 'natureOnly', 'musicOnly'] as const).map((id) => {
+          const mix = presets[id]
+          const selected =
+            levels.ambience === mix.ambience && levels.effects === mix.effects && levels.music === mix.music
+          return (
+            <button
+              key={id}
+              className={clsx('lang-btn', selected && 'active')}
+              aria-pressed={selected}
+              onClick={() => useAudioSettings.setState(mix)}
+            >
+              {t(`settings.${id}` as const)}
+            </button>
+          )
+        })}
+      </div>
       {(['master', 'ambience', 'effects', 'music'] as const).map((channel) => {
         const label = t(`settings.audio.${channel}` as const)
         return (

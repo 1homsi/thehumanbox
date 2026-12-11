@@ -1,4 +1,7 @@
 {
+  "balanced": "Баланс",
+  "musicOnly": "Только музыка",
+  "natureOnly": "Только природа",
   "title": "Настройки",
   "sectionsAria": "Разделы настроек",
   "audio": {

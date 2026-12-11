@@ -1,4 +1,7 @@
 {
+  "balanced": "Balanced",
+  "musicOnly": "Music only",
+  "natureOnly": "Nature only",
   "title": "Settings",
   "sectionsAria": "Settings sections",
   "audio": {

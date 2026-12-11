@@ -1,4 +1,7 @@
 {
+  "balanced": "Équilibré",
+  "musicOnly": "Musique seule",
+  "natureOnly": "Nature seule",
   "title": "Paramètres",
   "sectionsAria": "Sections des paramètres",
   "audio": {

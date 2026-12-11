@@ -3,6 +3,12 @@ import { create } from 'zustand'
 export const defaults = { enabled: false, master: 55, ambience: 65, effects: 60, music: 35 }
 export type Levels = typeof defaults
 export type Channel = Exclude<keyof Levels, 'enabled' | 'master'>
+const { ambience, effects, music } = defaults
+export const presets = {
+  balanced: { ambience, effects, music },
+  natureOnly: { ambience, effects: 0, music: 0 },
+  musicOnly: { ambience: 0, effects: 0, music },
+}
 const key = 'thb.audio.v1'
 
 export function levelsFrom(raw: unknown): Levels {

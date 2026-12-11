@@ -1,4 +1,7 @@
 {
+  "balanced": "Ausgewogen",
+  "musicOnly": "Nur Musik",
+  "natureOnly": "Nur Natur",
   "title": "Einstellungen",
   "sectionsAria": "Abschnitte der Einstellungen",
   "audio": {

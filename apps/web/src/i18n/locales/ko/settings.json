@@ -1,4 +1,7 @@
 {
+  "balanced": "균형",
+  "musicOnly": "음악만",
+  "natureOnly": "자연음만",
   "title": "설정",
   "sectionsAria": "설정 섹션",
   "audio": {
