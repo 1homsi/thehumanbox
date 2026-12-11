@@ -1,8 +1,4 @@
 {
-  "illnessWords": "sickness illness disease",
-  "fireWords": "wildfire fire extinguish",
-  "dryWords": "drought dry thirst",
-  "hungerWords": "food shortage hunger famine starvation",
   "title": "Settings",
   "sectionsAria": "Settings sections",
   "audio": {

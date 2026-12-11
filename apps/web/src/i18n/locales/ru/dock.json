@@ -37,6 +37,10 @@
     "time": "время"
   },
   "peopleGroup": "люди",
+  "illnessWords": "болезнь болен",
+  "fireWords": "пожар потушить",
+  "dryWords": "засуха жажда",
+  "hungerWords": "нехватка еды голод",
   "tools": {
     "spawn1": "человек",
     "spawn5": "племя",

@@ -37,6 +37,10 @@
     "time": "시간"
   },
   "peopleGroup": "사람",
+  "illnessWords": "질병 감염",
+  "fireWords": "산불 화재 진화",
+  "dryWords": "가뭄 갈증",
+  "hungerWords": "식량 부족 기근 배고픔",
   "tools": {
     "spawn1": "사람",
     "spawn5": "부족",

@@ -37,6 +37,10 @@
     "time": "时间"
   },
   "peopleGroup": "人物",
+  "illnessWords": "生病 疾病",
+  "fireWords": "火灾 灭火",
+  "dryWords": "干旱 口渴",
+  "hungerWords": "食物短缺 饥荒 饥饿",
   "tools": {
     "spawn1": "人",
     "spawn5": "部落",

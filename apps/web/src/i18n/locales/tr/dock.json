@@ -37,6 +37,10 @@
     "time": "zaman"
   },
   "peopleGroup": "insanlar",
+  "illnessWords": "hastalık hasta",
+  "fireWords": "yangın söndür",
+  "dryWords": "kuraklık susuzluk",
+  "hungerWords": "gıda kıtlığı açlık",
   "tools": {
     "spawn1": "kişi",
     "spawn5": "kabile",

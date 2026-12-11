@@ -37,6 +37,10 @@
     "time": "temps"
   },
   "peopleGroup": "personnes",
+  "illnessWords": "maladie malade",
+  "fireWords": "incendie feu éteindre",
+  "dryWords": "sécheresse soif",
+  "hungerWords": "manque de nourriture faim famine",
   "tools": {
     "spawn1": "personne",
     "spawn5": "tribu",

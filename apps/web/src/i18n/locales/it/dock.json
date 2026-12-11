@@ -37,6 +37,10 @@
     "time": "tempo"
   },
   "peopleGroup": "persone",
+  "illnessWords": "malattia malato",
+  "fireWords": "incendio fuoco spegnere",
+  "dryWords": "siccità sete",
+  "hungerWords": "carenza di cibo fame carestia",
   "tools": {
     "spawn1": "persona",
     "spawn5": "tribù",
