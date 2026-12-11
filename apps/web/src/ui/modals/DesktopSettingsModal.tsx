@@ -1,3 +1,4 @@
+import { useHaptics } from '../../shared/haptics'
 import { useAudioSettings } from '../../game/audio/settings'
 import { useEffect, useState } from 'react'
 import clsx from 'clsx'
@@ -356,19 +357,31 @@ function DisplayTab() {
 }
 
 function AccessibilityTab() {
+  const vibration = useHaptics()
   const setViewFlag = useUIStore((s) => s.setViewFlag)
   const colorBlind = useViewFlag('colorBlind')
   return (
-    <SettingRow
-      title={t('settings.accessibility.colorBlind')}
-      desc={t('settings.accessibility.colorBlindDesc')}
-    >
-      <Switch
-        checked={!!colorBlind}
-        onChange={(v) => setViewFlag('colorBlind', v)}
-        label={t('settings.accessibility.colorBlind')}
-      />
-    </SettingRow>
+    <>
+      <SettingRow
+        title={t('settings.accessibility.colorBlind')}
+        desc={t('settings.accessibility.colorBlindDesc')}
+      >
+        <Switch
+          checked={!!colorBlind}
+          onChange={(v) => setViewFlag('colorBlind', v)}
+          label={t('settings.accessibility.colorBlind')}
+        />
+      </SettingRow>
+      {typeof navigator.vibrate === 'function' && (
+        <SettingRow title={t('settings.vibration')} desc={t('settings.vibrationHint')}>
+          <Switch
+            checked={vibration}
+            onChange={(on) => useHaptics.setState(on)}
+            label={t('settings.vibration')}
+          />
+        </SettingRow>
+      )}
+    </>
   )
 }
 

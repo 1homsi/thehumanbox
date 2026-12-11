@@ -1,4 +1,6 @@
 {
+  "vibrationHint": "Une courte vibration confirme le placement.",
+  "vibration": "Vibration au placement",
   "title": "Paramètres",
   "sectionsAria": "Sections des paramètres",
   "audio": {

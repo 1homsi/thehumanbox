@@ -84,6 +84,7 @@ import {
   shouldPauseForPhoneSheet,
   subscribeToOpenSheets,
 } from './ui/modals/openSheets'
+import { placementPulse } from './shared/haptics'
 import { useWorldStore } from './state/worldStore'
 import { nearestLivingPerson } from './simulation/nearestPerson'
 import { IS_LOCAL_SERVER } from './shared/config'
@@ -527,6 +528,7 @@ function LiveApp() {
       setSandboxStatus(t('header.sandbox.toolAt', { tool: label, x, y }))
       const outcome = await sendCommand(tool.build!(x, y, brush, count))
       if (outcome.applied) {
+        placementPulse()
         countToolApply(tool.id)
         useTutorial.getState().noteTool(tool.id)
         useOpeningGuide.getState().noteResult({ tool: tool.id, code: outcome.code, name: outcome.name })

@@ -1,4 +1,6 @@
 {
+  "vibrationHint": "배치에 성공하면 짧게 진동합니다.",
+  "vibration": "배치 진동",
   "title": "설정",
   "sectionsAria": "설정 섹션",
   "audio": {

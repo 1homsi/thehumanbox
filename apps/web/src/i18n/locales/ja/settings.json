@@ -1,4 +1,6 @@
 {
+  "vibrationHint": "配置が成功すると短く振動します。",
+  "vibration": "配置時の振動",
   "title": "設定",
   "sectionsAria": "設定のセクション",
   "audio": {

@@ -1,4 +1,6 @@
 {
+  "vibrationHint": "A short pulse confirms a successful placement.",
+  "vibration": "Placement vibration",
   "title": "Settings",
   "sectionsAria": "Settings sections",
   "audio": {

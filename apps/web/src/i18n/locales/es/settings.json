@@ -1,4 +1,6 @@
 {
+  "vibrationHint": "Un pulso breve confirma la colocación.",
+  "vibration": "Vibración al colocar",
   "title": "Ajustes",
   "sectionsAria": "Secciones de ajustes",
   "audio": {
