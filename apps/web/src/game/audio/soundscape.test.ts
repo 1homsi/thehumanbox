@@ -18,3 +18,11 @@ it('mixes waves only where land meets water and birds only on wooded land', () =
   expect(sample(40)).toMatchObject({ surf: 0, trees: 1 })
   expect(sample(-20).land).toBe(0)
 })
+
+it('places the ocean and forest on opposite sides of the listener', () => {
+  const view = { x: 24 * TILE, y: 10 * TILE, zoom: 2 }
+  const near = habitat(coast(), view)
+  expect(near.wavePan).toBeLessThan(0)
+  expect(near.treePan).toBeGreaterThan(0)
+  expect(habitat(coast(), { ...view, zoom: 0.2 }).treePan).toBeLessThan(near.treePan)
+})
