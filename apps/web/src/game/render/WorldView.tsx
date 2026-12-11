@@ -1,3 +1,4 @@
+import { useGameAudio } from '../audio/useGameAudio'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Game, World, Camera2D } from 'xipjs'
 import type { PrayerInfo, WorldState } from '../../shared/types'
@@ -70,6 +71,7 @@ export function WorldView({
   const viewFlags = useUIStore((s) => s.viewFlags)
   const onOrgSelect = useUIStore((s) => s.selectOrg)
   // Dev builds only: the console and the browser checks read and steer the UI through this.
+  useGameAudio()
   const latestWorld = useRef(world)
   latestWorld.current = world
   useEffect(() => {

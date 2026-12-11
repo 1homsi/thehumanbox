@@ -1,7 +1,16 @@
 {
   "title": "Ustawienia",
   "sectionsAria": "Sekcje ustawień",
+  "audio": {
+    "enabled": "Dźwięk gry",
+    "desc": "Odtwarzaj dźwięki gry na tym urządzeniu.",
+    "master": "Głośność ogólna",
+    "ambience": "Otoczenie",
+    "effects": "Efekty",
+    "music": "Muzyka"
+  },
   "tabs": {
+    "audio": "Dźwięk",
     "world": "świat",
     "display": "ekran",
     "language": "język",

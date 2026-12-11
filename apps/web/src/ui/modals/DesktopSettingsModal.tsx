@@ -1,3 +1,4 @@
+import { useAudioSettings } from '../../game/audio/settings'
 import { useEffect, useState } from 'react'
 import clsx from 'clsx'
 import { Modal, ModalHeader } from './Modal'
@@ -229,14 +230,24 @@ const POPULATION_CAP_PRESETS = [
 ] as const
 
 type TabId =
-  'world' | 'language' | 'display' | 'access' | 'performance' | 'mods' | 'help' | 'simulation' | 'app'
+  | 'world'
+  | 'language'
+  | 'display'
+  | 'audio'
+  | 'access'
+  | 'performance'
+  | 'mods'
+  | 'help'
+  | 'simulation'
+  | 'app'
 
 type TabLabel =
-  `settings.tabs.${'world' | 'language' | 'display' | 'accessibility' | 'performance' | 'mods' | 'help' | 'simulation' | 'app'}`
+  `settings.tabs.${'world' | 'language' | 'display' | 'audio' | 'accessibility' | 'performance' | 'mods' | 'help' | 'simulation' | 'app'}`
 
 const WEB_TABS: ReadonlyArray<{ id: TabId; label: TabLabel; icon: string }> = [
   { id: 'world', label: 'settings.tabs.world', icon: '🗺️' },
   { id: 'language', label: 'settings.tabs.language', icon: '📜' },
+  { id: 'audio', label: 'settings.tabs.audio', icon: '🎵' },
   { id: 'display', label: 'settings.tabs.display', icon: '☀️' },
   { id: 'access', label: 'settings.tabs.accessibility', icon: '✨' },
   { id: 'performance', label: 'settings.tabs.performance', icon: '🐢' },
@@ -261,6 +272,37 @@ function WarnFollowedRow() {
     >
       <Switch checked={on} onChange={setOn} label={t('settings.display.warnFollowedOnly')} />
     </SettingRow>
+  )
+}
+
+function AudioTab() {
+  const levels = useAudioSettings()
+  return (
+    <Section title={t('settings.tabs.audio')}>
+      <SettingRow title={t('settings.audio.enabled')} desc={t('settings.audio.desc')}>
+        <Switch
+          checked={levels.enabled}
+          onChange={(enabled) => useAudioSettings.setState({ enabled })}
+          label={t('settings.audio.enabled')}
+        />
+      </SettingRow>
+      {(['master', 'ambience', 'effects', 'music'] as const).map((channel) => {
+        const label = t(`settings.audio.${channel}` as const)
+        return (
+          <Field key={channel} label={label + ' · ' + levels[channel] + '%'}>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={levels[channel]}
+              aria-label={label}
+              onChange={(e) => useAudioSettings.setState({ [channel]: e.currentTarget.valueAsNumber })}
+              style={{ width: '100%' }}
+            />
+          </Field>
+        )
+      })}
+    </Section>
   )
 }
 
@@ -703,6 +745,7 @@ export function DesktopSettingsModal({ onClose }: Props) {
               <LanguageTab />
             </Section>
           )}
+          {tab === 'audio' && <AudioTab />}
           {tab === 'display' && (
             <Section title={t('settings.display.section')}>
               <DisplayTab />

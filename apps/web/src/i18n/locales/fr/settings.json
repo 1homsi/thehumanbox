@@ -1,7 +1,16 @@
 {
   "title": "Paramètres",
   "sectionsAria": "Sections des paramètres",
+  "audio": {
+    "enabled": "Son",
+    "desc": "Activer le son du jeu sur cet appareil.",
+    "master": "Volume général",
+    "ambience": "Ambiance",
+    "effects": "Effets",
+    "music": "Musique"
+  },
   "tabs": {
+    "audio": "Audio",
     "world": "monde",
     "display": "affichage",
     "language": "langue",

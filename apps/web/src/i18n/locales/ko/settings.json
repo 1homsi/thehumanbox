@@ -1,7 +1,16 @@
 {
   "title": "설정",
   "sectionsAria": "설정 섹션",
+  "audio": {
+    "enabled": "게임 소리",
+    "desc": "이 기기에서 게임 소리를 재생합니다.",
+    "master": "전체 음량",
+    "ambience": "환경음",
+    "effects": "효과음",
+    "music": "음악"
+  },
   "tabs": {
+    "audio": "오디오",
     "world": "세계",
     "display": "화면",
     "language": "언어",

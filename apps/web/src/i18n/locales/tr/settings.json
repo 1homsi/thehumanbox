@@ -1,7 +1,16 @@
 {
   "title": "Ayarlar",
   "sectionsAria": "Ayar bölümleri",
+  "audio": {
+    "enabled": "Oyun sesi",
+    "desc": "Bu cihazda oyun sesini çal.",
+    "master": "Ana ses",
+    "ambience": "Ortam",
+    "effects": "Efektler",
+    "music": "Müzik"
+  },
   "tabs": {
+    "audio": "Ses",
     "world": "dünya",
     "display": "ekran",
     "language": "dil",

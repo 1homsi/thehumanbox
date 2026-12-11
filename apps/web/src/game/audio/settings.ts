@@ -1,0 +1,35 @@
+import { create } from 'zustand'
+
+export const defaults = { enabled: false, master: 55, ambience: 65, effects: 60, music: 35 }
+export type Levels = typeof defaults
+export type Channel = Exclude<keyof Levels, 'enabled' | 'master'>
+const key = 'thb.audio.v1'
+
+export function levelsFrom(raw: unknown): Levels {
+  const levels = { ...defaults }
+  if (!raw || typeof raw !== 'object') return levels
+  const data = raw as Record<string, unknown>
+  levels.enabled = data.enabled === true
+  for (const k of ['master', 'ambience', 'effects', 'music'] as const) {
+    const v = data[k]
+    if (typeof v === 'number' && Number.isFinite(v)) levels[k] = Math.max(0, Math.min(100, v))
+  }
+  return levels
+}
+
+function load() {
+  try {
+    return levelsFrom(JSON.parse(localStorage.getItem(key) ?? 'null'))
+  } catch {
+    return defaults
+  }
+}
+
+export const useAudioSettings = create<Levels>(() => load())
+useAudioSettings.subscribe((levels) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(levels))
+  } catch {
+    /* Private browsing can disable storage. */
+  }
+})
