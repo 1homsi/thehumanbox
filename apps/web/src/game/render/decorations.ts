@@ -672,7 +672,19 @@ export function paintShoreTile(
   } else if (t === TILE_ID.WATER) {
     const shore = permanentWaterLandEdgeMask(tiles, y, x)
     if (shore === 0) return
-    ctx.fillStyle = depth && isFreshWaterAt(tiles, depth, y, x) ? FRESH_BANK_LINE : SURF
+    const fresh = depth && isFreshWaterAt(tiles, depth, y, x)
+    // A broken second crest just offshore. Keep lakes still and share two atlas variants.
+    if (depth && !fresh) {
+      const offset = crestOffset(x + originX, y + originY)
+      if (offset !== 0) {
+        ctx.fillStyle = CREST
+        if (shore & EDGE_NORTH) ctx.fillRect(px + offset, py + 2, 3, 1)
+        if (shore & EDGE_SOUTH) ctx.fillRect(px + 5 - offset, py + TILE - 3, 3, 1)
+        if (shore & EDGE_WEST) ctx.fillRect(px + 2, py + offset, 1, 3)
+        if (shore & EDGE_EAST) ctx.fillRect(px + TILE - 3, py + 5 - offset, 1, 3)
+      }
+    }
+    ctx.fillStyle = fresh ? FRESH_BANK_LINE : SURF
     if (shore & EDGE_NORTH) ctx.fillRect(px, py, TILE, 1)
     if (shore & EDGE_SOUTH) ctx.fillRect(px, py + TILE - 1, TILE, 1)
     if (shore & EDGE_WEST) ctx.fillRect(px, py, 1, TILE)
@@ -686,6 +698,8 @@ export function paintShoreTile(
   }
 }
 const BANK_SHADE = `rgba(${SHADOW.rgb.join(',')},${SHADOW.alpha})`
+const crestOffset = (x: number, y: number) => (landscapeHash(x, y) >>> 8) & 2
+const CREST = `rgba(${OCEAN.surf.join(',')},0.48)`
 const SURF = hex(OCEAN.surf)
 const FRESH_BANK_LINE = hex(FRESH_WATER.edge)
 
@@ -713,7 +727,8 @@ export function shoreTileKey(
   if (t === TILE_ID.WATER) {
     const shore = permanentWaterLandEdgeMask(tiles, y, x)
     if (shore === 0) return null
-    return `${depth && isFreshWaterAt(tiles, depth, y, x) ? 'F' : 'S'}|${shore}`
+    if (depth && isFreshWaterAt(tiles, depth, y, x)) return `F|${shore}`
+    return `S|${shore}|${depth ? crestOffset(x + originX, y + originY) : 0}`
   }
   return `M|${(landscapeHash(x + originX, y + originY) >>> 8) & 1}`
 }

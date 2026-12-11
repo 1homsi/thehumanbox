@@ -49,6 +49,17 @@ describe('atmosphere tints', () => {
     expect(all.map((t) => Math.round(t.a * 100))).toEqual([11, 15, 5, 9, 16, 4])
   })
 
+  it('keeps summer sunshowers warm without warming nights or storms', () => {
+    const rain = { kind: 'rain', intensity: 0.8 } as const
+    const tint = (over: Partial<W>) => atmosphereTints(world({ weather: rain, ...over }), 0).at(-1)!
+    const summer = tint({})
+    expect(summer.r).toBeGreaterThan(summer.b)
+    expect(summer.a).toBeLessThan(tint({ season: 'decline' }).a)
+    for (const cool of [tint({ is_day: false }), tint({ weather: { ...rain, kind: 'storm' } })]) {
+      expect(cool.b).toBeGreaterThan(cool.r)
+    }
+  })
+
   it('knows when anything falls from the sky', () => {
     expect(precipitating(world())).toBe(false)
     expect(precipitating(world({ weather: { kind: 'rain', intensity: 1 } }))).toBe(true)

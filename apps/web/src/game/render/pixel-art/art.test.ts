@@ -55,6 +55,6 @@ describe('a sprite', () => {
     const a = new Art(2, 1).set(1, 0, C.grey9)
     const out = new Uint8ClampedArray(3 * 1 * 4)
     blitRgba(a, out, 3, 1, 1, 0)
-    expect([...out]).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 235, 237, 233, 255])
+    expect([...out]).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 251, 244, 223, 255])
   })
 })

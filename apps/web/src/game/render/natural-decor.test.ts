@@ -79,12 +79,10 @@ function recorder() {
   return { ctx: ctx as unknown as CanvasRenderingContext2D, log }
 }
 
-// Hashes of the draw-call log, recorded when the shoreline took the art palette's colours (the
-// surf line and the banks' shade); the calls themselves are those from before the per-tile
-// allocations were removed.
+// Draw-call hashes for the updated coastal and woodland palette.
 const GOLDEN: Record<string, string> = {
-  'whole map': '3c017d3b',
-  'offset origin': '209136ea',
+  'whole map': '12d03ce6',
+  'offset origin': '9643b1f0',
 }
 
 function run(name: string) {

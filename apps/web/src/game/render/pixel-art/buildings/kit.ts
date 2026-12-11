@@ -110,6 +110,8 @@ export function slabRoof(
       else {
         const course = courses && j % 3 === 0
         if (course) c = (px - x + (j / 3) * 2) % 4 === 3 ? r[1] : r[2]
+        // Sun catches the left verge and the lip of alternating shingles.
+        if (courses && (px === x + inset || (j % 3 === 1 && (px - x + j) % 7 === 3))) c = r[0]
         if (px >= x + w - inset - 2) c = course ? r[3] : r[2]
       }
       a.set(px, y + j, c)
@@ -186,7 +188,7 @@ export function flatRoof(a: Art, x: number, y: number, w: number, h: number, r: 
 
 export const WINDOW = {
   /** A framed four-pane window with a sill. */
-  framed: rows('framed', 'eeee', 'ewxe', 'exxe', 'cccc'),
+  framed: rows('framed', 'ffff', 'ewxf', 'exxf', 'aaac'),
   /** A small square window under a lintel. */
   small: rows('small', 'fff', 'fwx', 'fxx'),
   /** A tall sash window in a white frame. */
@@ -200,7 +202,7 @@ export const WINDOW = {
   /** A wide modern pane. */
   wide: rows('wide', 'wwxxxx', 'wxxxxx', 'xxxxxx'),
   /** A shop window. */
-  shop: rows('shop', 'eeeeee', 'ewwxxe', 'ewxxxe', 'exxxxe', 'cccccc'),
+  shop: rows('shop', 'ffffff', 'ewwxwf', 'ewxxxf', 'exxxxf', 'aaaacc'),
   /** A round window. */
   round: rows('round', '.ee.', 'ewxe', 'exxe', '.ee.'),
 } as const

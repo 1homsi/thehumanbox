@@ -13,12 +13,12 @@ import {
 } from './art-palette'
 
 // Local earthy hide, feather, and creature accent colours beyond art-palette.ts.
-const HIDE_LIT: Rgb = [142, 102, 66]
-const HIDE_MID: Rgb = [110, 77, 48]
-const HIDE_SHADE: Rgb = [78, 54, 34]
-const FOX_LIT: Rgb = [196, 104, 62]
+const HIDE_LIT: Rgb = [186, 128, 72]
+const HIDE_MID: Rgb = [136, 82, 51]
+const HIDE_SHADE: Rgb = [80, 46, 38]
+const FOX_LIT: Rgb = [224, 113, 55]
 const FOX_MID: Rgb = [168, 74, 44]
-const GOLD_LIT: Rgb = [214, 174, 78]
+const GOLD_LIT: Rgb = [244, 193, 80]
 const GOLD_MID: Rgb = [184, 138, 54]
 const GOLD_SHADE: Rgb = [138, 96, 36]
 const CRIMSON_MID: Rgb = [176, 66, 52]

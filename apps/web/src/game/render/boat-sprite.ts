@@ -99,10 +99,13 @@ function drawSail(ctx: CanvasRenderingContext2D, x: number, y: number, moving: b
   ctx.fillStyle = '#5a3d27'
   ctx.fillRect(x - 1, y - 12, 1, 11)
   ctx.fillRect(x - 1, y - 3, 9, 1)
+  ctx.fillStyle = '#ae3833'
+  ctx.fillRect(x - 5, y - 12, 4, 1)
+  ctx.fillRect(x - 4, y - 11, 3, 1)
   const belly = moving ? stroke : 0
   for (let r = 0; r < 9; r++) {
     const width = 2 + Math.round((r / 8) * 6) + (r >= 4 ? belly : 0)
-    ctx.fillStyle = r >= 7 ? '#d8c49a' : '#f2e6c4'
+    ctx.fillStyle = r === 5 ? '#c34d36' : r >= 7 ? '#d8b379' : '#fff0c6'
     ctx.fillRect(x, y - 11 + r, width, 1)
   }
 }

@@ -59,6 +59,8 @@ export function atmosphereTints(world: AtmosphereWorld, t: number): Tint[] {
   if (world.weather && world.weather.kind !== 'clear') {
     const wi = Math.max(0, Math.min(1, world.weather.intensity ?? 0))
     if (world.weather.kind === 'storm') out.push({ r: 40, g: 55, b: 90, a: 0.06 + wi * 0.1 })
+    else if (world.weather.kind === 'rain' && world.season === 'abundance' && world.is_day)
+      out.push({ r: 230, g: 201, b: 143, a: 0.03 + wi * 0.025 })
     else if (world.weather.kind === 'rain') out.push({ r: 70, g: 90, b: 130, a: 0.04 + wi * 0.06 })
     else out.push({ r: 35, g: 45, b: 60, a: 0.07 })
   }
@@ -97,7 +99,7 @@ function addRect(layer: SpriteLayer, x: number, y: number, w: number, h: number,
  */
 export function writePrecipitation(
   layer: SpriteLayer,
-  world: Pick<WorldState, 'weather' | 'hard_winter' | 'season'>,
+  world: Pick<WorldState, 'weather' | 'hard_winter' | 'season' | 'is_day'>,
   t: number,
   W: number,
   H: number,
@@ -132,12 +134,15 @@ export function writePrecipitation(
         addRect(layer, sx, sy, sz, sz, color)
       }
     } else if (!(winter && !isStorm)) {
+      const summerShower = !isStorm && world.season === 'abundance'
       const color = isStorm
         ? packRgba(180, 195, 230, 0.1 + wi * 0.1)
-        : packRgba(170, 190, 225, 0.08 + wi * 0.08)
+        : summerShower && world.is_day
+          ? packRgba(216, 232, 219, 0.07 + wi * 0.07)
+          : packRgba(170, 190, 225, 0.08 + wi * 0.08)
       const streaks = Math.round((isStorm ? 80 : 50) * (0.4 + wi * 0.6))
       const slantX = wx * (isStorm ? 10 : 6)
-      const slantY = (1 + wy * 0.5) * 8
+      const slantY = (1 + wy * 0.5) * (summerShower ? 4 : 8)
       // Whole pixels: each streak is a staircase of short upright steps along the wind's slant, never a rotated,
       // feathered quad (a smooth diagonal is one of the things that made the map read as generated, #883).
       const stepH = Math.max(1, Math.round(slantY / RAIN_STEPS))
