@@ -1,6 +1,9 @@
 {
   "title": "Ustawienia",
   "sectionsAria": "Sekcje ustawień",
+  "balanced": "Zrównoważony",
+  "musicOnly": "Tylko muzyka",
+  "natureOnly": "Tylko natura",
   "audio": {
     "enabled": "Dźwięk gry",
     "desc": "Odtwarzaj dźwięki gry na tym urządzeniu.",

@@ -1,6 +1,9 @@
 {
   "title": "Paramètres",
   "sectionsAria": "Sections des paramètres",
+  "balanced": "Équilibré",
+  "musicOnly": "Musique seule",
+  "natureOnly": "Nature seule",
   "audio": {
     "enabled": "Son",
     "desc": "Activer le son du jeu sur cet appareil.",

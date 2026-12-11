@@ -1,6 +1,9 @@
 {
   "title": "Einstellungen",
   "sectionsAria": "Abschnitte der Einstellungen",
+  "balanced": "Ausgewogen",
+  "musicOnly": "Nur Musik",
+  "natureOnly": "Nur Natur",
   "audio": {
     "enabled": "Ton",
     "desc": "Spielton auf diesem Gerät abspielen.",

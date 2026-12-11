@@ -1,6 +1,9 @@
 {
   "title": "Settings",
   "sectionsAria": "Settings sections",
+  "balanced": "Balanced",
+  "musicOnly": "Music only",
+  "natureOnly": "Nature only",
   "audio": {
     "enabled": "Sound",
     "desc": "Play game audio on this device.",

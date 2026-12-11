@@ -1,6 +1,9 @@
 {
   "title": "Ayarlar",
   "sectionsAria": "Ayar bölümleri",
+  "balanced": "Dengeli",
+  "musicOnly": "Yalnız müzik",
+  "natureOnly": "Yalnız doğa",
   "audio": {
     "enabled": "Oyun sesi",
     "desc": "Bu cihazda oyun sesini çal.",
