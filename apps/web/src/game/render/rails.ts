@@ -1,3 +1,4 @@
+import { emitMapCue } from '../audio/map-events'
 import { lineageEraTiers } from './draw-helpers'
 
 import type { WorldState } from '../../shared/types'
@@ -49,6 +50,7 @@ export function drawEraTraffic(
     const x = (f.x - ox) * TILE
     const y = (f.y - oy) * TILE - 18
     if (x < -80 || x > W + 80 || y < -80 || y > H + 80) continue
+    emitMapCue({ traffic: 'plane', x: x / TILE, y: y / TILE, direction: Math.sign(Math.cos(f.angle)) })
     drawPlane(ctx, x, y, f.angle, scale)
   }
 }

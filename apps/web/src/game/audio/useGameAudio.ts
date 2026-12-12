@@ -1,4 +1,6 @@
 import type { Camera } from './position'
+import { onMapCue } from './map-events'
+import { MapEffects } from './map-effects'
 import { Soundscape } from './soundscape'
 import type { WorldState } from '../../shared/types'
 import type { RefObject } from 'react'
@@ -10,7 +12,22 @@ import { useAudioSettings } from './settings'
 export function useGameAudio(world: RefObject<WorldState>, camera: RefObject<Camera>) {
   useEffect(() => {
     let mixer: Mixer | undefined
+    let doorEnds = 0
     let timer: number | undefined
+    let fx = new MapEffects()
+    const stopEvents = onMapCue((cue) => {
+      const levels = useAudioSettings.getState()
+      if (
+        document.hidden ||
+        !levels.enabled ||
+        !levels.master ||
+        !levels.effects ||
+        mixer?.ctx.state !== 'running'
+      )
+        return
+      fx.play(mixer, cue, world.current, camera.current)
+      if ('click' in cue && cue.click === 'enter-home') doorEnds = performance.now() + 470
+    })
     function unlock() {
       const levels = useAudioSettings.getState()
       if (!levels.enabled || document.hidden || !window.AudioContext) return
@@ -21,6 +38,7 @@ export function useGameAudio(world: RefObject<WorldState>, camera: RefObject<Cam
           return
         }
         mixer.apply(levels)
+        fx = new MapEffects()
         const scene = new Soundscape(mixer)
         timer = window.setInterval(() => {
           if (!document.hidden && mixer?.ctx.state === 'running') scene.update(world.current, camera.current)
@@ -52,11 +70,19 @@ export function useGameAudio(world: RefObject<WorldState>, camera: RefObject<Cam
     document.addEventListener('visibilitychange', visibility)
     return () => {
       window.clearInterval(timer)
+      stopEvents()
       unsubscribe()
       window.removeEventListener('pointerdown', unlock)
       window.removeEventListener('keydown', unlock)
       document.removeEventListener('visibilitychange', visibility)
-      void mixer?.ctx.close().catch(() => {})
+      // Entering an interior immediately unmounts the map. Let its latch finish.
+      const ctx = mixer?.ctx
+      if (ctx) {
+        const remaining = doorEnds - performance.now()
+        const close = () => void ctx.close().catch(() => {})
+        if (remaining > 0 && doorEnds > 0) window.setTimeout(close, remaining)
+        else close()
+      }
     }
   }, [world, camera])
 }

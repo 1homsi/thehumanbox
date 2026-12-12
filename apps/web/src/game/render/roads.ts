@@ -2,6 +2,7 @@
 // trade-paths.ts; this draws what moves on them: cars on the asphalt of the modern ages, and caravans as ox
 // carts or trucks.
 
+import { emitMapCue } from '../audio/map-events'
 import { pointAlong, type PathPoint, type PlannedPath } from './trade-paths'
 
 type Ctx = CanvasRenderingContext2D
@@ -35,6 +36,7 @@ export function drawTraffic(
     pointAlong(path, at / len, !forward, carAt)
     const cos = Math.cos(carAt.angle)
     const sin = Math.sin(carAt.angle)
+    emitMapCue({ traffic: 'car', x: carAt.x + 0.5, y: carAt.y + 0.5, direction: Math.sign(cos) })
     const lane = -tile * 0.17
     const x = (carAt.x + 0.5) * tile - sin * lane
     const y = (carAt.y + 0.5) * tile + cos * lane

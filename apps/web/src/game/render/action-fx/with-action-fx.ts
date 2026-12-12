@@ -1,3 +1,4 @@
+import { emitMapCue } from '../../audio/map-events'
 import { t } from '../../../i18n'
 import { damageCauseOf, describeOutcome, type CommandOutcome } from '../../../simulation/command-outcome'
 import type { SandboxCommand } from '../../../simulation/sandbox'
@@ -46,6 +47,7 @@ export function withActionFx(send: Sender): Sender {
   return (cmd) => {
     const planned: PlannedFx | null = fxForCommand(cmd)
     if (planned) playFx(planned.kind, planned.x, planned.y, planned.r)
+    emitMapCue({ command: cmd, fx: planned })
     return send(cmd).then((sent) => {
       const outcome = sent.code.startsWith('disaster_') ? { ...sent, cause: damageCauseOf(cmd.cmd) } : sent
       if (planned && planned.x !== null && planned.y !== null) {

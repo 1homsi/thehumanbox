@@ -1,5 +1,6 @@
 import type { WorldState } from '../../shared/types'
-import { workActivity } from '../render/activity-visuals'
+import { NearbyAudio } from './nearby'
+import { workActivity, type WorkActivity } from '../render/activity-visuals'
 import { TILE_ID } from '../model/terrain-ids'
 import { TILE } from '../model/palette'
 import type { Mixer } from './mixer'
@@ -15,9 +16,18 @@ const timbres = {
   talk: [190, 240, 460],
   farm: [170, 106, 1100],
   dig: [156, 85, 750],
-} as const
+  till: [148, 82, 1250],
+  gather: [302, 201, 3600],
+  hunt: [520, 130, 930],
+  eat: [325, 188, 2870],
+  drink: [442, 815, 830],
+  dance: [294, 392, 690],
+  fight: [1100, 944, 2930],
+  rest: [129, 103, 570],
+} as const satisfies Record<NonNullable<WorkActivity>, readonly [number, number, number]>
 
 export class ActivityAudio {
+  private nearby = new NearbyAudio()
   private tick = -1
   private nextWork = 0
   private nextFire = 0
@@ -27,6 +37,8 @@ export class ActivityAudio {
     const last = this.tick
     this.tick = world.tick
     if (last === world.tick) return
+    if (last > world.tick) this.nearby = new NearbyAudio()
+    this.nearby.update(m, world, camera, last > world.tick ? -1 : last)
     if (
       last >= 0 &&
       last < world.tick &&
@@ -75,10 +87,18 @@ export class ActivityAudio {
       const { volume, pan } = position(camera, x, y)
       if (volume < 0.06) continue
       const action = workActivity(p.thought ?? '', false)
-      if (!action || !(action in timbres)) continue
-      const [hz, end, noise] = timbres[action as keyof typeof timbres]
+      if (!action) continue
+      const [hz, end, noise] = timbres[action]
+      if (action === 'rest') {
+        m.sweep(470, 670, volume * 0.12, 0.85, 0.34, 0, pan)
+        break
+      }
       m.burst('effects', noise, volume * 0.26, 0.125, 0, pan)
       m.tone('effects', hz, volume * 0.15, 0.24, 0, end, pan)
+      if (action === 'dance' || action === 'drink' || action === 'eat') {
+        m.burst('effects', noise * 0.83, volume * 0.19, 0.12, 0.18, pan)
+        m.tone('effects', end, volume * 0.093, 0.19, 0.21, end * 1.25, pan)
+      }
       if (action === 'build' || action === 'talk') m.tone('effects', end, volume * 0.09, 0.18, 0.23, hz, pan)
       break
     }
