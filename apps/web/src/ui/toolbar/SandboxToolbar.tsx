@@ -735,6 +735,7 @@ export function SandboxToolbar({
                   aria-pressed={g.id === group?.id}
                   onClick={() => openGroup(tabId, g.id)}
                 >
+                  <ToolSprite icon={g.icon} size={18} />
                   {groupLabel(g)}
                   {unseenNewToolsInGroup(g.id, seenNew).length > 0 && (
                     <span className="dock-new" role="img" aria-label={t('dock.aria.newTools')} />

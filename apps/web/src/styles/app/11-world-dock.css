@@ -123,27 +123,45 @@
   top: 4px;
   right: 3px;
 }
-.dock-group-chip {
+.sandbox-bar .dock-group-chip {
   position: relative;
-  padding: 3px 9px;
-  background: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 8px;
+  background: transparent;
   border: 0;
-  color: var(--bar-cream);
-  font-size: 11px;
-  letter-spacing: 0.06em;
+  color: #d6bf99;
+  font-size: 12px;
+  letter-spacing: 0.025em;
   line-height: 1.4;
-  opacity: 0.7;
 }
 .dock-group-chip:hover {
-  opacity: 1;
-}
-/* The open group: a raised plate. */
-.dock-group-chip.active {
   background: var(--px-raised);
-  box-shadow: var(--px-raised-shadow);
-  clip-path: var(--px-notch);
   color: var(--px-gold-text);
-  opacity: 1;
+}
+.dock-group-chip.active {
+  background: #624222;
+  box-shadow:
+    inset 0 2px #bb853e,
+    inset 0 -3px var(--px-gold),
+    inset 2px 0 #946331,
+    inset -2px 0 #946331;
+  clip-path: var(--px-notch);
+  color: #ffdf91;
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .sandbox-bar .dock-group-chip {
+    padding-inline: 4px;
+    font-size: 11px;
+  }
+}
+@media (min-width: 768px) and (max-width: 899px) {
+  /* PixelIcon sets display inline. Keep all six labels in view on small tablets. */
+  .dock-group-chip svg {
+    display: none !important;
+  }
 }
 /* A tool or map layer is on in a category or group the player is not looking at. */
 .dock-tab.engaged:not(.active)::before,
@@ -745,9 +763,10 @@
     font-size: 13px;
   }
   .sandbox-bar .dock-group-chip {
-    padding: 8px 13px;
-    font-size: 15px;
-    opacity: 0.85;
+    flex: 1 0 28%;
+    min-height: 44px;
+    padding: 6px 4px;
+    font-size: 13px;
   }
   /* The row takes the height the sheet has left and the tools scroll inside it. Centred, as on a wide screen,
    * a grid taller than the row spilled over the group words above it and under the bar below. */
