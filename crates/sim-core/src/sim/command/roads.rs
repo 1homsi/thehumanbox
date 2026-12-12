@@ -36,6 +36,9 @@ impl Simulation {
                 };
                 let i = WorldGrid::idx(nx, ny);
                 if self.grid.road[i] != want {
+                    if want == ROAD_NONE {
+                        self.grid.path_trail[i] = 0.;
+                    }
                     self.grid.road[i] = want;
                     changed += 1;
                 }
