@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { useUIStore } from '../../state/store'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -61,4 +62,35 @@ describe('PrayerChip', () => {
     expect(document.querySelector('.prayer-row')).toBeNull()
     expect(document.activeElement).toBe(host.querySelector('.prayer-chip'))
   })
+})
+
+it('combines warnings and prayers and keeps each action available', () => {
+  const host = document.createElement('div')
+  document.body.append(host)
+  root = createRoot(host)
+  const onAnswer = vi.fn()
+  const state = {
+    ...world,
+    organisms: [],
+    tribes_in_peril: [
+      { lineage_id: 'b', tribe: 'Reed', cause: 'hunger', population: 2, peak: 12, since: 30 },
+    ],
+  } as WorldState
+  act(() => root?.render(<PrayerChip world={state} onAnswer={onAnswer} />))
+  const button = host.querySelector<HTMLButtonElement>('.prayer-chip')!
+  expect(button.textContent).toBe('2')
+  act(() => button.click())
+  const rows = document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')
+  expect(rows).toHaveLength(2)
+  expect(rows[0].textContent).toContain('Reed')
+  expect(document.activeElement).toBe(rows[0])
+  act(() => rows[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })))
+  expect(document.activeElement).toBe(rows[1])
+  act(() => rows[1].click())
+  expect(onAnswer).toHaveBeenCalledWith(state.prayers![0])
+  act(() => button.click())
+  act(() => document.querySelector<HTMLButtonElement>('.peril-row')!.click())
+  expect(useUIStore.getState().focus).toBe('lineage:b')
+  expect(document.querySelector('.prayer-list')).toBeNull()
+  useUIStore.setState({ focus: 'all' })
 })

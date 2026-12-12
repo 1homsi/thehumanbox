@@ -1,3 +1,4 @@
+import { PerilRows } from './PerilRows'
 import clsx from 'clsx'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -12,13 +13,19 @@ interface Props {
   onAnswer: (prayer: PrayerInfo) => void
 }
 
-/**
- * The player's to-do list: a header chip that only appears while someone
- * is praying. Opening it lists the prayers, most urgent first; picking one
- * takes you to the tribe with the right power in hand.
- */
+/** A single alert menu for endangered tribes and unanswered prayers. */
 export function PrayerChip({ world, onAnswer }: Props) {
   const prayers = world.prayers ?? []
+  const perils = world.tribes_in_peril?.length ?? 0
+  const total = prayers.length + perils
+  const label = [
+    perils ? t('panels.peril.label', { count: perils }) : '',
+    prayers.length
+      ? t('panels.prayerChip.label', { count: prayers.length, formattedCount: formatNumber(prayers.length) })
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
   const [open, setOpen] = useState(false)
   const [anchor, setAnchor] = useState<{ top: number; left: number } | null>(null)
   const ref = useRef<HTMLDivElement>(null)
@@ -26,6 +33,7 @@ export function PrayerChip({ world, onAnswer }: Props) {
 
   useEffect(() => {
     if (!open) return
+    listRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus({ preventScroll: true })
     // pointerdown covers a tap on the map, where iOS Safari skips the emulated mouse events.
     const close = (e: PointerEvent) => {
       const target = e.target as Node
@@ -35,6 +43,16 @@ export function PrayerChip({ world, onAnswer }: Props) {
     // Escape closes the list the way a click elsewhere does. It is taken on the document, ahead of the
     // window, where the app's own Escape (which disarms the held tool) listens.
     const onKey = (e: KeyboardEvent) => {
+      if (
+        (e.key === 'ArrowDown' || e.key === 'ArrowUp') &&
+        listRef.current?.contains(document.activeElement)
+      ) {
+        const items = Array.from(listRef.current.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'))
+        const idx = items.findIndex((item) => item === document.activeElement)
+        e.preventDefault()
+        items[(idx + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus()
+        return
+      }
       if (e.key !== 'Escape') return
       e.preventDefault()
       // A row that had focus is about to unmount: hand focus back to the chip first, or it falls to the body.
@@ -52,20 +70,20 @@ export function PrayerChip({ world, onAnswer }: Props) {
   }, [open])
 
   useEffect(() => {
-    if (prayers.length === 0) setOpen(false)
-  }, [prayers.length])
+    if (total === 0) setOpen(false)
+  }, [total])
 
-  if (prayers.length === 0) return null
+  if (total === 0) return null
   const rows = prayerRows(prayers, world.tick)
-  const urgent = prayers.some((p) => prayerTimeLeft(p, world.tick) < 0.25)
+  const urgent = perils > 0 || prayers.some((p) => prayerTimeLeft(p, world.tick) < 0.25)
 
   return (
     <div className="prayer-chip-wrap" ref={ref}>
       <Tooltip
         tip={
           <span className="tip-card">
-            <strong>{t('panels.prayerChip.tipTitle')}</strong>
-            <span>{t('panels.prayerChip.tipBody', { count: prayers.length })}</span>
+            <strong>{label}</strong>
+            {prayers.length > 0 && <span>{t('panels.prayerChip.tipBody', { count: prayers.length })}</span>}
           </span>
         }
       >
@@ -82,13 +100,13 @@ export function PrayerChip({ world, onAnswer }: Props) {
             setOpen((v) => !v)
           }}
           aria-expanded={open}
-          aria-label={t('panels.prayerChip.label', {
-            count: prayers.length,
-            formattedCount: formatNumber(prayers.length),
-          })}
+          aria-label={label}
+          aria-haspopup="menu"
         >
-          <ToolSprite icon="🙏" size={16} />
-          {prayers.length}
+          <ToolSprite icon={perils ? '⚠️' : '🙏'} size={18} />
+          <span key={total} className="alert-count">
+            {formatNumber(total)}
+          </span>
         </button>
       </Tooltip>
       {open &&
@@ -97,9 +115,11 @@ export function PrayerChip({ world, onAnswer }: Props) {
           <div
             className="prayer-list"
             role="menu"
+            aria-label={label}
             ref={listRef}
             style={{ top: anchor.top, left: anchor.left }}
           >
+            <PerilRows world={world} onClose={() => setOpen(false)} />
             {rows.map((row) => {
               const p = row.prayer
               const left = prayerTimeLeft(p, world.tick)

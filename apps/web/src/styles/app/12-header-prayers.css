@@ -1,6 +1,6 @@
 /* ── Header ──────────────────────────────────────────────────────────────
  * Mirrors the world dock: same wood, brass trim on the edge that meets the
- * world, sunken pixel chips for readouts, raised pixel buttons for actions. */
+ * world, plain readouts and raised controls on hover. */
 .header {
   --hdr-ink: var(--px-ink);
   --hdr-brass: var(--px-brass);
@@ -281,14 +281,13 @@
   text-align: center;
 }
 
-/* Below 1480 px the moon chip would be an icon with no words, so it goes; its phase
- * stays in the time tag's tooltip. */
+/* Reserve the moon icon for wide screens. Its phase also appears in the calendar tooltip. */
 @media (max-width: 1480px) {
   .header .moon-badge {
     display: none;
   }
 }
-@media (max-width: 1320px) {
+@media (min-width: 768px) {
   .header .header-actions .btn-label,
   .header .header-panels .btn-label {
     position: absolute;
@@ -301,8 +300,94 @@
     white-space: nowrap;
     border: 0;
   }
-  .header .hdr-btn {
-    padding: 0 7px;
+  .header {
+    min-height: 42px;
+    padding-top: calc(3px + var(--safe-top));
+    padding-bottom: 5px;
+  }
+  .header .hdr-chip {
+    background: none;
+    box-shadow: none;
+    border: 0;
+    padding-inline: 5px;
+  }
+  .header .header-badges {
+    gap: 10px;
+  }
+  .header .header-actions .hdr-btn,
+  .header .header-panels .hdr-btn {
+    position: relative;
+    padding: 0;
+    width: 36px;
+    height: 32px;
+    justify-content: center;
+  }
+  .header
+    .hdr-btn:not(.star-link):not(
+      :hover,
+      :focus-visible,
+      .active,
+      [aria-pressed='true'],
+      [aria-expanded='true']
+    ) {
+    background: none;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .header .hdr-btn:hover:not(.star-link),
+  .header .hdr-btn:focus-visible:not(.star-link) {
+    box-shadow: var(--px-raised-shadow);
+  }
+  .header .hdr-btn[data-tour='chronicles-btn']:has(.btn-count) {
+    width: 46px;
+    padding-right: 10px;
+  }
+  .header .btn-count {
+    position: absolute;
+    top: 0;
+    right: 1px;
+    background: #67431c;
+    color: #ffe197;
+    font-size: 10px;
+    line-height: 13px;
+    padding: 0 2px;
+    letter-spacing: 0;
+    box-shadow: 0 0 0 1px var(--hdr-ink);
+  }
+  .header .hdr-chip.prayer-chip:is(:hover, .active) {
+    background: var(--px-raised);
+    box-shadow: var(--px-raised-shadow);
+  }
+  .header .moon-badge .hdr-chip-label {
+    display: none;
+  }
+}
+@media (min-width: 768px) and (max-width: 1040px) {
+  .header h1 > span {
+    display: none;
+  }
+  .header .header-actions,
+  .header .header-panels,
+  .header .header-badges {
+    gap: 2px;
+  }
+  .header .header-actions .hdr-btn,
+  .header .header-panels .hdr-btn {
+    width: 30px;
+  }
+  .header {
+    gap: 7px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .header :is(.btn-count, .alert-count) {
+    animation: header-notice 380ms steps(3);
+  }
+}
+@keyframes header-notice {
+  40% {
+    transform: translateY(-2px);
+    color: #fff;
   }
 }
 @media (max-width: 1080px) {
@@ -355,22 +440,13 @@
 }
 
 /* ── Prayers: the player's to-do list ─────────────────────────────── */
-.header .hdr-chip.peril-chip {
-  order: 0;
-  cursor: pointer;
+.prayer-list .peril-row {
+  grid-template-columns: 16px 1fr;
   color: #ffb4a8;
-  border-color: #8a3b2e;
-  background: rgba(200, 60, 40, 0.16);
-  font-family: inherit;
-}
-
-.header .hdr-chip.peril-chip:hover {
-  color: #ffd2c6;
-  filter: brightness(1.15);
 }
 
 .header .prayer-chip-wrap {
-  order: 1;
+  order: 0;
   display: inline-flex;
 }
 
@@ -388,13 +464,6 @@
 
 .header .hdr-chip.prayer-chip.urgent {
   color: #ffb4a8;
-  animation: prayer-urgent 1.1s steps(2, end) infinite;
-}
-
-@keyframes prayer-urgent {
-  50% {
-    color: #ff6a58;
-  }
 }
 
 .prayer-list {
@@ -455,12 +524,6 @@
 
 .prayer-time.low > span {
   background: #d0453a;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .header .hdr-chip.prayer-chip.urgent {
-    animation: none;
-  }
 }
 
 @media (max-width: 767px) {

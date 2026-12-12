@@ -9,13 +9,14 @@ interface Props {
   population: number
   /** People who are sick right now. */
   sick: number
+  showSick?: boolean
 }
 
 /**
  * People in one header chip: the living count, and the sick count beside it when anyone
  * is ill. The tooltip explains both. Renders nothing when there are no people.
  */
-export function PopulationChip({ population, sick }: Props) {
+export function PopulationChip({ population, sick, showSick = true }: Props) {
   if (population <= 0 && sick <= 0) return null
   const milestone = nextPopulationMilestone(population)
   const tip = (
@@ -43,14 +44,14 @@ export function PopulationChip({ population, sick }: Props) {
   )
   return (
     <Tooltip tip={tip}>
-      <span className={clsx('hdr-chip', 'population-badge', sick > 0 && 'has-sick')} tabIndex={0}>
+      <span className={clsx('hdr-chip', 'population-badge', showSick && sick > 0 && 'has-sick')} tabIndex={0}>
         {population > 0 && (
           <>
             <ToolSprite icon="🚶" size={16} />
             {formatNumber(population)}
           </>
         )}
-        {sick > 0 && (
+        {showSick && sick > 0 && (
           <span className="pop-sick">
             <ToolSprite icon="🦠" size={16} />
             {formatNumber(sick)}
