@@ -1,6 +1,6 @@
 [package]
 name = "simulation-rs"
-version = "0.10.45"
+version = "0.10.46"
 edition = "2021"
 
 [[bin]]
