@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode, type ComponentProps } from 'react'
 import clsx from 'clsx'
 import type { WorldState } from '../../shared/types'
 import { eraWord } from '../../shared/era-words'
@@ -13,6 +13,7 @@ import { deathCauses, discoveryMilestones, popHistoryToNow } from '../../game/mo
 import { eventDate } from '../event-date'
 import { requestFreshFrame } from '../../simulation/fresh-frame'
 import { DAY_LENGTH } from './stats/constants'
+import { CivilizationPanel } from './CivilizationPanel'
 import { PopChart } from './stats/PopChart'
 import { YearlyChart } from './stats/YearlyChart'
 import { WealthGapChart } from './stats/WealthGapChart'
@@ -36,14 +37,15 @@ import './stats/stats-story.css'
 interface Props {
   world: WorldState
   onClose: () => void
+  onGuide?: ComponentProps<typeof CivilizationPanel>['onGuide']
 }
 
 const TABS = ['people', 'tribes', 'world', 'records'] as const
 type Tab = (typeof TABS)[number]
 
-const TAB_ICON: Record<Tab, string> = { people: '👥', tribes: '🏘️', world: '🗺️', records: '⭐' }
+const TAB_ICON: Record<Tab, string> = { people: '👥', tribes: '👑', world: '🗺️', records: '⭐' }
 
-export function StatsModal({ world: liveWorld, onClose }: Props) {
+export function StatsModal({ world: liveWorld, onClose, onGuide }: Props) {
   const { frozen: world, reload: freeze } = useFrozenSnapshot(() => liveWorld)
   const staleHistory = useRef<WorldState['history'] | null>(liveWorld.history)
   useEffect(() => requestFreshFrame(), [])
@@ -58,8 +60,12 @@ export function StatsModal({ world: liveWorld, onClose }: Props) {
     requestFreshFrame()
   }
   const nerdStats = useNerdStats()
-  const openCiv = useUIStore((s) => s.openCiv)
-  const [tab, setTab] = useState<Tab>('people')
+  const tab = useUIStore((s) => s.statsTab)
+  const body = useRef<HTMLDivElement>(null)
+  const setTab = (id: Tab) => {
+    useUIStore.setState({ statsTab: id })
+    if (body.current) body.current.scrollTop = 0
+  }
   const living = world.organisms.filter((o) => o.alive)
   const liveCount = living.length
   const currentDay = Math.floor(world.tick / DAY_LENGTH)
@@ -143,19 +149,7 @@ export function StatsModal({ world: liveWorld, onClose }: Props) {
           />
         </StatSection>
       )}
-      <StatSection title={t('dialogs.stats.sec.tribeDetails')} wide>
-        <p className="stats-note">{t('dialogs.stats.sec.tribeDetailsBody')}</p>
-        <button
-          type="button"
-          className="lang-btn stats-civ-link"
-          onClick={() => {
-            onClose()
-            openCiv()
-          }}
-        >
-          <ToolSprite icon="👑" size={12} /> {t('dialogs.stats.sec.openCiv')}
-        </button>
-      </StatSection>
+      <CivilizationPanel world={world} onClose={onClose} onGuide={onGuide} />
     </>
   )
 
@@ -300,7 +294,7 @@ export function StatsModal({ world: liveWorld, onClose }: Props) {
         </button>
       </ModalHeader>
 
-      <div className="stats-body">
+      <div className="stats-body" ref={body}>
         <StatsHeadlines world={world} />
         <div className="stats-tabs" role="tablist" aria-label={t('dialogs.stats.tabsAria')}>
           {TABS.map((id) => (
@@ -312,10 +306,28 @@ export function StatsModal({ world: liveWorld, onClose }: Props) {
               aria-selected={tab === id}
               aria-controls={`stats-panel-${id}`}
               className={clsx('stats-tab', tab === id && 'active')}
+              tabIndex={tab === id ? 0 : -1}
+              onKeyDown={(e) => {
+                const index = TABS.indexOf(id)
+                const next =
+                  e.key === 'ArrowRight'
+                    ? TABS[(index + 1) % TABS.length]
+                    : e.key === 'ArrowLeft'
+                      ? TABS[(index + TABS.length - 1) % TABS.length]
+                      : e.key === 'Home'
+                        ? TABS[0]
+                        : e.key === 'End'
+                          ? TABS[TABS.length - 1]
+                          : null
+                if (!next) return
+                e.preventDefault()
+                setTab(next)
+                document.getElementById('stats-tab-' + next)?.focus()
+              }}
               onClick={() => setTab(id)}
             >
               <ToolSprite icon={TAB_ICON[id]} size={14} />
-              <span>{t(`dialogs.stats.tabs.${id}`)}</span>
+              <span>{id === 'tribes' ? t('header.civTitle') : t(`dialogs.stats.tabs.${id}`)}</span>
             </button>
           ))}
         </div>

@@ -212,34 +212,6 @@ body.thb-colorblind .header .time-tag.hard-winter {
   border-color: #5a4422;
 }
 
-.civ-modal {
-  width: min(1180px, 94vw);
-  max-width: 94vw;
-  max-height: 88vh;
-  background: #181410;
-  border: 1px solid #2e2820;
-  border-radius: 10px;
-  padding: 18px 22px 18px;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
-  color: #d8cdb6;
-}
-@media (max-width: 767px) {
-  .civ-modal {
-    padding-bottom: calc(18px + var(--safe-bottom));
-  }
-}
-.civ-modal > [data-radix-dialog-title],
-.civ-modal h2 {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  color: #8b7e69;
-  text-transform: uppercase;
-  margin: 0 0 12px 0;
-}
 .civ-calendar {
   display: flex;
   align-items: center;

@@ -30,7 +30,6 @@ export function PhoneMenu({ chronicleCount, isFullscreen, onToggleFullscreen, wo
   const leftOpen = useUIStore((s) => s.leftOpen)
   const panelOpen = useUIStore((s) => s.panelOpen)
   const openStats = useUIStore((s) => s.openStats)
-  const openCiv = useUIStore((s) => s.openCiv)
   const openOrgSearch = useUIStore((s) => s.openOrgSearch)
   const openChronicles = useUIStore((s) => s.openChronicles)
   const openSettings = useUIStore((s) => s.openDesktopSettings)
@@ -118,7 +117,6 @@ export function PhoneMenu({ chronicleCount, isFullscreen, onToggleFullscreen, wo
           )}
           <div className="phone-menu-list">
             {row('📊', t('dock.phone.stats'), openStats)}
-            {row('👑', t('dock.phone.civilization'), openCiv)}
             {row('🔍', t('dock.phone.findPeople'), openOrgSearch)}
             {row(
               '📖',

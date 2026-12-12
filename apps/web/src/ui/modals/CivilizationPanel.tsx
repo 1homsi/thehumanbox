@@ -1,7 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import type { WorldState } from '../../shared/types'
 import type { LineageStrategy } from '../../simulation/sandbox'
-import { Modal, ModalHeader } from './Modal'
 import { askConfirm } from '../../shared/confirm'
 import { personName } from '../../shared/personName'
 import { normalizeLineageEras } from '../../shared/lineageEras'
@@ -225,11 +224,12 @@ function headlineText(text: string): string {
   return plain === text ? text : plain.charAt(0).toLocaleUpperCase() + plain.slice(1)
 }
 
-export function CivStatsModal({ world, onClose, onGuide }: Props) {
+export function CivilizationPanel({ world, onClose, onGuide }: Props) {
   const [guidanceBusy, setGuidanceBusy] = useState<Record<string, boolean>>({})
   const [guidanceResult, setGuidanceResult] = useState<Record<string, string>>({})
   const [showAllCampaigns, setShowAllCampaigns] = useState(false)
   const lineages = world.lineage_sizes ?? []
+  const largest = lineages.reduce((n, l) => Math.max(n, l.count), 1)
   const lineageNames = world.lineage_names ?? {}
   const lineageEras = normalizeLineageEras(world.lineage_eras)
   const eraProgress = new Map((world.lineage_era_progress ?? []).map((p) => [p.lineage_id, p]))
@@ -391,8 +391,7 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
   }
 
   return (
-    <Modal open onClose={onClose} className="civ-modal" title={t('dialogs.civ.title')} hideTitle>
-      <ModalHeader title={t('dialogs.civ.title')} onClose={onClose} closeLabel={t('dialogs.civ.close')} />
+    <div className="civilization-panel">
       {world.cosmos && (
         <div className="civ-calendar">
           <div className="civ-cal-item">
@@ -485,7 +484,12 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                           {ERA_EMOJI[era] ?? ''} {eraWord(era)}
                         </td>
                         <td role="cell" data-label={t('dialogs.civ.lineages.pop')}>
-                          {formatNumber(l.count)}
+                          <div className="tribe-population">
+                            <span>{formatNumber(l.count)}</span>
+                            <div aria-hidden="true" className="pixel-track">
+                              <i style={{ width: (100 * l.count) / largest + '%' }} />
+                            </div>
+                          </div>
                         </td>
                         <td role="cell" data-label={t('dialogs.civ.lineages.next')}>
                           {progress?.next_era ? (
@@ -1235,6 +1239,6 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
           )}
         </div>
       </div>
-    </Modal>
+    </div>
   )
 }

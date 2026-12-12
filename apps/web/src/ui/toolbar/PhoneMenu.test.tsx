@@ -14,7 +14,7 @@ afterAll(() => vi.unstubAllGlobals())
 beforeEach(() => {
   vi.mocked(trackEvent).mockClear()
   forgetStarPromptTrigger()
-  useUIStore.setState({ showStats: false, showCiv: false, showOrgSearch: false, showDesktopSettings: false })
+  useUIStore.setState({ showStats: false, showOrgSearch: false, showDesktopSettings: false })
   vi.stubGlobal(
     'fetch',
     vi.fn().mockResolvedValue({ ok: true, json: async () => ({ stargazers_count: 145 }) }),
@@ -46,7 +46,6 @@ describe('PhoneMenu', () => {
     act(() => document.querySelector<HTMLElement>('.phone-menu-btn')!.click())
     for (const label of [
       'stats',
-      'civilization',
       'find people',
       'chronicles',
       'world panel',

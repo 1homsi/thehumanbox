@@ -19,7 +19,6 @@ const ConversationsModal = lazy(() =>
   import('./ConversationsModal').then((m) => ({ default: m.ConversationsModal })),
 )
 const AboutModal = lazy(() => import('./AboutModal').then((m) => ({ default: m.AboutModal })))
-const CivStatsModal = lazy(() => import('./CivStatsModal').then((m) => ({ default: m.CivStatsModal })))
 const AllLineagesModal = lazy(() =>
   import('./AllLineagesModal').then((m) => ({ default: m.AllLineagesModal })),
 )
@@ -56,7 +55,6 @@ export function ModalRouter({ world, lineages, onGuide }: Props) {
   const showStats = useUIStore((s) => s.showStats)
   const showAllLineages = useUIStore((s) => s.showAllLineages)
   const showAbout = useUIStore((s) => s.showAbout)
-  const showCiv = useUIStore((s) => s.showCiv)
   const showNotable = useUIStore((s) => s.showNotable)
   const showDesktopSettings = useUIStore((s) => s.showDesktopSettings)
   const convoOrgId = useUIStore((s) => s.convoOrgId)
@@ -68,7 +66,6 @@ export function ModalRouter({ world, lineages, onGuide }: Props) {
   const closeStats = useUIStore((s) => s.closeStats)
   const closeAllLineages = useUIStore((s) => s.closeAllLineages)
   const closeAbout = useUIStore((s) => s.closeAbout)
-  const closeCiv = useUIStore((s) => s.closeCiv)
   const closeNotable = useUIStore((s) => s.closeNotable)
   const closeDesktopSettings = useUIStore((s) => s.closeDesktopSettings)
   const closeConvo = useUIStore((s) => s.closeConvo)
@@ -128,9 +125,8 @@ export function ModalRouter({ world, lineages, onGuide }: Props) {
               />
             ) : null
           })()}
-        {showStats && <StatsModal world={world} onClose={closeStats} />}
+        {showStats && <StatsModal world={world} onClose={closeStats} onGuide={onGuide} />}
         {showAbout && <AboutModal onClose={closeAbout} />}
-        {showCiv && <CivStatsModal world={world} onClose={closeCiv} onGuide={onGuide} />}
         {showNotable && <NotableOrgsModal organisms={world.organisms} onClose={closeNotable} />}
         {showDesktopSettings && <DesktopSettingsModal onClose={closeDesktopSettings} />}
       </Suspense>

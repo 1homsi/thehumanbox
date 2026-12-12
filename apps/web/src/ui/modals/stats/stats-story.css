@@ -305,3 +305,218 @@
     grid-template-columns: 84px minmax(0, 1fr) 40px;
   }
 }
+
+/* Shared inset frames keep the charts legible at the same pixel size on phones. */
+.stats-modal .stats-body {
+  background: var(--px-wood-dark);
+  gap: 10px;
+}
+.stats-modal .stats-tabs {
+  position: sticky;
+  top: -10px;
+  z-index: 3;
+  background: var(--px-wood-dark);
+  padding: 8px 0;
+  margin: 0;
+}
+.stats-modal .stats-tab {
+  flex: 1 1 auto;
+  justify-content: center;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.stats-modal .stats-story-grid {
+  gap: 12px;
+  align-items: start;
+}
+.stats-modal .stats-story-section,
+.stats-modal .civ-section {
+  background: var(--px-wood);
+  border: 2px solid var(--px-ink);
+  box-shadow: inset 0 0 0 1px var(--px-groove);
+  border-radius: 0;
+  padding: 12px;
+}
+.stats-modal .stats-story-title,
+.stats-modal .civ-section > h3 {
+  color: var(--px-gold-text);
+  font-weight: bold;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  padding: 0 0 8px;
+  border-bottom: 2px solid var(--px-groove);
+  margin: 0 0 10px;
+  text-transform: uppercase;
+}
+.stats-modal .stats-info {
+  border-radius: 0;
+  font-family: inherit;
+}
+.stats-modal .stats-story-title > span:first-child:before,
+.stats-modal .civ-section > h3:before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  box-shadow: 2px 2px #855631;
+  background: var(--px-gold);
+  margin: 0 10px 2px 1px;
+}
+.stats-modal .stats-chart-wrap {
+  padding: 0;
+  min-height: 0;
+}
+.pixel-chart {
+  flex: 1;
+  min-width: 0;
+  background: var(--px-inset);
+  border: 2px solid var(--px-ink);
+  box-shadow: var(--px-sunken-shadow);
+  padding: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.pixel-chart svg {
+  display: block;
+  overflow: visible;
+}
+.pixel-chart text {
+  fill: var(--px-muted);
+  font:
+    11px ui-monospace,
+    monospace;
+}
+.pixel-chart [role='slider'] {
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.pixel-chart [role='slider']:focus-visible {
+  outline: 2px solid var(--px-gold);
+}
+.pixel-readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 12px;
+  font-weight: bold;
+  padding: 4px 6px 8px;
+}
+.pixel-readout span:before {
+  content: '';
+  display: inline-block;
+  margin-right: 7px;
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+}
+.civilization-panel {
+  grid-column: 1/-1;
+  min-width: 0;
+}
+.stats-modal .civilization-panel .civ-modal-grid {
+  overflow: visible;
+  padding: 0;
+}
+.stats-modal .civilization-panel .civ-calendar {
+  margin: 0 0 12px;
+  flex-wrap: wrap;
+}
+.stats-modal .civ-cols {
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+}
+.stats-modal .civ-table {
+  font-variant-numeric: tabular-nums;
+}
+.stats-modal .civ-table th {
+  color: var(--px-muted);
+  background: var(--px-inset);
+}
+.stats-modal .civ-table td {
+  color: var(--px-text);
+}
+.tribe-population {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.pixel-track {
+  width: 64px;
+  height: 8px;
+  background: var(--px-inset);
+}
+.pixel-track i {
+  display: block;
+  height: 100%;
+  background: #95ca65;
+}
+.stats-modal .age-bar,
+.pixel-track i,
+.stats-modal .stats-bar-fill,
+.stats-modal .civ-campaign-card-progress span {
+  border-radius: 0;
+  box-shadow:
+    inset 0 2px #ffffff38,
+    inset 0 -2px #0004;
+  background-image: repeating-linear-gradient(to right, transparent 0 7px, #1a130d 7px 9px);
+}
+.stats-modal .age-bar {
+  height: 16px;
+  color: var(--px-ink);
+  text-shadow:
+    1px 0 #ffe3a7,
+    -1px 0 #ffe3a7;
+}
+.stats-modal .age-row {
+  min-height: 21px;
+}
+.stats-modal .age-label {
+  flex-basis: 64px;
+}
+@media (min-width: 950px) {
+  #stats-panel-people .stats-story-section.wide:has(.stats-chart-wrap) {
+    grid-column: span 1;
+  }
+}
+@media (max-width: 767px) {
+  .stats-modal .stats-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: visible;
+  }
+  .stats-modal .stats-tab {
+    white-space: normal;
+    font-size: 10px;
+  }
+  .stats-modal .stats-story-section,
+  .stats-modal .civ-section {
+    padding: 8px;
+  }
+  .stats-modal .stats-headline {
+    padding: 7px;
+  }
+  .pixel-readout {
+    font-size: 11px;
+  }
+}
+
+.stats-modal .age-bar span {
+  background: var(--px-inset);
+  color: var(--px-text);
+  font-size: 10px;
+  text-shadow: none;
+  padding: 1px 3px;
+  line-height: 12px;
+}
+.stats-modal .civilization-panel .civ-campaign-card,
+.stats-modal .civilization-panel .civ-campaign-board,
+.stats-modal .civilization-panel .civ-calendar {
+  border-radius: 0;
+  clip-path: var(--px-notch);
+}
+.stats-modal
+  .civilization-panel
+  :is(.civ-campaign-board-help, .civ-campaign-card p, .civ-campaign-card-head small) {
+  font-size: 11px;
+  color: var(--px-muted);
+}

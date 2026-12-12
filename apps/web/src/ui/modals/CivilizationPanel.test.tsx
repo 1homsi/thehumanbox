@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import type { WorldState } from '../../shared/types'
 import { loadLocale, t } from '../../i18n'
 import { eraWord } from '../../shared/era-words'
-import { CivStatsModal } from './CivStatsModal'
+import { CivilizationPanel } from './CivilizationPanel'
 import { discoveryWord } from '../sim-words'
 
 beforeAll(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true))
@@ -46,7 +46,7 @@ function worldWithRenamedLeader(): WorldState {
   } as unknown as WorldState
 }
 
-describe('CivStatsModal calendar', () => {
+describe('CivilizationPanel calendar', () => {
   it('gives the day of the season the time tag shows, out of five, not a day of the year', () => {
     // Tick 3600 is the second day of the second season of year 1: the tag reads "Day 2 of 5".
     const world = {
@@ -57,7 +57,7 @@ describe('CivStatsModal calendar', () => {
     const host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
-    act(() => root?.render(<CivStatsModal world={world as unknown as WorldState} onClose={() => {}} />))
+    act(() => root?.render(<CivilizationPanel world={world as unknown as WorldState} onClose={() => {}} />))
 
     const day = document.querySelector('.civ-cal-sub')?.textContent
     expect(day).toBe(t('dialogs.civ.calendar.day', { day: 2 }))
@@ -66,12 +66,12 @@ describe('CivStatsModal calendar', () => {
   })
 })
 
-describe('CivStatsModal names people as the player named them', () => {
+describe('CivilizationPanel names people as the player named them', () => {
   it('shows the leader of a government by the name they were given', () => {
     const host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
-    act(() => root?.render(<CivStatsModal world={worldWithRenamedLeader()} onClose={() => {}} />))
+    act(() => root?.render(<CivilizationPanel world={worldWithRenamedLeader()} onClose={() => {}} />))
     const leaderTags = [...document.querySelectorAll('.civ-row-tag')].map((el) => el.textContent ?? '')
     expect(leaderTags.some((text) => text.includes('Ada'))).toBe(true)
     expect(leaderTags.some((text) => text.includes('Ada-GEN'))).toBe(false)
@@ -81,7 +81,7 @@ describe('CivStatsModal names people as the player named them', () => {
     const host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
-    act(() => root?.render(<CivStatsModal world={worldWithRenamedLeader()} onClose={() => {}} />))
+    act(() => root?.render(<CivilizationPanel world={worldWithRenamedLeader()} onClose={() => {}} />))
     const rows = [...document.querySelectorAll('.civ-row-head')].map((el) => el.textContent ?? '')
     const trade = rows.find((text) => text.includes('→'))
     expect(trade).toBeDefined()
@@ -92,7 +92,7 @@ describe('CivStatsModal names people as the player named them', () => {
   })
 })
 
-describe('CivStatsModal nations', () => {
+describe('CivilizationPanel nations', () => {
   it('lists each nation with its colour, capital, member tribes, towns and its standing with others', () => {
     const world = {
       ...worldWithRenamedLeader(),
@@ -124,7 +124,7 @@ describe('CivStatsModal nations', () => {
     const host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
-    act(() => root?.render(<CivStatsModal world={world as unknown as WorldState} onClose={() => {}} />))
+    act(() => root?.render(<CivilizationPanel world={world as unknown as WorldState} onClose={() => {}} />))
     const row = document.querySelector('.civ-nation')
     expect(row?.textContent).toContain('Ovarra')
     expect(row?.textContent).toContain(t('dialogs.civ.nations.capital', { name: 'Lionhold' }))
@@ -143,21 +143,21 @@ describe('CivStatsModal nations', () => {
     const host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
-    act(() => root?.render(<CivStatsModal world={worldWithRenamedLeader()} onClose={() => {}} />))
+    act(() => root?.render(<CivilizationPanel world={worldWithRenamedLeader()} onClose={() => {}} />))
     const later = document.querySelector('.civ-later')?.textContent ?? ''
     expect(later).toContain(t('dialogs.civ.nations.heading'))
     expect(later).toContain(t('dialogs.civ.nations.empty'))
   })
 })
 
-describe('CivStatsModal in a young world', () => {
+describe('CivilizationPanel in a young world', () => {
   const headings = () => [...document.querySelectorAll('.civ-section > h3')].map((el) => el.textContent)
 
   function renderCiv(world: WorldState) {
     const host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
-    act(() => root?.render(<CivStatsModal world={world} onClose={() => {}} />))
+    act(() => root?.render(<CivilizationPanel world={world} onClose={() => {}} />))
   }
 
   it('keeps sections with something in them and gathers the empty ones under Still to come', () => {
@@ -273,7 +273,7 @@ describe('CivStatsModal in a young world', () => {
   })
 })
 
-describe('CivStatsModal in another language', () => {
+describe('CivilizationPanel in another language', () => {
   afterEach(async () => {
     await loadLocale('en')
   })
@@ -301,7 +301,7 @@ describe('CivStatsModal in another language', () => {
     const host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
-    act(() => root?.render(<CivStatsModal world={world as unknown as WorldState} onClose={() => {}} />))
+    act(() => root?.render(<CivilizationPanel world={world as unknown as WorldState} onClose={() => {}} />))
     const values = [...document.querySelectorAll('.civ-cal-value')].map((el) => el.textContent)
     expect(eraWord('bronze')).not.toBe('bronze')
     expect(values).toContain(eraWord('bronze'))
@@ -310,7 +310,7 @@ describe('CivStatsModal in another language', () => {
   })
 })
 
-describe('CivStatsModal percentages', () => {
+describe('CivilizationPanel percentages', () => {
   it('writes a caravan trip the way the player language does', async () => {
     await loadLocale('tr')
     try {
@@ -332,7 +332,7 @@ describe('CivStatsModal percentages', () => {
       const host = document.createElement('div')
       document.body.append(host)
       root = createRoot(host)
-      act(() => root?.render(<CivStatsModal world={world as unknown as WorldState} onClose={() => {}} />))
+      act(() => root?.render(<CivilizationPanel world={world as unknown as WorldState} onClose={() => {}} />))
       const rows = [...document.querySelectorAll('.civ-row-sub')].map((el) => el.textContent ?? '')
       expect(rows.some((text) => text.endsWith('%50'))).toBe(true)
     } finally {
@@ -341,7 +341,7 @@ describe('CivStatsModal percentages', () => {
   })
 })
 
-describe('CivStatsModal durations', () => {
+describe('CivilizationPanel durations', () => {
   function worldWithCampaignAndCaravan(): WorldState {
     return {
       ...worldWithRenamedLeader(),
@@ -368,7 +368,7 @@ describe('CivStatsModal durations', () => {
     const host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
-    act(() => root?.render(<CivStatsModal world={world} onClose={() => {}} />))
+    act(() => root?.render(<CivilizationPanel world={world} onClose={() => {}} />))
     return host.ownerDocument
   }
 
