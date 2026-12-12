@@ -44,3 +44,19 @@
   document.getElementById('thb-splash').setAttribute('aria-label', s[4]);
   window.thbSplash = { downloading: s[3] };
 })();
+
+// Pick before the app starts. Avoid a repeat even on a quick reload.
+(function () {
+  var splash = document.getElementById('thb-splash');
+  var names = splash.dataset && splash.dataset.scenes;
+  if (!names) return;
+  var scenes = names.split(' ');
+  var key = 'thb.lastCamp';
+  try {
+    var previous = sessionStorage.getItem(key);
+    if (scenes.length > 1) scenes = scenes.filter(function (scene) { return scene !== previous; });
+  } catch (e) { /* Storage may be unavailable. */ }
+  var scene = scenes[Math.floor(Math.random() * scenes.length)];
+  splash.setAttribute('data-scene', scene);
+  try { sessionStorage.setItem(key, scene); } catch (e) { /* Private browsing. */ }
+})();

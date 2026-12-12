@@ -5,7 +5,9 @@ import { describe, expect, it } from 'vitest'
 const read = (file: string) => readFileSync(path.join(__dirname, file), 'utf8')
 
 const tokens = new Map(
-  [...read('index.css').matchAll(/(--px-[\w-]+):\s*(#[0-9a-f]{6});/gi)].map((m) => [m[1]!, m[2]!]),
+  [
+    ...(read('index.css') + read('styles/text-colors.css')).matchAll(/(--px-[\w-]+):\s*(#[0-9a-f]{6});/gi),
+  ].map((m) => [m[1]!, m[2]!]),
 )
 const theme = read('pixel-theme.css')
 const rules = [...theme.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({

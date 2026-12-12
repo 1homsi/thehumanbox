@@ -960,7 +960,7 @@
   font-size: 12px;
 }
 .hotkey-help-row dt {
-  color: #f3d17a;
+  color: var(--px-gold-text);
   font-weight: 700;
 }
 .hotkey-help-row dd {

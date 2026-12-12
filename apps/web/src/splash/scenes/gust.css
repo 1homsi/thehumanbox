@@ -1,0 +1,78 @@
+/* A gust steals a hat and drops it on the other camper. */
+[data-scene='gust'] .thb-pine {
+  animation-name: gale;
+  animation-duration: 4.8s;
+  animation-direction: normal;
+}
+[data-scene='gust'] .thb-hearth {
+  transform-origin: 60px 46px;
+  animation: gale 4.8s steps(5) infinite;
+}
+[data-scene='gust'] .thb-right {
+  animation: flinch 4.8s steps(3) infinite;
+}
+.thb-hat {
+  transform-origin: 43px 32px;
+  animation: fly-hat 4.8s steps(8) infinite;
+}
+.thb-leaves {
+  animation: blow 2.4s steps(24) infinite;
+}
+@keyframes gale {
+  16%,
+  34% {
+    transform: skewX(-17deg);
+  }
+  26%,
+  51% {
+    transform: skewX(-6deg);
+  }
+  70% {
+    transform: skewX(4deg);
+  }
+}
+@keyframes blow {
+  from {
+    transform: translateX(-25px);
+    opacity: 0;
+  }
+  30%,
+  65% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(85px, -7px);
+    opacity: 0;
+  }
+}
+@keyframes fly-hat {
+  0%,
+  12% {
+    transform: none;
+  }
+  27% {
+    transform: translate(14px, -15px) rotate(25deg);
+  }
+  39% {
+    transform: translate(29px, -11px) rotate(-22deg);
+  }
+  50%,
+  78% {
+    transform: translate(34px, 0);
+    opacity: 1;
+  }
+  90%,
+  99% {
+    transform: translate(58px, -9px) rotate(60deg);
+    opacity: 0;
+  }
+}
+@keyframes flinch {
+  47%,
+  62% {
+    transform: none;
+  }
+  53% {
+    transform: scaleY(0.77);
+  }
+}

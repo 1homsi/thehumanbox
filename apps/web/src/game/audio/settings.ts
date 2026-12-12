@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-export const defaults = { enabled: false, master: 55, ambience: 65, effects: 60, music: 35 }
+export const defaults = { enabled: true, master: 55, ambience: 65, effects: 60, music: 35 }
 export type Levels = typeof defaults
 export type Channel = Exclude<keyof Levels, 'enabled' | 'master'>
 const { ambience, effects, music } = defaults
@@ -15,7 +15,7 @@ export function levelsFrom(raw: unknown): Levels {
   const levels = { ...defaults }
   if (!raw || typeof raw !== 'object') return levels
   const data = raw as Record<string, unknown>
-  levels.enabled = data.enabled === true
+  if (typeof data.enabled === 'boolean') levels.enabled = data.enabled
   for (const k of ['master', 'ambience', 'effects', 'music'] as const) {
     const v = data[k]
     if (typeof v === 'number' && Number.isFinite(v)) levels[k] = Math.max(0, Math.min(100, v))

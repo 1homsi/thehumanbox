@@ -1,0 +1,33 @@
+/* The fire dies down and one camper nods off. */
+[data-scene='nap'] .thb-hearth {
+  transform-origin: 60px 46px;
+  transform: scale(0.78, 0.52);
+  opacity: 0.73;
+}
+[data-scene='nap'] .thb-left {
+  animation: nod 4.8s steps(5) infinite;
+}
+.thb-nap {
+  animation: snore 2.4s steps(12) infinite;
+}
+@keyframes nod {
+  20%,
+  65% {
+    transform: rotate(17deg) scaleY(0.88);
+  }
+  73% {
+    transform: rotate(-7deg);
+  }
+}
+@keyframes snore {
+  from {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(5px, -10px);
+  }
+}

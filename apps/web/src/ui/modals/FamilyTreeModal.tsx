@@ -282,7 +282,8 @@ export function FamilyTreeModal({ organisms: livOrgs, sexWords, focusId = null, 
     ctx.scale(ts, ts)
 
     ctx.font = '9px monospace'
-    ctx.fillStyle = '#9d8c6e'
+    const muted = getComputedStyle(canvas).getPropertyValue('--px-muted').trim()
+    ctx.fillStyle = muted
     ctx.textAlign = 'left'
     for (const lbl of generationLabels) {
       ctx.fillText(
@@ -417,7 +418,7 @@ export function FamilyTreeModal({ organisms: livOrgs, sexWords, focusId = null, 
         ctx.fillText(personName(org) + (isAlive ? '' : ' †'), x, y + NODE_R + 13)
 
         ctx.font = '8px monospace'
-        ctx.fillStyle = isAlive ? '#9d8c6e' : '#7a6c5a'
+        ctx.fillStyle = isAlive ? muted : '#7a6c5a'
         ctx.fillText(
           t('dialogs.tree.ageGen', {
             days: formatNumber(Math.floor(org.age / DAY_LENGTH)),

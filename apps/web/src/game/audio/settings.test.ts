@@ -1,7 +1,9 @@
 import { expect, it } from 'vitest'
 import { presets, defaults, levelsFrom } from './settings'
-it('starts silent and bounds stored levels', () => {
+it('defaults to sound on, respects saved mute and bounds stored levels', () => {
   expect(levelsFrom(null)).toEqual(defaults)
+  expect(levelsFrom(null).enabled).toBe(true)
+  expect(levelsFrom({ enabled: false }).enabled).toBe(false)
   expect(levelsFrom({ enabled: 'yes', master: -1, ambience: 120, music: NaN, effects: 0 })).toEqual({
     ...defaults,
     master: 0,
