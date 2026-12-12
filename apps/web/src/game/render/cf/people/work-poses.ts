@@ -67,6 +67,7 @@ function sheetParts(pose: SheetPose): SheetParts {
 }
 
 const SHEETS: Record<SheetPose, SheetParts> = {
+  study: sheetParts('study'),
   dig: sheetParts('dig'),
   craft: sheetParts('craft'),
   cook: sheetParts('cook'),

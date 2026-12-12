@@ -1,4 +1,6 @@
 import type { WorldState } from '../../shared/types'
+import { normalizeLineageEras } from '../../shared/lineageEras'
+import { eraLife } from '../model/era-life'
 import { NearbyAudio } from './nearby'
 import { workActivity, type WorkActivity } from '../render/activity-visuals'
 import { TILE_ID } from '../model/terrain-ids'
@@ -9,6 +11,7 @@ import { position, type Camera } from './position'
 const timbres = {
   chop: [240, 105, 650],
   build: [520, 290, 1500],
+  study: [490, 610, 3100],
   craft: [830, 680, 2400],
   mine: [1250, 1130, 3100],
   fish: [550, 185, 2200],
@@ -88,7 +91,13 @@ export class ActivityAudio {
       if (volume < 0.06) continue
       const action = workActivity(p.thought ?? '', false)
       if (!action) continue
-      const [hz, end, noise] = timbres[action]
+      const { material } = eraLife(
+        normalizeLineageEras(world.lineage_eras)[p.lineage_id] ?? world.current_era,
+      )
+      const ratio = ['build', 'study', 'craft', 'mine', 'till', 'farm', 'cook'].includes(action)
+        ? { wood: 0.7, copper: 1.18, steel: 1.4, motor: 0.51, laser: 1.76, crystal: 2.1 }[material]
+        : 1
+      const [hz, end, noise] = timbres[action].map((value) => value * ratio)
       if (action === 'rest') {
         m.sweep(470, 670, volume * 0.12, 0.85, 0.34, 0, pan)
         break

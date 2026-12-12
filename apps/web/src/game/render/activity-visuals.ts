@@ -9,6 +9,7 @@ export type WorkActivity =
   | 'fish'
   | 'gather'
   | 'hunt'
+  | 'study'
   | 'craft'
   | 'cook'
   | 'eat'
@@ -19,7 +20,7 @@ export type WorkActivity =
   | 'rest'
   | null
 
-export type SheetPose = 'dig' | 'craft' | 'cook' | 'eat' | 'drink' | 'talk' | 'dance' | 'fight'
+export type SheetPose = 'study' | 'dig' | 'craft' | 'cook' | 'eat' | 'drink' | 'talk' | 'dance' | 'fight'
 
 export interface PosePart {
   css: string
@@ -66,6 +67,15 @@ export const POSE_SHEETS: Record<SheetPose, PoseSheet> = {
       posePart(IRON_TONE, 4, -2, 3, 2, 0, 2),
       posePart(EARTH_TONE, 8, -3, 1, 1, 0, 0, 0.6),
       posePart(EARTH_TONE, 10, -1, 1, 1, 0, 0, 0.8),
+    ],
+  },
+  study: {
+    period: 340,
+    headHigh: false,
+    parts: [
+      posePart('#fff0bb', 4, -6, 7, 4),
+      posePart('#916840', 7, -6, 1, 4),
+      posePart(SKIN_TONE, 5, -4, 2, 2, 1),
     ],
   },
   craft: {
@@ -160,6 +170,7 @@ export const WORK_ACTIVITIES = [
   'dance',
   'fight',
   'rest',
+  'study',
 ] as const satisfies readonly NonNullable<WorkActivity>[]
 
 export function activityCode(activity: WorkActivity): number {
@@ -228,6 +239,10 @@ function activityForThought(thought: string): WorkActivity {
     )
   )
     return 'build'
+  if (
+    /\b(learning from|practice writing|studying|reading a book|teaching a skill|teaching the tribe)\b/.test(t)
+  )
+    return 'study'
   if (/chopping|cutting wood|gathering (wood|timber)|felling|splitting (logs|wood)|logging/.test(t))
     return 'chop'
   if (/mining|quarrying|gathering stone|digging ore|breaking rock/.test(t)) return 'mine'

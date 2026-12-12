@@ -1,6 +1,7 @@
 import { isFloatingKind } from '../../../../shared/types'
 import type { OrganismState, PrayerInfo, VehicleInfo } from '../../../../shared/types'
 import type { ViewFlags } from '../../../../state/store'
+import { eraWork } from '../../era-work'
 import { drawWorkActivity, poseLift, workActivity } from '../../activity-visuals'
 import {
   HUMAN_HEIGHT,
@@ -91,6 +92,7 @@ export interface HeldLabel {
 }
 
 export interface PeopleLabelInput {
+  eras?: Record<string, string>
   people: PeopleLabelSource
   selectedId: string | null
   focus: string
@@ -412,7 +414,18 @@ export function paintPeopleLabels(ctx: CanvasRenderingContext2D, input: PeopleLa
     if (mask & WORK) {
       const activity = workActivity(org.thought ?? '', now - people.step.movedAt[j] <= 120)
       const poseY = people.py[j] + poseLift(activity, HUMAN_HEIGHT[resolveAgeStage(org)])
-      if (poses && isFastPose(activity))
+      const styled = eraWork(
+        ctx,
+        activity,
+        input.eras?.[org.lineage_id],
+        people.px[j],
+        poseY,
+        people.step.flipped[j] === 1,
+        now,
+        people.phase[j],
+        alpha,
+      )
+      if (!styled && poses && isFastPose(activity))
         emitWorkPose(
           poses,
           activity,
@@ -423,7 +436,7 @@ export function paintPeopleLabels(ctx: CanvasRenderingContext2D, input: PeopleLa
           people.phase[j],
           alpha,
         )
-      else {
+      else if (!styled) {
         ctx.globalAlpha = alpha
         drawWorkActivity(
           ctx,
