@@ -89,7 +89,7 @@ export class VillageScenes {
     const people = f.organisms.filter((o) => o.alive && visible(o.x, o.y))
     const byId = new Map(people.map((o) => [o.id, o]))
     const wet = w.weather?.kind === 'rain' || w.weather?.kind === 'wet' || w.weather?.kind === 'storm'
-    const riders = new Set(w.vehicles?.map((v) => v.rider_id))
+    const riders = new Set(w.vehicles?.flatMap((v) => [v.rider_id, ...(v.passenger_ids ?? [])]))
     if (advance) {
       for (const id of this.positions.keys()) if (!byId.has(id)) this.positions.delete(id)
       this.steps = this.steps.filter((s) => tick - s.tick < 70)
@@ -119,21 +119,26 @@ export class VillageScenes {
         continue
       }
       const thought = o.thought ?? ''
+      const encounter = w.faith?.encounters?.[o.lineage_id]?.[0]
+      const recent = encounter && encounter[0] <= tick && tick - encounter[0] < 32 ? encounter[1] : null
       const mate = o.partner_id && byId.get(o.partner_id)
       if (
         mate &&
         o.id < mate.id &&
         mate.partner_id === o.id &&
-        Math.abs(mate.y - o.y) < 0.9 &&
-        Math.abs(mate.x - o.x) <= 2.3 &&
-        Math.abs(mate.x - o.x) > 0.65 &&
+        Math.hypot(mate.x - o.x, mate.y - o.y) <= 2.3 &&
+        Math.hypot(mate.x - o.x, mate.y - o.y) > 0.65 &&
         (thought === 'walking hand in hand' || mate.thought === 'walking hand in hand')
       ) {
         const dx = X(mate.x) - x,
           dy = Y(mate.y) - y
-        for (let i = 0; i <= 8; i++)
-          dot(x + (dx * i) / 8, y - 3 + (dy * i) / 8 + Math.sin((i * Math.PI) / 8), '#edb080')
-        dot(x + dx / 2 - 1, y + dy / 2 - 3, '#ffdb99', 3, 2)
+        // On a north-south walk join hands at the side, clear of both faces.
+        const side = Math.abs(dx) < 5 ? 5 : 0
+        for (let i = 0; i <= 8; i++) {
+          const p = i / 8
+          dot(x + dx * p + side * Math.sin(p * Math.PI), y - 3 + dy * p + Math.sin(p * Math.PI), '#edb080')
+        }
+        dot(x + dx / 2 + side - 1, y + dy / 2 - 3, '#ffdb99', 3, 2)
       }
       if (/harvesting|reaping|carrying grain|threshing|gathering crops/.test(thought)) {
         const h = y - 3 + (phase % 2)
@@ -145,6 +150,9 @@ export class VillageScenes {
         dot(x + 3, y - 8 + (phase % 4), '#9fddfc', 1, 2)
         dot(x - 4, y - 3, '#352843', 3, 2)
       } else if (
+        recent === 'gift' ||
+        recent === 'revived' ||
+        recent === 'answered' ||
         thought.includes('our prayer') ||
         (!storm && tick < this.celebrateUntil && (o.fear_level ?? 0) < 0.4)
       ) {
@@ -152,6 +160,9 @@ export class VillageScenes {
         dot(x - 2, h, '#ffce59', 5, 1)
         dot(x, h - 2, '#fff1b6', 1, 5)
         dot(x + 4, h + 2, '#ee8351')
+      } else if (recent === 'harm' || thought === 'fearing the wrath of the gods') {
+        dot(x, y - 16, '#ff9766', 2, 4)
+        dot(x, y - 11, '#ffdfaa')
       } else if (thought === 'playing tag' || thought === 'running away in tag') {
         dot(x - 5, y + 2 - (phase % 3), '#e8d2a0')
         dot(x - 7, y + 1, '#b68b52', 1, 1)
