@@ -54,6 +54,6 @@
     scenes = scenes.filter(function (scene) { return scene !== previous; });
   } catch (e) { /* Storage may be unavailable. */ }
   var scene = scenes[Math.floor(Math.random() * scenes.length)];
-  document.getElementById('thb-splash').dataset.scene = scene;
+  document.getElementById('thb-splash').setAttribute('data-scene', scene);
   try { sessionStorage.setItem(key, scene); } catch (e) { /* Private browsing. */ }
 })();
