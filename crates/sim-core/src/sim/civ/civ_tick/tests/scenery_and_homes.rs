@@ -91,7 +91,8 @@ fn automatic_homes_leave_lanes_but_exact_placement_can_connect_walls() {
         .push(Building::new(1, BuildingKind::House, 30, 30, None, 0));
     assert!(!automatic_site_has_clearance(&sim, BuildingKind::House, 32, 30));
     assert!(!automatic_site_has_clearance(&sim, BuildingKind::House, 30, 33));
-    assert!(automatic_site_has_clearance(&sim, BuildingKind::House, 33, 30));
+    assert!(!automatic_site_has_clearance(&sim, BuildingKind::House, 33, 30));
+    assert!(automatic_site_has_clearance(&sim, BuildingKind::House, 34, 30));
     assert!(automatic_site_has_clearance(&sim, BuildingKind::Wall, 32, 30));
 }
 

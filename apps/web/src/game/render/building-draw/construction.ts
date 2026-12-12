@@ -1,15 +1,13 @@
 import type { BuildingState } from '../../model/building-state'
 import type { BuildingLike, BuildingVisualDetail } from './types'
 import { PAD, PAD_BOT } from '../building-sprites'
-import { visualHash } from './primitives'
+import { platformLift } from './work-platform'
 import { normKind, resolveBuildingFootprint } from './footprints'
 import { finishedSprite } from './finished-sprite'
 import { C, hexOf } from '../pixel-art/palette.ts'
 
 /** How far through the build the walls start to rise; the cleared plot and foundation come first. */
 const RISE_FROM = 0.16
-/** The chalk line marking out the planned building above the part already standing. */
-const PLAN_LINE = hexOf(C.tan5)
 /** Pips in the progress marker over a site seen up close. */
 export const PROGRESS_PIPS = 5
 
@@ -23,16 +21,9 @@ const TIMBER = hexOf(C.gold3)
 const TIMBER_DARK = hexOf(C.gold1)
 const STONE = hexOf(C.grey5)
 const STONE_LIGHT = hexOf(C.grey7)
-const STAKE = hexOf(C.gold1)
 const PIP_ON = hexOf(C.gold5)
 const PIP_OFF = hexOf(C.tan4)
 
-/**
- * A building under construction: a cleared plot and foundation, then the building itself rising
- * course by course, so each site already reads as the house, dock or temple it will be: its sprite is
- * revealed from the ground up under a dotted chalk outline of the whole. Scaffolding stands around the
- * rising part, and up close a row of pips shows how far along it is.
- */
 export function drawConstructionSite(
   ctx: CanvasRenderingContext2D,
   building: BuildingLike,
@@ -77,7 +68,7 @@ export function drawConstructionSite(
   // the shell consumes them.
   if (progress < 0.62) {
     const stackWidth = Math.max(2, Math.min(5, Math.round(tileSize * 0.26)))
-    const stackX = x + 1 + Math.round(visualHash(building, 31) * Math.max(0, width - stackWidth - 2))
+    const stackX = x + 1
     const stackY = groundY - foundationHeight - 2
     ctx.fillStyle = TIMBER_DARK
     ctx.fillRect(stackX, stackY, stackWidth, 2)
@@ -91,57 +82,16 @@ export function drawConstructionSite(
     ctx.fillRect(stoneX + 1, groundY - foundationHeight - 3, 2, 1)
   }
 
-  // The plot is staked out from the day it is marked.
-  if (detail !== 'overview') drawPlotStakes(ctx, x, y, width, height, tileSize)
-
-  // The planned shape shows as a dotted outline from the start, and the building rises into it.
   const rise = progress < RISE_FROM ? 0 : Math.min(1, (progress - RISE_FROM) / (1 - RISE_FROM))
   const kind = normKind(building.kind)
   const [fw, fh] = resolveBuildingFootprint(building)
   const sprite = finishedSprite(building, kind, fw, fh, tileSize, nightFactor, 1)
-  let tops = { built: foundationY, plan: foundationY }
-  if (sprite) tops = drawRisingSprite(ctx, sprite, px, py, w, h, rise)
-  if (rise > 0 && detail !== 'overview') drawScaffold(ctx, x, width, tops.built, groundY, tileSize)
-
-  if (detail === 'detail')
-    drawProgressPips(ctx, px, w, Math.min(tops.built, tops.plan, y), tileSize, progress)
+  if (sprite && rise > 0) drawRisingSprite(ctx, sprite, px, py, w, h, rise)
+  const deck = groundY - platformLift(height, progress)
+  drawScaffold(ctx, x, width, deck, groundY, detail)
+  if (detail === 'detail') drawProgressPips(ctx, px, w, Math.min(y, deck - 15), tileSize, progress)
 }
 
-/** A stake at each corner of the plot with a string run between them. */
-function drawPlotStakes(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  tileSize: number,
-) {
-  const stake = Math.max(2, Math.round(tileSize * 0.16))
-  // The string: a dotted line of whole pixels, one on and two off.
-  ctx.fillStyle = PLAN_LINE
-  for (let i = 0; i < width; i += 3) {
-    ctx.fillRect(x + i, y, 1, 1)
-    ctx.fillRect(x + i, y + height - 1, 1, 1)
-  }
-  for (let j = 0; j < height; j += 3) {
-    ctx.fillRect(x, y + j, 1, 1)
-    ctx.fillRect(x + width - 1, y + j, 1, 1)
-  }
-  ctx.fillStyle = STAKE
-  for (const [sx, sy] of [
-    [x, y],
-    [x + width - 1, y],
-    [x, y + height - 1],
-    [x + width - 1, y + height - 1],
-  ]) {
-    ctx.fillRect(sx, sy - stake + 1, 1, stake)
-  }
-}
-
-/**
- * The finished sprite revealed from the ground up to `rise` of its height, under a faint copy of the
- * rest. Returns the canvas rows of the built top and of the planned top.
- */
 function drawRisingSprite(
   ctx: CanvasRenderingContext2D,
   sprite: HTMLCanvasElement,
@@ -150,7 +100,7 @@ function drawRisingSprite(
   w: number,
   h: number,
   rise: number,
-): { built: number; plan: number } {
+): void {
   const dx = Math.round(px - PAD)
   const dy = Math.round(py + h + PAD_BOT - sprite.height)
   const groundRow = sprite.height - PAD_BOT
@@ -158,19 +108,6 @@ function drawRisingSprite(
   const builtRows = rise <= 0 ? 0 : Math.max(1, Math.round((groundRow - contentTop) * rise))
   const builtTopRow = groundRow - builtRows
 
-  if (builtTopRow > contentTop) {
-    // The rest of the building as a dotted line along its outline, in whole solid pixels. A see-through
-    // copy of the finished sprite read as a soft blurred ghost on the grass.
-    const edge = spriteOutline(sprite)
-    ctx.fillStyle = PLAN_LINE
-    for (let i = 0; i < edge.length; i += 2) {
-      const ex = edge[i]
-      const ey = edge[i + 1]
-      if (ey >= builtTopRow || (ex + ey) % 2 !== 0) continue
-      ctx.fillRect(dx + ex, dy + ey, 1, 1)
-    }
-  }
-  if (builtRows === 0) return { built: dy + groundRow, plan: dy + contentTop }
   // What stands so far, with the shadow it casts below the ground line.
   const below = sprite.height - builtTopRow
   ctx.drawImage(sprite, 0, builtTopRow, sprite.width, below, dx, dy + builtTopRow, sprite.width, below)
@@ -179,28 +116,44 @@ function drawRisingSprite(
     ctx.fillStyle = FRAME
     ctx.fillRect(Math.round(px), dy + builtTopRow, Math.max(1, Math.round(w)), 1)
   }
-  return { built: dy + builtTopRow, plan: dy + contentTop }
 }
 
-/** Two poles beside the rising walls, with planks across at each lift, up to the working height. */
+/** Timber uprights, braced bays, a ladder, and a rail behind the working deck. */
 function drawScaffold(
   ctx: CanvasRenderingContext2D,
   x: number,
   width: number,
-  top: number,
-  groundY: number,
-  tileSize: number,
+  deck: number,
+  ground: number,
+  detail: BuildingVisualDetail,
 ) {
-  const offset = Math.max(2, Math.round(tileSize * 0.15))
-  const scaffoldTop = Math.min(groundY - 3, top - 2)
-  ctx.fillStyle = SCAFFOLD
-  ctx.fillRect(x - offset, scaffoldTop, 1, groundY - scaffoldTop)
-  ctx.fillRect(x + width + offset - 1, scaffoldTop, 1, groundY - scaffoldTop)
-  for (let row = groundY - 2; row >= scaffoldTop; row -= Math.max(5, Math.round(tileSize * 0.4))) {
-    ctx.fillRect(x - offset, row, offset, 1)
-    ctx.fillRect(x + width, row, offset, 1)
+  const left = x - 1,
+    right = x + width
+  const rail = deck - 5
+  const rect = (color: string, px: number, py: number, w: number, h: number) => {
+    ctx.fillStyle = color
+    ctx.fillRect(px, py, w, h)
   }
-  ctx.fillRect(x - offset, scaffoldTop, width + offset * 2, 1)
+  for (const post of [left, right - 1]) {
+    rect(FOOTING_EDGE, post, rail - 1, 2, ground - rail + 1)
+    rect(TIMBER, post, rail - 1, 1, ground - rail)
+    rect(STONE_LIGHT, post, rail, 1, 1)
+  }
+  if (detail !== 'overview') {
+    for (let i = 0; i < ground - deck - 1; i++) {
+      rect(TIMBER_DARK, left + 1 + i, ground - i - 1, 2, 1)
+      rect(TIMBER, right - 2 - i, ground - i - 1, 1, 1)
+    }
+    if (width >= 12) {
+      for (const post of [right - 6, right - 3]) rect(FOOTING_EDGE, post, deck, 1, ground - deck)
+      for (let y = ground - 2; y > deck; y -= 3) rect(SCAFFOLD, right - 5, y, 2, 1)
+    }
+  }
+  rect(TIMBER_DARK, left, rail, width + 2, 2)
+  rect(TIMBER, left, rail, width + 2, 1)
+  rect(FOOTING_EDGE, left - 1, deck, width + 4, 2)
+  rect(SCAFFOLD, left - 1, deck, width + 4, 1)
+  for (let i = left + 4; i < right; i += 6) rect(FRAME, i, deck, 1, 1)
 }
 
 /** How many of `PROGRESS_PIPS` are lit at `progress`: one per fifth of the work done. */
@@ -235,7 +188,7 @@ function drawProgressPips(
 }
 
 const contentTops = new WeakMap<HTMLCanvasElement, number>()
-const outlines = new WeakMap<HTMLCanvasElement, Int16Array>()
+
 let scratch: CanvasRenderingContext2D | null = null
 
 /** A sprite's pixels, read through the scratch canvas (the sprite canvases themselves are never read back). */
@@ -253,33 +206,6 @@ function spritePixels(sprite: HTMLCanvasElement): Uint8ClampedArray | null {
   scratch.clearRect(0, 0, width, height)
   scratch.drawImage(sprite, 0, 0)
   return scratch.getImageData(0, 0, width, height).data
-}
-
-/**
- * The outline of a sprite's solid body, as x, y pairs: every solid pixel with an empty one beside it.
- * The cast shadow is see-through, so it is not part of the body. Read once per sprite.
- */
-function spriteOutline(sprite: HTMLCanvasElement): Int16Array {
-  const known = outlines.get(sprite)
-  if (known) return known
-  const out: number[] = []
-  try {
-    const data = spritePixels(sprite)
-    if (data) {
-      const { width, height } = sprite
-      const solid = (x: number, y: number) =>
-        x >= 0 && y >= 0 && x < width && y < height && data[(y * width + x) * 4 + 3] >= 128
-      for (let y = 0; y < height; y++)
-        for (let x = 0; x < width; x++)
-          if (solid(x, y) && (!solid(x - 1, y) || !solid(x + 1, y) || !solid(x, y - 1) || !solid(x, y + 1)))
-            out.push(x, y)
-    }
-  } catch {
-    out.length = 0
-  }
-  const edge = Int16Array.from(out)
-  outlines.set(sprite, edge)
-  return edge
 }
 
 /**

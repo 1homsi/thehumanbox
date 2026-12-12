@@ -753,11 +753,57 @@ pub(crate) fn main_town<'a>(sim: &'a Simulation, lineage: &str) -> Option<&'a To
 }
 
 pub(super) fn fronts_a_street(town: &Town, x: i32, y: i32, w: i32, h: i32) -> bool {
-    town.reserved_tiles().iter().any(|&(rx, ry)| {
-        let beside = rx >= x - 1 && rx <= x + w && ry >= y - 1 && ry <= y + h;
-        let under = rx >= x && rx < x + w && ry >= y && ry < y + h;
-        beside && !under
-    })
+    (x..x + w).any(|cx| town.reserves(cx, y + h) || town.reserves(cx, y - 1))
+        || (y..y + h).any(|cy| town.reserves(x - 1, cy) || town.reserves(x + w, cy))
+}
+
+/// Run a short straight path from the nearest facade to an existing street.
+/// Check the whole route before laying any track so obstacles never leave stubs.
+pub(super) fn connect_frontage(sim: &mut Simulation, kind: BuildingKind, x: i32, y: i32, lineage: &str) {
+    if zone_of(kind) == Zone::Free {
+        return;
+    }
+    let Some(id) = parent_for(sim, lineage, x, y) else {
+        return;
+    };
+    let Some(index) = sim.towns.iter().position(|t| t.id == id && t.planned) else {
+        return;
+    };
+    let (w, h) = kind.footprint();
+    let (w, h) = (i32::from(w), i32::from(h));
+    let doors = [
+        (x + w / 2, y + h, 0, 1),
+        (x - 1, y + h / 2, -1, 0),
+        (x + w, y + h / 2, 1, 0),
+        (x + w / 2, y - 1, 0, -1),
+    ];
+    let covered = built_tiles(sim);
+    let mut blocked = [false; 4];
+    for d in 0..=6 {
+        for (i, (sx, sy, dx, dy)) in doors.iter().copied().enumerate() {
+            if blocked[i] {
+                continue;
+            }
+            let (tx, ty) = (sx + dx * d, sy + dy * d);
+            if !WorldGrid::in_bounds(tx, ty)
+                || !sim.grid.get(tx, ty).road_ground()
+                || covered.contains(&(tx, ty))
+                || !pavable(sim, tx, ty)
+                || reserved_by_other(sim, tx, ty, id)
+            {
+                blocked[i] = true;
+                continue;
+            }
+            if sim.grid.road_at(tx, ty) == ROAD_TRACK {
+                for step in 0..d {
+                    let (px, py) = (sx + dx * step, sy + dy * step);
+                    pave(sim, px, py);
+                    sim.towns[index].streets.push([px, py]);
+                }
+                return;
+            }
+        }
+    }
 }
 
 fn corner_anchor(town: &Town, kind: BuildingKind, corner: usize) -> (i32, i32) {
@@ -1008,6 +1054,24 @@ mod tests {
 
     fn in_plaza(town: &Town, x: i32, y: i32) -> bool {
         (x - town.center[0]).abs() <= PLAZA_RADIUS && (y - town.center[1]).abs() <= PLAZA_RADIUS
+    }
+
+    #[test]
+    fn frontage_reaches_a_street_without_leaving_a_path_into_water() {
+        let mut sim = clan_sim(12, TOWN_TIER);
+        tick_towns(&mut sim);
+        let [x, y] = sim.towns[0].center;
+        let before = sim.towns[0].streets.len();
+        sim.grid.set(x + 2, y + 5, Tile::Water);
+        sim.grid.set(x + 5, y + 2, Tile::Water);
+        connect_frontage(&mut sim, BuildingKind::House, x + 4, y + 4, "clan");
+        assert_eq!(sim.towns[0].streets.len(), before);
+        sim.grid.set(x + 2, y + 5, Tile::Grass);
+        connect_frontage(&mut sim, BuildingKind::House, x + 4, y + 4, "clan");
+        for i in 1..=3 {
+            assert_eq!(sim.grid.road_at(x + i, y + 5), ROAD_TRACK);
+            assert!(sim.towns[0].reserves(x + i, y + 5));
+        }
     }
 
     #[test]

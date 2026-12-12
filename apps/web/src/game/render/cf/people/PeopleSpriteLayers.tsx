@@ -190,6 +190,7 @@ export function PeopleSpriteLayers({
         viewFlags: flags,
         zoom,
         vehicles: w.vehicles ?? [],
+        buildings: w.buildings,
         lineageEras: lineageDress(w),
         ruinedTiles: ruinedBuildingTiles(w.buildings),
         ox,

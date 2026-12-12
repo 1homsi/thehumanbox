@@ -189,6 +189,15 @@ pub(super) fn construction_terrain_is_valid(sim: &Simulation, kind: BuildingKind
         for tile_y in y..y + i32::from(height) {
             for tile_x in x..x + i32::from(width) {
                 if matches!(
+                    super::town::zone_of(kind),
+                    super::town::Zone::Core | super::town::Zone::Civic
+                ) && matches!(
+                    sim.grid.get(tile_x, tile_y),
+                    Tile::Rock | Tile::Mineral | Tile::Lava
+                ) {
+                    return false;
+                }
+                if matches!(
                     sim.grid.get(tile_x, tile_y),
                     Tile::Void | Tile::Water | Tile::Fire | Tile::Campfire | Tile::Hut | Tile::Flooded
                 ) {
@@ -299,7 +308,7 @@ pub(super) fn automatic_site_has_clearance(sim: &Simulation, kind: BuildingKind,
     let (w, h) = kind.footprint();
     !sim.buildings.iter().filter(|b| !b.decorative).any(|b| {
         let (bw, bh) = b.footprint();
-        building_footprints_overlap(x - 1, y - 2, w + 2, h + 4, b.x, b.y, bw, bh)
+        building_footprints_overlap(x - 2, y - 3, w + 4, h + 6, b.x, b.y, bw, bh)
     })
 }
 
@@ -307,7 +316,7 @@ pub(super) fn automatic_site_has_clearance(sim: &Simulation, kind: BuildingKind,
 pub(super) const SITE_SEARCH_RADIUS: i32 = 12;
 
 /// Tiles the occupancy window extends past the search ring on every side. It
-/// covers the clearance lane too (one tile west, two north, and the far edge of
+/// covers the clearance lane too (two tiles west, three north, and the far edge of
 /// the footprint plus the lane), so each candidate's tests stay inside it.
 const SITE_WINDOW_MARGIN: i32 = 16;
 
@@ -470,7 +479,7 @@ impl<'a> SiteSearch<'a> {
             && !self.touches_building(x, y, self.width, self.height)
             && !self.touches_reserved(x, y, self.width, self.height)
             && (clearance_exempt(self.kind)
-                || !self.touches_building(x - 1, y - 2, self.width + 2, self.height + 4))
+                || !self.touches_building(x - 2, y - 3, self.width + 4, self.height + 6))
             && self.workers.iter().any(|&(worker_x, worker_y)| {
                 (worker_x - x as f32).abs() + (worker_y - y as f32).abs() <= CONSTRUCTION_WORKER_REACH
             })
@@ -544,8 +553,18 @@ fn find_zone_site(
     let (w, h) = (i32::from(w), i32::from(h));
     let [cx, cy] = town.center;
     let search = SiteSearch::around(sim, lineage, kind, cx, cy, hi + 4);
-    let homes = is_home_kind(kind) && town.planned;
-    let mut fallback = None;
+    // Anchor compatible trades along a common approach. Rotate by town so
+    // settlements do not all put their homes on the same side of the plaza.
+    use crate::sim::tech::buildings::BuildingFunction::*;
+    let side = match kind.function() {
+        Housing | Healthcare | Education => 0,
+        Trade | Recreation | Worship => 1,
+        Industry | Infrastructure => 2,
+        Military | Civic => 3,
+    };
+    let (ax, ay) = [(0, -1), (1, 0), (0, 1), (-1, 0)][(side + town.id as usize) % 4];
+    let mut best = None;
+    let mut best_score = i32::MAX;
     for d in lo..=hi {
         for dy in -d..=d {
             for dx in -d..=d {
@@ -556,16 +575,27 @@ fn find_zone_site(
                 if !search.accepts(x, y) {
                     continue;
                 }
-                if !homes || super::town::fronts_a_street(town, x, y, w, h) {
+                if !town.planned {
                     return Some((x, y));
                 }
-                if fallback.is_none() {
-                    fallback = Some((x, y));
+                let street = super::town::fronts_a_street(town, x, y, w, h);
+                let facing = town.reserves(x + w / 2, y + h);
+                let district = dx * ax + dy * ay >= (d + 1) / 2;
+                let score = d
+                    + if street { 0 } else { 16 }
+                    + if facing { 0 } else { 2 }
+                    + if district { 0 } else { 7 };
+                if score < best_score {
+                    best_score = score;
+                    best = Some((x, y));
                 }
             }
         }
+        if best_score <= d {
+            break;
+        }
     }
-    fallback
+    best
 }
 
 const ROLE_TRIES: usize = 2;
@@ -716,6 +746,7 @@ pub(super) fn start_building_at_valid_site(
     );
     building.town = super::town::parent_for(sim, lineage, site_x, site_y);
     sim.buildings.push(building);
+    super::town::connect_frontage(sim, kind, site_x, site_y, lineage);
     sim.building_state_revision = sim.building_state_revision.wrapping_add(1);
     let cost = project_cost(sim, lineage, kind);
     push_event(
@@ -1798,6 +1829,7 @@ pub(super) fn tick_building_progress(sim: &mut Simulation) {
             if building.is_complete() || building.decorative {
                 continue;
             }
+            building_changed |= !building.occupants.is_empty();
             building.occupants.clear();
             let Some(owner) = building.owner_lineage.as_deref() else {
                 continue;
@@ -1816,7 +1848,14 @@ pub(super) fn tick_building_progress(sim: &mut Simulation) {
                     // The same reach is enforced before materials are charged,
                     // so a fallback site cannot create a permanently stalled
                     // project beyond every worker's travel range.
-                    (distance <= CONSTRUCTION_WORKER_REACH).then_some((distance / worker.effort, worker))
+                    // Keep medical staff available when other hands can take the job.
+                    let priority = match organisms[worker.index].specialty.as_deref() {
+                        Some("doctor" | "healer") => 30.0,
+                        Some("builder" | "mason" | "carpenter" | "engineer") => -1.0,
+                        _ => 0.0,
+                    };
+                    (distance <= CONSTRUCTION_WORKER_REACH)
+                        .then_some((distance / worker.effort + priority, worker))
                 })
                 .collect();
             nearby.sort_by(|(score_a, worker_a), (score_b, worker_b)| {
