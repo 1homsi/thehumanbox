@@ -17,7 +17,7 @@ fn main() {
             let Some((&owner, &era)) = sim.lineage_eras.iter().max_by_key(|(l, e)| (**e, l.as_str())) else {
                 break;
             };
-            if sim.tick_count % 12000 == 0 {
+            if sim.tick_count.is_multiple_of(12_000) {
                 let alive = sim.organisms.iter().filter(|o| o.alive).count();
                 println!(
                     "day={} alive={alive} leader={owner} era={} gaps={:?}",
