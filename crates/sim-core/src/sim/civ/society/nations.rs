@@ -926,6 +926,8 @@ impl Simulation {
                     "relations": relations,
                     "sovereign": n.sovereign.as_ref().map(|s| serde_json::json!({
                         "name": s.name,
+                        "title":s.title,
+                        "predecessors":s.predecessors,
                         "house": s.house,
                         "generation": s.generation,
                         "since": s.since,

@@ -58,7 +58,7 @@ impl Simulation {
         self.fallen.retain(|(f, _)| f != &id);
         self.revive_cooldown.insert(lineage.to_string(), now);
         // A miracle: the tribe's faith in its gods grows.
-        self.adjust_faith(&lineage, 2);
+        self.adjust_faith(&lineage, 2, "revived");
         let tribe = self
             .lineage_names
             .get(lineage.as_str())

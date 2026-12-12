@@ -66,7 +66,19 @@ impl RulerTrait {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
+pub struct Reign {
+    pub name: String,
+    pub house: String,
+    pub title: String,
+    pub since: u64,
+    pub until: u64,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Sovereign {
+    pub title: String,
+    pub predecessors: Vec<Reign>,
     pub person: String,
     pub name: String,
     pub dynasty: String,
@@ -192,6 +204,21 @@ impl Simulation {
                 _ => (o.id.to_string(), o.name.clone(), 1),
             };
             let name = o.name.clone();
+            let title = match o.sex {
+                Sex::Female => "queen",
+                Sex::Male => "king",
+            };
+            let mut predecessors = Vec::new();
+            if let Some(old) = &before {
+                predecessors.push(Reign {
+                    name: old.name.clone(),
+                    house: old.house.clone(),
+                    title: old.title.clone(),
+                    since: old.since,
+                    until: now,
+                });
+                predecessors.extend(old.predecessors.iter().take(7).cloned());
+            }
             let realm = nation.name.clone();
             let id = nation.id;
             let words: Vec<&str> = traits.iter().map(|t| t.words()).collect();
@@ -208,6 +235,8 @@ impl Simulation {
             };
             lines.push((realm, line));
             self.diplomacy.nations[n].sovereign = Some(Sovereign {
+                title: title.to_string(),
+                predecessors,
                 person: self.organisms[i].id.to_string(),
                 name,
                 dynasty,
