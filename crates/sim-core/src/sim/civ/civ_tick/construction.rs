@@ -3,11 +3,11 @@ use crate::math::DetMath;
 
 pub(super) const FUNCTIONAL_BUILDINGS_CAP: usize = 1600;
 
-// Reserve one additional plot per pair of residents beyond the browser baseline.
-// A population crash suspends new work without evicting occupied buildings.
+// Larger worlds need room for civic services alongside housing. Keep the
+// hosted budget unchanged and never evict occupied homes after a population dip.
 fn building_capacity(sim: &Simulation) -> usize {
-    use crate::sim::config::BROWSER_POPULATION;
-    if sim.organisms.len() <= BROWSER_POPULATION {
+    use crate::sim::config::DEFAULT_MAX_POPULATION;
+    if sim.population_limit() <= DEFAULT_MAX_POPULATION || sim.organisms.len() <= DEFAULT_MAX_POPULATION {
         return FUNCTIONAL_BUILDINGS_CAP;
     }
     let living = sim
@@ -16,7 +16,7 @@ fn building_capacity(sim: &Simulation) -> usize {
         .filter(|o| o.alive)
         .count()
         .min(sim.population_limit());
-    FUNCTIONAL_BUILDINGS_CAP + living.saturating_sub(BROWSER_POPULATION) / 2
+    FUNCTIONAL_BUILDINGS_CAP + living.saturating_sub(DEFAULT_MAX_POPULATION)
 }
 
 pub(super) const BUILDINGS_SOFT_CAP: usize = 1500;
@@ -629,6 +629,32 @@ pub(super) fn try_start_in_town(
     failed: &mut FailedSites,
 ) -> bool {
     let index = super::town::town_for(sim, lineage, kind);
+    try_start_in_town_at(sim, lineage, kind, index, failed)
+}
+
+// A dense capital may no longer fit a hospital or airport. Give one other
+// planned town a turn per building pass, retaining normal cost and worker checks.
+fn try_another_district(
+    sim: &mut Simulation,
+    lineage: &str,
+    kind: BuildingKind,
+    failed: &mut FailedSites,
+) -> bool {
+    if !construction_cost_available(sim, lineage, kind) {
+        return false;
+    }
+    let preferred = super::town::town_for(sim, lineage, kind);
+    let mut alternatives = sim
+        .towns
+        .iter()
+        .enumerate()
+        .filter(|(i, t)| Some(*i) != preferred && t.planned && t.lineage == lineage)
+        .map(|(i, _)| i);
+    let count = alternatives.clone().count();
+    if count == 0 {
+        return false;
+    }
+    let index = alternatives.nth((sim.tick_count / BUILD_PASS_TICKS % count as u64) as usize);
     try_start_in_town_at(sim, lineage, kind, index, failed)
 }
 
@@ -1648,6 +1674,7 @@ fn construct_buildings(sim: &mut Simulation) {
                 let mut failed_sites = FailedSites::default();
                 if crate::sim::civ::vacancy::take_over_empty(sim, &lid, kind)
                     || try_start_in_town(sim, &lid, kind, &mut failed_sites)
+                    || (milestone.is_some() && try_another_district(sim, &lid, kind, &mut failed_sites))
                 {
                     functional_slots -= 1;
                     continue;

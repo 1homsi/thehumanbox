@@ -19,8 +19,19 @@ fn main() {
             };
             if sim.tick_count.is_multiple_of(12_000) {
                 let alive = sim.organisms.iter().filter(|o| o.alive).count();
+                let plots = sim.buildings.iter().filter(|b| !b.decorative).count();
+                let residents = sim
+                    .organisms
+                    .iter()
+                    .filter(|o| o.alive && o.lineage_id == owner)
+                    .count();
+                let projects = sim
+                    .buildings
+                    .iter()
+                    .filter(|b| !b.decorative && b.owner_lineage == Some(owner) && !b.is_complete())
+                    .count();
                 println!(
-                    "day={} alive={alive} leader={owner} era={} gaps={:?}",
+                    "day={} alive={alive} plots={plots} residents={residents} projects={projects} leader={owner} era={} gaps={:?}",
                     sim.tick_count / 600,
                     era.name(),
                     sim.infrastructure_gaps(owner, Era::Space)
