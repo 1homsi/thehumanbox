@@ -137,6 +137,12 @@ pub struct Simulation {
     /// Thefts, killings and punishments in each tribe (civ/society/crime.rs).
     pub lineage_crime: HashMap<String, crate::sim::civ::society::crime::CrimeTally>,
     pub(crate) lineage_aggregates: HashMap<crate::intern::Sym, LineageAggregate>,
+    /// Current work shift, refreshed every construction beat. A worker's id
+    /// survives population compaction. The target is a walkable site entrance.
+    pub(crate) construction_shift: HashMap<crate::intern::Sym, (Option<u32>, (i32, i32))>,
+    /// Short-lived requests rebuilt each town planning pass. No resources
+    /// or land belong to these until the first worker is available.
+    pub(crate) construction_queue: Vec<crate::sim::civ_tick::WorkRequest>,
     pub buildings: super::buildings::BuildingList,
     pub next_building_id: u32,
     pub governments: HashMap<String, super::government::Government>,
@@ -369,6 +375,8 @@ impl Simulation {
             lineage_crafts_ready: false,
             lineage_crime: HashMap::default(),
             lineage_aggregates: HashMap::default(),
+            construction_shift: Default::default(),
+            construction_queue: Vec::new(),
             buildings: Default::default(),
             next_building_id: 1,
             governments: HashMap::default(),

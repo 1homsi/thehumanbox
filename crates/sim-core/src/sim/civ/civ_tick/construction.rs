@@ -685,6 +685,131 @@ pub(crate) fn construction_capped(sim: &Simulation) -> bool {
         && fewer_abandoned_ruins_than(sim, functional_count - FUNCTIONAL_BUILDINGS_CAP + 1)
 }
 
+#[derive(Clone, Debug)]
+pub(crate) struct WorkRequest {
+    role_town: Option<u32>,
+    owner: crate::intern::Sym,
+    kind: BuildingKind,
+    x: i32,
+    y: i32,
+}
+
+// Allocate one lead per project before committing pooled materials. The
+// ordinary town wishlist re-evaluates outstanding demand every 240 ticks.
+fn lead_available(sim: &Simulation, owner: crate::intern::Sym, x: i32, y: i32) -> bool {
+    let open = sim
+        .buildings
+        .iter()
+        .filter(|b| {
+            b.owner_lineage == Some(owner)
+                && !b.decorative
+                && !b.is_complete()
+                && !b.is_ruined()
+                && !is_palisade_piece(b.kind)
+        })
+        .count();
+    let mut count = 0;
+    let mut near = false;
+    for o in sim
+        .organisms
+        .iter()
+        .filter(|o| o.lineage_id == owner && can_work_on_construction(o))
+    {
+        count += 1;
+        near |= !sim.construction_shift.contains_key(&o.id)
+            && (o.x - x as f32).abs() + (o.y - y as f32).abs() <= 3.0;
+        if near && count > open {
+            return true;
+        }
+    }
+    false
+}
+
+fn dispatch_waiting(sim: &mut Simulation) {
+    if sim.construction_queue.is_empty() {
+        return;
+    }
+    let mut queue = std::mem::take(&mut sim.construction_queue);
+    let mut dispatched = HashSet::default();
+    queue.sort_by_key(|r| crew_rank(r.kind));
+    for r in queue {
+        // A different project or a player edit can claim the lot while the
+        // crew travels. No debit, footprint or road until the first arrival.
+        let (w, h) = r.kind.footprint();
+        let reserved = r.kind != BuildingKind::Fountain
+            && (r.y..r.y + i32::from(h))
+                .any(|y| (r.x..r.x + i32::from(w)).any(|x| super::town::town_reserved(sim, x, y)));
+        if reserved
+            || !automatic_site_has_clearance(sim, r.kind, r.x, r.y)
+            || !construction_site_is_valid(sim, r.kind, r.x, r.y)
+            || !construction_cost_available(sim, r.owner.as_str(), r.kind)
+        {
+            continue;
+        }
+        if !dispatched.contains(&r.owner) && lead_available(sim, r.owner, r.x, r.y) {
+            if start_building_at_valid_site(sim, r.owner.as_str(), r.kind, r.x, r.y) {
+                dispatched.insert(r.owner);
+                if let Some(id) = r.role_town {
+                    sim.diplomacy.stats.role_buildings += 1;
+                    if let Some(b) = sim.buildings.iter_mut().next_back() {
+                        b.town = Some(id);
+                    }
+                }
+            }
+            continue;
+        }
+        sim.construction_queue.push(r);
+    }
+}
+
+#[cfg(test)]
+pub(super) fn arrive_at_planned_sites(sim: &mut Simulation) {
+    // The isolated planner fixtures skip movement and labour between town passes.
+    // Advance a different worker to each proposed lot before dispatch.
+    for (o, r) in sim.organisms.iter_mut().zip(sim.construction_queue.iter()) {
+        o.x = r.x as f32;
+        o.y = r.y as f32;
+    }
+    for _ in 0..sim.construction_queue.len() {
+        dispatch_waiting(sim);
+    }
+}
+
+fn send_surveyors(sim: &mut Simulation) {
+    for r in &sim.construction_queue {
+        let Some(o) = sim
+            .organisms
+            .iter_mut()
+            .filter(|o| {
+                o.lineage_id == r.owner
+                    && can_work_on_construction(o)
+                    && !sim.construction_shift.contains_key(&o.id)
+                    && o.directive_until <= sim.tick_count
+                    && o.journey
+                        .as_ref()
+                        .is_none_or(|j| j.description.starts_with("going to build a "))
+                    && (o.x - r.x as f32).abs() + (o.y - r.y as f32).abs() <= CONSTRUCTION_WORKER_REACH
+            })
+            .min_by_key(|o| (o.x as i32 - r.x).abs() + (o.y as i32 - r.y).abs())
+        else {
+            continue;
+        };
+        let target = (r.x, r.y);
+        if !sim.grid.get(r.x, r.y).walkable() {
+            continue;
+        }
+        if o.journey.as_ref().is_none_or(|j| j.target != target) {
+            o.begin_journey(
+                target,
+                &format!("going to build a {}", r.kind.name()),
+                sim.tick_count,
+            );
+        }
+        // The pending survey has no building id. It expires next shift.
+        sim.construction_shift.insert(o.id, (None, target));
+    }
+}
+
 pub(super) fn start_building_at_valid_site(
     sim: &mut Simulation,
     lineage: &str,
@@ -698,6 +823,27 @@ pub(super) fn start_building_at_valid_site(
         || !construction_cost_available(sim, lineage, kind)
     {
         return false;
+    }
+    if !is_palisade_piece(kind) && HANDS.with_borrow(Option::is_some) {
+        let Some(owner) = crate::intern::Sym::existing(lineage) else {
+            return false;
+        };
+        if !lead_available(sim, owner, site_x, site_y) {
+            if !sim
+                .construction_queue
+                .iter()
+                .any(|r| r.owner == owner && r.kind == kind)
+            {
+                sim.construction_queue.push(WorkRequest {
+                    role_town: None,
+                    owner,
+                    kind,
+                    x: site_x,
+                    y: site_y,
+                });
+            }
+            return false;
+        }
     }
     let functional_count = sim
         .buildings
@@ -1044,7 +1190,21 @@ pub(super) fn raise_palisade(sim: &mut Simulation, lineage: &str) -> usize {
                 && is_palisade_piece(b.kind)
         })
         .count();
-    let budget = PALISADE_ACTIVE_PIECES.saturating_sub(unfinished);
+    // Each settlement used to open six sections even if it had only one
+    // builder. Budget against free hands, including ongoing work in the cap.
+    let available = sim
+        .organisms
+        .iter()
+        .filter(|o| {
+            o.lineage_id == lineage
+                && can_work_on_construction(o)
+                && !sim.construction_shift.contains_key(&o.id)
+        })
+        .count();
+    let budget = available
+        .div_ceil(6)
+        .min(PALISADE_ACTIVE_PIECES)
+        .saturating_sub(unfinished);
     if budget == 0 {
         return 0;
     }
@@ -1297,7 +1457,61 @@ thread_local! {
     static HANDS: std::cell::RefCell<Option<Hands>> = const { std::cell::RefCell::new(None) };
 }
 
+/// A stalled job returns unused materials after three planning passes. A
+/// market may have been commissioned before the owner's era changed, so
+/// never refund more than the cheaper stall. Wages already paid stay spent.
+fn clear_abandoned_sites(sim: &mut Simulation) {
+    let now = sim.tick_count;
+    let mut refunds = Vec::new();
+    sim.buildings.retain(|b| {
+        if b.decorative
+            || b.is_complete()
+            || b.is_ruined()
+            || is_palisade_piece(b.kind)
+            || now.saturating_sub(b.last_work_tick.unwrap_or(b.built_at_tick)) < 3 * BUILD_PASS_TICKS
+        {
+            return true;
+        }
+        let Some(owner) = b.owner_lineage else { return true };
+        let cost = b.kind.construction_cost();
+        let (wood, stone) = if b.kind == BuildingKind::Market {
+            (STALL_MARKET_WOOD, STALL_MARKET_STONE)
+        } else {
+            (cost.wood, cost.stone)
+        };
+        let salvage = 0.75 * (1.0 - b.condition.clamp(0.0, 1.0));
+        let units = (f32::from(wood + stone) * salvage) as u32;
+        let timber = (f32::from(wood) * salvage).round() as u32;
+        let timber = timber.min(units);
+        refunds.push((owner, b.id, timber, units - timber));
+        false
+    });
+    if !refunds.is_empty() {
+        sim.building_state_revision = sim.building_state_revision.wrapping_add(1);
+    }
+    for (owner, id, mut wood, mut stone) in refunds {
+        sim.construction_shift.retain(|_, (site, _)| *site != Some(id));
+        for o in sim
+            .organisms
+            .iter_mut()
+            .filter(|o| o.alive && o.lineage_id == owner)
+        {
+            let w = wood.min(u32::from(u8::MAX - o.inv_wood));
+            let s = stone.min(u32::from(u8::MAX - o.inv_stone));
+            o.inv_wood += w as u8;
+            o.inv_stone += s as u8;
+            wood -= w;
+            stone -= s;
+            if wood + stone == 0 {
+                break;
+            }
+        }
+    }
+}
+
 pub(super) fn tick_buildings_construct(sim: &mut Simulation) {
+    sim.construction_queue.clear();
+    clear_abandoned_sites(sim);
     let mut hands = Hands::default();
     for org in sim.organisms.iter().filter(|org| can_work_on_construction(org)) {
         hands.entry(org.lineage_id).or_default().push((org.x, org.y));
@@ -1555,6 +1769,13 @@ fn construct_buildings(sim: &mut Simulation) {
                         sim.diplomacy.stats.role_buildings += 1;
                         started = Some(kind);
                         break;
+                    } else if let Some(r) = sim
+                        .construction_queue
+                        .iter_mut()
+                        .find(|r| r.owner == tribe && r.kind == kind)
+                    {
+                        r.role_town = Some(sim.towns[index].id);
+                        break;
                     }
                 }
             }
@@ -1803,13 +2024,20 @@ pub(super) fn cap_buildings(sim: &mut Simulation) {
 }
 
 pub(super) fn tick_building_progress(sim: &mut Simulation) {
+    sim.construction_shift.retain(|_, (site, _)| site.is_some());
+    dispatch_waiting(sim);
+    let previous = std::mem::take(&mut sim.construction_shift);
     let mut order: Vec<usize> = (0..sim.buildings.len())
         .filter(|&i| !sim.buildings[i].is_complete() && !sim.buildings[i].decorative)
         .collect();
     if order.is_empty() {
+        send_surveyors(sim);
         return;
     }
-    order.sort_by_key(|&i| (crew_rank(sim.buildings[i].kind), i));
+    order.sort_by_key(|&i| {
+        let b = &sim.buildings[i];
+        (crew_rank(b.kind), b.occupants.is_empty(), i)
+    });
     #[derive(Clone, Copy)]
     struct Worker {
         index: usize,
@@ -1844,6 +2072,12 @@ pub(super) fn tick_building_progress(sim: &mut Simulation) {
                 });
         }
 
+        let mut remaining = HashMap::default();
+        for &i in &order {
+            if let Some(owner) = sim.buildings[i].owner_lineage {
+                *remaining.entry(owner).or_insert(0usize) += 1;
+            }
+        }
         let mut assigned = HashSet::default();
         let mut building_changed = false;
         // Schools and laboratories get their crews first: handing hands out
@@ -1886,8 +2120,13 @@ pub(super) fn tick_building_progress(sim: &mut Simulation) {
                         Some("builder" | "mason" | "carpenter" | "engineer") => -1.0,
                         _ => 0.0,
                     };
+                    let retained = previous
+                        .get(&organisms[worker.index].id)
+                        .is_some_and(|(id, _)| *id == Some(building.id));
                     (distance <= CONSTRUCTION_WORKER_REACH).then_some((
-                        distance / worker.effort + priority + if on_site { -40.0 } else { 0.0 },
+                        distance / worker.effort + priority
+                            - if on_site { 40.0 } else { 0.0 }
+                            - if retained { 12.0 } else { 0.0 },
                         worker,
                     ))
                 })
@@ -1898,7 +2137,14 @@ pub(super) fn tick_building_progress(sim: &mut Simulation) {
                     .then_with(|| worker_a.index.cmp(&worker_b.index))
             });
 
-            let crew_capacity = building.kind.construction_crew_capacity();
+            // Keep a hand available for each remaining site before giving
+            // this one extra workers. Never send a crowd to scout an empty lot.
+            let waiting = remaining.get_mut(owner).expect("counted project");
+            *waiting -= 1;
+            let crew_capacity = building
+                .kind
+                .construction_crew_capacity()
+                .min(nearby.len().saturating_sub(*waiting).max(1));
             let crew: Vec<Worker> = nearby
                 .into_iter()
                 .take(crew_capacity)
@@ -1909,7 +2155,6 @@ pub(super) fn tick_building_progress(sim: &mut Simulation) {
             }
             let mut effort = 0.0;
             for worker in &crew {
-                assigned.insert(worker.index);
                 let (width, height) = building.footprint();
                 let distance = (worker.x - worker.x.clamp(bx, bx + f32::from(width) - 1.0)).abs()
                     + (worker.y - worker.y.clamp(by, by + f32::from(height) - 1.0)).abs();
@@ -1921,12 +2166,29 @@ pub(super) fn tick_building_progress(sim: &mut Simulation) {
                         (building.x, building.y + i32::from(height)),
                     ]
                     .into_iter()
-                    .find(|&(x, y)| sim.grid.get(x, y).walkable());
+                    .filter(|&(x, y)| {
+                        sim.grid.get(x, y).walkable() && !sim.grid.is_wet(sim.grid.get(x, y), x, y)
+                    })
+                    .min_by_key(|&(x, y)| (worker.x as i32 - x).abs() + (worker.y as i32 - y).abs());
                     if let Some(target) = target {
-                        approaches.push((worker.index, target, building.kind));
+                        if effort == 0.0 {
+                            assigned.insert(worker.index);
+                            sim.construction_shift
+                                .insert(organisms[worker.index].id, (Some(building.id), target));
+                            approaches.push((worker.index, target, building.kind));
+                            break;
+                        }
                     }
                     continue;
                 }
+                assigned.insert(worker.index);
+                sim.construction_shift.insert(
+                    organisms[worker.index].id,
+                    (
+                        Some(building.id),
+                        (worker.x.round() as i32, worker.y.round() as i32),
+                    ),
+                );
                 effort += worker.effort;
                 working.push((worker.index, building.kind, building_index));
                 building.occupants.push(organisms[worker.index].id.to_string());
@@ -1947,6 +2209,8 @@ pub(super) fn tick_building_progress(sim: &mut Simulation) {
             building.last_work_tick = Some(sim.tick_count);
             building_changed = true;
             if building.is_complete() {
+                sim.construction_shift
+                    .retain(|_, (site, _)| *site != Some(building.id));
                 building.built_at_tick = sim.tick_count;
                 building.occupants.clear();
                 completed.push((owner.to_string(), building.kind, building.x, building.y));
@@ -1988,6 +2252,7 @@ pub(super) fn tick_building_progress(sim: &mut Simulation) {
             &crew,
         );
     }
+    send_surveyors(sim);
     for (lineage, kind, x, y) in completed {
         // Construction knowledge is earned only when the project becomes
         // operational. Share the canonical building discovery across the
@@ -2120,10 +2385,17 @@ pub(super) fn is_home_kind(kind: BuildingKind) -> bool {
 pub(super) fn crew_rank(kind: BuildingKind) -> u8 {
     if is_research_building(kind) {
         0
-    } else if is_civic_project(kind) {
+    } else if is_civic_project(kind)
+        || matches!(
+            kind,
+            BuildingKind::Well | BuildingKind::Clinic | BuildingKind::Hospital
+        )
+    {
         1
-    } else {
+    } else if is_home_kind(kind) {
         2
+    } else {
+        3
     }
 }
 
@@ -2345,6 +2617,16 @@ mod palisade_tests {
     }
 
     #[test]
+    fn a_single_available_worker_opens_at_most_one_section() {
+        let mut sim = stone_clan_sim();
+        for worker in sim.organisms.iter_mut().skip(1) {
+            worker.energy = 0.0;
+        }
+        assert_eq!(raise_palisade(&mut sim, "clan"), 1);
+        assert_eq!(raise_palisade(&mut sim, "clan"), 0);
+    }
+
+    #[test]
     fn a_tribe_at_war_keeps_a_small_batch_and_drops_pieces_nobody_builds() {
         let mut sim = stone_clan_sim();
         sim.lineage_eras.insert("clan".into(), Era::Bronze);
@@ -2399,5 +2681,92 @@ mod palisade_tests {
         assert!(at_war(&sim, "sea"));
         assert!(!at_war(&sim, "old"));
         assert!(!at_war(&sim, "forest"));
+    }
+}
+
+#[cfg(test)]
+mod shift_tests {
+    use super::*;
+
+    fn crew(n: usize) -> Simulation {
+        let mut sim = Simulation::new(706);
+        sim.buildings.clear();
+        sim.organisms.clear();
+        for x in 30..60 {
+            for y in 30..60 {
+                sim.grid.set(x, y, crate::world::tiles::Tile::Grass);
+            }
+        }
+        for i in 0..n {
+            let mut o = super::super::tests::test_org(&format!("hand-{i}"), "Hand", "crew", 40.0, 40.0);
+            o.age = 10000;
+            o.inv_wood = 60;
+            o.inv_stone = 60;
+            o.wealth = 500;
+            sim.organisms.push(o);
+        }
+        sim
+    }
+
+    #[test]
+    fn a_waiting_request_neither_occupies_land_nor_spends_materials() {
+        let mut sim = crew(1);
+        sim.buildings.push(Building::new(
+            12,
+            BuildingKind::House,
+            40,
+            40,
+            Some("crew".into()),
+            0,
+        ));
+        tick_building_progress(&mut sim);
+        let wood = sim.organisms[0].inv_wood;
+        HANDS.set(Some(Hands::default()));
+        let started = start_building_at_valid_site(&mut sim, "crew", BuildingKind::Hut, 46, 40);
+        HANDS.set(None);
+        assert!(!started);
+        assert_eq!(sim.construction_queue.len(), 1);
+        assert_eq!(sim.buildings.len(), 1);
+        assert_eq!(sim.organisms[0].inv_wood, wood);
+        sim.buildings[0].condition = 0.999;
+        tick_building_progress(&mut sim);
+        assert!(sim.buildings[0].is_complete());
+        tick_building_progress(&mut sim);
+        assert_eq!(sim.buildings.len(), 1);
+        assert_eq!(sim.organisms[0].inv_wood, wood);
+        sim.organisms[0].x = 46.0;
+        tick_building_progress(&mut sim);
+        assert!(sim.construction_queue.is_empty());
+        assert_eq!(sim.buildings.len(), 2);
+        assert!(sim.organisms[0].inv_wood < wood);
+    }
+
+    #[test]
+    fn two_sites_get_a_worker_each_and_stale_sites_return_materials_once() {
+        let mut sim = crew(2);
+        for (id, x) in [(1, 39), (2, 42)] {
+            sim.buildings.push(Building::new(
+                id,
+                BuildingKind::House,
+                x,
+                40,
+                Some("crew".into()),
+                0,
+            ));
+        }
+        tick_building_progress(&mut sim);
+        assert!(sim.buildings.iter().all(|b| b.occupants.len() == 1));
+        assert_ne!(sim.buildings[0].occupants, sim.buildings[1].occupants);
+        let wood = sim.organisms[0].inv_wood;
+        sim.tick_count = 3 * BUILD_PASS_TICKS;
+        sim.buildings[1].last_work_tick = Some(sim.tick_count);
+        clear_abandoned_sites(&mut sim);
+        assert_eq!(sim.buildings.len(), 1);
+        assert_eq!(sim.buildings[0].id, 2);
+        let returned = sim.organisms[0].inv_wood - wood;
+        assert_eq!(returned, 1);
+        assert_eq!(sim.organisms[0].inv_stone, 60);
+        clear_abandoned_sites(&mut sim);
+        assert_eq!(sim.organisms[0].inv_wood, wood + returned);
     }
 }

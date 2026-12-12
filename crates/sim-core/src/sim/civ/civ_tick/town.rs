@@ -1188,6 +1188,7 @@ mod tests {
         for _ in 0..60 {
             tick_towns(&mut sim);
             tick_buildings_construct(&mut sim);
+            arrive_at_planned_sites(&mut sim);
             for building in sim.buildings.iter_mut() {
                 building.condition = 1.0;
             }
@@ -1258,6 +1259,7 @@ mod tests {
         tick_towns(&mut sim);
         for _ in 0..60 {
             tick_buildings_construct(&mut sim);
+            arrive_at_planned_sites(&mut sim);
             // Workers finish each project between passes, so the next pass can start another.
             for building in sim.buildings.iter_mut() {
                 building.condition = 1.0;
@@ -1327,6 +1329,7 @@ mod tests {
             sim.towns[0].role = TownRole::Mining;
             sim.towns[0].role_tick = sim.tick_count.max(1);
             tick_buildings_construct(&mut sim);
+            arrive_at_planned_sites(&mut sim);
             for building in sim.buildings.iter_mut() {
                 building.condition = 1.0;
             }
