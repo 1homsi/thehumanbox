@@ -701,6 +701,9 @@
   }
   /* `.sandbox-bar button` sets `font: inherit`, so a size on a button needs the bar's class to count. */
   .sandbox-bar .dock-tab {
+    padding: 5px 4px;
+    gap: 4px;
+    letter-spacing: 0.03em;
     min-width: 44px;
     min-height: 44px;
     font-size: 13px;
