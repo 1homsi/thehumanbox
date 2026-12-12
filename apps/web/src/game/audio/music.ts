@@ -1,4 +1,5 @@
 import type { WorldState } from '../../shared/types'
+import { eraLife } from '../model/era-life'
 import { eraTier } from '../model/era-tier'
 import type { Mixer } from './mixer'
 
@@ -13,7 +14,7 @@ const phrases = [
 ]
 const pitch = (semitones: number) => 146.8324 * 2 ** (semitones / 12)
 
-export function score(world: Mood, bar: number) {
+export function score(world: Mood, bar: number, era = world.current_era) {
   const storm = world.weather?.kind === 'storm'
   const quiet = !world.is_day || world.season === 'scarcity'
   const progression = storm
@@ -23,11 +24,12 @@ export function score(world: Mood, bar: number) {
       : world.season === 'decline'
         ? [7, 4, 9, 0]
         : [0, 7, 9, 4]
-  const tier = eraTier(world.current_era)
+  const tier = eraTier(era)
+  const { motif, pace } = eraLife(era)
   return {
     bass: progression[bar % 4],
-    beat: storm ? 0.74 : quiet ? 1.12 : world.season === 'recovery' ? 0.84 : 0.94,
-    phrase: phrases[(Math.floor(bar / 2) + tier) % phrases.length],
+    beat: pace * (storm ? 0.74 : quiet ? 1.12 : world.season === 'recovery' ? 0.84 : 0.94),
+    phrase: [...motif, ...phrases[(Math.floor(bar / 2) + tier) % phrases.length].slice(4)],
     quiet,
     storm,
     tier,
@@ -37,13 +39,13 @@ export function score(world: Mood, bar: number) {
 export class Music {
   private bar = 0
   private next = 0
-  update(m: Mixer, world: Mood) {
+  update(m: Mixer, world: Mood, era?: string) {
     const now = m.ctx.currentTime
     // Queue a single bar against the audio clock. After a stall, skip the gap
     // rather than firing a backlog of notes at the player.
     if (this.next > now + 0.4) return
     const start = Math.max(now + 0.035, this.next)
-    const { bass, beat, phrase, quiet, storm, tier } = score(world, this.bar)
+    const { bass, beat, phrase, quiet, storm, tier } = score(world, this.bar, era)
     const play = (offset: number, n: number, gain: number, length: number, pan: number) => {
       const hz = pitch(n)
       m.tone('music', hz, gain, length * beat, start - now + offset * beat, hz, pan)

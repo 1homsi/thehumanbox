@@ -1,3 +1,4 @@
+import { EraAmbience } from './era-ambience'
 import { Music } from './music'
 import { WeatherAudio } from './weather'
 import type { WorldState } from '../../shared/types'
@@ -49,6 +50,7 @@ export function habitat(grid: WorldState['grid'], camera: Camera) {
 export class Soundscape {
   private mixer: Mixer
   private weather = new WeatherAudio()
+  private culture = new EraAmbience()
   private music = new Music()
   private activity = new ActivityAudio()
   private nextCall = 0
@@ -58,7 +60,7 @@ export class Soundscape {
   update(world: WorldState, camera: Camera) {
     const m = this.mixer
     const t = m.ctx.currentTime
-    this.music.update(m, world)
+    this.music.update(m, world, this.culture.update(m, world, camera))
     this.activity.update(m, world, camera)
     const local = habitat(world.grid, camera)
     m.bed(

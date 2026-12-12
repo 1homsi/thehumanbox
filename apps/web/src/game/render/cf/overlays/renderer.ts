@@ -3,6 +3,7 @@ import { TILE } from '../../../model/palette'
 import { drawTradeNetwork2D } from '../../base-parts/trade-network'
 import { drawCart, drawTrain } from '../../era-traffic'
 import { eraTier } from '../../../model/era-tier'
+import { normalizeLineageEras } from '../../../../shared/lineageEras'
 import { paintPeopleLabels, type HeldLabel, type PeopleLabelSource } from '../people/people-labels'
 import { PeopleNameLayer } from '../people/people-names'
 import { atmosphereTints, precipitating, writePrecipitation, type Tint } from './atmosphere'
@@ -490,6 +491,7 @@ export class CfOverlayRenderer {
         paintPeopleLabels(this.labels.asContext(), {
           names: this.names,
           people: extras.people,
+          eras: normalizeLineageEras(f.world.lineage_eras),
           selectedId: extras.selectedId,
           focus: f.focus,
           viewFlags: f.viewFlags,
