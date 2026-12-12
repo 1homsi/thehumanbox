@@ -173,7 +173,77 @@ pub(crate) fn workshop_pull(kind: BuildingKind) -> Option<Specialty> {
     })
 }
 
+/// Fill missing essential trades before routine apprenticeships. Leave the
+/// specialty empty for independent adults so they can still take up a trade.
+fn staff_projects(sim: &mut Simulation) {
+    let mut needs = HashMap::<_, (bool, bool)>::default();
+    for b in &sim.buildings {
+        let Some(owner) = b.owner_lineage else { continue };
+        if !b.decorative && !b.is_complete() && !b.is_ruined() {
+            needs.entry(owner).or_default().0 = true;
+        } else if b.is_operational()
+            && matches!(workshop_pull(b.kind), Some(Specialty::Doctor | Specialty::Healer))
+        {
+            needs.entry(owner).or_default().1 = true;
+        }
+    }
+    for o in sim.organisms.iter().filter(|o| o.alive && o.infection > 0.2) {
+        needs.entry(o.lineage_id).or_default().1 = true;
+    }
+    for o in sim
+        .organisms
+        .iter()
+        .filter(|o| o.alive && o.age_stage() == AgeStage::Adult)
+    {
+        if let Some((build, care)) = needs.get_mut(&o.lineage_id) {
+            match o.specialty.as_deref() {
+                Some("builder" | "carpenter" | "mason" | "engineer") => *build = false,
+                Some("doctor" | "healer") => *care = false,
+                _ => {}
+            }
+        }
+    }
+    for o in &mut sim.organisms {
+        if o.specialty.is_some() || o.aspiration == "wanderer" || !can_work_on_construction(o) {
+            continue;
+        }
+        let Some((build, care)) = needs.get_mut(&o.lineage_id) else {
+            continue;
+        };
+        let era = sim
+            .lineage_eras
+            .get(&o.lineage_id)
+            .copied()
+            .unwrap_or(Era::PreStone);
+        if era < Era::Stone {
+            continue;
+        }
+        let job = if *care && o.infection < 0.1 && o.health > 0.4 {
+            *care = false;
+            if era >= Specialty::Doctor.era_unlock() {
+                Specialty::Doctor
+            } else {
+                Specialty::Healer
+            }
+        } else if *build {
+            *build = false;
+            Specialty::Builder
+        } else {
+            continue;
+        };
+        o.specialty = Some(job.name().to_owned());
+        push_event(
+            &mut sim.events,
+            sim.tick_count,
+            "specialty",
+            &o.name,
+            &format!("became a {}", job.name()),
+        );
+    }
+}
+
 pub(super) fn tick_specialties(sim: &mut Simulation) {
+    staff_projects(sim);
     let era_map = sim.lineage_eras.clone();
 
     let workshops: Vec<(f32, f32, Option<String>, Specialty)> = sim
@@ -197,7 +267,11 @@ pub(super) fn tick_specialties(sim: &mut Simulation) {
         .iter()
         .enumerate()
         .filter_map(|(i, o)| {
-            if o.alive && o.age_stage() == AgeStage::Adult && o.specialty.is_none() {
+            if o.alive
+                && o.age_stage() == AgeStage::Adult
+                && o.specialty.is_none()
+                && o.aspiration != "wanderer"
+            {
                 Some((
                     i,
                     o.x,
@@ -377,7 +451,11 @@ pub(super) fn tick_apprenticeships(sim: &mut Simulation) {
     let tick = sim.tick_count;
     for i in 0..sim.organisms.len() {
         let teen = &sim.organisms[i];
-        if !teen.alive || teen.age_stage() != AgeStage::Teen || teen.specialty.is_some() {
+        if !teen.alive
+            || teen.age_stage() != AgeStage::Teen
+            || teen.specialty.is_some()
+            || teen.aspiration == "wanderer"
+        {
             continue;
         }
         let (tx, ty) = (teen.x, teen.y);
@@ -664,6 +742,51 @@ mod apprentice_tests {
         o.max_age = 10_000;
         o.age = age;
         o
+    }
+
+    #[test]
+    fn a_wanderer_can_stay_independent_even_when_the_clan_needs_staff() {
+        let mut sim = Simulation::new(5);
+        let mut free = person("free", 6000, 10.0, 10.0);
+        free.aspiration = "wanderer".into();
+        sim.organisms = vec![free];
+        sim.lineage_eras.insert("lin".into(), Era::Stone);
+        sim.buildings.push(Building::new(
+            1,
+            BuildingKind::House,
+            10,
+            10,
+            Some("lin".into()),
+            0,
+        ));
+        for _ in 0..50 {
+            tick_specialties(&mut sim);
+        }
+        assert!(sim.organisms[0].specialty.is_none());
+    }
+
+    #[test]
+    fn staff_only_missing_trades_and_leave_room_for_free_adults() {
+        let mut sim = Simulation::new(3);
+        sim.buildings.clear();
+        sim.organisms = (0..4)
+            .map(|i| person(&format!("p{i}"), 6000, 10.0, 10.0))
+            .collect();
+        sim.lineage_eras.insert("lin".into(), Era::Renaissance);
+        sim.organisms[3].infection = 0.4;
+        sim.buildings.push(Building::new(
+            1,
+            BuildingKind::House,
+            10,
+            10,
+            Some("lin".into()),
+            0,
+        ));
+        staff_projects(&mut sim);
+        staff_projects(&mut sim);
+        assert_eq!(sim.organisms[0].specialty.as_deref(), Some("doctor"));
+        assert_eq!(sim.organisms[1].specialty.as_deref(), Some("builder"));
+        assert!(sim.organisms[2].specialty.is_none());
     }
 
     #[test]

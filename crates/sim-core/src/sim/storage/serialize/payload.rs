@@ -54,6 +54,8 @@ pub struct BuildingJson {
     last_damage_tick: Option<u64>,
     last_repair_tick: Option<u64>,
     lineage_id: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    occupants: Vec<String>,
     repairing: bool,
     ruined: bool,
     ruined_at_tick: Option<u64>,
@@ -84,6 +86,11 @@ impl BuildingJson {
             last_damage_tick: b.last_damage_tick,
             last_repair_tick: b.last_repair_tick,
             lineage_id: (b.owner_lineage.unwrap_or_default()).to_string(),
+            occupants: if b.is_complete() {
+                Vec::new()
+            } else {
+                b.occupants.clone()
+            },
             repairing: b.is_repairing_at(tick),
             ruined: b.is_ruined(),
             ruined_at_tick: b.ruined_at_tick,

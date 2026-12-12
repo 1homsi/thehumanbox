@@ -1,5 +1,5 @@
 import { Bar } from './bars'
-import { AGE_STAGE_ICON, ERA_ICON, moodLabel, ownEntry } from './icons'
+import { aspirationLabel, AGE_STAGE_ICON, ERA_ICON, moodLabel, ownEntry } from './icons'
 import type { OrganismState } from '../../../shared/types'
 import { skillPercent, skillWord } from '../../../game/model/skills'
 import { hasMessage, t, type MessageKey } from '../../../i18n'
@@ -77,6 +77,9 @@ export function StatusChips({ org }: { org: OrganismState }) {
           >
             {ERA_ICON[(org.era ?? org.lineage_era) as string] ?? '◷'} {eraWord(org.era ?? org.lineage_era)}
           </span>
+        )}
+        {!org.specialty && (org.age_stage === 'adult' || org.age_stage === 'elder') && (
+          <span className="relation-tag">◇ {aspirationLabel(org.aspiration || 'wanderer')}</span>
         )}
         {(org.specialty ?? null) && (
           <span

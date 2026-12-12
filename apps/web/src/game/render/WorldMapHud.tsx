@@ -79,7 +79,7 @@ export function WorldMapHud({
   const weather = world.weather?.kind
   return (
     <>
-      {(weather === 'rain' || weather === 'snow' || weather === 'storm') && world.weather.intensity > 0 && (
+      {weather === 'snow' && world.weather.intensity > 0 && (
         <div
           className={'weather-rim ' + weather}
           style={{ opacity: Math.min(0.68, world.weather.intensity) }}

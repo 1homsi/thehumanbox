@@ -86,6 +86,20 @@ function bank(frame: number): number {
 }
 
 describe('PeopleSprites', () => {
+  it('places real crew on the deck in front of an eastern site and releases them at completion', () => {
+    const { body, sprites } = setup()
+    const people = [org('a', 800, 20)]
+    const site = { id: 1, kind: 'house', x: 800, y: 20, fw: 2, fh: 2, condition: 0.5, occupants: ['a'] }
+    sprites.rebuild(input(people, { buildings: [site] }))
+    sprites.animate(1000, 1)
+    expect(body.x[0]).toBe(800 * 8 + 8)
+    expect(body.y[0] - HUMAN_ATLAS_CELL / 2 + HUMAN_FEET_ROW).toBe(22 * 8 - 8)
+    expect(body.sortKey[0]).toBeGreaterThan(22 + 800 / 1024)
+    sprites.rebuild(input(people, { buildings: [{ ...site, condition: 1 }] }))
+    sprites.animate(1100, 1)
+    expect(body.sortKey[0]).toBeLessThan(21)
+  })
+
   it('draws at native size with feet on the ground', () => {
     const { body, sprites } = setup()
     const people = [org('a', 10.5, 20.25), org('b', 40.1, 7.9, { sex: 'female' })]

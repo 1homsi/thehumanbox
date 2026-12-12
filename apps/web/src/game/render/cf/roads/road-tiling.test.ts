@@ -23,7 +23,14 @@ import {
   roadCellPixels,
   roadCornerPixels,
 } from './road-art'
-import { CODE_CORNERS, cellJoins, diagonalLink, tileBlock, type RoadCells } from './road-tiling'
+import {
+  CODE_PLAZA_SHIFT,
+  CODE_CORNERS,
+  cellJoins,
+  diagonalLink,
+  tileBlock,
+  type RoadCells,
+} from './road-tiling'
 
 const RAIL_SPEC = (ROAD_RAIL << 4) | 1
 const TRACK_SPEC = (ROAD_TRACK << 4) | 1
@@ -221,4 +228,15 @@ describe('a railway into its station', () => {
     const corners = out.filter((_, i) => i % 2 === 1 && out[i]! & CODE_CORNERS).length
     expect(corners).toBe(2)
   })
+})
+
+it('fills the middle of a plaza while keeping an ordinary bend open', () => {
+  const out: number[] = []
+  tileBlock(cells(['TTT', 'TTT', 'TTT']), 0, 3, 0, 3, out)
+  const code = out[9]
+  expect(code >>> CODE_PLAZA_SHIFT).toBe(15)
+  expect(roadCellPixels('track', code & 255, code >>> CODE_PLAZA_SHIFT)).toHaveLength(TILE * TILE)
+  const bend: number[] = []
+  tileBlock(cells(['TT', 'T.']), 0, 2, 0, 2, bend)
+  expect(bend[1] >>> CODE_PLAZA_SHIFT).toBe(0)
 })

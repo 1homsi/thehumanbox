@@ -17,6 +17,21 @@ export interface ProfessionPixels {
 }
 
 const HAT: Record<string, ProfessionPixels[]> = {
+  construction: [
+    { x: -2, y: -2, w: 5, h: 2, color: hex(SAND.desert) },
+    { x: -3, y: 0, w: 7, h: 1, color: hex(SAND.light) },
+    { x: -2, y: 7, w: 5, h: 4, color: hex(BIOME_TONES.badlands) },
+    { x: -1, y: 7, w: 1, h: 3, color: hex(SAND.light) },
+    { x: 1, y: 7, w: 1, h: 3, color: hex(SAND.light) },
+    { x: -2, y: 10, w: 5, h: 1, color: hex(ROCK.deep) },
+  ],
+  doctor: [
+    { x: -2, y: -2, w: 5, h: 3, color: hex(SNOW.lit) },
+    { x: 0, y: -2, w: 1, h: 3, color: hex(OCEAN.open) },
+    { x: -1, y: -1, w: 3, h: 1, color: hex(OCEAN.open) },
+    { x: -2, y: 7, w: 5, h: 5, color: hex(SNOW.lit) },
+    { x: 0, y: 7, w: 1, h: 4, color: hex(OCEAN.open) },
+  ],
   // Straw hat with a wide brim, gold.
   farmer: [
     { x: -3, y: 1, w: 7, h: 1, color: hex(SAND.dune) },
@@ -71,6 +86,10 @@ const HAT: Record<string, ProfessionPixels[]> = {
 
 /** A tool held at the side: a handle with a head, at `x` pixels from the centre of the body. */
 const HELD: Record<string, ProfessionPixels[]> = {
+  doctor: [
+    { x: 0, y: 0, w: 4, h: 3, color: hex(ROCK.deep) },
+    { x: 1, y: 1, w: 2, h: 1, color: hex(SNOW.lit) },
+  ],
   smith: [
     { x: 0, y: -4, w: 1, h: 6, color: hex(SAND.dune) },
     { x: -1, y: -5, w: 3, h: 2, color: hex(ROCK.shade) },
@@ -95,7 +114,9 @@ export function professionMarks(specialty: string | undefined, handX: number): P
   if (!specialty) return { worn: [], held: [] }
   return {
     worn: HAT[specialty] ?? [],
-    held: (HELD[specialty] ?? []).map((p) => ({ ...p, x: p.x + Math.round(handX) })),
+    held: (HELD[specialty === 'construction' || specialty === 'builder' ? 'smith' : specialty] ?? []).map(
+      (p) => ({ ...p, x: p.x + Math.round(handX) }),
+    ),
   }
 }
 

@@ -117,12 +117,7 @@
 }
 .weather-rim i {
   position: absolute;
-  width: 2px;
-  height: 7px;
-  background: #a9dcff;
-  box-shadow: 2px -4px #cdefff;
-}
-.weather-rim.snow i {
+
   width: 3px;
   height: 3px;
   background: white;
@@ -134,13 +129,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .weather-rim i {
-    animation: rim-fall 1s steps(12) infinite;
-  }
-  .weather-rim.storm i {
-    animation-duration: 0.58s;
-  }
-  .weather-rim.snow i {
-    animation-duration: 3s;
+    animation: rim-fall 3s steps(12) infinite;
   }
 }
 @keyframes rim-fall {

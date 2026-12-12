@@ -1,6 +1,6 @@
 import type { WorldState } from '../../../../shared/types'
 import { t, type MessageKey } from '../../../../i18n'
-import { PERIL_HELP, remainingLine } from '../../../model/tribe-peril'
+import { remainingLine } from '../../../model/tribe-peril'
 import { townRoleWord } from '../../../model/town-role'
 import type { LabelPresence } from '../../label-presence'
 import { TILE } from '../../../model/palette'
@@ -62,11 +62,10 @@ export function collectSettlementLabels(
       x: (cx - ox) * TILE,
       y: (cy - oy) * TILE,
       title,
-      // Zoomed out to the world, the warning keeps to how many are left; the reason waits for a closer look.
       sub: peril
-        ? zoom < 0.68
-          ? `⚠ ${remainingLine(peril.population)}`
-          : `⚠ ${remainingLine(peril.population)} · ${t(PERIL_HELP[peril.cause].reason)}`
+        ? zoom < 1
+          ? `⚠ ${peril.population}`
+          : `⚠ ${remainingLine(peril.population)}`
         : (roleAt.get(`${cx},${cy}`) ?? ''),
       major,
       rank,

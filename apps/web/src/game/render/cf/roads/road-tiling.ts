@@ -14,6 +14,7 @@ import {
 export const CODE_KIND_SHIFT = 8
 export const CODE_STYLE_SHIFT = 12
 export const CODE_CORNERS = 1 << 14
+export const CODE_PLAZA_SHIFT = 15
 
 export interface RoadCells {
   width: number
@@ -77,6 +78,25 @@ export function cellJoins(g: RoadCells, r: number, c: number, spec: number): num
   return mask | stationJoin(g, r, c, spec, mask)
 }
 
+/** Four adjoining track cells form a plaza. Fill their shared corner instead
+ * of leaving a regular grid of grass holes through a public square. */
+export function plazaCorners(g: RoadCells, r: number, c: number, spec: number, mask: number) {
+  if (kindOf(spec) !== ROAD_TRACK) return 0
+  let corners = 0
+  for (const [dr, dc] of DIAGS) {
+    const sides = (dr < 0 ? ROAD_N : ROAD_S) | (dc < 0 ? ROAD_W : ROAD_E)
+    if (
+      (mask & sides) === sides &&
+      kindOf(g.spec(r + dr, c)) === ROAD_TRACK &&
+      kindOf(g.spec(r, c + dc)) === ROAD_TRACK &&
+      kindOf(g.spec(r + dr, c + dc)) === ROAD_TRACK &&
+      g.joins(spec, r + dr, c + dc)
+    )
+      corners |= cornerBit(dr, dc)
+  }
+  return corners
+}
+
 export function tileBlock(g: RoadCells, r0: number, r1: number, c0: number, c1: number, out: number[]): void {
   const corners = new Map<number, number>()
   const mark = (r: number, c: number, bit: number, group: number) => {
@@ -93,7 +113,13 @@ export function tileBlock(g: RoadCells, r0: number, r1: number, c0: number, c1: 
       if (!inside && !runsDiagonally(kind)) continue
       const mask = cellJoins(g, r, c, spec)
       if (inside)
-        out.push(r * g.width + c, ((spec >> 8) << CODE_STYLE_SHIFT) | (kind << CODE_KIND_SHIFT) | mask)
+        out.push(
+          r * g.width + c,
+          ((spec >> 8) << CODE_STYLE_SHIFT) |
+            (kind << CODE_KIND_SHIFT) |
+            mask |
+            (plazaCorners(g, r, c, spec, mask) << CODE_PLAZA_SHIFT),
+        )
       if (mask < 16) continue
       const group = kind === ROAD_RAIL ? 7 : spec >> 8
       for (const [dr, dc, bit] of DIAGS) {
