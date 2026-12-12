@@ -38,7 +38,14 @@
       "icon": "🍎",
       "name": "dock.tabs.resources",
       "tip": "dock.tabTips.resources",
-      "groups": ["resources", "build", "good"]
+      "groups": ["resources", "build"]
+    },
+    {
+      "id": "helpful",
+      "icon": "❤️",
+      "name": "dock.tabs.helpful",
+      "tip": "dock.tabTips.helpful",
+      "groups": ["good"]
     },
     {
       "id": "deadly",

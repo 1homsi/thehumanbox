@@ -251,9 +251,8 @@ export function markNewToolsSeen(groupId: string, seen: ReadonlySet<string>): Se
  * The dock went from many small tabs to five; the old one-tab-per-category dock is covered too.
  */
 const RETIRED_GROUPS: Record<string, string> = {
-  powers: 'resources',
-  divine: 'resources',
-  helpful: 'resources',
+  powers: 'helpful',
+  divine: 'helpful',
   disasters: 'deadly',
   // Tab ids that were merged: their groups now sit in the tabs named here.
   animals: 'life',
