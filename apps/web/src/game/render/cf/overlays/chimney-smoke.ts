@@ -56,11 +56,42 @@ export function puffOf(
  * Whether a building sends smoke: a finished home with a chimney. The wire names the function in
  * lower case (`housing`); a tent has a cook fire, not a chimney.
  */
+export function occupiedHomes(
+  buildings: readonly Building[] | undefined,
+  people: readonly { alive: boolean; x: number; y: number }[],
+) {
+  const cells = new Set<number>()
+  for (const o of people) if (o.alive) cells.add(Math.floor(o.y) * 65536 + Math.floor(o.x))
+  const homes = new Set<number>()
+  for (const b of buildings ?? []) {
+    if (!sendsSmoke(b, true)) continue
+    if (b.occupants?.length) {
+      homes.add(b.id)
+      continue
+    }
+    for (let dy = 0; dy < (b.fh ?? 2); dy++) {
+      for (let dx = 0; dx < (b.fw ?? 2); dx++) {
+        if (cells.has((b.y + dy) * 65536 + b.x + dx)) {
+          homes.add(b.id)
+          break
+        }
+      }
+      if (homes.has(b.id)) break
+    }
+  }
+  return homes
+}
+
 export function sendsSmoke(
-  b: Pick<Building, 'function' | 'construction_progress'> & { kind?: string },
+  b: Pick<Building, 'function' | 'construction_progress' | 'occupants' | 'ruined'> & { kind?: string },
+  occupied?: boolean,
 ): boolean {
   return (
-    String(b.function).toLowerCase() === 'housing' && b.kind !== 'tent' && (b.construction_progress ?? 1) >= 1
+    !b.ruined &&
+    (occupied ?? b.occupants?.length !== 0) &&
+    String(b.function).toLowerCase() === 'housing' &&
+    b.kind !== 'tent' &&
+    (b.construction_progress ?? 1) >= 1
   )
 }
 
@@ -75,13 +106,14 @@ export function paintChimneySmoke(
   oy: number,
   buildings: readonly Building[] | undefined,
   t: number,
+  homes?: ReadonlySet<number>,
 ): void {
   if (!buildings || buildings.length === 0) return
   if ((bounds.c1 - bounds.c0) * (bounds.r1 - bounds.r0) > SMOKE_MAX_TILES) return
   ctx.save()
   ctx.fillStyle = '#e4e8ec'
   for (const b of buildings) {
-    if (!sendsSmoke(b)) continue
+    if (!sendsSmoke(b, homes?.has(b.id))) continue
     const fw = b.fw ?? 2
     if (b.x + fw < bounds.c0 || b.x > bounds.c1 || b.y + (b.fh ?? 2) < bounds.r0 || b.y > bounds.r1) continue
     for (let k = 0; k < PUFFS_PER_CHIMNEY; k++) {

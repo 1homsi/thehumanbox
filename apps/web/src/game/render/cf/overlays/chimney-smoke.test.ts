@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Building } from '../../../../shared/types'
-import { PUFFS_PER_CHIMNEY, paintChimneySmoke, puffOf, sendsSmoke } from './chimney-smoke'
+import { occupiedHomes, PUFFS_PER_CHIMNEY, paintChimneySmoke, puffOf, sendsSmoke } from './chimney-smoke'
 
 const HOME = { id: 7, kind: 'hut', function: 'housing', x: 10, y: 12, fw: 2, fh: 2 } as unknown as Building
 
@@ -51,6 +51,8 @@ describe('puffOf', () => {
 describe('sendsSmoke', () => {
   it('sends smoke from finished homes only', () => {
     expect(sendsSmoke(HOME)).toBe(true)
+    expect(sendsSmoke({ ...HOME, occupants: [] })).toBe(false)
+    expect(sendsSmoke({ ...HOME, ruined: true })).toBe(false)
     expect(sendsSmoke({ ...HOME, function: 'civic' } as unknown as Building)).toBe(false)
     expect(sendsSmoke({ ...HOME, kind: 'tent' } as unknown as Building)).toBe(false)
     expect(sendsSmoke({ ...HOME, construction_progress: 0.4 } as unknown as Building)).toBe(false)
@@ -78,4 +80,12 @@ describe('paintChimneySmoke', () => {
     paintChimneySmoke(ctx, { c0: 0, c1: 300, r0: 0, r1: 300 }, 0, 0, [HOME], 500)
     expect(fills.n).toBe(0)
   })
+})
+
+it('lights only homes containing a living person or an assigned occupant', () => {
+  const b = { ...HOME, occupants: [] }
+  const resident = { alive: true, x: b.x + 0.5, y: b.y + 0.5 }
+  expect(occupiedHomes([b], [resident]).has(b.id)).toBe(true)
+  expect(occupiedHomes([b], [{ ...resident, alive: false }]).size).toBe(0)
+  expect(occupiedHomes([{ ...b, occupants: ['a'] }], []).has(b.id)).toBe(true)
 })
