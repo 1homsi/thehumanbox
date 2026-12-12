@@ -2,6 +2,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { toolName } from './tool-tips'
 import { SANDBOX_CATEGORIES, type SandboxTool } from '../../simulation/sandbox'
 import { DOCK_TABS, groupLabel, groupsFor, NEW_TOOL_IDS } from './dock-tabs'
 import { SandboxToolbar } from './SandboxToolbar'
@@ -100,7 +101,7 @@ describe('world dock buttons', { timeout: 20_000 }, () => {
         if (groups.length > 1) click(chip(groupLabel(group)))
         expect(container.querySelectorAll('.dock-tools .dock-tile')).toHaveLength(group.tools.length)
         for (const tool of group.tools) {
-          click(tile(tool.label))
+          click(tile(toolName(tool)))
           // The dice roll their own event when picked, so they are checked by id.
           if (tool.id === 'dice')
             expect(props.onPick).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'dice' }))
