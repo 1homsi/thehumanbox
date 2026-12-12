@@ -30,6 +30,7 @@ export interface FlyerWindow {
 
 /** The fields of the world the flyers read (a loose shape, so tests can pass plain objects). */
 export interface FlyerWorld {
+  season?: string
   is_day: boolean
   day_progress?: number
   weather?: { kind: string; intensity?: number } | null
@@ -42,7 +43,7 @@ const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
  * middle of the day, and settle as the sun goes down. A storm keeps them down; rain thins them.
  */
 export function birdStrength(world: FlyerWorld): number {
-  if (!world.is_day) return 0
+  if (!world.is_day || world.season === 'scarcity') return 0
   const dp = world.day_progress ?? 0.5
   const rise = clamp01((dp - 0.02) / 0.1)
   const settle = clamp01((0.62 - dp) / 0.1)
@@ -71,7 +72,7 @@ export function flockAt(
   const span = world.W + pad * 2
   const start = unitHash(f, 47) * span
   // Position along the flight path, wrapped so a flock that leaves one side enters the other.
-  const along = (((start + dir * speed * (t / 1000)) % span) + span) % span
+  const along = (((start + speed * (t / 1000)) % span) + span) % span
   const x = dir > 0 ? along - pad : world.W + pad - along
   const lane = unitHash(f, 53) * world.H * 0.9 + world.H * 0.05
   const y = lane + Math.sin(t / 4200 + f * 1.9) * 5
@@ -102,6 +103,7 @@ export function paintBirdFlocks(
   view: FlyerWindow,
   t: number,
   strength: number,
+  season?: string,
 ): void {
   if (strength <= 0) return
   ctx.save()
@@ -110,12 +112,16 @@ export function paintBirdFlocks(
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
   for (let f = 0; f < FLOCK_COUNT; f++) {
-    const lead = flockAt(f, t, world)
+    const migration = season === 'decline' ? 1 : season === 'recovery' ? -1 : 0
+    const flight = flockAt(f, t, migration ? { W: world.H, H: world.W } : world)
+    const lead = migration
+      ? { x: flight.y, y: migration === flight.dir ? flight.x : world.H - flight.x, dir: migration }
+      : flight
     if (!inWindow(lead.x, lead.y, view, 24)) continue
     for (let k = 0; k < FLOCK_SIZE; k++) {
       const { dx, dy } = formationOffset(k, lead.dir, t, f)
-      const x = lead.x + dx
-      const y = lead.y + dy
+      const x = lead.x + (migration ? dy : dx)
+      const y = lead.y + (migration ? dx : dy)
       // Wings beat at their own rhythm; the lift is always at least a quarter of a full beat.
       const beat = 0.5 + 0.5 * Math.sin(t / 95 + f * 1.7 + k * 0.4)
       const lift = 1.1 + beat * 1.6
@@ -184,6 +190,6 @@ export function paintSkyFlyers(ctx: Ctx, f: CfFrame): void {
     x1: (f.bounds.c1 - f.ox) * TILE,
     y1: (f.bounds.r1 - f.oy) * TILE,
   }
-  paintBirdFlocks(ctx, world, view, f.t, birdStrength(f.world))
+  paintBirdFlocks(ctx, world, view, f.t, birdStrength(f.world), f.world.season)
   paintBats(ctx, world, view, f.t, batStrength(f.world))
 }

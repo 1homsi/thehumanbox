@@ -513,6 +513,7 @@ export function CivilizationPanel({ world, onClose, onGuide }: Props) {
                       <tr key={l.id} role="row">
                         <td role="cell" data-label={t('dialogs.civ.lineages.name')}>
                           {lineageById(l.id)}
+                          {!gov && <DivineMemory world={world} lineage={l.id} />}
                         </td>
                         <td role="cell" data-label={t('dialogs.civ.lineages.era')}>
                           {ERA_EMOJI[era] ?? ''} {eraWord(era)}

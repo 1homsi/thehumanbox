@@ -130,3 +130,8 @@ describe('painters', () => {
     expect(calls.stroke ?? 0).toBeLessThan(BAT_COUNT)
   })
 })
+
+it('keeps migratory flocks away through winter and brings them back in spring', () => {
+  expect(birdStrength({ ...DAY, season: 'scarcity' })).toBe(0)
+  expect(birdStrength({ ...DAY, season: 'recovery' })).toBe(1)
+})
