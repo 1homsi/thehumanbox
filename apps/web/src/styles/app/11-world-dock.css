@@ -1,9 +1,6 @@
 /* ── World dock: the quiet bar ────────────────────────────────────────────
- * One slim bar across the bottom of the window, under the map (the map and its drawers end above
- * it). Line one holds the pixel tabs and the open category's group chips; line two holds the
- * open group's tools as small raised tiles in one row that scrolls sideways, and one time control at
- * its right end. The bar is part of the page, not over the map, so nothing needs to clear it there:
- * --dock-lift and --dock-over-map stay 0. Toasts still clear it through --dock-h (00-base.css).
+ * Desktop tabs rise above the plank. The map stays interactive beside them.
+ * Toasts and tool labels clear the raised tabs through --dock-lift.
  * It is drawn in the pixel style of the rest of the game: a grained wood plank under an ink and
  * brass edge, bevelled tiles and plates, carved dividers, and notched corners (--px-notch). */
 :root:has(.sandbox-bar) {
@@ -634,6 +631,45 @@
 /* The categories, groups and tools. On a wide screen the wrapper adds nothing; on a phone it is the sheet. */
 .dock-sheet {
   display: contents;
+}
+
+@media (min-width: 768px) {
+  :root:has(.sandbox-bar) {
+    --dock-lift: 40px;
+    --dock-over-map: var(--dock-lift);
+  }
+  .dock-nav {
+    position: absolute;
+    bottom: calc(100% + 2px);
+    left: calc(14px + var(--safe-left));
+    max-width: calc(100% - 28px - var(--safe-left) - var(--safe-right));
+    align-items: flex-end;
+    gap: 6px;
+    padding: 3px 2px 0;
+  }
+  .dock-tab {
+    padding: 7px 12px 6px;
+    filter: drop-shadow(0 -2px var(--px-ink)) drop-shadow(2px 0 var(--px-ink))
+      drop-shadow(-2px 0 var(--px-ink));
+  }
+  .dock-tab:focus-visible {
+    outline-offset: -3px;
+  }
+  .dock-tab.engaged:not(.active)::before {
+    bottom: 1px;
+  }
+  .dock-groups {
+    background: var(--px-grain);
+    border: 2px solid var(--px-ink);
+    border-bottom: none;
+    padding: 4px 7px 5px;
+    clip-path: var(--px-notch);
+    box-shadow: inset 0 2px var(--px-brass);
+  }
+  .dock-held,
+  .dock-hint {
+    bottom: calc(100% + var(--dock-lift) + 6px);
+  }
 }
 
 /* Phones: the bar is one row, a button that names the held tool (or the open group) beside the time control.
