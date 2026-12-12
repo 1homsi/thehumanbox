@@ -72,7 +72,7 @@ export function ActionFxLayer({
       const target = shakeTarget.current
       if (shake && target && !reduced && now >= shake.start) {
         const k = (now - shake.start) / shake.duration
-        const amp = shake.strength * (1 - k) * (1 - k)
+        const amp = Math.min(5, shake.strength) * (1 - k) * (1 - k)
         const jolt = seeded(Math.floor(now / 45))
         target.style.translate = `${Math.round((jolt() * 2 - 1) * amp)}px ${Math.round((jolt() * 2 - 1) * amp)}px`
         shaking = true

@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from '../../../../shared/motion'
 import { t } from '../../../../i18n'
 import { TILE } from '../../../model/palette'
 import { FLOURISH_TICKS, type EraChange } from '../../../model/era-flourish'
@@ -29,6 +30,20 @@ export function paintEraFlourish(ctx: Ctx, f: CfFrame, changes: readonly EraChan
     // zoomed, so its sizes are divided by the zoom to stay readable at every zoom.
     const s = 1 / Math.max(1, f.zoom)
     ctx.save()
+    if (!prefersReducedMotion()) {
+      for (let i = 0; i < 18; i++) {
+        const a = (i * Math.PI) / 9,
+          r = 12 + age * 48
+        ctx.globalAlpha = 1 - age
+        ctx.fillStyle = i % 2 ? GOLD : '#fff1c1'
+        ctx.fillRect(
+          Math.round(cx + Math.cos(a) * r),
+          Math.round(cy + Math.sin(a) * r * 0.6 - age * 12),
+          2,
+          2,
+        )
+      }
+    }
     ctx.strokeStyle = GOLD
     for (let i = 0; i < RINGS; i++) {
       const q = age - i * RING_STEP

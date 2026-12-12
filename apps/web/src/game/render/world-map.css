@@ -27,7 +27,11 @@
   transform: translate(-50%, -50%);
   border: 2px solid #fff0b8;
   border-radius: 50%;
-  background: #ffed9c20;
+  box-sizing: border-box;
+  background-color: #ffed9c20;
+  background-image:
+    linear-gradient(#ffed9c55 1px, transparent 1px), linear-gradient(90deg, #ffed9c55 1px, transparent 1px);
+  background-origin: border-box;
   box-shadow: 0 0 0 1px #203b40a0;
 }
 .map2d-world::after {
@@ -87,5 +91,68 @@
 @media (prefers-reduced-motion: reduce) {
   .sky-overlay-aurora {
     animation: none;
+  }
+}
+.power-cursor {
+  display: none;
+  position: absolute;
+  pointer-events: none;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  z-index: 12;
+  padding: 4px 7px;
+  background: var(--px-grain);
+  box-shadow: var(--px-raised-shadow);
+  clip-path: var(--px-notch);
+  color: var(--px-gold-text);
+  font-size: 11px;
+}
+.weather-rim {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+}
+.weather-rim i {
+  position: absolute;
+  width: 2px;
+  height: 7px;
+  background: #a9dcff;
+  box-shadow: 2px -4px #cdefff;
+}
+.weather-rim.snow i {
+  width: 3px;
+  height: 3px;
+  background: white;
+  box-shadow:
+    -2px 0 #d5eaff,
+    2px 0 #d5eaff,
+    0 2px #d5eaff,
+    0 -2px #d5eaff;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .weather-rim i {
+    animation: rim-fall 1s steps(12) infinite;
+  }
+  .weather-rim.storm i {
+    animation-duration: 0.58s;
+  }
+  .weather-rim.snow i {
+    animation-duration: 3s;
+  }
+}
+@keyframes rim-fall {
+  from {
+    transform: translate(8px, -40px);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(-8px, 40px);
+    opacity: 0;
   }
 }
