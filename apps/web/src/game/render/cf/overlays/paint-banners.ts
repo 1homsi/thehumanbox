@@ -1,3 +1,4 @@
+import { emblem } from '../../../model/heraldry'
 import type { WorldState } from '../../../../shared/types'
 import { lineageColor } from '../../../../shared/constants'
 import { TILE } from '../../../model/palette'
@@ -13,6 +14,8 @@ export interface TownBanner {
   y: number
   colour: string
   capital: boolean
+  identity: string
+  dedication?: string
 }
 
 export function townBanners(
@@ -23,7 +26,7 @@ export function townBanners(
 ): TownBanner[] {
   const towns = world.towns ?? []
   if (towns.length === 0) return []
-  const nationOf = new Map<string, { colour: number; capital: number }>()
+  const nationOf = new Map<string, NonNullable<WorldState['nations']>[number]>()
   for (const n of world.nations ?? []) for (const m of n.members) nationOf.set(m, n)
   const out: TownBanner[] = []
   for (const town of towns) {
@@ -36,6 +39,8 @@ export function townBanners(
       x: col,
       y: row,
       colour: nation ? nationColour(nation.colour) : lineageColor(town.lineage_id),
+      identity: nation ? 'nation-' + nation.id : town.lineage_id,
+      dedication: nation?.capital === town.id ? nation.sovereign?.predecessors?.[0]?.name : undefined,
       capital: nation?.capital === town.id,
     })
   }
@@ -53,13 +58,28 @@ export function paintTownBanners(
     const top = base - u * 14
     ctx.fillStyle = POLE
     ctx.fillRect(px, top, u, u * 14)
+    if (b.dedication) {
+      // The capital keeps a memorial bust of its last ruler beside the standard.
+      ctx.fillStyle = '#443a38'
+      ctx.fillRect(px - 12, base - 3, 9, 3)
+      ctx.fillStyle = '#958573'
+      ctx.fillRect(px - 11, base - 8, 7, 5)
+      ctx.fillStyle = '#c0ad8d'
+      ctx.fillRect(px - 10, base - 10, 5, 3)
+      ctx.fillStyle = '#eed9ac'
+      ctx.fillRect(px - 9, base - 13, 3, 4)
+      ctx.fillStyle = CROWN
+      ctx.fillRect(px - 9, base - 6, 3, 1)
+    }
     ctx.fillStyle = b.colour
-    ctx.fillRect(px + u, top + u, u * 6, u * 4)
+    ctx.fillRect(px + u, top + u, u * 9, u * 7)
     ctx.fillStyle = POLE
-    ctx.fillRect(px + u, top + u * 5, u * 6, u)
+    ctx.fillRect(px + u, top + u * 8, u * 9, u)
+    ctx.fillStyle = b.capital ? CROWN : '#fff2cc'
+    for (const [x, y] of emblem(b.identity)) ctx.fillRect(px + (x + 3) * u, top + (y + 2) * u, u, u)
     if (b.capital) {
       ctx.fillStyle = CROWN
-      ctx.fillRect(px + u * 3, top + u * 2, u * 2, u * 2)
+      ctx.fillRect(px, top - u * 2, u, u)
       ctx.fillRect(px - u, top - u, u * 3, u)
     }
   }

@@ -1,3 +1,4 @@
+import { emblem } from '../../game/model/heraldry'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { WorldState } from '../../shared/types'
 import type { LineageStrategy } from '../../simulation/sandbox'
@@ -907,11 +908,17 @@ export function CivilizationPanel({ world, onClose, onGuide }: Props) {
               return (
                 <div key={nation.id} className="civ-row civ-nation">
                   <span className="civ-row-head">
-                    <span
+                    <svg
                       className="civ-nation-swatch"
-                      style={{ background: nationColour(nation.colour) }}
+                      viewBox="0 0 9 7"
+                      style={{ background: nationColour(nation.colour), width: 27, height: 21 }}
+                      shapeRendering="crispEdges"
                       aria-hidden="true"
-                    />
+                    >
+                      {emblem('nation-' + nation.id).map(([x, y]) => (
+                        <rect key={x + y * 5} x={x + 2} y={y + 1} width={1} height={1} fill="#f2d36b" />
+                      ))}
+                    </svg>
                     {nation.name}
                   </span>
                   <span className="civ-row-sub">

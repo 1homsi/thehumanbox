@@ -96,6 +96,7 @@ describe('CivilizationPanel nations', () => {
   it('lists each nation with its colour, capital, member tribes, towns and its standing with others', () => {
     const world = {
       ...worldWithRenamedLeader(),
+      faith: { by_lineage: { L: -2 }, encounters: { L: [[32, 'harm']] } },
       lineage_names: { L: 'Lions', M: 'Moths' },
       settlements: [
         { lineage_id: 'L', name: 'Lionhold', tier: 3, population: 20, building_count: 4, capacity: 0 },
@@ -116,7 +117,15 @@ describe('CivilizationPanel nations', () => {
             { with: 'n:4', name: 'Kezeria', opinion: -0.6, status: 'war' },
             { with: 'X', name: 'Xan', opinion: 0.01, status: '' },
           ],
-          sovereign: { name: 'Ada', house: 'Bero', generation: 3, since: 50, traits: ['warlike', 'builder'] },
+          sovereign: {
+            title: 'queen',
+            predecessors: [{ title: 'king', name: 'Ravi', house: 'Bero', since: 12, until: 50 }],
+            name: 'Ada',
+            house: 'Bero',
+            generation: 3,
+            since: 50,
+            traits: ['warlike', 'builder'],
+          },
           claims: [{ on: 'Rize', pressed: true }],
         },
       ],
@@ -132,7 +141,10 @@ describe('CivilizationPanel nations', () => {
     expect(row?.textContent).toContain(t('dialogs.civ.nations.towns', { count: '2' }))
     expect(row?.textContent).toContain(t('dialogs.civ.nations.relation.war', { name: 'Kezeria' }))
     expect(row?.textContent).not.toContain('Xan')
-    expect(row?.textContent).toContain(t('dialogs.civ.nations.ruler', { name: 'Ada', house: 'Bero' }))
+    expect(row?.textContent).toContain('Queen Ada')
+    expect(row?.textContent).toContain('King Ravi')
+    expect(host.textContent).toContain('Harmed')
+    expect(row?.querySelectorAll('.civ-nation-swatch rect').length).toBeGreaterThan(0)
     expect(row?.textContent).toContain(t('dialogs.civ.nations.generation', { count: 3 }))
     expect(row?.textContent).toContain(t('dialogs.civ.nations.trait.warlike'))
     expect(row?.textContent).toContain(t('dialogs.civ.nations.claimPressed', { name: 'Rize' }))
