@@ -786,3 +786,18 @@ body.thb-colorblind .header .time-tag.hard-winter {
 .unstar-dead-btn:hover {
   color: #fff;
 }
+.civ-memory {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--px-gold-text);
+}
+.civ-memory summary {
+  cursor: pointer;
+  padding: 4px 0;
+}
+.civ-memory div {
+  border-left: 3px solid var(--px-brass);
+  padding: 4px 9px;
+  color: #eddeba;
+  background: #281e17;
+}

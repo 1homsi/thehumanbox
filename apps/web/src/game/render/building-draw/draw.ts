@@ -75,5 +75,35 @@ export function drawBuilding(
     structural.integrity < 0.45 ? 0 : 1,
   )
   if (sprite) ctx.drawImage(sprite, Math.round(px - PAD), Math.round(py + h + PAD_BOT - sprite.height))
+  // The roof palette also selects a local entrance style. These share the
+  // existing tinted sprite keys, so the atlas needs no extra variants.
+  const tint = building.roofTint
+  if (sprite && tint && ['House', 'Hut', 'Manor', 'Longhouse', 'TownHouse'].includes(k) && w >= 12) {
+    const x = Math.round(px + w / 2),
+      y = Math.round(py + h - 1)
+    ctx.save()
+    if (tint === 'slate' || tint === 'plum') {
+      ctx.fillStyle = tint === 'plum' ? '#bc946f' : '#b2b4af'
+      ctx.fillRect(x - 4, y - 6, 2, 6)
+      ctx.fillRect(x + 3, y - 6, 2, 6)
+      ctx.fillRect(x - 5, y - 7, 11, 2)
+    } else if (tint === 'moss' || tint === 'straw') {
+      ctx.fillStyle = '#684427'
+      ctx.fillRect(x - 4, y - 5, 1, 5)
+      ctx.fillRect(x + 4, y - 5, 1, 5)
+      ctx.fillStyle = tint === 'moss' ? '#63834b' : '#d7ae56'
+      ctx.fillRect(x - 5, y - 6, 11, 2)
+      ctx.fillRect(x - 3, y - 7, 7, 1)
+    } else if (tint === 'tile' || tint === 'copper') {
+      ctx.fillStyle = '#ac7550'
+      ctx.fillRect(x - 4, y - 1, 9, 2)
+      ctx.fillStyle = '#e2b47f'
+      ctx.fillRect(x - 2, y - 2, 5, 1)
+      ctx.fillRect(x - 2, y - 7, 5, 1)
+      ctx.fillRect(x - 3, y - 6, 1, 2)
+      ctx.fillRect(x + 3, y - 6, 1, 2)
+    }
+    ctx.restore()
+  }
   drawBuildingDamage(ctx, building, structural, px, py, w, h, tileSize, detail)
 }

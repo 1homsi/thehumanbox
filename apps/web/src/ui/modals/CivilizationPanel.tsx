@@ -1,3 +1,4 @@
+import { emblem } from '../../game/model/heraldry'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { WorldState } from '../../shared/types'
 import type { LineageStrategy } from '../../simulation/sandbox'
@@ -97,6 +98,39 @@ function hasEnterableBuilding(world: WorldState, kinds: ReadonlySet<string>, lin
   // resolver's lineage-centroid fallback. Only an explicitly ruined record
   // suppresses that legacy path.
   return matching.length === 0 || matching.some((building) => getBuildingState(building).isOperational)
+}
+
+function titled(name: string, title?: string) {
+  if (title === 'queen') return t('dialogs.civ.nations.queen') + ' ' + name
+  if (title === 'king') return t('dialogs.civ.nations.king') + ' ' + name
+  return name
+}
+
+function DivineMemory({ world, lineage }: { world: WorldState; lineage: string }) {
+  const memories = world.faith?.encounters?.[lineage]
+  if (!memories?.length) return null
+  const score = world.faith?.by_lineage[lineage] ?? 0
+  return (
+    <details className="civ-memory">
+      <summary>
+        {t('dialogs.civ.religions.heading')} ·{' '}
+        {t(
+          score > 0
+            ? 'dialogs.civ.nations.devoted'
+            : score < 0
+              ? 'dialogs.civ.nations.wary'
+              : 'dialogs.civ.nations.unsure',
+        )}{' '}
+        ({score > 0 ? '+' : ''}
+        {score})
+      </summary>
+      {memories.map(([tick, kind], i) => (
+        <div key={i}>
+          {compactDate(tick).year} · {t(`dialogs.civ.nations.${kind}`)}
+        </div>
+      ))}
+    </details>
+  )
 }
 
 const TRAIT_KEY: Record<'warlike' | 'peaceful' | 'diplomat' | 'builder' | 'pious', MessageKey> = {
@@ -758,6 +792,7 @@ export function CivilizationPanel({ world, onClose, onGuide }: Props) {
                     {t('dialogs.civ.governments.treasury', { amount: formatNumber(g.treasury) })}
                   </span>
                 )}
+                <DivineMemory world={world} lineage={g.lineage_id} />
                 {g.laws && g.laws.length > 0 && (
                   <div className="civ-row-laws">
                     {g.laws.map((l) => (
@@ -873,11 +908,17 @@ export function CivilizationPanel({ world, onClose, onGuide }: Props) {
               return (
                 <div key={nation.id} className="civ-row civ-nation">
                   <span className="civ-row-head">
-                    <span
+                    <svg
                       className="civ-nation-swatch"
-                      style={{ background: nationColour(nation.colour) }}
+                      viewBox="0 0 9 7"
+                      style={{ background: nationColour(nation.colour), width: 27, height: 21 }}
+                      shapeRendering="crispEdges"
                       aria-hidden="true"
-                    />
+                    >
+                      {emblem('nation-' + nation.id).map(([x, y]) => (
+                        <rect key={x + y * 5} x={x + 2} y={y + 1} width={1} height={1} fill="#f2d36b" />
+                      ))}
+                    </svg>
                     {nation.name}
                   </span>
                   <span className="civ-row-sub">
@@ -887,7 +928,7 @@ export function CivilizationPanel({ world, onClose, onGuide }: Props) {
                   {nation.sovereign && (
                     <span className="civ-row-sub">
                       {t('dialogs.civ.nations.ruler', {
-                        name: nation.sovereign.name,
+                        name: titled(nation.sovereign.name, nation.sovereign.title),
                         house: nation.sovereign.house,
                       })}
                       {nation.sovereign.generation > 1
@@ -906,6 +947,19 @@ export function CivilizationPanel({ world, onClose, onGuide }: Props) {
                       percent: formatNumber(Math.round(nation.cohesion * 100)),
                     })}
                   </span>
+                  {!!nation.sovereign?.predecessors?.length && (
+                    <details className="civ-memory">
+                      <summary>
+                        {t('dialogs.civ.nations.past')} · {nation.sovereign.predecessors.length}
+                      </summary>
+                      {nation.sovereign.predecessors.map((r, i) => (
+                        <div key={i}>
+                          {compactDate(r.since).year} – {compactDate(r.until).year} ·{' '}
+                          {titled(r.name, r.title)} · {r.house}
+                        </div>
+                      ))}
+                    </details>
+                  )}
                   {(nation.claims ?? []).map((claim) => (
                     <span
                       key={`claim-${claim.on}`}

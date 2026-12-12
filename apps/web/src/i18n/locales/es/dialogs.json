@@ -252,6 +252,17 @@
       "treaty": "tratado"
     },
     "nations": {
+      "king": "Rey",
+      "queen": "Reina",
+      "past": "Gobernantes anteriores",
+      "devoted": "Devotos",
+      "wary": "Recelosos",
+      "unsure": "Indecisos",
+      "gift": "Regalo",
+      "answered": "Plegaria atendida",
+      "forsaken": "Plegaria ignorada",
+      "harm": "Daño",
+      "revived": "Resurrección",
       "heading": "Naciones",
       "empty": "Aún no hay naciones",
       "capital": "capital {name}",

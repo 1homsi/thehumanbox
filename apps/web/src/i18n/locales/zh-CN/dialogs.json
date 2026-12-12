@@ -252,6 +252,17 @@
       "treaty": "条约"
     },
     "nations": {
+      "king": "国王",
+      "queen": "女王",
+      "past": "历代君主",
+      "devoted": "虔诚",
+      "wary": "警惕",
+      "unsure": "中立",
+      "gift": "赠礼",
+      "answered": "祈祷得到回应",
+      "forsaken": "祈祷未获回应",
+      "harm": "受害",
+      "revived": "复活",
       "heading": "国家",
       "empty": "尚无国家",
       "capital": "首都 {name}",

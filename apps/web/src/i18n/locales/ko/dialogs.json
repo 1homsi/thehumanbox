@@ -252,6 +252,17 @@
       "treaty": "조약"
     },
     "nations": {
+      "king": "왕",
+      "queen": "여왕",
+      "past": "역대 군주",
+      "devoted": "독실함",
+      "wary": "경계함",
+      "unsure": "중립",
+      "gift": "선물",
+      "answered": "기도 응답",
+      "forsaken": "기도 무응답",
+      "harm": "피해",
+      "revived": "부활",
       "heading": "국가",
       "empty": "아직 국가가 없습니다",
       "capital": "수도 {name}",

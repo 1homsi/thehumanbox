@@ -252,6 +252,17 @@
       "treaty": "antlaşma"
     },
     "nations": {
+      "king": "Kral",
+      "queen": "Kraliçe",
+      "past": "Önceki hükümdarlar",
+      "devoted": "Sadık",
+      "wary": "Temkinli",
+      "unsure": "Kararsız",
+      "gift": "Armağan",
+      "answered": "Dua kabul edildi",
+      "forsaken": "Dua yanıtsız kaldı",
+      "harm": "Zarar",
+      "revived": "Diriliş",
       "heading": "Uluslar",
       "empty": "Henüz ulus yok",
       "capital": "başkent {name}",
