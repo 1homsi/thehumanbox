@@ -1,0 +1,10 @@
+<g class="thb-hug">
+  <g transform="translate(44 32)"><use class="thb-pair" href="#thb-standing" color="#529bac"/></g>
+  <g transform="translate(61 32) scale(-1 1)"><use class="thb-pair" href="#thb-standing" color="#cf5541"/></g>
+  <g class="thb-arms">
+    <path fill="#84c7cb" d="M46 40h7v1h4v2H46z"/>
+    <path fill="#ffdd94" d="M56 41h2v2h-2zM47 43h2v2h-2z"/>
+    <path fill="#ef6949" d="M49 43h8v2h-8z"/>
+  </g>
+  <path class="thb-heart" fill="#ff685c" d="M49 23h3v1h1v-1h3v1h1v3h-1v1h-1v1h-1v1h-3v-1h-1v-1h-1v-1h-1v-3h1z"/>
+</g>

@@ -1,0 +1,121 @@
+#thb-splash .thb-camp {
+  width: min(360px, 100%, 74vh);
+  height: auto;
+}
+#thb-splash .thb-flame {
+  transform-origin: 60px 46px;
+  animation: thb-fire 0.8s steps(2) infinite;
+}
+#thb-splash .thb-core {
+  transform-origin: 60px 46px;
+  animation: thb-dance 0.4s steps(3) infinite alternate;
+}
+#thb-splash .thb-light {
+  animation: thb-glow 1.2s steps(3) infinite;
+}
+#thb-splash .thb-embers {
+  animation: thb-rise 1.6s steps(12) infinite;
+}
+#thb-splash .thb-smoke {
+  opacity: 0.14;
+  animation: thb-drift 2.4s steps(16) infinite;
+}
+#thb-splash .thb-stars {
+  animation: thb-twinkle 2s steps(4) infinite alternate;
+}
+@keyframes thb-fire {
+  25% {
+    transform: skewX(10deg) scale(1.1, 0.82);
+  }
+  50% {
+    transform: skewX(-7deg) scale(0.95, 1.14);
+  }
+  75% {
+    transform: skewX(3deg) scale(1, 0.93);
+  }
+}
+@keyframes thb-dance {
+  to {
+    transform: skewX(-14deg) scale(0.9, 1.3);
+  }
+}
+@keyframes thb-glow {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+  24%,
+  70% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.42;
+  }
+}
+@keyframes thb-rise {
+  0% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  48% {
+    transform: translate(-2px, -9px);
+  }
+  100% {
+    transform: translate(5px, -19px);
+    opacity: 0;
+  }
+}
+@keyframes thb-drift {
+  0% {
+    opacity: 0;
+  }
+  32% {
+    opacity: 0.21;
+    transform: translate(-2px, -7px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(9px, -23px);
+  }
+}
+@keyframes thb-twinkle {
+  to {
+    opacity: 0.3;
+  }
+}
+/* Each vignette loops independently of download progress. */
+.thb-pine {
+  transform-origin: 0 24px;
+  animation: pine-sway 2.4s steps(5) infinite alternate;
+}
+.thb-person {
+  transform-origin: 4px 14px;
+  animation: breathe 1.2s steps(2) infinite alternate;
+}
+@keyframes pine-sway {
+  from {
+    transform: skewX(3deg);
+  }
+  to {
+    transform: skewX(-4deg);
+  }
+}
+@keyframes breathe {
+  to {
+    transform: scaleY(0.93);
+  }
+}
+.thb-nap,
+.thb-gust,
+.thb-hug,
+.thb-frog {
+  display: none;
+}
+[data-scene='nap'] .thb-nap,
+[data-scene='gust'] .thb-gust,
+[data-scene='hug'] .thb-hug,
+[data-scene='frog'] .thb-frog {
+  display: inline;
+}

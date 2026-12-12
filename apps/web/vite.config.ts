@@ -1,3 +1,4 @@
+import { splashPlugin } from './splash-plugin'
 import { defineConfig, type Plugin, type ResolvedConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { createHash } from 'node:crypto'
@@ -162,7 +163,7 @@ function isolationHeaders(): Record<string, string> {
 const ISOLATION_HEADERS = isolationHeaders()
 
 export default defineConfig({
-  plugins: [react(), emitVersionJson(), preloadSimAssets()],
+  plugins: [splashPlugin(), react(), emitVersionJson(), preloadSimAssets()],
   server: { headers: ISOLATION_HEADERS },
   preview: { headers: ISOLATION_HEADERS },
   define: {

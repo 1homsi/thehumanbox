@@ -127,7 +127,7 @@
   text-transform: uppercase;
 }
 .header .time-tag-year {
-  color: #f3d17a;
+  color: var(--px-gold-text);
 }
 .header .time-tag-sep {
   color: #6f604a;
@@ -340,7 +340,7 @@
   text-align: left;
 }
 .tip-title {
-  color: #f3d17a;
+  color: var(--px-gold-text);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -350,7 +350,7 @@
   color: #e7d8bc;
 }
 .tip-how {
-  color: #9d8c6e;
+  color: var(--px-muted);
   font-size: 10px;
 }
 

@@ -1,0 +1,55 @@
+/* Stand together beside the fire, then lean in and wrap arms. */
+[data-scene='hug'] .thb-seated {
+  display: none;
+}
+[data-scene='hug'] .thb-hearth {
+  transform: translateX(15px);
+}
+.thb-pair {
+  animation: cuddle 4.8s steps(5) infinite;
+}
+.thb-arms {
+  animation: embrace 4.8s steps(1) infinite;
+}
+.thb-heart {
+  animation: heart-rise 4.8s steps(10) infinite;
+}
+@keyframes cuddle {
+  0%,
+  90%,
+  100% {
+    transform: translateX(-6px);
+  }
+  19%,
+  72% {
+    transform: none;
+  }
+  42%,
+  57% {
+    transform: translateY(-1px);
+  }
+}
+@keyframes embrace {
+  0%,
+  73% {
+    opacity: 0;
+  }
+  19% {
+    opacity: 1;
+  }
+}
+@keyframes heart-rise {
+  0%,
+  19% {
+    opacity: 0;
+  }
+  26%,
+  53% {
+    opacity: 1;
+  }
+  74%,
+  100% {
+    opacity: 0;
+    transform: translateY(-11px);
+  }
+}

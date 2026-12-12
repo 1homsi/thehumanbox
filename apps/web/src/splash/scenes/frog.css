@@ -1,0 +1,44 @@
+/* A frog lands on a head, then springs away. */
+.thb-frog {
+  animation: leap 4.8s steps(6) infinite;
+}
+[data-scene='frog'] .thb-left {
+  animation: startle 4.8s steps(3) infinite;
+}
+[data-scene='frog'] .thb-right {
+  animation: chuckle 0.6s steps(2) infinite alternate;
+}
+@keyframes leap {
+  0%,
+  8% {
+    transform: translate(17px, 46px);
+  }
+  19% {
+    transform: translate(30px, 23px);
+  }
+  31%,
+  65% {
+    transform: translate(43px, 33px);
+  }
+  76% {
+    transform: translate(30px, 21px);
+  }
+  90%,
+  100% {
+    transform: translate(17px, 46px);
+  }
+}
+@keyframes startle {
+  31%,
+  46% {
+    transform: none;
+  }
+  36% {
+    transform: skewX(12deg);
+  }
+}
+@keyframes chuckle {
+  to {
+    transform: rotate(-7deg) scaleY(0.91);
+  }
+}

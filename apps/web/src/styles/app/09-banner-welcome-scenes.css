@@ -394,11 +394,11 @@
   cursor: pointer;
 }
 .opening-skip:hover {
-  color: var(--px-gold-text, #f3d17a);
+  color: var(--px-gold-text);
 }
 /* A returning player's line: the year they come back to, then the one thing worth doing next. */
 .return-hint-year {
-  color: var(--px-gold-text, #f3d17a);
+  color: var(--px-gold-text);
   font-weight: 700;
 }
 .return-hint-recap {
@@ -440,7 +440,7 @@
   min-width: 0;
 }
 .tutorial-count {
-  color: var(--px-gold-text, #f3d17a);
+  color: var(--px-gold-text);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;

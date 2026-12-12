@@ -1,3 +1,5 @@
+@import './styles/text-colors.css';
+
 :root {
   --px-ink: #110c08;
   --px-wood: #2b2118;
@@ -7,10 +9,7 @@
   --px-groove: #3f3022;
   --px-brass: #8a6a3e;
   --px-gold: #e8b64c;
-  --px-gold-text: #f3d17a;
   --px-text: #e7d8bc;
-  --px-muted: #9d8c6e;
-  --px-muted-raised: #c4b18e;
   --px-raised: #45362a;
   --px-raised-hover: #54422f;
   --px-raised-hi: #6a5439;
