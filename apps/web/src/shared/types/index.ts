@@ -343,6 +343,14 @@ export interface MigrationInfo {
 }
 
 export interface SovereignInfo {
+  title?: 'king' | 'queen' | ''
+  predecessors?: {
+    title?: 'king' | 'queen' | ''
+    name: string
+    house: string
+    since: number
+    until: number
+  }[]
   name: string
   house: string
   generation: number
@@ -615,6 +623,8 @@ export interface PrayerInfo {
 }
 
 export interface FaithInfo {
+  encounters?: Record<string, [number, 'answered' | 'gift' | 'harm' | 'forsaken' | 'revived'][]>
+
   by_lineage: Record<string, number>
   answered: number
   forsaken: number

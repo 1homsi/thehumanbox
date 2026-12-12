@@ -252,6 +252,17 @@
       "treaty": "Vertrag"
     },
     "nations": {
+      "king": "König",
+      "queen": "Königin",
+      "past": "Frühere Herrscher",
+      "devoted": "Ergeben",
+      "wary": "Misstrauisch",
+      "unsure": "Unentschlossen",
+      "gift": "Geschenk",
+      "answered": "Gebet erhört",
+      "forsaken": "Gebet unerhört",
+      "harm": "Schaden",
+      "revived": "Wiederbelebung",
       "heading": "Nationen",
       "empty": "Noch keine Nationen",
       "capital": "Hauptstadt {name}",

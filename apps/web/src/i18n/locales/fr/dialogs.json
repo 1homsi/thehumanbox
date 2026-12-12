@@ -252,6 +252,17 @@
       "treaty": "traité"
     },
     "nations": {
+      "king": "Roi",
+      "queen": "Reine",
+      "past": "Anciens souverains",
+      "devoted": "Dévoués",
+      "wary": "Méfiants",
+      "unsure": "Indécis",
+      "gift": "Don",
+      "answered": "Prière exaucée",
+      "forsaken": "Prière sans réponse",
+      "harm": "Dégâts",
+      "revived": "Résurrection",
       "heading": "Nations",
       "empty": "Aucune nation pour l'instant",
       "capital": "capitale {name}",

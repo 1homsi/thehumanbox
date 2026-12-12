@@ -258,6 +258,17 @@
       "treaty": "treaty"
     },
     "nations": {
+      "king": "King",
+      "queen": "Queen",
+      "past": "Past rulers",
+      "devoted": "Devoted",
+      "wary": "Wary",
+      "unsure": "Undecided",
+      "gift": "Gift",
+      "answered": "Prayer answered",
+      "forsaken": "Prayer unanswered",
+      "harm": "Harmed",
+      "revived": "Revival",
       "heading": "Nations",
       "empty": "No nations yet",
       "capital": "capital {name}",

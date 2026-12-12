@@ -264,6 +264,17 @@
       "treaty": "traktat"
     },
     "nations": {
+      "king": "Król",
+      "queen": "Królowa",
+      "past": "Dawni władcy",
+      "devoted": "Oddani",
+      "wary": "Nieufni",
+      "unsure": "Niezdecydowani",
+      "gift": "Dar",
+      "answered": "Modlitwa wysłuchana",
+      "forsaken": "Modlitwa bez odpowiedzi",
+      "harm": "Krzywda",
+      "revived": "Wskrzeszenie",
       "heading": "Narody",
       "empty": "Na razie brak narodów",
       "capital": "stolica {name}",
