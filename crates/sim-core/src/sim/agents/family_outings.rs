@@ -1,4 +1,4 @@
-//! What children and elders do with their idle time.
+//! What families do with their idle time.
 //!
 //! A child keeps close to its mother (or father). When neither is alive it
 //! keeps close to the family home. Near that anchor, a child plays with a
@@ -42,7 +42,7 @@ pub(crate) fn spread(idx: usize, tick: u64, salt: u64, range: i32) -> i32 {
 }
 
 impl Simulation {
-    /// Gives an idle child or elder somewhere to be. Does nothing for anyone already walking somewhere.
+    /// Gives an idle person somewhere to be. Does nothing for anyone already walking somewhere.
     pub(crate) fn assign_family_outing(
         &mut self,
         idx: usize,
@@ -65,7 +65,81 @@ impl Simulation {
             AgeStage::Infant => self.keep_with_anchor(idx, spatial, org_idx_by_id, false),
             AgeStage::Child => self.keep_with_anchor(idx, spatial, org_idx_by_id, true),
             AgeStage::Elder if self.is_night() => self.sit_by_the_fire(idx, spatial),
+            AgeStage::Adult | AgeStage::Teen if self.weather.kind < 2 && self.on_minute(90, idx as u64) => {
+                if self.is_night() {
+                    self.join_fire(idx);
+                } else {
+                    self.walk_with_partner(idx, org_idx_by_id);
+                }
+            }
             _ => {}
+        }
+    }
+
+    fn join_fire(&mut self, idx: usize) {
+        let o = &self.organisms[idx];
+        let here = (o.x as i32, o.y as i32);
+        let Some(fire) = o.nearest_visible(&self.grid, Tile::Campfire, FIRE_REACH) else {
+            return;
+        };
+        let seats = [
+            (1, 0),
+            (0, 1),
+            (-1, 0),
+            (0, -1),
+            (1, 1),
+            (-1, 1),
+            (1, -1),
+            (-1, -1),
+        ];
+        if chebyshev(here, fire) <= 1 {
+            return;
+        }
+        for k in 0..seats.len() {
+            let (dx, dy) = seats[(idx + k) % seats.len()];
+            if self.set_outing_target(idx, (fire.0 + dx, fire.1 + dy)) {
+                self.organisms[idx].think("gathering by the fire", self.tick_count);
+                break;
+            }
+        }
+    }
+
+    fn walk_with_partner(&mut self, idx: usize, ids: &FxHashMap<crate::intern::Sym, usize>) {
+        let o = &self.organisms[idx];
+        let Some(&mate) = o.partner_id.as_deref().and_then(|id| ids.get(id)) else {
+            return;
+        };
+        let other = &self.organisms[mate];
+        if !other.alive
+            || other.partner_id.as_deref() != Some(o.id.as_str())
+            || other.fear_level > 0.5
+            || other.energy < 0.35
+            || other.hydration < 0.35
+            || other.journey.is_some()
+            || other.wander_target.is_some()
+            || idx == mate
+        {
+            return;
+        }
+        let here = (o.x as i32, o.y as i32);
+        let there = (other.x as i32, other.y as i32);
+        if chebyshev(here, there) > 3 {
+            return;
+        }
+        let tick = self.tick_count;
+        // Reserve two neighbouring destinations together. Never leave either partner
+        // committed to a walk if the other side of the path is blocked.
+        let step = if spread(idx, tick, 4, 2) > 0 { 2 } else { -2 };
+        let target = (here.0 + step, here.1 + spread(idx, tick, 3, 1));
+        let beside = (target.0, target.1 + if there.1 > here.1 { 1 } else { -1 });
+        if self.set_outing_target(idx, target) {
+            if self.set_outing_target(mate, beside) {
+                for i in [idx, mate] {
+                    self.organisms[i].think("walking hand in hand", tick);
+                }
+            } else {
+                self.organisms[idx].wander_target = None;
+            }
         }
     }
 
@@ -123,7 +197,12 @@ impl Simulation {
             }
             return;
         }
-        if !may_play || !self.on_minute(120, idx as u64) {
+        if !may_play
+            || self.weather.kind >= 2
+            || self.is_night()
+            || school.is_some()
+            || !self.on_minute(120, idx as u64)
+        {
             return;
         }
         let mate = spatial
@@ -133,6 +212,10 @@ impl Simulation {
             .filter(|&i| {
                 let o = &self.organisms[i];
                 o.alive
+                    && o.energy >= 0.35
+                    && o.hydration >= 0.35
+                    && o.fear_level <= 0.5
+                    && o.journey.is_none()
                     && o.lineage_id == lid
                     && AgeStage::from_age(o.age, o.max_age) == AgeStage::Child
                     && chebyshev((o.x as i32, o.y as i32), anchor) <= PLAY_RANGE
@@ -143,6 +226,29 @@ impl Simulation {
             });
         if let Some(mate) = mate {
             let target = (self.organisms[mate].x as i32, self.organisms[mate].y as i32);
+            // A tag at arm's length reverses the chase. Keep the escape inside
+            // the guardian's play area, even at the edge of the village.
+            if chebyshev(target, here) <= 1 && self.organisms[mate].wander_target.is_none() {
+                for (dx, dy) in [(2, 0), (0, 2), (-2, 0), (0, -2)]
+                    .into_iter()
+                    .cycle()
+                    .skip((tick / 120) as usize % 4)
+                    .take(4)
+                {
+                    let escape = (here.0 + dx, here.1 + dy);
+                    if chebyshev(escape, anchor) <= PLAY_RANGE
+                        && chebyshev(escape, target) >= 2
+                        && self.set_outing_target(idx, escape)
+                    {
+                        if self.set_outing_target(mate, here) {
+                            self.organisms[idx].think("running away in tag", tick);
+                            self.organisms[mate].think("playing tag", tick);
+                            return;
+                        }
+                        self.organisms[idx].wander_target = None;
+                    }
+                }
+            }
             if self.set_outing_target(idx, target) {
                 self.organisms[idx].think("playing with friends", tick);
             }
@@ -491,5 +597,43 @@ mod tests {
         sim.assign_family_outing(elder, &spatial, &ids);
 
         assert!(sim.organisms[elder].wander_target.is_none());
+    }
+
+    #[test]
+    fn tag_turns_the_chaser_into_the_runner() {
+        let mut sim = open_ground();
+        for idx in 0..3 {
+            place(&mut sim, idx, 100.0 + idx as f32, 100.0);
+        }
+        make_child(&mut sim, 1, 0);
+        make_child(&mut sim, 2, 0);
+        sim.tick_count = cadence_tick(5000, 120, 1);
+        let spatial = SpatialIndex::build(&sim.organisms, 10);
+        sim.assign_family_outing(1, &spatial, &index_of(&sim));
+        assert_eq!(sim.organisms[2].wander_target, Some((101, 100)));
+        let escape = sim.organisms[1].wander_target.unwrap();
+        assert!(chebyshev(escape, (100, 100)) <= PLAY_RANGE && chebyshev(escape, (102, 100)) >= 2);
+    }
+
+    #[test]
+    fn partners_walk_abreast_without_interrupting_a_trip() {
+        let mut sim = open_ground();
+        for i in 0..2 {
+            place(&mut sim, i, 100.0, 100.0 + i as f32);
+            sim.organisms[i].partner_id = Some(sim.organisms[1 - i].id.to_string());
+        }
+        let ids = index_of(&sim);
+        sim.organisms[1].wander_target = Some((111, 102));
+        sim.walk_with_partner(0, &ids);
+        assert_eq!(sim.organisms[0].wander_target, None);
+        sim.organisms[1].wander_target = None;
+        sim.walk_with_partner(0, &ids);
+        assert_eq!(
+            chebyshev(
+                sim.organisms[0].wander_target.unwrap(),
+                sim.organisms[1].wander_target.unwrap()
+            ),
+            1
+        );
     }
 }
