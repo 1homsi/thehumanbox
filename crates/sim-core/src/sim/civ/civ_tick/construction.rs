@@ -1190,7 +1190,21 @@ pub(super) fn raise_palisade(sim: &mut Simulation, lineage: &str) -> usize {
                 && is_palisade_piece(b.kind)
         })
         .count();
-    let budget = PALISADE_ACTIVE_PIECES.saturating_sub(unfinished);
+    // Each settlement used to open six sections even if it had only one
+    // builder. Budget against free hands, including ongoing work in the cap.
+    let available = sim
+        .organisms
+        .iter()
+        .filter(|o| {
+            o.lineage_id == lineage
+                && can_work_on_construction(o)
+                && !sim.construction_shift.contains_key(&o.id)
+        })
+        .count();
+    let budget = available
+        .div_ceil(6)
+        .min(PALISADE_ACTIVE_PIECES)
+        .saturating_sub(unfinished);
     if budget == 0 {
         return 0;
     }
@@ -2600,6 +2614,16 @@ mod palisade_tests {
             widest < std::f32::consts::FRAC_PI_4,
             "the widest gap is {widest} radians"
         );
+    }
+
+    #[test]
+    fn a_single_available_worker_opens_at_most_one_section() {
+        let mut sim = stone_clan_sim();
+        for worker in sim.organisms.iter_mut().skip(1) {
+            worker.energy = 0.0;
+        }
+        assert_eq!(raise_palisade(&mut sim, "clan"), 1);
+        assert_eq!(raise_palisade(&mut sim, "clan"), 0);
     }
 
     #[test]
