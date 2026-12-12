@@ -1,4 +1,4 @@
-import { t } from '../../../i18n'
+import { formatNumber, t } from '../../../i18n'
 import type { WorldState } from '../../../shared/types'
 
 /**
@@ -45,10 +45,10 @@ export function AgePyramid({ organisms }: { organisms: WorldState['organisms'] }
       <span className="age-label">{label}</span>
       <div className="age-bar-pair">
         <div className="age-bar age-bar-m" style={{ width: `${(m / max) * 100}%` }}>
-          {m > 0 && m}
+          {m > 0 && <span>{formatNumber(m)}</span>}
         </div>
         <div className="age-bar age-bar-f" style={{ width: `${(f / max) * 100}%` }}>
-          {f > 0 && f}
+          {f > 0 && <span>{formatNumber(f)}</span>}
         </div>
       </div>
     </div>

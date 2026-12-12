@@ -58,7 +58,6 @@ export function AppHeader({
   const openStats = useUIStore((s) => s.openStats)
   const openOrgSearch = useUIStore((s) => s.openOrgSearch)
   const openChronicles = useUIStore((s) => s.openChronicles)
-  const openCiv = useUIStore((s) => s.openCiv)
   const openSettings = useUIStore((s) => s.openDesktopSettings)
   const setFullscreen = useUIStore((s) => s.setFullscreen)
 
@@ -208,16 +207,10 @@ export function AppHeader({
       </div>
       {world && (
         <div className="header-actions" aria-disabled={actionsLocked || undefined} inert={actionsLocked}>
-          <Tooltip tip={tip(t('header.stats'), t('header.statsBody'))}>
+          <Tooltip tip={tip(t('header.stats'), t('header.statsBody') + ' ' + t('header.civBody'))}>
             <button className="hdr-btn" data-tour="stats-btn" onClick={openStats}>
               <ToolSprite icon="📊" size={16} />
               <span className="btn-label">{t('header.stats')}</span>
-            </button>
-          </Tooltip>
-          <Tooltip tip={tip(t('header.civTitle'), t('header.civBody'))}>
-            <button className="hdr-btn" data-tour="civ-btn" onClick={openCiv}>
-              <ToolSprite icon="👑" size={16} />
-              <span className="btn-label">{t('header.civ')}</span>
             </button>
           </Tooltip>
           <Tooltip tip={tip(t('header.searchTitle'), t('header.searchBody'))}>

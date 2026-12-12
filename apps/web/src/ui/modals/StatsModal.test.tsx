@@ -17,7 +17,7 @@ afterEach(() => {
   if (root) act(() => root?.unmount())
   root = null
   document.body.replaceChildren()
-  useUIStore.setState({ nerdStats: false })
+  useUIStore.setState({ nerdStats: false, statsTab: 'people' })
 })
 
 function openTab(id: string) {
@@ -208,4 +208,40 @@ describe('StatsModal fresh history', () => {
     expect(bornCard()).toBe(formatNumber(30))
     stop()
   })
+})
+
+it('switches from population to civilization inside one dialog and back by keyboard', () => {
+  renderStats({
+    ...emptyWorld({}),
+    lineage_sizes: [{ id: 'cedar', count: 4 }],
+    lineage_names: { cedar: 'Cedar' },
+  })
+  openTab('tribes')
+  expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1)
+  expect(document.querySelector('.civilization-panel')?.textContent).toContain('Cedar')
+  act(() => {
+    document
+      .querySelector('#stats-tab-tribes')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }))
+  })
+  expect(document.activeElement?.id).toBe('stats-tab-people')
+  expect(document.querySelector('.civilization-panel')).toBeNull()
+})
+
+it('opens the civilization command in Stats', () => {
+  act(() => useUIStore.getState().openCiv())
+  expect(useUIStore.getState().showStats).toBe(true)
+  expect(useUIStore.getState().statsTab).toBe('tribes')
+  act(() => useUIStore.getState().closeStats())
+})
+
+it('exposes exact historical values through chart keyboard controls', () => {
+  renderStats(emptyWorld({ births_by_year: [9, 16], deaths_by_year: [2, 4] }))
+  const chart = document.querySelector<HTMLElement>('[role="slider"]')!
+  expect(chart.getAttribute('aria-valuenow')).toBe('2')
+  act(() => {
+    chart.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }))
+  })
+  expect(chart.getAttribute('aria-valuetext')).toContain(t('dialogs.stats.yearBorn', { count: '9', year: 1 }))
+  expect(chart.getAttribute('aria-valuetext')).toContain(t('dialogs.stats.yearDied', { count: '2', year: 1 }))
 })

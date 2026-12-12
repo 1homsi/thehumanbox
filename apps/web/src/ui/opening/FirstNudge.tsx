@@ -33,7 +33,7 @@ function markSeen() {
 
 function openedHistory(): boolean {
   const s = useUIStore.getState()
-  return s.showChronicles || s.showStats || s.showCiv
+  return s.showChronicles || s.showStats
 }
 
 interface Props {

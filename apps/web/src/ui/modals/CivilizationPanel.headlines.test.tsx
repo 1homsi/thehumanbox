@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import type { WorldState } from '../../shared/types'
 import { loadLocale } from '../../i18n'
 import { compactDate } from '../event-date'
-import { CivStatsModal } from './CivStatsModal'
+import { CivilizationPanel } from './CivilizationPanel'
 
 beforeAll(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true))
 afterAll(() => vi.unstubAllGlobals())
@@ -51,12 +51,12 @@ describe('compactDate', () => {
   })
 })
 
-describe('CivStatsModal headlines', () => {
+describe('CivilizationPanel headlines', () => {
   it('dates each headline in years and seasons, not ticks', () => {
     const host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
-    act(() => root?.render(<CivStatsModal world={worldWithHeadline(600)} onClose={() => {}} />))
+    act(() => root?.render(<CivilizationPanel world={worldWithHeadline(600)} onClose={() => {}} />))
     const when = document.querySelector('.civ-headline-tick')
     expect(when?.textContent).toBe('Y1Summer 2')
     expect(when?.getAttribute('title')).toBe('Year 1, Summer · day 2')
@@ -64,7 +64,7 @@ describe('CivStatsModal headlines', () => {
   })
 })
 
-describe('CivStatsModal trades and campaigns', () => {
+describe('CivilizationPanel trades and campaigns', () => {
   it('dates trade rows and finished campaigns in years and seasons, not ticks', () => {
     const world = {
       ...worldWithHeadline(600),
@@ -89,7 +89,7 @@ describe('CivStatsModal trades and campaigns', () => {
     const host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
-    act(() => root?.render(<CivStatsModal world={world} onClose={() => {}} />))
+    act(() => root?.render(<CivilizationPanel world={world} onClose={() => {}} />))
     const tradeDate = document.querySelector('.civ-row-tag[title="Year 1, Summer · day 3"]')
     expect(tradeDate?.textContent).toBe('Y1 Summer 3')
     const campaignDate = document.querySelector('.civ-campaign-tick')

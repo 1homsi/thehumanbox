@@ -15,7 +15,7 @@ export interface ModalsSlice {
   showStats: boolean
   showAllLineages: boolean
   showAbout: boolean
-  showCiv: boolean
+  statsTab: 'people' | 'tribes' | 'records' | 'world'
   showNotable: boolean
   showDesktopSettings: boolean
   convoOrgId: string | null
@@ -41,7 +41,6 @@ export interface ModalsSlice {
   openAbout: () => void
   closeAbout: () => void
   openCiv: () => void
-  closeCiv: () => void
   openNotable: () => void
   closeNotable: () => void
   openDesktopSettings: () => void
@@ -63,7 +62,7 @@ export const createModalsSlice: StateCreator<UIState, [], [], ModalsSlice> = (se
   showStats: false,
   showAllLineages: false,
   showAbout: false,
-  showCiv: false,
+  statsTab: 'people',
   showNotable: false,
   showDesktopSettings: false,
   convoOrgId: null,
@@ -105,7 +104,7 @@ export const createModalsSlice: StateCreator<UIState, [], [], ModalsSlice> = (se
   closeOrgSearch: () => set({ showOrgSearch: false }),
   openStats: () => {
     trackEvent('modal_open', { modal: 'stats' })
-    set({ showStats: true })
+    set({ showStats: true, statsTab: 'people' })
   },
   closeStats: () => set({ showStats: false }),
   openAllLineages: () => {
@@ -120,9 +119,8 @@ export const createModalsSlice: StateCreator<UIState, [], [], ModalsSlice> = (se
   closeAbout: () => set({ showAbout: false }),
   openCiv: () => {
     trackEvent('modal_open', { modal: 'civ' })
-    set({ showCiv: true })
+    set({ showStats: true, statsTab: 'tribes' })
   },
-  closeCiv: () => set({ showCiv: false }),
   openNotable: () => {
     trackEvent('modal_open', { modal: 'notable' })
     set({ showNotable: true })
@@ -151,7 +149,7 @@ export const createModalsSlice: StateCreator<UIState, [], [], ModalsSlice> = (se
       showStats: false,
       showAllLineages: false,
       showAbout: false,
-      showCiv: false,
+      statsTab: 'people',
       showNotable: false,
       showDesktopSettings: false,
       convoOrgId: null,
