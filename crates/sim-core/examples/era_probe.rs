@@ -4,6 +4,7 @@ use sim_core::sim::{era::Era, simulation::Simulation};
 fn main() {
     for seed in std::env::args().skip(1) {
         let mut sim = Simulation::new_head_start(seed.parse().unwrap());
+        sim.set_population_limit(sim_core::sim::config::BROWSER_POPULATION);
         let mut previous = Era::PreStone;
         let mut parties = std::collections::BTreeSet::new();
         for _ in 0..400 {
@@ -16,6 +17,15 @@ fn main() {
             let Some((&owner, &era)) = sim.lineage_eras.iter().max_by_key(|(l, e)| (**e, l.as_str())) else {
                 break;
             };
+            if sim.tick_count % 12000 == 0 {
+                let alive = sim.organisms.iter().filter(|o| o.alive).count();
+                println!(
+                    "day={} alive={alive} leader={owner} era={} gaps={:?}",
+                    sim.tick_count / 600,
+                    era.name(),
+                    sim.infrastructure_gaps(owner, Era::Space)
+                );
+            }
             if era <= previous {
                 continue;
             }

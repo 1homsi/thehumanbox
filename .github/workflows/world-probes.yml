@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: world-probes-${{ github.ref }}
+  group: world-probes-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 jobs:
   compile:
