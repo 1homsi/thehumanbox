@@ -192,7 +192,15 @@
       "other": "{count} tribus al borde"
     }
   },
+  "infrastructure": {
+    "days": "Días restantes {count}",
+    "connected_road": "Conexión por carretera",
+    "paved_road": "Carretera pavimentada",
+    "completed_launch": "Lanzamiento completado",
+    "two_inhabited_towns": "Dos pueblos habitados"
+  },
   "population": {
+    "naturalLimit": "Límite de crecimiento natural {count} · Incluye los nacimientos pendientes. Puedes añadir más personas a mano.",
     "people": "personas",
     "alive": "{count} vivas.",
     "milestone": "próximo hito {count}",

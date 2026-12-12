@@ -919,7 +919,7 @@ mod tests {
     fn a_modest_tribe_with_a_lab_climbs_every_age_to_the_last() {
         use crate::sim::civ::era::{Era, LADDER};
         let last = *LADDER.last().unwrap();
-        assert_eq!(last, Era::Rebirth);
+        assert_eq!(last, Era::Starweave);
         // Fifteen people, a tenth of them readers, a few scholars and the odd
         // experiment: nothing like an ideal tribe, and still it must get there.
         for seed in [5, 6] {

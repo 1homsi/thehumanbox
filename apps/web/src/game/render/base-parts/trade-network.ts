@@ -1,3 +1,4 @@
+import { drawLocalTraffic } from './local-traffic'
 import { emitMapCue } from '../../audio/map-events'
 import { lineageEraTiers } from '../draw-helpers'
 import type {
@@ -8,7 +9,7 @@ import type {
   WorldState,
 } from '../../../shared/types'
 import { lineageColor } from '../../../shared/constants'
-import { drawCaravanPennant, drawCaravanSprite, drawTraffic } from '../roads'
+import { drawCaravanPennant, drawCaravanSprite } from '../roads'
 import {
   buildPath,
   pointAlong,
@@ -79,6 +80,7 @@ const caravansInView: { caravan: CaravanInfo; x: number; y: number; angle: numbe
 /** How many of `caravansInView` the last caravan draw put on the map, and the grid corner they are measured from. */
 let caravansDrawn = 0
 const caravanOrigin = { x: 0, y: 0 }
+let progressFor: WorldState['lineage_era_progress']
 let tiersFor: WorldState['lineage_eras']
 let tiers = new Map<string, number>()
 
@@ -105,8 +107,8 @@ export function caravanDrawnAt(worldX: number, worldY: number, reach: number): n
 }
 
 /**
- * What moves on the trade roads: cars on the asphalt of the modern ages and the red barrier of a road closed by
- * war (the `roads` layer, under the people), and the caravans (the `caravans` layer). The roads themselves are
+ * What moves on the trade roads: the red barrier of a road closed by
+ * war (the `roads` layer, under the people), and local cars and caravans (the `caravans` layer). The roads themselves are
  * tile roads that `planner` plans over the land and the road layer draws. A caravan follows its route's planned
  * road by distance; with none (no way over the land) it moves in a straight line, as before.
  */
@@ -119,7 +121,13 @@ export function drawTradeNetwork2D(
   planner: TradePathPlanner = tradePaths,
 ) {
   caravansDrawn = 0
-  if (!world.trade_routes?.length && !world.caravans?.length && !world.migrations?.length) return
+  if (
+    !world.net_edges?.length &&
+    !world.trade_routes?.length &&
+    !world.caravans?.length &&
+    !world.migrations?.length
+  )
+    return
 
   const ox = world.grid.origin_x ?? 0
   const oy = world.grid.origin_y ?? 0
@@ -130,12 +138,24 @@ export function drawTradeNetwork2D(
     x >= bounds.c0 - margin && x <= bounds.c1 + margin && y >= bounds.r0 - margin && y <= bounds.r1 + margin
 
   // Roads lie on the ground under the towns; carts and trucks travel on top.
-  if (world.lineage_eras !== tiersFor) {
+  if (world.lineage_eras !== tiersFor || world.lineage_era_progress !== progressFor) {
+    progressFor = world.lineage_era_progress
     tiersFor = world.lineage_eras
     tiers = lineageEraTiers(world.lineage_eras)
+    for (const row of progressFor ?? []) {
+      if (
+        row.era_name === 'industrial' &&
+        row.supported_era === 'industrial' &&
+        (row.historical_era === 'Motor' ||
+          row.historical_era === 'Antibiotics' ||
+          row.historical_era === 'Power Grid') &&
+        !row.infrastructure_missing?.some((gap) => gap === 'paved_road' || gap === 'factory')
+      ) {
+        tiers.set(row.lineage_id, 6)
+      }
+    }
   }
-  const tierOf = (a: string, b: string) => Math.max(tiers.get(a) ?? 0, tiers.get(b) ?? 0)
-
+  if (layer === 'caravans') drawLocalTraffic(ctx, world, tiers, bounds, motionTime(now))
   if (layer === 'roads') {
     routePaths.length = 0
     for (const route of world.trade_routes ?? []) {
@@ -153,14 +173,6 @@ export function drawTradeNetwork2D(
       if (routePaths.length >= MAX_TRADE_ROUTES_2D) break
     }
     for (const { route, path } of routePaths) {
-      drawTraffic(
-        ctx,
-        path,
-        tierOf(route.lineage_a, route.lineage_b),
-        TILE,
-        motionTime(now),
-        Math.round(route.a_center[0] * 31 + route.b_center[1]),
-      )
       if (route.embargoed) {
         // A road closed by war carries a red barrier at its midpoint.
         pointAlong(path, 0.5, false, at)

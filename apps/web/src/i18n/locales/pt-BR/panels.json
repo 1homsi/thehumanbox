@@ -192,7 +192,15 @@
       "other": "{count} tribos à beira do fim"
     }
   },
+  "infrastructure": {
+    "days": "Dias restantes {count}",
+    "connected_road": "Ligação rodoviária",
+    "paved_road": "Estrada pavimentada",
+    "completed_launch": "Lançamento concluído",
+    "two_inhabited_towns": "Duas cidades habitadas"
+  },
   "population": {
+    "naturalLimit": "Limite de crescimento natural {count} · Inclui nascimentos previstos. Você pode adicionar mais pessoas manualmente.",
     "people": "pessoas",
     "alive": "{count} vivas.",
     "milestone": "próxima marca {count}",

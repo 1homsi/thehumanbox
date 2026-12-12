@@ -1,3 +1,5 @@
+import { futureStyles } from '../../../model/historical-styles.ts'
+import { historicalOutfit } from './historical-outfit.ts'
 import type { Outfit, Wearer } from './figure.ts'
 import {
   ASH,
@@ -1011,4 +1013,5 @@ export const OUTFITS: readonly Make[] = [
   pantheon,
   omega,
   rebirth,
+  ...futureStyles.map((style) => (w: Wearer) => historicalOutfit(w, style)),
 ]

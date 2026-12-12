@@ -232,6 +232,20 @@ export function workActivity(thought: string, moving: boolean): WorkActivity {
 
 function activityForThought(thought: string): WorkActivity {
   const t = thought.toLowerCase()
+  if (
+    /^(fitting gears|checking distribution lines|fitting electric motors|checking the power lines|preparing bandages|grinding grain)$/.test(
+      t,
+    )
+  )
+    return 'craft'
+  if (/^(checking the flight schedule|checking network traffic)$/.test(t)) return 'study'
+  if (/^sorting (the harvest|produce for the market)$/.test(t)) return 'farm'
+  if (
+    /^(comforting a friend|remembering someone together|asking about the day|catching up with a friend)$/.test(
+      t,
+    )
+  )
+    return 'talk'
   if (/\b(seeking|looking|searching|heading|walking|traveling|going|planning|wanting)\b/.test(t)) return null
   if (
     /repairing|rebuilding|reclaiming|building|constructing|raising|thatching|roofing|laying (the )?(bricks?|stones?|foundations?)/.test(

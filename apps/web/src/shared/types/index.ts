@@ -333,7 +333,7 @@ export interface MigrationInfo {
   id: number
   lineage_id: string
   host: string
-  cause: 'famine' | 'war'
+  cause: 'famine' | 'war' | 'settlement'
   people: number
   members: string[]
   from: [number, number]
@@ -951,6 +951,11 @@ interface StrategyCampaignInfo {
 }
 
 interface LineageEraProgress {
+  supported_era?: string
+  era_rank?: number
+  historical_era?: string | null
+  next_historical_era?: string | null
+  next_discovery?: string | null
   lineage_id: string
   era_name: string
   next_era?: string | null
@@ -961,6 +966,8 @@ interface LineageEraProgress {
   world_population?: number
   world_population_required?: number
   world_population_ready?: boolean
+  infrastructure_missing?: string[]
+  stay_remaining?: number
   required: string[]
   known: string[]
   missing: string[]

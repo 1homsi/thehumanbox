@@ -1,3 +1,4 @@
+import { readCapacity, capacityEvent } from './capacity'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { WorldState, GridState, OrganismState, AnimalState, OrgDetail, OrgLife } from '../shared/types'
 import { WS_BASE, API_BASE, IS_LOCAL_SERVER, sandboxHeaders } from '../shared/config'
@@ -568,6 +569,7 @@ export function useSimulation(source: WorldSource = 'native'): {
       })
       worker.postMessage({
         type: 'start',
+        populationLimit: readCapacity(),
         id: OWN_WORLD_ID,
         seed: ownSeed,
         reset: hasOwnWorldResetRequest(),
@@ -652,6 +654,9 @@ export function useSimulation(source: WorldSource = 'native'): {
       }
       window.addEventListener(LOCAL_WORLD_CHECKPOINT_EVENT, onCheckpointRequest)
       window.addEventListener(LOCAL_WORLD_RELOAD_EVENT, onSafeReloadRequest)
+      const onCapacity = (event: Event) =>
+        worker.postMessage({ type: 'population_limit', limit: (event as CustomEvent<number>).detail })
+      window.addEventListener(capacityEvent, onCapacity)
       const stopFreshFrameRequests = onFreshFrameRequest(() => worker.postMessage({ type: 'full_frame' }))
 
       const onVisibility = () => {
@@ -674,6 +679,7 @@ export function useSimulation(source: WorldSource = 'native'): {
         window.removeEventListener('pagehide', onPageHide)
         window.removeEventListener(LOCAL_WORLD_CHECKPOINT_EVENT, onCheckpointRequest)
         window.removeEventListener(LOCAL_WORLD_RELOAD_EVENT, onSafeReloadRequest)
+        window.removeEventListener(capacityEvent, onCapacity)
         stopFreshFrameRequests()
         if (rafPending.current !== null) {
           cancelAnimationFrame(rafPending.current)

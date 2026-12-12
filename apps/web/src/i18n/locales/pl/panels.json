@@ -207,7 +207,15 @@
       "other": "{count} plemienia na krawędzi"
     }
   },
+  "infrastructure": {
+    "days": "Pozostałe dni {count}",
+    "connected_road": "Połączenie drogowe",
+    "paved_road": "Droga asfaltowa",
+    "completed_launch": "Udany start",
+    "two_inhabited_towns": "Dwa zamieszkane miasta"
+  },
   "population": {
+    "naturalLimit": "Limit wzrostu naturalnego {count} · Obejmuje spodziewane narodziny. Możesz dodać więcej ludzi ręcznie.",
     "people": "ludzie",
     "alive": "żywych: {count}.",
     "milestone": "następny kamień milowy: {count}",

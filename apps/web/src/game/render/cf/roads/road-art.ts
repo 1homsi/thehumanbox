@@ -1,6 +1,6 @@
 import { TILE } from '../../../model/palette'
-import { ERA_TIERS, eraTier } from '../../../model/era-tier'
-import { ROCK, SAND, hex } from '../../art-palette'
+import { ERA_ORDER, eraTier } from '../../../model/era-tier'
+import { SAND, hex } from '../../art-palette'
 
 /** The road kinds a cell holds: the simulation's `ROAD_TRACK`, `ROAD_BRIDGE` and `ROAD_RAIL`. */
 export const ROAD_TRACK = 1
@@ -71,12 +71,12 @@ export function roadStyleOfCode(code: number): RoadStyle {
 }
 
 /**
- * The style of every road on the map in this era: the whole world's roads change together. Eras the
- * tier table does not know (the opening `genesis`) are the earliest, so they get the dirt track.
+ * Fallback for ungraded roads. Town streets and network roads carry their own grades.
  */
 export function roadStyle(era: string | undefined): RoadStyle {
-  const known = era !== undefined && era.toLowerCase().replace(/[-\s]/g, '_') in ERA_TIERS
-  return known && eraTier(era) >= 2 ? 'cobble' : 'track'
+  const known =
+    era !== undefined && ERA_ORDER.some((name) => name === era.toLowerCase().replace(/[-\s]/g, '_'))
+  return known ? roadStyleOfTier(eraTier(era)) : 'track'
 }
 
 /**
@@ -124,7 +124,8 @@ export function isRoadPixel(style: RoadStyle, mask: number, x: number, y: number
 }
 
 function isDiagonalRoadPixel(style: RoadStyle, links: readonly Link[], x: number, y: number): boolean {
-  const half = (TILE - 2 * inset(style)) / 2
+  // The diagonal distance is measured as dx - dy, not perpendicular pixels.
+  const half = style === 'paved' ? 4 : (TILE - 2 * inset(style)) / 2
   for (const link of links) {
     const at = onLink(link, x, y)
     if (at && Math.abs(at.across) <= half) return true
@@ -136,14 +137,17 @@ const TRACK_COLORS = ['#a88a5c', '#8a6c44', '#c3a77a'] as const
 const COBBLE_COLORS = ['#9b968b', '#8c877c', '#a7a295'] as const
 const MORTAR = '#6e675c'
 /** Asphalt: dark and warm, lit on its top-left edge (the art direction's light), with sparse darker grit. */
-const ASPHALT = '#48413a'
-const ASPHALT_GRIT = '#3e3832'
-const ASPHALT_EDGE = hex(ROCK.shade)
-const ASPHALT_EDGE_LIT = hex(ROCK.mid)
+const ASPHALT = '#42444a'
+const ASPHALT_GRIT = '#3d3e43'
+const ASPHALT_EDGE = '#756b5a'
+const ASPHALT_EDGE_LIT = '#a39072'
 const ASPHALT_LINE = hex(SAND.light)
 
 /** Whether a straight asphalt cell carries a dash at pixel (x, y): one short dash down the middle. */
 function isPavedDash(mask: number, x: number, y: number): boolean {
+  // Extend the paint through diagonal straights only, leaving junctions clear.
+  if (mask === (ROAD_NW | ROAD_SE)) return x === y && x >= 2 && x <= 4
+  if (mask === (ROAD_NE | ROAD_SW)) return x + y === TILE - 1 && x >= 2 && x <= 4
   const mid = Math.floor(TILE / 2) - 1
   if (mask === (ROAD_N | ROAD_S)) return x === mid && y >= 2 && y <= TILE - 4
   if (mask === (ROAD_E | ROAD_W)) return y === mid && x >= 2 && x <= TILE - 4

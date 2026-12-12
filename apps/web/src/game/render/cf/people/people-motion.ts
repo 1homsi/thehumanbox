@@ -178,3 +178,20 @@ export class GaitStore {
     } else this.turn[i] = turned
   }
 }
+
+/** Body language changes the stride and glide, never the simulation's destination. */
+export function walkingTempo(person: {
+  fear_level?: number
+  grief_ticks?: number
+  joy_ticks?: number
+  carrying?: number
+  health: number
+  thought?: string
+}): number {
+  if ((person.fear_level ?? 0) > 0.65) return 1.32
+  if (person.health < 0.45 || (person.grief_ticks ?? 0) > 0) return 0.78
+  if ((person.carrying ?? 0) > 0) return 0.88
+  if ((person.joy_ticks ?? 0) > 0 || person.thought === 'meeting a friend') return 1.15
+  if (person.thought === 'walking to my shift') return 1.08
+  return 1
+}

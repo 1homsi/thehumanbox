@@ -1327,6 +1327,59 @@ function rebirth(look: Look): Art {
   return finish(a)
 }
 
+function bloom(look: Look): Art {
+  const s = stage(look)
+  const { a, cx, g, size, v } = s
+  const h = Math.min(g - 10, 14 + size * 8 + (v % 3))
+  eggHome(s, cx, 7 + size, h)
+  for (let y = g - h; y < g - 6; y += 8) {
+    lathe(a, cx, y - 2, eggCurve(6, 9 + size), [C.green4, C.green4, C.green3, C.green2])
+    for (let dx = -6; dx <= 6; dx += 4) {
+      a.set(cx + dx, y + ((v + dx + 6) % 3), C.gold4)
+      sprout(a, cx + dx, y - 1)
+    }
+  }
+  return finish(a)
+}
+
+function confluence(look: Look): Art {
+  const s = stage(look)
+  const { a, cx, g, size, lit, v } = s
+  const h = Math.min(g - 4, 18 + size * 8)
+  const gap = 7 + size
+  for (const d of [-1, 1])
+    eggHome(s, cx + d * gap, 5 + size, h - ((v % 2 ? 1 : -1) === d ? 4 : 0), [
+      C.grey9,
+      C.blue4,
+      C.blue3,
+      C.blue2,
+    ])
+  for (let y = g - 10; y > g - h + 4; y -= 9) {
+    a.rect(cx - gap, y, gap * 2, 4, C.blue2)
+      .hline(cx - gap, y, gap * 2, C.grey9)
+      .dots(cx - gap, y + 2, gap * 2, 3, lit ? C.gold5 : C.blue4)
+  }
+  return finish(a)
+}
+
+function starweave(look: Look): Art {
+  const s = stage(look)
+  const { a, cx, g, size, v } = s
+  const h = Math.min(g - 12, 17 + size * 8)
+  eggHome(s, cx, 7 + size, h, LUM)
+  a.vline(cx, g - h - 5, 8, C.gold4)
+  sun(s, cx, g - h - 5, 4)
+  for (const d of [-1, 1]) {
+    const x = cx + d * (8 + size)
+    const top = g - h + 4 + ((v % 2 ? 1 : -1) === d ? 3 : 0)
+    a.vline(x, top, g - top, C.gold3)
+    a.hline(x - 2, top, 5, C.gold5).vline(x, top - 2, 5, C.gold5)
+    for (let i = 0; i < 8 + size; i++)
+      a.set(x - d * i, top + Math.round(Math.sin((i / (8 + size)) * Math.PI) * 4), C.gold4)
+  }
+  return finish(a)
+}
+
 export const MYTHIC_ERA_HOMES: EraHomes = {
   35: voidborn,
   36: chronal,
@@ -1338,4 +1391,7 @@ export const MYTHIC_ERA_HOMES: EraHomes = {
   42: pantheon,
   43: omega,
   44: rebirth,
+  45: bloom,
+  46: confluence,
+  47: starweave,
 }

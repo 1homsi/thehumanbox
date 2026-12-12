@@ -166,6 +166,9 @@ impl Simulation {
             .unwrap_or(self.tick_count);
         self.lineage_eras.insert(child.into(), era);
         self.lineage_era_since.insert(child.into(), since);
+        if let Some(progress) = self.historical_eras.get(parent).copied() {
+            self.historical_eras.insert(child.into(), progress);
+        }
     }
 
     pub(super) fn update_lineage_eras(&mut self) {
@@ -203,8 +206,82 @@ impl Simulation {
                 world_population,
                 self.population_limit(),
             );
+            let mut step = step.filter(|&target| self.infrastructure_gaps(*lid, target).is_empty());
+            // Give repairs a full year. A prolonged outage lowers the supported
+            // era without erasing discoveries, so rebuilding can restore it.
+            let failing = prev >= Era::Industrial && !self.infrastructure_gaps(*lid, prev).is_empty();
+            if !failing && crate::sim::era::history::ages(prev).is_some() {
+                let mut progress = self.historical_eras.get(lid).copied().unwrap_or_default();
+                // The city ages must remain supported continuously. A lost
+                // service returns the town to its last discovery until rebuilt.
+                if progress.index == 4 && step.is_none() {
+                    progress.index = 3;
+                    self.historical_eras.insert(*lid, progress);
+                }
+                let ready = progress.next(prev).is_some_and(|age| {
+                    if progress.index == 3 {
+                        return step.is_some();
+                    }
+                    if progress.remaining(prev, entered, now) > 0 || !knows(age.discovery) {
+                        return false;
+                    }
+                    age.evidence().is_empty()
+                        || !self
+                            .infrastructure_gaps(*lid, prev.advance().unwrap())
+                            .iter()
+                            .any(|gap| age.evidence().contains(gap))
+                });
+                if let Some(age) = progress.advance(prev, entered, now, |d| ready && knows(d)) {
+                    self.historical_eras.insert(*lid, progress);
+                    let name = self
+                        .lineage_names
+                        .get(lid.as_str())
+                        .cloned()
+                        .unwrap_or_else(|| lid.to_string());
+                    push_event(
+                        &mut self.events,
+                        now,
+                        "era_advance",
+                        &name,
+                        &if progress.index == 4 {
+                            format!(
+                                "{name} entered the {} era with its town services in place.",
+                                age.name
+                            )
+                        } else {
+                            format!(
+                                "{name} entered the {} era after discovering {}.",
+                                age.name,
+                                age.discovery.replace('_', " ")
+                            )
+                        },
+                    );
+                    let home = self.chronicle_home(lid);
+                    self.chronicle(lid, "era", None, Some(age.name), home);
+                }
+                if !progress.finished(prev, entered, now) {
+                    step = None;
+                }
+            }
+            let step = if failing {
+                let since = *self.infrastructure_loss_since.entry(*lid).or_insert(now);
+                if now.saturating_sub(since) >= crate::sim::cosmos::YEAR_LENGTH_TICKS {
+                    self.infrastructure_loss_since.shift_remove(lid);
+                    crate::sim::era::LADDER
+                        .iter()
+                        .copied()
+                        .rev()
+                        .find(|&e| e < prev && self.infrastructure_gaps(*lid, e).is_empty())
+                } else {
+                    None
+                }
+            } else {
+                self.infrastructure_loss_since.shift_remove(lid);
+                step
+            };
             let new_era = step.unwrap_or(prev);
             if step.is_some() {
+                self.historical_eras.shift_remove(lid);
                 self.lineage_era_since.insert(*lid, now);
                 self.reset_lineage_branch(*lid);
                 let lname = self
@@ -218,7 +295,21 @@ impl Simulation {
                     new_era.name(),
                     new_era.flavour()
                 );
-                push_event(&mut self.events, self.tick_count, "era_advance", &lname, &detail);
+                if new_era < prev {
+                    push_event(
+                        &mut self.events,
+                        now,
+                        "era_decline",
+                        &lname,
+                        &format!(
+                            "{lname} fell back to {} after a year without the infrastructure for {}.",
+                            new_era.name(),
+                            prev.name()
+                        ),
+                    );
+                } else {
+                    push_event(&mut self.events, self.tick_count, "era_advance", &lname, &detail);
+                }
                 let home = self.chronicle_home(lid);
                 self.chronicle(lid, "era", None, Some(new_era.name()), home);
             }
@@ -238,6 +329,9 @@ impl Simulation {
             .retain(|k, _| alive_lineages.contains(k.as_str()));
         self.lineage_era_since
             .retain(|k, _| alive_lineages.contains(k.as_str()));
+        self.historical_eras.retain(|k, _| alive_lineages.contains(k));
+        self.infrastructure_loss_since
+            .retain(|k, _| alive_lineages.contains(k));
         if let Some(m) = max_era {
             let mname = m.name().to_string();
             if mname != self.current_era {

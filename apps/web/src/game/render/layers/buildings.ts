@@ -1,3 +1,4 @@
+import { lineageLife } from '../../../shared/lineageEras'
 import { visibleScenery } from '../building-draw/scenery'
 import { lineageEraIndexes } from '.././draw-helpers'
 import { lookTier } from '../../model/era-branches'
@@ -31,7 +32,8 @@ export function draw_buildings(f: DrawFrame) {
       (b) => b.x - ox >= cxLo && b.x - ox <= cxHi && b.y - oy >= ryLo && b.y - oy <= ryHi,
     ),
   )
-  const eras = lineageEraIndexes(world.lineage_eras, world.lineage_branches)
+  const localEras = lineageLife(world)
+  const eras = lineageEraIndexes(localEras, world.lineage_branches)
   for (const b of sorted) {
     if (b.decorative && !scenery.has(b.id)) continue
     if (typeof b.x !== 'number' || typeof b.y !== 'number') continue

@@ -207,7 +207,15 @@
       "other": "{count} племені на межі загибелі"
     }
   },
+  "infrastructure": {
+    "days": "Залишилося днів {count}",
+    "connected_road": "Дорожнє сполучення",
+    "paved_road": "Дорога з покриттям",
+    "completed_launch": "Успішний запуск",
+    "two_inhabited_towns": "Два заселені міста"
+  },
   "population": {
+    "naturalLimit": "Межа природного зростання {count} · Включає очікувані народження. Людей можна додати вручну.",
     "people": "люди",
     "alive": "живих: {count}.",
     "milestone": "наступна позначка: {count}",

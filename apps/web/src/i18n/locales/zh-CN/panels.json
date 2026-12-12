@@ -188,7 +188,15 @@
       "other": "{count} 个部落濒临灭亡"
     }
   },
+  "infrastructure": {
+    "days": "剩余天数 {count}",
+    "connected_road": "连通的道路",
+    "paved_road": "铺装道路",
+    "completed_launch": "成功发射",
+    "two_inhabited_towns": "两座有人居住的城镇"
+  },
   "population": {
+    "naturalLimit": "自然增长上限为 {count} 人，包含即将出生的人口。你可以手动添加更多人。",
     "people": "人口",
     "alive": "{count} 人存活。",
     "milestone": "下一个里程碑 {count}",

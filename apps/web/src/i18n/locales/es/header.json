@@ -13,7 +13,7 @@
   "moonTitle": "luna: {phase}",
   "moonBody": "Año {year}, día {day}.",
   "eraTitle": "era: {era}",
-  "eraBody": "Define los recursos y la forma de actuar de la gente.",
+  "eraBody": "Era alcanzada por al menos la mitad de la población. Consulta el progreso de cada tribu.",
   "stats": "estadísticas",
   "statsBody": "Gráficos de población, nacimientos y muertes, y crecimiento de los linajes a lo largo del tiempo.",
   "civTitle": "civilización",

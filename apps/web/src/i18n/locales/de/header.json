@@ -13,7 +13,7 @@
   "moonTitle": "Mond: {phase}",
   "moonBody": "Jahr {year}, Tag {day}.",
   "eraTitle": "Epoche: {era}",
-  "eraBody": "Formt die Ressourcen und das Verhalten der Menschen.",
+  "eraBody": "Diese Ära wird von mindestens der Hälfte der Bevölkerung getragen. Details stehen in der Stammesliste.",
   "stats": "Statistiken",
   "statsBody": "Bevölkerungsdiagramme, Geburten und Todesfälle sowie das Wachstum der Linien über die Zeit.",
   "civTitle": "Zivilisation",

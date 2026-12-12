@@ -181,3 +181,30 @@ fn nobody_leaves_toward_enemies_or_a_town_out_of_reach() {
     assert!(sim.land.migrations.is_empty());
     assert_eq!(sim.land.stats.refugees, 0);
 }
+
+#[test]
+fn settlement_requires_arrival_before_homes_move() {
+    let mut sim = world(&[("oak", 32, [110, 120], 5)]);
+    sim.towns.push(town(1, "oak", [110, 120]));
+    sim.lineage_eras.insert("oak".into(), crate::sim::era::Era::Iron);
+    for o in &mut sim.organisms {
+        o.age = o.max_age / 2;
+    }
+    pass(&mut sim, 6);
+    assert_eq!(sim.land.migrations.len(), 1);
+    let dest = sim.land.migrations[0].to;
+    assert!(chebyshev(dest, [110, 120]) >= 34);
+    assert!(sim
+        .organisms
+        .iter()
+        .all(|o| o.home_x != dest[0] as f32 || o.home_y != dest[1] as f32));
+    arrive(&mut sim);
+    assert!(
+        sim.organisms
+            .iter()
+            .filter(|o| o.home_x == dest[0] as f32 && o.home_y == dest[1] as f32)
+            .count()
+            >= 6
+    );
+    assert_eq!(sim.land.stats.refugees, 0);
+}

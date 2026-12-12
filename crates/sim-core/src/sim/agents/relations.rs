@@ -82,49 +82,163 @@ impl Simulation {
         }
     }
 
-    /// An idle person with a friend a little way off walks over to them now and then.
-    pub(crate) fn walk_to_a_friend(
-        &mut self,
-        idx: usize,
-        org_idx_by_id: &FxHashMap<crate::intern::Sym, usize>,
-    ) {
+    fn free_for_visit(&self, idx: usize) -> bool {
+        use super::age_stage::AgeStage;
+        let o = &self.organisms[idx];
+        o.alive
+            && !matches!(o.age_stage(), AgeStage::Infant | AgeStage::Child)
+            && o.journey.is_none()
+            && o.mounted_vehicle.is_none()
+            && o.water_ticks == 0
+            && !self.construction_shift.contains_key(&o.id)
+            && o.work.is_none()
+            && o.wander_target.is_none()
+            && o.intent.is_none()
+            && o.energy >= 0.55
+            && o.hydration >= 0.55
+            && o.health >= 0.6
+            && o.fear_level < 0.4
+            && o.infection < 0.2
+    }
+
+    /// Reserve adjacent places so two moving friends do not chase each other's old position.
+    pub(crate) fn walk_to_a_friend(&mut self, idx: usize, ids: &FxHashMap<crate::intern::Sym, usize>) {
+        use crate::organism::mind::{Intent, Purpose};
         let tick = self.tick_count;
-        if !self.on_minute(200, idx as u64) {
+        if self.organisms[idx].visiting.is_some() {
+            self.continue_visit(idx, ids);
             return;
         }
+        if !self.on_minute(100, idx as u64)
+            || self.is_night()
+            || self.weather.kind >= 2
+            || self.organisms[idx].friends.is_empty()
+            || !self.free_for_visit(idx)
         {
-            let o = &self.organisms[idx];
-            if !o.alive
-                || o.journey.is_some()
-                || o.wander_target.is_some()
-                || o.energy < 0.4
-                || o.hydration < 0.4
-                || o.friends.is_empty()
-            {
-                return;
-            }
-        }
-        // About one idle visit in three; the rest of the time the person does something else.
-        if !(tick / 200 + idx as u64).is_multiple_of(3) {
             return;
         }
+        let me = &self.organisms[idx];
+        // Sociable or lonely people seek company more often. Others still check on grieving friends.
+        let eager = me.loneliness > 0.55 || me.traits.social_tendency > 0.7;
         let here = self.grid_pos(idx);
-        let nearest_friend = self.organisms[idx]
+        let friend = me
             .friends
             .keys()
-            .filter_map(|id| org_idx_by_id.get(id.as_str()).copied())
-            .filter(|&f| f != idx && self.organisms[f].alive)
-            .map(|f| (chebyshev(here, self.grid_pos(f)), f))
-            .filter(|(d, _)| (FRIEND_NEAR..=FRIEND_FAR).contains(d))
+            .filter_map(|id| ids.get(id.as_str()).copied())
+            .filter(|&j| j != idx && self.free_for_visit(j))
+            .filter_map(|j| {
+                let other = &self.organisms[j];
+                let distance = chebyshev(here, self.grid_pos(j));
+                if !(FRIEND_NEAR..=FRIEND_FAR).contains(&distance)
+                    || me
+                        .org_trust
+                        .get(other.id.as_str())
+                        .is_some_and(|&v| v <= RIVAL_TRUST)
+                    || other
+                        .org_trust
+                        .get(me.id.as_str())
+                        .is_some_and(|&v| v <= RIVAL_TRUST)
+                {
+                    return None;
+                }
+                let need = other.grief_ticks > 0 || other.loneliness > 0.65;
+                if !need && !(tick / 100 + idx as u64).is_multiple_of(if eager { 3 } else { 6 }) {
+                    return None;
+                }
+                Some((!need, distance, j))
+            })
             .min();
-        let Some((_, friend)) = nearest_friend else {
+        let Some((_, _, j)) = friend else { return };
+        let there = self.grid_pos(j);
+        let middle = ((here.0 + there.0) / 2, (here.1 + there.1) / 2);
+        let dx = (there.0 - here.0).signum();
+        let dy = (there.1 - here.1).signum();
+        let direction = if (there.0 - here.0).abs() >= (there.1 - here.1).abs() {
+            (dx, 0)
+        } else {
+            (0, dy)
+        };
+        let Some((a, b)) = [0, 1, -1, 2, -2].into_iter().find_map(|n| {
+            let a = (middle.0 - direction.1 * n, middle.1 + direction.0 * n);
+            let b = (a.0 + direction.0, a.1 + direction.1);
+            (self.is_good_land_target(a.0, a.1)
+                && self.is_good_land_target(b.0, b.1)
+                && !me.route.borrow().recently_blocked(a)
+                && !self.organisms[j].route.borrow().recently_blocked(b))
+            .then_some((a, b))
+        }) else {
             return;
         };
-        let there = self.grid_pos(friend);
-        if self.set_outing_target(idx, there) {
-            let name = short(&self.organisms[friend].name).to_string();
-            self.organisms[idx].think(&format!("going to see {name}"), tick);
+        for (who, peer, from, to) in [(idx, j, here, a), (j, idx, there, b)] {
+            let other = &self.organisms[peer];
+            let thought = if other.grief_ticks > 0 {
+                "checking on a grieving friend"
+            } else {
+                "meeting a friend"
+            };
+            let name = short(&other.name).to_string();
+            let peer_id = other.id;
+            let o = &mut self.organisms[who];
+            o.visiting = Some(peer_id);
+            o.intent = Some(Intent::new(Purpose::Company, from, to, 0, Some(17), thought, tick).staying(56));
+            o.think(&format!("going to see {name}"), tick);
         }
+    }
+
+    fn continue_visit(&mut self, idx: usize, ids: &FxHashMap<crate::intern::Sym, usize>) {
+        use crate::organism::mind::Purpose;
+        let o = &self.organisms[idx];
+        let visiting = |o: &crate::organism::organism::Organism| {
+            o.alive
+                && o.intent
+                    .is_some_and(|i| i.purpose == Purpose::Company && i.stays && self.tick_count < i.until)
+                && o.energy >= 0.42
+                && o.hydration >= 0.38
+                && o.fear_level < 0.5
+                && o.health >= 0.5
+                && o.journey.is_none()
+                && !self.is_night()
+                && self.weather.kind < 2
+        };
+        let peer = o.visiting.and_then(|id| ids.get(&id).copied()).filter(|&j| {
+            let other = &self.organisms[j];
+            other.visiting == Some(o.id) && visiting(other) && visiting(o)
+        });
+        let Some(j) = peer else {
+            let me = &mut self.organisms[idx];
+            me.visiting = None;
+            if me
+                .intent
+                .is_some_and(|i| i.purpose == Purpose::Company && i.stays)
+            {
+                me.intent = None;
+            }
+            return;
+        };
+        if chebyshev(self.grid_pos(idx), self.grid_pos(j)) > 1 {
+            return;
+        }
+        let other = &self.organisms[j];
+        let thought = if other.grief_ticks > 0 {
+            "comforting a friend"
+        } else if o.grief_ticks > 0 {
+            "remembering someone together"
+        } else if o.traits.curiosity > 0.65 {
+            "asking about the day"
+        } else {
+            "catching up with a friend"
+        };
+        let me = &mut self.organisms[idx];
+        let intent = me.intent.as_mut().unwrap();
+        if intent.thought != "meeting a friend" && intent.thought != "checking on a grieving friend" {
+            return;
+        }
+        intent.thought = thought;
+        intent.until = self.tick_count + 18;
+        me.loneliness = (me.loneliness - 0.12).max(0.0);
+        me.boredom = (me.boredom - 0.10).max(0.0);
+        me.grief_ticks = me.grief_ticks.saturating_sub(12);
+        me.think(thought, self.tick_count);
     }
 
     /// Two unpartnered people of one sex who head for the same mate become rivals.
@@ -256,6 +370,68 @@ mod tests {
 
         sim.walk_to_a_friend(me, &ids);
 
-        assert_eq!(sim.organisms[me].wander_target, Some((115, 100)));
+        let a = sim.organisms[me].intent.unwrap().target;
+        let b = sim.organisms[friend].intent.unwrap().target;
+        assert_eq!(chebyshev(a, b), 1);
+        assert!(a.0 > 100 && b.0 < 115);
+        sim.organisms[me].loneliness = 0.8;
+        sim.organisms[friend].grief_ticks = 120;
+        sim.walk_to_a_friend(me, &ids);
+        assert_eq!(sim.organisms[me].loneliness, 0.8);
+        for (i, target) in [(me, a), (friend, b)] {
+            sim.organisms[i].x = target.0 as f32;
+            sim.organisms[i].y = target.1 as f32;
+        }
+        sim.walk_to_a_friend(me, &ids);
+        sim.walk_to_a_friend(friend, &ids);
+        assert_eq!(sim.organisms[me].thought, "comforting a friend");
+        assert_eq!(sim.organisms[friend].grief_ticks, 108);
+        let after = sim.organisms[me].loneliness;
+        assert!(after < 0.8);
+        sim.walk_to_a_friend(me, &ids);
+        assert_eq!(sim.organisms[me].loneliness, after);
+        sim.organisms[friend].hydration = 0.1;
+        sim.walk_to_a_friend(me, &ids);
+        assert!(sim.organisms[me].intent.is_none());
+    }
+
+    #[test]
+    fn friends_reach_each_other_during_regular_ticks() {
+        let mut sim = open_ground();
+        sim.tick_count = 199;
+        sim.weather.kind = 0;
+        let owner = sim.organisms[0].lineage_id;
+        for (i, o) in sim.organisms.iter_mut().take(2).enumerate() {
+            o.x = 100. + i as f32 * 15.;
+            o.y = 100.;
+            o.home_x = o.x;
+            o.home_y = o.y;
+            o.health = 1.;
+            o.fear_level = 0.;
+            o.sleep_debt = 0.;
+            o.infection = 0.;
+            o.lineage_id = owner;
+            o.partner_id = None;
+            o.specialty = None;
+        }
+        let id = sim.organisms[1].id;
+        sim.organisms[0].friends.insert(id.to_string(), "Friend".into());
+        sim.organisms[1].grief_ticks = 150;
+        let mut met = false;
+        for _ in 0..42 {
+            sim.tick();
+            let a = &sim.organisms[0];
+            let b = &sim.organisms[1];
+            eprintln!(
+                "visit {} {},{} {},{} {} / {}",
+                sim.tick_count, a.x, a.y, b.x, b.y, a.thought, b.thought
+            );
+            if a.thought == "comforting a friend" && b.thought == "remembering someone together" {
+                assert!(chebyshev(sim.grid_pos(0), sim.grid_pos(1)) <= 1);
+                met = true;
+                break;
+            }
+        }
+        assert!(met);
     }
 }

@@ -96,6 +96,8 @@ impl Simulation {
         {
             let o = &self.organisms[idx];
             if !o.alive
+                || o.shift.is_some()
+                || o.visiting.is_some()
                 || o.journey.is_some()
                 || o.wander_target.is_some()
                 || o.fear_level > 0.5

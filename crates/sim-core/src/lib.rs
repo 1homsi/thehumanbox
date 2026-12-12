@@ -66,6 +66,11 @@ mod wasm_facade {
         fn now() -> f64;
     }
 
+    fn browser_world(mut world: Simulation) -> Simulation {
+        world.set_population_limit(crate::sim::config::BROWSER_POPULATION);
+        world
+    }
+
     #[wasm_bindgen]
     pub struct Sim {
         inner: Simulation,
@@ -79,15 +84,20 @@ mod wasm_facade {
         #[wasm_bindgen(constructor)]
         pub fn new(seed: u64) -> Sim {
             Sim {
-                inner: Simulation::new(seed),
+                inner: browser_world(Simulation::new(seed)),
                 save: None,
                 migrated: false,
             }
         }
 
+        #[wasm_bindgen(js_name = setPopulationLimit)]
+        pub fn set_population_limit(&mut self, limit: u32) {
+            self.inner.set_population_limit(limit as usize);
+        }
+
         pub fn blank(seed: u64) -> Sim {
             Sim {
-                inner: Simulation::new_blank(seed),
+                inner: browser_world(Simulation::new_blank(seed)),
                 save: None,
                 migrated: false,
             }
@@ -97,7 +107,7 @@ mod wasm_facade {
         #[wasm_bindgen(js_name = headStart)]
         pub fn head_start(seed: u64) -> Sim {
             Sim {
-                inner: Simulation::new_head_start(seed),
+                inner: browser_world(Simulation::new_head_start(seed)),
                 save: None,
                 migrated: false,
             }
@@ -120,7 +130,7 @@ mod wasm_facade {
                 seed
             };
             Ok(Sim {
-                inner: Simulation::from_save(terrain_seed, state),
+                inner: browser_world(Simulation::from_save(terrain_seed, state)),
                 save: None,
                 migrated,
             })

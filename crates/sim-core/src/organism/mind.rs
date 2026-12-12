@@ -128,6 +128,20 @@ impl Intent {
         }
     }
 
+    pub fn arrival_reason(&self, action: usize) -> &'static str {
+        if self.purpose == Purpose::Work && self.stays {
+            return self.thought;
+        }
+        if self.purpose == Purpose::Company && self.stays {
+            match self.thought {
+                "meeting a friend" | "checking on a grieving friend" => "waiting for a friend",
+                thought => thought,
+            }
+        } else {
+            arrival_thought(action)
+        }
+    }
+
     pub fn staying(mut self, ticks: u64) -> Self {
         self.until = self.until.max(self.since + ticks);
         self.stays = true;

@@ -47,7 +47,7 @@ describe('AppHeader accessibility', () => {
     expect(moon.getAttribute('role')).toBe('img')
     expect(moon.getAttribute('aria-label')).toBe('moon: full moon')
     const era = host.querySelector('.era-badge')!
-    expect(era.getAttribute('role')).toBe('img')
+    expect(era.tagName).toBe('BUTTON')
     expect(era.getAttribute('aria-label')).toBe('era: bronze')
   })
 

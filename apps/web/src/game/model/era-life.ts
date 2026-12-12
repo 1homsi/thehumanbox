@@ -1,3 +1,4 @@
+import { historicalStyles } from './historical-styles'
 import { ERA_ORDER, eraIndex } from './era-tier'
 
 export type Station =
@@ -69,11 +70,23 @@ export const ERA_LIFE = {
   demiurge: life('pottery', 'crystal', 'ffdd90', '795442', [7, 9, 16, 19], 1.07),
   pantheon: life('shrine', 'crystal', 'ffe59d', '4c6285', [0, 7, 12, 19], 1.14),
   omega: life('portal', 'crystal', 'fff6ed', '353344', [19, 16, 7, 0], 1.28),
+  bloom: life('garden', 'crystal', '81efa6', '245248', [0, 5, 9, 14], 1.08),
+  confluence: life('console', 'laser', '80fbfe', '394987', [0, 3, 10, 15], 1.19),
+  starweave: life('orrery', 'crystal', 'ffdf75', '523282', [0, 7, 14, 19], 1.31),
   rebirth: life('garden', 'wood', 'bef47c', '456649', [0, 4, 7, 9], 1.02),
 } satisfies Record<(typeof ERA_ORDER)[number], EraLife>
 
+const historicalLife = new Map(
+  historicalStyles.map((style) => {
+    const parent = ERA_LIFE[ERA_ORDER[style.step]]
+    return [
+      style.name,
+      { ...parent, station: style.station, material: style.material, accent: style.trim, panel: style.cloth },
+    ]
+  }),
+)
 export function eraLife(era?: string | null): EraLife {
-  return ERA_LIFE[ERA_ORDER[era === 'genesis' ? 0 : eraIndex(era)]]
+  return historicalLife.get(era ?? '') ?? ERA_LIFE[ERA_ORDER[era === 'genesis' ? 0 : eraIndex(era)]]
 }
 
 export function poweredHome(style: EraLife) {

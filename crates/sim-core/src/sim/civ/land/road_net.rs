@@ -907,18 +907,26 @@ impl Simulation {
                 continue;
             }
             edge.traffic -= edge.traffic.div_ceil(16);
+            // Industry maintains its main routes even between caravan trips.
+            // They still pay the ordinary stone cost for each surface upgrade.
+            let maintained = edge.complete()
+                && edge.path.len() >= 5
+                && self
+                    .lineage_eras
+                    .get(edge.owner.as_str())
+                    .is_some_and(|era| *era >= Era::Industrial);
             let floor = match edge.grade {
                 2 => PAVED_TRAFFIC / 3,
                 1 => ROAD_TRAFFIC / 3,
                 _ => 0,
             };
-            if edge.grade > 0 && edge.traffic < floor {
+            if !maintained && edge.grade > 0 && edge.traffic < floor {
                 edge.grade -= 1;
                 continue;
             }
             let next = match edge.grade {
-                0 if edge.traffic >= ROAD_TRAFFIC => Some(1),
-                1 if edge.traffic >= PAVED_TRAFFIC => Some(2),
+                0 if maintained || edge.traffic >= ROAD_TRAFFIC => Some(1),
+                1 if maintained || edge.traffic >= PAVED_TRAFFIC => Some(2),
                 _ => None,
             };
             if next.is_some() && edge.complete() {

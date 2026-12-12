@@ -122,11 +122,11 @@ mod tests {
     use crate::hashing::FxHashSet as HashSet;
 
     #[test]
-    fn there_are_302_branches_with_unique_names_and_at_least_six_per_era() {
+    fn there_are_320_branches_with_unique_names_and_at_least_six_per_era() {
         let all: Vec<&Branch> = LADDER.iter().flat_map(|era| era.branches()).collect();
-        assert_eq!(all.len(), 302);
+        assert_eq!(all.len(), 320);
         let names: HashSet<&str> = all.iter().map(|b| b.name).collect();
-        assert_eq!(names.len(), 302);
+        assert_eq!(names.len(), 320);
         for era in LADDER {
             assert!(era.branches().len() >= 6, "{} has too few branches", era.name());
             let triggers: HashSet<Trigger> = era.branches().iter().map(|b| b.trigger).collect();

@@ -11,6 +11,7 @@ pub mod households;
 pub mod lessons;
 pub mod memory_pressure;
 pub mod newcomers;
+pub mod practice;
 pub mod relations;
 pub mod routine;
 pub mod service;

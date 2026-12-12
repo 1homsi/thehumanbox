@@ -192,7 +192,15 @@
       "other": "{count} kabile uçurumun eşiğinde"
     }
   },
+  "infrastructure": {
+    "days": "Kalan gün {count}",
+    "connected_road": "Bağlantı yolu",
+    "paved_road": "Asfalt yol",
+    "completed_launch": "Başarılı fırlatma",
+    "two_inhabited_towns": "İki yerleşik kasaba"
+  },
   "population": {
+    "naturalLimit": "Doğal artış sınırı {count} · Beklenen doğumlar dahildir. Elle daha fazla insan ekleyebilirsin.",
     "people": "insanlar",
     "alive": "{count} hayatta.",
     "milestone": "sonraki hedef {count}",

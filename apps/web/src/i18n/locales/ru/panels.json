@@ -207,7 +207,15 @@
       "other": "{count} племени на краю гибели"
     }
   },
+  "infrastructure": {
+    "days": "Осталось дней {count}",
+    "connected_road": "Дорожное сообщение",
+    "paved_road": "Дорога с покрытием",
+    "completed_launch": "Успешный запуск",
+    "two_inhabited_towns": "Два населённых города"
+  },
   "population": {
+    "naturalLimit": "Предел естественного роста {count} · Включает ожидаемые рождения. Людей можно добавлять вручную.",
     "people": "люди",
     "alive": "живых: {count}.",
     "milestone": "следующая отметка: {count}",

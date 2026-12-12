@@ -188,7 +188,15 @@
       "other": "존폐 위기 부족 {count}개"
     }
   },
+  "infrastructure": {
+    "days": "남은 일수 {count}",
+    "connected_road": "연결 도로",
+    "paved_road": "포장 도로",
+    "completed_launch": "발사 성공",
+    "two_inhabited_towns": "주민이 사는 마을 두 곳"
+  },
   "population": {
+    "naturalLimit": "자연 증가 한도 {count}명 · 출생 예정 인원을 포함합니다. 직접 사람을 더 추가할 수 있습니다.",
     "people": "인구",
     "alive": "{count}명 생존.",
     "milestone": "다음 목표 {count}명",

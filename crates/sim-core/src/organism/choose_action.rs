@@ -8,9 +8,7 @@ use crate::world::{
 
 use super::decision_bias::{directive_action_boost, preferred_action_boost, Directive};
 use super::lessons::Lesson;
-use super::mind::{
-    arrival_thought, ticks_until_dawn, ticks_until_night, Intent, IntentOp, Purpose, Pursuit, DAY,
-};
+use super::mind::{ticks_until_dawn, ticks_until_night, Intent, IntentOp, Purpose, Pursuit, DAY};
 use super::organism::{generalization_key, Hot, Organism, ACTION_ID_SPACE, N_ACTIONS};
 use super::people_index::PeopleIndex;
 use super::skills::Skill;
@@ -411,7 +409,11 @@ impl Organism {
             match pursuit {
                 Pursuit::Step(action) => {
                     *mind = IntentOp::Keep;
-                    set_thought!(intent.thought);
+                    set_thought!(if self.shift.is_some() {
+                        "walking to my shift"
+                    } else {
+                        intent.thought
+                    });
                     return (action, thought);
                 }
                 Pursuit::Arrived(Some(action)) => {
@@ -420,7 +422,7 @@ impl Organism {
                     } else {
                         IntentOp::Done
                     };
-                    set_thought!(arrival_thought(action));
+                    set_thought!(intent.arrival_reason(action));
                     return (action, thought);
                 }
                 Pursuit::Arrived(None) | Pursuit::Dropped => {

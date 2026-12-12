@@ -10,7 +10,7 @@
   "moonTitle": "ay: {phase}",
   "moonBody": "Yıl {year}, gün {day}.",
   "eraTitle": "çağ: {era}",
-  "eraBody": "Kaynakları ve insanların davranışını belirler.",
+  "eraBody": "Nüfusun en az yarısının ulaştığı çağ. Ayrıntılar için kabile listesini aç.",
   "stats": "istatistikler",
   "statsBody": "Nüfus grafikleri, doğumlar ve ölümler ile soy hattının zaman içindeki büyümesi.",
   "civTitle": "uygarlık",

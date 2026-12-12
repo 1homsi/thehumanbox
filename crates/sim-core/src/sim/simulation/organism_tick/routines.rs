@@ -48,6 +48,7 @@ impl Simulation {
             )
         {
             self.assign_family_outing(idx, spatial, org_idx_by_id);
+            self.practice_trade(idx);
             self.assign_working_day(idx);
             self.assign_daily_work(idx);
             self.assign_service(idx);

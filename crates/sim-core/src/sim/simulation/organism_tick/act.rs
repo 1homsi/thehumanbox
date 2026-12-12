@@ -298,7 +298,7 @@ impl Simulation {
             // of it 'resting under shelter'.
             // Only a reason given this tick counts: a learned choice to rest
             // (no new thought) must not keep yesterday's storm or mourning.
-            if !f.new_thought.as_deref().is_some_and(rest_has_reason) {
+            if self.organisms[idx].shift.is_none() && !f.new_thought.as_deref().is_some_and(rest_has_reason) {
                 self.organisms[idx].think(
                     if sheltered {
                         "resting under shelter"
@@ -559,6 +559,11 @@ fn rest_has_reason(thought: &str) -> bool {
             | "socialising by the fire"
             | "warming by the fire"
             | "telling stories"
+            | "waiting for a friend"
+            | "comforting a friend"
+            | "remembering someone together"
+            | "asking about the day"
+            | "catching up with a friend"
             | "resting with kin"
             | "tending the fire"
             | "sharing a meal"
