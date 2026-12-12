@@ -1,3 +1,4 @@
+import { emitMapCue } from '../../audio/map-events'
 import { useRef, useState } from 'react'
 import type { PrayerInfo, WorldState } from '../../../shared/types'
 import { useUIStore, type ViewFlags } from '../../../state/store'
@@ -59,11 +60,15 @@ export function useMapPointer({
   }
   /** Carry out what a click on the map means. */
   const act = (outcome: MapClickOutcome) => {
+    if (outcome.kind !== 'ignore' && outcome.kind !== 'sandbox') {
+      emitMapCue({ click: outcome.kind === 'select' && !outcome.orgId ? 'clear' : outcome.kind })
+    }
     switch (outcome.kind) {
       case 'ignore':
         return
       case 'sandbox': {
         // The effect plays where the command lands (see action-fx/with-action-fx.ts).
+        emitMapCue({ gesture: 'target' })
         onSandboxApply?.(outcome.worldX, outcome.worldY)
         return
       }
@@ -141,7 +146,10 @@ export function useMapPointer({
       if (!sandboxArmed) person = pickPersonAt(mx, my) ?? null
     }
     if (hovering !== overPrayer) setOverPrayer(hovering)
-    if (setHoveredPerson(person)) wakeRenderLoops()
+    if (setHoveredPerson(person)) {
+      if (person) emitMapCue({ gesture: 'hover' })
+      wakeRenderLoops()
+    }
   }
   const handlePointerLeave = () => {
     if (setHoveredPerson(null)) wakeRenderLoops()

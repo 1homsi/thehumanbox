@@ -1,3 +1,4 @@
+import { emitMapCue } from '../../audio/map-events'
 import { lineageEraTiers } from '../draw-helpers'
 import type {
   CaravanInfo,
@@ -228,6 +229,12 @@ export function drawTradeNetwork2D(
     const { caravan, x, y, angle } = caravansInView[i]!
     const px = (x + 0.5) * TILE
     const py = (y + 0.5) * TILE + Math.sin(now / 170 + caravan.id * 0.73) * 0.6
+    emitMapCue({
+      traffic: (tiers.get(caravan.sender_lineage) ?? 0) >= 5 ? 'truck' : 'cart',
+      x: x + 0.5,
+      y: y + 0.5,
+      direction: Math.sign(Math.cos(angle)),
+    })
     drawCaravanSprite(
       ctx,
       px,

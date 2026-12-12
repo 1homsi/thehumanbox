@@ -46,6 +46,37 @@ export class Mixer {
     source.stop(t + duration)
   }
 
+  /** Moving band of noise. The attack can last nearly the full sweep for an incoming object. */
+  sweep(
+    from: number,
+    to: number,
+    volume: number,
+    seconds: number,
+    attack: number,
+    delay: number,
+    pan: number,
+    endPan = pan,
+  ) {
+    const t = this.ctx.currentTime + delay
+    const source = this.noiseSource()
+    source.loop = true
+    const filter = this.ctx.createBiquadFilter()
+    filter.type = 'bandpass'
+    filter.Q.value = 1.3
+    filter.frequency.setValueAtTime(from, t)
+    filter.frequency.exponentialRampToValueAtTime(to, t + seconds)
+    const env = this.ctx.createGain()
+    env.gain.setValueAtTime(0, t)
+    env.gain.linearRampToValueAtTime(volume, t + attack)
+    env.gain.exponentialRampToValueAtTime(0.0001, t + seconds)
+    source.connect(filter).connect(env)
+    const stereo = this.route(env, 'effects', pan)
+    stereo?.pan.setValueAtTime(pan, t)
+    stereo?.pan.linearRampToValueAtTime(endPan, t + seconds)
+    source.start(t, Math.random() * 3)
+    source.stop(t + seconds)
+  }
+
   bed(id: string, hz: number, volume: number, pan = 0) {
     let bed = this.beds.get(id)
     if (!bed) {
@@ -71,7 +102,14 @@ export class Mixer {
     this.ctx = ctx
     this.master = ctx.createGain()
     this.master.gain.value = 0
-    this.master.connect(ctx.destination)
+    // Catch coincident impacts without compressing the quiet walking mix.
+    const limiter = ctx.createDynamicsCompressor()
+    limiter.threshold.value = -8
+    limiter.knee.value = 4
+    limiter.ratio.value = 16
+    limiter.attack.value = 0.002
+    limiter.release.value = 0.2
+    this.master.connect(limiter).connect(ctx.destination)
     const bus = () => {
       const node = ctx.createGain()
       node.connect(this.master)

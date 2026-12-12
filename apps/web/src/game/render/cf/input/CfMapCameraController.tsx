@@ -1,3 +1,4 @@
+import { emitMapCue } from '../../../audio/map-events'
 import { useEffect, useRef, type MutableRefObject } from 'react'
 import { Entity, Script, useCamera, useCameraPanZoom, useGame } from 'xipjs'
 import { useUIStore } from '../../../../state/store'
@@ -397,6 +398,10 @@ export function CfMapCameraController({
       engine.loop.markDirty()
     }
     lastFrameAt.current = now
+    if (seen && next.zoom !== seen.zoom)
+      emitMapCue({ gesture: next.zoom > seen.zoom ? 'zoom-in' : 'zoom-out' })
+    else if (seen && (moved || keys.current.size) && (next.x !== seen.x || next.y !== seen.y))
+      emitMapCue({ gesture: 'pan' })
     commitRef.current(next)
   }
   const frameRef = useRef(frame)
