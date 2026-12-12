@@ -1,4 +1,4 @@
-import type { EraLife } from '../../model/era-life'
+import { poweredHome, type EraLife } from '../../model/era-life'
 
 const ink = '#201c29',
   rim = '#aa9882',
@@ -17,7 +17,7 @@ export function futurePalette({ panel, accent }: EraLife) {
 
 // A working household station sits in the back left alcove, clear of the people.
 export function paintStation(c: CanvasRenderingContext2D, style: EraLife, t: number, day: boolean) {
-  const { station, accent: a, panel: p, material } = style
+  const { station, accent: a, panel: p } = style
   const tick = Math.floor(t / (180 * style.pace))
   const wave = Math.round(3 * Math.sin(tick * 0.55))
   const box = (x: number, y: number, w: number, h: number, color: string) => {
@@ -137,7 +137,7 @@ export function paintStation(c: CanvasRenderingContext2D, style: EraLife, t: num
       break
   }
   // A pair of ceramic vessels or a bank of inset lockers.
-  if (material === 'laser' || material === 'crystal' || material === 'motor') {
+  if (poweredHome(style)) {
     box(129, 4, 30, 31, ink)
     for (const x of [131, 145]) {
       box(x, 6, 12, 27, p)
@@ -168,7 +168,7 @@ export function paintStation(c: CanvasRenderingContext2D, style: EraLife, t: num
   for (let i = 0; i < 5; i++) box(65 + i * 6, 6, 2, 10, a)
   box(50, -24, 44, 6, p)
   style.motif.forEach((note, i) => box(53 + i * 10, -24, 5, 1 + (note % 6), a))
-  if (material === 'laser' || material === 'crystal' || material === 'motor') {
+  if (poweredHome(style)) {
     // A luminous cooktop replaces the open hearth.
     box(0, 83, 32, 31, ink)
     box(2, 85, 28, 26, p)

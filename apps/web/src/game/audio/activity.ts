@@ -11,6 +11,7 @@ import { position, type Camera } from './position'
 const timbres = {
   chop: [240, 105, 650],
   build: [520, 290, 1500],
+  study: [490, 610, 3100],
   craft: [830, 680, 2400],
   mine: [1250, 1130, 3100],
   fish: [550, 185, 2200],
@@ -93,7 +94,7 @@ export class ActivityAudio {
       const { material } = eraLife(
         normalizeLineageEras(world.lineage_eras)[p.lineage_id] ?? world.current_era,
       )
-      const ratio = ['build', 'craft', 'mine', 'till', 'farm', 'cook'].includes(action)
+      const ratio = ['build', 'study', 'craft', 'mine', 'till', 'farm', 'cook'].includes(action)
         ? { wood: 0.7, copper: 1.18, steel: 1.4, motor: 0.51, laser: 1.76, crystal: 2.1 }[material]
         : 1
       const [hz, end, noise] = timbres[action].map((value) => value * ratio)

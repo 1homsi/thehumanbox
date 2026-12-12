@@ -49,6 +49,8 @@ describe('visible work actions', () => {
     expect(workActivity('eating stored food', false)).toBe('eat')
     expect(workActivity("drinking at the water's edge", false)).toBe('drink')
     expect(workActivity('talking', false)).toBe('talk')
+    expect(workActivity('practice writing', false)).toBe('study')
+    expect(workActivity('learning from an elder', false)).toBe('study')
     expect(workActivity('teaching Neni', false)).toBe('talk')
     expect(workActivity('dancing by the fire', false)).toBe('dance')
     expect(workActivity('playing with the kids', false)).toBe('dance')

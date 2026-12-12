@@ -73,5 +73,9 @@ export const ERA_LIFE = {
 } satisfies Record<(typeof ERA_ORDER)[number], EraLife>
 
 export function eraLife(era?: string | null): EraLife {
-  return ERA_LIFE[ERA_ORDER[eraIndex(era)]]
+  return ERA_LIFE[ERA_ORDER[era === 'genesis' ? 0 : eraIndex(era)]]
+}
+
+export function poweredHome(style: EraLife) {
+  return style.material === 'motor' || style.material === 'laser' || style.material === 'crystal'
 }

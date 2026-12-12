@@ -1,4 +1,4 @@
-import { eraLife } from '../../model/era-life'
+import { eraLife, poweredHome } from '../../model/era-life'
 import { formatNumber, t, type MessageKey } from '../../../i18n'
 import type { SceneContext, SceneFixture, SceneId } from '../core/types'
 import type { OrganismState, WorldState } from '../../../shared/types'
@@ -130,7 +130,14 @@ function defaultsForEra(era: string): string[] {
         'smart_speaker',
       ]
     default:
-      return ['kitchen_stove', 'storage', 'bench', 'table', 'mat', eraLife(era).station]
+      return [
+        poweredHome(eraLife(era)) ? 'kitchen_stove' : 'hearth',
+        'storage',
+        'bench',
+        'table',
+        'mat',
+        eraLife(era).station,
+      ]
   }
 }
 

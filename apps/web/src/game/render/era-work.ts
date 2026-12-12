@@ -13,7 +13,7 @@ export function eraWork(
   phase: number,
   alpha: number,
 ) {
-  if (!era || !act || !['build', 'mine', 'till', 'farm', 'craft', 'cook', 'gather'].includes(act))
+  if (!era || !act || !['study', 'build', 'mine', 'till', 'farm', 'craft', 'cook', 'gather'].includes(act))
     return false
   const { material, accent, station, pace, panel } = eraLife(era)
   const powered = material === 'motor',
@@ -37,7 +37,19 @@ export function eraWork(
     c.fillRect(x, y, w, h)
   }
   const hand = (x: number, y: number) => box(x, y, 2, 2, '#efba85')
-  if (act === 'craft') {
+  if (act === 'study') {
+    // Read a tablet, turn a page, or scroll a floating display.
+    const y = field ? -8 + k : -6
+    box(4, y, 8, 5, field || powered ? panel : material === 'wood' ? metal : '#fff1c4')
+    if (field || powered) {
+      box(5, y + 1, 6, 1, accent)
+      box(5, y + 3, 3 + k, 1, accent)
+    } else {
+      box(7 + k, y, 1, 5, panel)
+      box(5, y + 1, 2, 1, panel)
+    }
+    hand(5 + k, y + 4)
+  } else if (act === 'craft') {
     // Throw clay, pass the shuttle, turn pages, or adjust an instrument.
     box(4, -2, 8, 2, panel)
     if (station === 'pottery') {

@@ -1,5 +1,5 @@
 import { eraLife } from '../../model/era-life'
-import { eraIndex } from '../../model/era-tier'
+import { poweredHome } from '../../model/era-life'
 import { paintStation, futurePalette } from './era-furniture'
 import type { SceneContext } from '../core/types'
 import type { RoomPainter } from '../../render/cf/scenes/room-model'
@@ -276,7 +276,7 @@ function drawTable(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.fillRect(x + w - 6, y + 14, 3, h * TILE_PX - 14)
 }
 
-function drawFixtures(ctx: CanvasRenderingContext2D, fixtures: FurnSlot[], t: number, era: string) {
+function drawFixtures(ctx: CanvasRenderingContext2D, fixtures: FurnSlot[], t: number, powered: boolean) {
   ctx.fillStyle = 'rgba(23, 16, 12, 0.24)'
   for (const f of fixtures) {
     if (f.kind === 'hearth') continue
@@ -288,7 +288,7 @@ function drawFixtures(ctx: CanvasRenderingContext2D, fixtures: FurnSlot[], t: nu
     const w = f.w * TILE_PX
     switch (f.kind) {
       case 'hearth':
-        if (eraIndex(era) < 7) drawHearth(ctx, x, y, t)
+        if (!powered) drawHearth(ctx, x, y, t)
         break
       case 'storage':
         drawStorage(ctx, x, y)
@@ -322,9 +322,9 @@ export function homePainter(sceneCtx: SceneContext): RoomPainter {
       c.fillStyle = palette.outside
       c.fillRect(0, 0, CANVAS_W, CANVAS_H)
       drawRoomFloor(c, palette)
-      drawFixtures(c, fixtures, time, era)
+      drawFixtures(c, fixtures, time, poweredHome(style))
       paintStation(c, style, time, sceneCtx.isDay)
-      drawWalls(c, palette, time, eraIndex(era) >= 7 ? style.accent : undefined)
+      drawWalls(c, palette, time, poweredHome(style) ? style.accent : undefined)
     },
   }
 }
