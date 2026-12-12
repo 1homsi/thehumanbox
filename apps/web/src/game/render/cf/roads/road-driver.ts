@@ -29,7 +29,14 @@ import {
   roadStyleOfCode,
   type RoadStyle,
 } from './road-art'
-import { CODE_CORNERS, CODE_KIND_SHIFT, CODE_STYLE_SHIFT, tileBlock, type RoadCells } from './road-tiling'
+import {
+  CODE_PLAZA_SHIFT,
+  CODE_CORNERS,
+  CODE_KIND_SHIFT,
+  CODE_STYLE_SHIFT,
+  tileBlock,
+  type RoadCells,
+} from './road-tiling'
 import { PLANNED_BRIDGE, tradePaths, type TradePathPlanner } from '../../trade-paths'
 
 const SPEC_JOIN_SIM = 1
@@ -87,7 +94,11 @@ function lookOf(code: number): Look {
     return { key: railCellKey(vertical), paint: (ctx) => paintRailCell(ctx, vertical) }
   }
   if (kind === ROAD_CANAL) return { key: canalCellKey(orth), paint: (ctx) => paintCanalCell(ctx, orth) }
-  return { key: roadCellKey(cellStyle, mask), paint: (ctx) => paintRoadCell(ctx, cellStyle, mask) }
+  const plaza = code >>> CODE_PLAZA_SHIFT
+  return {
+    key: roadCellKey(cellStyle, mask, plaza),
+    paint: (ctx) => paintRoadCell(ctx, cellStyle, mask, plaza),
+  }
 }
 
 export function stationCells(

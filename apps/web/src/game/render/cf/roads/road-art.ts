@@ -178,12 +178,20 @@ function roadPixelColor(
 }
 
 /** Every painted pixel of a road cell, as `[x, y, colour]`. Pure, so the art can be checked without a canvas. */
-export function roadCellPixels(style: RoadStyle, mask: number): [number, number, string][] {
+export function roadCellPixels(style: RoadStyle, mask: number, plaza = 0): [number, number, string][] {
   const links = linksOf(mask & 0xf0, 0)
   const orth = mask & ORTH_BITS
   const square = orth !== 0 || links.length === 0
   const inside = (x: number, y: number) =>
     (square && isRoadPixel(style, orth, x, y)) ||
+    (plaza !== 0 &&
+      x >= 0 &&
+      y >= 0 &&
+      x < TILE &&
+      y < TILE &&
+      (plaza &
+        (y < TILE / 2 ? (x < TILE / 2 ? CORNER_NW : CORNER_NE) : x < TILE / 2 ? CORNER_SW : CORNER_SE)) !==
+        0) ||
     (links.length > 0 && isDiagonalRoadPixel(style, links, x, y))
   return paintedPixels(inside, (x, y) => roadPixelColor(style, mask, x, y, inside))
 }
@@ -368,8 +376,13 @@ export function roadCornersKey(style: RoadStyle, corners: number): string {
 }
 
 /** Paint one road cell at the context origin (one canvas pixel per tile pixel). */
-export function paintRoadCell(ctx: CanvasRenderingContext2D, style: RoadStyle, mask: number): void {
-  for (const [x, y, color] of roadCellPixels(style, mask)) {
+export function paintRoadCell(
+  ctx: CanvasRenderingContext2D,
+  style: RoadStyle,
+  mask: number,
+  plaza = 0,
+): void {
+  for (const [x, y, color] of roadCellPixels(style, mask, plaza)) {
     ctx.fillStyle = color
     ctx.fillRect(x, y, 1, 1)
   }
@@ -384,7 +397,8 @@ export function paintBridgeCell(ctx: CanvasRenderingContext2D, vertical: boolean
 }
 
 /** The atlas key of a road cell: its style and joins. */
-export function roadCellKey(style: RoadStyle, mask: number): string {
+export function roadCellKey(style: RoadStyle, mask: number, plaza = 0): string {
+  if (plaza) return `R|${style}|${mask}|p${plaza}`
   return `R|${style}|${mask}`
 }
 

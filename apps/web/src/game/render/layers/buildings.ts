@@ -1,3 +1,4 @@
+import { visibleScenery } from '../building-draw/scenery'
 import { lineageEraIndexes } from '.././draw-helpers'
 import { lookTier } from '../../model/era-branches'
 
@@ -24,6 +25,7 @@ export function draw_buildings(f: DrawFrame) {
   const bdp = world.day_progress ?? 0.5
   const bNight = world.is_day ? 0 : Math.max(0, Math.min(1, 1 - Math.abs(bdp - 0.5) * 2))
   const buildingDetail = zoomDetailLevel(cameraZoom)
+  const scenery = visibleScenery(world.buildings, buildingDetail)
   const sorted = sortBuildingsByDepth(
     world.buildings.filter(
       (b) => b.x - ox >= cxLo && b.x - ox <= cxHi && b.y - oy >= ryLo && b.y - oy <= ryHi,
@@ -31,6 +33,7 @@ export function draw_buildings(f: DrawFrame) {
   )
   const eras = lineageEraIndexes(world.lineage_eras, world.lineage_branches)
   for (const b of sorted) {
+    if (b.decorative && !scenery.has(b.id)) continue
     if (typeof b.x !== 'number' || typeof b.y !== 'number') continue
     drawBuilding(
       ctx,
