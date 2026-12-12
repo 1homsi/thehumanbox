@@ -251,6 +251,8 @@ fn a_tornado_reports_the_whole_storm_not_its_last_strike() {
     sim.report_disaster(before);
     let report = sim.command_report.take().expect("a report");
     assert_eq!(report.code, "disaster_hurt");
+    let lineage = sim.organisms[0].lineage_id.as_str();
+    assert_eq!(sim.prayers.encounters[lineage][0].1, "harm");
 }
 
 #[test]

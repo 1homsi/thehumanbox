@@ -316,6 +316,7 @@ impl Simulation {
                 "faith".to_string(),
                 json!({
                     "by_lineage": self.prayers.faith,
+                    "encounters":self.prayers.encounters,
                     "answered": self.prayers.answered,
                     "forsaken": self.prayers.forsaken,
                     "blessed": self.prayers.blessed_until.iter().filter(|(_, &t)| now < t).map(|(l, _)| l).collect::<Vec<_>>(),

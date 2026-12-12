@@ -203,9 +203,7 @@ impl Simulation {
     /// Smite and thunder keep their own report; for the rest any report a nested strike left (a tornado
     /// smites each tile it crosses) is replaced by the whole disaster's count.
     pub(crate) fn report_disaster(&mut self, before: DisasterBefore) {
-        if before.own_report && self.command_report.is_some() {
-            return;
-        }
+        let keep_report = before.own_report && self.command_report.is_some();
         let (mut killed, mut hurt, mut sick, mut robbed) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         for &(i, health, infection, food) in &before.people {
             let Some(o) = self.organisms.get(i) else { continue };
@@ -230,6 +228,32 @@ impl Simulation {
                     .is_none_or(|b| b.damage > damage + 0.001 || (b.is_ruined() && !ruined))
             })
             .collect();
+        // A village remembers one calamity even if it struck many residents.
+        let harmed: std::collections::BTreeSet<String> = killed
+            .iter()
+            .chain(&hurt)
+            .chain(&sick)
+            .chain(&robbed)
+            .map(|&i| self.organisms[i].lineage_id.to_string())
+            .chain(hit.iter().filter_map(|b| b.3.clone()))
+            .filter(|id| !id.is_empty())
+            .collect();
+        if !harmed.is_empty() {
+            for lineage in &harmed {
+                self.adjust_faith(lineage, -2, "harm");
+            }
+            for o in &mut self.organisms {
+                if o.alive && harmed.contains(o.lineage_id.as_str()) {
+                    o.gratitude = (o.gratitude - 0.12).max(0.0);
+                    if o.fear_level < 0.5 {
+                        o.think("fearing the wrath of the gods", self.tick_count);
+                    }
+                }
+            }
+        }
+        if keep_report {
+            return;
+        }
         let damaged = hit.len();
         let homes = !hit.is_empty() && hit.iter().all(|b| b.4);
         let tribe = match hit.first().and_then(|b| b.3.as_deref()) {

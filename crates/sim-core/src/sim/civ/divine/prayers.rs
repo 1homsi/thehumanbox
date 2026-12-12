@@ -111,6 +111,8 @@ pub struct PrayerState {
     pub era_since: BTreeMap<String, (u8, u64)>,
     /// Earliest tick an unasked gift may again raise a tribe's faith.
     pub gift_quiet_until: BTreeMap<String, u64>,
+    /// Most recent divine encounters per tribe, newest first.
+    pub encounters: BTreeMap<String, Vec<(u64, String)>>,
 }
 
 #[derive(Default)]
@@ -332,7 +334,7 @@ impl Simulation {
                 continue;
             }
             self.prayers.forsaken += 1;
-            self.adjust_faith(&p.lineage, -1);
+            self.adjust_faith(&p.lineage, -1, "forsaken");
             self.prayers
                 .quiet_until
                 .insert(p.lineage.to_string(), now + PRAYER_COOLDOWN);
@@ -456,7 +458,7 @@ impl Simulation {
         let mut near = near;
         near.sort();
         for lineage in near {
-            self.adjust_faith(&lineage, 1);
+            self.adjust_faith(&lineage, 1, "gift");
             self.prayers
                 .gift_quiet_until
                 .insert(lineage.clone(), now + GIFT_COOLDOWN);
@@ -505,9 +507,11 @@ impl Simulation {
             .is_some_and(|a| a.population > 0)
     }
 
-    /// Called after a power lands. `at` is where it landed, or `None` for
-    /// powers that touch the whole world (weather, ending a drought).
-    pub(crate) fn adjust_faith(&mut self, lineage: &str, delta: i32) {
+    /// Record the cause even if faith has already reached its limit.
+    pub(crate) fn adjust_faith(&mut self, lineage: &str, delta: i32, kind: &str) {
+        let memories = self.prayers.encounters.entry(lineage.to_string()).or_default();
+        memories.insert(0, (self.tick_count, kind.to_string()));
+        memories.truncate(6);
         let f = self.prayers.faith.entry(lineage.to_string()).or_default();
         *f = (*f + delta).clamp(FAITH_RANGE.0, FAITH_RANGE.1);
     }
@@ -527,7 +531,7 @@ impl Simulation {
         let mut answered_lineages: Vec<String> = Vec::new();
         for p in answered {
             self.prayers.answered += 1;
-            self.adjust_faith(&p.lineage, 1);
+            self.adjust_faith(&p.lineage, 1, "answered");
             self.prayers
                 .quiet_until
                 .insert(p.lineage.to_string(), now + PRAYER_COOLDOWN);
@@ -608,6 +612,7 @@ mod tests {
         sim.apply_command_json(&cmd);
         assert!(sim.prayers.active.is_empty());
         assert_eq!(sim.prayers.faith.get(&lineage), Some(&1));
+        assert_eq!(sim.prayers.encounters[&lineage][0].1, "answered");
         assert!(sim.organisms.iter().all(|o| o.gratitude >= 0.3));
     }
 
@@ -775,7 +780,7 @@ mod tests {
     fn faith_stays_within_bounds() {
         let (mut sim, lineage) = tribe_sim();
         for _ in 0..50 {
-            sim.adjust_faith(&lineage, -1);
+            sim.adjust_faith(&lineage, -1, "forsaken");
         }
         assert_eq!(sim.prayers.faith[&lineage], FAITH_RANGE.0);
     }

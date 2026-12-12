@@ -104,6 +104,10 @@ fn a_ruler_takes_the_throne_with_their_character_and_their_child_carries_the_hou
     pass(&mut sim, 3);
     let usurper = sim.diplomacy.nations[0].sovereign.clone().unwrap();
     assert_eq!(usurper.generation, 1);
+    assert_eq!(usurper.predecessors.len(), 2);
+    assert_eq!(usurper.predecessors[0].name, heir.name);
+    assert_eq!(usurper.predecessors[1].until, heir.since);
+    assert!(matches!(usurper.title.as_str(), "king" | "queen"));
     assert_ne!(usurper.house, s.house);
     assert_eq!(sim.diplomacy.stats.new_dynasties, 1);
     assert!(sim
