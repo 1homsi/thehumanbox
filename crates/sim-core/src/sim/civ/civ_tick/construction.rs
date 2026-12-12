@@ -298,9 +298,8 @@ fn clearance_exempt(kind: BuildingKind) -> bool {
     )
 }
 
-/// The clearance rule for one site, as the reference the site search is
-/// tested against. The search applies the same rule through `SiteSearch`.
-#[cfg(test)]
+/// Clearance for a citizen building at their feet. The planner applies the
+/// same rule through its occupancy window in `SiteSearch`.
 pub(super) fn automatic_site_has_clearance(sim: &Simulation, kind: BuildingKind, x: i32, y: i32) -> bool {
     if clearance_exempt(kind) {
         return true;
@@ -777,6 +776,35 @@ pub(crate) fn try_start_building_at(
     x: i32,
     y: i32,
 ) -> bool {
+    if !clearance_exempt(kind) {
+        let Some(owner) = crate::intern::Sym::existing(lineage) else {
+            return false;
+        };
+        let workers = sim
+            .organisms
+            .iter()
+            .filter(|o| o.lineage_id == owner && can_work_on_construction(o))
+            .count();
+        let pending = sim
+            .buildings
+            .iter()
+            .filter(|b| {
+                b.owner_lineage == Some(owner)
+                    && !b.decorative
+                    && !b.is_complete()
+                    && !is_palisade_piece(b.kind)
+            })
+            .count();
+        if pending >= workers.div_ceil(6).clamp(1, 3) || !automatic_site_has_clearance(sim, kind, x, y) {
+            return false;
+        }
+        let (w, h) = kind.footprint();
+        if (y..y + i32::from(h)).any(|ty| {
+            (x..x + i32::from(w)).any(|tx| sim.towns.iter().any(|t| t.planned && t.reserves(tx, ty)))
+        }) {
+            return false;
+        }
+    }
     start_building_at_valid_site(sim, lineage, kind, x, y)
 }
 
@@ -1845,6 +1873,10 @@ pub(super) fn tick_building_progress(sim: &mut Simulation) {
                 .filter(|worker| !assigned.contains(&worker.index))
                 .filter_map(|worker| {
                     let distance = (worker.x - bx).abs() + (worker.y - by).abs();
+                    let (width, height) = building.footprint();
+                    let on_site = (worker.x - worker.x.clamp(bx, bx + f32::from(width) - 1.0)).abs()
+                        + (worker.y - worker.y.clamp(by, by + f32::from(height) - 1.0)).abs()
+                        <= 3.0;
                     // The same reach is enforced before materials are charged,
                     // so a fallback site cannot create a permanently stalled
                     // project beyond every worker's travel range.
@@ -1854,8 +1886,10 @@ pub(super) fn tick_building_progress(sim: &mut Simulation) {
                         Some("builder" | "mason" | "carpenter" | "engineer") => -1.0,
                         _ => 0.0,
                     };
-                    (distance <= CONSTRUCTION_WORKER_REACH)
-                        .then_some((distance / worker.effort + priority, worker))
+                    (distance <= CONSTRUCTION_WORKER_REACH).then_some((
+                        distance / worker.effort + priority + if on_site { -40.0 } else { 0.0 },
+                        worker,
+                    ))
                 })
                 .collect();
             nearby.sort_by(|(score_a, worker_a), (score_b, worker_b)| {

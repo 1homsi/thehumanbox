@@ -121,6 +121,20 @@ mod tests {
     }
 
     #[test]
+    fn one_builder_cannot_open_multiple_unfinished_sites_by_walking_away() {
+        let mut sim = prepare_builder(705, 100, 100);
+        let lineage = sim.organisms[0].lineage_id.to_string();
+        let start = crate::sim::civ::civ_tick::try_start_building_at;
+        fund_builder(&mut sim, BuildingKind::Hut);
+        assert!(start(&mut sim, &lineage, BuildingKind::Hut, 100, 100));
+        sim.organisms[0].x = 108.0;
+        fund_builder(&mut sim, BuildingKind::Hut);
+        assert!(!start(&mut sim, &lineage, BuildingKind::Hut, 108, 100));
+        sim.buildings[0].condition = 1.0;
+        assert!(start(&mut sim, &lineage, BuildingKind::Hut, 108, 100));
+    }
+
+    #[test]
     fn hut_action_requires_a_worker_and_duplicate_site_never_charges_twice() {
         let (x, y) = (100, 100);
         let mut sim = prepare_builder(0xAC71_0001, x, y);
