@@ -302,7 +302,7 @@ fn a_full_project_limit_does_not_keep_a_farming_tribe_from_the_bakery_it_lacks()
         b.condition = 1.0;
         sim.buildings.push(b);
     }
-    // Two houses nobody has built: the project limit for twelve builders is full. (Palisade
+    // Two recently started houses, inside the abandonment window: the project limit for twelve builders is full. (Palisade
     // pieces have their own small batch and do not count against it.)
     sim.buildings.push(Building::new(
         5,
@@ -310,7 +310,7 @@ fn a_full_project_limit_does_not_keep_a_farming_tribe_from_the_bakery_it_lacks()
         20,
         20,
         Some("lineage-a".into()),
-        0,
+        950,
     ));
     sim.buildings.push(Building::new(
         6,
@@ -318,7 +318,7 @@ fn a_full_project_limit_does_not_keep_a_farming_tribe_from_the_bakery_it_lacks()
         21,
         20,
         Some("lineage-a".into()),
-        0,
+        950,
     ));
     // A craft goes on the town's plaza corners, and a plaza starts its market first: a finished
     // market means no civic project is waiting, so the bakery is the one that goes outside the limit.
@@ -337,6 +337,7 @@ fn a_full_project_limit_does_not_keep_a_farming_tribe_from_the_bakery_it_lacks()
     sim.buildings.push(market);
     sim.tick_count = 1_000;
     tick_buildings_construct(&mut sim);
+    super::super::construction::arrive_at_planned_sites(&mut sim);
     assert!(
         sim.buildings
             .iter()

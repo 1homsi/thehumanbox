@@ -1125,6 +1125,40 @@ impl Simulation {
             return;
         }
         let dormant = sensed_dormant;
+        // Follow an assigned shift between labour beats instead of wandering
+        // off each tick. Danger, urgent needs and player orders take priority.
+        let worker = &self.organisms[f.idx];
+        if let Some(&(_, target)) = self.construction_shift.get(&worker.id) {
+            if choice.flight.is_none()
+                && worker.directive_until <= self.tick_count
+                && worker.energy > 0.30
+                && worker.hydration > 0.30
+                && worker.health > 0.35
+                && worker.fear_level < 0.5
+                && !matches!(
+                    choice.thought.as_deref(),
+                    Some("avoiding danger" | "heat dangerous")
+                )
+                && worker
+                    .journey
+                    .as_ref()
+                    .is_none_or(|j| j.description.starts_with("going to build a "))
+            {
+                let at_site = (worker.x - target.0 as f32).abs() + (worker.y - target.1 as f32).abs() <= 1.5;
+                let action = if at_site {
+                    Some(HOLD)
+                } else {
+                    worker.dry_way(crate::organism::mind::Purpose::Roam, target, &self.grid)
+                };
+                if let Some(action) = action {
+                    choice.action = action;
+                    choice.thought = None;
+                    choice.origin = "construction";
+                    choice.plan = None;
+                    choice.mind = crate::organism::mind::IntentOp::Keep;
+                }
+            }
+        }
         let f_holds = choice.action == HOLD;
         f.plan = choice.plan.take();
         if f_holds {
