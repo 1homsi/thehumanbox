@@ -1,3 +1,4 @@
+import { VillageScenes } from './village-scenes'
 import { SPRITE_UNTEXTURED, SpriteLayer, TextLayer } from 'xipjs'
 import { TILE } from '../../../model/palette'
 import { drawTradeNetwork2D } from '../../base-parts/trade-network'
@@ -30,7 +31,7 @@ import {
   paintWaterShimmer,
   paintWaterStars,
 } from './paint-ground'
-import { paintChimneySmoke } from './chimney-smoke'
+import { occupiedHomes, paintChimneySmoke } from './chimney-smoke'
 import { paintDew, dewLevel } from './dew'
 import { paintFallingBlossoms } from './falling-blossoms'
 import { paintFallingLeaves } from './falling-leaves'
@@ -137,6 +138,7 @@ const ZERO_TIMES = (): SectionTimes => ({
  * own: it talks to the engine through a `RenderHost`.
  */
 export class CfOverlayRenderer {
+  private readonly village = new VillageScenes()
   readonly shapes: ShapeAtlas
   readonly glyphs: GlyphSet
   private readonly heat: HeatGrid
@@ -446,10 +448,14 @@ export class CfOverlayRenderer {
       this.paintTrains(this.traffic.asContext(), f)
       this.traffic.end()
     }
+    const homes =
+      animatedKey !== this.smokeKey && f.zoom >= 1.2
+        ? occupiedHomes(f.world.buildings, f.organisms)
+        : undefined
     if (animatedKey !== this.smokeKey) {
       this.smokeKey = animatedKey
       this.smoke.begin(gv)
-      paintChimneySmoke(this.smoke.asContext(), f.bounds, f.ox, f.oy, f.world.buildings, f.t)
+      paintChimneySmoke(this.smoke.asContext(), f.bounds, f.ox, f.oy, f.world.buildings, f.t, homes)
       this.smoke.end()
     }
     lap('roads')
@@ -459,6 +465,7 @@ export class CfOverlayRenderer {
       this.effectsKey = animatedKey
       this.effects.begin(gv)
       paintEffects(this.effects.asContext(), f)
+      this.village.paint(this.effects.asContext(), f, homes)
       paintPower(this.effects.asContext(), f)
       if (f.viewFlags.owners) paintOwners(this.effects.asContext(), f)
       paintEraFlourish(this.effects.asContext(), f, this.eraWatch.active(f.world.tick))

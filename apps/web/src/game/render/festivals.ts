@@ -39,6 +39,31 @@ export function drawFestival(
   ctx.save()
   ctx.globalAlpha = Math.min(1, 0.25 + glow)
 
+  if (f.kind === 'funeral') {
+    // A stone cairn surrounded by votive candles, without festive bunting.
+    ctx.fillStyle = '#514855'
+    ctx.fillRect(cx - u * 2, cy - u, u * 4, u * 2)
+    ctx.fillStyle = '#aca6ac'
+    ctx.fillRect(cx - u, cy - u * 4, u * 2, u * 3)
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4,
+        x = Math.round(cx + Math.cos(a) * tile * 2),
+        y = Math.round(cy + Math.sin(a) * tile)
+      ctx.fillStyle = '#f8ebcc'
+      ctx.fillRect(x, y - u * 2, u, u * 2)
+      ctx.fillStyle = '#ffaf42'
+      ctx.fillRect(x, y - u * 3, u, u + ((Math.floor(t / 150) + i) % 2))
+    }
+    ctx.restore()
+    return
+  }
+  const ribbon: Record<string, string> = {
+    harvest: '#e29539',
+    spring: '#ffabbe',
+    solstice: '#aadaf4',
+    religious: '#c498ea',
+    wedding: '#fff0de',
+  }
   // Bunting: pennants hung around a ring of poles.
   const r = tile * 5
   const poles = 10
@@ -55,7 +80,7 @@ export function drawFestival(
       const s = k / 4
       const fx = px + (nx - px) * s
       const fy = py + (ny - py) * s - u * 5 + Math.sin(s * Math.PI) * u * 2
-      ctx.fillStyle = (i + k) % 2 ? color : '#f4d36a'
+      ctx.fillStyle = (i + k) % 2 ? color : (ribbon[f.kind ?? ''] ?? '#f4d36a')
       ctx.fillRect(Math.round(fx), Math.round(fy), u * 1.6, u * 2)
     }
   }
