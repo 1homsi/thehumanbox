@@ -41,6 +41,8 @@ interface Props {
   rendererPaused?: boolean
   sandboxArmed?: boolean
   sandboxLabel?: string | null
+  sandboxIcon?: string
+  sandboxId?: string
   sandboxRadius?: number
   /** The armed tool places one thing per point: a mouse drag lays a line of them. */
   sandboxDragPlaces?: boolean
@@ -57,6 +59,8 @@ export function WorldView({
   rendererPaused = false,
   sandboxArmed,
   sandboxLabel,
+  sandboxIcon,
+  sandboxId,
   sandboxRadius,
   sandboxDragPlaces = false,
   sandboxBrush = 2,
@@ -373,6 +377,8 @@ export function WorldView({
           viewport={dims}
           container={containerRef.current}
           toolLabel={sandboxArmed ? sandboxLabel : null}
+          toolIcon={sandboxIcon}
+          toolId={sandboxId}
           toolRadius={sandboxRadius}
         />
       )}

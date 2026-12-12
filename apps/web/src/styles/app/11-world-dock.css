@@ -1042,3 +1042,19 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .dock-tab:hover > svg,
+  .dock-tile:hover > svg,
+  .dock-tile:focus-visible > svg {
+    animation: dock-hop 0.34s steps(3);
+  }
+}
+@keyframes dock-hop {
+  40% {
+    transform: translateY(-3px) rotate(-8deg);
+  }
+  75% {
+    transform: translateY(-1px) rotate(5deg);
+  }
+}
