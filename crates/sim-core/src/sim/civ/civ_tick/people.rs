@@ -176,6 +176,29 @@ pub(crate) fn workshop_pull(kind: BuildingKind) -> Option<Specialty> {
 /// Fill missing essential trades before routine apprenticeships. Leave the
 /// specialty empty for independent adults so they can still take up a trade.
 fn staff_projects(sim: &mut Simulation) {
+    use crate::organism::skills::{Skill, HANDY, SKILLED};
+    // A practising healer can qualify once the town has medical training.
+    for o in &mut sim.organisms {
+        if o.specialty.as_deref() == Some("healer")
+            && can_work_on_construction(o)
+            && o.aspiration != "wanderer"
+            && o.skills.level(Skill::Healing) >= SKILLED
+            && sim
+                .lineage_eras
+                .get(&o.lineage_id)
+                .is_some_and(|era| *era >= Specialty::Doctor.era_unlock())
+        {
+            o.specialty = Some("doctor".into());
+            o.think("I can finally practise as a doctor", sim.tick_count);
+            push_event(
+                &mut sim.events,
+                sim.tick_count,
+                "specialty",
+                &o.name,
+                "qualified as a doctor through practice",
+            );
+        }
+    }
     let mut needs = HashMap::<_, (bool, bool)>::default();
     for b in &sim.buildings {
         let Some(owner) = b.owner_lineage else { continue };
@@ -203,42 +226,53 @@ fn staff_projects(sim: &mut Simulation) {
             }
         }
     }
-    for o in &mut sim.organisms {
-        if o.specialty.is_some() || o.aspiration == "wanderer" || !can_work_on_construction(o) {
-            continue;
-        }
-        let Some((build, care)) = needs.get_mut(&o.lineage_id) else {
-            continue;
-        };
-        let era = sim
-            .lineage_eras
-            .get(&o.lineage_id)
-            .copied()
-            .unwrap_or(Era::PreStone);
-        if era < Era::Stone {
-            continue;
-        }
-        let job = if *care && o.infection < 0.1 && o.health > 0.4 {
-            *care = false;
-            if era >= Specialty::Doctor.era_unlock() {
-                Specialty::Doctor
-            } else {
-                Specialty::Healer
+    // Offer vacancies to independent adults first.
+    for retrain in [false, true] {
+        for o in &mut sim.organisms {
+            if o.specialty.is_some() != retrain || o.aspiration == "wanderer" || !can_work_on_construction(o)
+            {
+                continue;
             }
-        } else if *build {
-            *build = false;
-            Specialty::Builder
-        } else {
-            continue;
-        };
-        o.specialty = Some(job.name().to_owned());
-        push_event(
-            &mut sim.events,
-            sim.tick_count,
-            "specialty",
-            &o.name,
-            &format!("became a {}", job.name()),
-        );
+            let Some((build, care)) = needs.get_mut(&o.lineage_id) else {
+                continue;
+            };
+            let era = sim
+                .lineage_eras
+                .get(&o.lineage_id)
+                .copied()
+                .unwrap_or(Era::PreStone);
+            if era < Era::Stone {
+                continue;
+            }
+            // Protect essential workers and let a second trade grow out of practice.
+            if retrain
+                && matches!(
+                    o.specialty.as_deref(),
+                    Some("builder" | "carpenter" | "mason" | "engineer" | "doctor" | "healer")
+                )
+            {
+                continue;
+            }
+            let willing = |skill| !o.skills.dreads(skill) && (!retrain || o.skills.level(skill) >= HANDY);
+            let job = if *care && willing(Skill::Healing) && o.infection < 0.1 && o.health > 0.4 {
+                *care = false;
+                if era >= Specialty::Doctor.era_unlock() {
+                    Specialty::Doctor
+                } else {
+                    Specialty::Healer
+                }
+            } else if *build && willing(Skill::Building) {
+                *build = false;
+                Specialty::Builder
+            } else {
+                continue;
+            };
+            let story = match o.specialty.replace(job.name().to_owned()) {
+                Some(old) => format!("left work as a {old} to become a {} for the town", job.name()),
+                None => format!("became a {}", job.name()),
+            };
+            push_event(&mut sim.events, sim.tick_count, "specialty", &o.name, &story);
+        }
     }
 }
 
@@ -742,6 +776,31 @@ mod apprentice_tests {
         o.max_age = 10_000;
         o.age = age;
         o
+    }
+
+    #[test]
+    fn a_practised_neighbor_changes_careers_then_qualifies() {
+        use crate::organism::skills::{Skill, HANDY, SKILLED};
+        let mut sim = Simulation::new(3);
+        sim.buildings.clear();
+        sim.lineage_eras.insert("lin".into(), Era::Stone);
+        let mut worker = person("neighbor", 6000, 10.0, 10.0);
+        worker.specialty = Some("baker".into());
+        let mut patient = person("patient", 6000, 11.0, 10.0);
+        patient.infection = 0.45;
+        patient.aspiration = "wanderer".into();
+        sim.organisms = vec![worker, patient];
+        staff_projects(&mut sim);
+        assert_eq!(sim.organisms[0].specialty.as_deref(), Some("baker"));
+        sim.organisms[0].skills.set(Skill::Healing, HANDY);
+        staff_projects(&mut sim);
+        assert_eq!(sim.organisms[0].specialty.as_deref(), Some("healer"));
+        sim.lineage_eras.insert("lin".into(), Era::Renaissance);
+        staff_projects(&mut sim);
+        assert_eq!(sim.organisms[0].specialty.as_deref(), Some("healer"));
+        sim.organisms[0].skills.set(Skill::Healing, SKILLED);
+        staff_projects(&mut sim);
+        assert_eq!(sim.organisms[0].specialty.as_deref(), Some("doctor"));
     }
 
     #[test]
