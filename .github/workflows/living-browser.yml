@@ -1,0 +1,67 @@
+name: Living world browser
+on:
+  workflow_dispatch:
+    inputs:
+      pipeline:
+        description: Successful pipeline run with client and WASM artifacts
+        required: true
+        type: string
+  pull_request:
+    paths:
+      - '.github/workflows/living-browser.yml'
+      - 'apps/web/bench/capture-feature.mjs'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Identify the tested pipeline
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.pipeline }}
+        run: |
+          if [[ -z "$RUN" ]]; then
+            RUN=$(gh run list --workflow pipeline.yml --status success --branch main --limit 20 --json databaseId --jq '.[].databaseId' | while read -r id; do
+              count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts" --jq '[.artifacts[] | select(.expired==false and (.name=="client-dist" or .name=="sim-core-wasm-single"))] | length')
+              if [[ "$count" == 2 ]]; then echo "$id"; break; fi
+            done)
+          fi
+          [[ "$RUN" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq '[.path,.conclusion,.head_sha,.html_url]|@tsv' | tee -a "$GITHUB_STEP_SUMMARY" | grep -F '.github/workflows/pipeline.yml' | grep success
+          echo "id=$RUN" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: sim-core-wasm-single
+          run-id: ${{ steps.build.outputs.id }}
+          github-token: ${{ github.token }}
+          path: apps/web/src/wasm
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-dist
+          run-id: ${{ steps.build.outputs.id }}
+          github-token: ${{ github.token }}
+          path: apps/web/dist
+      - name: Simulate, save, reload in Chrome and photograph the world
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+          THB_SOFTWARE_RENDERING: '1'
+          THB_VERIFY_SAVE: '1'
+        run: |
+          node apps/web/bench/capture-feature.mjs --seed 42 --tick 18000 --feature world --zooms overview --out shots
+          node apps/web/bench/capture-feature.mjs --seed 42 --tick 18000 --feature building:market --zooms close --out shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-shots
+          path: shots/
+          retention-days: 7

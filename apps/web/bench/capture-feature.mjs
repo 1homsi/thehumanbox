@@ -189,7 +189,7 @@ const shots = []
 let exitCode = 0
 try {
   phase = 'starting Chrome'
-  chrome = await launchChrome({ port, width, height, dpr: 1, headless: true })
+  chrome = await launchChrome({ port, width, height, dpr: 1, headless: true, gpuOff: process.env.THB_SOFTWARE_RENDERING === "1" })
   const { page } = chrome
   const cmd = (c) => page.evaluate(`window.__thbBench.command(${JSON.stringify(c)})`, CALL_MS)
   const cam = () => page.evaluate('window.__thbBench.camera()', CALL_MS)
@@ -224,6 +224,12 @@ try {
     await sleep(400)
   }
   const pageInfo = await info()
+  if (process.env.THB_VERIFY_SAVE === '1') {
+    if (!(pageInfo.people > 0 && pageInfo.tick >= tick && pageInfo.tick <= tick + 600)) {
+      throw new Error(`expected a populated save near tick ${tick}, got ${pageInfo.people} people at ${pageInfo.tick}`)
+    }
+    log(`loaded saved world at tick ${pageInfo.tick} via ${JSON.stringify(pageInfo.simEngine)}`)
+  }
   const tile = await page.evaluate('window.__thbBench.tile', CALL_MS)
   // A moving feature (caravan) is placed where the page's sim is now, read from its frame data.
   const at = target.kind === 'caravan' ? caravanAt(target.entity, pageInfo.tick) : { x: target.x, y: target.y }
@@ -239,6 +245,7 @@ try {
     if (zoomName !== 'overview') {
       const z = ZOOMS[zoomName]
       await cmd({
+        zoom: z,
         kind: 'focus',
         x: (tx - pageInfo.originX + 0.5) * tile,
         y: (ty - pageInfo.originY + 0.5) * tile,
@@ -253,6 +260,18 @@ try {
     }
     await settle(page)
     await sleep(900)
+    if (process.env.THB_VERIFY_SAVE === '1' && zoomName !== 'overview') {
+      const goal = { kind: 'focus', x: (tx - pageInfo.originX + 0.5) * tile, y: (ty - pageInfo.originY + 0.5) * tile, zoom: ZOOMS[zoomName] }
+      await waitFor('camera at the requested building', async () => {
+        const view = await cam()
+        if (Math.abs(view.x - goal.x) < tile && Math.abs(view.y - goal.y) < tile && Math.abs(view.zoom - goal.zoom) < 0.01) return true
+        log(`refocusing from ${JSON.stringify(view)} to ${JSON.stringify(goal)}`)
+        await cmd(goal)
+        await sleep(700)
+        return false
+      }, 20000)
+      await sleep(1000)
+    }
     phase = `capturing the ${zoomName} shot`
     if (mark && zoomName !== 'overview') {
       // A capture-only crosshair at the map's centre, where the camera puts the target tile. It is a DOM
