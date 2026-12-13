@@ -11,24 +11,108 @@ concurrency:
   group: organic-history-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  history:
-    strategy:
-      fail-fast: false
-      matrix:
-        seed: [42, 91, 706]
+  compile:
     runs-on: ubuntu-24.04
-    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - run: cargo build --release --locked -p sim-core --example organic_history
+      - uses: actions/upload-artifact@v4
+        with:
+          name: organic-runner
+          path: target/release/examples/organic_history
+          retention-days: 4
+  history_1:
+    needs: compile
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 91, 706]
+    timeout-minutes: 340
+    env:
+      STAGE: '1'
+    steps: &history-steps
+      - uses: actions/download-artifact@v4
+        with:
+          name: organic-runner
+      - id: prior
+        run: echo "stage=$((STAGE - 1))" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        if: env.STAGE != '1'
+        with:
+          name: organic-${{ matrix.seed }}-${{ steps.prior.outputs.stage }}
       - shell: bash
-        run: cargo run --release --locked -p sim-core --example organic_history -- ${{ matrix.seed }} | tee history.log
+        run: |
+          if [[ -e complete.txt ]]; then cat complete.txt; exit 0; fi
+          chmod +x organic_history
+          ./organic_history ${{ matrix.seed }} "$STAGE" | tee -a history.log
+          tail -5 history.log >> "$GITHUB_STEP_SUMMARY"
+          if [[ -e complete.txt ]]; then rm -f world.save; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: organic-${{ matrix.seed }}
+          name: organic-${{ matrix.seed }}-${{ env.STAGE }}
           path: |
             history.log
+            observations.txt
+            world.save
             stall.save
-          retention-days: 3
+            complete.txt
+          retention-days: 4
+  history_2:
+    needs: history_1
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 91, 706]
+    timeout-minutes: 340
+    env:
+      STAGE: '2'
+    steps: *history-steps
+  history_3:
+    needs: history_2
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 91, 706]
+    timeout-minutes: 340
+    env:
+      STAGE: '3'
+    steps: *history-steps
+  history_4:
+    needs: history_3
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 91, 706]
+    timeout-minutes: 340
+    env:
+      STAGE: '4'
+    steps: *history-steps
+  history_5:
+    needs: history_4
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 91, 706]
+    timeout-minutes: 340
+    env:
+      STAGE: '5'
+    steps: *history-steps
+  history_6:
+    needs: history_5
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 91, 706]
+    timeout-minutes: 340
+    env:
+      STAGE: '6'
+    steps: *history-steps

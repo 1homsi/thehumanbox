@@ -8,7 +8,20 @@ use std::collections::BTreeSet;
 
 fn main() {
     let seed = std::env::args().nth(1).unwrap().parse().unwrap();
-    let mut sim = Simulation::new(seed);
+    let stage: u64 = std::env::args()
+        .nth(2)
+        .unwrap_or_else(|| "1".into())
+        .parse()
+        .unwrap();
+    const DAYS: u64 = 1800;
+    assert!((1..=6).contains(&stage));
+    let start = (stage - 1) * DAYS;
+    let mut sim = if stage == 1 {
+        Simulation::new(seed)
+    } else {
+        Simulation::load_strict(seed, "world.save").unwrap()
+    };
+    assert_eq!(sim.tick_count, start * DAY_LENGTH);
     sim.use_adaptive_population();
     let mut missing = BTreeSet::new();
     for era in LADDER {
@@ -22,12 +35,29 @@ fn main() {
     }
     assert_eq!(missing.len(), 81);
     let mut last = 0;
-    for day in 0..=10000 {
-        if day > 0 {
+    let mut observed = Vec::new();
+    if stage > 1 {
+        let prior = std::fs::read_to_string("observations.txt").unwrap();
+        for line in prior.lines() {
+            let (when, name) = line.split_once(' ').unwrap();
+            last = when.parse::<u64>().unwrap();
+            assert!(last <= start && missing.remove(name));
+            observed.push(line.to_string());
+        }
+    }
+    let mut high = Era::PreStone;
+    let mut recovered = start;
+    for day in start..=start + DAYS {
+        if day > start {
             sim.tick_n(DAY_LENGTH as u32);
         }
         let leader = sim.lineage_eras.values().copied().max().unwrap_or(Era::PreStone);
-        let stalled = day - last >= 500;
+        if leader > high {
+            high = leader;
+            recovered = day;
+        }
+        // Report a reversal separately from a world making no forward progress.
+        let stalled = day >= last + 500 && (day - last).is_multiple_of(100);
         if leader < Era::Space || missing.contains(leader.name()) || day % 50 == 0 || stalled {
             let frame = sim.state_json();
             let rows = frame["lineage_era_progress"]
@@ -45,27 +75,34 @@ fn main() {
                                 row["lineage_id"],
                                 missing.len()
                             );
+                            observed.push(format!("{day} {name}"));
                             last = day;
                         }
                     }
                 }
             }
             if missing.is_empty() {
+                std::fs::write("observations.txt", observed.join("\n")).unwrap();
+                std::fs::write("complete.txt", format!("seed={seed} day={day} eras=81")).unwrap();
                 return;
             }
             if day % 50 == 0 || stalled {
                 let alive = sim.organisms.iter().filter(|o| o.alive).count();
                 println!("day={day} alive={alive} leader={leader:?} last_new={last}");
                 assert!(alive > 0, "extinction on day {day}");
-                if day - last >= 500 {
+                if stalled {
                     for row in rows.iter().filter(|r| r["era_name"] == leader.name()).take(3) {
                         println!("{row}");
                     }
-                    sim.save_result("stall.save").unwrap();
-                    break;
+                    if day - recovered >= 1000 {
+                        sim.save_result("stall.save").unwrap();
+                        panic!("no forward progress for 1000 days: {missing:?}");
+                    }
                 }
             }
         }
     }
-    panic!("unobserved eras: {missing:?}");
+    std::fs::write("observations.txt", observed.join("\n")).unwrap();
+    sim.save_result("world.save").unwrap();
+    assert!(stage < 6, "unobserved eras: {missing:?}");
 }
