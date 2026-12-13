@@ -150,7 +150,7 @@ pub(super) fn tick_age_stages(sim: &mut Simulation) {
                         .with_salience(0.85)
                         .with_emotion(if trust > 0. { 1 } else { -1 }),
                 );
-                org.log_life_rel(tick, "tradition", story.into(), None, None);
+                org.log_life_rel(tick, "learned", story.into(), None, None);
             }
             org.attributes.insert("milestone:teen".to_string());
             org.memories.insert(
