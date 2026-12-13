@@ -8,6 +8,32 @@ use std::collections::BTreeSet;
 
 fn main() {
     let seed = std::env::args().nth(1).unwrap().parse().unwrap();
+    if std::env::args().nth(2).as_deref() == Some("replay") {
+        let owner = std::env::args().nth(3).unwrap();
+        let mut sim = Simulation::load_strict(seed, "stall.save").unwrap();
+        let mut previous = String::new();
+        for day in 0..=120 {
+            if day > 0 {
+                sim.tick_n(DAY_LENGTH as u32);
+            }
+            let frame = sim.state_json();
+            let row = frame["lineage_era_progress"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|r| r["lineage_id"] == owner)
+                .expect("lineage died out");
+            let signature = format!(
+                "{} {} {}",
+                row["era_name"], row["supported_era"], row["infrastructure_missing"]
+            );
+            if previous != signature || day % 20 == 0 {
+                println!("tick={} {row}", sim.tick_count);
+                previous = signature;
+            }
+        }
+        return;
+    }
     let stage: u64 = std::env::args()
         .nth(2)
         .unwrap_or_else(|| "1".into())
@@ -45,8 +71,12 @@ fn main() {
             observed.push(line.to_string());
         }
     }
-    let mut high = Era::PreStone;
-    let mut recovered = start;
+    let mut high = LADDER
+        .into_iter()
+        .rev()
+        .find(|e| !missing.contains(e.name()))
+        .unwrap_or(Era::PreStone);
+    let mut recovered = last;
     for day in start..=start + DAYS {
         if day > start {
             sim.tick_n(DAY_LENGTH as u32);
@@ -94,7 +124,7 @@ fn main() {
                     for row in rows.iter().filter(|r| r["era_name"] == leader.name()).take(3) {
                         println!("{row}");
                     }
-                    if day - recovered >= 1000 {
+                    if day - recovered.max(last) >= 1000 {
                         sim.save_result("stall.save").unwrap();
                         panic!("no forward progress for 1000 days: {missing:?}");
                     }
