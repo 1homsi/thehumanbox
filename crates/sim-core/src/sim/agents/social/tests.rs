@@ -340,3 +340,38 @@ fn meals_pass_on_fishing_without_overwriting_local_knowledge() {
         .attributes
         .contains(&format!("master {}", Skill::Fishing.worker())));
 }
+
+#[test]
+fn a_meal_can_end_a_rivalry_but_one_gift_does_not_erase_a_deep_grudge() {
+    for (trust, forgiven) in [(-0.25, true), (-0.8, false)] {
+        let mut people = vec![
+            test_org("giver", "Ada", "L", 10., 10.),
+            test_org("guest", "Bea", "L", 11., 10.),
+        ];
+        people[0].energy = 1.;
+        people[1].energy = 0.18;
+        people[1].org_trust.insert("giver".into(), trust);
+        let spatial = SpatialIndex::build(&people, 10);
+        assert!(
+            share_food(
+                0,
+                &mut people,
+                &spatial,
+                200,
+                &mut Default::default(),
+                &mut Vec::new()
+            ) > 0.
+        );
+        assert_eq!(
+            people[1]
+                .life_log
+                .iter()
+                .any(|e| e.text.contains("made peace with Ada")),
+            forgiven
+        );
+        assert_eq!(
+            people[1].org_trust["giver"] > crate::sim::agents::relations::RIVAL_TRUST,
+            forgiven
+        );
+    }
+}
