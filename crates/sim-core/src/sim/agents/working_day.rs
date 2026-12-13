@@ -101,7 +101,10 @@ impl Simulation {
                 || o.journey.is_some()
                 || o.wander_target.is_some()
                 || o.fear_level > 0.5
-                || matches!(o.age_stage(), AgeStage::Infant | AgeStage::Child)
+                || matches!(
+                    o.age_stage(),
+                    AgeStage::Infant | AgeStage::Child | AgeStage::Elder
+                )
             {
                 return;
             }
@@ -211,6 +214,22 @@ mod tests {
     fn morning_tick(idx: usize) -> u64 {
         let base = 3 * DAY_LENGTH + (DAY_LENGTH as f32 * MORNING.0) as u64;
         base + (idx as u64 + 60 - base % 60) % 60
+    }
+
+    #[test]
+    fn a_retired_smith_keeps_the_trade_without_a_morning_shift() {
+        let mut sim = smith_town();
+        let mut forge = Building::new(1, BuildingKind::Forge, 110, 100, Some("clan".into()), 0);
+        forge.condition = 1.;
+        sim.buildings.push(forge);
+        sim.tick_count = morning_tick(0);
+        sim.organisms[0].age = 3500;
+        sim.assign_working_day(0);
+        assert!(sim.organisms[0].wander_target.is_none());
+        assert_eq!(sim.organisms[0].specialty.as_deref(), Some("smith"));
+        sim.organisms[0].age = 2000;
+        sim.assign_working_day(0);
+        assert!(sim.organisms[0].wander_target.is_some());
     }
 
     #[test]

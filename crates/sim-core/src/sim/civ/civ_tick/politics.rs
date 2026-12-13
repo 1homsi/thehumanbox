@@ -382,6 +382,75 @@ pub(super) fn pick_leaders(sim: &mut Simulation, lineages: &[String]) {
             }
         }
 
+        // A local election pits the incumbent against the strongest challenger.
+        // Count personal trust, support for a neighbor in similar circumstances
+        // and the candidate's public reputation. Ties retain the incumbent.
+        if prev_leader_alive
+            && candidates.len() >= 3
+            && matches!(
+                kind,
+                GovernmentKind::Republic | GovernmentKind::Democracy | GovernmentKind::Federation
+            )
+        {
+            let year = crate::sim::cosmos::YEAR_LENGTH_TICKS;
+            let phase = tick % year;
+            if tick >= year - crate::sim::cosmos::DAY_LENGTH
+                && (phase == year - crate::sim::cosmos::DAY_LENGTH || phase == 0)
+            {
+                let incumbent = primary_idx;
+                let challenger = candidates.iter().find(|c| c.0 != incumbent).unwrap().0;
+                if phase != 0 {
+                    for i in [incumbent, challenger] {
+                        let candidate = &mut sim.organisms[i];
+                        let pitch = if candidate.wealth <= 1 {
+                            "campaigning for household relief"
+                        } else {
+                            "campaigning for public works"
+                        };
+                        candidate.think(pitch, tick);
+                        push_event(&mut sim.events, tick, "campaign", &candidate.name, pitch);
+                    }
+                } else {
+                    let score = |i| candidates.iter().find(|c| c.0 == i).unwrap().1;
+                    let (base_a, base_b) = (score(incumbent), score(challenger));
+                    let votes = candidates
+                        .iter()
+                        .filter(|&&(i, _)| {
+                            let voter = &sim.organisms[i];
+                            let support = |j: usize, base: f32| {
+                                let person = &sim.organisms[j];
+                                let affinity = if (person.wealth <= 1) == (voter.wealth <= 1) {
+                                    0.35
+                                } else {
+                                    0.
+                                };
+                                base * 0.25
+                                    + voter
+                                        .org_trust
+                                        .get(person.id.as_str())
+                                        .copied()
+                                        .unwrap_or_default()
+                                    + affinity
+                            };
+                            support(challenger, base_b) > support(incumbent, base_a)
+                        })
+                        .count();
+                    if votes * 2 > candidates.len() {
+                        primary_idx = challenger;
+                    }
+                    let winner = &sim.organisms[primary_idx];
+                    let count = votes.max(candidates.len() - votes);
+                    push_event(
+                        &mut sim.events,
+                        tick,
+                        "election",
+                        &winner.name,
+                        &format!("won {count} of {} votes", candidates.len()),
+                    );
+                }
+            }
+        }
+
         let council_idx: Vec<usize> = candidates
             .iter()
             .map(|c| c.0)
@@ -419,5 +488,49 @@ pub(super) fn pick_leaders(sim: &mut Simulation, lineages: &[String]) {
         while sim.headlines.len() > 80 {
             sim.headlines.pop_front();
         }
+    }
+}
+
+#[cfg(test)]
+mod election_tests {
+    use super::*;
+    #[test]
+    fn challengers_need_a_majority_and_must_wait_for_election_day() {
+        let mut sim = Simulation::new(71);
+        sim.organisms.truncate(5);
+        for o in &mut sim.organisms {
+            o.lineage_id = "clan".into();
+            o.alive = true;
+            o.age = 2000;
+            o.max_age = 4000;
+            o.wealth = 2;
+            o.traits.social_tendency = 0.3;
+            o.traits.memory_strength = 0.3;
+            o.traits.curiosity = 0.3;
+            o.literacy = 0.;
+        }
+        let incumbent = sim.organisms[0].id;
+        let challenger = sim.organisms[1].id;
+        sim.organisms[1].traits.social_tendency = 0.9;
+        for o in &mut sim.organisms {
+            o.org_trust.insert(challenger.to_string(), 1.);
+        }
+        let mut gov = Government::new("clan".into(), GovernmentKind::Republic, 0);
+        gov.leader_id = Some(incumbent.to_string());
+        sim.governments.insert("clan".into(), gov);
+        sim.tick_count = crate::sim::cosmos::YEAR_LENGTH_TICKS - crate::sim::cosmos::DAY_LENGTH;
+        pick_leaders(&mut sim, &["clan".into()]);
+        assert_eq!(
+            sim.governments["clan"].leader_id.as_deref(),
+            Some(incumbent.as_str())
+        );
+        assert_eq!(sim.events.iter().filter(|e| e.etype == "campaign").count(), 2);
+        sim.tick_count += crate::sim::cosmos::DAY_LENGTH;
+        pick_leaders(&mut sim, &["clan".into()]);
+        assert_eq!(
+            sim.governments["clan"].leader_id.as_deref(),
+            Some(challenger.as_str())
+        );
+        assert!(sim.events.iter().any(|e| e.etype == "election"));
     }
 }

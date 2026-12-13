@@ -152,6 +152,7 @@ pub fn share_food(
     let org_name = organisms[org_idx].name.clone();
     let target_id = organisms[ti].id;
     let t = organisms[ti].org_trust.entry(org_id2.to_string()).or_insert(0.0);
+    let before = *t;
     *t = (*t + 0.10).min(1.0);
     let received_trust = *t;
     // A shared meal builds trust both ways, so people who eat together become
@@ -174,7 +175,20 @@ pub fn share_food(
         &format!("sharing food with {}", crate::text::prefix_chars(&target_name, 4)),
         tick,
     );
-    organisms[ti].think("received food from kin", tick);
+    let rivalry = crate::sim::agents::relations::RIVAL_TRUST;
+    if before <= rivalry && received_trust > rivalry {
+        organisms[ti].log_life_rel(
+            tick,
+            "rivalry",
+            format!("made peace with {org_name} over a shared meal"),
+            Some(org_id2.to_string()),
+            Some(org_name.clone()),
+        );
+        organisms[ti].think("perhaps we can put this behind us", tick);
+        organisms[ti].gratitude = (organisms[ti].gratitude + 0.12).min(1.);
+    } else {
+        organisms[ti].think("received food from kin", tick);
+    }
     share_family_lesson(organisms, org_idx, ti, tick, events);
     organisms[ti].log_event(format!("fed by kin {}", crate::text::prefix_chars(&org_name, 4)));
 

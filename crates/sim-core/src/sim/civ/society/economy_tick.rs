@@ -135,7 +135,7 @@ fn run_fiscal_cycle(sim: &mut Simulation, tick: u64) {
     // unrelated wage ticks.
     let mut earned = vec![0u32; sim.organisms.len()];
     for (idx, org) in sim.organisms.iter_mut().enumerate() {
-        if !org.alive {
+        if !org.alive || org.age_stage() == crate::sim::age_stage::AgeStage::Elder {
             continue;
         }
         let Some(name) = org.specialty.clone() else {
@@ -344,7 +344,11 @@ fn fund_public_services(sim: &mut Simulation, policies: &HashMap<String, FiscalP
             .unwrap_or(0);
         let specialty = org.specialty.as_deref().unwrap_or("");
 
-        let wage = if policy.education && matches!(specialty, "teacher" | "scholar") && available >= 2 {
+        let wage = if org.age_stage() == crate::sim::age_stage::AgeStage::Elder {
+            // Retirement keeps expertise for teaching but ends payroll. Support
+            // comes out of the same enacted safety net as other relief.
+            u64::from(policy.safety_net && org.wealth < 4)
+        } else if policy.education && matches!(specialty, "teacher" | "scholar") && available >= 2 {
             funded_education.insert(org.lineage_id.to_string());
             2
         } else if policy.healthcare && matches!(specialty, "healer" | "doctor") && available >= 3 {
