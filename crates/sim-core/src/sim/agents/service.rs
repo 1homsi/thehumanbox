@@ -166,6 +166,47 @@ mod tests {
     }
 
     #[test]
+    fn dispatch_requires_a_station_and_a_fire_is_not_doused_from_afar() {
+        let mut sim = temple_town();
+        sim.tick_count = 120;
+        sim.organisms[0].specialty = Some("officer".into());
+        sim.organisms[0].inv_water = 1;
+        sim.grid.set(106, 100, Tile::Fire);
+        sim.respond_locally(0);
+        assert!(sim.organisms[0].wander_target.is_none());
+        let mut station = Building::new(902, BuildingKind::FireStation, 100, 101, Some("clan".into()), 0);
+        station.condition = 1.;
+        sim.buildings.push(station);
+        sim.respond_locally(0);
+        assert_eq!(sim.grid.get(106, 100), Tile::Fire);
+        let (x, y) = sim.organisms[0].wander_target.unwrap();
+        sim.organisms[0].x = x as f32;
+        sim.organisms[0].y = y as f32;
+        sim.tick_count += 20;
+        sim.respond_locally(0);
+        assert_eq!(sim.grid.get(106, 100), Tile::Ash);
+        assert_eq!(sim.organisms[0].inv_water, 0);
+    }
+
+    #[test]
+    fn care_and_reassurance_require_contact() {
+        let mut sim = temple_town();
+        sim.tick_count = 120;
+        sim.organisms[0].specialty = Some("doctor".into());
+        sim.organisms[0].infection = 0.;
+        sim.organisms[1].infection = 0.7;
+        sim.respond_locally(0);
+        assert!(sim.organisms[1].infection < 0.7);
+        sim.organisms[0].specialty = Some("soldier".into());
+        sim.organisms[1].fear_level = 0.7;
+        let mut station = Building::new(903, BuildingKind::PoliceStation, 100, 101, Some("clan".into()), 0);
+        station.condition = 1.;
+        sim.buildings.push(station);
+        sim.respond_locally(0);
+        assert!(sim.organisms[1].fear_level < 0.7);
+    }
+
+    #[test]
     fn the_priest_walks_to_the_temple_on_the_day_of_service() {
         let mut sim = temple_town();
         sim.tick_count = service_tick(0);

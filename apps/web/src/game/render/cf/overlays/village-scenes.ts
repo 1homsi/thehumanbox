@@ -173,6 +173,28 @@ export class VillageScenes {
         continue
       }
       const thought = o.thought ?? ''
+      if (
+        thought === 'carrying water to a fire' ||
+        thought === 'putting out a fire' ||
+        thought === 'filling a fire bucket'
+      ) {
+        dot(x - 3, y - 10, '#733527', 7, 2)
+        dot(x - 2, y - 12, '#da542b', 5, 2)
+        dot(x, y - 11, '#ffe181', 1, 2)
+        dot(x + 3, y - 3, '#48424c', 4, 4)
+        dot(x + 3, y - 3, '#77c8e3', 4, 1)
+      } else if (thought === 'answering a call for help' || thought === 'helping a frightened neighbor') {
+        dot(x - 3, y - 10, '#203451', 7, 2)
+        dot(x - 2, y - 12, '#42699b', 5, 2)
+        dot(x, y - 11, '#ffd67b', 1, 2)
+      } else if (thought === 'treating a neighbor' || thought === 'visiting a sick neighbor') {
+        dot(x + 3, y - 4, '#f8ebcc', 5, 5)
+        dot(x + 5, y - 3, '#bf3729', 1, 3)
+        dot(x + 4, y - 2, '#bf3729', 3, 1)
+      } else if (thought === 'walking with the mourners') {
+        dot(x + 3, y - 3, '#f7dfac', 1, 4)
+        dot(x + 3, y - 5 - (phase % 2), '#ffa741', 1, 2)
+      }
       const encounter = w.faith?.encounters?.[o.lineage_id]?.[0]
       const recent = encounter && encounter[0] <= tick && tick - encounter[0] < 32 ? encounter[1] : null
       const mate = o.partner_id && byId.get(o.partner_id)

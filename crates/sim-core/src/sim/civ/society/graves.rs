@@ -88,7 +88,8 @@ impl Simulation {
         let mut laid = 0;
         for (lineage, x, y) in queue {
             if laid >= PER_PASS {
-                break;
+                self.grave_queue.push((lineage, x, y));
+                continue;
             }
             let Some(home) = self
                 .lineage_homes
@@ -150,6 +151,31 @@ impl Simulation {
             };
             let id = self.next_building_id;
             self.next_building_id += 1;
+            let mourners: Vec<_> = self
+                .organisms
+                .iter()
+                .enumerate()
+                .filter(|(_, o)| {
+                    o.alive
+                        && o.lineage_id.as_str() == lineage
+                        && o.grief_ticks > 0
+                        && o.fear_level < 0.4
+                        && o.energy > 0.5
+                        && o.hydration > 0.5
+                        && o.intent.is_none()
+                        && o.journey.is_none()
+                        && o.wander_target.is_none()
+                        && o.mounted_vehicle.is_none()
+                        && (o.x - x).det_hypot(o.y - y) <= HOME_RANGE
+                })
+                .take(5)
+                .map(|(i, _)| i)
+                .collect();
+            for (offset, i) in mourners.into_iter().enumerate() {
+                if self.set_outing_target(i, (sx - 2 + offset as i32, sy + 1)) {
+                    self.organisms[i].think("walking with the mourners", self.tick_count);
+                }
+            }
             let mut grave = Building::new(
                 id,
                 BuildingKind::GraveStone,
@@ -196,6 +222,32 @@ mod tests {
     }
 
     #[test]
+    fn grieving_neighbors_walk_to_the_burial_and_overflow_waits() {
+        let mut sim = world();
+        for o in sim.organisms.iter_mut().take(3) {
+            o.alive = true;
+            o.x = 100.;
+            o.y = 100.;
+            o.lineage_id = "clan".into();
+            o.grief_ticks = 100;
+            o.fear_level = 0.;
+            o.energy = 1.;
+            o.hydration = 1.;
+            o.wander_target = None;
+        }
+        sim.grave_queue = vec![("clan".into(), 100., 100.); 5];
+        sim.tick_graves();
+        assert_eq!(sim.grave_queue.len(), 1);
+        assert!(sim
+            .organisms
+            .iter()
+            .take(3)
+            .all(|o| o.thought == "walking with the mourners"));
+        sim.tick_graves();
+        assert_eq!(graves(&sim).len(), 5);
+    }
+
+    #[test]
     fn the_dead_lie_together_in_one_cemetery_with_a_shrine_apart_from_the_houses() {
         let mut sim = world();
         // Deaths all over the village still end in one yard.
@@ -222,10 +274,12 @@ mod tests {
         }
         let distinct: std::collections::HashSet<_> = stones.iter().collect();
         assert_eq!(distinct.len(), stones.len());
-        // The next pass fills the same yard, with no second shrine.
+        // The fifth burial waits for the next pass alongside a new arrival.
+        assert_eq!(sim.grave_queue.len(), 1);
         sim.grave_queue.push(("clan".into(), 101.0, 100.0));
         sim.tick_graves();
-        assert_eq!(graves(&sim).len(), 5);
+        assert_eq!(graves(&sim).len(), 6);
+        assert!(sim.grave_queue.is_empty());
         assert_eq!(
             sim.buildings
                 .iter()
