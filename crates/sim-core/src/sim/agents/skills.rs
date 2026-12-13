@@ -21,6 +21,17 @@ impl Simulation {
     /// Returns the extra units a practised hand gets from a success (0 or 1).
     pub fn practise_skill(&mut self, idx: usize, skill: Skill, succeeded: bool, nearby: &[usize]) -> u8 {
         self.note_work_outcome(idx, skill, succeeded);
+        self.learn_from_work(idx, skill, succeeded, nearby);
+        if !succeeded {
+            return 0;
+        }
+        let chance = skills::extra_yield_chance(self.organisms[idx].skills.level(skill));
+        u8::from(chance > 0.0 && self.rng.random::<f32>() < chance)
+    }
+
+    /// A lesson has the same learning and teaching effects as productive
+    /// work, without rolling for a bonus item the trainee cannot collect.
+    pub(super) fn learn_from_work(&mut self, idx: usize, skill: Skill, succeeded: bool, nearby: &[usize]) {
         let (before, after) = {
             let o = &mut self.organisms[idx];
             let aptitude = skills::aptitude(o.age_stage(), o.traits.memory_strength, o.traits.curiosity);
@@ -33,7 +44,7 @@ impl Simulation {
             self.skill_milestone(idx, skill, milestone);
         }
         if !succeeded {
-            return 0;
+            return;
         }
         {
             // Work that keeps going well grows on a person.
@@ -44,8 +55,6 @@ impl Simulation {
             }
         }
         self.teach_by_example(idx, skill, after, nearby);
-        let chance = skills::extra_yield_chance(after);
-        u8::from(chance > 0.0 && self.rng.random::<f32>() < chance)
     }
 
     /// Kin and friends close enough to see the work learn from it.
