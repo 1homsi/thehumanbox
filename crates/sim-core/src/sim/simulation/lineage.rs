@@ -186,6 +186,17 @@ impl Simulation {
         }
     }
 
+    // Only a lineage that actually lost a post-Space era can recover it.
+    // Rebuilding takes one season per familiar step. The frontier still costs
+    // the full stay, and all physical and discovery gates apply throughout.
+    pub(crate) fn recovering_era(&self, owner: crate::intern::Sym, current: crate::sim::era::Era) -> bool {
+        current >= crate::sim::era::Era::Space
+            && self
+                .recovery_ceiling
+                .get(&owner)
+                .is_some_and(|&peak| current < peak)
+    }
+
     pub(super) fn update_lineage_eras(&mut self) {
         use crate::sim::era::{next_era_step, Era};
         let mut agg: HashMap<crate::intern::Sym, (Vec<u64>, usize)> = HashMap::default();
@@ -213,14 +224,21 @@ impl Simulation {
             };
             let now = self.tick_count;
             let entered = *self.lineage_era_since.entry(*lid).or_insert(now);
-            let step = next_era_step(
-                prev,
-                entered,
-                now,
-                knows,
-                world_population,
-                self.population_limit(),
-            );
+            let step = if self.recovering_era(*lid, prev) {
+                prev.advance().filter(|target| {
+                    now.saturating_sub(entered) >= crate::sim::config::SEASON_LENGTH
+                        && target.is_met(knows, world_population, self.population_limit())
+                })
+            } else {
+                next_era_step(
+                    prev,
+                    entered,
+                    now,
+                    knows,
+                    world_population,
+                    self.population_limit(),
+                )
+            };
             let mut step = step.filter(|&target| self.infrastructure_gaps(*lid, target).is_empty());
             // Give repairs a full year. A prolonged outage lowers the supported
             // era without erasing discoveries, so rebuilding can restore it.
@@ -310,14 +328,26 @@ impl Simulation {
                     new_era.name(),
                     new_era.flavour()
                 );
+                if self
+                    .recovery_ceiling
+                    .get(lid)
+                    .is_some_and(|&peak| new_era >= peak)
+                {
+                    self.recovery_ceiling.shift_remove(lid);
+                }
                 if new_era < prev {
+                    if prev > Era::Space {
+                        let peak = self.recovery_ceiling.entry(*lid).or_insert(prev);
+                        *peak = (*peak).max(prev);
+                    }
+                    let lost = self.infrastructure_gaps(*lid, prev).join(", ");
                     push_event(
                         &mut self.events,
                         now,
                         "era_decline",
                         &lname,
                         &format!(
-                            "{lname} fell back to {} after a year without the infrastructure for {}.",
+                            "{lname} fell back to {} after a year without the infrastructure for {} ({lost}).",
                             new_era.name(),
                             prev.name()
                         ),
@@ -344,6 +374,7 @@ impl Simulation {
             .retain(|k, _| alive_lineages.contains(k.as_str()));
         self.lineage_era_since
             .retain(|k, _| alive_lineages.contains(k.as_str()));
+        self.recovery_ceiling.retain(|k, _| alive_lineages.contains(k));
         self.historical_eras.retain(|k, _| alive_lineages.contains(k));
         self.infrastructure_loss_since
             .retain(|k, _| alive_lineages.contains(k));

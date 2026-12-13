@@ -55,6 +55,7 @@ impl Simulation {
             lineage_eras: self.lineage_eras.clone(),
             lineage_era_since: self.lineage_era_since.clone(),
             infrastructure_loss_since: self.infrastructure_loss_since.clone(),
+            recovery_ceiling: self.recovery_ceiling.clone(),
             historical_eras: self.historical_eras.clone(),
             lineage_branches: self
                 .lineage_branches
