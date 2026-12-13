@@ -193,27 +193,30 @@ mod tests {
     }
 
     #[test]
-    fn a_tribe_split_off_by_hand_keeps_its_parents_era_and_time_in_it() {
+    fn a_manual_split_keeps_only_supported_eras_and_their_elapsed_time() {
         use crate::sim::era::Era;
 
-        let mut sim = Simulation::new(22);
-        people(
-            &mut sim,
-            &[
-                (80.0, 80.0, "LA"),
-                (81.0, 80.0, "LA"),
-                (120.0, 120.0, "LA"),
-                (121.0, 120.0, "LA"),
-            ],
-        );
-        sim.tick_count = 9_000;
-        sim.lineage_eras.insert("LA".into(), Era::Medieval);
-        sim.lineage_era_since.insert("LA".into(), 6_000);
-        assert!(sim.apply_command_json(r#"{"cmd":"split_tribe","x":80.0,"y":80.0,"radius":3.0}"#));
-        let new = tribe_of(&sim, 0);
-        assert_ne!(new, "LA");
-        assert_eq!(sim.lineage_eras.get(new.as_str()), Some(&Era::Medieval));
-        assert_eq!(sim.lineage_era_since.get(new.as_str()), Some(&6_000));
+        for (parent, since) in [(Era::Iron, 6_000), (Era::Medieval, 9_000)] {
+            let mut sim = Simulation::new(22);
+            people(
+                &mut sim,
+                &[
+                    (80.0, 80.0, "LA"),
+                    (81.0, 80.0, "LA"),
+                    (120.0, 120.0, "LA"),
+                    (121.0, 120.0, "LA"),
+                ],
+            );
+            sim.tick_count = 9_000;
+            sim.lineage_eras.insert("LA".into(), parent);
+            sim.lineage_era_since.insert("LA".into(), 6_000);
+            assert!(sim.apply_command_json(r#"{"cmd":"split_tribe","x":80.0,"y":80.0,"radius":3.0}"#));
+            let new = tribe_of(&sim, 0);
+            assert_ne!(new, "LA");
+            assert_eq!(sim.lineage_eras.get(new.as_str()), Some(&Era::Iron));
+            assert_eq!(sim.lineage_era_since.get(new.as_str()), Some(&since));
+            assert_eq!(sim.era("LA"), parent);
+        }
     }
 
     #[test]
