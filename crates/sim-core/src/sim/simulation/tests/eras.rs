@@ -594,6 +594,33 @@ fn every_post_space_era_requires_two_live_towns_and_reaches_the_frame() {
             .find(|r| r["lineage_id"] == owner.as_str())
             .unwrap();
         assert_eq!(row["supported_era"], target.name());
+        if target == Era::Akashic {
+            // Seed 706 lost its lead despite retaining its discoveries.
+            sim.towns[1].planned = false;
+            sim.update_lineage_eras();
+            sim.tick_count += crate::sim::cosmos::YEAR_LENGTH_TICKS;
+            sim.update_lineage_eras();
+            assert_eq!(sim.lineage_eras[&owner], Era::Space);
+            assert_eq!(sim.recovery_ceiling[&owner], target);
+            let season = crate::sim::config::SEASON_LENGTH;
+            sim.tick_count += season;
+            sim.update_lineage_eras();
+            assert_eq!(sim.lineage_eras[&owner], Era::Space);
+            sim.towns[1].planned = true;
+            let mut restored = Era::Space;
+            while restored < target {
+                sim.update_lineage_eras();
+                restored = restored.advance().unwrap();
+                assert_eq!(sim.lineage_eras[&owner], restored);
+                if restored < target {
+                    sim.tick_count += season - 1;
+                    sim.update_lineage_eras();
+                    assert_eq!(sim.lineage_eras[&owner], restored);
+                    sim.tick_count += 1;
+                }
+            }
+            assert!(!sim.recovery_ceiling.contains_key(&owner));
+        }
         eprintln!("{} tick={}", target.name(), sim.tick_count);
         count += 1;
         prev = target;
