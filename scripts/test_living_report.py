@@ -6,6 +6,10 @@ class CensusTests(unittest.TestCase):
     def setUp(self):
         self.rows = [dict(day=str(i), alive="100", knowledge="50", era="stone") for i in range(11)]
 
+    def test_day_zero(self):
+        page = "".join(report(self.rows[:1], self.rows[:1], 0, 42))
+        self.assertIn('points="0.00,', page)
+
     def test_matching_worlds(self):
         self.assertFalse(compare(self.rows, self.rows, 10))
         page = "".join(report(self.rows, self.rows, 10, 42))

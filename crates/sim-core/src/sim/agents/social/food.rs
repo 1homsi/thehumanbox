@@ -175,7 +175,7 @@ pub fn share_food(
         tick,
     );
     organisms[ti].think("received food from kin", tick);
-    share_family_lesson(organisms, org_idx, ti, tick);
+    share_family_lesson(organisms, org_idx, ti, tick, events);
     organisms[ti].log_event(format!("fed by kin {}", crate::text::prefix_chars(&org_name, 4)));
 
     push_event(
@@ -190,7 +190,13 @@ pub fn share_food(
 
 /// A parent can explain how they find food over a shared meal. A remembered
 /// site is a lead to investigate, never as reliable as first-hand experience.
-fn share_family_lesson(people: &mut [Organism], giver: usize, recipient: usize, tick: u64) {
+fn share_family_lesson(
+    people: &mut [Organism],
+    giver: usize,
+    recipient: usize,
+    tick: u64,
+    events: &mut std::collections::VecDeque<Event>,
+) {
     use crate::organism::skills;
     use crate::sim::age_stage::AgeStage;
     let parent = &people[giver];
@@ -226,6 +232,9 @@ fn share_family_lesson(people: &mut [Organism], giver: usize, recipient: usize, 
     let name = parent.name.clone();
     let child = &mut people[recipient];
     child.skills.set(skill, before + gain);
+    if let Some(milestone) = skills::milestone_crossed(before, child.skills.level(skill)) {
+        crate::sim::agents::skills::record_milestone(child, skill, milestone, tick, events);
+    }
     if let Some((site, _)) = spot {
         if child.skills.good_spot(skill).is_none() && !child.danger_memory.contains_key(&site) {
             child.skills.note_spot(skill, site, true);

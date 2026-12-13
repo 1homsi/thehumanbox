@@ -333,4 +333,10 @@ fn meals_pass_on_fishing_without_overwriting_local_knowledge() {
     people[1].skills.note_spot(Skill::Fishing, (7, 8), true);
     meal(&mut people, 800);
     assert_eq!(people[1].skills.good_spot(Skill::Fishing).unwrap().0, (7, 8));
+    people[0].skills.set(Skill::Fishing, 0.99);
+    people[1].skills.set(Skill::Fishing, 0.8999);
+    meal(&mut people, 1000);
+    assert!(people[1]
+        .attributes
+        .contains(&format!("master {}", Skill::Fishing.worker())));
 }

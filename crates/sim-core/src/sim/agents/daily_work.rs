@@ -213,7 +213,7 @@ impl Simulation {
             && !o.route.borrow().recently_blocked(p)
     }
 
-    fn work_spot(&self, skill: Skill, from: (i32, i32)) -> Option<(i32, i32)> {
+    fn work_spot(&self, idx: usize, skill: Skill, from: (i32, i32)) -> Option<(i32, i32)> {
         match skill {
             Skill::Fishing => self.land_beside(from, Tile::Water, WORK_REACH),
             Skill::Quarrying => self.land_beside(from, Tile::Rock, WORK_REACH),
@@ -231,6 +231,7 @@ impl Simulation {
                 })
                 .map(|a| (a.x as i32, a.y as i32))
                 .filter(|&p| manhattan(p, from) <= WORK_REACH)
+                .filter(|&p| self.accepts_work_site(idx, p))
                 .min_by_key(|&p| (manhattan(p, from), p)),
             _ => None,
         }
@@ -376,7 +377,7 @@ impl Simulation {
                     None => continue,
                 }
             } else {
-                match remembered.or_else(|| self.work_spot(skill, here)) {
+                match remembered.or_else(|| self.work_spot(idx, skill, here)) {
                     Some(spot) => (spot, false),
                     None => continue,
                 }
@@ -641,7 +642,11 @@ impl Simulation {
             return;
         }
         if !self.accepts_work_site(idx, plan.spot) {
-            let alternate = self.spot_further_along(idx, plan.skill, plan.spot, plan.spot, 3);
+            let alternate = if plan.skill == Skill::Hunting {
+                self.work_spot(idx, plan.skill, (o.x as i32, o.y as i32))
+            } else {
+                self.spot_further_along(idx, plan.skill, plan.spot, plan.spot, 3)
+            };
             self.organisms[idx].work = alternate.map(|spot| WorkPlan {
                 spot,
                 misses: 0,
@@ -666,7 +671,7 @@ impl Simulation {
         };
         if used_up {
             let next = match plan.skill {
-                Skill::Hunting => self.work_spot(Skill::Hunting, plan.spot),
+                Skill::Hunting => self.work_spot(idx, Skill::Hunting, (o.x as i32, o.y as i32)),
                 Skill::Woodcutting => self.nearest_tile(plan.spot, Tile::Grass, 6),
                 _ => self.nearest_tile(plan.spot, Tile::Food, 6),
             };
@@ -727,6 +732,21 @@ mod tests {
         assert_eq!(plan.skill, Skill::Fishing);
         assert_eq!(plan.spot, (109, 100), "the spot is the shore tile nearest home");
         assert_eq!(sim.organisms[0].thought, "going fishing");
+    }
+
+    #[test]
+    fn a_warning_redirects_the_worker_to_another_live_animal() {
+        use crate::organism::animal::Animal;
+        let mut sim = shore();
+        sim.tick_count = morning(0);
+        sim.animals.push(Animal::new(0, 102., 100., AnimalKind::Rabbit));
+        sim.animals.push(Animal::new(1, 106., 100., AnimalKind::Rabbit));
+        sim.organisms[0].skills.set(Skill::Hunting, 1.);
+        sim.assign_daily_work(0);
+        assert_eq!(sim.organisms[0].work.unwrap().spot, (102, 100));
+        sim.organisms[0].danger_memory.insert((102, 100), 0.9);
+        sim.tend_daily_work(0);
+        assert_eq!(sim.organisms[0].work.unwrap().spot, (106, 100));
     }
 
     #[test]
