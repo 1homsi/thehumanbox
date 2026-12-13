@@ -247,11 +247,14 @@ impl Skills {
         self.known().into_iter().next()
     }
 
-    /// The save form: only skills begun, by name, to three decimals.
+    /// Save even a first lesson at full precision. The threshold in
+    /// `known` is for display and ranking, not persistence.
     pub fn to_map(&self) -> BTreeMap<String, f32> {
-        self.known()
+        Skill::ALL
             .into_iter()
-            .map(|(s, level)| (s.name().to_string(), (level * 1000.0).round() / 1000.0))
+            .map(|s| (s, self.level(s)))
+            .filter(|&(_, level)| level > 0.)
+            .map(|(s, level)| (s.name().to_string(), level))
             .collect()
     }
 
@@ -430,15 +433,16 @@ mod tests {
     }
 
     #[test]
-    fn saves_keep_only_begun_skills_by_name() {
+    fn saves_keep_small_lessons_below_the_display_threshold() {
         let mut skills = Skills::default();
         skills.set(Skill::Fishing, 0.4567);
         skills.set(Skill::Hunting, 0.001);
         let map = skills.to_map();
-        assert_eq!(map.len(), 1);
-        assert_eq!(map["fishing"], 0.457);
+        assert_eq!(map.len(), 2);
         let back = Skills::from_map(&map);
-        assert!((back.level(Skill::Fishing) - 0.457).abs() < 1e-6);
+        assert_eq!(back.level(Skill::Fishing), 0.4567);
+        assert_eq!(back.level(Skill::Hunting), 0.001);
+        assert_eq!(back.known().len(), 1);
         assert_eq!(back.best().map(|(s, _)| s), Some(Skill::Fishing));
     }
 }
