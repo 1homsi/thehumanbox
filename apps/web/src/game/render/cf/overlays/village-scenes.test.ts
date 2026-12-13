@@ -76,3 +76,42 @@ it.each([
   )
   expect(colors.filter((c) => c === '#ffdb99')).toHaveLength(dx === 4 ? 0 : 1)
 })
+
+it('opens supper tables at dusk and shows only present spectators on match nights', () => {
+  function paint(tick: number, kind: string, people: number, ruined = false) {
+    const marks: string[] = []
+    const ctx = {
+      save() {},
+      restore() {},
+      fillStyle: '',
+      fillRect() {
+        marks.push(this.fillStyle)
+      },
+    }
+    new VillageScenes().paint(
+      ctx as unknown as CanvasRenderingContext2D,
+      {
+        world: { tick, grid: {}, buildings: [{ id: 1, x: 4, y: 4, kind, lineage_id: 'oak', ruined }] },
+        zoom: 2,
+        t: 100,
+        ox: 0,
+        oy: 0,
+        bounds: { c0: 0, r0: 0, c1: 20, r1: 20 },
+        organisms: Array.from({ length: people }, (_, i) => ({
+          alive: true,
+          id: String(i),
+          x: 4,
+          y: 4,
+          lineage_id: 'oak',
+        })),
+      } as unknown as CfFrame,
+    )
+    return marks
+  }
+  expect(paint(420, 'restaurant', 1)).toContain('#ffe2b4')
+  expect(paint(510, 'restaurant', 1)).not.toContain('#ffe2b4')
+  expect(paint(420, 'restaurant', 1, true)).not.toContain('#ffe2b4')
+  expect(paint(2820, 'stadium', 1)).toContain('#366187')
+  expect(paint(2820, 'stadium', 0)).not.toContain('#366187')
+  expect(paint(420, 'stadium', 1)).not.toContain('#366187')
+})

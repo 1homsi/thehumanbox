@@ -44,14 +44,17 @@ fn is_gathering_place(kind: BK) -> bool {
 impl Simulation {
     /// Where a tribe gathers in the evening: the nearest of its gathering buildings near home, else the nearest campfire near home.
     pub(crate) fn evening_place(&self, lineage: &str, home: (i32, i32)) -> Option<(i32, i32)> {
+        let match_day = (self.tick_count / DAY_LENGTH + 1).is_multiple_of(5);
         let building = self
             .buildings
             .iter()
             .filter(|b| b.owner_lineage.as_deref() == Some(lineage) && b.damage < 0.5)
-            .filter(|b| is_gathering_place(b.kind))
-            .map(|b| (b.x, b.y))
-            .filter(|&p| chebyshev(p, home) <= PLACE_REACH)
-            .min_by_key(|&p| (chebyshev(p, home), p));
+            .filter(|b| {
+                b.is_operational() && (is_gathering_place(b.kind) || (match_day && b.kind == BK::Stadium))
+            })
+            .filter(|b| chebyshev((b.x, b.y), home) <= PLACE_REACH)
+            .min_by_key(|b| (b.kind != BK::Stadium, chebyshev((b.x, b.y), home), b.id))
+            .map(|b| (b.x, b.y));
         if building.is_some() {
             return building;
         }
@@ -69,6 +72,62 @@ impl Simulation {
             }
         }
         best.map(|(p, _)| p)
+    }
+
+    /// One supper sitting. A baker can sell freshly baked bread in a
+    /// nearby cafe, leaving the last two loaves for emergency rations.
+    fn supper(&mut self, places: &BTreeMap<String, (i32, i32)>) {
+        for (lineage, &center) in places {
+            if !self.buildings.iter().any(|b| {
+                (b.x, b.y) == center
+                    && b.owner_lineage.as_deref() == Some(lineage.as_str())
+                    && matches!(b.kind, BK::Cafe | BK::Restaurant)
+                    && b.is_operational()
+                    && b.damage < 0.5
+            }) {
+                continue;
+            }
+            let nearby = |o: &crate::organism::organism::Organism| {
+                o.alive
+                    && o.lineage_id.as_str() == lineage.as_str()
+                    && chebyshev((o.x as i32, o.y as i32), center) <= 3
+                    && o.mounted_vehicle.is_none()
+            };
+            let Some(server) = self
+                .organisms
+                .iter()
+                .position(|o| nearby(o) && o.specialty.as_deref() == Some("baker"))
+            else {
+                continue;
+            };
+            let mut portions = crate::sim::civ::land::village_stores::bread_of(self, lineage)
+                .saturating_sub(2)
+                .min(6);
+            for i in 0..self.organisms.len() {
+                if portions == 0 || self.organisms[server].wealth == u32::MAX {
+                    break;
+                }
+                let o = &self.organisms[i];
+                if i == server
+                    || !nearby(o)
+                    || o.energy >= 0.8
+                    || o.wealth == 0
+                    || o.age_stage() == AgeStage::Infant
+                {
+                    continue;
+                }
+                if !crate::sim::civ::land::village_stores::take_loaf(self, lineage) {
+                    break;
+                }
+                portions -= 1;
+                self.organisms[server].wealth += 1;
+                self.organisms[server].think("serving fresh bread", self.tick_count);
+                let diner = &mut self.organisms[i];
+                diner.wealth -= 1;
+                diner.energy = (diner.energy + 0.2).min(1.);
+                diner.think("sharing supper", self.tick_count);
+            }
+        }
     }
 
     /// Runs each evening: the tribe gathers, and those in the crowd feel the company.
@@ -102,6 +161,9 @@ impl Simulation {
             return;
         }
         let places = std::mem::take(&mut self.evening_places);
+        if phase == dusk + EVENING_TICKS / 2 {
+            self.supper(&places);
+        }
         let day = tick / DAY_LENGTH;
         for idx in 0..self.organisms.len() {
             let o = &self.organisms[idx];
@@ -175,6 +237,47 @@ mod tests {
     /// The first tick of an evening, on day three.
     fn dusk_tick() -> u64 {
         3 * DAY_LENGTH + DAY_LENGTH * 7 / 10
+    }
+
+    #[test]
+    fn supper_requires_service_and_bread_then_match_night_moves_the_crowd() {
+        use crate::sim::tech::buildings::Building;
+        let mut sim = tribe();
+        sim.buildings.clear();
+        for (i, kind) in [BK::Restaurant, BK::Bakery, BK::Stadium].into_iter().enumerate() {
+            let mut b = Building::new(
+                i as u32 + 1,
+                kind,
+                100 + i as i32 * 4,
+                100,
+                Some("clan".into()),
+                0,
+            );
+            b.condition = 1.;
+            sim.buildings.push(b);
+        }
+        sim.buildings[1].stock = 3;
+        for o in &mut sim.organisms {
+            o.x = 100.;
+            o.y = 100.;
+            o.wealth = 2;
+            o.energy = 0.6;
+        }
+        sim.organisms[0].specialty = Some("baker".into());
+        sim.tick_count = dusk_tick();
+        sim.tick_evening_gatherings();
+        assert_eq!(sim.buildings[1].stock, 3);
+        sim.tick_count += EVENING_TICKS / 2;
+        sim.tick_evening_gatherings();
+        assert_eq!(sim.buildings[1].stock, 2);
+        assert_eq!(sim.organisms[0].wealth, 3);
+        assert_eq!(sim.organisms[1].wealth, 1);
+        assert!(sim.organisms[1].energy > 0.7);
+        sim.tick_count = dusk_tick() + DAY_LENGTH;
+        sim.tick_evening_gatherings();
+        assert_eq!(sim.evening_places["clan"], (108, 100));
+        sim.buildings[2].damage = 0.8;
+        assert_eq!(sim.evening_place("clan", (100, 100)), Some((100, 100)));
     }
 
     #[test]
