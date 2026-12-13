@@ -96,7 +96,7 @@ fn petition(sim: &mut Simulation, lid: &str, poor: &[usize], tick: u64) {
         {
             continue;
         }
-        if let Some([x, y]) = home {
+        if let Some([x, y, _]) = home {
             if (o.x - x as f32).abs() + (o.y - y as f32).abs() <= 24. {
                 o.wander_target = Some((x, y));
                 o.think(
