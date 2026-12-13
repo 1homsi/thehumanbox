@@ -759,7 +759,11 @@ impl Simulation {
                         let infrastructure = next.map(|target| self.infrastructure_gaps(*lid,target)).unwrap_or_default();
                         let elapsed = self.tick_count.saturating_sub(self.lineage_era_since.get(lid).copied().unwrap_or(self.tick_count));
                         let progress = self.historical_eras.get(lid).copied().unwrap_or_default();
-                        let remaining = progress.remaining(*era, self.tick_count - elapsed, self.tick_count);
+                        let remaining = if self.recovering_era(*lid, *era) {
+                            crate::sim::config::SEASON_LENGTH.saturating_sub(elapsed)
+                        } else {
+                            progress.remaining(*era, self.tick_count - elapsed, self.tick_count)
+                        };
                         let current_age = progress.current(*era);
                         let next_age = progress.next(*era);
                         let supported = if *era >= crate::sim::era::Era::Industrial && !self.infrastructure_gaps(*lid, *era).is_empty() {
