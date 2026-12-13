@@ -69,6 +69,7 @@ impl Simulation {
             };
             let reached = here == intent.target;
             if !safe
+                || !self.accepts_work_site(idx, intent.target)
                 || now >= intent.until
                 || (reached
                     && !self.buildings.any_near(here.0, here.1, 2, |b| {
@@ -156,7 +157,7 @@ impl Simulation {
             let target = (b.x + (idx % usize::from(w.max(1))) as i32, b.y + i32::from(h));
             let distance = chebyshev(here, target);
             if distance > 16
-                || o.route.borrow().recently_blocked(target)
+                || !self.accepts_work_site(idx, target)
                 || !self.is_good_land_target(target.0, target.1)
             {
                 return false;
@@ -312,6 +313,24 @@ mod tests {
         s.buildings[0].damage = 1.;
         s.practice_trade(0, &local);
         assert_eq!(s.organisms[0].shift.unwrap().site, 90);
+    }
+
+    #[test]
+    fn a_new_warning_interrupts_training_before_any_credit() {
+        let mut s = factory_world();
+        s.tick_count = 120;
+        let spatial = SpatialIndex::build(&s.organisms, 10);
+        s.practice_trade(0, &spatial);
+        let goal = s.organisms[0].intent.unwrap().target;
+        let before = s.organisms[0].skills.level(Skill::Crafting);
+        s.organisms[0].danger_memory.insert(goal, 0.9);
+        s.practice_trade(0, &spatial);
+        assert!(s.organisms[0].shift.is_none());
+        assert!(s.organisms[0].intent.is_none());
+        s.tick_count += DAY_LENGTH;
+        s.practice_trade(0, &spatial);
+        assert!(s.organisms[0].shift.is_none());
+        assert_eq!(s.organisms[0].skills.level(Skill::Crafting), before);
     }
 
     #[test]

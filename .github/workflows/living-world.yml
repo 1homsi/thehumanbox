@@ -1,0 +1,56 @@
+name: Living world census
+on:
+  pull_request:
+    paths:
+      - 'crates/sim-core/src/**'
+      - 'crates/sim-core/examples/living_probe.rs'
+      - 'scripts/living_report.py'
+      - '.github/workflows/living-world.yml'
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Days to simulate per revision
+        type: choice
+        options: ['60', '200', '400']
+        default: '60'
+permissions:
+  contents: read
+concurrency:
+  group: census-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 91, 706]
+    env:
+      DAYS: ${{ inputs.days || '60' }}
+      SEED: ${{ matrix.seed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || 'main' }}
+          path: baseline
+          persist-credentials: false
+      - name: Replay identical starting conditions
+        shell: bash
+        run: |
+          cp crates/sim-core/examples/living_probe.rs baseline/crates/sim-core/examples/
+          (cd baseline && cargo run --release --locked -p sim-core --example living_probe -- "$SEED" "$DAYS") >base.csv
+          cargo run --release --locked -p sim-core --example living_probe -- "$SEED" "$DAYS" >candidate.csv
+          python3 scripts/living_report.py "$SEED" "$DAYS" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: census-${{ matrix.seed }}
+          path: |
+            base.csv
+            candidate.csv
+            report.html
+          retention-days: 14

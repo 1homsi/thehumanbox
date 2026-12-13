@@ -113,20 +113,34 @@ impl Simulation {
     }
 
     fn skill_milestone(&mut self, idx: usize, skill: Skill, milestone: Milestone) {
-        let tick = self.tick_count;
-        let o = &mut self.organisms[idx];
-        let text = match milestone {
-            Milestone::Handy => format!("got the hang of {}", skill.name()),
-            Milestone::Skilled => format!("became a skilled {}", skill.worker()),
-            Milestone::Master => format!("became a master {}", skill.worker()),
-        };
-        o.log_life(tick, "skill", text.clone());
-        if milestone == Milestone::Master {
-            o.attributes.insert(format!("master {}", skill.worker()));
-            o.joy_ticks = (o.joy_ticks + 120).min(1200);
-            let name = o.name.clone();
-            push_event(&mut self.events, tick, "life", &name, &text);
-        }
+        record_milestone(
+            &mut self.organisms[idx],
+            skill,
+            milestone,
+            self.tick_count,
+            &mut self.events,
+        );
+    }
+}
+
+pub(super) fn record_milestone(
+    o: &mut crate::organism::organism::Organism,
+    skill: Skill,
+    milestone: Milestone,
+    tick: u64,
+    events: &mut std::collections::VecDeque<crate::sim::simulation::Event>,
+) {
+    let text = match milestone {
+        Milestone::Handy => format!("got the hang of {}", skill.name()),
+        Milestone::Skilled => format!("became a skilled {}", skill.worker()),
+        Milestone::Master => format!("became a master {}", skill.worker()),
+    };
+    o.log_life(tick, "skill", text.clone());
+    if milestone == Milestone::Master {
+        o.attributes.insert(format!("master {}", skill.worker()));
+        o.joy_ticks = (o.joy_ticks + 120).min(1200);
+        let name = o.name.clone();
+        push_event(events, tick, "life", &name, &text);
     }
 }
 

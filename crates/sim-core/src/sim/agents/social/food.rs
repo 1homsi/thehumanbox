@@ -175,6 +175,7 @@ pub fn share_food(
         tick,
     );
     organisms[ti].think("received food from kin", tick);
+    share_family_lesson(organisms, org_idx, ti, tick, events);
     organisms[ti].log_event(format!("fed by kin {}", crate::text::prefix_chars(&org_name, 4)));
 
     push_event(
@@ -185,4 +186,68 @@ pub fn share_food(
         &format!("fed starving {}", target_name),
     );
     0.025
+}
+
+/// A parent can explain how they find food over a shared meal. A remembered
+/// site is a lead to investigate, never as reliable as first-hand experience.
+fn share_family_lesson(
+    people: &mut [Organism],
+    giver: usize,
+    recipient: usize,
+    tick: u64,
+    events: &mut std::collections::VecDeque<Event>,
+) {
+    use crate::organism::skills;
+    use crate::sim::age_stage::AgeStage;
+    let parent = &people[giver];
+    let child = &people[recipient];
+    if !matches!(child.age_stage(), AgeStage::Child | AgeStage::Teen)
+        || !(child.parent_id == parent.id || child.father_id.as_deref() == Some(parent.id.as_str()))
+    {
+        return;
+    }
+    let Some((skill, level)) = parent
+        .skills
+        .known()
+        .into_iter()
+        .find(|(s, l)| s.feeds() && *l >= skills::SKILLED)
+    else {
+        return;
+    };
+    let before = child.skills.level(skill);
+    let apt = skills::aptitude(
+        child.age_stage(),
+        child.traits.memory_strength,
+        child.traits.curiosity,
+    );
+    let gain = skills::watching_gain(before, level, apt) * 0.5;
+    if gain <= 0. {
+        return;
+    }
+    let spot = parent
+        .skills
+        .good_spot(skill)
+        .filter(|(_, certainty)| *certainty >= 0.5);
+    let id = parent.id;
+    let name = parent.name.clone();
+    let child = &mut people[recipient];
+    child.skills.set(skill, before + gain);
+    if let Some(milestone) = skills::milestone_crossed(before, child.skills.level(skill)) {
+        crate::sim::agents::skills::record_milestone(child, skill, milestone, tick, events);
+    }
+    if let Some((site, _)) = spot {
+        if child.skills.good_spot(skill).is_none() && !child.danger_memory.contains_key(&site) {
+            child.skills.note_spot(skill, site, true);
+        }
+    }
+    child.think(&format!("learning {} from {name}", skill.name()), tick);
+    if before < 0.01 && before + gain >= 0.01 {
+        child.log_life_rel(
+            tick,
+            "learned",
+            format!("learned {} over meals with {name}", skill.name()),
+            Some(id.to_string()),
+            Some(name),
+        );
+    }
 }
