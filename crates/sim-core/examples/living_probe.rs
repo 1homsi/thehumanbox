@@ -1,6 +1,13 @@
 //! Unassisted world census. One row per simulated day, including day zero.
 use sim_core::sim::{civ::land::road_net::NetKind, config::DAY_LENGTH, simulation::Simulation};
-use std::{collections::BTreeSet, time::Instant};
+use sim_core::{
+    sim::{age_stage::AgeStage, civ::land::smog::emission, era::Era},
+    world::tiles::Biome,
+};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    time::Instant,
+};
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -9,7 +16,9 @@ fn main() {
     let mut sim = Simulation::new(seed);
     sim.use_adaptive_population();
     let mut remembered = BTreeSet::new();
-    println!("day,alive,births,age_deaths,hunger_deaths,combat_deaths,generation,knowledge,lost,lessons,skilled,towns,connected_towns,plots,deliveries,wealth,treasury,governments,religions,prayers,festivals,era,ms_per_tick");
+    let mut jobs = BTreeMap::<String, String>::new();
+    let mut switches = 0;
+    println!("day,alive,births,age_deaths,hunger_deaths,combat_deaths,generation,knowledge,lost,lessons,skilled,towns,connected_towns,plots,deliveries,wealth,treasury,governments,religions,prayers,festivals,era,ms_per_tick,adults,unassigned,career_changes,care_gaps,build_gaps,empty_purses,food_units,woodland,wildlife,emissions,unrest,piety");
     for day in 0..=days {
         let start = Instant::now();
         if day != 0 {
@@ -32,6 +41,73 @@ fn main() {
                     .is_some_and(|(_, v)| v >= sim_core::organism::skills::SKILLED)
             })
             .count();
+        let mut adults = 0;
+        let mut unassigned = 0;
+        let mut builders = BTreeSet::new();
+        let mut care = BTreeSet::new();
+        let mut sick = BTreeSet::new();
+        let mut current = BTreeMap::new();
+        for o in people.clone() {
+            if o.infection > 0.2 {
+                sick.insert(o.lineage_id.as_str());
+            }
+            if o.age_stage() != AgeStage::Adult {
+                continue;
+            }
+            adults += 1;
+            let Some(job) = &o.specialty else {
+                if o.aspiration != "wanderer" {
+                    unassigned += 1;
+                }
+                continue;
+            };
+            if jobs.get(o.id.as_str()).is_some_and(|old| old != job) {
+                switches += 1;
+            }
+            current.insert(o.id.to_string(), job.clone());
+            match job.as_str() {
+                "builder" | "carpenter" | "mason" | "engineer" => {
+                    builders.insert(o.lineage_id.as_str());
+                }
+                "healer" | "doctor" => {
+                    care.insert(o.lineage_id.as_str());
+                }
+                _ => {}
+            }
+        }
+        jobs = current;
+        let care_gaps = sick.difference(&care).count();
+        let mut projects = BTreeSet::new();
+        let mut emissions = 0.;
+        for b in &sim.buildings {
+            if b.is_operational() {
+                emissions += emission(
+                    b.kind,
+                    b.owner_lineage.as_deref().map_or(Era::Industrial, |l| sim.era(l)),
+                );
+            }
+            if !b.decorative && !b.is_complete() && !b.is_ruined() {
+                if let Some(l) = b.owner_lineage {
+                    projects.insert(l.as_str());
+                }
+            }
+        }
+        let build_gaps = projects.difference(&builders).count();
+        let empty = people.clone().filter(|o| o.wealth == 0).count();
+        let food: u64 = people.clone().map(|o| u64::from(o.inv_food)).sum();
+        let piety = people.clone().map(|o| o.piety).sum::<f32>() / alive.max(1) as f32;
+        let woodland = sim
+            .grid
+            .biome
+            .iter()
+            .filter(|&&v| Biome::from_u8(v).wooded())
+            .count();
+        let wildlife = sim
+            .animals
+            .iter()
+            .filter(|a| a.alive && !a.is_tame() && !a.kind.monster())
+            .count();
+        let unrest = sim.lineage_unrest.len();
         let wealth: u64 = people.map(|o| u64::from(o.wealth)).sum();
         let mut connected = BTreeSet::new();
         for e in &sim.road_net.edges {
@@ -50,7 +126,7 @@ fn main() {
         let deliveries: u64 = sim.trade_routes.iter().map(|r| u64::from(r.deliveries)).sum();
         let treasury: u64 = sim.governments.values().map(|g| g.treasury).sum();
         let h = &sim.history;
-        println!("{day},{alive},{},{},{},{},{generation},{},{},{},{skilled},{},{},{plotted},{deliveries},{wealth},{treasury},{},{},{},{},{},{elapsed:.4}",
+        println!("{day},{alive},{},{},{},{},{generation},{},{},{},{skilled},{},{},{plotted},{deliveries},{wealth},{treasury},{},{},{},{},{},{elapsed:.4},{adults},{unassigned},{switches},{care_gaps},{build_gaps},{empty},{food},{woodland},{wildlife},{emissions:.2},{unrest},{piety:.4}",
             h.births,h.deaths_old_age,h.deaths_starvation,h.deaths_combat,
             knowledge.len(), remembered.len()-knowledge.len(),sim.lessons_watched,
             towns.clone().count(),towns.filter(|t|connected.contains(&t.id)).count(),

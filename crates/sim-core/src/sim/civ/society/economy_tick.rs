@@ -135,7 +135,7 @@ fn run_fiscal_cycle(sim: &mut Simulation, tick: u64) {
     // unrelated wage ticks.
     let mut earned = vec![0u32; sim.organisms.len()];
     for (idx, org) in sim.organisms.iter_mut().enumerate() {
-        if !org.alive {
+        if !org.alive || org.age_stage() == crate::sim::age_stage::AgeStage::Elder {
             continue;
         }
         let Some(name) = org.specialty.clone() else {
@@ -344,7 +344,11 @@ fn fund_public_services(sim: &mut Simulation, policies: &HashMap<String, FiscalP
             .unwrap_or(0);
         let specialty = org.specialty.as_deref().unwrap_or("");
 
-        let wage = if policy.education && matches!(specialty, "teacher" | "scholar") && available >= 2 {
+        let wage = if org.age_stage() == crate::sim::age_stage::AgeStage::Elder {
+            // Retirement keeps expertise for teaching but ends payroll. Support
+            // comes out of the same enacted safety net as other relief.
+            u64::from(policy.safety_net && org.wealth < 4)
+        } else if policy.education && matches!(specialty, "teacher" | "scholar") && available >= 2 {
             funded_education.insert(org.lineage_id.to_string());
             2
         } else if policy.healthcare && matches!(specialty, "healer" | "doctor") && available >= 3 {
@@ -696,6 +700,47 @@ fn pick_sell_good(row: &CurrencyRow, prices: &PriceTable) -> Option<(String, u32
     None
 }
 
+// Quote staples from the reachable market before clearing any orders.
+// A one-coin band limits shocks while keeping essentials affordable.
+fn market_price(good: &str, base: u32, seller: &CurrencyRow, rows: &[CurrencyRow], near: &[usize]) -> u32 {
+    let mut demand = 0;
+    let mut supply = 0;
+    for &i in near {
+        let r = &rows[i];
+        if r.era < Era::Bronze || !in_market(seller, r) {
+            continue;
+        }
+        let units = match good {
+            "food" => r.food,
+            "water" => r.water,
+            "wood" => r.wood,
+            "stone" => r.stone,
+            _ => return base,
+        };
+        if units <= 1 {
+            demand += 1;
+        } else if r.barter && units >= if good == "water" { 4 } else { 3 } {
+            supply += 1;
+        }
+    }
+    if demand > supply * 2 {
+        base + 1
+    } else if supply > demand * 2 {
+        base.saturating_sub(1).max(1)
+    } else {
+        base
+    }
+}
+
+fn in_market(a: &CurrencyRow, b: &CurrencyRow) -> bool {
+    let radius = if a.lid == b.lid {
+        BARTER_RADIUS
+    } else {
+        BARTER_RADIUS * 0.6
+    };
+    (a.x - b.x).abs() + (a.y - b.y).abs() <= radius
+}
+
 fn run_currency_trade(sim: &mut Simulation, tick: u64) {
     let era_map = sim.lineage_eras.clone();
     let snapshot: Vec<CurrencyRow> = sim
@@ -726,6 +771,7 @@ fn run_currency_trade(sim: &mut Simulation, tick: u64) {
         .collect();
 
     let mut deals: Vec<(usize, usize, String, u32)> = Vec::new();
+    let mut reserved = HashSet::default();
     let cells = TradeCells::of(snapshot.iter().map(|row| (row.x, row.y)));
     let mut near = Vec::new();
     for i in 0..snapshot.len() {
@@ -739,22 +785,13 @@ fn run_currency_trade(sim: &mut Simulation, tick: u64) {
             None => continue,
         };
         cells.near(s.x, s.y, &mut near);
+        let price = market_price(&good, price, s, &snapshot, &near);
         for &j in &near {
             if i == j {
                 continue;
             }
             let b = &snapshot[j];
-            let cross_lineage = s.lid != b.lid;
-            if b.era < Era::Bronze || b.wealth < price {
-                continue;
-            }
-            let cap = if cross_lineage {
-                BARTER_RADIUS * 0.6
-            } else {
-                BARTER_RADIUS
-            };
-            let d = (s.x - b.x).abs() + (s.y - b.y).abs();
-            if d > cap {
+            if b.era < Era::Bronze || b.wealth < price || !in_market(s, b) || reserved.contains(&j) {
                 continue;
             }
             let wants = match good.as_str() {
@@ -767,6 +804,7 @@ fn run_currency_trade(sim: &mut Simulation, tick: u64) {
             if !wants {
                 continue;
             }
+            reserved.insert(j);
             deals.push((s.idx, b.idx, good.clone(), price));
             break;
         }
@@ -886,6 +924,40 @@ fn lid_short(lid: &str) -> &str {
 mod tests {
     use super::*;
     use crate::sim::civ::government::{Government, GovernmentKind, Law};
+
+    #[test]
+    fn local_shortage_and_restock_change_prices_without_duplicate_purchases() {
+        let mut sim = Simulation::new(72);
+        sim.organisms.truncate(5);
+        assert_eq!(sim.organisms.len(), 5);
+        sim.lineage_eras.insert("shop".into(), Era::Bronze);
+        for (i, o) in sim.organisms.iter_mut().enumerate() {
+            o.alive = true;
+            o.age = 1000;
+            o.lineage_id = "shop".into();
+            o.discoveries.insert("barter".to_string());
+            o.x = 10.;
+            o.y = 10.;
+            o.wealth = 10;
+            o.inv_food = if i == 0 { 4 } else { 0 };
+            o.inv_water = 0;
+            o.inv_wood = 0;
+            o.inv_stone = 0;
+            o.tools.clear();
+        }
+        run_currency_trade(&mut sim, 100);
+        assert_eq!(sim.trades.back().unwrap().price, 3);
+        assert_eq!(sim.organisms[1].wealth, 7);
+        for o in sim.organisms.iter_mut().skip(2) {
+            o.inv_food = 3;
+        }
+        run_currency_trade(&mut sim, 200);
+        assert_eq!(sim.trades.len(), 2);
+        assert_eq!(sim.trades.back().unwrap().price, 1);
+        assert_eq!(sim.organisms[1].inv_food, 2);
+        assert_eq!(sim.organisms.iter().map(|o| o.wealth).sum::<u32>(), 50);
+        assert_eq!(sim.organisms.iter().map(|o| o.inv_food).sum::<u8>(), 13);
+    }
 
     #[test]
     fn gathered_output_is_required_for_private_income() {

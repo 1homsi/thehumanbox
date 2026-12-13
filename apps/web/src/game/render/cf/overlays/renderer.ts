@@ -2,6 +2,7 @@ import { VillageScenes } from './village-scenes'
 import { SPRITE_UNTEXTURED, SpriteLayer, TextLayer } from 'xipjs'
 import { TILE } from '../../../model/palette'
 import { drawTradeNetwork2D } from '../../base-parts/trade-network'
+import { drawShuttle } from '../../roads'
 import { drawCart, drawTrain } from '../../era-traffic'
 import { eraTier } from '../../../model/era-tier'
 import { lineageLife } from '../../../../shared/lineageEras'
@@ -545,12 +546,19 @@ export class CfOverlayRenderer {
   private paintTrains(ctx: CanvasRenderingContext2D, f: CfFrame): void {
     const { world, ox, oy, t, bounds } = f
     for (const v of world.vehicles ?? []) {
-      if (v.kind !== 'train' && v.kind !== 'cart') continue
+      if (v.kind !== 'train' && v.kind !== 'cart' && v.kind !== 'automobile') continue
       const x = (v.x - ox + 0.5) * TILE
       const y = (v.y - oy + 0.5) * TILE
-      if (v.x < bounds.c0 - 2 || v.x > bounds.c1 + 2 || v.y < bounds.r0 - 2 || v.y > bounds.r1 + 2) continue
+      if (
+        v.x - ox < bounds.c0 - 2 ||
+        v.x - ox > bounds.c1 + 2 ||
+        v.y - oy < bounds.r0 - 2 ||
+        v.y - oy > bounds.r1 + 2
+      )
+        continue
       const heading = v.next ? ([v.next[0] - v.x, v.next[1] - v.y] as const) : null
-      if (v.kind === 'cart') drawCart(ctx, x, y, heading, (v.cargo ?? 0) > 0, !!v.sailing, t)
+      if (v.kind === 'automobile') drawShuttle(ctx, x, y, heading)
+      else if (v.kind === 'cart') drawCart(ctx, x, y, heading, (v.cargo ?? 0) > 0, !!v.sailing, t)
       else drawTrain(ctx, x, y, heading, eraTier(v.era), !!v.sailing, t)
     }
   }

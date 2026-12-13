@@ -290,6 +290,6 @@ export function drawMigration(
   ctx.fillRect(px, py - u * 8, u, u * 8)
   ctx.fillStyle = color
   ctx.fillRect(px + u, py - u * 8, u * 4, u * 3)
-  ctx.fillStyle = migration.cause === 'war' ? '#c8352b' : '#e9b949'
+  ctx.fillStyle = migration.cause === 'war' ? '#c8352b' : migration.cause === 'work' ? '#67b6bd' : '#e9b949'
   ctx.fillRect(px + u * 2, py - u * 7, u * 2, u)
 }

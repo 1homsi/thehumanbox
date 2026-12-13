@@ -88,6 +88,8 @@ pub struct LandMemory {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub migrations: Vec<Migration>,
     pub next_migration: u32,
+    /// Slow global response to industrial smoke, in hundredths of a degree.
+    pub warming: u16,
     #[serde(skip)]
     pub stats: LandStats,
 }
@@ -98,6 +100,7 @@ impl PartialEq for LandMemory {
             && self.ruins == other.ruins
             && self.migrations == other.migrations
             && self.next_migration == other.next_migration
+            && self.warming == other.warming
     }
 }
 
@@ -107,6 +110,7 @@ impl LandMemory {
             && self.ruins.is_empty()
             && self.migrations.is_empty()
             && self.next_migration == 0
+            && self.warming == 0
     }
 
     pub fn shift(&mut self, dx: i32, dy: i32) {
@@ -197,8 +201,60 @@ impl Simulation {
         if self.tick_count == 0 || self.tick_count % LAND_STEP != LAND_PHASE {
             return;
         }
+        let emissions = self.smog.iter().map(|s| s.strength).sum::<f32>();
+        // Approach the current emissions target over many seasons. Clean
+        // technology allows the anomaly to decay on the same time scale.
+        let target = (emissions * 4.).clamp(0., 250.) as u16;
+        let old = self.land.warming;
+        self.land.warming = if old < target {
+            old + 1
+        } else if old > target {
+            old - 1
+        } else {
+            old
+        };
+        if old < 100 && self.land.warming >= 100 {
+            push_event(
+                &mut self.events,
+                self.tick_count,
+                "milestone",
+                "Climate",
+                "industrial haze has warmed the seasons by one degree",
+            );
+        }
+        self.survey_ruins();
         self.regrow_forests();
         self.age_ruins();
+    }
+
+    /// A scholar can recover the old town's name from its surviving foundations.
+    /// The find remains in their life story even after the last stones disappear.
+    fn survey_ruins(&mut self) {
+        let now = self.tick_count;
+        for ruin in &self.land.ruins {
+            if ruin.stage(now) != 2 {
+                continue;
+            }
+            let Some(scholar) = self.organisms.iter_mut().find(|o| {
+                o.alive
+                    && o.specialty.as_deref() == Some("scholar")
+                    && chebyshev(ruin.center, [o.x as i32, o.y as i32]) <= 4
+            }) else {
+                continue;
+            };
+            let key = format!("survey:{}:{}", ruin.id, ruin.abandoned_tick);
+            if !scholar.attributes.insert(key) {
+                continue;
+            }
+            let story = format!(
+                "traced the foundations of {} and recovered the town's name",
+                ruin.name
+            );
+            scholar.literacy = (scholar.literacy + 0.03).min(1.);
+            scholar.log_life_rel(now, "learned", story.clone(), None, None);
+            scholar.think("reading the old stones", now);
+            push_event(&mut self.events, now, "milestone", &scholar.name, &story);
+        }
     }
 
     fn regrow_forests(&mut self) {

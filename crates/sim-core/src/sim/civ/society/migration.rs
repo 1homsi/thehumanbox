@@ -47,6 +47,7 @@ pub enum MigrationCause {
     Famine,
     War,
     Settlement,
+    Work,
 }
 
 impl MigrationCause {
@@ -55,6 +56,7 @@ impl MigrationCause {
             MigrationCause::Famine => "famine",
             MigrationCause::War => "war",
             MigrationCause::Settlement => "settlement",
+            MigrationCause::Work => "work",
         }
     }
 }
@@ -387,6 +389,115 @@ impl Simulation {
         }
     }
 
+    fn vacancy_in(&self, place: &Place) -> Option<&'static str> {
+        let era = self.era(&place.lineage);
+        self.buildings
+            .iter()
+            .filter(|b| {
+                b.town == Some(place.id)
+                    && b.owner_lineage.as_deref() == Some(place.lineage.as_str())
+                    && b.is_operational()
+                    && b.damage < 0.5
+            })
+            .filter_map(|b| crate::sim::civ_tick::workshop_pull(b.kind))
+            .find(|job| {
+                job.era_unlock() <= era
+                    && !place
+                        .people
+                        .iter()
+                        .any(|&i| self.organisms[i].specialty.as_deref() == Some(job.name()))
+            })
+            .map(|job| job.name())
+    }
+
+    // Once every three days recruit one independent adult per receiving
+    // town. No new home or specialty is granted until the traveler arrives.
+    fn seek_work(&mut self, places: &[Place]) {
+        let mut busy: BTreeSet<u32> = self
+            .land
+            .migrations
+            .iter()
+            .flat_map(|m| [m.from_town, m.to_town])
+            .collect();
+        for dest in places {
+            if self.land.migrations.len() >= MAX_MIGRATIONS {
+                break;
+            }
+            if busy.contains(&dest.id)
+                || dest.food_each() < HOST_FOOD
+                || dest.famine()
+                || dest.people.len() < HOST_MIN
+            {
+                continue;
+            }
+            let Some(job) = self.vacancy_in(dest) else {
+                continue;
+            };
+            let Some((origin, worker)) = places
+                .iter()
+                .filter(|p| {
+                    p.lineage == dest.lineage
+                        && p.id != dest.id
+                        && !busy.contains(&p.id)
+                        && p.people.len() > MIN_TOWN
+                        && !p.famine()
+                        && (ARRIVE * 2..=REACH).contains(&chebyshev(p.centre, dest.centre))
+                })
+                .filter_map(|p| {
+                    p.people
+                        .iter()
+                        .find(|&&i| {
+                            let o = &self.organisms[i];
+                            o.age_stage() == crate::sim::age_stage::AgeStage::Adult
+                                && o.specialty.is_none()
+                                && o.aspiration != "wanderer"
+                                && o.energy >= 0.6
+                                && o.health >= 0.6
+                                && o.journey.is_none()
+                                && o.mounted_vehicle.is_none()
+                                && !o.is_leader
+                                && o.partner_id.is_none()
+                        })
+                        .map(|&i| (p, i))
+                })
+                .min_by_key(|(p, _)| (chebyshev(p.centre, dest.centre), p.id))
+            else {
+                continue;
+            };
+            let Some(path) = self.way_between(origin.centre, dest.centre) else {
+                continue;
+            };
+            let id = self.land.next_migration.max(1);
+            self.land.next_migration = id + 1;
+            let o = &mut self.organisms[worker];
+            o.wander_target = None;
+            o.work = None;
+            o.think("moving for work", self.tick_count);
+            self.land.migrations.push(Migration {
+                id,
+                lineage: origin.lineage.clone(),
+                cause: MigrationCause::Work,
+                members: vec![o.id.to_string()],
+                from_town: origin.id,
+                to_town: dest.id,
+                host: dest.lineage.clone(),
+                from: origin.centre,
+                to: dest.centre,
+                path,
+                departed: self.tick_count,
+                tries: 0,
+            });
+            busy.extend([origin.id, dest.id]);
+            push_event(
+                &mut self.events,
+                self.tick_count,
+                "life",
+                &o.name,
+                &format!("set out to find work as a {job}"),
+            );
+        }
+    }
+
     fn start_migrations(&mut self) {
         if self.land.migrations.len() >= MAX_MIGRATIONS || self.towns.is_empty() {
             return;
@@ -431,7 +542,7 @@ impl Simulation {
             let share = match cause {
                 MigrationCause::Famine => place.people.len() / 3,
                 MigrationCause::War => place.people.len() / 2,
-                MigrationCause::Settlement => continue,
+                MigrationCause::Settlement | MigrationCause::Work => continue,
             };
             let count = share.clamp(GROUP_MIN, GROUP_MAX);
             let mut group: Vec<(u32, String, usize)> = place
@@ -480,7 +591,7 @@ impl Simulation {
             let why = match cause {
                 MigrationCause::Famine => "Famine",
                 MigrationCause::War => "War",
-                MigrationCause::Settlement => continue,
+                MigrationCause::Settlement | MigrationCause::Work => continue,
             };
             let towards = if places[host].lineage == place.lineage {
                 "another of their towns".to_string()
@@ -492,6 +603,9 @@ impl Simulation {
                 members.len()
             );
             push_event(&mut self.events, tick, "milestone", &name, &detail);
+        }
+        if (self.tick_count / MIGRATION_STEP) % 6 == 3 && places.len() > 1 {
+            self.seek_work(&places);
         }
     }
 
@@ -562,6 +676,8 @@ impl Simulation {
             let Some([tx, ty]) = target else { continue };
             let label = if migration.cause == MigrationCause::Settlement {
                 SETTLING.to_string()
+            } else if migration.cause == MigrationCause::Work {
+                "moving for work".to_string()
             } else {
                 format!("fleeing to {}", migration.host)
             };
@@ -614,6 +730,37 @@ impl Simulation {
             .filter_map(|id| index.get(id).copied())
             .collect();
         if walkers.is_empty() {
+            return;
+        }
+        if migration.cause == MigrationCause::Work {
+            let i = walkers[0];
+            let o = &self.organisms[i];
+            let job = self
+                .places()
+                .iter()
+                .find(|p| p.id == migration.to_town && p.lineage == migration.lineage && !p.famine())
+                .and_then(|p| self.vacancy_in(p));
+            let arrived = chebyshev([o.x as i32, o.y as i32], migration.to) <= ARRIVE;
+            let o = &mut self.organisms[i];
+            o.journey = None;
+            if arrived
+                && o.lineage_id.as_str() == migration.lineage
+                && o.specialty.is_none()
+                && o.aspiration != "wanderer"
+            {
+                if let Some(job) = job {
+                    o.home_x = migration.to[0] as f32;
+                    o.home_y = migration.to[1] as f32;
+                    o.specialty = Some(job.to_string());
+                    o.log_life_rel(
+                        tick,
+                        "apprenticeship",
+                        format!("moved to take up work as a {job}"),
+                        None,
+                        None,
+                    );
+                }
+            }
             return;
         }
         if migration.cause == MigrationCause::Settlement {

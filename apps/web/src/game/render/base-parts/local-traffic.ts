@@ -6,6 +6,64 @@ import { ROAD_TRACK, ROAD_BRIDGE } from '../cf/roads/road-art'
 
 const paths = new WeakMap<NetEdgeInfo, { key: string; path: PlannedPath }>()
 
+const housing = new Set(['hut', 'house', 'longhouse', 'manor', 'townhouse', 'apartment', 'skyscraper'])
+const jobs = new Set([
+  'market',
+  'school',
+  'hospital',
+  'factory',
+  'office_tower',
+  'datacenter',
+  'university',
+  'airport',
+  'power_plant',
+  'refinery',
+  'stadium',
+  'supermarket',
+])
+type Stops = Map<number, { homes: number; jobs: number }>
+
+export function commuteStops(world: WorldState): Stops {
+  const stops: Stops = new Map()
+  const residents = new Map<number, number>()
+  for (const o of world.organisms ?? []) {
+    if (!o.alive) continue
+    const cell = Math.floor(o.home_y) * 65536 + Math.floor(o.home_x)
+    residents.set(cell, (residents.get(cell) ?? 0) + 1)
+  }
+  for (const b of world.buildings ?? []) {
+    if (
+      b.town == null ||
+      b.decorative ||
+      b.ruined ||
+      (b.damage ?? 0) >= 0.5 ||
+      (b.construction_progress ?? b.condition ?? 1) < 1
+    )
+      continue
+    if (!housing.has(b.kind) && !jobs.has(b.kind)) continue
+    const stop = stops.get(b.town) ?? { homes: 0, jobs: 0 }
+    if (housing.has(b.kind)) {
+      for (let y = 0; y < (b.fh ?? 2); y++)
+        for (let x = 0; x < (b.fw ?? 2); x++) {
+          stop.homes += residents.get((b.y + y) * 65536 + b.x + x) ?? 0
+        }
+    } else stop.jobs++
+    stops.set(b.town, stop)
+  }
+  return stops
+}
+
+export function commuterLoad(edge: NetEdgeInfo, stops: Stops, phase: number) {
+  if (edge.to_town == null || edge.to_town === edge.from_town || !(phase >= 0.1 && phase < 0.8)) return 0
+  const a = stops.get(edge.from_town),
+    b = stops.get(edge.to_town)
+  if (!a || !b) return 0
+  const demand = Math.min(a.homes, b.jobs * 4) + Math.min(b.homes, a.jobs * 4)
+  if (!demand) return 0
+  const peak = phase < 0.25 || phase >= 0.65
+  return peak && demand >= 4 ? 2 : 1
+}
+
 /** A town has local traffic even when there are no international trade deals. */
 export function drawLocalTraffic(
   ctx: CanvasRenderingContext2D,
@@ -16,6 +74,8 @@ export function drawLocalTraffic(
 ) {
   const { width, height, origin_x: ox = 0, origin_y: oy = 0, roads } = world.grid
   if (!roads) return
+  if (!world.net_edges?.length) return
+  const stops = commuteStops(world)
   const key = [ox, oy, width, height].join(',')
   for (const edge of world.net_edges ?? []) {
     const tier = tiers.get(edge.owner) ?? 0
@@ -56,6 +116,6 @@ export function drawLocalTraffic(
         break
       }
     }
-    if (intact) drawTraffic(ctx, p, tier, TILE, time, edge.id)
+    if (intact) drawTraffic(ctx, p, tier, TILE, time, edge.id, commuterLoad(edge, stops, world.day_progress))
   }
 }

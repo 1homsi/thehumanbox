@@ -254,8 +254,73 @@ impl Simulation {
                 expires: now + PRAYER_LIFETIME,
             });
             let name = self.tribe_name(&lineage);
-            push_event(&mut self.events, now, "prayer", &name, kind.plea());
+            let message = self.voice_prayer(&lineage, kind);
+            push_event(&mut self.events, now, "prayer", &name, &message);
         }
+    }
+
+    /// A community with a history of interventions chooses a living
+    /// spokesperson. Technology changes how the message reaches the player.
+    fn voice_prayer(&mut self, lineage: &str, kind: PrayerKind) -> String {
+        let advanced = self.era(lineage) >= crate::sim::era::Era::Space;
+        let encounters = self.prayers.encounters.get(lineage);
+        let harm = encounters
+            .into_iter()
+            .flatten()
+            .filter(|(_, k)| k == "harm")
+            .count();
+        if !advanced && encounters.is_none_or(|e| e.len() < 2) {
+            return kind.plea().into();
+        }
+        let Some(speaker) = self
+            .organisms
+            .iter_mut()
+            .filter(|o| {
+                o.alive
+                    && o.lineage_id.as_str() == lineage
+                    && matches!(
+                        o.age_stage(),
+                        crate::sim::age_stage::AgeStage::Adult | crate::sim::age_stage::AgeStage::Elder
+                    )
+            })
+            .max_by_key(|o| (o.specialty.as_deref() == Some("priest"), (o.piety * 100.) as i32))
+        else {
+            return kind.plea().into();
+        };
+        let voice = if advanced {
+            "transmission"
+        } else if harm >= 2 {
+            "warning"
+        } else {
+            "prophecy"
+        };
+        if speaker.attributes.insert(format!("voice:{voice}")) {
+            let period = if harm >= 2 {
+                "Years of Ash"
+            } else if advanced {
+                "First Contact"
+            } else {
+                "Years of Signs"
+            };
+            let detail = format!("{} began the {period} with a {voice}", speaker.name);
+            speaker.log_life_rel(self.tick_count, "learned", detail.clone(), None, None);
+            push_event(
+                &mut self.events,
+                self.tick_count,
+                "milestone",
+                &speaker.name,
+                &detail,
+            );
+        }
+        speaker.think(
+            if harm >= 2 {
+                "we must prepare for another calamity"
+            } else {
+                "speaking for my people"
+            },
+            self.tick_count,
+        );
+        format!("{} sends a {voice}: {}", speaker.name, kind.plea())
     }
 
     /// Burning tiles within reach of a tribe's camp.
@@ -591,6 +656,29 @@ mod tests {
     fn check(sim: &mut Simulation) {
         sim.tick_count = (sim.tick_count / PRAYER_CHECK_TICKS + 1) * PRAYER_CHECK_TICKS;
         sim.tick_prayers();
+    }
+
+    #[test]
+    fn repeated_interventions_change_the_voice_of_a_real_prayer() {
+        for (kind, era, word) in [
+            ("harm", crate::sim::era::Era::Stone, "warning"),
+            ("gift", crate::sim::era::Era::Stone, "prophecy"),
+            ("gift", crate::sim::era::Era::Space, "transmission"),
+        ] {
+            let (mut sim, lid) = tribe_sim();
+            sim.lineage_eras.insert(lid.clone().into(), era);
+            for o in &mut sim.organisms {
+                o.energy = 0.2;
+                o.age = o.max_age / 2;
+            }
+            sim.adjust_faith(&lid, 1, kind);
+            sim.adjust_faith(&lid, 1, kind);
+            check(&mut sim);
+            assert!(sim
+                .events
+                .iter()
+                .any(|e| e.etype == "prayer" && e.detail.contains(word)));
+        }
     }
 
     #[test]

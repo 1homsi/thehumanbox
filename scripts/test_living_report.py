@@ -1,10 +1,18 @@
 import unittest
-from living_report import compare, report
+from living_report import compare, report, indicators
 
 
 class CensusTests(unittest.TestCase):
     def setUp(self):
         self.rows = [dict(day=str(i), alive="100", knowledge="50", era="stone") for i in range(11)]
+
+    def test_rates_use_the_right_population_without_mutating_inputs(self):
+        row = dict(alive="100", adults="40", unassigned="4", skilled="20", towns="0", connected_towns="0")
+        rates = indicators([row])[0]
+        self.assertEqual(rates["skilled_percent"], 20)
+        self.assertEqual(rates["unassigned_percent"], 10)
+        self.assertEqual(rates["connected_towns_percent"], 0)
+        self.assertNotIn("skilled_percent", row)
 
     def test_day_zero(self):
         page = "".join(report(self.rows[:1], self.rows[:1], 0, 42))

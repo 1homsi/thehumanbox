@@ -65,6 +65,7 @@ pub(super) struct Needs {
     pub(super) rock: bool,
     pub(super) fields: bool,
     pub(super) streets: bool,
+    dense: bool,
     pub(super) agriculture: bool,
     pub(super) worship: Option<BuildingKind>,
 }
@@ -77,6 +78,7 @@ impl Needs {
             rock: true,
             fields: true,
             streets: true,
+            dense: true,
             agriculture: true,
             worship: None,
         }
@@ -100,6 +102,24 @@ impl Needs {
                     .buildings
                     .iter()
                     .any(|b| b.kind == BuildingKind::Pen && b.owner_lineage.as_deref() == Some(lineage)),
+            dense: town.is_some_and(|t| {
+                sim.buildings
+                    .iter()
+                    .filter(|b| {
+                        b.town == Some(t.id)
+                            && b.is_operational()
+                            && matches!(
+                                b.kind,
+                                BuildingKind::Apartment
+                                    | BuildingKind::TownHouse
+                                    | BuildingKind::House
+                                    | BuildingKind::Manor
+                            )
+                    })
+                    .take(4)
+                    .count()
+                    >= 4
+            }),
             streets: town.is_some_and(|t| t.planned && t.streets.len() >= 6),
             agriculture,
             worship: Some(GREAT_WORSHIP[pick]),
@@ -117,6 +137,7 @@ impl Needs {
             Quarry | Mine => self.rock,
             Fence => self.fields,
             Mill | Windmill | Vineyard | Ranch | Orchard | Silo => self.agriculture,
+            Skyscraper => self.dense && self.streets && existing.contains(&Apartment),
             BusStop | StreetLight | Lamppost | Crosswalk | ParkingLot | TelephonePole => self.streets,
             Cathedral | Mosque | Synagogue | Pagoda | Stupa => self.worship.is_none_or(|w| w == kind),
             _ => true,
@@ -494,6 +515,17 @@ mod tests {
     use BuildingKind::*;
 
     #[test]
+    fn a_tower_needs_residential_density_access_and_apartments() {
+        let mut needs = Needs::any();
+        let mut existing = HashSet::default();
+        assert!(!needs.allows(Skyscraper, &existing));
+        existing.insert(Apartment);
+        assert!(needs.allows(Skyscraper, &existing));
+        needs.dense = false;
+        assert!(!needs.allows(Skyscraper, &existing));
+    }
+
+    #[test]
     fn a_tribe_of_six_raises_its_first_workshop_before_its_next_home() {
         let built: HashSet<BuildingKind> = [Hut, Tent, Well].into_iter().collect();
         assert_eq!(first_workshop_target(Era::Stone, 6, &built), Some(Workshop));
@@ -564,6 +596,7 @@ mod tests {
             rock: false,
             fields: false,
             streets: false,
+            dense: false,
             agriculture: true,
             worship: Some(Mosque),
         };

@@ -125,6 +125,33 @@ pub(super) fn tick_age_stages(sim: &mut Simulation) {
             org.joy_ticks = (org.joy_ticks + 50).min(1200);
         }
         if stage == AgeStage::Teen && !org.attributes.contains("milestone:teen") {
+            // Only stories older than the listener count as inherited memories.
+            if let Some((_, kind)) = sim
+                .prayers
+                .encounters
+                .get(org.lineage_id.as_str())
+                .and_then(|stories| stories.iter().find(|(when, _)| *when < org.birth_tick))
+            {
+                let (story, trust) = match kind.as_str() {
+                    "harm" => ("the elders say the sky brought us pain", -0.12),
+                    "forsaken" => ("our elders prayed once and heard nothing", -0.05),
+                    "revived" => ("the elders saw the dead return", 0.15),
+                    "gift" => ("the elders tell of gifts from the sky", 0.08),
+                    _ => ("the elders say a prayer saved our people", 0.1),
+                };
+                let change = if org.traits.curiosity > org.traits.social_tendency {
+                    trust * 0.5
+                } else {
+                    trust
+                };
+                org.piety = (org.piety + change).clamp(0., 1.);
+                org.memories.insert(
+                    MemoryEntry::new(MemoryKind::Fact, story, tick)
+                        .with_salience(0.85)
+                        .with_emotion(if trust > 0. { 1 } else { -1 }),
+                );
+                org.log_life_rel(tick, "learned", story.into(), None, None);
+            }
             org.attributes.insert("milestone:teen".to_string());
             org.memories.insert(
                 MemoryEntry::new(
@@ -170,6 +197,13 @@ pub(crate) fn workshop_pull(kind: BuildingKind) -> Option<Specialty> {
         Airport | Hangar => Specialty::Pilot,
         Stadium => Specialty::Athlete,
         _ => return None,
+    })
+}
+
+fn travelling_for_work(land: &crate::sim::civ::land::land_memory::LandMemory, id: &str) -> bool {
+    land.migrations.iter().any(|m| {
+        m.cause == crate::sim::civ::society::migration::MigrationCause::Work
+            && m.members.iter().any(|member| member == id)
     })
 }
 
@@ -229,7 +263,10 @@ fn staff_projects(sim: &mut Simulation) {
     // Offer vacancies to independent adults first.
     for retrain in [false, true] {
         for o in &mut sim.organisms {
-            if o.specialty.is_some() != retrain || o.aspiration == "wanderer" || !can_work_on_construction(o)
+            if o.specialty.is_some() != retrain
+                || travelling_for_work(&sim.land, o.id.as_str())
+                || o.aspiration == "wanderer"
+                || !can_work_on_construction(o)
             {
                 continue;
             }
@@ -305,6 +342,7 @@ pub(super) fn tick_specialties(sim: &mut Simulation) {
                 && o.age_stage() == AgeStage::Adult
                 && o.specialty.is_none()
                 && o.aspiration != "wanderer"
+                && !travelling_for_work(&sim.land, o.id.as_str())
             {
                 Some((
                     i,
@@ -435,6 +473,7 @@ pub(super) fn tick_merchant_drift(sim: &mut Simulation) {
         let org = &sim.organisms[i];
         if !org.alive
             || org.age_stage() != AgeStage::Adult
+            || travelling_for_work(&sim.land, org.id.as_str())
             || org.traits.social_tendency < MERCHANT_DRIFT_SOCIAL
         {
             continue;
@@ -822,6 +861,26 @@ mod apprentice_tests {
         o.max_age = 10_000;
         o.age = age;
         o
+    }
+
+    #[test]
+    fn older_encounters_shape_belief_once_when_coming_of_age() {
+        for (kind, positive) in [("harm", false), ("answered", true)] {
+            let mut sim = Simulation::new(8);
+            sim.tick_count = 10;
+            sim.adjust_faith("lin", 1, kind);
+            let mut teen = person("teen", 3000, 10., 10.);
+            teen.birth_tick = 100;
+            teen.piety = 0.5;
+            sim.organisms = vec![teen];
+            sim.tick_count = 3100;
+            tick_age_stages(&mut sim);
+            let belief = sim.organisms[0].piety;
+            assert_ne!(belief, 0.5);
+            assert_eq!(belief > 0.5, positive);
+            tick_age_stages(&mut sim);
+            assert_eq!(sim.organisms[0].piety, belief);
+        }
     }
 
     #[test]
