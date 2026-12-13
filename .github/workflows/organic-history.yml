@@ -1,0 +1,34 @@
+name: Organic history
+on:
+  pull_request:
+    paths:
+      - 'crates/sim-core/examples/organic_history.rs'
+      - '.github/workflows/organic-history.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: organic-history-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  history:
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 91, 706]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - shell: bash
+        run: cargo run --release --locked -p sim-core --example organic_history -- ${{ matrix.seed }} | tee history.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: organic-${{ matrix.seed }}
+          path: |
+            history.log
+            stall.save
+          retention-days: 3
