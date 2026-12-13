@@ -524,3 +524,17 @@ fn historical_world_reaches_space_in_order_with_all_evidence() {
         .unwrap();
     assert_eq!(row["supported_era"], "space");
 }
+
+#[test]
+fn breakaway_town_cannot_inherit_a_spaceport_or_roads() {
+    use crate::sim::era::Era;
+    let mut sim = Simulation::new(42);
+    sim.tick_count = 183_000;
+    sim.lineage_eras.insert("parent".into(), Era::Space);
+    sim.lineage_era_since.insert("parent".into(), 1);
+    sim.inherit_era("parent", "colony");
+    let colony = crate::intern::Sym::from("colony");
+    assert_eq!(sim.lineage_eras[&colony], Era::Iron);
+    assert_eq!(sim.lineage_era_since[&colony], sim.tick_count);
+    assert_eq!(sim.era("parent"), Era::Space);
+}

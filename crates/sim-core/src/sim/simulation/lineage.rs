@@ -159,6 +159,21 @@ impl Simulation {
         let Some(era) = self.lineage_eras.get(parent).copied() else {
             return;
         };
+        // Migrants retain personal discoveries. A newly independent town has
+        // no claim to the parent's roads, public services or launch history.
+        let owner = crate::intern::Sym::from(child);
+        let supported = crate::sim::era::LADDER
+            .iter()
+            .copied()
+            .rev()
+            .find(|&candidate| candidate <= era && self.infrastructure_gaps(owner, candidate).is_empty())
+            .unwrap_or(crate::sim::era::Era::PreStone);
+        if supported != era {
+            self.lineage_eras.insert(owner, supported);
+            self.lineage_era_since.insert(owner, self.tick_count);
+            self.historical_eras.shift_remove(&owner);
+            return;
+        }
         let since = self
             .lineage_era_since
             .get(parent)
