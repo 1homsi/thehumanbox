@@ -200,6 +200,13 @@ pub(crate) fn workshop_pull(kind: BuildingKind) -> Option<Specialty> {
     })
 }
 
+fn travelling_for_work(land: &crate::sim::civ::land::land_memory::LandMemory, id: &str) -> bool {
+    land.migrations.iter().any(|m| {
+        m.cause == crate::sim::civ::society::migration::MigrationCause::Work
+            && m.members.iter().any(|member| member == id)
+    })
+}
+
 /// Fill missing essential trades before routine apprenticeships. Leave the
 /// specialty empty for independent adults so they can still take up a trade.
 fn staff_projects(sim: &mut Simulation) {
@@ -256,7 +263,10 @@ fn staff_projects(sim: &mut Simulation) {
     // Offer vacancies to independent adults first.
     for retrain in [false, true] {
         for o in &mut sim.organisms {
-            if o.specialty.is_some() != retrain || o.aspiration == "wanderer" || !can_work_on_construction(o)
+            if o.specialty.is_some() != retrain
+                || travelling_for_work(&sim.land, o.id.as_str())
+                || o.aspiration == "wanderer"
+                || !can_work_on_construction(o)
             {
                 continue;
             }
@@ -332,6 +342,7 @@ pub(super) fn tick_specialties(sim: &mut Simulation) {
                 && o.age_stage() == AgeStage::Adult
                 && o.specialty.is_none()
                 && o.aspiration != "wanderer"
+                && !travelling_for_work(&sim.land, o.id.as_str())
             {
                 Some((
                     i,
@@ -462,6 +473,7 @@ pub(super) fn tick_merchant_drift(sim: &mut Simulation) {
         let org = &sim.organisms[i];
         if !org.alive
             || org.age_stage() != AgeStage::Adult
+            || travelling_for_work(&sim.land, org.id.as_str())
             || org.traits.social_tendency < MERCHANT_DRIFT_SOCIAL
         {
             continue;

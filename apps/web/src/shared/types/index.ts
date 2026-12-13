@@ -333,7 +333,7 @@ export interface MigrationInfo {
   id: number
   lineage_id: string
   host: string
-  cause: 'famine' | 'war' | 'settlement'
+  cause: 'famine' | 'war' | 'settlement' | 'work'
   people: number
   members: string[]
   from: [number, number]
