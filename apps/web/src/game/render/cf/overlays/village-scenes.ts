@@ -1,4 +1,5 @@
 import { motionTime } from '../../../../shared/motion'
+import { DAY_TICKS } from '../../../model/calendar'
 import { TILE } from '../../../model/palette'
 import { TILE_ID } from '../../../model/terrain-ids'
 import type { CfFrame } from './frame'
@@ -50,6 +51,30 @@ export class VillageScenes {
       ctx.fillRect(Math.round(x), Math.round(y), width, height)
     }
     ctx.save()
+    const evening = tick % DAY_TICKS >= DAY_TICKS * 0.7 && tick % DAY_TICKS < DAY_TICKS * 0.85
+    const match = evening && (Math.floor(tick / DAY_TICKS) + 1) % 5 === 0
+    const flag =
+      w.season === 'scarcity'
+        ? '#a5dfea'
+        : w.season === 'decline'
+          ? '#df8043'
+          : w.season === 'recovery'
+            ? '#91c560'
+            : '#f9cf69'
+    for (const festival of w.festivals ?? []) {
+      if (festival.x == null || festival.y == null || !visible(festival.x, festival.y)) continue
+      const x = X(festival.x),
+        y = Y(festival.y)
+      for (const dx of [-13, 13]) dot(x + dx, y - 17, '#674429', 1, 17)
+      for (let dx = -12; dx <= 12; dx++) {
+        const top = y - 17 + Math.round(3 * (1 - (dx / 12) ** 2))
+        dot(x + dx, top, '#59342c', 1, 1)
+        if (dx % 5 === 0) {
+          dot(x + dx - 1, top + 1, flag, 3, 2)
+          dot(x + dx + (phase % 2), top + 3, flag, 1, 1)
+        }
+      }
+    }
     for (const house of w.buildings ?? []) {
       if (!visible(house.x, house.y)) continue
       const x = X(house.x + ((house.fw ?? 2) - 1) / 2),
@@ -70,6 +95,35 @@ export class VillageScenes {
         }
         dot(x + 6, y - 2, '#673921', 3, 4)
         dot(x + 7, y - 1, (phase + house.id) % 4 ? '#ffa93b' : '#ffe195', 1, 2)
+      }
+      if (
+        !house.ruined &&
+        !house.decorative &&
+        (house.damage ?? 0) < 0.5 &&
+        (house.construction_progress ?? house.condition ?? 1) >= 1
+      ) {
+        if (evening && (house.kind === 'restaurant' || house.kind === 'cafe')) {
+          dot(x - 6, y - 3, '#553029', 12, 4)
+          dot(x - 6, y - 3, '#c08249', 12, 1)
+          for (const dx of [-3, 3]) {
+            dot(x + dx - 1, y - 4, '#ffe2b4', 3, 1)
+            dot(x + dx, y - 5, '#d57939', 2, 1)
+            dot(x + dx + (phase % 2), y - 7 - (phase % 3), '#f7eace', 1, 2)
+          }
+        }
+        if (match && house.kind === 'stadium') {
+          const crowd = f.organisms.filter(
+            (o) =>
+              o.alive &&
+              o.lineage_id === (house.lineage_id ?? house.owner_lineage) &&
+              Math.max(Math.abs(o.x - house.x), Math.abs(o.y - house.y)) <= 6,
+          )
+          for (let i = 0; i < Math.min(9, crowd.length); i++) {
+            const row = y - 9 - ((phase + i) % 4 === 0 ? 2 : 0)
+            dot(x - 13 + i * 3, row, i % 2 ? flag : '#f8e5bf', 2, 2)
+            dot(x - 13 + i * 3, row + 2, i % 2 ? '#a0473e' : '#366187', 2, 2)
+          }
+        }
       }
       const since = tick - (house.last_damage_tick ?? -100)
       if (since >= 0 && since < 18 && time > 0) {

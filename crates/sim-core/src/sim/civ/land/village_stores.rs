@@ -172,7 +172,7 @@ pub(crate) fn ration(sim: &mut Simulation, tribe: &Tribe) {
     }
 }
 
-fn take_loaf(sim: &mut Simulation, lineage: &str) -> bool {
+pub(crate) fn take_loaf(sim: &mut Simulation, lineage: &str) -> bool {
     for b in sim.buildings.iter_mut() {
         if b.kind == BuildingKind::Bakery
             && b.is_operational()
