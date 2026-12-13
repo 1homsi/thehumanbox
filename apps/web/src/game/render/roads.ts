@@ -89,6 +89,15 @@ const departing = car(
 const front = car(['.KKK.', 'KCCCK', 'KCCCK', 'KWWWK', 'KGGGK', 'KCCCK', 'KHKHK', 'KSSSK', '.K.K.'], 5)
 const back = car(['.KKK.', 'KCCCK', 'KWWWK', 'KCCCK', 'KCCCK', 'KGGGK', 'KRCRK', 'KSSSK', '.K.K.'], 5)
 
+export function drawShuttle(ctx: Ctx, x: number, y: number, heading: readonly [number, number] | null) {
+  const side = heading && Math.abs(heading[0]) >= Math.abs(heading[1])
+  const mirror = side && heading[0] < 0
+  for (const [left, row, width, ink] of side ? busProfile : busEnd) {
+    ctx.fillStyle = ink || '#edaa38'
+    ctx.fillRect(Math.floor(x) + (mirror ? 1 - left - width : left), Math.floor(y) + row, width, 1)
+  }
+}
+
 const rear: PathPoint = { x: 0, y: 0, angle: 0 }
 const nose: PathPoint = { x: 0, y: 0, angle: 0 }
 
@@ -116,7 +125,6 @@ export function drawTraffic(
   const speed = 0.01 + hash(seed) * 0.006
   const lap = 2 * length
   for (let i = 0; i < cars; i++) {
-    const bus = transit && i === 0
     const raw = (time * speed + lap * (hash(seed * 7) + i / cars)) % lap
     // Queue behind a shuttle near both stops. A periodic easing keeps
     // arrival positions continuous without resetting the clock at rush hour.
@@ -141,24 +149,12 @@ export function drawTraffic(
     const x = ((rear.x + nose.x + 1) * tile) / 2 - uy * lane
     const y = ((rear.y + nose.y + 1) * tile) / 2 + ux * lane
     emitMapCue({ traffic: 'car', x: x / tile, y: y / tile, direction: Math.sign(dx) })
-    const color = bus ? '#edaa38' : CAR_COLORS[Math.floor(hash(seed + i * 13) * CAR_COLORS.length)]!
+    const color = CAR_COLORS[Math.floor(hash(seed + i * 13) * CAR_COLORS.length)]!
     const cx = Math.floor(x),
       cy = Math.floor(y)
     const diagonal = Math.min(Math.abs(ux), Math.abs(uy)) > 0.38
     const side = !diagonal && Math.abs(ux) > Math.abs(uy)
-    const sprite = bus
-      ? side
-        ? busProfile
-        : busEnd
-      : side
-        ? profile
-        : diagonal
-          ? uy > 0
-            ? approaching
-            : departing
-          : uy > 0
-            ? front
-            : back
+    const sprite = side ? profile : diagonal ? (uy > 0 ? approaching : departing) : uy > 0 ? front : back
     // The shadow sits in the lane. The cabin rises above it like the other map sprites.
     ctx.fillStyle = 'rgba(21,18,25,0.42)'
     ctx.fillRect(cx - (side ? 4 : 1), cy - 1, side ? 9 : 3, 3)

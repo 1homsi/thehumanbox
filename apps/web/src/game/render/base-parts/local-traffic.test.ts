@@ -1,4 +1,4 @@
-import { drawTraffic } from '../roads'
+import { drawTraffic, drawShuttle } from '../roads'
 import { buildPath } from '../trade-paths'
 import { expect, it, vi } from 'vitest'
 import type { WorldState } from '../../../shared/types'
@@ -99,10 +99,13 @@ it('runs shuttles between occupied homes and working destinations, with peak dem
     [15, 0],
   )
   drawTraffic(ctx, path, 6, 8, 100, 1, load(0.1))
+  const peak = colors.length
+  drawShuttle(ctx, 10, 20, [1, 0])
   expect(colors).toContain('#edaa38')
   world.buildings![1]!.ruined = true
   expect(load(0.1)).toBe(0)
   colors.length = 0
   drawTraffic(ctx, path, 6, 8, 100, 1, load(0.1))
+  expect(colors.length).toBeLessThan(peak)
   expect(colors).not.toContain('#edaa38')
 })

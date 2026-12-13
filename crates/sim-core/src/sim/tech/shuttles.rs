@@ -57,6 +57,17 @@ impl Simulation {
             .iter()
             .flat_map(|v| v.occupants.iter().cloned())
             .collect();
+        let mut waiting = crate::hashing::FxHashMap::<_, Vec<usize>>::default();
+        for (i, o) in self.organisms.iter().enumerate() {
+            if o.alive
+                && o.wander_target.is_some()
+                && o.mounted_vehicle.is_none()
+                && o.journey.is_none()
+                && o.fear_level <= 0.5
+            {
+                waiting.entry([o.x as i32, o.y as i32]).or_default().push(i);
+            }
+        }
         for edge in &self.road_net.edges {
             if seats == 0 {
                 break;
@@ -82,15 +93,10 @@ impl Simulation {
                 let (a, b) = (edge.path[0], edge.path[edge.path.len() - 1]);
                 let (start, end) = if reverse { (b, a) } else { (a, b) };
                 let mut occupants = Vec::new();
-                for o in &mut self.organisms {
+                for &i in waiting.get(&start).into_iter().flatten() {
+                    let o = &mut self.organisms[i];
                     let Some((tx, ty)) = o.wander_target else { continue };
-                    if !o.alive
-                        || o.mounted_vehicle.is_some()
-                        || o.journey.is_some()
-                        || o.fear_level > 0.5
-                        || (o.x as i32, o.y as i32) != (start[0], start[1])
-                        || aboard.contains(o.id.as_str())
-                    {
+                    if aboard.contains(o.id.as_str()) {
                         continue;
                     }
                     let distance = |p: [i32; 2]| tx.abs_diff(p[0]) + ty.abs_diff(p[1]);
