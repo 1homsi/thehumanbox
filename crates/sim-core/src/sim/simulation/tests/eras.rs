@@ -538,3 +538,66 @@ fn breakaway_town_cannot_inherit_a_spaceport_or_roads() {
     assert_eq!(sim.lineage_era_since[&colony], sim.tick_count);
     assert_eq!(sim.era("parent"), Era::Space);
 }
+
+#[test]
+fn every_post_space_era_requires_two_live_towns_and_reaches_the_frame() {
+    use crate::sim::{
+        civ::civ_tick::town::Town,
+        era::{Era, LADDER},
+    };
+    let mut sim = Simulation::new(706);
+    sim.set_population_limit(120);
+    let owner = one_tribe_knowing_everything_up_to(&mut sim, Era::Starweave);
+    sim.buildings.clear();
+    sim.towns.clear();
+    equip_town(&mut sim, owner, Era::Space);
+    for (i, x) in [10, 42].into_iter().enumerate() {
+        let id = i as u32 + 1;
+        sim.towns.push(Town {
+            id,
+            lineage: owner,
+            center: [x, 12],
+            planned: true,
+            ..Default::default()
+        });
+        sim.buildings.iter_mut().find(|b| b.x == x).unwrap().town = Some(id);
+        for o in sim.organisms.iter_mut().skip(i * 3).take(3) {
+            o.lineage_id = owner;
+            o.home_x = x as f32;
+            o.home_y = 12.;
+        }
+    }
+    sim.lineage_eras.insert(owner, Era::Space);
+    sim.lineage_era_since.insert(owner, 0);
+    let mut prev = Era::Space;
+    let mut count = 0;
+    for target in LADDER.into_iter().filter(|e| *e > Era::Space) {
+        sim.tick_count += prev.minimum_stay() - 1;
+        sim.update_lineage_eras();
+        assert_eq!(sim.lineage_eras[&owner], prev);
+        sim.tick_count += 1;
+        sim.towns[1].planned = false;
+        sim.update_lineage_eras();
+        assert_eq!(sim.lineage_eras[&owner], prev);
+        assert!(sim
+            .infrastructure_gaps(owner, target)
+            .contains(&"two_inhabited_towns"));
+        sim.towns[1].planned = true;
+        sim.update_lineage_eras();
+        assert_eq!(sim.lineage_eras[&owner], target);
+        let frame = sim.state_json();
+        assert_eq!(frame["current_era"], target.name());
+        let row = frame["lineage_era_progress"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["lineage_id"] == owner.as_str())
+            .unwrap();
+        assert_eq!(row["supported_era"], target.name());
+        eprintln!("{} tick={}", target.name(), sim.tick_count);
+        count += 1;
+        prev = target;
+    }
+    assert_eq!(count, 36);
+    assert_eq!(prev, Era::Starweave);
+}

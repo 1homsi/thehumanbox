@@ -143,6 +143,8 @@
     "tickInterval": "Tick interval: {ms} ms",
     "tickNote": "Lower is a faster world and more CPU. Default 100 ms.",
     "capacity": "World capacity: {count} people",
+    "adaptive": "Automatic",
+    "adaptiveNote": "Starts at 1,000. Adding people can raise the limit to 5,000 and slow the game.",
     "capacityPresets": "World capacity presets",
     "presetLight": "light",
     "presetRecommended": "recommended",

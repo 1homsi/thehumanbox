@@ -143,6 +143,8 @@
     "tickInterval": "Interwał taktu: {ms} ms",
     "tickNote": "Niższa wartość oznacza szybszy świat i większe obciążenie CPU. Domyślnie: 100 ms.",
     "capacity": "Pojemność świata: {count} osób",
+    "adaptive": "Automatycznie",
+    "adaptiveNote": "Początkowo 1000. Dodawanie ludzi może zwiększyć limit do 5000 i spowolnić grę.",
     "capacityPresets": "Ustawienia pojemności świata",
     "presetLight": "lekka",
     "presetRecommended": "zalecana",

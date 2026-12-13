@@ -139,8 +139,16 @@ function WorldSourceSection() {
       )}
       {source === 'wasm' && (
         <SettingRow
-          title={t('settings.desktop.capacity', { count: formatNumber(capacity) })}
-          desc={t('panels.population.naturalLimit', { count: formatNumber(capacity) })}
+          title={
+            capacity
+              ? t('settings.desktop.capacity', { count: formatNumber(capacity) })
+              : t('settings.desktop.capacityPresets')
+          }
+          desc={
+            capacity
+              ? t('panels.population.naturalLimit', { count: formatNumber(capacity) })
+              : t('settings.desktop.adaptiveNote')
+          }
         >
           <select
             className="lang-btn"
@@ -152,6 +160,7 @@ function WorldSourceSection() {
               setCapacity(limit)
             }}
           >
+            <option value={0}>{t('settings.desktop.adaptive')}</option>
             {capacityOptions.map((limit) => (
               <option key={limit} value={limit}>
                 {formatNumber(limit)}

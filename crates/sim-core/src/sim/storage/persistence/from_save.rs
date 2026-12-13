@@ -192,6 +192,7 @@ impl Simulation {
                 .collect(),
             tick_count: state.tick_count,
             population_limit: crate::sim::config::DEFAULT_MAX_POPULATION,
+            adaptive_population: false,
             events: state
                 .events
                 .into_iter()

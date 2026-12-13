@@ -143,6 +143,8 @@
     "tickInterval": "tick 间隔：{ms} ms",
     "tickNote": "数值越小，世界越快，占用的 CPU 越多。默认 100 ms。",
     "capacity": "世界容量：{count} 人",
+    "adaptive": "自动",
+    "adaptiveNote": "初始上限为 1,000 人。添加人口可将上限提高到 5,000 人，游戏可能会变慢。",
     "capacityPresets": "世界容量预设",
     "presetLight": "轻量",
     "presetRecommended": "推荐",

@@ -9,7 +9,7 @@ export function readCapacity() {
   } catch {
     // Storage can be disabled for a private session.
   }
-  return 1000
+  return 0
 }
 
 export function saveCapacity(limit: number) {

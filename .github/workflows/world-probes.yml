@@ -38,6 +38,7 @@ jobs:
           - {probe: era_probe, arg: 42}
           - {probe: era_probe, arg: 91}
           - {probe: population_probe, arg: 1000}
+          - {probe: population_probe, arg: auto}
           - {probe: population_probe, arg: 3500}
     steps:
       - uses: actions/download-artifact@v4

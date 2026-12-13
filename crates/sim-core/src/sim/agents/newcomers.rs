@@ -65,6 +65,9 @@ impl Simulation {
     /// Ready everyone spawned from `first` on: grown, fed and healthy, and
     /// tell the tribe they joined, if they joined one.
     pub(crate) fn welcome_newcomers(&mut self, first: usize, lineage: &str) {
+        if first < self.organisms.len() {
+            self.accommodate_arrivals();
+        }
         let now = self.tick_count;
         let joined = self.organisms[..first]
             .iter()

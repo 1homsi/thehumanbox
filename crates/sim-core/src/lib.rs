@@ -67,7 +67,7 @@ mod wasm_facade {
     }
 
     fn browser_world(mut world: Simulation) -> Simulation {
-        world.set_population_limit(crate::sim::config::BROWSER_POPULATION);
+        world.use_adaptive_population();
         world
     }
 
@@ -92,7 +92,11 @@ mod wasm_facade {
 
         #[wasm_bindgen(js_name = setPopulationLimit)]
         pub fn set_population_limit(&mut self, limit: u32) {
-            self.inner.set_population_limit(limit as usize);
+            if limit == 0 {
+                self.inner.use_adaptive_population();
+            } else {
+                self.inner.set_population_limit(limit as usize);
+            }
         }
 
         pub fn blank(seed: u64) -> Sim {

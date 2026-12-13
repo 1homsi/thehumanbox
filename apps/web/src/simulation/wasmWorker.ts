@@ -1246,7 +1246,7 @@ self.onmessage = (e: MessageEvent) => {
       break
     }
     case 'population_limit':
-      if (Number.isInteger(msg.limit) && msg.limit >= 120 && msg.limit <= 5000) {
+      if (msg.limit === 0 || (Number.isInteger(msg.limit) && msg.limit >= 120 && msg.limit <= 5000)) {
         populationLimit = msg.limit
         sim?.setPopulationLimit?.(populationLimit)
         if (sim) emit(true)
