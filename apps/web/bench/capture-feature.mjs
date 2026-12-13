@@ -189,7 +189,7 @@ const shots = []
 let exitCode = 0
 try {
   phase = 'starting Chrome'
-  chrome = await launchChrome({ port, width, height, dpr: 1, headless: true })
+  chrome = await launchChrome({ port, width, height, dpr: 1, headless: true, gpuOff: process.env.THB_SOFTWARE_RENDERING === "1" })
   const { page } = chrome
   const cmd = (c) => page.evaluate(`window.__thbBench.command(${JSON.stringify(c)})`, CALL_MS)
   const cam = () => page.evaluate('window.__thbBench.camera()', CALL_MS)
@@ -224,6 +224,12 @@ try {
     await sleep(400)
   }
   const pageInfo = await info()
+  if (process.env.THB_VERIFY_SAVE === '1') {
+    if (!(pageInfo.people > 0 && pageInfo.tick >= tick && pageInfo.tick <= tick + 600)) {
+      throw new Error(`expected a populated save near tick ${tick}, got ${pageInfo.people} people at ${pageInfo.tick}`)
+    }
+    log(`loaded saved world at tick ${pageInfo.tick} via ${pageInfo.simEngine}`)
+  }
   const tile = await page.evaluate('window.__thbBench.tile', CALL_MS)
   // A moving feature (caravan) is placed where the page's sim is now, read from its frame data.
   const at = target.kind === 'caravan' ? caravanAt(target.entity, pageInfo.tick) : { x: target.x, y: target.y }
