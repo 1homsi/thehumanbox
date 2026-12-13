@@ -11,6 +11,7 @@ fn main() {
     if std::env::args().nth(2).as_deref() == Some("replay") {
         let owner = std::env::args().nth(3).unwrap();
         let mut sim = Simulation::load_strict(seed, "stall.save").unwrap();
+        sim.use_adaptive_population();
         let mut previous = String::new();
         for day in 0..=120 {
             if day > 0 {

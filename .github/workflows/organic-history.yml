@@ -5,22 +5,6 @@ on:
       - 'crates/sim-core/examples/organic_history.rs'
       - '.github/workflows/organic-history.yml'
   workflow_dispatch:
-    inputs:
-      replay_run:
-        description: Prior organic run ID with a stall.save (leave blank for three fresh worlds)
-        type: string
-      artifact:
-        description: Exact artifact name for replay
-        type: string
-      seed:
-        description: Original seed for replay
-        type: string
-      lineage:
-        description: Lineage ID for replay
-        type: string
-      sha256:
-        description: Expected stall.save SHA256 for replay
-        type: string
 permissions:
   contents: read
   actions: read
@@ -41,7 +25,7 @@ jobs:
           path: target/release/examples/organic_history
           retention-days: 4
   replay:
-    if: inputs.replay_run != ''
+    if: github.event_name == 'pull_request'
     needs: compile
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -51,27 +35,20 @@ jobs:
           name: organic-runner
       - uses: actions/download-artifact@v4
         with:
-          name: ${{ inputs.artifact }}
-          run-id: ${{ inputs.replay_run }}
+          name: organic-706
+          run-id: 49097972737
           github-token: ${{ github.token }}
-          path: archived
-      - env:
-          HASH: ${{ inputs.sha256 }}
-          SEED: ${{ inputs.seed }}
-          OWNER: ${{ inputs.lineage }}
-        run: |
-          [[ "$HASH" =~ ^[a-f0-9]{64}$ && "$SEED" =~ ^[0-9]+$ && -n "$OWNER" ]]
-          mv archived/stall.save .
-          echo "$HASH  stall.save" | sha256sum -c -
+      - run: |
+          echo '9809c9b62b99b4da9f75d0649b92d7590b90df8a33d54b1448b6548f7dcc7606  stall.save' | sha256sum -c -
           chmod +x organic_history
-          ./organic_history "$SEED" replay "$OWNER" | tee replay.log
+          ./organic_history 706 replay 41fb3669 | tee replay.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: replay
           path: replay.log
   history_1:
-    if: github.event_name == 'workflow_dispatch' && inputs.replay_run == ''
+    if: github.event_name == 'workflow_dispatch'
     needs: compile
     runs-on: ubuntu-24.04
     strategy:
