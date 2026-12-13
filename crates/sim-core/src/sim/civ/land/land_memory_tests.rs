@@ -166,3 +166,52 @@ fn what_the_land_remembers_is_saved_and_moves_with_the_map() {
     let old: LandMemory = serde_json::from_str("{}").unwrap();
     assert!(old.is_empty());
 }
+
+#[test]
+fn industrial_pressure_changes_seasons_gradually_and_clean_air_recovers() {
+    let mut sim = world(1, [100, 100]);
+    sim.tick_count = LAND_PHASE;
+    let baseline = sim.season_temperature_now();
+    sim.smog.push(crate::sim::civ::land::smog::SmogSource {
+        x: 100.,
+        y: 100.,
+        strength: 1.,
+    });
+    for _ in 0..6 {
+        sim.tick_land_memory();
+        sim.tick_count += LAND_STEP;
+    }
+    assert_eq!(sim.land.warming, 4);
+    sim.tick_count = LAND_PHASE;
+    assert!(sim.season_temperature_now() > baseline);
+    sim.smog.clear();
+    for _ in 0..4 {
+        sim.tick_count += LAND_STEP;
+        sim.tick_land_memory();
+    }
+    assert_eq!(sim.land.warming, 0);
+}
+
+#[test]
+fn scholars_record_old_foundations_once() {
+    let mut sim = world(1, [100, 100]);
+    sim.organisms[0].specialty = Some("scholar".into());
+    sim.land.ruins.push(TownRuin {
+        id: 7,
+        lineage: "old".into(),
+        name: "Oldfolk".into(),
+        center: [101, 100],
+        abandoned_tick: 0,
+        role: TownRole::Mining,
+    });
+    for day in [19, 20, 21] {
+        sim.tick_count = day * DAY_LENGTH + LAND_PHASE;
+        sim.tick_land_memory();
+        let records = sim.organisms[0]
+            .life_log
+            .iter()
+            .filter(|e| e.text.contains("Oldfolk"))
+            .count();
+        assert_eq!(records, usize::from(day >= 20));
+    }
+}

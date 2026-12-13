@@ -115,7 +115,8 @@ pub(crate) fn forage_season(season: &str) -> f32 {
 impl Simulation {
     /// Today's temperature offset: the season, and a hard winter's bite.
     pub(crate) fn season_temperature_now(&self) -> f32 {
-        season_temperature(self.season()) - if self.hard_winter { HARD_WINTER_CHILL } else { 0.0 }
+        season_temperature(self.season()) + f32::from(self.land.warming.min(250)) / 100.
+            - if self.hard_winter { HARD_WINTER_CHILL } else { 0.0 }
     }
 
     /// Each winter is foretold as autumn begins, giving tribes (and their
