@@ -35,6 +35,25 @@ function car(rows: string[], ground: number) {
   return runs
 }
 
+const busProfile = car(
+  [
+    '.KKKKKKKKKKKKK.',
+    'KCCCCCCCCCCCCCK',
+    'KWWKWWKWWKWWKGK',
+    'KGGKGGKGGKGGKGK',
+    'KCCCCCCCCCCCKCK',
+    'KHHHHHHHHHHHKHK',
+    'KRKKCCCCCCKKKHK',
+    'DKSSKDDDDKSSKKD',
+    '..KK......KK...',
+  ],
+  7,
+)
+const busEnd = car(
+  ['.KKKKK.', 'KCCCCCK', 'KKHHHKK', 'KWWWWWK', 'KGGGGGK', 'KCCCCCK', 'KHCCCHK', 'KSSSSSK', '.K...K.'],
+  6,
+)
+
 const profile = car(
   ['...KKKKK...', '..KCCCCCK..', '.KGWWKGWWK.', 'KCCCCCCCCCK', 'KRKKCCCKKHK', 'DKSSKCKSSKD', '..KK...KK..'],
   5,
@@ -70,6 +89,15 @@ const departing = car(
 const front = car(['.KKK.', 'KCCCK', 'KCCCK', 'KWWWK', 'KGGGK', 'KCCCK', 'KHKHK', 'KSSSK', '.K.K.'], 5)
 const back = car(['.KKK.', 'KCCCK', 'KWWWK', 'KCCCK', 'KCCCK', 'KGGGK', 'KRCRK', 'KSSSK', '.K.K.'], 5)
 
+export function drawShuttle(ctx: Ctx, x: number, y: number, heading: readonly [number, number] | null) {
+  const side = heading && Math.abs(heading[0]) >= Math.abs(heading[1])
+  const mirror = side && heading[0] < 0
+  for (const [left, row, width, ink] of side ? busProfile : busEnd) {
+    ctx.fillStyle = ink || '#edaa38'
+    ctx.fillRect(Math.floor(x) + (mirror ? 1 - left - width : left), Math.floor(y) + row, width, 1)
+  }
+}
+
 const rear: PathPoint = { x: 0, y: 0, angle: 0 }
 const nose: PathPoint = { x: 0, y: 0, angle: 0 }
 
@@ -82,16 +110,27 @@ export function drawTraffic(
   tile: number,
   time: number,
   seed: number,
+  demand = 0,
 ) {
   const length = path.total * tile
   if (tier < 6 || length < tile * 4) return
-  const cars = Math.min(5, Math.max(1, Math.floor(length / (tile * 8))))
+  const transit = demand > 0 && length >= tile * 8
+  const cars = Math.min(
+    5,
+    Math.max(1, Math.floor(length / 24)),
+    Math.max(1, Math.floor(length / (tile * 8))) + (transit ? demand : 0),
+  )
   // One speed per road keeps following distances constant. At either end
   // the car slows, swaps lanes and returns along the same road.
   const speed = 0.01 + hash(seed) * 0.006
   const lap = 2 * length
   for (let i = 0; i < cars; i++) {
-    const phase = (time * speed + lap * (hash(seed * 7) + i / cars)) % lap
+    const raw = (time * speed + lap * (hash(seed * 7) + i / cars)) % lap
+    // Queue behind a shuttle near both stops. A periodic easing keeps
+    // arrival positions continuous without resetting the clock at rush hour.
+    const phase = transit
+      ? raw - (Math.sin((raw * 2 * Math.PI) / length) * length * 0.65) / (2 * Math.PI)
+      : raw
     const reverse = phase >= length
     const d = reverse ? lap - phase : phase
     const margin = Math.min(d, length - d)

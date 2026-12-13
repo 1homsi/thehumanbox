@@ -726,6 +726,7 @@ impl Simulation {
         self.tick_fleet();
         self.tick_ferries();
         self.tick_rails();
+        self.tick_shuttles();
         crate::sim::civ::land::village_carts::tick_carts(self);
         for _ in 0..crate::sim::beat::beats(self.tick_count, crate::sim::tech::plantings::PLANT_STEP_TICKS, 0)
         {
