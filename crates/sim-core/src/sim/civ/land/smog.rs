@@ -3,11 +3,13 @@
 //! down. Woodland drinks the smoke in, so a tribe or a god who plants trees
 //! around its mills breathes easier, and the later ages learn to build clean.
 
+use crate::hashing::FxHashMap;
 use crate::math::DetMath;
 use crate::sim::civ::eras::Era;
 use crate::sim::cosmos::DAY_LENGTH;
 use crate::sim::simulation::Simulation;
 use crate::sim::tech::buildings::BuildingKind;
+use crate::world::tiles::Tile;
 use serde::{Deserialize, Serialize};
 
 /// How far a source's smoke reaches, in tiles.
@@ -96,6 +98,60 @@ impl Simulation {
         out
     }
 
+    /// Rain washes industrial fallout into surface water. Rebuild from live
+    /// emitters so that closing a plant or filtering its smoke clears the plume.
+    fn runoff(&self, exposure: &mut FxHashMap<(i32, i32), f32>) {
+        let mut edge: Vec<_> = exposure
+            .iter()
+            .filter(|&(&(x, y), &v)| v > BREATHLESS && self.grid.get(x, y) == Tile::Water)
+            .map(|(&p, &v)| (p, v))
+            .collect();
+        for _ in 0..6 {
+            let mut next = Vec::new();
+            for ((x, y), value) in edge {
+                let diluted = value * 0.82;
+                if diluted < 0.05 {
+                    continue;
+                }
+                for point in [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)] {
+                    if self.grid.get(point.0, point.1) != Tile::Water {
+                        continue;
+                    }
+                    let old = exposure.entry(point).or_default();
+                    if diluted > *old {
+                        *old = diluted;
+                        next.push((point, diluted));
+                    }
+                }
+            }
+            edge = next;
+        }
+    }
+
+    fn avoid_pollution(&mut self, exposure: &FxHashMap<(i32, i32), f32>) {
+        for animal in &mut self.animals {
+            if !animal.alive || animal.is_tame() || animal.sleeping || animal.away || animal.kind.monster() {
+                continue;
+            }
+            let (x, y) = (animal.x as i32, animal.y as i32);
+            let mut best = exposure.get(&(x, y)).copied().unwrap_or_default();
+            if best <= BREATHLESS {
+                continue;
+            }
+            let mut step = (0, 0);
+            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let p = (x + dx, y + dy);
+                let level = exposure.get(&p).copied().unwrap_or_default();
+                if level < best && animal.kind.fits_ground(self.grid.get(p.0, p.1)) {
+                    best = level;
+                    step = (dx, dy);
+                }
+            }
+            animal.x += step.0 as f32;
+            animal.y += step.1 as f32;
+        }
+    }
+
     /// Once a day: recompute the smoke, sour the soil under it, and wear on
     /// the people breathing it.
     pub(crate) fn tick_smog(&mut self) {
@@ -106,6 +162,7 @@ impl Simulation {
         if self.smog.is_empty() {
             return;
         }
+        let mut exposure = FxHashMap::default();
         let reach = SMOG_REACH as i32;
         for s in &self.smog {
             for dy in -reach..=reach {
@@ -114,12 +171,16 @@ impl Simulation {
                     if d >= SMOG_REACH {
                         continue;
                     }
-                    let amount = SMOG_SOURING * s.strength * (1.0 - d / SMOG_REACH);
+                    let smoke = s.strength * (1.0 - d / SMOG_REACH);
+                    *exposure.entry((s.x as i32 + dx, s.y as i32 + dy)).or_default() += smoke;
+                    let amount = SMOG_SOURING * smoke;
                     self.grid
                         .reduce_fertility(s.x as i32 + dx, s.y as i32 + dy, amount);
                 }
             }
         }
+        self.runoff(&mut exposure);
+        self.avoid_pollution(&exposure);
         let now = self.tick_count;
         let thick: Vec<(usize, f32)> = self
             .organisms
@@ -163,6 +224,46 @@ mod tests {
         f.condition = 1.0;
         sim.buildings.push(f);
         sim
+    }
+
+    #[test]
+    fn fish_follow_cleaner_water_and_stop_retreating_after_shutdown() {
+        use crate::organism::animal::{Animal, AnimalKind};
+        let mut sim = factory_world(false);
+        for y in 95..=105 {
+            for x in 95..=118 {
+                sim.grid.set(x, y, Tile::Grass);
+            }
+        }
+        for x in 102..=116 {
+            sim.grid.set(x, 101, Tile::Water);
+        }
+        sim.animals = vec![Animal::new(1, 105., 101., AnimalKind::Fish)];
+        sim.tick_count = DAY_LENGTH;
+        sim.tick_smog();
+        assert_eq!((sim.animals[0].x, sim.animals[0].y), (106., 101.));
+        sim.buildings.clear();
+        sim.tick_count += DAY_LENGTH;
+        sim.tick_smog();
+        assert_eq!(sim.animals[0].x, 106.);
+    }
+
+    #[test]
+    fn runoff_does_not_cross_dry_land() {
+        let mut sim = factory_world(false);
+        for y in 95..=105 {
+            for x in 95..=118 {
+                sim.grid.set(x, y, Tile::Grass);
+            }
+        }
+        for x in [100, 101, 102, 104] {
+            sim.grid.set(x, 101, Tile::Water);
+        }
+        let mut cells = FxHashMap::default();
+        cells.insert((100, 101), 1.);
+        sim.runoff(&mut cells);
+        assert!(cells[&(102, 101)] < cells[&(101, 101)]);
+        assert!(!cells.contains_key(&(104, 101)));
     }
 
     #[test]
