@@ -537,12 +537,17 @@ impl Simulation {
         gap: i32,
     ) -> Option<(i32, i32)> {
         const REACH: i32 = 10;
+        let worker = (self.organisms[idx].x as i32, self.organisms[idx].y as i32);
         let mut best: Option<((i32, i32), i32)> = None;
         for dy in -REACH..=REACH {
             for dx in -REACH..=REACH {
                 let p = (from.0 + dx, from.1 + dy);
                 let d = dx.abs() + dy.abs();
-                if d > REACH || manhattan(p, avoid) < gap || best.is_some_and(|(_, bd)| d >= bd) {
+                if d > REACH
+                    || manhattan(p, worker) > WORK_REACH
+                    || manhattan(p, avoid) < gap
+                    || best.is_some_and(|(_, bd)| d >= bd)
+                {
                     continue;
                 }
                 if self.workable_ground(p.0, p.1)
@@ -732,6 +737,27 @@ mod tests {
         assert_eq!(plan.skill, Skill::Fishing);
         assert_eq!(plan.spot, (109, 100), "the spot is the shore tile nearest home");
         assert_eq!(sim.organisms[0].thought, "going fishing");
+    }
+
+    #[test]
+    fn redirection_skips_a_nearer_site_outside_the_workers_range() {
+        let mut sim = shore();
+        let rejected = (118, 100);
+        for x in 110..=125 {
+            for y in 90..=110 {
+                sim.grid.set(x, y, Tile::Sand);
+            }
+        }
+        sim.grid.set(121, 100, Tile::Grass);
+        assert_eq!(
+            sim.spot_further_along(0, Skill::Woodcutting, rejected, rejected, 3),
+            None
+        );
+        sim.grid.set(114, 100, Tile::Grass);
+        assert_eq!(
+            sim.spot_further_along(0, Skill::Woodcutting, rejected, rejected, 3),
+            Some((114, 100))
+        );
     }
 
     #[test]

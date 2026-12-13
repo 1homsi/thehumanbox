@@ -8,7 +8,7 @@ class CensusTests(unittest.TestCase):
 
     def test_day_zero(self):
         page = "".join(report(self.rows[:1], self.rows[:1], 0, 42))
-        self.assertIn('points="0.00,', page)
+        self.assertEqual(page.count("<circle"), 4)
 
     def test_matching_worlds(self):
         self.assertFalse(compare(self.rows, self.rows, 10))

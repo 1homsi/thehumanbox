@@ -45,6 +45,11 @@ em{color:#77d9b0}b{color:#f8be60}p{line-height:1.6}</style>"""
         peak = max(1, max(float(r[key]) for r in base + candidate))
         yield f'<article>{html.escape(key.replace("_"," "))} · <b>{float(base[-1][key]):g}</b> / <em>{float(candidate[-1][key]):g}</em><svg viewBox="0 0 320 100">'
         for color, rows in [("#f8be60", base), ("#77d9b0", candidate)]:
+            if len(rows) == 1:
+                y = 97 - 94 * float(rows[0][key]) / peak
+                radius = 3 if rows is base else 1.5
+                yield f'<circle cx="3" cy="{y:.2f}" r="{radius}" fill="{color}"/>'
+                continue
             points = " ".join(f'{i*320/max(days, 1):.2f},{97-94*float(r[key])/peak:.2f}' for i, r in enumerate(rows))
             yield f'<polyline points="{points}" fill="none" stroke="{color}" stroke-width="2"/>'
         yield '</svg></article>'
