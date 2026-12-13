@@ -208,3 +208,38 @@ fn settlement_requires_arrival_before_homes_move() {
     );
     assert_eq!(sim.land.stats.refugees, 0);
 }
+
+#[test]
+fn an_open_forge_draws_a_worker_only_if_the_job_survives_the_trip() {
+    use crate::sim::{era::Era, tech::buildings::Building};
+    for closed in [false, true] {
+        let mut sim = world(&[("oak", 7, [100, 100], 4), ("oak", 5, [140, 100], 5)]);
+        sim.towns = vec![town(1, "oak", [100, 100]), town(2, "oak", [140, 100])];
+        sim.lineage_eras.insert("oak".into(), Era::Modern);
+        for o in &mut sim.organisms {
+            o.age = o.max_age / 2;
+            o.specialty = None;
+            o.aspiration = String::new();
+            o.health = 1.;
+            o.partner_id = None;
+            o.is_leader = false;
+        }
+        let mut forge = Building::new(1, BuildingKind::Forge, 140, 100, Some("oak".into()), 0);
+        forge.town = Some(2);
+        forge.condition = 1.;
+        sim.buildings.push(forge);
+        pass(&mut sim, 3);
+        assert_eq!(sim.land.migrations[0].cause, MigrationCause::Work);
+        assert_eq!(sim.organisms[0].home_x, 100.);
+        if closed {
+            sim.buildings.clear();
+        }
+        arrive(&mut sim);
+        assert_eq!(sim.organisms[0].home_x, if closed { 100. } else { 140. });
+        assert_eq!(
+            sim.organisms[0].specialty.as_deref(),
+            if closed { None } else { Some("smith") }
+        );
+        assert_eq!(sim.land.stats.refugees, 0);
+    }
+}
