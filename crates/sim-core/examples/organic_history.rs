@@ -77,10 +77,22 @@ fn main() {
         .find(|e| !missing.contains(e.name()))
         .unwrap_or(Era::PreStone);
     let mut recovered = last;
+    let mut previous = sim.lineage_eras.clone();
     for day in start..=start + DAYS {
         if day > start {
             sim.tick_n(DAY_LENGTH as u32);
         }
+        for (&owner, &era) in &sim.lineage_eras {
+            if let Some(&before) = previous.get(&owner) {
+                if era < before {
+                    println!(
+                        "day={day} owner={owner} decline={before:?}->{era:?} gaps_at_sample={:?}",
+                        sim.infrastructure_gaps(owner, before)
+                    );
+                }
+            }
+        }
+        previous.clone_from(&sim.lineage_eras);
         let leader = sim.lineage_eras.values().copied().max().unwrap_or(Era::PreStone);
         if leader > high {
             high = leader;
