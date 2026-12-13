@@ -56,13 +56,66 @@ pub(crate) fn tick_unrest(sim: &mut Simulation, tick: u64) {
             continue;
         }
         let u = sim.lineage_unrest.entry(lid.clone()).or_insert(0.0);
+        let before = *u;
         *u += UNREST_PER_DAY;
+        if before < 0.5 && *u >= 0.5 {
+            petition(sim, &lid, &poor, tick);
+            continue;
+        }
         if *u >= UNREST_THRESHOLD {
             *u = 0.0;
             rise_up(sim, &lid, &poor, tick);
         }
     }
     sim.lineage_unrest.retain(|_, u| *u > 0.0);
+}
+
+/// Protest before rebellion. A solvent government can spend two coins per
+/// petitioner to move households above subsistence before the next census.
+fn petition(sim: &mut Simulation, lid: &str, poor: &[usize], tick: u64) {
+    let home = sim.lineage_homes.get(lid).copied();
+    let cost = poor.len() as u64 * 2;
+    let funded = sim.governments.get_mut(lid).is_some_and(|government| {
+        if government.treasury < cost {
+            return false;
+        }
+        government.treasury -= cost;
+        true
+    });
+    for &i in poor {
+        let o = &mut sim.organisms[i];
+        if funded {
+            o.wealth += 2;
+        }
+        if o.energy < 0.5
+            || o.hydration < 0.5
+            || o.journey.is_some()
+            || o.intent.is_some()
+            || o.fear_level > 0.4
+            || o.wander_target.is_some()
+        {
+            continue;
+        }
+        if let Some([x, y, _]) = home {
+            if (o.x - x as f32).abs() + (o.y - y as f32).abs() <= 24. {
+                o.wander_target = Some((x, y));
+                o.think(
+                    if funded {
+                        "our petition won relief"
+                    } else {
+                        "we need a fair share"
+                    },
+                    tick,
+                );
+            }
+        }
+    }
+    let detail = if funded {
+        format!("{} petitioners won {cost} coins in relief", poor.len())
+    } else {
+        format!("{} protesters demand relief from poverty", poor.len())
+    };
+    crate::sim::world_events::push_event(&mut sim.events, tick, "protest", lid, &detail);
 }
 
 /// The poor of a tribe take half of the richest person's wealth and share it.
@@ -223,6 +276,31 @@ mod reform_tests {
     use super::*;
     use crate::sim::civ::government::GovernmentKind;
     use crate::sim::simulation::Simulation;
+
+    #[test]
+    fn petition_draws_on_real_reserves_and_heads_off_rebellion() {
+        for treasury in [13, 14] {
+            let mut sim = Simulation::new(107);
+            sim.organisms.truncate(8);
+            for (i, o) in sim.organisms.iter_mut().enumerate() {
+                o.alive = true;
+                o.lineage_id = "clan".into();
+                o.wealth = if i == 0 { 40 } else { 0 };
+            }
+            let mut gov = Government::new("clan".into(), GovernmentKind::Republic, 0);
+            gov.treasury = treasury;
+            sim.governments.insert("clan".into(), gov);
+            for day in 1..=6 {
+                tick_unrest(&mut sim, day * crate::sim::cosmos::DAY_LENGTH);
+            }
+            assert_eq!(sim.events.iter().filter(|e| e.etype == "protest").count(), 1);
+            assert_eq!(sim.events.iter().any(|e| e.etype == "rebellion"), treasury < 14);
+            assert_eq!(
+                sim.governments["clan"].treasury,
+                if treasury == 14 { 0 } else { 13 }
+            );
+        }
+    }
 
     #[test]
     fn a_rising_deposes_a_rich_leader_for_one_of_the_poor_and_cuts_the_tax() {
