@@ -192,14 +192,25 @@ impl Simulation {
     /// Where `skill` can be worked from near `from`, if anywhere.
     /// The tribe's nearest field that wants work: a ripe one first (with
     /// `true`), else a growing one to tend.
-    fn field_to_work(&self, lineage: &str, from: (i32, i32)) -> Option<((i32, i32), bool)> {
+    fn field_to_work(&self, idx: usize, lineage: &str, from: (i32, i32)) -> Option<((i32, i32), bool)> {
         let tick = self.tick_count;
         self.farms
             .iter()
             .filter(|f| f.owner_lineage == lineage && !f.harvested && !f.withered)
             .map(|f| ((f.x, f.y), f.is_mature(tick)))
-            .filter(|&(p, _)| manhattan(p, from) <= WORK_REACH)
+            .filter(|&(p, _)| manhattan(p, from) <= WORK_REACH && self.accepts_work_site(idx, p))
             .min_by_key(|&(p, ripe)| (!ripe, manhattan(p, from), p))
+    }
+
+    // Ignore faint hearsay. A fresh warning, active hazard or route failure
+    // outweighs a proven location until the warning fades or the path clears.
+    pub(super) fn accepts_work_site(&self, idx: usize, p: (i32, i32)) -> bool {
+        let o = &self.organisms[idx];
+        crate::world::grid::WorldGrid::in_bounds(p.0, p.1)
+            && self.grid.hazard_at(p.0, p.1) < 0.45
+            && self.grid.get(p.0, p.1) != Tile::Fire
+            && o.danger_memory.get(&p).copied().unwrap_or_default() < 0.35
+            && !o.route.borrow().recently_blocked(p)
     }
 
     fn work_spot(&self, skill: Skill, from: (i32, i32)) -> Option<(i32, i32)> {
@@ -233,7 +244,7 @@ impl Simulation {
             Skill::Quarrying if o.fetch_stone_until > self.tick_count => 0.3,
             Skill::Woodcutting if o.inv_wood == 0 => 0.1,
             // A ripe field waits for nobody; a growing one can use the hands.
-            Skill::Farming => match self.field_to_work(&o.lineage_id, (o.x as i32, o.y as i32)) {
+            Skill::Farming => match self.field_to_work(idx, &o.lineage_id, (o.x as i32, o.y as i32)) {
                 Some((_, true)) => 0.5,
                 Some((_, false)) => 0.1,
                 None => -1.0,
@@ -292,9 +303,9 @@ impl Simulation {
             && self.on_minute(20, idx as u64 + 10);
         let cut_off = self.organisms[idx]
             .work
-            .is_some_and(|plan| self.organisms[idx].route.borrow().recently_blocked(plan.spot));
+            .is_some_and(|plan| !self.accepts_work_site(idx, plan.spot));
         if cut_off {
-            self.organisms[idx].work = None;
+            self.tend_daily_work(idx);
             return;
         }
         if !on_schedule && !in_the_fields && !looking {
@@ -356,10 +367,11 @@ impl Simulation {
                     skill != Skill::Farming
                         && manhattan(p, here) <= REMEMBERED_REACH
                         && self.spot_still_good(skill, p)
+                        && self.accepts_work_site(idx, p)
                 });
             let (spot, harvest) = if skill == Skill::Farming {
                 let lineage = self.organisms[idx].lineage_id;
-                match self.field_to_work(&lineage, here) {
+                match self.field_to_work(idx, &lineage, here) {
                     Some(field) => field,
                     None => continue,
                 }
@@ -369,9 +381,17 @@ impl Simulation {
                     None => continue,
                 }
             };
-            if self.organisms[idx].route.borrow().recently_blocked(spot) {
-                continue;
-            }
+            let spot = if self.accepts_work_site(idx, spot) {
+                spot
+            } else {
+                let Some(alternate) = self.spot_further_along(idx, skill, spot, spot, 3) else {
+                    continue;
+                };
+                if manhattan(here, alternate) > WORK_REACH {
+                    continue;
+                }
+                alternate
+            };
             self.organisms[idx].work = Some(WorkPlan {
                 skill,
                 spot,
@@ -462,7 +482,8 @@ impl Simulation {
             };
             // A shore is fine to stand on to watch, though not a place to wander to.
             if !self.workable_ground(target.0, target.1)
-                || self.organisms[child].route.borrow().recently_blocked(target)
+                || !self.accepts_work_site(child, target)
+                || !self.accepts_work_site(child, spot)
             {
                 continue;
             }
@@ -508,6 +529,7 @@ impl Simulation {
     /// Another place to do `skill`, near `from` but at least `gap` tiles from `avoid`.
     fn spot_further_along(
         &self,
+        idx: usize,
         skill: Skill,
         from: (i32, i32),
         avoid: (i32, i32),
@@ -522,7 +544,10 @@ impl Simulation {
                 if d > REACH || manhattan(p, avoid) < gap || best.is_some_and(|(_, bd)| d >= bd) {
                     continue;
                 }
-                if self.spot_still_good(skill, p) {
+                if self.workable_ground(p.0, p.1)
+                    && self.spot_still_good(skill, p)
+                    && self.accepts_work_site(idx, p)
+                {
                     best = Some((p, d));
                 }
             }
@@ -551,7 +576,7 @@ impl Simulation {
         if plan.misses >= MISSES_BEFORE_MOVING {
             let tick = self.tick_count;
             self.organisms[idx].skills.forget_spot_at(skill, plan.spot);
-            match self.spot_further_along(skill, plan.spot, plan.spot, 4) {
+            match self.spot_further_along(idx, skill, plan.spot, plan.spot, 4) {
                 Some(next) => {
                     plan.spot = next;
                     plan.misses = 0;
@@ -606,13 +631,30 @@ impl Simulation {
         if plan.skill == Skill::Farming {
             let lineage = self.organisms[idx].lineage_id;
             let here = (self.organisms[idx].x as i32, self.organisms[idx].y as i32);
-            self.organisms[idx].work = self
-                .field_to_work(&lineage, here)
-                .map(|(spot, harvest)| WorkPlan {
-                    spot,
-                    harvest,
-                    ..plan
-                });
+            self.organisms[idx].work =
+                self.field_to_work(idx, &lineage, here)
+                    .map(|(spot, harvest)| WorkPlan {
+                        spot,
+                        harvest,
+                        ..plan
+                    });
+            return;
+        }
+        if !self.accepts_work_site(idx, plan.spot) {
+            let alternate = self.spot_further_along(idx, plan.skill, plan.spot, plan.spot, 3);
+            self.organisms[idx].work = alternate.map(|spot| WorkPlan {
+                spot,
+                misses: 0,
+                ..plan
+            });
+            self.organisms[idx].think(
+                if alternate.is_some() {
+                    "looking for a safer place to work"
+                } else {
+                    "heading away from danger"
+                },
+                tick,
+            );
             return;
         }
         // The tree was felled or the berries picked: move to the next one close by.
@@ -628,7 +670,9 @@ impl Simulation {
                 Skill::Woodcutting => self.nearest_tile(plan.spot, Tile::Grass, 6),
                 _ => self.nearest_tile(plan.spot, Tile::Food, 6),
             };
-            self.organisms[idx].work = next.map(|spot| WorkPlan { spot, ..plan });
+            self.organisms[idx].work = next
+                .filter(|&p| self.accepts_work_site(idx, p))
+                .map(|spot| WorkPlan { spot, ..plan });
         }
     }
 }
@@ -683,6 +727,32 @@ mod tests {
         assert_eq!(plan.skill, Skill::Fishing);
         assert_eq!(plan.spot, (109, 100), "the spot is the shore tile nearest home");
         assert_eq!(sim.organisms[0].thought, "going fishing");
+    }
+
+    #[test]
+    fn fishing_changes_with_warnings_without_erasing_experience() {
+        let mut sim = shore();
+        sim.tick_count = morning(0);
+        let home_shore = (109, 100);
+        let o = &mut sim.organisms[0];
+        o.skills.set(Skill::Fishing, 0.9);
+        o.skills.note_spot(Skill::Fishing, home_shore, true);
+        o.danger_memory.insert(home_shore, 0.9);
+        sim.assign_daily_work(0);
+        let first = sim.organisms[0].work.unwrap();
+        assert_eq!(first.skill, Skill::Fishing);
+        assert!(manhattan(first.spot, home_shore) >= 3);
+        sim.organisms[0].danger_memory.insert(first.spot, 0.8);
+        sim.tick_count += 1;
+        sim.assign_daily_work(0);
+        let second = sim.organisms[0].work.unwrap();
+        assert_ne!(second.spot, first.spot);
+        assert_ne!(second.spot, home_shore);
+        sim.organisms[0].danger_memory.insert(home_shore, 0.1);
+        sim.organisms[0].work = None;
+        sim.tick_count = morning(0) + DAY_LENGTH;
+        sim.assign_daily_work(0);
+        assert_eq!(sim.organisms[0].work.unwrap().spot, home_shore);
     }
 
     #[test]
