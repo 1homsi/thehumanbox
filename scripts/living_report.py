@@ -26,7 +26,22 @@ def compare(base, candidate, days):
     return failures
 
 
+def indicators(rows):
+    """Separate actual observations from changes in population size."""
+    result = []
+    for row in rows:
+        enriched = row.copy()
+        for key, denominator in [("skilled", "alive"), ("unassigned", "adults"),
+                                 ("empty_purses", "alive"), ("connected_towns", "towns")]:
+            if key in row:
+                total = float(row[denominator])
+                enriched[key + "_percent"] = 100 * float(row[key]) / total if total else 0
+        result.append(enriched)
+    return result
+
+
 def report(base, candidate, days, seed):
+    base, candidate = indicators(base), indicators(candidate)
     yield """<!doctype html><meta charset=utf-8><title>World census</title>
 <style>body{background:#231b14;color:#ffebbf;font:15px monospace;margin:4vw}
 main{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
@@ -38,6 +53,7 @@ em{color:#77d9b0}b{color:#f8be60}p{line-height:1.6}</style>"""
         changes = [f'{r["day"]} · {html.escape(r["era"])}' for i, r in enumerate(rows)
                    if not i or r["era"] != rows[i-1]["era"]]
         yield f'<p>{name} world era by day &nbsp; {" → ".join(changes)}</p>'
+    yield "<p>Career changes compare employed adults at consecutive daily samples. Unassigned excludes wanderers. Care and build gaps count lineages with sick people or projects but no matching adult specialist. Empty purses include children. Food units are carried stock. Woodland counts wooded biome tiles. Emissions are raw industrial output before tree absorption. Unrest counts affected lineages. Piety is the average among survivors.</p>"
     yield "<main>"
     for key in candidate[0]:
         if key in ("day", "era"):
