@@ -1,0 +1,85 @@
+//! cargo run --release -p sim-core --example era_probe -- 706 42 91
+//! Set ERA_OUTPUT to an existing directory to capture the first full Space frame.
+use sim_core::sim::{era::Era, simulation::Simulation};
+fn main() {
+    for seed in std::env::args().skip(1) {
+        let mut sim = Simulation::new_head_start(seed.parse().unwrap());
+        sim.set_population_limit(sim_core::sim::config::BROWSER_POPULATION);
+        let mut previous = Era::PreStone;
+        let mut parties = std::collections::BTreeSet::new();
+        for _ in 0..400 {
+            sim.tick_n(600);
+            for m in &sim.land.migrations {
+                if m.cause.name() == "settlement" {
+                    parties.insert(m.id);
+                }
+            }
+            let Some((&owner, &era)) = sim.lineage_eras.iter().max_by_key(|(l, e)| (**e, l.as_str())) else {
+                break;
+            };
+            if sim.tick_count.is_multiple_of(12_000) {
+                let alive = sim.organisms.iter().filter(|o| o.alive).count();
+                let plots = sim.buildings.iter().filter(|b| !b.decorative).count();
+                let residents = sim
+                    .organisms
+                    .iter()
+                    .filter(|o| o.alive && o.lineage_id == owner)
+                    .count();
+                let projects = sim
+                    .buildings
+                    .iter()
+                    .filter(|b| !b.decorative && b.owner_lineage == Some(owner) && !b.is_complete())
+                    .count();
+                println!(
+                    "day={} alive={alive} plots={plots} residents={residents} projects={projects} leader={owner} era={} gaps={:?}",
+                    sim.tick_count / 600,
+                    era.name(),
+                    sim.infrastructure_gaps(owner, Era::Space)
+                );
+            }
+            if era <= previous {
+                continue;
+            }
+            previous = era;
+            let roads = sim
+                .road_net
+                .edges
+                .iter()
+                .filter(|r| {
+                    r.owner == owner.as_str()
+                        && r.grade == 2
+                        && r.complete()
+                        && r.path.len() >= 5
+                        && r.path.iter().all(|&[x, y]| sim.grid.is_road(x, y))
+                })
+                .count();
+            let tiles = sim.grid.road.iter().filter(|&&r| r == 1).count();
+            println!("seed={seed} tick={} tribe={owner} era={} paved={roads} tracks={tiles} expeditions={} settlements={}",sim.tick_count,era.name(),parties.len(),sim.land.stats.settled);
+            if era == Era::Space {
+                assert!(roads > 0);
+                for k in [
+                    "factory",
+                    "power_plant",
+                    "hospital",
+                    "datacenter",
+                    "airport",
+                    "spaceport",
+                ] {
+                    assert!(
+                        sim.buildings.iter().any(|b| b.owner_lineage == Some(owner)
+                            && b.is_operational()
+                            && b.kind.name() == k),
+                        "missing {k}"
+                    );
+                }
+                let frame = sim.state_json();
+                assert_eq!(frame["current_era"], "space");
+                if let Ok(dir) = std::env::var("ERA_OUTPUT") {
+                    std::fs::write(format!("{dir}/frame-{seed}.json"), frame.to_string()).unwrap();
+                }
+                break;
+            }
+        }
+        assert!(previous >= Era::Space, "seed {seed} stalled at {previous:?}");
+    }
+}

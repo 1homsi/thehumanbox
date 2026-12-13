@@ -1,4 +1,4 @@
-//! People the player sends into the world arrive ready to live: young
+//! People the player sends into the world arrive ready to live:
 //! adults, fed and rested, in couples when they come as a group, and of
 //! whichever sex a tribe they join has run out of. Before this every
 //! "new tribe" was five orphaned infants, and a single newcomer to a tribe
@@ -65,12 +65,23 @@ impl Simulation {
     /// Ready everyone spawned from `first` on: grown, fed and healthy, and
     /// tell the tribe they joined, if they joined one.
     pub(crate) fn welcome_newcomers(&mut self, first: usize, lineage: &str) {
+        if first < self.organisms.len() {
+            self.accommodate_arrivals();
+        }
         let now = self.tick_count;
         let joined = self.organisms[..first]
             .iter()
             .any(|o| o.alive && o.lineage_id == lineage);
+        // A crowd represents a cross-section of adults. Keep single arrivals and
+        // founding couples young enough to start a family. Sample inside the adult
+        // boundaries to avoid rounding a new adult down to a teen.
+        let crowd = self.organisms.len() - first > 4;
         for i in first..self.organisms.len() {
-            let span = self.rng.random_range(0.35f32..0.42);
+            let span = if crowd {
+                self.rng.random_range(0.351f32..0.749)
+            } else {
+                self.rng.random_range(0.351f32..0.42)
+            };
             let o = &mut self.organisms[i];
             o.age = (o.max_age as f32 * span) as u32;
             o.energy = o.energy.max(0.85);
@@ -123,6 +134,18 @@ mod tests {
         o.age = 9_000;
         o.sex = Sex::Male;
         o
+    }
+
+    #[test]
+    fn a_crowd_spans_adult_generations() {
+        let mut sim = Simulation::new(706);
+        let start = sim.organisms.len();
+        assert!(sim.apply_command_json(r#"{"cmd":"spawn","x":100,"y":100,"count":50}"#));
+        let group = &sim.organisms[start..];
+        assert_eq!(group.len(), 50);
+        assert!(group.iter().all(|o| o.age_stage() == AgeStage::Adult));
+        assert!(group.iter().any(|o| o.age * 2 < o.max_age));
+        assert!(group.iter().any(|o| o.age * 3 > o.max_age * 2));
     }
 
     #[test]

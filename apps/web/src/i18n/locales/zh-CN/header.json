@@ -10,7 +10,7 @@
   "moonTitle": "月相：{phase}",
   "moonBody": "第 {year} 年，第 {day} 天。",
   "eraTitle": "时代：{era}",
-  "eraBody": "决定资源以及人们的行为方式。",
+  "eraBody": "至少一半人口已达到的时代。打开部落列表查看各部落的进度。",
   "stats": "统计",
   "statsBody": "人口图表、出生与死亡，以及血脉随时间的增长。",
   "civTitle": "文明",

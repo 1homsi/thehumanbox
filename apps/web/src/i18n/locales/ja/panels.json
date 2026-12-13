@@ -188,7 +188,15 @@
       "other": "{count} 部族が存亡の危機"
     }
   },
+  "infrastructure": {
+    "days": "残り日数 {count}",
+    "connected_road": "連絡道路",
+    "paved_road": "舗装道路",
+    "completed_launch": "打ち上げ成功",
+    "two_inhabited_towns": "人の住む町が2つ"
+  },
   "population": {
+    "naturalLimit": "自然増加の上限は{count}人です。出産予定を含みます。手動でさらに人を追加できます。",
     "people": "人口",
     "alive": "{count} 人が生存。",
     "milestone": "次の節目 {count}",

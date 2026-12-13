@@ -1,3 +1,4 @@
+import { lineageLife } from '../../../../shared/lineageEras'
 import { visibleScenery } from '../../building-draw/scenery'
 import type { SpriteLayer } from 'xipjs'
 import type { Building } from '../../../../shared/types'
@@ -103,10 +104,11 @@ export class BuildingsDriver implements CfDriver {
       this.sigAtlasEpoch = -1
       return true
     }
-    if (this.tiersFor !== world.lineage_eras || this.branchesFor !== world.lineage_branches) {
-      this.tiersFor = world.lineage_eras
+    const localEras = lineageLife(world)
+    if (this.tiersFor !== localEras || this.branchesFor !== world.lineage_branches) {
+      this.tiersFor = localEras
       this.branchesFor = world.lineage_branches
-      this.tiers = lineageEraIndexes(world.lineage_eras, world.lineage_branches)
+      this.tiers = lineageEraIndexes(localEras, world.lineage_branches)
       this.tiersEpoch++
     }
     if (this.culturesFor !== world.nations) {

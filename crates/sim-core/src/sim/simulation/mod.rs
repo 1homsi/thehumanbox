@@ -34,6 +34,7 @@ pub mod era_branches;
 mod flocks;
 mod helpers;
 mod herds;
+pub(crate) mod infrastructure;
 mod lineage;
 mod living;
 mod memory;
@@ -79,6 +80,7 @@ pub struct Simulation {
     pub carcasses: Vec<Carcass>,
     pub tick_count: u64,
     pub(crate) population_limit: usize,
+    pub(crate) adaptive_population: bool,
     pub events: VecDeque<Event>,
     pub history: History,
     pub drought: DroughtState,
@@ -120,6 +122,8 @@ pub struct Simulation {
     pub lineage_homes: HashMap<String, [i32; 3]>,
     pub lineage_eras: HashMap<crate::intern::Sym, super::era::Era>,
     pub lineage_era_since: HashMap<crate::intern::Sym, u64>,
+    pub(crate) infrastructure_loss_since: HashMap<crate::intern::Sym, u64>,
+    pub(crate) historical_eras: HashMap<crate::intern::Sym, crate::sim::era::history::Progress>,
     pub lineage_branches: HashMap<crate::intern::Sym, era_branches::LineageBranch>,
     /// The highest generation born in each tribe, counted from 1 for the founders.
     pub lineage_generations_reached: HashMap<String, u32>,
@@ -338,6 +342,7 @@ impl Simulation {
             carcasses: Vec::new(),
             tick_count: 0,
             population_limit: DEFAULT_MAX_POPULATION,
+            adaptive_population: false,
             events: VecDeque::new(),
             history: History::default(),
             drought: DroughtState::default(),
@@ -365,6 +370,8 @@ impl Simulation {
             lineage_homes: HashMap::default(),
             lineage_eras: HashMap::default(),
             lineage_era_since: HashMap::default(),
+            infrastructure_loss_since: HashMap::default(),
+            historical_eras: HashMap::default(),
             lineage_branches: HashMap::default(),
             lineage_generations_reached: HashMap::default(),
             lineage_unrest: HashMap::default(),
@@ -476,10 +483,28 @@ impl Simulation {
         }
     }
 
-    /// Sets the natural population ceiling for this runtime. Hosted and WASM
+    /// Browser preference. Reconstruct the initial bracket from the loaded
+    /// residents, then expand only in response to player additions, never births.
+    pub fn use_adaptive_population(&mut self) {
+        self.adaptive_population = true;
+        self.population_limit = crate::sim::config::BROWSER_POPULATION;
+        self.accommodate_arrivals();
+    }
+
+    pub(crate) fn accommodate_arrivals(&mut self) {
+        if self.adaptive_population {
+            let used = crate::sim::growth::population_slots_used(&self.organisms);
+            if used > self.population_limit {
+                self.population_limit = (used.div_ceil(500) * 500).min(MAX_POPULATION_LIMIT);
+            }
+        }
+    }
+
+    /// Sets the natural population ceiling for this runtime. Hosted
     /// worlds keep the conservative default; downloadable worlds can opt into
     /// a much larger long game without changing the save format.
     pub fn set_population_limit(&mut self, limit: usize) -> usize {
+        self.adaptive_population = false;
         self.population_limit = limit.clamp(MIN_POPULATION_LIMIT, MAX_POPULATION_LIMIT);
         self.population_limit
     }

@@ -864,6 +864,16 @@ mod tests {
 
     #[test]
     fn seeded_reproduction_preserves_father_inheritance() {
+        seeded_reproduction(80, 350, 2);
+    }
+
+    #[test]
+    fn browser_births_above_old_world_and_family_limits() {
+        seeded_reproduction(350, crate::sim::config::BROWSER_POPULATION, 61);
+        seeded_reproduction(999, crate::sim::config::BROWSER_POPULATION, 666);
+    }
+
+    fn seeded_reproduction(slots_used: usize, limit: usize, family: usize) {
         let mut rng = StdRng::seed_from_u64(42);
         let mut mother = test_organism("mother", Sex::Female, true, &mut rng);
         mother.age = 4_000;
@@ -888,7 +898,8 @@ mod tests {
         grid.biome.fill(Biome::Grassland as u8);
         grid.fertility.fill(0.75);
         let mut events = VecDeque::new();
-        let lineages = lineage_population_slots(&organisms);
+        let mut lineages = lineage_population_slots(&organisms);
+        lineages.insert(organisms[0].lineage_id, family);
         let ids = living_index(&organisms);
         // A normal-sized world uses its bonded partner even with this small fixture.
         let mut rng = StdRng::seed_from_u64(42);
@@ -900,8 +911,8 @@ mod tests {
             &mut events,
             &mut rng,
             ReproductionPopulation {
-                slots_used: 80,
-                limit: 350,
+                slots_used,
+                limit,
                 lineage_counts: &lineages,
                 org_idx_by_id: &ids,
             },

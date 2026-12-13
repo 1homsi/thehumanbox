@@ -192,7 +192,15 @@
       "other": "{count} tribù sull'orlo"
     }
   },
+  "infrastructure": {
+    "days": "Giorni rimanenti {count}",
+    "connected_road": "Collegamento stradale",
+    "paved_road": "Strada asfaltata",
+    "completed_launch": "Lancio completato",
+    "two_inhabited_towns": "Due città abitate"
+  },
   "population": {
+    "naturalLimit": "Limite di crescita naturale {count} · Include le nascite previste. Puoi aggiungere altre persone a mano.",
     "people": "persone",
     "alive": "{count} vive.",
     "milestone": "prossimo traguardo {count}",

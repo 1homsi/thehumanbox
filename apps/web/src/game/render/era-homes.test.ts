@@ -17,9 +17,9 @@ describe('era tiers', () => {
 })
 
 describe('era indexes', () => {
-  it('lists the 45 eras of the sim in order', () => {
-    expect(ERA_ORDER.length).toBe(45)
-    expect(new Set(ERA_ORDER).size).toBe(45)
+  it('lists the 48 eras of the sim in order', () => {
+    expect(ERA_ORDER.length).toBe(48)
+    expect(new Set(ERA_ORDER).size).toBe(48)
     expect(ERA_ORDER[0]).toBe('pre_stone')
     expect(ERA_ORDER[44]).toBe('rebirth')
   })
@@ -32,7 +32,7 @@ describe('era indexes', () => {
     expect(eraIndex('rebirth')).toBe(44)
     expect(eraIndex(undefined)).toBe(0)
     expect(eraIndex('')).toBe(0)
-    expect(eraIndex('an era from a newer sim')).toBe(44)
+    expect(eraIndex('an era from a newer sim')).toBe(47)
   })
 
   it('agrees with the tiers', () => {

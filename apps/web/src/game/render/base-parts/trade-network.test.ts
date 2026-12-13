@@ -285,12 +285,29 @@ describe('traffic and barriers on a planned road', () => {
     { lineage_id: 'a', era_name: 'modern' },
     { lineage_id: 'b', era_name: 'modern' },
   ]
-  const CAR_COLORS = ['#c8392b', '#2f4f8a', '#e9e4d8', '#3f7a3a', '#d9a23a']
+  function street(modernTraffic: boolean) {
+    const snapshot = world({ caravans: [], trade_routes: [], lineage_eras: modernTraffic ? modern : [] })
+    snapshot.grid.roads = Array.from({ length: 20 }, (_, y) =>
+      Array.from({ length: 20 }, (_, x) => (cells.includes(y * 20 + x) ? 1 : 0)),
+    )
+    snapshot.net_edges = [
+      {
+        id: 1,
+        kind: 'road',
+        grade: 2,
+        owner: 'a',
+        complete: true,
+        path: Array.from(cells).flatMap((i) => [i % 20, Math.floor(i / 20)]),
+      },
+    ] as WorldState['net_edges']
+    const { ctx, calls } = recorder()
+    drawTradeNetwork2D(ctx, snapshot, bounds, 5000, 'caravans', planner)
+    // The shadow marks ground contact. The roof extends above the lane.
+    return calls.filter((c) => c.op === 'fillRect' && c.fill === 'rgba(21,18,25,0.42)')
+  }
 
   it('puts cars of the modern ages on the road tiles, and none in the early ages', () => {
-    const { ctx, calls } = recorder()
-    drawTradeNetwork2D(ctx, world({ lineage_eras: modern }), bounds, 5000, 'roads', planner)
-    const cars = calls.filter((c) => c.op === 'fillRect' && CAR_COLORS.includes(c.fill))
+    const cars = street(true)
     expect(cars.length).toBeGreaterThan(0)
     const onRoad = new Set<string>()
     for (const i of cells) onRoad.add(`${i % 20},${Math.floor(i / 20)}`)
@@ -299,9 +316,7 @@ describe('traffic and barriers on a planned road', () => {
       const cy = Math.floor((car.args[1]! + car.args[3]! / 2) / TILE)
       expect(onRoad.has(`${cx},${cy}`)).toBe(true)
     }
-    const early = recorder()
-    drawTradeNetwork2D(early.ctx, world(), bounds, 5000, 'roads', planner)
-    expect(early.calls.filter((c) => CAR_COLORS.includes(c.fill))).toHaveLength(0)
+    expect(street(false)).toHaveLength(0)
   })
 
   it('puts the red barrier of an embargoed route at the middle of the road', () => {

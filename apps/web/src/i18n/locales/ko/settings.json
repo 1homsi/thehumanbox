@@ -143,6 +143,8 @@
     "tickInterval": "tick 간격: {ms} ms",
     "tickNote": "값이 작을수록 세계가 빨라지고 CPU 사용량이 늘어납니다. 기본값은 100 ms입니다.",
     "capacity": "세계 수용 인원: {count}명",
+    "adaptive": "자동",
+    "adaptiveNote": "처음에는 1,000명입니다. 주민을 추가하면 최대 5,000명까지 늘어나 게임이 느려질 수 있습니다.",
     "capacityPresets": "세계 수용 인원 프리셋",
     "presetLight": "가볍게",
     "presetRecommended": "권장",

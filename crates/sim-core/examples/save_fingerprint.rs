@@ -22,6 +22,8 @@ fn main() {
         .next()
         .map_or(3000, |s| s.parse().expect("ticks is a number"));
     let mut sim = Simulation::new(seed);
+    // Mirror the browser constructor so both engines simulate identical settings.
+    sim.set_population_limit(sim_core::sim::config::BROWSER_POPULATION);
     while sim.tick_count < ticks {
         sim.tick();
     }

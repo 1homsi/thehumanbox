@@ -1,3 +1,4 @@
+import { readCapacity, saveCapacity, capacityOptions } from '../../simulation/capacity'
 import { presets, useAudioSettings } from '../../game/audio/settings'
 import { useEffect, useState } from 'react'
 import clsx from 'clsx'
@@ -43,6 +44,7 @@ interface Props {
 }
 
 function WorldSourceSection() {
+  const [capacity, setCapacity] = useState(readCapacity)
   const source = getWorldSource()
   const [recoveries, setRecoveries] = useState<RecoveryWorld[]>([])
   const [storageMessage, setStorageMessage] = useState<string | null>(null)
@@ -134,6 +136,39 @@ function WorldSourceSection() {
         <p role="status" className="settings-note" style={{ color: 'var(--px-gold-text)' }}>
           {t('settings.quotaWarning', { mb: formatNumber(remaining) })}
         </p>
+      )}
+      {source === 'wasm' && (
+        <SettingRow
+          title={
+            capacity
+              ? t('settings.desktop.capacity', { count: formatNumber(capacity) })
+              : t('settings.desktop.capacityPresets')
+          }
+          desc={
+            capacity
+              ? t('panels.population.naturalLimit', { count: formatNumber(capacity) })
+              : t('settings.desktop.adaptiveNote')
+          }
+        >
+          <select
+            className="lang-btn"
+            aria-label={t('settings.desktop.capacityPresets')}
+            value={capacity}
+            onChange={(e) => {
+              const limit = Number(e.target.value)
+              saveCapacity(limit)
+              setCapacity(limit)
+            }}
+          >
+            <option value={0}>{t('settings.desktop.adaptive')}</option>
+            {capacityOptions.map((limit) => (
+              <option key={limit} value={limit}>
+                {formatNumber(limit)}
+                {limit >= 2000 ? ' · ' + t('settings.desktop.presetExperimental') : ''}
+              </option>
+            ))}
+          </select>
+        </SettingRow>
       )}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <span className="lang-btn active">🎮 {t('settings.web.privateWorld')}</span>

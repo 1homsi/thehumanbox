@@ -297,3 +297,7 @@ describe('road driver with diagonal railways', () => {
     expect(b.get(railJoinKey(ROAD_S | ROAD_NW))).toBeUndefined()
   })
 })
+
+it('keeps local asphalt when a dirt trade route shares a street', () => {
+  expect(resolveCell(ROAD_TRACK, 1, 2) >> 8).toBe(2)
+})

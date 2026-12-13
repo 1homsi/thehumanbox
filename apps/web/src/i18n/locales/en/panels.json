@@ -192,7 +192,15 @@
       "other": "{count} tribes on the brink"
     }
   },
+  "infrastructure": {
+    "days": "Days remaining {count}",
+    "connected_road": "Connected road",
+    "paved_road": "Paved road",
+    "completed_launch": "Completed launch",
+    "two_inhabited_towns": "Two inhabited towns"
+  },
   "population": {
+    "naturalLimit": "Natural growth limit {count} · Includes pending births. You can add more people by hand.",
     "people": "people",
     "alive": "{count} alive.",
     "milestone": "next milestone {count}",

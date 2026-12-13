@@ -225,3 +225,14 @@ describe('nation names', () => {
     expect(named[0]!.priority).toBeGreaterThan(rok.priority)
   })
 })
+
+it('shows a town’s own supported historical era up close', () => {
+  const w = world()
+  w.lineage_era_progress = [
+    { lineage_id: 'a', era_name: 'industrial', supported_era: 'industrial', historical_era: 'Motor' },
+    { lineage_id: 'b', era_name: 'space', supported_era: 'modern' },
+  ] as WorldState['lineage_era_progress']
+  const near = collectSettlementLabels(w, bounds, 2)
+  expect(near.find((l) => l.title === 'ROK')?.sub).toBe('Motor')
+  expect(near.find((l) => l.title === 'MALA')?.sub).toBe('modern')
+})

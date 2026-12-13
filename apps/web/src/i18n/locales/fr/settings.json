@@ -143,6 +143,8 @@
     "tickInterval": "Intervalle de tick : {ms} ms",
     "tickNote": "Une valeur plus basse rend le monde plus rapide et consomme davantage de CPU. Par défaut : 100 ms.",
     "capacity": "Capacité du monde : {count} personnes",
+    "adaptive": "Automatique",
+    "adaptiveNote": "Départ à 1 000. Ajouter des habitants peut porter la limite à 5 000 et ralentir le jeu.",
     "capacityPresets": "Préréglages de capacité du monde",
     "presetLight": "léger",
     "presetRecommended": "recommandé",

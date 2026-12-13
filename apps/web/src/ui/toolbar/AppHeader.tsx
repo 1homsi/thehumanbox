@@ -1,3 +1,4 @@
+import { worldEra } from '../../shared/world-era'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
 import type { PrayerInfo, WorldState } from '../../shared/types'
@@ -43,6 +44,7 @@ export function AppHeader({
   onAnswerPrayer,
   worldActions,
 }: Props) {
+  const displayedEra = worldEra(world)
   const showMore = useUIStore((s) => s.showMore)
   const panelOpen = useUIStore((s) => s.panelOpen)
   const isFullscreen = useUIStore((s) => s.isFullscreen)
@@ -54,6 +56,7 @@ export function AppHeader({
   const toggleLeft = useUIStore((s) => s.toggleLeft)
   const leftOpen = useUIStore((s) => s.leftOpen)
   const toggleMore = useUIStore((s) => s.toggleMore)
+  const openCiv = useUIStore((s) => s.openCiv)
   const openStats = useUIStore((s) => s.openStats)
   const openOrgSearch = useUIStore((s) => s.openOrgSearch)
   const openChronicles = useUIStore((s) => s.openChronicles)
@@ -166,6 +169,7 @@ export function AppHeader({
         {world && (
           <PopulationChip
             population={livePopulation}
+            limit={world.population_limit}
             sick={sickOrgs}
             showSick={!!world.active_outbreaks?.length}
           />
@@ -195,16 +199,17 @@ export function AppHeader({
               </Tooltip>
             )
           })()}
-        {world?.current_era && world.current_era !== 'genesis' && world.current_era !== 'equilibrium' && (
-          <Tooltip tip={tip(t('header.eraTitle', { era: eraWord(world.current_era) }), t('header.eraBody'))}>
-            <span
-              className={clsx('hdr-chip', 'era-badge', `era-${world.current_era}`)}
-              role="img"
-              aria-label={t('header.eraTitle', { era: eraWord(world.current_era) })}
+        {displayedEra && displayedEra !== 'genesis' && displayedEra !== 'equilibrium' && (
+          <Tooltip tip={tip(t('header.eraTitle', { era: eraWord(displayedEra) }), t('header.eraBody'))}>
+            <button
+              type="button"
+              className={clsx('hdr-chip', 'era-badge', `era-${displayedEra.replaceAll(' ', '-')}`)}
+              onClick={openCiv}
+              aria-label={t('header.eraTitle', { era: eraWord(displayedEra) })}
               tabIndex={0}
             >
-              {eraWord(world.current_era)}
-            </span>
+              {eraWord(displayedEra)}
+            </button>
           </Tooltip>
         )}
         {world && <WeatherChip world={world} />}

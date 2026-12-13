@@ -8,6 +8,7 @@ const model = vi.hoisted(() => ({
   tickN: vi.fn(),
   stride: 1,
   setStride: vi.fn(),
+  setPopulationLimit: vi.fn(),
   deltaFrame: vi.fn(),
   fullFrame: vi.fn(),
   fromSerialized: vi.fn<(seed: bigint, bytes: Uint8Array) => unknown>(),
@@ -58,6 +59,7 @@ vi.mock('../wasm/sim-core/sim_core.js', () => ({
       model.blank(seed)
       return new this()
     }
+    setPopulationLimit = model.setPopulationLimit
     tickN(n: number) {
       model.tickN(n)
       model.tick += BigInt(n * model.stride)
@@ -607,6 +609,13 @@ describe('browser simulation scheduling', () => {
     expect(model.deltaFrame.mock.calls.length + model.fullFrame.mock.calls.length).toBeLessThanOrEqual(12)
     // Fast-forward must not multiply expensive full-terrain snapshots.
     expect(model.fullFrame).toHaveBeenCalledTimes(1)
+  })
+
+  it('changes capacity without restarting and ignores malformed limits', () => {
+    expect(model.setPopulationLimit).toHaveBeenLastCalledWith(1000)
+    send({ type: 'population_limit', limit: 3500 })
+    send({ type: 'population_limit', limit: 5001 })
+    expect(model.setPopulationLimit).toHaveBeenLastCalledWith(3500)
   })
 
   it('asks the engine for long strides at the top speed and single ticks below it', async () => {

@@ -576,6 +576,11 @@ fn era_entry_ticks_survive_a_save_and_old_saves_start_the_stay_at_loading() {
     sim.tick_count = 50_000;
     sim.lineage_eras.insert("lin-a".into(), Era::Medieval);
     sim.lineage_era_since.insert("lin-a".into(), 41_000);
+    sim.historical_eras
+        .entry("lin-a".into())
+        .or_default()
+        .advance(Era::Medieval, 41000, 50000, |_| true)
+        .unwrap();
     let value = serde_json::to_value(sim.to_save_state()).expect("serialize");
     assert_eq!(value["lineage_era_since"]["lin-a"], 41_000);
 
@@ -583,11 +588,23 @@ fn era_entry_ticks_survive_a_save_and_old_saves_start_the_stay_at_loading() {
     let loaded = Simulation::from_save(sim.world_seed, kept);
     assert_eq!(loaded.lineage_eras.get("lin-a"), Some(&Era::Medieval));
     assert_eq!(loaded.lineage_era_since.get("lin-a"), Some(&41_000));
+    assert_eq!(
+        loaded.historical_eras["lin-a"]
+            .current(Era::Medieval)
+            .unwrap()
+            .name,
+        "Gunpowder"
+    );
 
     let mut value = value;
     value
         .as_object_mut()
         .expect("save")
+        .remove("historical_eras")
+        .unwrap();
+    value
+        .as_object_mut()
+        .unwrap()
         .remove("lineage_era_since")
         .expect("the field was saved");
     let old: SaveState = serde_json::from_value(value).expect("old save");

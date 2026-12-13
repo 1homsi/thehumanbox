@@ -77,6 +77,8 @@ describe('road style by era', () => {
     expect(roadStyle('medieval')).toBe('cobble')
     expect(roadStyle(undefined)).toBe('track')
     expect(roadStyle('genesis')).toBe('track')
+    expect(roadStyle('modern')).toBe('paved')
+    expect(roadStyle('oneiric')).toBe('paved')
   })
 })
 

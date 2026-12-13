@@ -45,18 +45,20 @@ const CIVIC_KINDS: [BuildingKind; 7] = [
 /// Unit steps from the plaza centre along the four streets: east, south, west, north.
 const ARMS: [(i32, i32); 4] = [(1, 0), (0, 1), (-1, 0), (0, -1)];
 
-const MAX_TOWNS: usize = 3;
+fn town_limit(residents: usize) -> usize {
+    (5 + residents / 60).min(16)
+}
 const FIRST_TOWN_PEOPLE: usize = 1;
-const NEW_TOWN_PEOPLE: usize = 10;
+const NEW_TOWN_PEOPLE: usize = 6;
 const TOWN_SPACING: i32 = 28;
 const CLUSTER_CELL: i32 = 12;
-const PLAN_PEOPLE: usize = 8;
+const PLAN_PEOPLE: usize = 6;
 const ABANDON_REACH: i32 = 30;
 pub(crate) const PARENT_REACH: i32 = 30;
 const HOME_REACH: i32 = 16;
 const HOME_WEIGHT: usize = 3;
-const CROSS_STREETS: [(usize, i32); 2] = [(20, 5), (40, 9)];
-const CROSS_LENGTH: i32 = 5;
+const CROSS_STREETS: [(usize, i32); 5] = [(12, 5), (24, 9), (48, 13), (96, 17), (192, 21)];
+const CROSS_LENGTH: i32 = 8;
 
 type HomesByLineage = std::collections::BTreeMap<crate::intern::Sym, Vec<[i32; 2]>>;
 
@@ -290,21 +292,22 @@ pub(crate) fn tick_towns(sim: &mut Simulation) {
 }
 
 fn found_towns(sim: &mut Simulation, homes: &HomesByLineage) {
-    let homes = &settled_points(sim, homes);
+    let settlements = &settled_points(sim, homes);
     let mut covered = None;
     let mut founded: Vec<(String, [i32; 2])> = Vec::new();
-    for (lineage, list) in homes {
+    for (lineage, list) in settlements {
+        let limit = town_limit(homes.get(lineage).map_or(0, Vec::len));
         let mut centres: Vec<[i32; 2]> = sim
             .towns
             .iter()
             .filter(|t| &t.lineage == lineage)
             .map(|t| t.center)
             .collect();
-        if centres.len() >= MAX_TOWNS {
+        if centres.len() >= limit {
             continue;
         }
         for (count, at) in clusters(list) {
-            if centres.len() >= MAX_TOWNS {
+            if centres.len() >= limit {
                 break;
             }
             let need = if centres.is_empty() {
@@ -400,6 +403,26 @@ fn grow_towns(sim: &mut Simulation, people: &HashMap<u32, usize>) {
         let covered = built_tiles(sim);
         let mut added = Vec::new();
         for (ux, uy) in ARMS {
+            // Extend only from an existing arm. A blocked street must not resume beyond an obstacle.
+            let end = STREET_START + STREET_LENGTH - 1;
+            let mut tip = end.min(step);
+            while tip < step && sim.towns[i].streets.contains(&[cx + ux * tip, cy + uy * tip]) {
+                tip += 1;
+                let (x, y) = (cx + ux * tip, cy + uy * tip);
+                if sim.towns[i].streets.contains(&[x, y]) {
+                    continue;
+                }
+                if !WorldGrid::in_bounds(x, y)
+                    || !sim.grid.get(x, y).road_ground()
+                    || !pavable(sim, x, y)
+                    || covered.contains(&(x, y))
+                    || reserved_by_other(sim, x, y, id)
+                {
+                    break;
+                }
+                pave(sim, x, y);
+                sim.towns[i].streets.push([x, y]);
+            }
             let root = [cx + ux * step, cy + uy * step];
             if !sim.towns[i].streets.contains(&root) {
                 continue;
@@ -779,7 +802,7 @@ pub(super) fn connect_frontage(sim: &mut Simulation, kind: BuildingKind, x: i32,
     ];
     let covered = built_tiles(sim);
     let mut blocked = [false; 4];
-    for d in 0..=6 {
+    for d in 0..=12 {
         for (i, (sx, sy, dx, dy)) in doors.iter().copied().enumerate() {
             if blocked[i] {
                 continue;
@@ -1075,8 +1098,29 @@ mod tests {
     }
 
     #[test]
+    fn growing_city_extends_connected_streets() {
+        let mut sim = clan_sim(11, TOWN_TIER);
+        tick_towns(&mut sim);
+        let [x, y] = sim.towns[0].center;
+        let id = sim.towns[0].id;
+        let mut counts = vec![sim.towns[0].streets.len()];
+        for (people, step) in CROSS_STREETS {
+            grow_towns(&mut sim, &[(id, people)].into_iter().collect());
+            counts.push(sim.towns[0].streets.len());
+            if step <= 17 {
+                for k in STREET_START..=step {
+                    assert!(sim.towns[0].streets.contains(&[x + k, y]));
+                }
+            }
+        }
+        println!("street counts {counts:?}");
+        assert!(counts[..5].windows(2).all(|a| a[1] > a[0]));
+        assert_eq!(town_limit(300), 10);
+    }
+
+    #[test]
     fn a_hamlet_paves_a_plaza_with_four_streets_round_its_centre() {
-        let mut sim = clan_sim(12, TOWN_TIER);
+        let mut sim = clan_sim(CROSS_STREETS[0].0 - 1, TOWN_TIER);
         tick_towns(&mut sim);
         assert_eq!(sim.towns.len(), 1, "one plaza for the clan");
         let town = sim.towns[0].clone();

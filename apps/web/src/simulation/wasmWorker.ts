@@ -43,6 +43,7 @@ import {
 
 type StartMsg = {
   type: 'start'
+  populationLimit?: number
   id: string
   seed: string
   tickMs?: number
@@ -58,6 +59,7 @@ type StartMsg = {
 }
 type InMsg =
   | StartMsg
+  | { type: 'population_limit'; limit: number }
   | { type: 'pause'; requestId?: number }
   | { type: 'resume'; requestId?: number }
   | { type: 'visibility'; hidden: boolean; keepRunning?: boolean }
@@ -100,7 +102,8 @@ const MIGRATION_DELAY_MS = 20_000
 const MIGRATION_PAUSE_MS = 2_000
 const LOCK_WAIT_MS = 4_000
 
-type SimInstance = InstanceType<SimClass>
+type SimInstance = InstanceType<SimClass> & { setPopulationLimit?: (limit: number) => void }
+let populationLimit = 1000
 // Set when the engine starts, before any world is made or loaded.
 let Sim: SimClass
 let sim: SimInstance | null = null
@@ -358,6 +361,7 @@ function migratedOriginal(saved: SavedWorld, restored: SimInstance): PreserveRet
 function replaceSimulation(candidate: SimInstance, nextSeed: string) {
   const previous = sim
   sim = candidate
+  sim.setPopulationLimit?.(populationLimit)
   seed = nextSeed
   previous?.free()
   // The page's watches (famine warnings and the like) start over: the world they were watching is gone.
@@ -1041,6 +1045,7 @@ async function start(msg: StartMsg) {
     sim = empty ? Sim.blank(BigInt(seed)) : headStart ? Sim.headStart(BigInt(seed)) : new Sim(BigInt(seed))
     if (empty) manuallyPaused = true
   }
+  sim.setPopulationLimit?.(populationLimit)
   const startup: WorkerStartup = {
     engine: engine.fallback === null ? 'threads' : 'single',
     threads: engine.threads,
@@ -1088,6 +1093,7 @@ self.onmessage = (e: MessageEvent) => {
       // Only the first start() runs (`started` guards the rest); don't let a
       // duplicate message replace the promise a pending reload waits on.
       if (!startup) {
+        populationLimit = msg.populationLimit ?? 1000
         startupRunning = true
         startup = start(msg)
           .catch((error: unknown) => {
@@ -1239,6 +1245,13 @@ self.onmessage = (e: MessageEvent) => {
       })
       break
     }
+    case 'population_limit':
+      if (msg.limit === 0 || (Number.isInteger(msg.limit) && msg.limit >= 120 && msg.limit <= 5000)) {
+        populationLimit = msg.limit
+        sim?.setPopulationLimit?.(populationLimit)
+        if (sim) emit(true)
+      }
+      break
     case 'speed':
       {
         const valid =

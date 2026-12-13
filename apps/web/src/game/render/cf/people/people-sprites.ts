@@ -69,6 +69,7 @@ import {
   glideFactor,
   idleClock,
   paceOf,
+  walkingTempo,
   pepOf,
   scatterX,
   scatterY,
@@ -485,7 +486,6 @@ export class PeopleSprites {
         this.phase[j] = orgAnimPhase(id)
         this.appearance[j] = deterministicAppearanceIndex(id)
         this.radius[j] = orgVariant(id).bodyRadius
-        this.pace[j] = paceOf(this.phase[j])
         this.offX[j] = scatterX(this.phase[j])
         this.offY[j] = scatterY(this.phase[j])
       }
@@ -536,7 +536,9 @@ export class PeopleSprites {
       const vigour = pepOf(stage, org.energy, org.health)
       const pep = activity !== 0 ? PEP_CALM : vigour
       this.act[j] = activity
-      this.stride[j] = strideOf(stage, vigour)
+      const tempo = walkingTempo(org)
+      this.pace[j] = paceOf(this.phase[j]) * tempo
+      this.stride[j] = strideOf(stage, vigour) * (tempo < 1 ? 1.12 : 1 / tempo)
       this.breathMs[j] = breathPeriod(this.phase[j], pep)
       this.breathDown[j] = breathDownMs(this.phase[j], pep)
       this.glanceMs[j] = activity !== 0 ? 0 : glancePeriod(this.phase[j], pep)

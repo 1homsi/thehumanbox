@@ -117,7 +117,27 @@ impl Simulation {
             include_terrain,
         );
         if let Some(roads) = grid_json.roads.as_mut() {
-            let grades = self.road_net.grades();
+            let mut grades = self.road_net.grades();
+            // Give the plaza and residential streets their local surface, even
+            // when another tribe has taken the world into a later era.
+            for town in self.towns.iter().filter(|t| t.planned) {
+                let era = self.era(town.lineage.as_str());
+                let surface = if era >= crate::sim::era::Era::Modern {
+                    3
+                } else if era >= crate::sim::era::Era::Classical {
+                    2
+                } else {
+                    1
+                };
+                town.each_reserved_tile(|x, y| {
+                    if crate::world::grid::WorldGrid::in_bounds(x, y) {
+                        let grade = grades
+                            .entry(crate::world::grid::WorldGrid::idx(x, y))
+                            .or_default();
+                        *grade = (*grade).max(surface);
+                    }
+                });
+            }
             if !grades.is_empty() {
                 for cell in roads.iter_mut() {
                     let x = grid_json.origin_x + i32::from(cell[1]);
@@ -736,11 +756,25 @@ impl Simulation {
                                 (None, Vec::new(), Vec::new(), Vec::new(), 0)
                             };
                         let discovery_ready = missing.is_empty();
+                        let infrastructure = next.map(|target| self.infrastructure_gaps(*lid,target)).unwrap_or_default();
+                        let elapsed = self.tick_count.saturating_sub(self.lineage_era_since.get(lid).copied().unwrap_or(self.tick_count));
+                        let progress = self.historical_eras.get(lid).copied().unwrap_or_default();
+                        let remaining = progress.remaining(*era, self.tick_count - elapsed, self.tick_count);
+                        let current_age = progress.current(*era);
+                        let next_age = progress.next(*era);
+                        let supported = if *era >= crate::sim::era::Era::Industrial && !self.infrastructure_gaps(*lid, *era).is_empty() {
+                            crate::sim::era::LADDER.iter().rev().copied().find(|e| *e < *era && self.infrastructure_gaps(*lid,*e).is_empty()).unwrap_or(crate::sim::era::Era::PreStone)
+                        } else { *era };
                         let lineage_population_ready = lineage_population >= world_population_required;
                         let world_population_ready = world_population >= world_population_required;
                         json!({
                             "lineage_id": lid,
                             "era_name": era.name(),
+                            "supported_era": supported.name(),
+                            "era_rank": (supported as u16) * 5 + if supported == *era { u16::from(progress.index) } else { 0 },
+                            "historical_era": current_age.map(|a| a.name),
+                            "next_historical_era": next_age.map(|a| a.name),
+                            "next_discovery": next_age.map(|a| a.discovery),
                             "next_era": next_era,
                             // Keep the original fields for older clients, but make the
                             // lineage/world distinction explicit for current clients.
@@ -755,7 +789,9 @@ impl Simulation {
                             "known": known,
                             "missing": missing,
                             "discovery_ready": discovery_ready,
-                            "ready": discovery_ready && world_population_ready,
+                            "infrastructure_missing": infrastructure,
+                            "stay_remaining": remaining,
+                            "ready": next_age.is_none() && next.is_some() && remaining == 0 && infrastructure.is_empty() && discovery_ready && world_population_ready,
                         })
                     })
                     .collect();

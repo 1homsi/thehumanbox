@@ -56,7 +56,12 @@ export function resolveCell(sim: number, plan: number, baseStyle: number): numbe
     return (planStyle << 8) | ((sim === ROAD_CANAL ? ROAD_BRIDGE : ROAD_TRACK) << 4) | SPEC_JOIN_PLANNED
   }
   if (sim === ROAD_BRIDGE) return (baseStyle << 8) | (sim << 4) | SPEC_JOIN_SIM
-  if (plan !== 0) return (planStyle << 8) | ((plan & PLANNED_BRIDGE ? ROAD_BRIDGE : ROAD_TRACK) << 4) | both
+  if (plan !== 0)
+    return (
+      ((sim === ROAD_TRACK ? Math.max(baseStyle, planStyle) : planStyle) << 8) |
+      ((plan & PLANNED_BRIDGE ? ROAD_BRIDGE : ROAD_TRACK) << 4) |
+      both
+    )
   if (sim === ROAD_TRACK) return (baseStyle << 8) | (sim << 4) | both
   return -1
 }

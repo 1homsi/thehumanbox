@@ -145,6 +145,9 @@ pub struct Organism {
     pub routine: Option<crate::sim::agents::routine::Routine>,
     pub lod_turn: u64,
     pub intent: Option<crate::organism::mind::Intent>,
+    /// Partner in a short visit. Transient, like the walking intent itself.
+    pub visiting: Option<crate::intern::Sym>,
+    pub shift: Option<crate::sim::agents::practice::Shift>,
     pub rethink: bool,
     pub settled_until: u64,
     pub work_sought: u64,
@@ -310,6 +313,8 @@ impl Organism {
             routine: None,
             lod_turn: 0,
             intent: None,
+            visiting: None,
+            shift: None,
             rethink: false,
             settled_until: 0,
             work_sought: 0,

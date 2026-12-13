@@ -192,7 +192,15 @@
       "other": "{count} Stämme am Abgrund"
     }
   },
+  "infrastructure": {
+    "days": "Verbleibende Tage {count}",
+    "connected_road": "Straßenverbindung",
+    "paved_road": "Befestigte Straße",
+    "completed_launch": "Erfolgreicher Start",
+    "two_inhabited_towns": "Zwei bewohnte Städte"
+  },
   "population": {
+    "naturalLimit": "Wachstumsgrenze {count} · Erwartete Geburten zählen mit. Du kannst weitere Menschen hinzufügen.",
     "people": "Menschen",
     "alive": "{count} am Leben.",
     "milestone": "nächster Meilenstein {count}",

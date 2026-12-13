@@ -179,7 +179,7 @@ export function PeopleSpriteLayers({
       l.detail !== detail ||
       l.vehicles !== w.vehicles ||
       l.buildings !== w.buildings ||
-      l.eras !== w.lineage_eras
+      l.eras !== lineageDress(w)
     if (stale) {
       sprites.rebuild({
         orgs,
@@ -207,7 +207,7 @@ export function PeopleSpriteLayers({
         detail,
         vehicles: w.vehicles,
         buildings: w.buildings,
-        eras: w.lineage_eras,
+        eras: lineageDress(w),
       }
       walkers.current = body.count
     }

@@ -20,10 +20,14 @@ export function drawEraTraffic(
   cameraZoom: number,
   t: number,
 ) {
+  const airports = new Map<string, { x: number; y: number }>()
   for (const b of world.buildings ?? []) {
-    // The sim names kinds in snake case ('spaceport'); compare the normalised name.
-    if (normKind(b.kind) !== 'Spaceport' || b.ruined || (b.construction_progress ?? b.condition ?? 1) < 1)
-      continue
+    if (b.decorative || b.ruined || (b.construction_progress ?? b.condition ?? 0) < 1) continue
+    const kind = normKind(b.kind)
+    if (kind === 'Airport' && b.lineage_id && !airports.has(b.lineage_id)) {
+      airports.set(b.lineage_id, { x: b.x + (b.fw ?? 3) / 2, y: b.y + (b.fh ?? 3) / 2 })
+    }
+    if (kind !== 'Spaceport') continue
     const p = launchProgress(b.id, world.tick)
     if (p === null) continue
     const fw = b.fw ?? 3
@@ -33,18 +37,11 @@ export function drawEraTraffic(
     if (x < -40 || x > W + 40 || y < -320 || y > H + 40) continue
     drawLaunch(ctx, x, y, p, t)
   }
-  const settlements = world.settlements ?? []
-  if (settlements.length === 0) return
+  if (!airports.size) return
   const tiers = lineageEraTiers(world.lineage_eras)
-  const biggest = new Map<string, { x: number; y: number; pop: number }>()
-  for (const s of settlements) {
-    if (!s.lineage_id || (tiers.get(s.lineage_id) ?? 0) < 6) continue
-    const prev = biggest.get(s.lineage_id)
-    const pop = s.population ?? 0
-    if (!prev || pop > prev.pop) biggest.set(s.lineage_id, { x: s.center[0], y: s.center[1], pop })
-  }
   const scale = Math.max(1, 1.2 / Math.max(0.05, cameraZoom))
-  for (const [lineage, centre] of biggest) {
+  for (const [lineage, centre] of airports) {
+    if ((tiers.get(lineage) ?? 0) < 6) continue
     const f = flightPosition(lineage, centre, world.tick)
     if (!f) continue
     const x = (f.x - ox) * TILE

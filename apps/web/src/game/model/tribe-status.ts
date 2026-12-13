@@ -1,3 +1,4 @@
+import { supportedEra } from '../../shared/world-era'
 import type { OrganismState, PrayerInfo, WorldState } from '../../shared/types'
 
 /** At or below this faith a tribe has given up on its gods (matches the sim). */
@@ -50,7 +51,8 @@ export interface NextAge {
 }
 
 function eraOf(world: WorldState, id: string): string | null {
-  return lineageDress(world)[id] ?? null
+  const row = world.lineage_era_progress?.find((r) => r.lineage_id === id)
+  return row?.supported_era ? supportedEra(row) : (lineageDress(world)[id] ?? null)
 }
 
 import { eraWord } from '../../shared/era-words'
@@ -65,6 +67,19 @@ import { discoveryWord } from '../../ui/sim-words'
 function nextAgeOf(world: WorldState, id: string): NextAge | null {
   const p = world.lineage_era_progress?.find((e) => e.lineage_id === id)
   if (!p?.next_era) return null
+  if (p.next_historical_era && p.next_discovery) {
+    const known = p.known.includes(p.next_discovery)
+    return {
+      era: eraWord(p.next_historical_era),
+      known: Number(known),
+      required: 1,
+      missing: known ? [] : [discoveryWord(p.next_discovery)],
+      peopleNeeded: 0,
+      worldPeople: 0,
+      worldPeopleRequired: 0,
+      worldKnown: false,
+    }
+  }
   const base = {
     era: eraWord(p.next_era),
     known: p.known.length,

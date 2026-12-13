@@ -192,6 +192,7 @@ impl Simulation {
                 .collect(),
             tick_count: state.tick_count,
             population_limit: crate::sim::config::DEFAULT_MAX_POPULATION,
+            adaptive_population: false,
             events: state
                 .events
                 .into_iter()
@@ -237,6 +238,8 @@ impl Simulation {
                 .map(|(k, v)| (k, v.into_iter().collect()))
                 .collect(),
             lineage_homes: state.lineage_homes,
+            infrastructure_loss_since: state.infrastructure_loss_since,
+            historical_eras: state.historical_eras,
             lineage_era_since: state
                 .lineage_eras
                 .keys()

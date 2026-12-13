@@ -47,6 +47,9 @@ const ERA_KEYS = new Map<string, MessageKey>([
   ['demiurge', 'model.words.era.demiurge'],
   ['pantheon', 'model.words.era.pantheon'],
   ['omega', 'model.words.era.omega'],
+  ['bloom', 'model.words.era.bloom'],
+  ['confluence', 'model.words.era.confluence'],
+  ['starweave', 'model.words.era.starweave'],
   ['rebirth', 'model.words.era.rebirth'],
 ])
 

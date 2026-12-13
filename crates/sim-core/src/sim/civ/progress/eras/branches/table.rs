@@ -47,6 +47,9 @@ pub(super) fn of(era: Era) -> &'static [Branch] {
         Era::Demiurge => &DEMIURGE,
         Era::Pantheon => &PANTHEON,
         Era::Omega => &OMEGA,
+        Era::Bloom => &BLOOM,
+        Era::Confluence => &CONFLUENCE,
+        Era::Starweave => &STARWEAVE,
         Era::Rebirth => &REBIRTH,
     }
 }
@@ -1696,5 +1699,101 @@ const REBIRTH: [Branch; 6] = [
         name: "the_same_mistakes",
         trigger: Trigger::Tyrant,
         flavour: "A first palisade rises, and with it a first throne.",
+    },
+];
+const BLOOM: [Branch; 6] = [
+    Branch {
+        name: "orchard_commons",
+        trigger: Trigger::Peace,
+        flavour: "Families share the first rooftop harvest.",
+    },
+    Branch {
+        name: "ancestor_groves",
+        trigger: Trigger::Faith,
+        flavour: "Each new home grows from a seed carried by an elder.",
+    },
+    Branch {
+        name: "pollen_ports",
+        trigger: Trigger::Trade,
+        flavour: "Merchants carry pollen between distant gardens.",
+    },
+    Branch {
+        name: "ash_gardens",
+        trigger: Trigger::WarLost,
+        flavour: "The survivors grow their next homes in the ashes.",
+    },
+    Branch {
+        name: "closed_canopies",
+        trigger: Trigger::Isolated,
+        flavour: "The treetops knit into a shelter for a solitary people.",
+    },
+    Branch {
+        name: "tithe_trees",
+        trigger: Trigger::Tyrant,
+        flavour: "Every tenth fruit goes to the palace.",
+    },
+];
+const CONFLUENCE: [Branch; 6] = [
+    Branch {
+        name: "choral_bridges",
+        trigger: Trigger::Peace,
+        flavour: "Two banks sing the same song at dawn.",
+    },
+    Branch {
+        name: "pilgrim_spans",
+        trigger: Trigger::Faith,
+        flavour: "Pilgrims walk the bridges in silence.",
+    },
+    Branch {
+        name: "braided_markets",
+        trigger: Trigger::Trade,
+        flavour: "Stalls from distant markets open side by side.",
+    },
+    Branch {
+        name: "broken_chords",
+        trigger: Trigger::WarLost,
+        flavour: "Silent crossings mark the towns that fell.",
+    },
+    Branch {
+        name: "inward_ways",
+        trigger: Trigger::Isolated,
+        flavour: "Every path bends back towards home.",
+    },
+    Branch {
+        name: "toll_thrones",
+        trigger: Trigger::Tyrant,
+        flavour: "The crown owns every crossing.",
+    },
+];
+const STARWEAVE: [Branch; 6] = [
+    Branch {
+        name: "constellation_quilts",
+        trigger: Trigger::Peace,
+        flavour: "Neighbours sew their windows into one bright sky.",
+    },
+    Branch {
+        name: "votive_stars",
+        trigger: Trigger::Faith,
+        flavour: "Families weave a light for each departed soul.",
+    },
+    Branch {
+        name: "radiant_bazaars",
+        trigger: Trigger::Trade,
+        flavour: "Spools of starlight change hands at midnight.",
+    },
+    Branch {
+        name: "darkened_looms",
+        trigger: Trigger::WarLost,
+        flavour: "The looms go dark in memory of the fallen.",
+    },
+    Branch {
+        name: "private_skies",
+        trigger: Trigger::Isolated,
+        flavour: "Every home keeps a little sky of its own.",
+    },
+    Branch {
+        name: "captive_suns",
+        trigger: Trigger::Tyrant,
+        flavour: "The ruler reserves the brightest threads for the capital.",
     },
 ];

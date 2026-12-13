@@ -13,50 +13,117 @@ function hash(n: number): number {
   return (Math.imul(h, 0x85ebca6b) >>> 0) / 4294967296
 }
 
-const CAR_COLORS = ['#c8392b', '#2f4f8a', '#e9e4d8', '#3f7a3a', '#d9a23a']
-const carAt: PathPoint = { x: 0, y: 0, angle: 0 }
+const CAR_COLORS = ['#df5341', '#5289bd', '#f2e4c6', '#67a875', '#e9ad3b']
+// Compile the pixel art once into horizontal runs. C takes the vehicle paint.
+const inks: Record<string, string> = {
+  K: '#241e29',
+  G: '#36546b',
+  W: '#a4d9ed',
+  H: '#fff5b7',
+  R: '#ff4536',
+  S: '#b5bbc1',
+  C: '',
+  D: '#543642',
+}
+function car(rows: string[], ground: number) {
+  const runs: [number, number, number, string][] = []
+  rows.forEach((line, y) => {
+    for (const m of line.matchAll(/([^.])\1*/g)) {
+      runs.push([m.index! - (line.length >> 1), y - ground, m[0].length, inks[m[1]!]!])
+    }
+  })
+  return runs
+}
 
-/** Cars on a modern road, each with its own pace and colour, following the road's tiles in the right-hand lane. */
+const profile = car(
+  ['...KKKKK...', '..KCCCCCK..', '.KGWWKGWWK.', 'KCCCCCCCCCK', 'KRKKCCCKKHK', 'DKSSKCKSSKD', '..KK...KK..'],
+  5,
+)
+const approaching = car(
+  [
+    '..KKKK...',
+    '.KCCCCK..',
+    'KGKCCCCK.',
+    'KGKWWWWK.',
+    'KCKGGGGK.',
+    '.KCCCCCCK',
+    '.KKHKKKHK',
+    '..KSSSSSK',
+    '...K...K.',
+  ],
+  6,
+)
+const departing = car(
+  [
+    '...KKKKK.',
+    '..KCCCCHK',
+    '.KCCCCCKK',
+    'KCCCCCKGK',
+    'KWWWWKGK.',
+    'KGGGGKCK.',
+    'KRCCRKK..',
+    'KSSSSK...',
+    '.K..K....',
+  ],
+  5,
+)
+const front = car(['.KKK.', 'KCCCK', 'KCCCK', 'KWWWK', 'KGGGK', 'KCCCK', 'KHKHK', 'KSSSK', '.K.K.'], 5)
+const back = car(['.KKK.', 'KCCCK', 'KWWWK', 'KCCCK', 'KCCCK', 'KGGGK', 'KRCRK', 'KSSSK', '.K.K.'], 5)
+
+const rear: PathPoint = { x: 0, y: 0, angle: 0 }
+const nose: PathPoint = { x: 0, y: 0, angle: 0 }
+
+/** Sample the axles separately. The body follows the bend rather than
+ * snapping between horizontal and vertical at the centre of a junction. */
 export function drawTraffic(
   ctx: Ctx,
   path: PlannedPath,
   tier: number,
   tile: number,
-  t: number,
+  time: number,
   seed: number,
 ) {
-  if (tier < 6) return
-  const len = path.total * tile
-  if (len < tile * 4) return
-  const cars = Math.min(4, Math.floor(len / (tile * 8)))
+  const length = path.total * tile
+  if (tier < 6 || length < tile * 4) return
+  const cars = Math.min(5, Math.max(1, Math.floor(length / (tile * 8))))
+  // One speed per road keeps following distances constant. At either end
+  // the car slows, swaps lanes and returns along the same road.
+  const speed = 0.01 + hash(seed) * 0.006
+  const lap = 2 * length
   for (let i = 0; i < cars; i++) {
-    const speed = 0.02 + hash(seed + i) * 0.02
-    const forward = i % 2 === 0
-    const at = (t * speed + hash(seed * 7 + i) * len) % len
-    pointAlong(path, at / len, !forward, carAt)
-    const cos = Math.cos(carAt.angle)
-    const sin = Math.sin(carAt.angle)
-    emitMapCue({ traffic: 'car', x: carAt.x + 0.5, y: carAt.y + 0.5, direction: Math.sign(cos) })
-    const lane = -tile * 0.17
-    const x = (carAt.x + 0.5) * tile - sin * lane
-    const y = (carAt.y + 0.5) * tile + cos * lane
-    // The road's tiles run north-south or east-west: a car lies along whichever it is heading.
-    const horizontal = Math.abs(cos) >= Math.abs(sin)
-    const long = Math.max(2, Math.round(tile * 0.5))
-    const wide = Math.max(1, Math.round(tile * 0.2))
-    const w = horizontal ? long : wide
-    const h = horizontal ? wide : long
-    ctx.fillStyle = CAR_COLORS[Math.floor(hash(seed + i * 13) * CAR_COLORS.length)]!
-    ctx.fillRect(Math.round(x - w / 2), Math.round(y - h / 2), w, h)
-    // The windscreen at the front.
-    ctx.fillStyle = 'rgba(180, 220, 255, 0.85)'
-    const front = horizontal ? (cos > 0 ? w - 1 : 0) : sin > 0 ? h - 1 : 0
-    ctx.fillRect(
-      Math.round(x - w / 2) + (horizontal ? front : 0),
-      Math.round(y - h / 2) + (horizontal ? 0 : front),
-      horizontal ? 1 : w,
-      horizontal ? h : 1,
-    )
+    const phase = (time * speed + lap * (hash(seed * 7) + i / cars)) % lap
+    const reverse = phase >= length
+    const d = reverse ? lap - phase : phase
+    const margin = Math.min(d, length - d)
+    const inset = margin < tile ? (tile - margin) ** 2 / (2 * tile) : 0
+    const centre = d + (d < length / 2 ? inset : -inset)
+    const sign = reverse ? -1 : 1
+    pointAlong(path, (centre - sign * 2) / length, false, rear)
+    pointAlong(path, (centre + sign * 2) / length, false, nose)
+    const dx = nose.x - rear.x,
+      dy = nose.y - rear.y
+    const span = Math.hypot(dx, dy)
+    if (!span) continue
+    const ux = dx / span,
+      uy = dy / span
+    const lane = 1.5 * Math.min(1, margin / 4)
+    const x = ((rear.x + nose.x + 1) * tile) / 2 - uy * lane
+    const y = ((rear.y + nose.y + 1) * tile) / 2 + ux * lane
+    emitMapCue({ traffic: 'car', x: x / tile, y: y / tile, direction: Math.sign(dx) })
+    const color = CAR_COLORS[Math.floor(hash(seed + i * 13) * CAR_COLORS.length)]!
+    const cx = Math.floor(x),
+      cy = Math.floor(y)
+    const diagonal = Math.min(Math.abs(ux), Math.abs(uy)) > 0.38
+    const side = !diagonal && Math.abs(ux) > Math.abs(uy)
+    const sprite = side ? profile : diagonal ? (uy > 0 ? approaching : departing) : uy > 0 ? front : back
+    // The shadow sits in the lane. The cabin rises above it like the other map sprites.
+    ctx.fillStyle = 'rgba(21,18,25,0.42)'
+    ctx.fillRect(cx - (side ? 4 : 1), cy - 1, side ? 9 : 3, 3)
+    const mirror = ux < 0 && (side || diagonal)
+    for (const [left, row, width, ink] of sprite) {
+      ctx.fillStyle = ink || color
+      ctx.fillRect(cx + (mirror ? 1 - left - width : left), cy + row, width, 1)
+    }
   }
 }
 

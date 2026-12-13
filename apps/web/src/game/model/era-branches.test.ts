@@ -3,11 +3,11 @@ import { ERA_BRANCHES, LOOK_COUNT, branchOf, lookIndex, lookOfName, lookStep, lo
 import { ERA_INDEX_TIER, ERA_ORDER } from './era-tier'
 
 describe('branch eras', () => {
-  it('adds 302 branch eras with names of their own', () => {
-    expect(ERA_BRANCHES).toHaveLength(302)
-    expect(LOOK_COUNT).toBe(347)
+  it('adds 320 branch eras with names of their own', () => {
+    expect(ERA_BRANCHES).toHaveLength(320)
+    expect(LOOK_COUNT).toBe(401)
     const names = new Set([...ERA_ORDER, ...ERA_BRANCHES.map((b) => b.name)])
-    expect(names.size).toBe(347)
+    expect(names.size).toBe(368)
   })
 
   it('gives every step at least six branches', () => {

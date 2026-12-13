@@ -1,3 +1,4 @@
+import { historicalStyles, historicalIndex } from './historical-styles.ts'
 import { ERA_INDEX_TIER, ERA_ORDER, eraIndex } from './era-tier.ts'
 
 export const ERA_BRANCH_NAMES: Record<string, readonly string[]> = {
@@ -321,6 +322,30 @@ export const ERA_BRANCH_NAMES: Record<string, readonly string[]> = {
     'god_plague',
   ],
   omega: ['final_judgment', 'quiet_end', 'last_survivors', 'end_feast', 'doomsayers', 'refusal'],
+  bloom: [
+    'orchard_commons',
+    'ancestor_groves',
+    'pollen_ports',
+    'ash_gardens',
+    'closed_canopies',
+    'tithe_trees',
+  ],
+  confluence: [
+    'choral_bridges',
+    'pilgrim_spans',
+    'braided_markets',
+    'broken_chords',
+    'inward_ways',
+    'toll_thrones',
+  ],
+  starweave: [
+    'constellation_quilts',
+    'votive_stars',
+    'radiant_bazaars',
+    'darkened_looms',
+    'private_skies',
+    'captive_suns',
+  ],
   rebirth: [
     'first_dawn',
     'remembered_sins',
@@ -340,7 +365,11 @@ export const ERA_BRANCHES: readonly EraBranch[] = ERA_ORDER.flatMap((era, step) 
   (ERA_BRANCH_NAMES[era] ?? []).map((name) => ({ name, step })),
 )
 
-export const LOOK_COUNT = ERA_ORDER.length + ERA_BRANCHES.length
+const firstHistorical = ERA_ORDER.length + ERA_BRANCHES.length
+export const LOOK_COUNT = firstHistorical + historicalStyles.length
+export function historicalLook(look: number) {
+  return historicalStyles[look - firstHistorical]
+}
 
 const BRANCH_LOOK: Record<string, number> = Object.fromEntries(
   ERA_BRANCHES.map((branch, i) => [branch.name, ERA_ORDER.length + i]),
@@ -353,10 +382,14 @@ export function branchOf(look: number): EraBranch | undefined {
 }
 
 export function lookStep(look: number): number {
-  return branchOf(look)?.step ?? Math.min(ERA_ORDER.length - 1, Math.max(0, look))
+  return (
+    historicalLook(look)?.step ?? branchOf(look)?.step ?? Math.min(ERA_ORDER.length - 1, Math.max(0, look))
+  )
 }
 
 export function lookIndex(era: string | undefined | null, branch?: string | null): number {
+  const historical = historicalIndex.get(era ?? '')
+  if (historical != null) return firstHistorical + historical
   const step = eraIndex(era)
   if (!branch) return step
   const look = BRANCH_LOOK[normal(branch)]
@@ -365,6 +398,8 @@ export function lookIndex(era: string | undefined | null, branch?: string | null
 
 export function lookOfName(name: string | undefined | null): number {
   if (!name) return 0
+  const i = historicalIndex.get(name)
+  if (i != null) return firstHistorical + i
   return BRANCH_LOOK[normal(name)] ?? eraIndex(name)
 }
 

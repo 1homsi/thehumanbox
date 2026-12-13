@@ -902,6 +902,12 @@ fn plaza_town(seed: u64, lineage: &str, era: Era) -> Simulation {
 fn a_classical_town_puts_a_fountain_in_its_plaza_and_the_basin_holds_water() {
     use crate::world::tiles::Tile;
     let mut sim = plaza_town(0xF0_07, "fountain-town", Era::Classical);
+    // Establish the civic prerequisites so this pass can focus on the fountain.
+    for (id, kind) in [(10, BuildingKind::Workshop), (11, BuildingKind::Market)] {
+        let mut b = Building::new(id, kind, 10 * id as i32, 10, Some("fountain-town".into()), 0);
+        b.condition = 1.;
+        sim.buildings.push(b);
+    }
     let (cx, cy) = (sim.towns[0].center[0], sim.towns[0].center[1]);
     tick_buildings_construct(&mut sim);
     let fountain = sim

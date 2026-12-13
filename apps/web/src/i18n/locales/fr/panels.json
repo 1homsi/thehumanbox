@@ -192,7 +192,15 @@
       "other": "{count} tribus au bord du gouffre"
     }
   },
+  "infrastructure": {
+    "days": "Jours restants {count}",
+    "connected_road": "Liaison routière",
+    "paved_road": "Route goudronnée",
+    "completed_launch": "Lancement réussi",
+    "two_inhabited_towns": "Deux villes habitées"
+  },
   "population": {
+    "naturalLimit": "Limite de croissance naturelle {count} · Naissances à venir comprises. Tu peux ajouter des habitants à la main.",
     "people": "personnes",
     "alive": "{count} en vie.",
     "milestone": "prochain palier {count}",

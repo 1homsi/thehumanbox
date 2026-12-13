@@ -1,7 +1,8 @@
 import type { Art } from '../art.ts'
 import { INK, ROOF } from '../palette.ts'
 import type { Look } from './kit.ts'
-import { branchOf, lookStep } from '../../../model/era-branches.ts'
+import { historicalHome } from './historical-homes.ts'
+import { branchOf, lookStep, historicalLook } from '../../../model/era-branches.ts'
 import { ERA_ORDER, TIER_FIRST_ERA } from '../../../model/era-tier.ts'
 import { HOME_KIND_TIER } from './homes.ts'
 import { EARLY_ERA_HOMES } from './homes-eras-early.ts'
@@ -56,6 +57,9 @@ function capInTribeColour(a: Art, roof: NonNullable<Look['roof']>): Art {
 }
 
 export function home(look: Look): Art {
+  const history = historicalLook(look.era ?? -1)
+  if (history && history.step === homeEra(look))
+    return historicalHome(ERA_HOMES[history.step](look), history, look.variant, look.night)
   const branch = homeBranch(look)
   if (!branch) return ERA_HOMES[homeEra(look)](look)
   const art = branch(look)

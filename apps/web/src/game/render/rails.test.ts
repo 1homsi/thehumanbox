@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WorldState } from '../../shared/types'
 
+const planes = vi.fn()
 const launches: number[] = []
 vi.mock('./era-traffic', async (importOriginal) => {
   const real = await importOriginal<typeof import('./era-traffic')>()
   return {
     ...real,
     drawLaunch: (_ctx: unknown, _x: number, _y: number, progress: number) => launches.push(progress),
-    drawPlane: () => {},
+    drawPlane: planes,
   }
 })
 
@@ -33,6 +34,7 @@ const draw = (w: WorldState) => drawEraTraffic(ctx, w, 0, 0, 800, 600, 1, 0)
 
 describe('drawEraTraffic', () => {
   beforeEach(() => {
+    planes.mockClear()
     launches.length = 0
   })
 
@@ -53,4 +55,21 @@ describe('drawEraTraffic', () => {
     draw(world('factory', t))
     expect(launches).toHaveLength(0)
   })
+})
+
+it('anchors flights to a working airport in a modern tribe', () => {
+  const w = world('airport', 0, { lineage_id: 'oak' })
+  w.lineage_eras = { oak: 'modern' }
+  const pass = () => {
+    for (let i = 0; i < 1100; i += 10) {
+      w.tick = i
+      draw(w)
+    }
+  }
+  pass()
+  expect(planes).toHaveBeenCalled()
+  planes.mockClear()
+  w.buildings![0]!.ruined = true
+  pass()
+  expect(planes).not.toHaveBeenCalled()
 })

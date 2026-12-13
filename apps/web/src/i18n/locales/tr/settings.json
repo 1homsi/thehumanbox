@@ -143,6 +143,8 @@
     "tickInterval": "Tik aralığı: {ms} ms",
     "tickNote": "Daha düşük değer daha hızlı bir dünya ve daha fazla CPU demektir. Varsayılan 100 ms.",
     "capacity": "Dünya kapasitesi: {count} kişi",
+    "adaptive": "Otomatik",
+    "adaptiveNote": "1.000 ile başlar. İnsan eklemek sınırı 5.000’e çıkarabilir ve oyunu yavaşlatabilir.",
     "capacityPresets": "Dünya kapasitesi ön ayarları",
     "presetLight": "hafif",
     "presetRecommended": "önerilen",

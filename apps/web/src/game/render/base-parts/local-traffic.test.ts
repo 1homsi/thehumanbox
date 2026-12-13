@@ -1,0 +1,73 @@
+import { drawTraffic } from '../roads'
+import { buildPath } from '../trade-paths'
+import { expect, it, vi } from 'vitest'
+import type { WorldState } from '../../../shared/types'
+import { drawTradeNetwork2D } from './trade-network'
+
+it('moves cars on completed local asphalt with no trade deal or lens, stopping at a washout', () => {
+  const grid = { width: 8, height: 1, origin_x: 10, origin_y: 8, roads: [[1, 1, 1, 1, 1, 1, 1, 1]] }
+  const edge = {
+    id: 1,
+    kind: 'road',
+    grade: 2,
+    owner: 'oak',
+    complete: true,
+    path: [10, 8, 11, 8, 12, 8, 13, 8, 14, 8, 15, 8],
+  }
+  const world = { grid, net_edges: [edge], lineage_eras: { oak: 'modern' } } as unknown as WorldState
+  const fillRect = vi.fn()
+  const draw = (time: number) => {
+    fillRect.mockClear()
+    drawTradeNetwork2D(
+      { fillRect } as unknown as CanvasRenderingContext2D,
+      world,
+      { c0: 0, c1: 8, r0: 0, r1: 1 },
+      time,
+      'caravans',
+    )
+    return fillRect.mock.calls[0]?.[0]
+  }
+  const x = draw(0)
+  expect(x).toBeDefined()
+  expect(draw(500)).not.toEqual(x)
+  edge.complete = false
+  expect(draw(500)).toBeUndefined()
+  edge.complete = true
+  grid.roads[0]![2] = 0
+  expect(draw(500)).toBeUndefined()
+  grid.roads[0]![2] = 1
+  world.lineage_eras = { oak: 'industrial' }
+  expect(draw(500)).toBeUndefined()
+  world.lineage_era_progress = [
+    { lineage_id: 'oak', era_name: 'industrial', supported_era: 'industrial', historical_era: 'Motor' },
+  ] as WorldState['lineage_era_progress']
+  expect(draw(500)).toBeDefined()
+  world.lineage_era_progress = [{ ...world.lineage_era_progress![0]!, infrastructure_missing: ['factory'] }]
+  expect(draw(500)).toBeUndefined()
+})
+
+it('keeps cars in opposite lanes and turns back without jumping to the far end', () => {
+  const path = buildPath(Int32Array.from([0, 1, 2, 3, 4, 5, 6, 7]), 8, [0, 0], [7, 0])
+  const positions = new Set<number>()
+  let last: number | undefined
+  for (let t = 0; t < 14000; t += 50) {
+    const pixels: number[][] = []
+    drawTraffic(
+      { fillRect: (...r: number[]) => pixels.push(r) } as unknown as CanvasRenderingContext2D,
+      path,
+      6,
+      8,
+      t,
+      1,
+    )
+    const [x, y, w, h] = pixels[0]!
+    expect(x!).toBeGreaterThanOrEqual(0)
+    expect(x! + w!).toBeLessThanOrEqual(64)
+    expect(y!).toBeGreaterThanOrEqual(1)
+    expect(y! + h!).toBeLessThanOrEqual(7)
+    if (x! > 14 && x! < 44) positions.add(y!)
+    if (last !== undefined) expect(Math.abs(x! - last)).toBeLessThanOrEqual(1)
+    last = x
+  }
+  expect([...positions].sort()).toEqual([1, 4])
+})

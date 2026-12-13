@@ -143,6 +143,8 @@
     "tickInterval": "Tick-Intervall: {ms} ms",
     "tickNote": "Ein niedrigerer Wert bedeutet eine schnellere Welt und mehr CPU-Last. Standard: 100 ms.",
     "capacity": "Kapazität der Welt: {count} Personen",
+    "adaptive": "Automatisch",
+    "adaptiveNote": "Startet bei 1.000. Neue Bewohner können das Limit auf 5.000 erhöhen und das Spiel verlangsamen.",
     "capacityPresets": "Voreinstellungen der Weltkapazität",
     "presetLight": "leicht",
     "presetRecommended": "empfohlen",

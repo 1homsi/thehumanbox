@@ -1,4 +1,6 @@
-/// Conservative ceiling used by the hosted world and browser/WASM builds.
+/// Local browser worlds use the existing large-world family and crowding rules.
+pub const BROWSER_POPULATION: usize = 1_000;
+/// Conservative ceiling used by the hosted world.
 /// The downloadable desktop runtime can opt into a larger world through
 /// `Simulation::set_population_limit` without making the low-cost hosted
 /// service carry that workload.

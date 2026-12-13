@@ -17,6 +17,7 @@ mod flavour;
 pub mod fusion;
 pub mod galactic;
 pub mod genetic;
+pub mod history;
 pub mod industrial;
 pub mod information;
 pub mod interstellar;
@@ -102,9 +103,12 @@ pub enum Era {
     Pantheon,
     Omega,
     Rebirth,
+    Bloom,
+    Confluence,
+    Starweave,
 }
 
-pub const LADDER: [Era; 45] = [
+pub const LADDER: [Era; 48] = [
     Era::PreStone,
     Era::Stone,
     Era::Bronze,
@@ -150,6 +154,9 @@ pub const LADDER: [Era; 45] = [
     Era::Pantheon,
     Era::Omega,
     Era::Rebirth,
+    Era::Bloom,
+    Era::Confluence,
+    Era::Starweave,
 ];
 
 /// The original technology ladder was balanced around the hosted world's
@@ -215,6 +222,21 @@ impl Era {
             Era::Pantheon => &pantheon::SPEC,
             Era::Omega => &omega::SPEC,
             Era::Rebirth => &rebirth::SPEC,
+            Era::Bloom => &EraSpec {
+                name: "bloom",
+                discoveries: &["root_memory", "living_masonry", "canopy_cities"],
+                pop_threshold: 1260,
+            },
+            Era::Confluence => &EraSpec {
+                name: "confluence",
+                discoveries: &["resonant_paths", "shared_horizons", "braided_cities"],
+                pop_threshold: 1260,
+            },
+            Era::Starweave => &EraSpec {
+                name: "starweave",
+                discoveries: &["stellar_fibres", "sky_looms", "woven_suns"],
+                pop_threshold: 1260,
+            },
         }
     }
 
@@ -262,7 +284,12 @@ impl Era {
     }
 
     pub fn minimum_stay(self) -> u64 {
-        ERA_FIRST_STAY_TICKS + ERA_STAY_GROWTH_TICKS * self as u64
+        let base = ERA_FIRST_STAY_TICKS + ERA_STAY_GROWTH_TICKS * self as u64;
+        match self {
+            Era::PreStone | Era::Stone | Era::Bronze | Era::Iron => base,
+            _ if self < Era::Space => base * 2,
+            _ => base * 4,
+        }
     }
 
     pub fn is_met(
@@ -337,17 +364,17 @@ mod tests {
     }
 
     #[test]
-    fn each_era_lasts_a_quarter_season_longer_than_the_one_before() {
+    fn later_eras_require_longer_generations() {
         assert_eq!(Era::PreStone.minimum_stay(), 3_000);
         assert_eq!(Era::Stone.minimum_stay(), 3_750);
         assert!(LADDER
             .windows(2)
-            .all(|pair| pair[1].minimum_stay() == pair[0].minimum_stay() + ERA_STAY_GROWTH_TICKS));
+            .all(|pair| pair[1].minimum_stay() > pair[0].minimum_stay()));
         let whole_ladder: u64 = LADDER[..LADDER.len() - 1]
             .iter()
             .map(|era| era.minimum_stay())
             .sum();
-        assert_eq!(whole_ladder, 841_500);
+        assert!(whole_ladder > 3_000_000);
     }
 
     #[test]
@@ -370,10 +397,10 @@ mod tests {
             None
         );
         assert_eq!(
-            next_era_step(Era::Rebirth, 0, u64::MAX, knows_all, 10_000, 10_000),
+            next_era_step(Era::Starweave, 0, u64::MAX, knows_all, 10_000, 10_000),
             None
         );
-        assert_eq!(determine_era_from(knows_all, 10_000, 10_000), Era::Rebirth);
+        assert_eq!(determine_era_from(knows_all, 10_000, 10_000), Era::Starweave);
     }
 
     #[test]
@@ -394,7 +421,7 @@ mod tests {
                 .collect();
             assert!(gates.windows(2).all(|window| window[0] <= window[1]));
             let reachable = reachable_population(population_limit);
-            assert_eq!(Era::Rebirth.population_gate(population_limit), reachable);
+            assert_eq!(Era::Starweave.population_gate(population_limit), reachable);
             assert!(
                 reachable < population_limit,
                 "the final era never needs a full cap"

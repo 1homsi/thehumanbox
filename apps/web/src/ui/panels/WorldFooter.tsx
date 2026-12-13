@@ -1,3 +1,4 @@
+import { worldEra } from '../../shared/world-era'
 import { useMemo } from 'react'
 import type { WorldState } from '../../shared/types'
 import { formatNumber, t, type MessageKey } from '../../i18n'
@@ -53,11 +54,12 @@ export function WorldFooter({ world }: Props) {
     return { ally, rivals, neutral }
   }, [world.tribal_relations])
 
-  const era = !world.current_era
+  const displayedEra = worldEra(world)
+  const era = !displayedEra
     ? '-'
-    : world.current_era === 'genesis'
+    : displayedEra === 'genesis'
       ? t('panels.footer.eras.genesis')
-      : eraWord(world.current_era).toUpperCase()
+      : eraWord(displayedEra).toUpperCase()
   const dayPct = Math.round((world.day_progress ?? 0) * 100)
   const phase = world.is_day ? t('panels.footer.day') : t('panels.footer.night')
   const weatherKind = world.weather?.kind ?? 'clear'

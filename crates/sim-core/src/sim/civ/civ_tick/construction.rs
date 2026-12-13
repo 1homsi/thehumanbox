@@ -1,7 +1,23 @@
 use super::*;
 use crate::math::DetMath;
 
-pub(super) const FUNCTIONAL_BUILDINGS_CAP: usize = 1200;
+pub(super) const FUNCTIONAL_BUILDINGS_CAP: usize = 1600;
+
+// Larger worlds need room for civic services alongside housing. Keep the
+// hosted budget unchanged and never evict occupied homes after a population dip.
+fn building_capacity(sim: &Simulation) -> usize {
+    use crate::sim::config::DEFAULT_MAX_POPULATION;
+    if sim.population_limit() <= DEFAULT_MAX_POPULATION || sim.organisms.len() <= DEFAULT_MAX_POPULATION {
+        return FUNCTIONAL_BUILDINGS_CAP;
+    }
+    let living = sim
+        .organisms
+        .iter()
+        .filter(|o| o.alive)
+        .count()
+        .min(sim.population_limit());
+    FUNCTIONAL_BUILDINGS_CAP + living.saturating_sub(DEFAULT_MAX_POPULATION)
+}
 
 pub(super) const BUILDINGS_SOFT_CAP: usize = 1500;
 
@@ -616,6 +632,32 @@ pub(super) fn try_start_in_town(
     try_start_in_town_at(sim, lineage, kind, index, failed)
 }
 
+// A dense capital may no longer fit a hospital or airport. Give one other
+// planned town a turn per building pass, retaining normal cost and worker checks.
+fn try_another_district(
+    sim: &mut Simulation,
+    lineage: &str,
+    kind: BuildingKind,
+    failed: &mut FailedSites,
+) -> bool {
+    if !construction_cost_available(sim, lineage, kind) {
+        return false;
+    }
+    let preferred = super::town::town_for(sim, lineage, kind);
+    let mut alternatives = sim
+        .towns
+        .iter()
+        .enumerate()
+        .filter(|(i, t)| Some(*i) != preferred && t.planned && t.lineage == lineage)
+        .map(|(i, _)| i);
+    let count = alternatives.clone().count();
+    if count == 0 {
+        return false;
+    }
+    let index = alternatives.nth((sim.tick_count / BUILD_PASS_TICKS % count as u64) as usize);
+    try_start_in_town_at(sim, lineage, kind, index, failed)
+}
+
 pub(super) fn try_start_in_town_at(
     sim: &mut Simulation,
     lineage: &str,
@@ -676,13 +718,13 @@ pub(super) fn try_start_in_town_at(
 }
 
 pub(crate) fn construction_capped(sim: &Simulation) -> bool {
+    let capacity = building_capacity(sim);
     let functional_count = sim
         .buildings
         .iter()
         .filter(|building| !building.decorative)
         .count();
-    functional_count >= FUNCTIONAL_BUILDINGS_CAP
-        && fewer_abandoned_ruins_than(sim, functional_count - FUNCTIONAL_BUILDINGS_CAP + 1)
+    functional_count >= capacity && fewer_abandoned_ruins_than(sim, functional_count - capacity + 1)
 }
 
 #[derive(Clone, Debug)]
@@ -817,6 +859,7 @@ pub(super) fn start_building_at_valid_site(
     site_x: i32,
     site_y: i32,
 ) -> bool {
+    let capacity = building_capacity(sim);
     if construction_capped(sim)
         || !construction_site_is_valid(sim, kind, site_x, site_y)
         || !construction_site_has_reachable_worker(sim, lineage, site_x, site_y)
@@ -850,15 +893,15 @@ pub(super) fn start_building_at_valid_site(
         .iter()
         .filter(|building| !building.decorative)
         .count();
-    if functional_count >= FUNCTIONAL_BUILDINGS_CAP {
-        prune_abandoned_ruins(sim, functional_count - FUNCTIONAL_BUILDINGS_CAP + 1);
+    if functional_count >= capacity {
+        prune_abandoned_ruins(sim, functional_count - capacity + 1);
     }
     if sim
         .buildings
         .iter()
         .filter(|building| !building.decorative)
         .count()
-        >= FUNCTIONAL_BUILDINGS_CAP
+        >= capacity
     {
         return false;
     }
@@ -1522,6 +1565,7 @@ pub(super) fn tick_buildings_construct(sim: &mut Simulation) {
 }
 
 fn construct_buildings(sim: &mut Simulation) {
+    let capacity = building_capacity(sim);
     super::town::tick_towns(sim);
     abandon_stalled_palisade(sim);
     let functional_count = sim
@@ -1529,9 +1573,9 @@ fn construct_buildings(sim: &mut Simulation) {
         .iter()
         .filter(|building| !building.decorative)
         .count();
-    let mut functional_slots = FUNCTIONAL_BUILDINGS_CAP.saturating_sub(functional_count);
+    let mut functional_slots = capacity.saturating_sub(functional_count);
     if functional_slots == 0 {
-        let needed = functional_count - FUNCTIONAL_BUILDINGS_CAP + 1;
+        let needed = functional_count - capacity + 1;
         if !fewer_abandoned_ruins_than(sim, needed) {
             // Reserve one logical slot. The selected project will perform the
             // actual eviction only after its site, worker, and pooled cost all
@@ -1602,13 +1646,35 @@ fn construct_buildings(sim: &mut Simulation) {
             let owned: HashSet<BuildingKind> = sim
                 .buildings
                 .iter()
-                .filter(|b| !b.decorative && b.owner_lineage == Some(tribe))
+                .filter(|b| !b.decorative && !b.is_ruined() && b.owner_lineage == Some(tribe))
                 .map(|b| b.kind)
                 .collect();
-            if let Some(kind) = research_target(era, pop, sim.population_limit(), &owned) {
+            let milestone = crate::sim::simulation::infrastructure::MILESTONES
+                .iter()
+                .find(|&&(target, kind)| {
+                    target <= era.advance().unwrap_or(era)
+                        && era >= kind.era_unlock()
+                        && !owned.contains(&kind)
+                })
+                .map(|&(_, kind)| kind);
+            if let Some(kind) = milestone {
+                if lineage_stone(sim, &lid) < u32::from(project_cost(sim, &lid, kind).stone) {
+                    for o in sim
+                        .organisms
+                        .iter_mut()
+                        .filter(|o| o.alive && o.lineage_id == tribe)
+                    {
+                        o.fetch_stone_until = sim.tick_count + BUILD_PASS_TICKS;
+                    }
+                }
+            }
+            if let Some(kind) =
+                milestone.or_else(|| research_target(era, pop, sim.population_limit(), &owned))
+            {
                 let mut failed_sites = FailedSites::default();
                 if crate::sim::civ::vacancy::take_over_empty(sim, &lid, kind)
                     || try_start_in_town(sim, &lid, kind, &mut failed_sites)
+                    || (milestone.is_some() && try_another_district(sim, &lid, kind, &mut failed_sites))
                 {
                     functional_slots -= 1;
                     continue;
@@ -1996,6 +2062,7 @@ pub(super) fn prune_abandoned_ruins(sim: &mut Simulation, limit: usize) -> usize
 }
 
 pub(super) fn cap_buildings(sim: &mut Simulation) {
+    let capacity = building_capacity(sim);
     let mut excess = sim.buildings.len().saturating_sub(BUILDINGS_SOFT_CAP);
     if excess == 0 {
         return;
@@ -2017,7 +2084,11 @@ pub(super) fn cap_buildings(sim: &mut Simulation) {
     if scenery_removed > 0 {
         sim.building_state_revision = sim.building_state_revision.wrapping_add(1);
     }
-    excess = sim.buildings.len().saturating_sub(BUILDINGS_SOFT_CAP);
+    // Scenery yields first. Do not evict historic ruins to meet a lower scenery budget.
+    excess = sim
+        .buildings
+        .len()
+        .saturating_sub(BUILDINGS_SOFT_CAP.max(capacity));
     if excess > 0 {
         prune_abandoned_ruins(sim, excess);
     }

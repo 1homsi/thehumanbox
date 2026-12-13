@@ -143,6 +143,8 @@
     "tickInterval": "tick 間隔: {ms} ms",
     "tickNote": "値を小さくすると世界の進行が速くなり、CPU の負荷が増えます。既定値は 100 ms です。",
     "capacity": "世界の収容人数: {count} 人",
+    "adaptive": "自動",
+    "adaptiveNote": "初期上限は1,000人です。人を追加すると最大5,000人まで増え、動作が遅くなる場合があります。",
     "capacityPresets": "世界の収容人数プリセット",
     "presetLight": "軽量",
     "presetRecommended": "推奨",

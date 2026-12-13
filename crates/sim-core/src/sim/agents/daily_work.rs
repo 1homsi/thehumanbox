@@ -265,6 +265,8 @@ impl Simulation {
         let o = &self.organisms[idx];
         o.alive
             && o.work.is_none()
+            && o.shift.is_none()
+            && o.visiting.is_none()
             && o.journey.is_none()
             && o.wander_target.is_none()
             && o.mounted_vehicle.is_none()

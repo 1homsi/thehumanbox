@@ -51,6 +51,9 @@ impl Era {
             Era::Demiurge => "A maker shapes new worlds from the stuff of the old.",
             Era::Pantheon => "Gods walk among the tribes and answer for what they do.",
             Era::Omega => "The last era of the old world, and the first of something new.",
+            Era::Bloom => "Houses take root and neighbours harvest fruit from their roofs.",
+            Era::Confluence => "Distant towns share a pulse, and their bridges sing at dusk.",
+            Era::Starweave => "Light from the stars runs through the looms of every household.",
             Era::Rebirth => "The world begins again, and the tribes remember all of it.",
         }
     }

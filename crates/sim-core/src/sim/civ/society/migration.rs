@@ -20,6 +20,7 @@ const MIN_TOWN: usize = 4;
 const FAMINE_SHARE: f32 = 0.4;
 const FAMINE_FOOD: u32 = 1;
 const HUNGRY_ENERGY: f32 = 0.5;
+pub(crate) const SETTLING: &str = "settling new land";
 const GROUP_MIN: usize = 2;
 const GROUP_MAX: usize = 10;
 const REACH: i32 = 120;
@@ -45,6 +46,7 @@ pub enum MigrationCause {
     #[default]
     Famine,
     War,
+    Settlement,
 }
 
 impl MigrationCause {
@@ -52,6 +54,7 @@ impl MigrationCause {
         match self {
             MigrationCause::Famine => "famine",
             MigrationCause::War => "war",
+            MigrationCause::Settlement => "settlement",
         }
     }
 }
@@ -283,6 +286,107 @@ impl Simulation {
         })
     }
 
+    // Send a small party over dry land. Their homes stay in the old town
+    // until they arrive, so interrupted journeys cannot found ghost towns.
+    fn expand_from(&mut self, place: &Place) {
+        if place.people.len() < 18
+            || place.famine()
+            || self.era(&place.lineage) < crate::sim::era::Era::Iron
+            || self
+                .towns
+                .iter()
+                .filter(|t| t.lineage.as_str() == place.lineage)
+                .count()
+                >= 5
+            || self.land.migrations.iter().any(|m| m.lineage == place.lineage)
+        {
+            return;
+        }
+        let group: Vec<_> = place
+            .people
+            .iter()
+            .copied()
+            .filter(|&i| {
+                let o = &self.organisms[i];
+                o.age_stage() == crate::sim::age_stage::AgeStage::Adult
+                    && o.energy > 0.4
+                    && o.health > 0.5
+                    && o.journey.is_none()
+            })
+            .take(8)
+            .collect();
+        if group.len() < 6 {
+            return;
+        }
+        let [x, y] = place.centre;
+        let mut options = Vec::new();
+        for d in [36, 52, 68] {
+            for [dx, dy] in [
+                [1, 0],
+                [-1, 0],
+                [0, 1],
+                [0, -1],
+                [1, 1],
+                [1, -1],
+                [-1, 1],
+                [-1, -1],
+            ] {
+                let to = [x + d * dx, y + d * dy];
+                let distance = self
+                    .towns
+                    .iter()
+                    .map(|t| chebyshev(t.center, to))
+                    .min()
+                    .unwrap_or(0);
+                if distance < 34 || self.land.migrations.iter().any(|m| chebyshev(m.to, to) < 34) {
+                    continue;
+                }
+                let [a, b] = to;
+                if !(a - 1..=a + 1).all(|u| {
+                    (b - 1..=b + 1).all(|v| {
+                        crate::world::grid::WorldGrid::in_bounds(u, v) && self.grid.get(u, v).road_ground()
+                    })
+                }) {
+                    continue;
+                }
+                let fertility = (self.grid.fertility_at(a, b) * 100.) as i32;
+                options.push((fertility + distance - d / 2, to));
+            }
+        }
+        options.sort_unstable();
+        for (_, to) in options.into_iter().rev().take(4) {
+            let Some(path) = crate::sim::civ::land::village_roads::plan_road(&self.grid, place.centre, to)
+            else {
+                continue;
+            };
+            if path.is_empty() || path.len() > MAX_PATH {
+                continue;
+            }
+            let id = self.land.next_migration.max(1);
+            self.land.next_migration = id + 1;
+            for &idx in &group {
+                let o = &mut self.organisms[idx];
+                o.work = None;
+                o.wander_target = None;
+                o.last_action = None;
+            }
+            self.land.migrations.push(Migration {
+                id,
+                lineage: place.lineage.clone(),
+                host: place.lineage.clone(),
+                cause: MigrationCause::Settlement,
+                members: group.iter().map(|&i| self.organisms[i].id.to_string()).collect(),
+                from_town: place.id,
+                from: place.centre,
+                to,
+                path,
+                departed: self.tick_count,
+                ..Default::default()
+            });
+            break;
+        }
+    }
+
     fn start_migrations(&mut self) {
         if self.land.migrations.len() >= MAX_MIGRATIONS || self.towns.is_empty() {
             return;
@@ -295,11 +399,11 @@ impl Simulation {
             .map(|c| c.to)
             .collect();
         let leaving: BTreeSet<u32> = self.land.migrations.iter().map(|m| m.from_town).collect();
-        let relieved: BTreeSet<&str> = self
+        let relieved: BTreeSet<String> = self
             .caravans
             .iter()
             .filter(|c| c.kind == CaravanKind::Relief)
-            .map(|c| c.receiver_lineage.as_str())
+            .map(|c| c.receiver_lineage.clone())
             .collect();
         let mut starts: Vec<(usize, MigrationCause)> = Vec::new();
         for (i, p) in places.iter().enumerate() {
@@ -310,6 +414,10 @@ impl Simulation {
                 starts.push((i, MigrationCause::Famine));
             } else if self.lost_battle_near(&p.lineage, p.centre) {
                 starts.push((i, MigrationCause::War));
+            } else if (self.tick_count / MIGRATION_STEP).is_multiple_of(6)
+                && self.land.migrations.len() < MAX_MIGRATIONS
+            {
+                self.expand_from(p);
             }
         }
         for (i, cause) in starts {
@@ -323,6 +431,7 @@ impl Simulation {
             let share = match cause {
                 MigrationCause::Famine => place.people.len() / 3,
                 MigrationCause::War => place.people.len() / 2,
+                MigrationCause::Settlement => continue,
             };
             let count = share.clamp(GROUP_MIN, GROUP_MAX);
             let mut group: Vec<(u32, String, usize)> = place
@@ -371,6 +480,7 @@ impl Simulation {
             let why = match cause {
                 MigrationCause::Famine => "Famine",
                 MigrationCause::War => "War",
+                MigrationCause::Settlement => continue,
             };
             let towards = if places[host].lineage == place.lineage {
                 "another of their towns".to_string()
@@ -416,8 +526,21 @@ impl Simulation {
             let cx = walkers.iter().map(|&i| self.organisms[i].x).sum::<f32>() / n;
             let cy = walkers.iter().map(|&i| self.organisms[i].y).sum::<f32>() / n;
             let centre = [cx as i32, cy as i32];
-            if chebyshev(centre, migration.to) <= ARRIVE || tick.saturating_sub(migration.departed) >= TIMEOUT
-            {
+            let reached = if migration.cause == MigrationCause::Settlement {
+                walkers
+                    .iter()
+                    .filter(|&&i| {
+                        chebyshev(
+                            [self.organisms[i].x as i32, self.organisms[i].y as i32],
+                            migration.to,
+                        ) <= ARRIVE
+                    })
+                    .count()
+                    >= 6
+            } else {
+                chebyshev(centre, migration.to) <= ARRIVE
+            };
+            if reached || tick.saturating_sub(migration.departed) >= TIMEOUT {
                 arrived.push(m);
                 continue;
             }
@@ -427,12 +550,21 @@ impl Simulation {
                 .enumerate()
                 .min_by_key(|(k, p)| (chebyshev(**p, centre), usize::MAX - k))
                 .map_or(0, |(k, _)| k);
-            let target = migration
-                .path
-                .get((near + LEAD).min(migration.path.len().saturating_sub(1)))
-                .copied();
+            let target = if migration.cause == MigrationCause::Settlement {
+                // Each pioneer takes the dry route from their own position.
+                Some(migration.to)
+            } else {
+                migration
+                    .path
+                    .get((near + LEAD).min(migration.path.len().saturating_sub(1)))
+                    .copied()
+            };
             let Some([tx, ty]) = target else { continue };
-            let label = format!("fleeing to {}", migration.host);
+            let label = if migration.cause == MigrationCause::Settlement {
+                SETTLING.to_string()
+            } else {
+                format!("fleeing to {}", migration.host)
+            };
             let label = crate::text::prefix_chars(&label, 24).to_string();
             let needing: Vec<usize> = walkers
                 .iter()
@@ -482,6 +614,37 @@ impl Simulation {
             .filter_map(|id| index.get(id).copied())
             .collect();
         if walkers.is_empty() {
+            return;
+        }
+        if migration.cause == MigrationCause::Settlement {
+            let near = |o: &crate::organism::organism::Organism| {
+                chebyshev([o.x as i32, o.y as i32], migration.to) <= ARRIVE * 2
+            };
+            let arrived = walkers.iter().filter(|&&i| near(&self.organisms[i])).count();
+            let [x, y] = migration.to;
+            let settle = arrived >= 6
+                && self.grid.get(x, y).road_ground()
+                && self.towns.iter().all(|t| chebyshev(t.center, migration.to) > 28);
+            for i in walkers {
+                let o = &mut self.organisms[i];
+                o.journey = None;
+                if settle && near(o) {
+                    o.home_x = x as f32;
+                    o.home_y = y as f32;
+                    o.wander_target = None;
+                }
+            }
+            if settle {
+                self.land.stats.settled += 1;
+                let name = self.tribe_name(&migration.lineage);
+                push_event(
+                    &mut self.events,
+                    tick,
+                    "milestone",
+                    &name,
+                    &format!("{arrived} settlers of the {name} made a new home at {x}, {y}."),
+                );
+            }
             return;
         }
         let places = self.places();

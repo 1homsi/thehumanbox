@@ -1,0 +1,57 @@
+name: World probes
+on:
+  pull_request:
+    paths:
+      - 'crates/sim-core/examples/*_probe.rs'
+      - '.github/workflows/world-probes.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: world-probes-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: true
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cargo build --locked --release -p sim-core --example era_probe --example population_probe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: probes
+          path: |
+            target/release/examples/era_probe
+            target/release/examples/population_probe
+          retention-days: 1
+  simulate:
+    needs: compile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {probe: era_probe, arg: 706}
+          - {probe: era_probe, arg: 42}
+          - {probe: era_probe, arg: 91}
+          - {probe: population_probe, arg: 1000}
+          - {probe: population_probe, arg: auto}
+          - {probe: population_probe, arg: 3500}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: probes
+      - shell: bash
+        run: |
+          mkdir results
+          chmod +x ./${{ matrix.probe }}
+          ERA_OUTPUT=results ./${{ matrix.probe }} ${{ matrix.arg }} | tee results/measurements.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.probe }}-${{ matrix.arg }}
+          path: results/
+          retention-days: 7

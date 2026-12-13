@@ -113,3 +113,7 @@ describe('family tree', () => {
     expect(useUIStore.getState().familyTreeFocus).toBeNull()
   })
 })
+
+it('shows trade routes in a fresh world', () => {
+  expect(useUIStore.getInitialState().viewFlags.tradeRoutes).toBe(true)
+})

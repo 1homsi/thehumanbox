@@ -1,3 +1,4 @@
+import { worldEra, supportedEra } from '../../shared/world-era'
 import { emblem } from '../../game/model/heraldry'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { WorldState } from '../../shared/types'
@@ -266,6 +267,7 @@ export function CivilizationPanel({ world, onClose, onGuide }: Props) {
   const largest = lineages.reduce((n, l) => Math.max(n, l.count), 1)
   const lineageNames = world.lineage_names ?? {}
   const lineageEras = normalizeLineageEras(world.lineage_eras)
+  const displayedEra = worldEra(world)
   const eraProgress = new Map((world.lineage_era_progress ?? []).map((p) => [p.lineage_id, p]))
   const currencies = (world.lineage_currencies ?? {}) as Record<string, string>
   const governments = world.governments ?? []
@@ -450,15 +452,13 @@ export function CivilizationPanel({ world, onClose, onGuide }: Props) {
             <span className="civ-cal-label">{t('dialogs.civ.calendar.season')}</span>
             <span className="civ-cal-value">{seasonWord(world.season)}</span>
           </div>
-          {world.current_era && (
+          {displayedEra && (
             <>
               <span className="civ-cal-sep" aria-hidden="true" />
               <div className="civ-cal-item">
                 <span className="civ-cal-label">{t('dialogs.civ.calendar.worldTech')}</span>
                 <span className="civ-cal-value">
-                  {world.current_era === 'genesis'
-                    ? t('panels.footer.eras.genesis')
-                    : eraWord(world.current_era)}
+                  {displayedEra === 'genesis' ? t('panels.footer.eras.genesis') : eraWord(displayedEra)}
                 </span>
               </div>
             </>
@@ -516,7 +516,7 @@ export function CivilizationPanel({ world, onClose, onGuide }: Props) {
                           {!gov && <DivineMemory world={world} lineage={l.id} />}
                         </td>
                         <td role="cell" data-label={t('dialogs.civ.lineages.era')}>
-                          {ERA_EMOJI[era] ?? ''} {eraWord(era)}
+                          {ERA_EMOJI[era] ?? ''} {eraWord(progress ? supportedEra(progress) : era)}
                         </td>
                         <td role="cell" data-label={t('dialogs.civ.lineages.pop')}>
                           <div className="tribe-population">
@@ -530,13 +530,39 @@ export function CivilizationPanel({ world, onClose, onGuide }: Props) {
                           {progress?.next_era ? (
                             <div className="civ-era-progress">
                               <span className={progress.ready ? 'civ-era-ready' : 'civ-era-next'}>
-                                {eraWord(progress.next_era)}
+                                {eraWord(progress.next_historical_era ?? progress.next_era)}
+                                {progress.next_discovery && (
+                                  <>
+                                    {' '}
+                                    · {progress.known.includes(progress.next_discovery) ? '✓' : '◇'}{' '}
+                                    {discoveryWord(progress.next_discovery)}
+                                  </>
+                                )}
                               </span>
+                              {progress.next_historical_era && (
+                                <span className="civ-era-gate">→ {eraWord(progress.next_era)}</span>
+                              )}
                               {!worldPopulationReady && (
                                 <span className="civ-era-gate">
                                   {t('dialogs.civ.lineages.worldPopulation', {
                                     current: formatNumber(worldPopulation),
                                     required: formatNumber(worldPopulationRequired),
+                                  })}
+                                </span>
+                              )}
+                              {progress.infrastructure_missing?.map((item) => (
+                                <span key={item} className="civ-era-gate">
+                                  ◇{' '}
+                                  {hasMessage(`panels.infrastructure.${item}`)
+                                    ? t(`panels.infrastructure.${item}` as MessageKey)
+                                    : buildingKindWord(item)}
+                                </span>
+                              ))}
+                              {!!progress.stay_remaining && (
+                                <span className="civ-era-gate">
+                                  ◷{' '}
+                                  {t('panels.infrastructure.days', {
+                                    count: formatNumber(Math.ceil(progress.stay_remaining / 600)),
                                   })}
                                 </span>
                               )}

@@ -1,3 +1,4 @@
+import { worldEra } from '../../../shared/world-era'
 import type { WorldState } from '../../../shared/types'
 import { calendarAt } from '../../../game/model/calendar'
 import { eraWord } from '../../../shared/era-words'
@@ -34,6 +35,7 @@ type NowWorld = Pick<
   | 'weather'
   | 'drought'
   | 'current_era'
+  | 'lineage_era_progress'
   | 'lineage_sizes'
   | 'organisms'
 >
@@ -44,7 +46,8 @@ export function WorldNow({ world }: { world: NowWorld }) {
   const weather = WEATHER[world.weather?.kind ?? 'clear'] ?? WEATHER.clear
   const people = world.organisms.filter((o) => o.alive).length
   const tribes = (world.lineage_sizes ?? []).filter((l) => l.count > 0).length
-  const era = world.current_era
+  const displayedEra = worldEra(world)
+  const era = displayedEra
   const young = !era || era === 'genesis' || era === 'equilibrium'
 
   const icons: { icon: string; label: string }[] = [

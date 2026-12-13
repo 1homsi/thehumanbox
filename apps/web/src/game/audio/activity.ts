@@ -1,5 +1,5 @@
 import type { WorldState } from '../../shared/types'
-import { normalizeLineageEras } from '../../shared/lineageEras'
+import { lineageLife } from '../../shared/lineageEras'
 import { eraLife } from '../model/era-life'
 import { NearbyAudio } from './nearby'
 import { workActivity, type WorkActivity } from '../render/activity-visuals'
@@ -91,9 +91,7 @@ export class ActivityAudio {
       if (volume < 0.06) continue
       const action = workActivity(p.thought ?? '', false)
       if (!action) continue
-      const { material } = eraLife(
-        normalizeLineageEras(world.lineage_eras)[p.lineage_id] ?? world.current_era,
-      )
+      const { material } = eraLife(lineageLife(world)[p.lineage_id] ?? world.current_era)
       const ratio = ['build', 'study', 'craft', 'mine', 'till', 'farm', 'cook'].includes(action)
         ? { wood: 0.7, copper: 1.18, steel: 1.4, motor: 0.51, laser: 1.76, crystal: 2.1 }[material]
         : 1

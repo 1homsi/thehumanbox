@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ERA_BRANCHES, branchOf, lookIndex } from '../../../model/era-branches'
+import { historicalStyles } from '../../../model/historical-styles'
+import { ERA_BRANCHES, branchOf, lookIndex, lookOfName, historicalLook } from '../../../model/era-branches'
 import { ERA_ORDER } from '../../../model/era-tier'
 import {
   HUMAN_APPEARANCES,
@@ -23,9 +24,10 @@ const signature = (cell: Map<number, string>) =>
 const DRAWN_BRANCHES = ERA_BRANCHES.filter((b) => b.name in BRANCH_OUTFITS)
 const LOOKS = [
   ...ERA_ORDER.map((_, era) => era),
+  ...historicalStyles.map((s) => lookOfName(s.name)),
   ...DRAWN_BRANCHES.map((b) => lookIndex(ERA_ORDER[b.step], b.name)),
 ]
-const nameOf = (look: number) => branchOf(look)?.name ?? ERA_ORDER[look]
+const nameOf = (look: number) => historicalLook(look)?.name ?? branchOf(look)?.name ?? ERA_ORDER[look]
 
 describe('clothing of each era', { timeout: 60_000 }, () => {
   it('has an outfit for every era', () => {

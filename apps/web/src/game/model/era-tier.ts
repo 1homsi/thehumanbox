@@ -72,6 +72,9 @@ export const ERA_ORDER = [
   'pantheon',
   'omega',
   'rebirth',
+  'bloom',
+  'confluence',
+  'starweave',
 ] as const
 
 const ERA_INDEX: Record<string, number> = Object.fromEntries(ERA_ORDER.map((name, i) => [name, i]))

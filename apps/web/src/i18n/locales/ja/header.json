@@ -10,7 +10,7 @@
   "moonTitle": "月: {phase}",
   "moonBody": "{year} 年 {day} 日目。",
   "eraTitle": "時代: {era}",
-  "eraBody": "資源と人々の行動を決めます。",
+  "eraBody": "人口の半数以上が到達した時代。部族ごとの進捗は部族一覧で確認できます。",
   "stats": "統計",
   "statsBody": "人口グラフ、出生と死亡、系譜の推移。",
   "civTitle": "文明",

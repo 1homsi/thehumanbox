@@ -1,3 +1,5 @@
+import { supportedEra } from '../../../../shared/world-era'
+import { eraWord } from '../../../../shared/era-words'
 import type { WorldState } from '../../../../shared/types'
 import { t, type MessageKey } from '../../../../i18n'
 import { remainingLine } from '../../../model/tribe-peril'
@@ -40,6 +42,10 @@ export function collectSettlementLabels(
   const MARGIN = 6
   const lineageNames = world.lineage_names ?? {}
   const perilBy = new Map((world.tribes_in_peril ?? []).map((p) => [p.lineage_id, p]))
+  const eraAt = new Map<string, string>()
+  if (zoom >= 2) {
+    for (const row of world.lineage_era_progress ?? []) eraAt.set(row.lineage_id, eraWord(supportedEra(row)))
+  }
   const roleAt = new Map<string, string | null>()
   if (zoom >= ROLE_ZOOM)
     for (const town of world.towns ?? [])
@@ -66,7 +72,7 @@ export function collectSettlementLabels(
         ? zoom < 1
           ? `⚠ ${peril.population}`
           : `⚠ ${remainingLine(peril.population)}`
-        : (roleAt.get(`${cx},${cy}`) ?? ''),
+        : (eraAt.get(s.lineage_id) ?? roleAt.get(`${cx},${cy}`) ?? ''),
       major,
       rank,
       alpha: peril ? 1 : fade,
