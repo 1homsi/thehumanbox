@@ -1,0 +1,167 @@
+name: Organic history
+on:
+  pull_request:
+    paths:
+      - 'crates/sim-core/examples/organic_history.rs'
+      - '.github/workflows/organic-history.yml'
+  workflow_dispatch:
+    inputs:
+      replay_run:
+        description: Prior organic run ID with a stall.save (leave blank for three fresh worlds)
+        type: string
+      artifact:
+        description: Exact artifact name for replay
+        type: string
+      seed:
+        description: Original seed for replay
+        type: string
+      lineage:
+        description: Lineage ID for replay
+        type: string
+      sha256:
+        description: Expected stall.save SHA256 for replay
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: organic-history-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cargo build --release --locked -p sim-core --example organic_history
+      - uses: actions/upload-artifact@v4
+        with:
+          name: organic-runner
+          path: target/release/examples/organic_history
+          retention-days: 4
+  replay:
+    if: inputs.replay_run != ''
+    needs: compile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: organic-runner
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}
+          run-id: ${{ inputs.replay_run }}
+          github-token: ${{ github.token }}
+          path: archived
+      - env:
+          HASH: ${{ inputs.sha256 }}
+          SEED: ${{ inputs.seed }}
+          OWNER: ${{ inputs.lineage }}
+        shell: bash
+        run: |
+          [[ "$HASH" =~ ^[a-f0-9]{64}$ && "$SEED" =~ ^[0-9]+$ && -n "$OWNER" ]]
+          mv archived/stall.save .
+          echo "$HASH  stall.save" | sha256sum -c -
+          chmod +x organic_history
+          ./organic_history "$SEED" replay "$OWNER" | tee replay.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: replay
+          path: replay.log
+  history_1:
+    if: github.event_name == 'workflow_dispatch' && inputs.replay_run == ''
+    needs: compile
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 91, 706]
+    timeout-minutes: 340
+    env:
+      STAGE: '1'
+    steps: &history-steps
+      - uses: actions/download-artifact@v4
+        with:
+          name: organic-runner
+      - id: prior
+        run: echo "stage=$((STAGE - 1))" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        if: env.STAGE != '1'
+        with:
+          name: organic-${{ matrix.seed }}-${{ steps.prior.outputs.stage }}
+      - shell: bash
+        run: |
+          if [[ -e complete.txt ]]; then cat complete.txt; exit 0; fi
+          chmod +x organic_history
+          ./organic_history ${{ matrix.seed }} "$STAGE" | tee -a history.log
+          tail -5 history.log >> "$GITHUB_STEP_SUMMARY"
+          if [[ -e complete.txt ]]; then rm -f world.save; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: organic-${{ matrix.seed }}-${{ env.STAGE }}
+          path: |
+            history.log
+            observations.txt
+            world.save
+            stall.save
+            complete.txt
+          retention-days: 4
+  history_2:
+    needs: history_1
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 91, 706]
+    timeout-minutes: 340
+    env:
+      STAGE: '2'
+    steps: *history-steps
+  history_3:
+    needs: history_2
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 91, 706]
+    timeout-minutes: 340
+    env:
+      STAGE: '3'
+    steps: *history-steps
+  history_4:
+    needs: history_3
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 91, 706]
+    timeout-minutes: 340
+    env:
+      STAGE: '4'
+    steps: *history-steps
+  history_5:
+    needs: history_4
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 91, 706]
+    timeout-minutes: 340
+    env:
+      STAGE: '5'
+    steps: *history-steps
+  history_6:
+    needs: history_5
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 91, 706]
+    timeout-minutes: 340
+    env:
+      STAGE: '6'
+    steps: *history-steps
