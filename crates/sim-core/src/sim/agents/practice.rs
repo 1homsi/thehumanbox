@@ -288,12 +288,16 @@ mod tests {
         assert_eq!(s.organisms[1].skills.level(Skill::Crafting), 0.);
         s.tick_count += 10;
         s.practice_trade(0, &local);
+        assert!(s.organisms[0].skills.level(Skill::Crafting) > 0.8);
+        assert!(s.organisms[0].skills.feeling(Skill::Crafting) > 0.);
         let learned = s.organisms[1].skills.level(Skill::Crafting);
         assert!(learned > 0.);
         assert_eq!(s.organisms[2].skills.level(Skill::Crafting), 0.);
         let mut s = Simulation::from_save(71, s.to_save_state());
         assert_eq!(s.organisms[1].skills.level(Skill::Crafting), learned);
         assert_eq!(s.organisms[0].skills.good_spot(Skill::Crafting).unwrap().0, goal);
+        // The alternative is one tile closer, so only the saved experience
+        // makes the old shop win. Damage must override that preference.
         let mut other = Building::new(90, Kind::Factory, 99, 100, Some(owner.to_string()), 0);
         other.condition = 1.;
         s.buildings.push(other);
