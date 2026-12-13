@@ -274,10 +274,12 @@ mod tests {
         }
         let distinct: std::collections::HashSet<_> = stones.iter().collect();
         assert_eq!(distinct.len(), stones.len());
-        // The next pass fills the same yard, with no second shrine.
+        // The fifth burial waits for the next pass alongside a new arrival.
+        assert_eq!(sim.grave_queue.len(), 1);
         sim.grave_queue.push(("clan".into(), 101.0, 100.0));
         sim.tick_graves();
-        assert_eq!(graves(&sim).len(), 5);
+        assert_eq!(graves(&sim).len(), 6);
+        assert!(sim.grave_queue.is_empty());
         assert_eq!(
             sim.buildings
                 .iter()
