@@ -71,3 +71,38 @@ it('keeps cars in opposite lanes and turns back without jumping to the far end',
   }
   expect([...positions].sort()).toEqual([1, 4])
 })
+
+import { commuteStops, commuterLoad } from './local-traffic'
+
+it('runs shuttles between occupied homes and working destinations, with peak demand and closures', () => {
+  const world = {
+    organisms: Array.from({ length: 4 }, () => ({ alive: true, home_x: 4, home_y: 2 })),
+    buildings: [
+      { town: 1, kind: 'apartment', x: 3, y: 2 },
+      { town: 2, kind: 'factory' },
+    ],
+  } as unknown as WorldState
+  const road = { from_town: 1, to_town: 2 } as import('../../../shared/types').NetEdgeInfo
+  const load = (phase: number) => commuterLoad(road, commuteStops(world), phase)
+  expect([load(0.1), load(0.5), load(0.7), load(0.9)]).toEqual([2, 1, 2, 0])
+  const colors: string[] = []
+  const ctx = {
+    set fillStyle(c: string) {
+      colors.push(c)
+    },
+    fillRect: vi.fn(),
+  } as unknown as CanvasRenderingContext2D
+  const path = buildPath(
+    Int32Array.from({ length: 16 }, (_, i) => i),
+    16,
+    [0, 0],
+    [15, 0],
+  )
+  drawTraffic(ctx, path, 6, 8, 100, 1, load(0.1))
+  expect(colors).toContain('#edaa38')
+  world.buildings![1]!.ruined = true
+  expect(load(0.1)).toBe(0)
+  colors.length = 0
+  drawTraffic(ctx, path, 6, 8, 100, 1, load(0.1))
+  expect(colors).not.toContain('#edaa38')
+})

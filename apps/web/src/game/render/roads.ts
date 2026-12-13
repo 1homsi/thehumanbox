@@ -35,6 +35,25 @@ function car(rows: string[], ground: number) {
   return runs
 }
 
+const busProfile = car(
+  [
+    '.KKKKKKKKKKKKK.',
+    'KCCCCCCCCCCCCCK',
+    'KWWKWWKWWKWWKGK',
+    'KGGKGGKGGKGGKGK',
+    'KCCCCCCCCCCCKCK',
+    'KHHHHHHHHHHHKHK',
+    'KRKKCCCCCCKKKHK',
+    'DKSSKDDDDKSSKKD',
+    '..KK......KK...',
+  ],
+  7,
+)
+const busEnd = car(
+  ['.KKKKK.', 'KCCCCCK', 'KKHHHKK', 'KWWWWWK', 'KGGGGGK', 'KCCCCCK', 'KHCCCHK', 'KSSSSSK', '.K...K.'],
+  6,
+)
+
 const profile = car(
   ['...KKKKK...', '..KCCCCCK..', '.KGWWKGWWK.', 'KCCCCCCCCCK', 'KRKKCCCKKHK', 'DKSSKCKSSKD', '..KK...KK..'],
   5,
@@ -82,16 +101,28 @@ export function drawTraffic(
   tile: number,
   time: number,
   seed: number,
+  demand = 0,
 ) {
   const length = path.total * tile
   if (tier < 6 || length < tile * 4) return
-  const cars = Math.min(5, Math.max(1, Math.floor(length / (tile * 8))))
+  const transit = demand > 0 && length >= tile * 8
+  const cars = Math.min(
+    5,
+    Math.max(1, Math.floor(length / 24)),
+    Math.max(1, Math.floor(length / (tile * 8))) + (transit ? demand : 0),
+  )
   // One speed per road keeps following distances constant. At either end
   // the car slows, swaps lanes and returns along the same road.
   const speed = 0.01 + hash(seed) * 0.006
   const lap = 2 * length
   for (let i = 0; i < cars; i++) {
-    const phase = (time * speed + lap * (hash(seed * 7) + i / cars)) % lap
+    const bus = transit && i === 0
+    const raw = (time * speed + lap * (hash(seed * 7) + i / cars)) % lap
+    // Queue behind a shuttle near both stops. A periodic easing keeps
+    // arrival positions continuous without resetting the clock at rush hour.
+    const phase = transit
+      ? raw - (Math.sin((raw * 2 * Math.PI) / length) * length * 0.65) / (2 * Math.PI)
+      : raw
     const reverse = phase >= length
     const d = reverse ? lap - phase : phase
     const margin = Math.min(d, length - d)
@@ -110,12 +141,24 @@ export function drawTraffic(
     const x = ((rear.x + nose.x + 1) * tile) / 2 - uy * lane
     const y = ((rear.y + nose.y + 1) * tile) / 2 + ux * lane
     emitMapCue({ traffic: 'car', x: x / tile, y: y / tile, direction: Math.sign(dx) })
-    const color = CAR_COLORS[Math.floor(hash(seed + i * 13) * CAR_COLORS.length)]!
+    const color = bus ? '#edaa38' : CAR_COLORS[Math.floor(hash(seed + i * 13) * CAR_COLORS.length)]!
     const cx = Math.floor(x),
       cy = Math.floor(y)
     const diagonal = Math.min(Math.abs(ux), Math.abs(uy)) > 0.38
     const side = !diagonal && Math.abs(ux) > Math.abs(uy)
-    const sprite = side ? profile : diagonal ? (uy > 0 ? approaching : departing) : uy > 0 ? front : back
+    const sprite = bus
+      ? side
+        ? busProfile
+        : busEnd
+      : side
+        ? profile
+        : diagonal
+          ? uy > 0
+            ? approaching
+            : departing
+          : uy > 0
+            ? front
+            : back
     // The shadow sits in the lane. The cabin rises above it like the other map sprites.
     ctx.fillStyle = 'rgba(21,18,25,0.42)'
     ctx.fillRect(cx - (side ? 4 : 1), cy - 1, side ? 9 : 3, 3)
