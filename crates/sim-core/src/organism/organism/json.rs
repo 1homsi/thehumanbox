@@ -790,7 +790,6 @@ pub struct OrgsHotSoa {
     pub attracted_tos: Vec<(u32, String)>,
     pub carrying_types: Vec<u8>,
     pub carryings: Vec<u8>,
-    pub wallets: Vec<u32>,
     pub energies: Vec<u8>,
     pub fear_levels: Vec<u8>,
     pub healths: Vec<u8>,
@@ -808,6 +807,7 @@ pub struct OrgsHotSoa {
     pub thoughts: Vec<(u32, String)>,
     pub vxs: Vec<i16>,
     pub vys: Vec<i16>,
+    pub wallets: Vec<u32>,
     pub xs: Vec<i16>,
     pub ys: Vec<i16>,
 }
