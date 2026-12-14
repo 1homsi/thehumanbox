@@ -15,11 +15,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - run: cargo build --locked --release -p sim-core --example era_probe --example population_probe
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: probes
           path: |
@@ -41,7 +41,7 @@ jobs:
           - {probe: population_probe, arg: auto}
           - {probe: population_probe, arg: 3500}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: probes
       - shell: bash
@@ -49,7 +49,7 @@ jobs:
           mkdir results
           chmod +x ./${{ matrix.probe }}
           ERA_OUTPUT=results ./${{ matrix.probe }} ${{ matrix.arg }} | tee results/measurements.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ${{ matrix.probe }}-${{ matrix.arg }}

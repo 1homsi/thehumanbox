@@ -35,11 +35,11 @@ jobs:
   compile:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - run: cargo build --release --locked -p sim-core --example organic_history
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: organic-runner
           path: target/release/examples/organic_history
@@ -50,10 +50,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 340
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: organic-runner
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: ${{ inputs.artifact }}
           run-id: ${{ inputs.replay_run }}
@@ -78,7 +78,7 @@ jobs:
             [[ -n "$OWNER" ]]
             ./organic_history "$SEED" replay "$OWNER" | tee replay.log
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: replay
@@ -100,12 +100,12 @@ jobs:
     env:
       STAGE: '1'
     steps: &history-steps
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: organic-runner
       - id: prior
         run: echo "stage=$((STAGE - 1))" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: env.STAGE != '1'
         with:
           name: organic-${{ matrix.seed }}-${{ steps.prior.outputs.stage }}
@@ -116,7 +116,7 @@ jobs:
           ./organic_history ${{ matrix.seed }} "$STAGE" | tee -a history.log
           tail -5 history.log >> "$GITHUB_STEP_SUMMARY"
           if [[ -e complete.txt ]]; then rm -f world.save; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: organic-${{ matrix.seed }}-${{ env.STAGE }}
