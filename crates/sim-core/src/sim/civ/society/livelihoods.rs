@@ -8,6 +8,9 @@ pub struct Market {
     pub recession: bool,
     pub rebound: u8,
     pub normal_sales: u64,
+    reference_sales: u64,
+    reference_workers: u32,
+    previous_workers: u32,
     pub receipts: u64,
     pub sales: [u64; 7],
     pub days: u8,
@@ -21,8 +24,22 @@ impl Market {
         let before = self.sales[1..4].iter().sum::<u64>();
         let recent = self.sales[4..].iter().sum::<u64>();
         if old.recession {
-            self.normal_sales = old.normal_sales;
-            if recent * 4 >= old.normal_sales * 3 && self.workers > 0 {
+            // Old saves only have normal_sales. Start tracking size at load.
+            self.reference_sales = old.reference_sales.max(old.normal_sales);
+            self.reference_workers = if old.reference_workers == 0 {
+                old.workers.max(1)
+            } else {
+                old.reference_workers
+            };
+            self.previous_workers = old.workers;
+            // A brief dip in available workers must not unlock recovery.
+            let peak = self.workers.max(old.workers).max(old.previous_workers);
+            self.normal_sales = self
+                .reference_sales
+                .saturating_mul(u64::from(peak.min(self.reference_workers)))
+                .div_ceil(u64::from(self.reference_workers))
+                .max(6);
+            if recent * 4 >= self.normal_sales * 3 && self.workers > 0 {
                 self.rebound = old.rebound.saturating_add(1);
             }
             self.recession = self.rebound < 2;
@@ -34,6 +51,9 @@ impl Market {
         {
             self.recession = true;
             self.normal_sales = before;
+            self.reference_sales = before;
+            self.reference_workers = self.workers;
+            self.previous_workers = self.workers;
         }
     }
 }
@@ -198,5 +218,35 @@ mod tests {
         close_day(&mut s);
         close_day(&mut s);
         assert_eq!((s.organisms[0].wealth, s.organisms[1].wealth), (2, 3));
+    }
+
+    #[test]
+    fn smaller_towns_still_need_sustained_trade() {
+        let mut market: Market =
+            serde_json::from_str(r#"{"workers":8,"normal_sales":41,"recession":true}"#).unwrap();
+        let next = |old: &Market, workers, sales| {
+            let mut day = Market {
+                workers,
+                sales,
+                ..Market::default()
+            };
+            day.cycle(old);
+            day
+        };
+        let sales = [0, 0, 0, 0, 3, 7, 6];
+        for _ in 0..2 {
+            market = next(&market, 3, sales);
+            assert_eq!(market.normal_sales, 41);
+        }
+        market = next(&market, 3, [0; 7]);
+        assert_eq!(market.normal_sales, 16);
+        assert_eq!(market.rebound, 0);
+        market = next(&market, 3, sales);
+        assert_eq!(market.rebound, 1);
+        assert!(market.recession);
+        let restored = next(&market, 8, sales);
+        assert_eq!(restored.normal_sales, 41);
+        assert_eq!(restored.rebound, 0);
+        assert!(!next(&market, 3, sales).recession);
     }
 }
