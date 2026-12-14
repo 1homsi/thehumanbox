@@ -107,6 +107,8 @@ impl Simulation {
         // Each neighborhood trades independently, even on stadium nights.
         let mut working = std::collections::BTreeSet::new();
         let mut served = std::collections::BTreeSet::new();
+        let mut counters = Vec::new();
+        let mut offers = Vec::new();
         for site in 0..self.buildings.len() {
             let shop = &self.buildings[site];
             if !matches!(shop.kind, BK::Cafe | BK::Restaurant) || !shop.is_operational() || shop.damage >= 0.5
@@ -114,10 +116,9 @@ impl Simulation {
                 continue;
             }
             let Some(owner) = shop.owner_lineage else { continue };
-            let lineage = owner.as_str();
+
             let center = (shop.x, shop.y);
-            let kind = shop.kind.name();
-            let misses = shop.unsold_suppers;
+
             let nearby = |o: &crate::organism::organism::Organism| {
                 o.alive
                     && o.lineage_id == owner
@@ -129,44 +130,59 @@ impl Simulation {
             }) else {
                 continue;
             };
-            let mut sold = false;
-            let mut portions = crate::sim::civ::land::village_stores::bread_of(self, lineage)
-                .saturating_sub(2)
-                .min(6);
-            for i in 0..self.organisms.len() {
-                if portions == 0 || self.organisms[server].wealth == u32::MAX {
-                    break;
+            let counter = counters.len();
+            counters.push((site, server, owner, 0u8));
+            for (i, o) in self.organisms.iter().enumerate() {
+                if i != server && nearby(o) && o.energy < 0.8 && o.age_stage() != AgeStage::Infant {
+                    offers.push((chebyshev((o.x as i32, o.y as i32), center), shop.id, i, counter));
                 }
-                let o = &self.organisms[i];
-                if served.contains(&i)
-                    || i == server
-                    || !nearby(o)
-                    || o.energy >= 0.8
-                    || o.age_stage() == AgeStage::Infant
-                {
-                    continue;
-                }
-                let Some(payer) = self.supper_payer(i, server, &nearby) else {
-                    continue;
-                };
-                if !crate::sim::civ::land::village_stores::take_loaf(self, lineage) {
-                    break;
-                }
-                portions -= 1;
-                served.insert(i);
-                self.labor.entry(lineage.to_string()).or_default().receipts += 1;
-                sold = true;
-                self.organisms[server].wealth += 1;
-                self.organisms[server].think("serving fresh bread", self.tick_count);
-                self.organisms[payer].wealth -= 1;
-                if payer != i {
-                    self.organisms[payer].think("paying for family supper", self.tick_count);
-                }
-                let diner = &mut self.organisms[i];
-
-                diner.energy = (diner.energy + 0.2).min(1.);
-                diner.think("sharing supper", self.tick_count);
             }
+        }
+        offers.sort_unstable();
+        for (_, _, i, counter) in offers {
+            let (site, server, owner, count) = counters[counter];
+            if served.contains(&i) || count >= 6 || self.organisms[server].wealth == u32::MAX {
+                continue;
+            }
+            let lineage = owner.as_str();
+            let center = (self.buildings[site].x, self.buildings[site].y);
+            let nearby = |o: &crate::organism::organism::Organism| {
+                o.alive
+                    && o.lineage_id == owner
+                    && chebyshev((o.x as i32, o.y as i32), center) <= 3
+                    && o.mounted_vehicle.is_none()
+            };
+            if crate::sim::civ::land::village_stores::bread_of(self, lineage) <= 2 {
+                continue;
+            }
+            let Some(payer) = self.supper_payer(i, server, &nearby) else {
+                continue;
+            };
+            if !crate::sim::civ::land::village_stores::take_loaf(self, lineage) {
+                continue;
+            }
+            counters[counter].3 += 1;
+            served.insert(i);
+            self.labor.entry(lineage.to_string()).or_default().receipts += 1;
+
+            self.organisms[server].wealth += 1;
+            self.organisms[server].think("serving fresh bread", self.tick_count);
+            self.organisms[payer].wealth -= 1;
+            if payer != i {
+                self.organisms[payer].think("paying for family supper", self.tick_count);
+            }
+            let diner = &mut self.organisms[i];
+
+            diner.energy = (diner.energy + 0.2).min(1.);
+            diner.think("sharing supper", self.tick_count);
+        }
+        for (site, _, owner, count) in counters {
+            let lineage = owner.as_str();
+            let shop = &self.buildings[site];
+            let kind = shop.kind.name();
+            let center = (shop.x, shop.y);
+            let misses = shop.unsold_suppers;
+            let sold = count > 0;
             // A closed dining room drops out of evening gatherings. Walk-in
             // demand can reopen it only after a real sale with bread and staff.
             let next = if sold {
@@ -469,5 +485,23 @@ mod tests {
         assert_eq!(s.buildings[1].stock, 5);
         assert!(s.organisms[2].energy > 0.6);
         assert_eq!(s.organisms[3].energy, 0.5);
+    }
+    #[test]
+    fn closer_staffed_counter_wins_once() {
+        let mut s = cafe();
+        let mut shop = s.buildings[0].clone();
+        shop.x = 104;
+        shop.id = 3;
+        s.buildings.push(shop);
+        s.organisms[1].specialty = Some("baker".into());
+        s.organisms[1].x = 104.;
+        s.organisms[2].wealth = 2;
+        s.organisms[2].energy = 0.5;
+        s.organisms[2].x = 103.;
+        s.supper();
+        assert_eq!(s.organisms[0].wealth, 0);
+        assert_eq!(s.organisms[1].wealth, 1);
+        assert_eq!(s.organisms[2].wealth, 1);
+        assert_eq!(s.buildings[1].stock, 5);
     }
 }
