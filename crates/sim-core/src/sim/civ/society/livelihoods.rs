@@ -162,7 +162,6 @@ pub(super) fn close_day(sim: &mut Simulation) {
                     && o.age_stage() == AgeStage::Adult
                     && o.inv_food == 0
                     && o.wealth == 0
-                    && o.energy < 0.5
             })
             .min_by(|a, b| a.energy.total_cmp(&b.energy));
         if let Some(o) = recipient {
@@ -199,10 +198,10 @@ mod tests {
         use crate::sim::civ::government::{Government, GovernmentKind};
         let mut s = town();
         for o in &mut s.organisms {
-            o.energy = 0.4;
+            o.energy = 0.9;
             o.inv_food = 0;
         }
-        s.organisms[2].energy = 0.2;
+        s.organisms[2].energy = 0.7;
         s.organisms[3].energy = 0.1;
         s.organisms[3].inv_food = 1;
         let mut gov = Government::new("red".into(), GovernmentKind::Republic, 1);
