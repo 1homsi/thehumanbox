@@ -17,6 +17,7 @@ pub struct Market {
     pub workers: u32,
     pub seeking: u32,
     pub broke: u32,
+    pub grocery_aid: u32,
 }
 
 impl Market {
@@ -143,6 +144,33 @@ pub(super) fn close_day(sim: &mut Simulation) {
             }
         }
     }
+    // Fund the hungriest empty pantry once per market day, after family help.
+    // This is a transfer; only a subsequent purchase counts as revenue.
+    for (id, market) in day.iter_mut().filter(|(_, m)| m.recession && m.broke > 0) {
+        let Some(gov) = sim.governments.get_mut(id) else {
+            continue;
+        };
+        if gov.treasury < 7 {
+            continue;
+        }
+        let recipient = sim
+            .organisms
+            .iter_mut()
+            .filter(|o| {
+                o.alive
+                    && o.lineage_id.as_str() == id.as_str()
+                    && o.age_stage() == AgeStage::Adult
+                    && o.inv_food == 0
+                    && o.wealth == 0
+            })
+            .min_by(|a, b| a.energy.total_cmp(&b.energy));
+        if let Some(o) = recipient {
+            gov.treasury -= 2;
+            o.wealth = 2;
+            market.grocery_aid = 2;
+            o.think("using town relief for groceries", sim.tick_count);
+        }
+    }
     sim.labor = day;
 }
 
@@ -164,6 +192,32 @@ mod tests {
             o.wealth = 0;
         }
         s
+    }
+    #[test]
+    fn grocery_relief_targets_one_empty_pantry_and_preserves_reserves() {
+        use crate::sim::civ::government::{Government, GovernmentKind};
+        let mut s = town();
+        for o in &mut s.organisms {
+            o.energy = 0.9;
+            o.inv_food = 0;
+        }
+        s.organisms[2].energy = 0.7;
+        s.organisms[3].energy = 0.1;
+        s.organisms[3].inv_food = 1;
+        let mut gov = Government::new("red".into(), GovernmentKind::Republic, 1);
+        gov.treasury = 7;
+        s.governments.insert("red".into(), gov);
+        close_day(&mut s);
+        assert_eq!(s.governments["red"].treasury, 7);
+        s.labor.get_mut("red").unwrap().recession = true;
+        close_day(&mut s);
+        assert_eq!(s.organisms[2].wealth, 2);
+        assert_eq!(s.labor["red"].grocery_aid, 2);
+        close_day(&mut s);
+        assert_eq!(s.governments["red"].treasury, 5);
+        assert_eq!(s.organisms.iter().map(|o| o.wealth).sum::<u32>(), 2);
+        assert_eq!(s.labor["red"].sales, [0; 7]);
+        assert_eq!(s.labor["red"].grocery_aid, 0);
     }
     #[test]
     fn workers_exclude_children_retirees_and_voluntary_roamers() {
