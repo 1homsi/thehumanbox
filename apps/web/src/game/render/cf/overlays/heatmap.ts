@@ -24,10 +24,14 @@ export function moodScore(mood: string | undefined): number | null {
 }
 
 /** What a person holds: the goods they carry and the tools they have made. */
-export function wealthOf(org: { carrying?: number; tools?: Record<string, number> }): number {
+export function wealthOf(org: {
+  wealth?: number
+  carrying?: number
+  tools?: Record<string, number>
+}): number {
   let tools = 0
   for (const count of Object.values(org.tools ?? {})) tools += count
-  return (org.carrying ?? 0) + tools
+  return (org.wealth ?? 0) + (org.carrying ?? 0) + tools
 }
 
 export interface HeatSettings {
@@ -338,24 +342,32 @@ export class HeatGrid {
     for (const org of organisms) {
       if (!org.alive) continue
       const wealth = wealthOf(org)
-      if (wealth <= 0) continue
-      const tx = Math.round(org.x - ox)
-      const ty = Math.round(org.y - oy)
+      if (wealth <= 0 && org.wealth == null) continue
+      const tx = Math.round((org.home_x ?? org.x) - ox)
+      const ty = Math.round((org.home_y ?? org.y) - oy)
       for (let dy = -R; dy <= R; dy++) {
         for (let dx = -R; dx <= R; dx++) {
           const d = Math.abs(dx) + Math.abs(dy)
           if (d > R) continue
           const nx = tx + dx
           const ny = ty + dy
-          if (nx >= 0 && ny >= 0 && ny < height && nx < width) this.touch(ny * width + nx, wealth, false)
+          if (nx >= 0 && ny >= 0 && ny < height && nx < width) this.touch(ny * width + nx, wealth, true)
         }
       }
     }
     let maxW = 1
-    for (let k = 0; k < this.touchedCount; k++) maxW = Math.max(maxW, this.heat[this.touched[k]])
+    for (let k = 0; k < this.touchedCount; k++) {
+      const i = this.touched[k]
+      this.heat[i] = Math.log1p(this.heat[i] / this.count[i])
+      maxW = Math.max(maxW, this.heat[i])
+    }
     for (let k = 0; k < this.touchedCount; k++) {
       const idx = this.touched[k]
       const t = Math.min(this.heat[idx] / maxW, 1)
+      if (t === 0) {
+        this.blend(idx, 139, 93, 85, 0.38)
+        continue
+      }
       this.blend(
         idx,
         245,

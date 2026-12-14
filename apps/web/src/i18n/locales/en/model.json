@@ -370,6 +370,12 @@
       "fur": "a fur town"
     },
     "noLeader": "no leader",
+    "jobSearch": "Seeking work",
+    "dailySales": "Daily sales",
+    "downturn": "Recession",
+    "rebound": "Recovery",
+    "threeDays": "Sales (3 days)",
+    "houseSavings": "Household savings",
     "wealthLabel": "wealth: {value}",
     "tradeLabel": "trade: {value}",
     "disputed": "disputed land",

@@ -103,7 +103,12 @@ export function WorldView({
   // `?bench`: the benchmark harness drives the camera through window.__thbBench.
   useEffect(
     () =>
-      installBenchHooks({ camera: cameraStateRef, command: commandRef, world: () => latestWorld.current }),
+      installBenchHooks({
+        focusTribe: (id) => useUIStore.getState().setFocus('lineage:' + id),
+        camera: cameraStateRef,
+        command: commandRef,
+        world: () => latestWorld.current,
+      }),
     [],
   )
   // Other panels (the prayer list) ask the camera to look at a tile.

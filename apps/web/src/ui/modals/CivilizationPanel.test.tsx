@@ -410,3 +410,17 @@ describe('CivilizationPanel durations', () => {
     }
   })
 })
+
+it('compares normalized prices at the same merchant across distinct ticks', () => {
+  const w = worldWithRenamedLeader()
+  const item = w.trades![0]
+  w.trades = [
+    { ...item, tick: 15, price: 3 },
+    { ...item, tick: 14, seller_id: 'other', price: 10 },
+    { ...item, tick: 10, amount: 2, price: 4 },
+  ]
+  const host = document.body.appendChild(document.createElement('div'))
+  root = createRoot(host)
+  act(() => root?.render(<CivilizationPanel world={w} onClose={() => {}} />))
+  expect(document.querySelector('.market-price-change')?.textContent).toContain('↑ 4 / 2')
+})

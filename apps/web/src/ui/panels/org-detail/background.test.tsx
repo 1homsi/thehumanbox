@@ -37,3 +37,24 @@ describe('person card wealth', () => {
     expect(host.textContent).toContain('12.345')
   })
 })
+it('shows a spent wallet with only the selected receipts', () => {
+  const host = document.body.appendChild(document.createElement('div'))
+  root = createRoot(host)
+  const org = { id: 'a', wealth: 0 } as OrganismState
+  const row = { buyer_id: 'a', seller_id: 'b', good: 'food', amount: 1, tick: 12, price: 4 }
+  act(() =>
+    root?.render(
+      <WealthSection
+        org={org}
+        trades={[
+          row,
+          { ...row, buyer_id: 'c', price: 900 },
+          { ...row, buyer_id: 'd', seller_id: 'a', price: 8 },
+        ]}
+      />,
+    ),
+  )
+  expect(host.textContent).toContain('−4')
+  expect(host.textContent).toContain('+8')
+  expect(host.textContent).not.toContain('900')
+})

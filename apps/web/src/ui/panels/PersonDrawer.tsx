@@ -46,6 +46,7 @@ export function PersonDrawer({ org, world }: { org: OrganismState; world: WorldS
         following={following}
         lineageNames={world.lineage_names}
         organisms={world.organisms}
+        trades={world.trades}
         religions={world.religions}
         onSelectOrg={(id) => selectOrg(id)}
       />

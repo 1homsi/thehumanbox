@@ -350,6 +350,12 @@
       "fur": "一座皮毛城镇"
     },
     "noLeader": "没有首领",
+    "jobSearch": "正在求职",
+    "dailySales": "每日销售额",
+    "downturn": "衰退",
+    "rebound": "复苏",
+    "threeDays": "销售额（3 天）",
+    "houseSavings": "家庭储蓄",
     "wealthLabel": "财富: {value}",
     "tradeLabel": "贸易: {value}",
     "disputed": "争议土地",

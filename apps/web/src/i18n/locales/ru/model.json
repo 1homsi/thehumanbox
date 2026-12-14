@@ -392,6 +392,12 @@
       "fur": "город мехов"
     },
     "noLeader": "без вождя",
+    "jobSearch": "Ищут работу",
+    "dailySales": "Продажи за день",
+    "downturn": "Спад",
+    "rebound": "Восстановление",
+    "threeDays": "Продажи (3 дня)",
+    "houseSavings": "Сбережения семьи",
     "wealthLabel": "богатство: {value}",
     "tradeLabel": "торговля: {value}",
     "disputed": "спорная земля",

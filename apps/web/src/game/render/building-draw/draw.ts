@@ -1,3 +1,4 @@
+import { drawDoorstep } from './district'
 import { PAD, PAD_BOT } from '../building-sprites'
 import { finishedSprite } from './finished-sprite'
 import { getBuildingState } from '../../model/building-state'
@@ -77,6 +78,8 @@ export function drawBuilding(
   if (sprite) ctx.drawImage(sprite, Math.round(px - PAD), Math.round(py + h + PAD_BOT - sprite.height))
   // The roof palette also selects a local entrance style. These share the
   // existing tinted sprite keys, so the atlas needs no extra variants.
+  if (building.district && w >= 14)
+    drawDoorstep(ctx, building.district, Math.round(px + 1), Math.round(py + h))
   const tint = building.roofTint
   if (sprite && tint && ['House', 'Hut', 'Manor', 'Longhouse', 'TownHouse'].includes(k) && w >= 12) {
     const x = Math.round(px + w / 2),
@@ -103,6 +106,20 @@ export function drawBuilding(
       ctx.fillRect(x - 3, y - 6, 1, 2)
       ctx.fillRect(x + 3, y - 6, 1, 2)
     }
+    ctx.restore()
+  }
+  if (building.supper_closed && w >= 10) {
+    const x = Math.round(px + w / 2),
+      y = Math.round(py + h)
+    ctx.save()
+    ctx.fillStyle = '#372825'
+    ctx.fillRect(x - 5, y - 8, 10, 8)
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = i === 1 ? '#98613d' : '#b57a4e'
+      ctx.fillRect(x - 4, y - 7 + i * 2, 8, 1)
+    }
+    ctx.fillStyle = '#ecbd63'
+    ctx.fillRect(x - 1, y - 5, 2, 3)
     ctx.restore()
   }
   drawBuildingDamage(ctx, building, structural, px, py, w, h, tileSize, detail)
