@@ -836,6 +836,7 @@ fn run_currency_trade(sim: &mut Simulation, tick: u64) {
             sim.organisms[bi].discoveries.insert("currency".to_string());
             first_currency = true;
         }
+        sim.labor.entry(lid.to_string()).or_default().receipts += u64::from(price);
         sim.trades.push_back(Trade {
             tick,
             buyer_id: buyer_id.to_string(),

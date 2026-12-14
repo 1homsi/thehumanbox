@@ -128,6 +128,7 @@ impl Simulation {
                 }
                 portions -= 1;
                 served.insert(i);
+                self.labor.entry(lineage.to_string()).or_default().receipts += 1;
                 sold = true;
                 self.organisms[server].wealth += 1;
                 self.organisms[server].think("serving fresh bread", self.tick_count);
