@@ -264,3 +264,31 @@ fn a_closed_kitchen_cannot_recruit_migrants() {
     s.buildings[0].unsold_suppers = 0;
     assert_eq!(s.vacancy_in(&places[0]), Some("baker"));
 }
+
+#[test]
+fn a_poor_applicant_gets_the_first_vacancy_in_a_slump() {
+    use crate::sim::{era::Era, tech::buildings::Building};
+    let mut s = world(&[("oak", 7, [100, 100], 4), ("oak", 5, [140, 100], 5)]);
+    s.towns = vec![town(1, "oak", [100, 100]), town(2, "oak", [140, 100])];
+    s.lineage_eras.insert("oak".into(), Era::Modern);
+    for o in &mut s.organisms {
+        o.age = o.max_age / 2;
+        o.health = 1.;
+        o.infection = 0.;
+        o.specialty = None;
+        o.aspiration.clear();
+        o.is_leader = false;
+        o.partner_id = None;
+        o.wealth = 10;
+    }
+    s.organisms[5].wealth = 0;
+    let mut b = Building::new(1, BuildingKind::Forge, 140, 100, Some("oak".into()), 0);
+    b.town = Some(2);
+    b.condition = 1.;
+    s.buildings.push(b);
+    s.labor.entry("oak".into()).or_default().recession = true;
+    pass(&mut s, 3);
+    assert_eq!(s.land.migrations[0].members, vec![s.organisms[5].id.to_string()]);
+    arrive(&mut s);
+    assert_eq!(s.organisms[5].specialty.as_deref(), Some("smith"));
+}
