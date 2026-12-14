@@ -5,6 +5,7 @@ import { lookTier } from '../../../model/era-branches'
 import { hasBuildingSprite } from '../../building-sprites'
 import { PAD, PAD_BOT, PAD_TOP } from '../../building-painters/kit'
 import { buildingDepthKey } from '../../building-draw/depth'
+import { storefrontLook } from '../../building-draw/district'
 import { normKind, resolveBuildingFootprint } from '../../building-draw/footprints'
 import { RUIN_CRUMBLE_TICKS } from '../../building-draw/ruins'
 import type { BuildingLike, BuildingVisualDetail } from '../../building-draw/types'
@@ -81,7 +82,7 @@ export function describeBuilding(b: Building, info: BuildingFrameInfo): Building
   const tintKey = roofTint ? (culture !== undefined ? `|c${roofTint}` : `|r${tribeTintIndex(owner)}`) : ''
   const district = ['House', 'Hut', 'Manor', 'Longhouse', 'TownHouse', 'Apartment'].includes(k)
     ? info.districtAt?.(owner, b.x, b.y)
-    : undefined
+    : storefrontLook(b, info.districtAt)
   const base = (district ? district + '|' : '') + `${b.kind}|${fw}x${fh}|e${era}`
   const identity = `${b.id}@${b.x},${b.y}`
   const record: BuildingLike = {

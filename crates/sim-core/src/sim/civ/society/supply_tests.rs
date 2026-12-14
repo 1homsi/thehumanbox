@@ -69,6 +69,38 @@ fn food_near(sim: &Simulation, at: [i32; 2]) -> u32 {
 }
 
 #[test]
+fn mill_and_empty_bakery_order_grain_even_when_households_are_supplied() {
+    let (full, bakery) = ([100, 100], [130, 100]);
+    let mut sim = world(&[("clan", 6, full), ("clan", 6, bakery)]);
+    sim.towns = vec![town(1, "clan", full), town(2, "clan", bakery)];
+    granary(&mut sim, 900, "clan", full, 1, 80);
+    for o in &mut sim.organisms {
+        o.inv_food = 3;
+    }
+    for kind in [BuildingKind::Bakery, BuildingKind::Windmill] {
+        let mut b = Building::new(
+            901 + sim.buildings.len() as u32,
+            kind,
+            130,
+            100,
+            Some("clan".into()),
+            0,
+        );
+        b.condition = 1.;
+        b.town = Some(2);
+        sim.buildings.push(b);
+        let n = sim.buildings.len() as u64;
+        day(&mut sim, n);
+        if n == 2 {
+            assert!(sim.caravans.is_empty());
+        }
+    }
+    assert_eq!(sim.caravans.len(), 1);
+    assert_eq!(sim.caravans[0].to, bakery);
+    assert_eq!(sim.buildings[0].stock, 74);
+}
+
+#[test]
 fn a_town_with_grain_to_spare_sends_some_to_a_hungry_town_of_its_tribe() {
     let (full, hungry) = ([100, 100], [130, 100]);
     let mut sim = world(&[("clan", 6, full), ("clan", 6, hungry)]);
