@@ -5,6 +5,9 @@ use crate::sim::{age_stage::AgeStage, simulation::Simulation};
 #[derive(Default, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct Market {
+    pub receipts: u64,
+    pub sales: [u64; 7],
+    pub days: u8,
     pub workers: u32,
     pub seeking: u32,
     pub broke: u32,
@@ -36,6 +39,14 @@ pub(super) fn close_day(sim: &mut Simulation) {
         m.workers += 1;
         m.seeking += u32::from(jobless);
         m.broke += u32::from(o.wealth == 0);
+    }
+    for (id, m) in &mut day {
+        if let Some(old) = sim.labor.get(id) {
+            m.sales = old.sales;
+            m.sales.rotate_left(1);
+            m.sales[6] = old.receipts;
+            m.days = old.days.saturating_add(1).min(7);
+        }
     }
     sim.labor = day;
 }
@@ -69,5 +80,14 @@ mod tests {
         close_day(&mut s);
         assert_eq!(s.labor["red"].workers, 9);
         assert_eq!(s.labor["red"].seeking, 8);
+    }
+    #[test]
+    fn daily_sales_are_not_counted_twice() {
+        let mut s = town();
+        close_day(&mut s);
+        s.labor.get_mut("red").unwrap().receipts = 12;
+        close_day(&mut s);
+        close_day(&mut s);
+        assert_eq!(s.labor["red"].sales, [0, 0, 0, 0, 0, 12, 0]);
     }
 }
