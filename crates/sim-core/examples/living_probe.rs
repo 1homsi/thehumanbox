@@ -6,6 +6,7 @@ use sim_core::{
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
+    io::Write,
     time::Instant,
 };
 
@@ -13,6 +14,9 @@ fn main() {
     let mut args = std::env::args().skip(1);
     let seed = args.next().unwrap().parse().unwrap();
     let days: u64 = args.next().unwrap().parse().unwrap();
+    let mut trace = args
+        .next()
+        .map(|path| std::fs::File::create(path).expect("create labor trace"));
     let mut sim = Simulation::new(seed);
     sim.use_adaptive_population();
     let mut remembered = BTreeSet::new();
@@ -29,6 +33,10 @@ fn main() {
         // Exercise the same snapshot a player receives, outside the tick timer.
         let frame = sim.state_json();
         let markets = frame["labor"].as_object().expect("missing market snapshot");
+        if let Some(file) = &mut trace {
+            let row = serde_json::json!({"day": day, "markets": markets});
+            writeln!(file, "{row}").expect("write labor trace");
+        }
         let mut workers = 0u64;
         let mut seeking = 0u64;
         let mut sales = 0u64;
