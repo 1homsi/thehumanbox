@@ -1,5 +1,42 @@
 use super::*;
 
+fn commission(sim: &mut Simulation, buyer: usize, item: &str) -> bool {
+    if !matches!(item, "four_poster_bed" | "armchair" | "sofa" | "coffee_table") {
+        return true;
+    }
+    let client = &sim.organisms[buyer];
+    if client.wealth < 9 {
+        return false;
+    }
+    let owner = client.lineage_id;
+    let Some((_, maker)) = sim
+        .organisms
+        .iter()
+        .enumerate()
+        .filter_map(|(i, o)| {
+            if i == buyer
+                || !o.alive
+                || o.lineage_id != owner
+                || o.age_stage() != crate::sim::age_stage::AgeStage::Adult
+                || !matches!(o.specialty.as_deref(), Some("carpenter" | "builder"))
+                || o.wealth > u32::MAX - 2
+            {
+                return None;
+            }
+            let d = (client.home_x - o.x).abs() + (client.home_y - o.y).abs();
+            (d <= 16.).then_some(((d * 10.) as u32, i))
+        })
+        .min()
+    else {
+        return false;
+    };
+    sim.organisms[buyer].wealth -= 2;
+    sim.organisms[maker].wealth += 2;
+    sim.organisms[maker].think("finished a furniture order", sim.tick_count);
+    sim.labor.entry(owner.to_string()).or_default().receipts += 2;
+    true
+}
+
 pub(super) fn tick_home_furnishing(sim: &mut Simulation) {
     let era_map = sim.lineage_eras.clone();
     for idx in 0..sim.organisms.len() {
@@ -69,6 +106,9 @@ pub(super) fn tick_home_furnishing(sim: &mut Simulation) {
         }
 
         let pick = candidates[sim.rng.random_range(0..candidates.len())];
+        if !commission(sim, idx, pick) {
+            continue;
+        }
         let org = &mut sim.organisms[idx];
         if org.home_style_seed == 0 {
             org.home_style_seed = (sim.tick_count as u32)
@@ -233,4 +273,31 @@ pub(super) fn tick_building_auras(sim: &mut Simulation) {
             break;
         }
     }
+}
+
+#[cfg(test)]
+#[test]
+fn only_a_local_maker_gets_paid_for_luxury_orders() {
+    let mut s = Simulation::new(44);
+    s.organisms.truncate(2);
+    for o in &mut s.organisms {
+        o.lineage_id = "carpentry".into();
+        o.alive = true;
+        o.age = 2000;
+        o.max_age = 4000;
+        o.home_x = 40.;
+        o.home_y = 40.;
+        o.y = 40.;
+        o.wealth = 8;
+    }
+    s.organisms[1].specialty = Some("carpenter".into());
+    s.organisms[1].x = 80.;
+    assert!(commission(&mut s, 0, "rug"));
+    assert!(!commission(&mut s, 0, "sofa"));
+    s.organisms[0].wealth = 9;
+    assert!(!commission(&mut s, 0, "sofa"));
+    s.organisms[1].x = 42.;
+    assert!(commission(&mut s, 0, "sofa"));
+    assert_eq!((s.organisms[0].wealth, s.organisms[1].wealth), (7, 10));
+    assert_eq!(s.labor["carpentry"].receipts, 2);
 }
