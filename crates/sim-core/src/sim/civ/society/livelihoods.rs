@@ -5,12 +5,37 @@ use crate::sim::{age_stage::AgeStage, simulation::Simulation};
 #[derive(Default, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct Market {
+    pub recession: bool,
+    pub rebound: u8,
+    pub normal_sales: u64,
     pub receipts: u64,
     pub sales: [u64; 7],
     pub days: u8,
     pub workers: u32,
     pub seeking: u32,
     pub broke: u32,
+}
+
+impl Market {
+    fn cycle(&mut self, old: &Self) {
+        let before = self.sales[1..4].iter().sum::<u64>();
+        let recent = self.sales[4..].iter().sum::<u64>();
+        if old.recession {
+            self.normal_sales = old.normal_sales;
+            if recent * 4 >= old.normal_sales * 3 && self.workers > 0 {
+                self.rebound = old.rebound.saturating_add(1);
+            }
+            self.recession = self.rebound < 2;
+        } else if self.days >= 6
+            && self.workers >= 8
+            && before >= 6
+            && recent * 2 <= before
+            && (self.seeking * 5 >= self.workers || self.broke * 4 >= self.workers)
+        {
+            self.recession = true;
+            self.normal_sales = before;
+        }
+    }
 }
 
 pub fn seeking(o: &Organism) -> bool {
@@ -46,6 +71,25 @@ pub(super) fn close_day(sim: &mut Simulation) {
             m.sales.rotate_left(1);
             m.sales[6] = old.receipts;
             m.days = old.days.saturating_add(1).min(7);
+            m.cycle(old);
+            if old.recession != m.recession {
+                let name = sim
+                    .lineage_names
+                    .get(id.as_str())
+                    .map_or(id.as_str(), String::as_str);
+                let story = if m.recession {
+                    "entered a recession as local sales fell"
+                } else {
+                    "recovered as customers returned"
+                };
+                crate::sim::world_events::push_event(
+                    &mut sim.events,
+                    sim.tick_count,
+                    "economy",
+                    name,
+                    &format!("{name} {story}."),
+                );
+            }
         }
     }
     sim.labor = day;
@@ -89,5 +133,18 @@ mod tests {
         close_day(&mut s);
         close_day(&mut s);
         assert_eq!(s.labor["red"].sales, [0, 0, 0, 0, 0, 12, 0]);
+    }
+    #[test]
+    fn slump_needs_stress_and_recovery_needs_two_readings() {
+        let mut s = town();
+        close_day(&mut s);
+        for revenue in [6, 6, 6, 0, 0, 0, 6, 6, 6] {
+            s.labor.get_mut("red").unwrap().receipts = revenue;
+            close_day(&mut s);
+        }
+        assert!(s.labor["red"].recession);
+        s.labor.get_mut("red").unwrap().receipts = 6;
+        close_day(&mut s);
+        assert!(!s.labor["red"].recession);
     }
 }
