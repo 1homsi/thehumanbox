@@ -105,6 +105,21 @@ impl Simulation {
             me.shift = None;
             me.intent = None;
             me.think("finished a shift", now);
+            let id = me.lineage_id.as_str();
+            if crate::sim::civ::society::livelihoods::seeking(me)
+                && me.wealth < 4
+                && self.labor.get(id).is_some_and(|m| m.recession)
+            {
+                if let Some(g) = self
+                    .governments
+                    .get_mut(id)
+                    .filter(|g| g.treasury > 5 && g.has_law(crate::sim::civ::government::LawKind::Education))
+                {
+                    g.treasury -= 1;
+                    me.wealth += 1;
+                    me.think("earned my training pay", now);
+                }
+            }
             return;
         }
         // One staggered opening per day, with no full map scans.
@@ -265,6 +280,35 @@ mod tests {
             arrived
         );
         assert!(arrived && o.skills.level(Skill::Crafting) > before);
+    }
+    #[test]
+    fn recession_training_pays_only_after_work() {
+        use crate::sim::civ::government::{Government, GovernmentKind, Law, LawKind};
+        let mut s = factory_world();
+        s.tick_count = 120;
+        let id = s.organisms[0].lineage_id.to_string();
+        s.organisms[0].wealth = 0;
+        s.organisms[0].aspiration.clear();
+        s.organisms[0].infection = 0.;
+        let mut g = Government::new(id.clone(), GovernmentKind::Republic, 1);
+        g.laws.push(Law {
+            kind: LawKind::Education,
+            enacted_tick: 1,
+        });
+        g.treasury = 6;
+        s.governments.insert(id.clone(), g);
+        s.labor.entry(id.clone()).or_default().recession = true;
+        s.practice_trade(0, &SpatialIndex::build(&s.organisms, 10));
+        let goal = s.organisms[0].intent.unwrap().target;
+        s.organisms[0].x = goal.0 as f32;
+        s.organisms[0].y = goal.1 as f32;
+        let near = SpatialIndex::build(&s.organisms, 10);
+        s.practice_trade(0, &near);
+        assert_eq!(s.organisms[0].wealth, 0);
+        s.tick_count += 10;
+        s.practice_trade(0, &near);
+        assert_eq!(s.organisms[0].wealth, 1);
+        assert_eq!(s.governments[&id].treasury, 5);
     }
     #[test]
     fn workers_remember_a_shop_and_teach_nearby_apprentices() {
