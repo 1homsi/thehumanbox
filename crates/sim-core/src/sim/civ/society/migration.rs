@@ -395,6 +395,7 @@ impl Simulation {
             .iter()
             .filter(|b| {
                 b.town == Some(place.id)
+                    && b.unsold_suppers < crate::sim::civ::society::gatherings::CLOSE_AFTER
                     && b.owner_lineage.as_deref() == Some(place.lineage.as_str())
                     && b.is_operational()
                     && b.damage < 0.5
