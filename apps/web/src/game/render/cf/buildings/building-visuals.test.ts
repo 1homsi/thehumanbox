@@ -31,6 +31,12 @@ const house = (over: Partial<Building> = {}): Building => ({
   ...over,
 })
 
+it('rebakes a house when the neighborhood recovers', () => {
+  const a = describeBuilding(house(), info({ districtAt: () => 'garden' }))
+  expect(a.record.district).toBe('garden')
+  expect(a.key).not.toBe(describeBuilding(house(), info({ districtAt: () => 'patched' })).key)
+})
+
 describe('describeBuilding', () => {
   it('shares one cell between finished, undamaged buildings with the same look', () => {
     // Variant is hashed from id and position: find two buildings that land on the same one.
@@ -189,9 +195,4 @@ describe('winter roofs', () => {
       describeBuilding(fountain, info()).key,
     )
   })
-})
-it('rebakes a house when the neighborhood recovers', () => {
-  const a = describeBuilding(house(), info({ districtAt: () => 'garden' }))
-  expect(a.record.district).toBe('garden')
-  expect(a.key).not.toBe(describeBuilding(house(), info({ districtAt: () => 'patched' })).key)
 })
