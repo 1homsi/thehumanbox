@@ -126,11 +126,25 @@ impl Simulation {
                     && chebyshev((o.x as i32, o.y as i32), center) <= 3
                     && o.mounted_vehicle.is_none()
             };
-            let Some(server) = self.organisms.iter().enumerate().find_map(|(i, o)| {
-                (nearby(o) && o.specialty.as_deref() == Some("baker") && working.insert(i)).then_some(i)
+            let regular = self.organisms.iter().enumerate().find_map(|(i, o)| {
+                (nearby(o) && o.specialty.as_deref() == Some("baker") && !working.contains(&i)).then_some(i)
+            });
+            let Some(server) = regular.or_else(|| {
+                self.organisms.iter().enumerate().find_map(|(i, o)| {
+                    (nearby(o)
+                        && !working.contains(&i)
+                        && super::livelihoods::seeking(o)
+                        && o.energy > 0.6
+                        && o.hydration > 0.5
+                        && o.fear_level < 0.4
+                        && o.journey.is_none()
+                        && !o.skills.dreads(crate::organism::skills::Skill::Crafting))
+                    .then_some(i)
+                })
             }) else {
                 continue;
             };
+            working.insert(server);
             let counter = counters.len();
             counters.push((site, server, owner, 0u8));
             let start = offers.len();
@@ -186,6 +200,17 @@ impl Simulation {
             served.insert(i);
             self.labor.entry(lineage.to_string()).or_default().receipts += u64::from(price);
 
+            if self.organisms[server].specialty.is_none() {
+                let worker = &mut self.organisms[server];
+                worker.specialty = Some("baker".into());
+                crate::sim::world_events::push_event(
+                    &mut self.events,
+                    self.tick_count,
+                    "specialty",
+                    &worker.name,
+                    "found work serving supper",
+                );
+            }
             self.organisms[server].wealth += price;
             self.organisms[server].think("serving fresh bread", self.tick_count);
             if let Some(payer) = payer {
@@ -567,5 +592,23 @@ mod tests {
         assert_eq!(s.governments["clan"].treasury, 5);
         assert_eq!(s.organisms[0].wealth, 1);
         assert_eq!(s.buildings[1].stock, 4);
+    }
+    #[test]
+    fn paid_trial_needs_a_real_sale() {
+        let mut s = cafe();
+        let o = &mut s.organisms[0];
+        o.specialty = None;
+        o.aspiration.clear();
+        o.infection = 0.;
+        o.fear_level = 0.;
+        s.organisms[1].energy = 0.5;
+        s.organisms[1].wealth = 1;
+        s.buildings[1].stock = 2;
+        s.supper();
+        assert_eq!(s.organisms[0].specialty, None);
+        s.buildings[1].stock = 3;
+        s.supper();
+        assert_eq!(s.organisms[0].specialty.as_deref(), Some("baker"));
+        assert_eq!(s.organisms[0].wealth, 1);
     }
 }
