@@ -181,5 +181,6 @@ describe('food, wealth and mood lenses', () => {
     expect(moodScore(undefined)).toBeNull()
     expect(wealthOf({ carrying: 2, tools: { axe: 1, spear: 2 } })).toBe(5)
     expect(wealthOf({})).toBe(0)
+    expect(wealthOf({ wealth: 17, carrying: 2 })).toBe(19)
   })
 })
