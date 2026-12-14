@@ -2,6 +2,10 @@ name: Living world browser
 on:
   workflow_dispatch:
     inputs:
+      economy:
+        description: Verify a saved market against the rendered tribe card
+        type: boolean
+        default: false
       pipeline:
         description: Successful pipeline run with client and WASM artifacts
         required: true
@@ -56,6 +60,7 @@ jobs:
           CHROME_BIN: /usr/bin/google-chrome
           THB_SOFTWARE_RENDERING: '1'
           THB_VERIFY_SAVE: '1'
+          THB_VERIFY_ECONOMY: ${{ inputs.economy && '1' || '0' }}
         run: |
           node apps/web/bench/capture-feature.mjs --seed 42 --tick 18000 --feature world --zooms overview --out shots
           node apps/web/bench/capture-feature.mjs --seed 42 --tick 18000 --feature building:market --zooms close --out shots

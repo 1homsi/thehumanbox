@@ -230,6 +230,23 @@ try {
     }
     log(`loaded saved world at tick ${pageInfo.tick} via ${JSON.stringify(pageInfo.simEngine)}`)
   }
+  if (process.env.THB_VERIFY_ECONOMY === '1' && feature === 'world') {
+    const sample = await page.evaluate('window.__thbBench.inspectMarket()', CALL_MS)
+    if (!sample || sample.wallets < 1 || sample.seeking > sample.workers) throw new Error('Missing economic readings')
+    const ratio = sample.seeking + '/' + sample.workers
+    const amounts = sample.sales.map(v => v.toLocaleString('en-US')).join(' · ')
+    await waitFor('rendered market matching the loaded world', () => page.evaluate(
+      `(() => {
+        const card = document.querySelector('.tribe-card')
+        const chart = card?.querySelector('svg[aria-label^="Daily sales"]')
+        return Boolean(card?.textContent.includes(${JSON.stringify(ratio)}) &&
+          chart?.getAttribute('aria-label')?.endsWith(${JSON.stringify(amounts)}) &&
+          chart.querySelectorAll('rect').length === ${sample.days})
+      })()`, CALL_MS), 12000)
+    writeFileSync(path.join(out, 'economy.json'), JSON.stringify(sample))
+    const receipt = await page.send('Page.captureScreenshot', {format:'png'}, SHOT_MS)
+    writeFileSync(path.join(out,'economy.png'),Buffer.from(receipt.data,'base64'))
+  }
   const tile = await page.evaluate('window.__thbBench.tile', CALL_MS)
   // A moving feature (caravan) is placed where the page's sim is now, read from its frame data.
   const at = target.kind === 'caravan' ? caravanAt(target.entity, pageInfo.tick) : { x: target.x, y: target.y }
