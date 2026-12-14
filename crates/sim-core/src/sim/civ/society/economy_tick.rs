@@ -936,6 +936,36 @@ mod tests {
     use crate::sim::civ::government::{Government, GovernmentKind, Law};
 
     #[test]
+    fn subsistence_exemption_ends_with_the_slump() {
+        let mut s = Simulation::new(17);
+        s.organisms.truncate(2);
+        for o in &mut s.organisms {
+            o.alive = true;
+            o.lineage_id = "poor".into();
+            o.wealth = 2;
+        }
+        s.organisms[1].wealth = 12;
+        let mut policies = HashMap::default();
+        policies.insert(
+            "poor".to_string(),
+            FiscalPolicy {
+                tax_rate: 0.5,
+                education: false,
+                healthcare: false,
+                safety_net: true,
+                military_service: false,
+                era: Era::Modern,
+            },
+        );
+        s.labor.entry("poor".into()).or_default().recession = true;
+        assert_eq!(collect_income_taxes(&mut s, &policies, &[2, 2], 240)["poor"], 1);
+        assert_eq!(s.organisms[0].wealth, 2);
+        s.labor.get_mut("poor").unwrap().recession = false;
+        assert_eq!(collect_income_taxes(&mut s, &policies, &[2, 2], 480)["poor"], 2);
+        assert_eq!(s.organisms[0].wealth, 1);
+    }
+
+    #[test]
     fn local_shortage_and_restock_change_prices_without_duplicate_purchases() {
         let mut sim = Simulation::new(72);
         sim.organisms.truncate(5);
@@ -1108,34 +1138,5 @@ mod tests {
                 }
             }
         }
-    }
-    #[test]
-    fn subsistence_exemption_ends_with_the_slump() {
-        let mut s = Simulation::new(17);
-        s.organisms.truncate(2);
-        for o in &mut s.organisms {
-            o.alive = true;
-            o.lineage_id = "poor".into();
-            o.wealth = 2;
-        }
-        s.organisms[1].wealth = 12;
-        let mut policies = HashMap::default();
-        policies.insert(
-            "poor".to_string(),
-            FiscalPolicy {
-                tax_rate: 0.5,
-                education: false,
-                healthcare: false,
-                safety_net: true,
-                military_service: false,
-                era: Era::Modern,
-            },
-        );
-        s.labor.entry("poor".into()).or_default().recession = true;
-        assert_eq!(collect_income_taxes(&mut s, &policies, &[2, 2], 240)["poor"], 1);
-        assert_eq!(s.organisms[0].wealth, 2);
-        s.labor.get_mut("poor").unwrap().recession = false;
-        assert_eq!(collect_income_taxes(&mut s, &policies, &[2, 2], 480)["poor"], 2);
-        assert_eq!(s.organisms[0].wealth, 1);
     }
 }
