@@ -168,7 +168,15 @@ impl Simulation {
             if crate::sim::civ::land::village_stores::bread_of(self, lineage) <= 2 {
                 continue;
             }
-            let Some(payer) = self.supper_payer(i, server, price, &nearby) else {
+            let payer = self.supper_payer(i, server, price, &nearby);
+            if payer.is_none()
+                && !(price == 1
+                    && self.organisms[i].energy < 0.45
+                    && self.labor.get(lineage).is_some_and(|m| m.recession)
+                    && self.governments.get(lineage).is_some_and(|g| {
+                        g.treasury > 5 && g.has_law(crate::sim::civ::government::LawKind::SafetyNet)
+                    }))
+            {
                 continue;
             };
             if !crate::sim::civ::land::village_stores::take_loaf(self, lineage) {
@@ -180,9 +188,13 @@ impl Simulation {
 
             self.organisms[server].wealth += price;
             self.organisms[server].think("serving fresh bread", self.tick_count);
-            self.organisms[payer].wealth -= price;
-            if payer != i {
-                self.organisms[payer].think("paying for family supper", self.tick_count);
+            if let Some(payer) = payer {
+                self.organisms[payer].wealth -= price;
+                if payer != i {
+                    self.organisms[payer].think("paying for family supper", self.tick_count);
+                }
+            } else {
+                self.governments.get_mut(lineage).unwrap().treasury -= 1;
             }
             let diner = &mut self.organisms[i];
 
@@ -531,5 +543,29 @@ mod tests {
         assert_eq!(s.buildings[1].stock, 4);
         assert_eq!(s.organisms[0].wealth, 2);
         assert_eq!(s.labor["clan"].receipts, 2);
+    }
+    #[test]
+    fn public_supper_uses_one_budgeted_coin_only_after_a_sale() {
+        use crate::sim::civ::government::{Government, GovernmentKind, Law, LawKind};
+        let mut s = cafe();
+        let mut g = Government::new("clan".into(), GovernmentKind::Republic, 1);
+        g.laws.push(Law {
+            kind: LawKind::SafetyNet,
+            enacted_tick: 1,
+        });
+        g.treasury = 6;
+        s.governments.insert("clan".into(), g);
+        s.labor.entry("clan".into()).or_default().recession = true;
+        for i in 1..3 {
+            s.organisms[i].energy = 0.3;
+        }
+        s.buildings[1].stock = 2;
+        s.supper();
+        assert_eq!(s.governments["clan"].treasury, 6);
+        s.buildings[1].stock = 5;
+        s.supper();
+        assert_eq!(s.governments["clan"].treasury, 5);
+        assert_eq!(s.organisms[0].wealth, 1);
+        assert_eq!(s.buildings[1].stock, 4);
     }
 }
