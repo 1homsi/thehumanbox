@@ -201,6 +201,8 @@ pub struct SaveState {
     pub(super) infrastructure_loss_since: HashMap<crate::intern::Sym, u64>,
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub(super) recovery_ceiling: HashMap<crate::intern::Sym, crate::sim::era::Era>,
+    #[serde(default)]
+    pub(super) labor: std::collections::BTreeMap<String, crate::sim::civ::society::livelihoods::Market>,
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub(super) historical_eras: HashMap<crate::intern::Sym, crate::sim::era::history::Progress>,
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]

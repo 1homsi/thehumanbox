@@ -124,6 +124,7 @@ pub struct Simulation {
     pub lineage_era_since: HashMap<crate::intern::Sym, u64>,
     pub(crate) infrastructure_loss_since: HashMap<crate::intern::Sym, u64>,
     pub(crate) recovery_ceiling: HashMap<crate::intern::Sym, crate::sim::era::Era>,
+    pub(crate) labor: std::collections::BTreeMap<String, crate::sim::civ::society::livelihoods::Market>,
     pub(crate) historical_eras: HashMap<crate::intern::Sym, crate::sim::era::history::Progress>,
     pub lineage_branches: HashMap<crate::intern::Sym, era_branches::LineageBranch>,
     /// The highest generation born in each tribe, counted from 1 for the founders.
@@ -373,6 +374,7 @@ impl Simulation {
             lineage_era_since: HashMap::default(),
             infrastructure_loss_since: HashMap::default(),
             recovery_ceiling: HashMap::default(),
+            labor: std::collections::BTreeMap::new(),
             historical_eras: HashMap::default(),
             lineage_branches: HashMap::default(),
             lineage_generations_reached: HashMap::default(),

@@ -647,6 +647,7 @@ impl Simulation {
                     "lineage_inequality".to_string(),
                     serde_json::Value::Array(inequality),
                 );
+                obj.insert("labor".to_string(), json!(self.labor));
                 // Grain in each tribe's granaries, for the tribe card and the trade agent.
                 let stores: Vec<serde_json::Value> = crate::sim::civ::land::village_stores::food_stores(self)
                     .into_iter()

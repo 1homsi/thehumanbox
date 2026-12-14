@@ -69,6 +69,7 @@ pub fn tick_economy(sim: &mut Simulation, tick: u64) {
         run_fiscal_cycle(sim, tick);
     }
     if crate::sim::beat::falls(tick, crate::sim::cosmos::DAY_LENGTH) {
+        super::livelihoods::close_day(sim);
         super::unrest::tick_unrest(sim, tick);
         super::crime::tick_crime(sim, tick);
         sim.tick_store_thefts(tick);
