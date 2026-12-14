@@ -31,7 +31,7 @@ def indicators(rows):
     result = []
     for row in rows:
         enriched = row.copy()
-        for key, denominator in [("skilled", "alive"), ("unassigned", "adults"),
+        for key, denominator in [("seeking", "workers"), ("skilled", "alive"), ("unassigned", "adults"),
                                  ("empty_purses", "alive"), ("connected_towns", "towns")]:
             if key in row:
                 total = float(row[denominator])
@@ -54,6 +54,7 @@ em{color:#77d9b0}b{color:#f8be60}p{line-height:1.6}</style>"""
                    if not i or r["era"] != rows[i-1]["era"]]
         yield f'<p>{name} world era by day &nbsp; {" → ".join(changes)}</p>'
     yield "<p>Career changes compare employed adults at consecutive daily samples. Unassigned excludes wanderers. Care and build gaps count lineages with sick people or projects but no matching adult specialist. Empty purses include children. Food units are carried stock. Woodland counts wooded biome tiles. Emissions are raw industrial output before tree absorption. Unrest counts affected lineages. Piety is the average among survivors.</p>"
+    yield "<p>Seeking counts available adults looking for a job. Sales count coins spent in the last completed trading day. Active markets had a sale. Recoveries count previously struggling lineages that returned to normal that day.</p>"
     yield "<main>"
     for key in candidate[0]:
         if key in ("day", "era"):
