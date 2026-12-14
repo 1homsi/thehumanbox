@@ -772,7 +772,7 @@ fn run_currency_trade(sim: &mut Simulation, tick: u64) {
         .collect();
 
     let mut deals: Vec<(usize, usize, String, u32)> = Vec::new();
-    let mut reserved = HashSet::default();
+    let mut bids = Vec::new();
     let cells = TradeCells::of(snapshot.iter().map(|row| (row.x, row.y)));
     let mut near = Vec::new();
     for i in 0..snapshot.len() {
@@ -792,7 +792,7 @@ fn run_currency_trade(sim: &mut Simulation, tick: u64) {
                 continue;
             }
             let b = &snapshot[j];
-            if b.era < Era::Bronze || b.wealth < price || !in_market(s, b) || reserved.contains(&j) {
+            if b.era < Era::Bronze || b.wealth < price || !in_market(s, b) {
                 continue;
             }
             let wants = match good.as_str() {
@@ -805,9 +805,20 @@ fn run_currency_trade(sim: &mut Simulation, tick: u64) {
             if !wants {
                 continue;
             }
-            reserved.insert(j);
-            deals.push((s.idx, b.idx, good.clone(), price));
-            break;
+            let distance = ((s.x - b.x).abs() + (s.y - b.y).abs()) * 100.;
+            let essential = matches!(good.as_str(), "food" | "water");
+            bids.push((!essential, price, distance as u32, i, j, good.clone()));
+        }
+    }
+
+    bids.sort_unstable();
+    let mut bought = vec![false; snapshot.len()];
+    let mut sold = vec![false; snapshot.len()];
+    for (_, price, _, i, j, good) in bids {
+        if !sold[i] && !bought[j] {
+            deals.push((snapshot[i].idx, snapshot[j].idx, good, price));
+            bought[j] = true;
+            sold[i] = true;
         }
     }
 
@@ -1100,5 +1111,36 @@ mod tests {
                 }
             }
         }
+    }
+    fn street_market() -> Simulation {
+        let mut sim = Simulation::new(72);
+        sim.organisms.truncate(3);
+        sim.lineage_eras.insert("shop".into(), Era::Bronze);
+        for (i, o) in sim.organisms.iter_mut().enumerate() {
+            o.alive = true;
+            o.age = 1500;
+            o.max_age = 3000;
+            o.lineage_id = "shop".into();
+            o.discoveries.insert("barter".to_string());
+            o.x = 10. + i as f32;
+            o.y = 10.;
+            o.wealth = 10;
+            o.inv_food = if i < 2 { 4 } else { 0 };
+            o.inv_water = 0;
+            o.inv_stone = 0;
+            o.inv_wood = 0;
+            o.tools.clear();
+        }
+        sim
+    }
+    #[test]
+    fn same_price_goes_to_the_closer_seller() {
+        let mut s = street_market();
+        run_currency_trade(&mut s, 220);
+        assert_eq!(s.trades.len(), 1);
+        assert_eq!(s.organisms[0].inv_food, 4);
+        assert_eq!(s.organisms[1].inv_food, 3);
+        assert_eq!(s.organisms[2].inv_food, 1);
+        assert_eq!(s.organisms.iter().map(|o| o.wealth).sum::<u32>(), 30);
     }
 }
