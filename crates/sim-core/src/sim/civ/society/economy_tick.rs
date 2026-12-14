@@ -804,8 +804,10 @@ fn run_currency_trade(sim: &mut Simulation, tick: u64) {
                 }
                 if !matches!(good, "food" | "water") {
                     let budget = PriceTable::for_era(b.era);
-                    let reserve = if b.food <= 1 { budget.food } else { 0 }
-                        + if b.water <= 1 { budget.water } else { 0 };
+                    // Providers save for the next meal even with full packs.
+                    let provider = sim.organisms[b.idx].aspiration == "provider";
+                    let reserve = if provider || b.food <= 1 { budget.food } else { 0 }
+                        + if provider || b.water <= 1 { budget.water } else { 0 };
                     if b.wealth - price < reserve {
                         continue;
                     }
@@ -1187,6 +1189,25 @@ mod tests {
         assert_eq!(s.organisms[1].inv_food, 3);
         assert_eq!(s.organisms[2].inv_food, 1);
         assert_eq!(s.organisms.iter().map(|o| o.wealth).sum::<u32>(), 30);
+    }
+    #[test]
+    fn providers_save_for_tomorrow_before_buying_materials() {
+        let mut s = street_market();
+        for o in &mut s.organisms {
+            o.inv_food = 2;
+            o.inv_water = 2;
+            o.inv_wood = 3;
+        }
+        let prices = PriceTable::for_era(Era::Bronze);
+        s.organisms[2].aspiration = "provider".into();
+        s.organisms[2].inv_wood = 0;
+        s.organisms[2].wealth = prices.wood;
+        run_currency_trade(&mut s, 220);
+        assert!(s.trades.is_empty());
+        s.organisms[2].wealth += prices.food + prices.water;
+        run_currency_trade(&mut s, 440);
+        assert_eq!(s.organisms[2].inv_wood, 1);
+        assert!(s.organisms[2].wealth >= prices.food + prices.water);
     }
     #[test]
     fn empty_pantry_protects_the_last_coins() {
