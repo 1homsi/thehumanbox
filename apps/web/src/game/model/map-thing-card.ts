@@ -123,6 +123,21 @@ function buildingCard(world: WorldState, building: Building): ThingCard {
   if (tribe) lines.push(t('model.thing.building.tribe', { tribe }))
   lines.push(buildingStateLine(state))
   if (building.supper_closed) lines.push(t('model.thing.building.supperClosed'))
+  if (building.function === 'Housing' && building.occupants?.length) {
+    const ids = new Set(building.occupants)
+    let total = 0,
+      live = 0
+    for (const person of world.organisms) {
+      if (!ids.has(person.id)) continue
+      if (person.alive && person.wealth == null) break
+      ids.delete(person.id)
+      if (person.alive) {
+        total += person.wealth ?? 0
+        live++
+      }
+    }
+    if (!ids.size && live) lines.push(t('model.territory.houseSavings') + ' ' + formatNumber(total))
+  }
   const people = peopleIn(world, building)
   if (people.names) {
     const key = building.function === 'Housing' ? 'model.thing.building.lives' : 'model.thing.building.works'
