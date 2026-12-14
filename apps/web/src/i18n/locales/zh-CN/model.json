@@ -351,6 +351,7 @@
     },
     "noLeader": "没有首领",
     "jobSearch": "正在求职",
+    "dailySales": "每日销售额",
     "wealthLabel": "财富: {value}",
     "tradeLabel": "贸易: {value}",
     "disputed": "争议土地",

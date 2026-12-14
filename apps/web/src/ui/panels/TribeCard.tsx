@@ -1,3 +1,4 @@
+import { SalesChart } from './SalesChart'
 import clsx from 'clsx'
 import { useEffect, useRef, useState } from 'react'
 import { useUIStore } from '../../state/store'
@@ -413,6 +414,7 @@ export function TribeCard({ world, onAnswer, onTool, onRename, onTeach }: Props)
       {market && market.workers > 0 && (
         <div className="tribe-card-sub">
           {t('model.territory.jobSearch')} {formatNumber(market.seeking)}/{formatNumber(market.workers)}
+          <SalesChart market={market} />
         </div>
       )}
       {peril && help && (
