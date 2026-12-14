@@ -20,6 +20,7 @@ export interface BuildingFrameInfo {
   detail: BuildingVisualDetail
   eras: ReadonlyMap<string, number>
   /** It is winter on the ground: house roofs carry snow. */
+  districtAt?: ReturnType<typeof import('../../building-draw/district').districtLook>
   winter: boolean
   /** The local home style at a world tile ('' for none; see homeLandOfBiome). */
   landAt?: (x: number, y: number) => string
@@ -78,7 +79,10 @@ export function describeBuilding(b: Building, info: BuildingFrameInfo): Building
   const culture = info.cultures?.get(owner)
   const roofTint = roofTintFor(k, owner, culture)
   const tintKey = roofTint ? (culture !== undefined ? `|c${roofTint}` : `|r${tribeTintIndex(owner)}`) : ''
-  const base = `${b.kind}|${fw}x${fh}|e${era}`
+  const district = ['House', 'Hut', 'Manor', 'Longhouse', 'TownHouse', 'Apartment'].includes(k)
+    ? info.districtAt?.(owner, b.x, b.y)
+    : undefined
+  const base = (district ? district + '|' : '') + `${b.kind}|${fw}x${fh}|e${era}`
   const identity = `${b.id}@${b.x},${b.y}`
   const record: BuildingLike = {
     id: b.id,
@@ -99,6 +103,7 @@ export function describeBuilding(b: Building, info: BuildingFrameInfo): Building
     state,
     snow,
     land,
+    district,
     roofTint,
   }
   const { w: contentW, h: contentH } = contentSize(fw, fh)

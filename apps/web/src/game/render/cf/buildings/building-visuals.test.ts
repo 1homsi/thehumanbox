@@ -190,3 +190,8 @@ describe('winter roofs', () => {
     )
   })
 })
+it('rebakes a house when the neighborhood recovers', () => {
+  const a = describeBuilding(house(), info({ districtAt: () => 'garden' }))
+  expect(a.record.district).toBe('garden')
+  expect(a.key).not.toBe(describeBuilding(house(), info({ districtAt: () => 'patched' })).key)
+})
