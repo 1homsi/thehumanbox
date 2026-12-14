@@ -31,6 +31,7 @@ export interface OrgsHotSoa {
   infections: number[]
   fear_levels: number[]
   carryings: number[]
+  wallets?: number[]
   carrying_types: number[]
   pregnants: boolean[]
   // Sparse: [index, partner_id / attracted_to]. Absent → unset.
@@ -65,6 +66,10 @@ export type IncomingWorldFrame = Pick<
   tribal_relations?: WorldState['tribal_relations']
   lineage_sizes?: WorldState['lineage_sizes']
   lineage_names?: WorldState['lineage_names']
+  labor?: WorldState['labor']
+  lineage_inequality?: WorldState['lineage_inequality']
+  lineage_bread_stores?: WorldState['lineage_bread_stores']
+  lineage_food_stores?: WorldState['lineage_food_stores']
   lineage_words?: WorldState['lineage_words']
   lineage_centroid_history?: WorldState['lineage_centroid_history']
   goals?: WorldState['goals']
@@ -313,6 +318,7 @@ export function forEachOrgSoa(soa: OrgsHotSoa, visit: (org: ExpandedOrgDelta) =>
     if (hasInf) entry.infection = soa.infections![i] / 100
     if (hasFear) entry.fear_level = soa.fear_levels![i] / 100
     if (hasCarrying) entry.carrying = soa.carryings![i]
+    if (soa.wallets?.[i] != null) entry.wealth = soa.wallets[i]
     if (hasCarryT) entry.carrying_type = soa.carrying_types![i]
     if (hasPreg) entry.pregnant = soa.pregnants![i]
     if (hasPartners) entry.partner_id = partnerAt[i] ?? null

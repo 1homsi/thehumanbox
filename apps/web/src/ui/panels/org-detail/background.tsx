@@ -33,14 +33,27 @@ export function EducationSection({ org }: { org: OrganismState }) {
   )
 }
 
-export function WealthSection({ org }: { org: OrganismState }) {
+export function WealthSection({
+  org,
+  trades,
+}: {
+  org: OrganismState
+  trades?: import('../../../shared/types').WorldState['trades']
+}) {
+  const recent = trades?.filter((t) => t.buyer_id === org.id || t.seller_id === org.id).slice(0, 3)
   return (
     <>
-      {(org.wealth ?? null) !== null && (org.wealth ?? 0) > 0 && (
+      {org.wealth != null && (
         <>
           <div className="org-detail-section">{t('person.background.wealth')}</div>
           <div className="org-memory" style={{ marginBottom: 6 }}>
             <span style={{ cursor: 'default' }}>💰 {formatNumber(org.wealth)}</span>
+            {recent?.map((r, i) => (
+              <div key={i}>
+                {r.buyer_id === org.id ? '−' : '+'}
+                {formatNumber(r.price)} · {formatNumber(r.amount)} {itemWord(r.good)}
+              </div>
+            ))}
           </div>
         </>
       )}

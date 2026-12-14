@@ -55,6 +55,7 @@ interface Props {
   following: boolean
   lineageNames?: Record<string, string>
   organisms?: OrganismState[]
+  trades?: import('../../shared/types').WorldState['trades']
   religions?: ReligionInfo[]
   onSelectOrg?: (id: string) => void
 }
@@ -140,6 +141,7 @@ function NerdSection({
   detail,
   lineageNames,
   organisms,
+  trades,
   religions,
   onSelectOrg,
 }: Omit<Props, 'onClose' | 'onFollow' | 'following'> & { detail: ReturnType<typeof useOrgDetail>['data'] }) {
@@ -166,7 +168,7 @@ function NerdSection({
       <RelationsSection org={org} tn={tn} />
       <PersonalBondsSection org={org} on={on} />
       <EducationSection org={org} />
-      <WealthSection org={org} />
+      <WealthSection org={org} trades={trades} />
       <InventorySection org={org} />
       <ReligionSection org={org} religions={religions} />
       <DiseasesSection org={org} />
@@ -188,6 +190,7 @@ function OrgDetailBody({
   following,
   lineageNames,
   organisms,
+  trades,
   religions,
   onSelectOrg,
 }: Props) {
@@ -250,6 +253,7 @@ function OrgDetailBody({
             detail={detail}
             lineageNames={lineageNames}
             organisms={organisms}
+            trades={trades}
             religions={religions}
             onSelectOrg={onSelectOrg}
           />

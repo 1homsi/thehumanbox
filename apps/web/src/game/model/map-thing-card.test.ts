@@ -327,3 +327,17 @@ describe('field, planting and tree cards', () => {
     expect(mapThingCard(w, { kind: 'planting', x: 9, y: 9 })).toBeNull()
   })
 })
+it('counts all known, living household balances exactly once', () => {
+  const home = building({ kind: 'house', function: 'Housing', occupants: ['a', 'b', 'x', 'b'] })
+  const w = world({ buildings: [home] })
+  const lines = () => mapThingCard(w, { kind: 'building', id: 1 })?.lines
+  expect(lines()).not.toContain('Household savings 0')
+  w.organisms[0].wealth = 0
+  w.organisms[1].wealth = 0
+  w.organisms[4].wealth = 20
+  expect(lines()).toContain('Household savings 0')
+  w.organisms[1].wealth = 12
+  expect(lines()).toContain('Household savings 12')
+  home.occupants?.push('unknown')
+  expect(lines()).not.toContain('Household savings 12')
+})

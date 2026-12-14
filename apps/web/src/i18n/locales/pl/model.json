@@ -392,6 +392,12 @@
       "fur": "miasto futrzarzy"
     },
     "noLeader": "bez przywódcy",
+    "jobSearch": "Szukają pracy",
+    "dailySales": "Dzienna sprzedaż",
+    "downturn": "Recesja",
+    "rebound": "Ożywienie",
+    "threeDays": "Sprzedaż (3 dni)",
+    "houseSavings": "Oszczędności rodziny",
     "wealthLabel": "majątek: {value}",
     "tradeLabel": "handel: {value}",
     "disputed": "sporne ziemie",

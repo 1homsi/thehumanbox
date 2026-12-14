@@ -1270,6 +1270,17 @@ export function CivilizationPanel({ world, onClose, onGuide }: Props) {
               const nameById = new Map<string, string>()
               for (const o of world.organisms) nameById.set(o.id, personName(o))
               return trades.slice(0, 6).map((trade, i) => {
+                const prior = trades
+                  .slice(i + 1)
+                  .find(
+                    (r) =>
+                      r.tick < trade.tick &&
+                      r.good === trade.good &&
+                      r.seller_id === trade.seller_id &&
+                      r.amount > 0,
+                  )
+                const delta =
+                  prior && trade.amount > 0 ? trade.price * prior.amount - prior.price * trade.amount : 0
                 const buyer = nameById.get(trade.buyer_id) ?? trade.buyer_id.slice(0, 6)
                 const seller = nameById.get(trade.seller_id) ?? trade.seller_id.slice(0, 6)
                 return (
@@ -1282,6 +1293,12 @@ export function CivilizationPanel({ world, onClose, onGuide }: Props) {
                     </span>
                     <span className="civ-row-tag">
                       {t('dialogs.civ.tradeLog.coins', { count: formatNumber(trade.price) })}
+                      {prior && delta !== 0 && (
+                        <span className="market-price-change" title={eventDate(prior.tick)}>
+                          {' '}
+                          {delta > 0 ? '↑' : '↓'} {formatNumber(prior.price)} / {formatNumber(prior.amount)}
+                        </span>
+                      )}
                     </span>
                     <span className="civ-row-tag" title={eventDate(trade.tick)}>
                       {oneLineDate(trade.tick)}

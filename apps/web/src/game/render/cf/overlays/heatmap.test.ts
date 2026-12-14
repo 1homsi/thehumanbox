@@ -181,5 +181,19 @@ describe('food, wealth and mood lenses', () => {
     expect(moodScore(undefined)).toBeNull()
     expect(wealthOf({ carrying: 2, tools: { axe: 1, spear: 2 } })).toBe(5)
     expect(wealthOf({})).toBe(0)
+    expect(wealthOf({ wealth: 17, carrying: 2 })).toBe(19)
   })
+})
+
+it('maps savings to homes and distinguishes empty purses from missing data', () => {
+  const w = makeWorld()
+  w.grid.path_trail = undefined
+  const h = new HeatGrid(W, H)
+  const resident = { ...w.organisms[0], home_x: 4, home_y: 5, x: 12, y: 13, wealth: 4 }
+  const rows = [resident, resident, { ...resident, home_x: 11 }, { ...resident, home_x: 18, wealth: 0 }]
+  h.compute(w, { overlay: 'wealth', viewFlags: none, focus: 'all' }, rows)
+  const pixel = (x: number) => h.rgba.slice((5 * W + x) * 4, (5 * W + x + 1) * 4)
+  expect(pixel(4)).toEqual(pixel(11))
+  expect(pixel(18)[0]).toBe(139)
+  expect(h.tiles[13 * W + 12]).toBe(0)
 })

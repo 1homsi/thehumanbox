@@ -1,3 +1,4 @@
+import { SalesChart } from './SalesChart'
 import clsx from 'clsx'
 import { useEffect, useRef, useState } from 'react'
 import { useUIStore } from '../../state/store'
@@ -323,6 +324,7 @@ export function TribeCard({ world, onAnswer, onTool, onRename, onTeach }: Props)
     return extinctionOf(world.tribe_chronicle?.[lineage]) ? (
       <FallenTribe world={world} lineage={lineage} />
     ) : null
+  const market = world.labor?.[status.id]
   const gap = wealthGapOf(world.lineage_inequality, status.id)
   const gens = generationsOf(world.lineage_generations, status.id)
   const crime = crimeLineOf(world.lineage_crime, status.id)
@@ -409,6 +411,20 @@ export function TribeCard({ world, onAnswer, onTool, onRename, onTeach }: Props)
         {gens && ` · ${generationLine(gens)}`}
         {crime && ` · ${crime}`}
       </div>
+      {market && market.workers > 0 && (
+        <div className="tribe-card-sub">
+          {t('model.territory.jobSearch')} {formatNumber(market.seeking)}/{formatNumber(market.workers)}
+          <SalesChart market={market} />
+          {market.recession && (
+            <div style={{ color: market.rebound ? '#9ad09b' : '#eea283' }}>
+              {market.rebound ? t('model.territory.rebound') : t('model.territory.downturn')} ·{' '}
+              {t('model.territory.threeDays')}{' '}
+              {formatNumber(market.sales.slice(-3).reduce((a, b) => a + b, 0))}/
+              {formatNumber(Math.ceil(market.normal_sales * 0.75))}
+            </div>
+          )}
+        </div>
+      )}
       {peril && help && (
         <div className="tribe-peril" role="alert">
           <span>

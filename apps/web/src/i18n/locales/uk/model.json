@@ -392,6 +392,12 @@
       "fur": "хутряне місто"
     },
     "noLeader": "без вождя",
+    "jobSearch": "Шукають роботу",
+    "dailySales": "Продажі за день",
+    "downturn": "Спад",
+    "rebound": "Відновлення",
+    "threeDays": "Продажі (3 дні)",
+    "houseSavings": "Заощадження родини",
     "wealthLabel": "багатство: {value}",
     "tradeLabel": "торгівля: {value}",
     "disputed": "спірна земля",

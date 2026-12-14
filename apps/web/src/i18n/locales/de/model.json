@@ -367,6 +367,12 @@
       "fur": "eine Pelzstadt"
     },
     "noLeader": "ohne Anführer",
+    "jobSearch": "Arbeitssuche",
+    "dailySales": "Tagesumsatz",
+    "downturn": "Rezession",
+    "rebound": "Erholung",
+    "threeDays": "Umsatz (3 Tage)",
+    "houseSavings": "Haushaltskasse",
     "wealthLabel": "Vermögen: {value}",
     "tradeLabel": "Handel: {value}",
     "disputed": "umstrittenes Land",

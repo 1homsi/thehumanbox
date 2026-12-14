@@ -367,6 +367,12 @@
       "fur": "una ciudad de pieles"
     },
     "noLeader": "sin líder",
+    "jobSearch": "Buscan trabajo",
+    "dailySales": "Ventas diarias",
+    "downturn": "Recesión",
+    "rebound": "Recuperación",
+    "threeDays": "Ventas (3 días)",
+    "houseSavings": "Ahorros del hogar",
     "wealthLabel": "riqueza: {value}",
     "tradeLabel": "comercio: {value}",
     "disputed": "tierra disputada",

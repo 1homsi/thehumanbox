@@ -46,6 +46,7 @@ impl Organism {
             infection: (self.infection * 1000.0).round() / 1000.0,
             fear_level: (self.fear_level * 100.0).round() / 100.0,
             carrying: self.carrying,
+            wealth: self.wealth,
             carrying_type: self.carrying_type,
             pregnant: self.pregnant,
             partner_id: self.partner_id.clone(),
@@ -372,6 +373,7 @@ impl Organism {
         put("infection", r3(self.infection));
         put("fear_level", r2(self.fear_level));
         put("carrying", Value::from(self.carrying));
+        put("wealth", Value::from(self.wealth));
         put("carrying_type", Value::from(self.carrying_type));
         put("pregnant", Value::Bool(self.pregnant));
         put("partner_id", optional(&self.partner_id));
@@ -805,6 +807,7 @@ pub struct OrgsHotSoa {
     pub thoughts: Vec<(u32, String)>,
     pub vxs: Vec<i16>,
     pub vys: Vec<i16>,
+    pub wallets: Vec<u32>,
     pub xs: Vec<i16>,
     pub ys: Vec<i16>,
 }
@@ -837,6 +840,7 @@ impl OrgsHotSoa {
             infections: Vec::with_capacity(n),
             fear_levels: Vec::with_capacity(n),
             carryings: Vec::with_capacity(n),
+            wallets: Vec::with_capacity(n),
             carrying_types: Vec::with_capacity(n),
             pregnants: Vec::with_capacity(n),
             partner_ids: Vec::with_capacity(n / 8),
@@ -888,6 +892,7 @@ impl OrgsHotSoa {
         self.infections.push(q_pct(o.infection));
         self.fear_levels.push(q_pct(o.fear_level));
         self.carryings.push(o.carrying.min(255) as u8);
+        self.wallets.push(o.wealth);
         self.carrying_types.push(o.carrying_type);
         self.pregnants.push(o.pregnant);
         // Sparse: only emit when set.
@@ -925,6 +930,7 @@ pub struct OrgJson {
     pub infection: f32,
     pub fear_level: f32,
     pub carrying: u32,
+    pub wealth: u32,
     pub carrying_type: u8,
     pub pregnant: bool,
     pub partner_id: Option<String>,
