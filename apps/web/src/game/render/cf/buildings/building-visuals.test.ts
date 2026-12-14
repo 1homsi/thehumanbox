@@ -31,6 +31,17 @@ const house = (over: Partial<Building> = {}): Building => ({
   ...over,
 })
 
+it('restores neighborhood prosperity to a storefront after reopening', () => {
+  const shop = house({ kind: 'cafe', lineage_id: 'oak' })
+  const frame = info({ districtAt: (owner) => (owner === 'oak' ? 'garden' : undefined) })
+  const closed = describeBuilding({ ...shop, supper_closed: true }, frame)
+  const open = describeBuilding(shop, frame)
+  expect(closed.record.district).toBe('patched')
+  expect(open.record.district).toBe('garden')
+  expect(open.key).not.toBe(closed.key)
+  expect(describeBuilding({ ...shop, ruined: true }, frame).record.district).toBeUndefined()
+})
+
 it('rebakes a house when the neighborhood recovers', () => {
   const a = describeBuilding(house(), info({ districtAt: () => 'garden' }))
   expect(a.record.district).toBe('garden')

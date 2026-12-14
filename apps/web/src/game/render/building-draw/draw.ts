@@ -78,7 +78,7 @@ export function drawBuilding(
   if (sprite) ctx.drawImage(sprite, Math.round(px - PAD), Math.round(py + h + PAD_BOT - sprite.height))
   // The roof palette also selects a local entrance style. These share the
   // existing tinted sprite keys, so the atlas needs no extra variants.
-  if (building.district && w >= 14)
+  if (building.district && w >= (building.supper_closed ? 26 : 14))
     drawDoorstep(ctx, building.district, Math.round(px + 1), Math.round(py + h))
   const tint = building.roofTint
   if (sprite && tint && ['House', 'Hut', 'Manor', 'Longhouse', 'TownHouse'].includes(k) && w >= 12) {

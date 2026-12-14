@@ -1,4 +1,4 @@
-import { districtLook } from '../building-draw/district'
+import { districtLook, storefrontLook } from '../building-draw/district'
 import { lineageLife } from '../../../shared/lineageEras'
 import { visibleScenery } from '../building-draw/scenery'
 import { lineageEraIndexes } from '.././draw-helpers'
@@ -43,7 +43,9 @@ export function draw_buildings(f: DrawFrame) {
       ctx,
       {
         district:
-          b.function === 'Housing' ? districtAt(b.owner_lineage ?? b.lineage_id ?? '', b.x, b.y) : undefined,
+          b.function === 'Housing'
+            ? districtAt(b.owner_lineage ?? b.lineage_id ?? '', b.x, b.y)
+            : storefrontLook(b, districtAt),
         id: b.id,
         kind: b.kind,
         x: b.x,
