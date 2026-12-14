@@ -77,6 +77,30 @@ impl Simulation {
         best.map(|(p, _)| p)
     }
 
+    fn supper_payer(
+        &self,
+        diner: usize,
+        server: usize,
+        near: &impl Fn(&crate::organism::organism::Organism) -> bool,
+    ) -> Option<usize> {
+        let o = &self.organisms[diner];
+        if o.wealth > 0 {
+            return Some(diner);
+        }
+        let child = matches!(o.age_stage(), AgeStage::Child | AgeStage::Teen);
+        self.organisms.iter().enumerate().find_map(|(i, p)| {
+            let id = p.id.as_str();
+            (i != server
+                && i != diner
+                && p.wealth >= 2
+                && near(p)
+                && ((child && (o.parent_id == id || o.father_id.as_deref() == Some(id)))
+                    || (o.partner_id.as_deref() == Some(id)
+                        && p.partner_id.as_deref() == Some(o.id.as_str()))))
+            .then_some(i)
+        })
+    }
+
     /// One supper sitting. A baker can sell freshly baked bread in a
     /// nearby cafe, leaving the last two loaves for emergency rations.
     fn supper(&mut self) {
@@ -118,11 +142,13 @@ impl Simulation {
                     || i == server
                     || !nearby(o)
                     || o.energy >= 0.8
-                    || o.wealth == 0
                     || o.age_stage() == AgeStage::Infant
                 {
                     continue;
                 }
+                let Some(payer) = self.supper_payer(i, server, &nearby) else {
+                    continue;
+                };
                 if !crate::sim::civ::land::village_stores::take_loaf(self, lineage) {
                     break;
                 }
@@ -132,8 +158,12 @@ impl Simulation {
                 sold = true;
                 self.organisms[server].wealth += 1;
                 self.organisms[server].think("serving fresh bread", self.tick_count);
+                self.organisms[payer].wealth -= 1;
+                if payer != i {
+                    self.organisms[payer].think("paying for family supper", self.tick_count);
+                }
                 let diner = &mut self.organisms[i];
-                diner.wealth -= 1;
+
                 diner.energy = (diner.energy + 0.2).min(1.);
                 diner.think("sharing supper", self.tick_count);
             }
@@ -403,5 +433,41 @@ mod tests {
         sim.tick_count = 3 * DAY_LENGTH + 10;
         sim.tick_evening_gatherings();
         assert!(sim.organisms.iter().all(|o| o.wander_target.is_none()));
+    }
+    fn cafe() -> Simulation {
+        use crate::sim::tech::buildings::Building;
+        let mut s = tribe();
+        s.buildings.clear();
+        for (i, k) in [BK::Cafe, BK::Bakery].into_iter().enumerate() {
+            let mut b = Building::new(i as u32 + 1, k, 100 + i as i32 * 6, 100, Some("clan".into()), 0);
+            b.condition = 1.;
+            s.buildings.push(b);
+        }
+        s.buildings[1].stock = 6;
+        for o in &mut s.organisms {
+            o.x = 100.;
+            o.y = 100.;
+            o.wealth = 0;
+            o.specialty = None;
+            o.partner_id = None;
+        }
+        s.organisms[0].specialty = Some("baker".into());
+        s
+    }
+    #[test]
+    fn family_pays_from_surplus() {
+        let mut s = cafe();
+        s.organisms[1].wealth = 2;
+        for i in 2..4 {
+            s.organisms[i].age = 800;
+            s.organisms[i].parent_id = s.organisms[1].id.to_string();
+            s.organisms[i].energy = 0.5;
+        }
+        s.supper();
+        assert_eq!(s.organisms[1].wealth, 1);
+        assert_eq!(s.organisms[0].wealth, 1);
+        assert_eq!(s.buildings[1].stock, 5);
+        assert!(s.organisms[2].energy > 0.6);
+        assert_eq!(s.organisms[3].energy, 0.5);
     }
 }
