@@ -28,6 +28,7 @@ export type BuildingLike = Pick<
   /** The land a stone-age home stands on (see HomeLand in building-painters/land-homes.ts). */
   land?: string
   /** The owning tribe's roof colour (see building-painters/tribe-palette.ts). */
+  district?: import('./district').District
   roofTint?: string
 }
 

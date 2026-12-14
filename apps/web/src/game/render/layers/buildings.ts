@@ -1,3 +1,4 @@
+import { districtLook } from '../building-draw/district'
 import { lineageLife } from '../../../shared/lineageEras'
 import { visibleScenery } from '../building-draw/scenery'
 import { lineageEraIndexes } from '.././draw-helpers'
@@ -32,6 +33,7 @@ export function draw_buildings(f: DrawFrame) {
       (b) => b.x - ox >= cxLo && b.x - ox <= cxHi && b.y - oy >= ryLo && b.y - oy <= ryHi,
     ),
   )
+  const districtAt = districtLook(world.organisms)
   const localEras = lineageLife(world)
   const eras = lineageEraIndexes(localEras, world.lineage_branches)
   for (const b of sorted) {
@@ -40,6 +42,8 @@ export function draw_buildings(f: DrawFrame) {
     drawBuilding(
       ctx,
       {
+        district:
+          b.function === 'Housing' ? districtAt(b.owner_lineage ?? b.lineage_id ?? '', b.x, b.y) : undefined,
         id: b.id,
         kind: b.kind,
         x: b.x,
