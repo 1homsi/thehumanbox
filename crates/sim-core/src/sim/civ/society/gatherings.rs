@@ -279,6 +279,62 @@ impl Simulation {
         }
     }
 
+    fn call_servers(&mut self) {
+        let mut called = std::collections::BTreeSet::new();
+        for site in 0..self.buildings.len() {
+            let shop = &self.buildings[site];
+            if !matches!(shop.kind, BK::Cafe | BK::Restaurant) || !shop.is_operational() || shop.damage >= 0.5
+            {
+                continue;
+            }
+            let Some(owner) = shop.owner_lineage else { continue };
+            if crate::sim::civ::land::village_stores::bread_of(self, owner.as_str()) <= 2 {
+                continue;
+            }
+            let center = (shop.x, shop.y);
+            let candidate = self
+                .organisms
+                .iter()
+                .enumerate()
+                .filter_map(|(i, o)| {
+                    if !o.alive
+                        || o.lineage_id != owner
+                        || called.contains(&i)
+                        || o.journey.is_some()
+                        || o.mounted_vehicle.is_some()
+                        || o.fear_level > 0.35
+                        || o.energy <= 0.6
+                        || o.hydration <= 0.5
+                        || o.intent.is_some()
+                        || o.wander_target.is_some()
+                        || o.work.is_some()
+                        || o.shift.is_some()
+                        || o.age_stage() != AgeStage::Adult
+                    {
+                        return None;
+                    }
+                    let professional = o.specialty.as_deref() == Some("baker");
+                    let d = chebyshev((o.x as i32, o.y as i32), center);
+                    (d <= CALL_REACH
+                        && (professional
+                            || (super::livelihoods::seeking(o)
+                                && !o.skills.dreads(crate::organism::skills::Skill::Crafting))))
+                    .then_some((!professional, d, i))
+                })
+                .min();
+            if let Some((_, d, i)) = candidate {
+                if d <= 3 {
+                    called.insert(i);
+                    continue;
+                }
+                if self.set_outing_target(i, (center.0, center.1 + 1)) {
+                    called.insert(i);
+                    self.organisms[i].think("walking to the kitchen", self.tick_count);
+                }
+            }
+        }
+    }
+
     /// Runs each evening: the tribe gathers, and those in the crowd feel the company.
     pub(crate) fn tick_evening_gatherings(&mut self) {
         let tick = self.tick_count;
@@ -305,6 +361,9 @@ impl Simulation {
                 }
             }
             self.evening_places = places;
+        }
+        if phase == dusk {
+            self.call_servers();
         }
         if phase == dusk + EVENING_TICKS / 2 {
             self.supper();
@@ -655,5 +714,24 @@ mod tests {
             assert_eq!(s.organisms[0].specialty.as_deref(), Some("baker"));
             assert_eq!(s.buildings[0].unsold_suppers, 0);
         }
+    }
+    #[test]
+    fn travel_is_not_a_paid_shift() {
+        let mut s = cafe();
+        s.tick_count = dusk_tick();
+        for o in &mut s.organisms {
+            o.aspiration = "wanderer".into();
+        }
+        let o = &mut s.organisms[0];
+        o.specialty = None;
+        o.x = 91.;
+        o.aspiration.clear();
+        o.infection = 0.;
+        o.fear_level = 0.;
+        o.intent = None;
+        s.tick_evening_gatherings();
+        assert_eq!(s.organisms[0].wander_target, Some((100, 101)));
+        assert_eq!(s.organisms[0].specialty, None);
+        assert_eq!(s.organisms[0].wealth, 0);
     }
 }
