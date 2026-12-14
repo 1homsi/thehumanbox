@@ -38,11 +38,19 @@ struct Ledger {
     stores: Vec<usize>,
     stock: [u32; 3],
     builders: u32,
+    mill: bool,
+    bakery: bool,
+    granary: bool,
+    bread: u32,
 }
 
 impl Ledger {
     fn building(&self, good: usize) -> u32 {
-        if good == 2 {
+        if good == 0 && self.mill && self.bakery && self.granary {
+            use crate::sim::civ::land::village_stores::{BAKERY_CAP, BAKE_GRAIN};
+            // Order up to three baking cycles without overstocking the shelf.
+            BAKERY_CAP.saturating_sub(self.bread).min(3 * BAKE_GRAIN)
+        } else if good == 2 {
             self.builders * BUILD_STONE
         } else {
             0
@@ -95,6 +103,29 @@ impl Simulation {
         }
         let mut ledgers = self.ledgers();
         for ledger in &ledgers {
+            // Caravans unload into packs. Move only household surplus into
+            // the local mill's grain reserve; total town stock is unchanged.
+            let mut target = ledger.building(0);
+            for &store in &ledger.stores {
+                if target == 0 {
+                    break;
+                }
+                let b = &mut self.buildings[store];
+                if b.kind != BuildingKind::Granary {
+                    continue;
+                }
+                target = target.saturating_sub(b.stock);
+                for &i in &ledger.people {
+                    if target == 0 {
+                        break;
+                    }
+                    let food = &mut self.organisms[i].inv_food;
+                    let moved = u32::from(*food).saturating_sub(NEED[0]).min(target);
+                    *food -= moved as u8;
+                    b.stock += moved;
+                    target -= moved;
+                }
+            }
             let (mut short, mut spare) = (0u8, 0u8);
             for good in 0..GOODS.len() {
                 if ledger.short(good) >= MIN_LOAD {
@@ -150,15 +181,27 @@ impl Simulation {
         }
         let index: BTreeMap<u32, usize> = self.towns.iter().enumerate().map(|(i, t)| (t.id, i)).collect();
         for (bi, b) in self.buildings.iter().enumerate() {
-            if !matches!(b.kind, BuildingKind::Granary | BuildingKind::Warehouse) || !b.is_operational() {
+            if !b.is_operational() {
                 continue;
             }
             let Some(&i) = b.town.and_then(|id| index.get(&id)) else {
                 continue;
             };
             if b.owner_lineage.as_deref() == Some(ledgers[i].lineage.as_str()) {
-                ledgers[i].stock[0] += b.stock;
-                ledgers[i].stores.push(bi);
+                let town = &mut ledgers[i];
+                match b.kind {
+                    BuildingKind::Granary | BuildingKind::Warehouse => {
+                        town.granary |= b.kind == BuildingKind::Granary;
+                        town.stock[0] += b.stock;
+                        town.stores.push(bi);
+                    }
+                    BuildingKind::Windmill | BuildingKind::Watermill => town.mill = true,
+                    BuildingKind::Bakery => {
+                        town.bakery = true;
+                        town.bread += b.stock;
+                    }
+                    _ => {}
+                }
             }
         }
         ledgers
@@ -182,7 +225,10 @@ impl Simulation {
                 .iter()
                 .enumerate()
                 .filter(|(_, l)| l.short(good) >= MIN_LOAD)
-                .map(|(i, l)| (u32::MAX - l.short(good), l.id, i))
+                .map(|(i, l)| {
+                    let buffer = if good == 0 { l.building(good) } else { 0 };
+                    (u32::MAX - l.short(good).saturating_sub(buffer), l.id, i)
+                })
                 .collect();
             needy.sort_unstable();
             for (_, _, n) in needy {
