@@ -226,6 +226,101 @@ impl Simulation {
             diner.energy = (diner.energy + 0.2).min(1.);
             diner.think("sharing supper", self.tick_count);
         }
+        // After ordinary service, try a produce stand where demand went unmet.
+        // Closed kitchens can pivot to produce even when the ovens are empty.
+        for site in 0..self.buildings.len() {
+            let shop = &self.buildings[site];
+            let reopening =
+                matches!(shop.kind, BK::Cafe | BK::Restaurant) && shop.unsold_suppers >= CLOSE_AFTER;
+            if !(reopening || matches!(shop.kind, BK::Market | BK::MarketStall))
+                || !shop.is_operational()
+                || shop.damage >= 0.5
+            {
+                continue;
+            }
+            let Some(owner) = shop.owner_lineage else { continue };
+            let center = (shop.x, shop.y);
+            let local = |o: &crate::organism::organism::Organism| {
+                o.alive
+                    && o.lineage_id == owner
+                    && o.mounted_vehicle.is_none()
+                    && chebyshev((o.x as i32, o.y as i32), center) <= 3
+            };
+            let Some((buyer, _)) = self
+                .organisms
+                .iter()
+                .enumerate()
+                .filter(|(i, o)| {
+                    local(o)
+                        && !served.contains(i)
+                        && o.energy < 0.6
+                        && o.inv_food == 0
+                        && o.wealth > 0
+                        && o.age_stage() == AgeStage::Adult
+                })
+                .min_by(|(_, a), (_, b)| a.energy.total_cmp(&b.energy))
+            else {
+                continue;
+            };
+            let existing = counters.iter().position(|c| c.0 == site);
+            if existing.is_some_and(|k| counters[k].3 > 0) {
+                continue;
+            }
+            let Some((seller, _)) = self
+                .organisms
+                .iter()
+                .enumerate()
+                .filter(|(i, o)| {
+                    local(o)
+                        && o.inv_food >= 3
+                        && o.energy > 0.6
+                        && o.wealth < u32::MAX
+                        && o.journey.is_none()
+                        && o.fear_level < 0.4
+                        && (!working.contains(i) || existing.is_some_and(|k| counters[k].1 == *i))
+                        && (super::livelihoods::seeking(o)
+                            || (o.age_stage() == AgeStage::Adult
+                                && matches!(o.specialty.as_deref(), Some("baker" | "merchant"))
+                                && o.shift.is_none()
+                                && o.work.is_none()))
+                })
+                .min_by_key(|(_, o)| {
+                    (
+                        !matches!(o.aspiration.as_str(), "provider" | "connector"),
+                        o.wealth,
+                    )
+                })
+            else {
+                continue;
+            };
+            working.insert(seller);
+            served.insert(buyer);
+            self.organisms[buyer].wealth -= 1;
+            self.organisms[buyer].energy += 0.2;
+            self.organisms[buyer].think("buying fresh produce", self.tick_count);
+            let vendor = &mut self.organisms[seller];
+            vendor.inv_food -= 1;
+            vendor.wealth += 1;
+            if vendor.specialty.is_none() {
+                vendor.specialty = Some(if reopening { "baker" } else { "merchant" }.into());
+                crate::sim::world_events::push_event(
+                    &mut self.events,
+                    self.tick_count,
+                    "economy",
+                    &vendor.name,
+                    "opened a fresh food counter",
+                );
+            }
+            vendor.think("selling fresh produce", self.tick_count);
+            self.labor.entry(owner.to_string()).or_default().receipts += 1;
+            if reopening {
+                if let Some(k) = existing {
+                    counters[k].3 = 1;
+                } else {
+                    counters.push((site, seller, owner, 1));
+                }
+            }
+        }
         for (site, server, owner, count) in counters {
             let lineage = owner.as_str();
             let shop = &self.buildings[site];
@@ -234,7 +329,7 @@ impl Simulation {
             let misses = shop.unsold_suppers;
             let sold = count > 0;
             // A closed dining room drops out of evening gatherings. Walk-in
-            // demand can reopen it only after a real sale with bread and staff.
+            // demand can reopen it only after a real sale with stock and staff.
             let next = if sold {
                 0
             } else {
@@ -679,6 +774,43 @@ mod tests {
         assert_eq!(s.organisms[0].wealth, 1);
         assert_eq!(s.buildings[1].stock, 4);
     }
+    #[test]
+    fn providers_open_stands_and_restart_closed_kitchens_with_real_stock() {
+        for kind in [BK::MarketStall, BK::Restaurant] {
+            let mut s = cafe();
+            s.buildings[0].kind = kind;
+            if kind == BK::Restaurant {
+                s.buildings[0].unsold_suppers = CLOSE_AFTER;
+            }
+            s.buildings[1].stock = 0;
+            for o in &mut s.organisms {
+                o.specialty = None;
+                o.inv_food = 3;
+                o.fear_level = 0.;
+                o.infection = 0.;
+                o.aspiration.clear();
+            }
+            s.organisms[2].aspiration = "provider".into();
+            s.organisms[3].energy = 0.4;
+            s.organisms[3].inv_food = 0;
+            s.supper();
+            assert_eq!(s.organisms[2].specialty, None);
+            s.organisms[3].wealth = 1;
+            s.supper();
+            assert_eq!(s.organisms[2].wealth, 1);
+            let job = if kind == BK::Restaurant {
+                "baker"
+            } else {
+                "merchant"
+            };
+            assert_eq!(s.organisms[2].specialty.as_deref(), Some(job));
+            assert_eq!(s.organisms[2].inv_food, 2);
+            assert_eq!(s.organisms[3].wealth, 0);
+            assert_eq!(s.labor["clan"].receipts, 1);
+            assert_eq!(s.buildings[0].unsold_suppers, 0);
+        }
+    }
+
     #[test]
     fn paid_trial_needs_a_real_sale() {
         let mut s = cafe();
