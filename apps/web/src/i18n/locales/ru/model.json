@@ -392,6 +392,7 @@
       "fur": "город мехов"
     },
     "noLeader": "без вождя",
+    "jobSearch": "Ищут работу",
     "wealthLabel": "богатство: {value}",
     "tradeLabel": "торговля: {value}",
     "disputed": "спорная земля",

@@ -908,6 +908,20 @@ export interface WorldState {
   lineage_eras?: Array<{ lineage_id: string; era_name: string }> | Record<string, string>
   lineage_branches?: Record<string, string>
   /** Wealth Gini per tribe (0 even to 1 stark), for tribes of four or more. */
+  labor?: Record<
+    string,
+    {
+      workers: number
+      seeking: number
+      broke: number
+      sales: number[]
+      days: number
+      receipts: number
+      recession: boolean
+      rebound: number
+      normal_sales: number
+    }
+  >
   lineage_inequality?: Array<{ lineage_id: string; gini: number; people: number }>
   /** Grain in each tribe's granaries (measures), for the tribe card and the trade agent. */
   lineage_food_stores?: Array<{ lineage_id: string; stock: number }>

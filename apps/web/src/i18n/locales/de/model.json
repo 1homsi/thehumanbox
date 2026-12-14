@@ -367,6 +367,7 @@
       "fur": "eine Pelzstadt"
     },
     "noLeader": "ohne Anführer",
+    "jobSearch": "Arbeitssuche",
     "wealthLabel": "Vermögen: {value}",
     "tradeLabel": "Handel: {value}",
     "disputed": "umstrittenes Land",

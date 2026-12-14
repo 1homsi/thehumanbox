@@ -370,6 +370,7 @@
       "fur": "une ville de fourrures"
     },
     "noLeader": "sans chef",
+    "jobSearch": "En recherche d’emploi",
     "wealthLabel": "richesse : {value}",
     "tradeLabel": "commerce : {value}",
     "disputed": "terre disputée",

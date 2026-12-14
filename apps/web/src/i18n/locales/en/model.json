@@ -370,6 +370,7 @@
       "fur": "a fur town"
     },
     "noLeader": "no leader",
+    "jobSearch": "Seeking work",
     "wealthLabel": "wealth: {value}",
     "tradeLabel": "trade: {value}",
     "disputed": "disputed land",

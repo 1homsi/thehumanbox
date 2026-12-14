@@ -370,6 +370,7 @@
       "fur": "uma cidade de peles"
     },
     "noLeader": "sem líder",
+    "jobSearch": "Procurando trabalho",
     "wealthLabel": "riqueza: {value}",
     "tradeLabel": "comércio: {value}",
     "disputed": "terra disputada",

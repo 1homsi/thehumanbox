@@ -392,6 +392,7 @@
       "fur": "хутряне місто"
     },
     "noLeader": "без вождя",
+    "jobSearch": "Шукають роботу",
     "wealthLabel": "багатство: {value}",
     "tradeLabel": "торгівля: {value}",
     "disputed": "спірна земля",
