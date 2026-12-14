@@ -42,8 +42,8 @@ jobs:
         shell: bash
         run: |
           cp crates/sim-core/examples/living_probe.rs baseline/crates/sim-core/examples/
-          (cd baseline && cargo run --release --locked -p sim-core --example living_probe -- "$SEED" "$DAYS") >base.csv
-          cargo run --release --locked -p sim-core --example living_probe -- "$SEED" "$DAYS" >candidate.csv
+          (cd baseline && cargo run --release --locked -p sim-core --example living_probe -- "$SEED" "$DAYS" ../base-markets.jsonl) >base.csv
+          cargo run --release --locked -p sim-core --example living_probe -- "$SEED" "$DAYS" candidate-markets.jsonl >candidate.csv
           python3 scripts/living_report.py "$SEED" "$DAYS" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -53,4 +53,5 @@ jobs:
             base.csv
             candidate.csv
             report.html
+            *-markets.jsonl
           retention-days: 14
