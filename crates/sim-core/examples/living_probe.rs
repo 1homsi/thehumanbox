@@ -18,13 +18,40 @@ fn main() {
     let mut remembered = BTreeSet::new();
     let mut jobs = BTreeMap::<String, String>::new();
     let mut switches = 0;
-    println!("day,alive,births,age_deaths,hunger_deaths,combat_deaths,generation,knowledge,lost,lessons,skilled,towns,connected_towns,plots,deliveries,wealth,treasury,governments,religions,prayers,festivals,era,ms_per_tick,adults,unassigned,career_changes,care_gaps,build_gaps,empty_purses,food_units,woodland,wildlife,emissions,unrest,piety");
+    let mut downturns = BTreeSet::<String>::new();
+    println!("day,alive,births,age_deaths,hunger_deaths,combat_deaths,generation,knowledge,lost,lessons,skilled,towns,connected_towns,plots,deliveries,wealth,treasury,governments,religions,prayers,festivals,era,ms_per_tick,adults,unassigned,career_changes,care_gaps,build_gaps,empty_purses,food_units,woodland,wildlife,emissions,unrest,piety,workers,seeking,sales,active_markets,recessions,recoveries");
     for day in 0..=days {
         let start = Instant::now();
         if day != 0 {
             sim.tick_n(DAY_LENGTH as u32);
         }
         let elapsed = start.elapsed().as_secs_f64() * 1000.0 / DAY_LENGTH as f64;
+        // Exercise the same snapshot a player receives, outside the tick timer.
+        let frame = sim.state_json();
+        let markets = frame["labor"].as_object().expect("missing market snapshot");
+        let mut workers = 0u64;
+        let mut seeking = 0u64;
+        let mut sales = 0u64;
+        let mut active = 0;
+        let mut recoveries = 0;
+        let mut current_downturns = BTreeSet::new();
+        for (name, market) in markets {
+            let workforce = market["workers"].as_u64().unwrap();
+            let searching = market["seeking"].as_u64().unwrap();
+            assert!(searching <= workforce);
+            workers += workforce;
+            seeking += searching;
+            let revenue = market["sales"][6].as_u64().unwrap();
+            sales += revenue;
+            active += usize::from(revenue > 0);
+            if market["recession"].as_bool().unwrap() {
+                current_downturns.insert(name.clone());
+            } else if downturns.contains(name) {
+                recoveries += 1;
+            }
+        }
+        downturns = current_downturns;
+        let recessions = downturns.len();
         let people = sim.organisms.iter().filter(|o| o.alive);
         let alive = people.clone().count();
         let generation = people.clone().map(|o| o.generation + 1).max().unwrap_or_default();
@@ -126,7 +153,7 @@ fn main() {
         let deliveries: u64 = sim.trade_routes.iter().map(|r| u64::from(r.deliveries)).sum();
         let treasury: u64 = sim.governments.values().map(|g| g.treasury).sum();
         let h = &sim.history;
-        println!("{day},{alive},{},{},{},{},{generation},{},{},{},{skilled},{},{},{plotted},{deliveries},{wealth},{treasury},{},{},{},{},{},{elapsed:.4},{adults},{unassigned},{switches},{care_gaps},{build_gaps},{empty},{food},{woodland},{wildlife},{emissions:.2},{unrest},{piety:.4}",
+        println!("{day},{alive},{},{},{},{},{generation},{},{},{},{skilled},{},{},{plotted},{deliveries},{wealth},{treasury},{},{},{},{},{},{elapsed:.4},{adults},{unassigned},{switches},{care_gaps},{build_gaps},{empty},{food},{woodland},{wildlife},{emissions:.2},{unrest},{piety:.4},{workers},{seeking},{sales},{active},{recessions},{recoveries}",
             h.births,h.deaths_old_age,h.deaths_starvation,h.deaths_combat,
             knowledge.len(), remembered.len()-knowledge.len(),sim.lessons_watched,
             towns.clone().count(),towns.filter(|t|connected.contains(&t.id)).count(),
