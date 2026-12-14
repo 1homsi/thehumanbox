@@ -415,6 +415,14 @@ export function TribeCard({ world, onAnswer, onTool, onRename, onTeach }: Props)
         <div className="tribe-card-sub">
           {t('model.territory.jobSearch')} {formatNumber(market.seeking)}/{formatNumber(market.workers)}
           <SalesChart market={market} />
+          {market.recession && (
+            <div style={{ color: market.rebound ? '#9ad09b' : '#eea283' }}>
+              {market.rebound ? t('model.territory.rebound') : t('model.territory.downturn')} ·{' '}
+              {t('model.territory.threeDays')}{' '}
+              {formatNumber(market.sales.slice(-3).reduce((a, b) => a + b, 0))}/
+              {formatNumber(Math.ceil(market.normal_sales * 0.75))}
+            </div>
+          )}
         </div>
       )}
       {peril && help && (
