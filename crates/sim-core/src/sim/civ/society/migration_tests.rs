@@ -243,3 +243,24 @@ fn an_open_forge_draws_a_worker_only_if_the_job_survives_the_trip() {
         assert_eq!(sim.land.stats.refugees, 0);
     }
 }
+
+#[test]
+fn a_closed_kitchen_cannot_recruit_migrants() {
+    use crate::sim::{era::Era, tech::buildings::Building};
+    let mut s = world(&[("oak", 7, [100, 100], 4)]);
+    s.towns.push(town(1, "oak", [100, 100]));
+    s.lineage_eras.insert("oak".into(), Era::Modern);
+    for o in &mut s.organisms {
+        o.specialty = None;
+    }
+    let mut shop = Building::new(1, BuildingKind::Restaurant, 100, 100, Some("oak".into()), 0);
+    shop.town = Some(1);
+    shop.condition = 1.;
+    s.buildings.push(shop);
+    let places = s.places();
+    assert_eq!(s.vacancy_in(&places[0]), Some("baker"));
+    s.buildings[0].unsold_suppers = 3;
+    assert!(s.vacancy_in(&places[0]).is_none());
+    s.buildings[0].unsold_suppers = 0;
+    assert_eq!(s.vacancy_in(&places[0]), Some("baker"));
+}
