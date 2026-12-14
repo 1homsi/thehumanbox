@@ -1,3 +1,4 @@
+import { districtLook } from '../../building-draw/district'
 import { lineageLife } from '../../../../shared/lineageEras'
 import { visibleScenery } from '../../building-draw/scenery'
 import type { SpriteLayer } from 'xipjs'
@@ -147,7 +148,7 @@ export class BuildingsDriver implements CfDriver {
     // A multiply-per-entry fold, not a shift: a long list must not overflow the bits already hashed in.
     for (const id of this.spaceports)
       slow = (Math.imul(slow, 31) + (padEmpty(id, world.tick) ? 1 : 0) + 1) | 0
-    const sig = `${this.buildingsEpoch}|${buildings.length}|${slow}|${this.tiersEpoch}|${nightBucket}|${f.detail}|${winter ? 1 : 0}|${win.c0},${win.c1},${win.r0},${win.r1}|${f.terrainRevision}`
+    const sig = `${Math.floor(world.tick / 600)}|${this.buildingsEpoch}|${buildings.length}|${slow}|${this.tiersEpoch}|${nightBucket}|${f.detail}|${winter ? 1 : 0}|${win.c0},${win.c1},${win.r0},${win.r1}|${f.terrainRevision}`
     if (sig === this.sig && this.atlas.epoch === this.sigAtlasEpoch && this.ids.length === this.layer.count) {
       this.stats.skipped++
       return false
@@ -156,6 +157,7 @@ export class BuildingsDriver implements CfDriver {
       tick: world.tick,
       nightBucket,
       detail: f.detail,
+      districtAt: districtLook(world.organisms),
       eras: this.tiers,
       winter,
       landAt: (x, y) => homeLandOfBiome(f.biomes?.[y - f.oy]?.[x - f.ox] ?? 0),

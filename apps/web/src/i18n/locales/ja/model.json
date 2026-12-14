@@ -350,6 +350,12 @@
       "fur": "毛皮の町"
     },
     "noLeader": "指導者なし",
+    "jobSearch": "求職中",
+    "dailySales": "日別売上",
+    "downturn": "不況",
+    "rebound": "回復",
+    "threeDays": "売上（3日間）",
+    "houseSavings": "世帯の貯蓄",
     "wealthLabel": "富: {value}",
     "tradeLabel": "交易: {value}",
     "disputed": "係争の土地",

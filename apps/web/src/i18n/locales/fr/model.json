@@ -370,6 +370,12 @@
       "fur": "une ville de fourrures"
     },
     "noLeader": "sans chef",
+    "jobSearch": "En recherche d’emploi",
+    "dailySales": "Ventes par jour",
+    "downturn": "Récession",
+    "rebound": "Reprise",
+    "threeDays": "Ventes (3 jours)",
+    "houseSavings": "Épargne du foyer",
     "wealthLabel": "richesse : {value}",
     "tradeLabel": "commerce : {value}",
     "disputed": "terre disputée",
