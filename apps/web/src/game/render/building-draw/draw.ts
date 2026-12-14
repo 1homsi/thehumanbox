@@ -105,5 +105,19 @@ export function drawBuilding(
     }
     ctx.restore()
   }
+  if (building.supper_closed && w >= 10) {
+    const x = Math.round(px + w / 2),
+      y = Math.round(py + h)
+    ctx.save()
+    ctx.fillStyle = '#372825'
+    ctx.fillRect(x - 5, y - 8, 10, 8)
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = i === 1 ? '#98613d' : '#b57a4e'
+      ctx.fillRect(x - 4, y - 7 + i * 2, 8, 1)
+    }
+    ctx.fillStyle = '#ecbd63'
+    ctx.fillRect(x - 1, y - 5, 2, 3)
+    ctx.restore()
+  }
   drawBuildingDamage(ctx, building, structural, px, py, w, h, tileSize, detail)
 }

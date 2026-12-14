@@ -49,6 +49,7 @@ export function draw_buildings(f: DrawFrame) {
         integrity: b.integrity,
         ruined: b.ruined,
         repairing: b.repairing,
+        supper_closed: b.supper_closed,
         footprint: b.footprint,
         fw: b.fw,
         fh: b.fh,
