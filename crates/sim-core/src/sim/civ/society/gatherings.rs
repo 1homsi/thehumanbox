@@ -21,7 +21,7 @@ const PLACE_REACH: i32 = 20;
 const FIRE_REACH: i32 = 12;
 /// People this close to the gathering place are in the crowd.
 const CROWD: i32 = 6;
-const CLOSE_AFTER: u8 = 3;
+pub(crate) const CLOSE_AFTER: u8 = 3;
 /// People farther than this from the gathering place do not walk to it.
 const CALL_REACH: i32 = 14;
 
@@ -145,6 +145,7 @@ impl Simulation {
             };
             self.buildings[site].unsold_suppers = next;
             if (misses >= CLOSE_AFTER) != (next >= CLOSE_AFTER) {
+                self.building_state_revision = self.building_state_revision.wrapping_add(1);
                 let action = if sold { "reopened" } else { "closed" };
                 crate::sim::world_events::push_event(
                     &mut self.events,
@@ -340,12 +341,14 @@ mod tests {
         assert_eq!(sim.buildings[1].stock, 2);
         assert_eq!(sim.evening_place("clan", (100, 100)), Some((106, 100)));
         assert_eq!(sim.buildings[2].unsold_suppers, CLOSE_AFTER);
+        assert_eq!(sim.state_json()["buildings"][2]["supper_closed"], true);
         sim.buildings[1].stock = 4;
         sim.organisms[1].wealth = 0;
         sim.tick_count += DAY_LENGTH;
         sim.tick_evening_gatherings();
         assert_eq!(sim.buildings[0].unsold_suppers, CLOSE_AFTER);
         assert_eq!(sim.buildings[2].unsold_suppers, 0);
+        assert!(sim.state_json()["buildings"][2].get("supper_closed").is_none());
         assert_eq!(sim.organisms[2].wealth, 3);
         assert_eq!(sim.organisms[3].wealth, 1);
         assert_eq!(sim.buildings[1].stock, 3);

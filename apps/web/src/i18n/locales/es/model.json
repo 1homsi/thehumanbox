@@ -399,6 +399,7 @@
       "rebuilding": "se reconstruye",
       "repairing": "se repara",
       "damaged": "dañado, {percent} % en pie",
+      "supperClosed": "cerrado para la cena",
       "intact": "en buen estado",
       "lives": "vive aquí: {names}",
       "works": "trabaja aquí: {names}",

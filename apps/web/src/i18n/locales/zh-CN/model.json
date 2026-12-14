@@ -379,6 +379,7 @@
       "rebuilding": "重建中",
       "repairing": "修缮中",
       "damaged": "受损，结构完好{percent}%",
+      "supperClosed": "暂停供应晚餐",
       "intact": "状况良好",
       "lives": "住户：{names}",
       "works": "工作者：{names}",

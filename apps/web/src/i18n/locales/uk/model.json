@@ -426,6 +426,7 @@
       "rebuilding": "відновлюється",
       "repairing": "ремонтується",
       "damaged": "пошкоджено, цілісність {percent}%",
+      "supperClosed": "вечерю не подають",
       "intact": "у доброму стані",
       "lives": "мешкає тут: {names}",
       "works": "працює тут: {names}",

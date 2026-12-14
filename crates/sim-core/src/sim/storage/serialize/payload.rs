@@ -41,6 +41,8 @@ pub struct BuildingJson {
     // not structural health.
     condition: Num32,
     construction_progress: Num32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    supper_closed: Option<bool>,
     damage: Num32,
     /// Ambient scenery rather than a working building (props, graves). The client
     /// needs it to tell scenery from function.
@@ -75,6 +77,9 @@ impl BuildingJson {
         BuildingJson {
             condition: Num32(b.condition),
             construction_progress: Num32(b.condition),
+            supper_closed: (b.is_operational()
+                && b.unsold_suppers >= crate::sim::civ::society::gatherings::CLOSE_AFTER)
+                .then_some(true),
             damage: Num32(b.damage_fraction()),
             decorative: b.decorative,
             fh,

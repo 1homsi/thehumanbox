@@ -101,6 +101,7 @@ describe('building cards', () => {
         id: 2,
       })?.lines
 
+    expect(lines({ kind: 'cafe', supper_closed: true })).toEqual(['in good repair', 'closed for supper'])
     expect(lines({ condition: 0.4 })).toEqual(['being built, 40% done'])
     expect(lines({ condition: 0.997 })).toEqual(['being built, 99% done'])
     expect(lines({ damage: 0.25, integrity: 0.75 })).toEqual(['damaged, 75% sound'])

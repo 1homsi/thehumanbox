@@ -987,6 +987,7 @@ type BuildingFunction =
   | 'Infrastructure'
 
 export interface Building {
+  supper_closed?: boolean
   id: number
   kind: string
   function?: BuildingFunction

@@ -379,6 +379,7 @@
       "rebuilding": "yeniden inşa ediliyor",
       "repairing": "onarılıyor",
       "damaged": "hasarlı, %{percent} sağlam",
+      "supperClosed": "akşam yemeğine kapalı",
       "intact": "iyi durumda",
       "lives": "burada yaşıyor: {names}",
       "works": "burada çalışıyor: {names}",
