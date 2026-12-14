@@ -629,3 +629,32 @@ describe('mergeFrame world swaps', () => {
     expect(next.next.featured_org_id).toBe('bo')
   })
 })
+it('retains actual market and food readings only until replaced', () => {
+  const caches = emptyCaches()
+  const labor = {
+    a: {
+      workers: 12,
+      seeking: 3,
+      broke: 2,
+      sales: [0, 0, 2, 4, 8, 3, 1],
+      days: 5,
+      receipts: 2,
+      recession: false,
+      rebound: 0,
+      normal_sales: 0,
+    },
+  }
+  const readings = {
+    labor,
+    lineage_inequality: [{ lineage_id: 'a', gini: 0.4, people: 12 }],
+    lineage_food_stores: [{ lineage_id: 'a', stock: 8 }],
+    lineage_bread_stores: [{ lineage_id: 'a', loaves: 2 }],
+  }
+  caches.prevWorld = mergeFrame(baseFrame({ ...readings, frame_kind: 'full' }), caches).next
+  const delta = mergeFrame(baseFrame({ frame_id: 2 }), caches).next
+  expect(delta).toMatchObject(readings)
+  caches.prevWorld = delta
+  const reset = mergeFrame(baseFrame({ frame_id: 3, labor: {}, lineage_food_stores: [] }), caches).next
+  expect(reset.labor).toEqual({})
+  expect(reset.lineage_food_stores).toEqual([])
+})
