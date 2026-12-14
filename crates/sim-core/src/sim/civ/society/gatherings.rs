@@ -81,10 +81,11 @@ impl Simulation {
         &self,
         diner: usize,
         server: usize,
+        price: u32,
         near: &impl Fn(&crate::organism::organism::Organism) -> bool,
     ) -> Option<usize> {
         let o = &self.organisms[diner];
-        if o.wealth > 0 {
+        if o.wealth >= price {
             return Some(diner);
         }
         let child = matches!(o.age_stage(), AgeStage::Child | AgeStage::Teen);
@@ -92,7 +93,7 @@ impl Simulation {
             let id = p.id.as_str();
             (i != server
                 && i != diner
-                && p.wealth >= 2
+                && p.wealth > price
                 && near(p)
                 && ((child && (o.parent_id == id || o.father_id.as_deref() == Some(id)))
                     || (o.partner_id.as_deref() == Some(id)
@@ -132,16 +133,28 @@ impl Simulation {
             };
             let counter = counters.len();
             counters.push((site, server, owner, 0u8));
+            let start = offers.len();
             for (i, o) in self.organisms.iter().enumerate() {
                 if i != server && nearby(o) && o.energy < 0.8 && o.age_stage() != AgeStage::Infant {
-                    offers.push((chebyshev((o.x as i32, o.y as i32), center), shop.id, i, counter));
+                    offers.push((
+                        1u32,
+                        chebyshev((o.x as i32, o.y as i32), center),
+                        shop.id,
+                        i,
+                        counter,
+                    ));
+                }
+            }
+            if shop.kind == BK::Restaurant && shop.unsold_suppers == 0 && offers.len() - start >= 2 {
+                for offer in &mut offers[start..] {
+                    offer.0 = 2;
                 }
             }
         }
         offers.sort_unstable();
-        for (_, _, i, counter) in offers {
+        for (price, _, _, i, counter) in offers {
             let (site, server, owner, count) = counters[counter];
-            if served.contains(&i) || count >= 6 || self.organisms[server].wealth == u32::MAX {
+            if served.contains(&i) || count >= 6 || self.organisms[server].wealth > u32::MAX - price {
                 continue;
             }
             let lineage = owner.as_str();
@@ -155,7 +168,7 @@ impl Simulation {
             if crate::sim::civ::land::village_stores::bread_of(self, lineage) <= 2 {
                 continue;
             }
-            let Some(payer) = self.supper_payer(i, server, &nearby) else {
+            let Some(payer) = self.supper_payer(i, server, price, &nearby) else {
                 continue;
             };
             if !crate::sim::civ::land::village_stores::take_loaf(self, lineage) {
@@ -163,11 +176,11 @@ impl Simulation {
             }
             counters[counter].3 += 1;
             served.insert(i);
-            self.labor.entry(lineage.to_string()).or_default().receipts += 1;
+            self.labor.entry(lineage.to_string()).or_default().receipts += u64::from(price);
 
-            self.organisms[server].wealth += 1;
+            self.organisms[server].wealth += price;
             self.organisms[server].think("serving fresh bread", self.tick_count);
-            self.organisms[payer].wealth -= 1;
+            self.organisms[payer].wealth -= price;
             if payer != i {
                 self.organisms[payer].think("paying for family supper", self.tick_count);
             }
@@ -346,8 +359,8 @@ mod tests {
         sim.tick_count += EVENING_TICKS / 2;
         sim.tick_evening_gatherings();
         assert_eq!(sim.buildings[1].stock, 2);
-        assert_eq!(sim.organisms[0].wealth, 3);
-        assert_eq!(sim.organisms[1].wealth, 1);
+        assert_eq!(sim.organisms[0].wealth, 4);
+        assert_eq!(sim.organisms[1].wealth, 0);
         assert!(sim.organisms[1].energy > 0.7);
         sim.tick_count = dusk_tick() + DAY_LENGTH;
         sim.tick_evening_gatherings();
@@ -503,5 +516,20 @@ mod tests {
         assert_eq!(s.organisms[1].wealth, 1);
         assert_eq!(s.organisms[2].wealth, 1);
         assert_eq!(s.buildings[1].stock, 5);
+    }
+    #[test]
+    fn unsold_meals_prompt_price_cuts() {
+        let mut s = cafe();
+        s.buildings[0].kind = BK::Restaurant;
+        for i in 1..3 {
+            s.organisms[i].energy = 0.5;
+            s.organisms[i].wealth = 1;
+        }
+        s.supper();
+        assert_eq!(s.buildings[1].stock, 6);
+        s.supper();
+        assert_eq!(s.buildings[1].stock, 4);
+        assert_eq!(s.organisms[0].wealth, 2);
+        assert_eq!(s.labor["clan"].receipts, 2);
     }
 }
