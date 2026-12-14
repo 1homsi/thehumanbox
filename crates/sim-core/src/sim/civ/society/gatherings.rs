@@ -254,6 +254,7 @@ impl Simulation {
                     local(o)
                         && !served.contains(i)
                         && o.energy < 0.6
+                        && o.inv_food == 0
                         && o.wealth > 0
                         && o.age_stage() == AgeStage::Adult
                 })
@@ -791,6 +792,7 @@ mod tests {
             }
             s.organisms[2].aspiration = "provider".into();
             s.organisms[3].energy = 0.4;
+            s.organisms[3].inv_food = 0;
             s.supper();
             assert_eq!(s.organisms[2].specialty, None);
             s.organisms[3].wealth = 1;
