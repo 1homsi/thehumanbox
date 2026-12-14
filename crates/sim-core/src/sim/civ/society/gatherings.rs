@@ -226,7 +226,7 @@ impl Simulation {
             diner.energy = (diner.energy + 0.2).min(1.);
             diner.think("sharing supper", self.tick_count);
         }
-        for (site, _, owner, count) in counters {
+        for (site, server, owner, count) in counters {
             let lineage = owner.as_str();
             let shop = &self.buildings[site];
             let kind = shop.kind.name();
@@ -243,6 +243,30 @@ impl Simulation {
             self.buildings[site].unsold_suppers = next;
             if (misses >= CLOSE_AFTER) != (next >= CLOSE_AFTER) {
                 self.building_state_revision = self.building_state_revision.wrapping_add(1);
+                if !sold
+                    && self.organisms[server].age_stage() == AgeStage::Adult
+                    && self.organisms[server].specialty.as_deref() == Some("baker")
+                    && !self.buildings.iter().enumerate().any(|(j, b)| {
+                        j != site
+                            && b.owner_lineage == Some(owner)
+                            && matches!(b.kind, BK::Bakery | BK::Restaurant | BK::Cafe)
+                            && b.is_operational()
+                            && b.unsold_suppers < CLOSE_AFTER
+                            && b.damage < 0.5
+                            && chebyshev((b.x, b.y), center) <= 12
+                    })
+                {
+                    let o = &mut self.organisms[server];
+                    o.specialty = None;
+                    o.think("looking for another kitchen", self.tick_count);
+                    crate::sim::world_events::push_event(
+                        &mut self.events,
+                        self.tick_count,
+                        "economy",
+                        &o.name,
+                        "lost a job when the kitchen closed",
+                    );
+                }
                 let action = if sold { "reopened" } else { "closed" };
                 crate::sim::world_events::push_event(
                     &mut self.events,
@@ -610,5 +634,26 @@ mod tests {
         s.supper();
         assert_eq!(s.organisms[0].specialty.as_deref(), Some("baker"));
         assert_eq!(s.organisms[0].wealth, 1);
+    }
+    #[test]
+    fn displaced_server_can_find_work_again() {
+        for local in [false, true] {
+            let mut s = cafe();
+            s.organisms[0].aspiration.clear();
+            s.organisms[0].infection = 0.;
+            s.organisms[0].fear_level = 0.;
+            if !local {
+                s.buildings[1].x = 130;
+            }
+            for _ in 0..3 {
+                s.supper();
+            }
+            assert_eq!(s.organisms[0].specialty.is_some(), local);
+            s.organisms[1].energy = 0.5;
+            s.organisms[1].wealth = 1;
+            s.supper();
+            assert_eq!(s.organisms[0].specialty.as_deref(), Some("baker"));
+            assert_eq!(s.buildings[0].unsold_suppers, 0);
+        }
     }
 }
