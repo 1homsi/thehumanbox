@@ -35,18 +35,29 @@ fn main() {
         }
         return;
     }
-    let stage: u64 = std::env::args()
-        .nth(2)
-        .unwrap_or_else(|| "1".into())
-        .parse()
-        .unwrap();
+    let resume = std::env::args().nth(2).as_deref() == Some("resume");
+    let stage: u64 = if resume {
+        0
+    } else {
+        std::env::args()
+            .nth(2)
+            .unwrap_or_else(|| "1".into())
+            .parse()
+            .unwrap()
+    };
     const DAYS: u64 = 1800;
-    assert!((1..=6).contains(&stage));
-    let start = (stage - 1) * DAYS;
-    let mut sim = if stage == 1 {
+    assert!(resume || (1..=6).contains(&stage));
+    let mut sim = if resume {
+        Simulation::load_strict(seed, "stall.save").unwrap()
+    } else if stage == 1 {
         Simulation::new(seed)
     } else {
         Simulation::load_strict(seed, "world.save").unwrap()
+    };
+    let start = if resume {
+        sim.tick_count / DAY_LENGTH
+    } else {
+        (stage - 1) * DAYS
     };
     assert_eq!(sim.tick_count, start * DAY_LENGTH);
     sim.use_adaptive_population();
@@ -63,7 +74,7 @@ fn main() {
     assert_eq!(missing.len(), 81);
     let mut last = 0;
     let mut observed = Vec::new();
-    if stage > 1 {
+    if resume || stage > 1 {
         let prior = std::fs::read_to_string("observations.txt").unwrap();
         for line in prior.lines() {
             let (when, name) = line.split_once(' ').unwrap();
@@ -77,9 +88,11 @@ fn main() {
         .rev()
         .find(|e| !missing.contains(e.name()))
         .unwrap_or(Era::PreStone);
-    let mut recovered = last;
+    // A new diagnostic run has a fresh timeout but keeps every real observation.
+    let mut recovered = if resume { start } else { last };
     let mut previous = sim.lineage_eras.clone();
-    for day in start..=start + DAYS {
+    let duration = if resume { 2400 } else { DAYS };
+    for day in start..=start + duration {
         if day > start {
             sim.tick_n(DAY_LENGTH as u32);
         }
@@ -138,6 +151,7 @@ fn main() {
                         println!("{row}");
                     }
                     if day - recovered.max(last) >= 1000 {
+                        std::fs::write("observations.txt", observed.join("\n")).unwrap();
                         sim.save_result("stall.save").unwrap();
                         panic!("no forward progress for 1000 days: {missing:?}");
                     }
@@ -147,5 +161,5 @@ fn main() {
     }
     std::fs::write("observations.txt", observed.join("\n")).unwrap();
     sim.save_result("world.save").unwrap();
-    assert!(stage < 6, "unobserved eras: {missing:?}");
+    assert!(!resume && stage < 6, "unobserved eras: {missing:?}");
 }
