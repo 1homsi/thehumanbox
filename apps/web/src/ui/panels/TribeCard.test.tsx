@@ -574,3 +574,27 @@ describe('TribeCard', () => {
     expect(host.querySelector('.tribe-next-note')?.textContent).toBe(t('header.sandbox.cannotTeach'))
   })
 })
+it('shows only the selected labor market', () => {
+  const host = document.createElement('div')
+  document.body.append(host)
+  const root = createRoot(host)
+  roots.push(root)
+  act(() => useUIStore.setState({ focus: 'lineage:a' }))
+  const w = world(['a', 'b'])
+  const market = {
+    workers: 12,
+    seeking: 4,
+    broke: 2,
+    sales: [0, 0, 2, 4, 8, 3, 1],
+    days: 5,
+    receipts: 2,
+    recession: false,
+    rebound: 0,
+    normal_sales: 0,
+  }
+  w.labor = { a: market }
+  act(() => root.render(card(w)))
+  expect(host.textContent).toContain('Seeking work 4/12')
+  act(() => useUIStore.setState({ focus: 'lineage:b' }))
+  expect(host.textContent).not.toContain('Seeking work')
+})

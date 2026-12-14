@@ -323,6 +323,7 @@ export function TribeCard({ world, onAnswer, onTool, onRename, onTeach }: Props)
     return extinctionOf(world.tribe_chronicle?.[lineage]) ? (
       <FallenTribe world={world} lineage={lineage} />
     ) : null
+  const market = world.labor?.[status.id]
   const gap = wealthGapOf(world.lineage_inequality, status.id)
   const gens = generationsOf(world.lineage_generations, status.id)
   const crime = crimeLineOf(world.lineage_crime, status.id)
@@ -409,6 +410,11 @@ export function TribeCard({ world, onAnswer, onTool, onRename, onTeach }: Props)
         {gens && ` · ${generationLine(gens)}`}
         {crime && ` · ${crime}`}
       </div>
+      {market && market.workers > 0 && (
+        <div className="tribe-card-sub">
+          {t('model.territory.jobSearch')} {formatNumber(market.seeking)}/{formatNumber(market.workers)}
+        </div>
+      )}
       {peril && help && (
         <div className="tribe-peril" role="alert">
           <span>

@@ -350,6 +350,7 @@
       "fur": "毛皮の町"
     },
     "noLeader": "指導者なし",
+    "jobSearch": "求職中",
     "wealthLabel": "富: {value}",
     "tradeLabel": "交易: {value}",
     "disputed": "係争の土地",

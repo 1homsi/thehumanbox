@@ -392,6 +392,7 @@
       "fur": "miasto futrzarzy"
     },
     "noLeader": "bez przywódcy",
+    "jobSearch": "Szukają pracy",
     "wealthLabel": "majątek: {value}",
     "tradeLabel": "handel: {value}",
     "disputed": "sporne ziemie",

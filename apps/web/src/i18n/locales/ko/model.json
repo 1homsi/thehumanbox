@@ -350,6 +350,7 @@
       "fur": "모피 마을"
     },
     "noLeader": "지도자 없음",
+    "jobSearch": "구직 중",
     "wealthLabel": "부: {value}",
     "tradeLabel": "교역: {value}",
     "disputed": "분쟁 중인 땅",
