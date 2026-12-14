@@ -402,6 +402,7 @@
       "rebuilding": "sendo reconstruído",
       "repairing": "sendo reparado",
       "damaged": "danificado, {percent}% firme",
+      "supperClosed": "fechado para o jantar",
       "intact": "em bom estado",
       "lives": "mora aqui: {names}",
       "works": "trabalha aqui: {names}",

@@ -379,6 +379,7 @@
       "rebuilding": "재건 중",
       "repairing": "수리 중",
       "damaged": "손상됨 (온전함 {percent}%)",
+      "supperClosed": "저녁 영업 중단",
       "intact": "양호한 상태",
       "lives": "거주: {names}",
       "works": "근무: {names}",

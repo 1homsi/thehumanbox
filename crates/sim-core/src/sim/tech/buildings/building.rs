@@ -116,6 +116,9 @@ pub struct Building {
     /// Grain kept in a granary, in measures. Other buildings keep none.
     #[serde(default)]
     pub stock: u32,
+    /// Consecutive staffed supper services without a sale.
+    #[serde(default)]
+    pub unsold_suppers: u8,
     /// The tick a blight, locusts, a flood or a dry spell last ruined this tribe's fields or
     /// grain. A granary left empty after one, with people going hungry, is a famine.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -145,6 +148,7 @@ impl Building {
             last_work_tick: None,
             decorative: false,
             stock: 0,
+            unsold_suppers: 0,
             spoiled_tick: None,
             hull_work: None,
             town: None,

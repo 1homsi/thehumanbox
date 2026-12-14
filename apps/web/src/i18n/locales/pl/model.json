@@ -426,6 +426,7 @@
       "rebuilding": "odbudowywany",
       "repairing": "naprawiany",
       "damaged": "uszkodzony, {percent}% sprawny",
+      "supperClosed": "nie serwuje kolacji",
       "intact": "w dobrym stanie",
       "lives": "mieszka tu: {names}",
       "works": "pracuje tu: {names}",

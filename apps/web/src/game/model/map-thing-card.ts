@@ -122,6 +122,7 @@ function buildingCard(world: WorldState, building: Building): ThingCard {
   const tribe = owner ? world.lineage_names?.[owner] : undefined
   if (tribe) lines.push(t('model.thing.building.tribe', { tribe }))
   lines.push(buildingStateLine(state))
+  if (building.supper_closed) lines.push(t('model.thing.building.supperClosed'))
   const people = peopleIn(world, building)
   if (people.names) {
     const key = building.function === 'Housing' ? 'model.thing.building.lives' : 'model.thing.building.works'

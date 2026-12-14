@@ -379,6 +379,7 @@
       "rebuilding": "再建中",
       "repairing": "修理中",
       "damaged": "損傷あり（強度{percent}％）",
+      "supperClosed": "夕食営業休止中",
       "intact": "良好な状態",
       "lives": "住人: {names}",
       "works": "働き手: {names}",

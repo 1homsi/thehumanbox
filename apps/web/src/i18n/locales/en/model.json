@@ -402,6 +402,7 @@
       "rebuilding": "being rebuilt",
       "repairing": "being repaired",
       "damaged": "damaged, {percent}% sound",
+      "supperClosed": "closed for supper",
       "intact": "in good repair",
       "lives": "lives here: {names}",
       "works": "works here: {names}",
