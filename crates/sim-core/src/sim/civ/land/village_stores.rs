@@ -25,7 +25,7 @@ const RATIONS_PER_PASS: usize = 4;
 /// Loaves a bakery keeps at most.
 pub(crate) const BAKERY_CAP: u32 = 12;
 /// Measures of grain a bakery bakes in one pass; each measure becomes one loaf.
-const BAKE_GRAIN: u32 = 2;
+pub(crate) const BAKE_GRAIN: u32 = 2;
 /// Meals one loaf feeds: a loaf is worth two measures of raw grain eaten whole.
 const LOAF_MEALS: u8 = 2;
 /// Fields a village needs before it builds a granary.
@@ -202,7 +202,7 @@ pub(crate) fn bake(sim: &mut Simulation, tribe: &Tribe) {
         return;
     }
     let mut baked = 0u32;
-    for _ in 0..BAKE_GRAIN {
+    for _ in 0..BAKE_GRAIN.min(BAKERY_CAP - before) {
         if take_one(sim, &tribe.lineage) {
             baked += 1;
         }
@@ -912,6 +912,19 @@ mod bread_tests {
         assert_eq!(loaves(&sim), 2, "the loaf came off the bakery shelf");
         assert_eq!(grain(&sim), 10, "the granary was left alone");
         assert!(sim.organisms[hungry].thought.contains("bread"));
+    }
+
+    #[test]
+    fn last_shelf_slot_only_costs_one_grain() {
+        let (mut sim, tribe) = village(7_004, 10, true, Some(BuildingKind::Windmill));
+        sim.buildings
+            .iter_mut()
+            .find(|b| b.kind == BuildingKind::Bakery)
+            .unwrap()
+            .stock = BAKERY_CAP - 1;
+        bake(&mut sim, &tribe);
+        assert_eq!(grain(&sim), 9);
+        assert_eq!(loaves(&sim), BAKERY_CAP);
     }
 
     #[test]

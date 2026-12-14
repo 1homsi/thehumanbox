@@ -38,11 +38,18 @@ struct Ledger {
     stores: Vec<usize>,
     stock: [u32; 3],
     builders: u32,
+    mill: bool,
+    bakery: bool,
+    bread: u32,
 }
 
 impl Ledger {
     fn building(&self, good: usize) -> u32 {
-        if good == 2 {
+        if good == 0 && self.mill && self.bakery {
+            use crate::sim::civ::land::village_stores::{BAKERY_CAP, BAKE_GRAIN};
+            // Order up to three baking cycles without overstocking the shelf.
+            BAKERY_CAP.saturating_sub(self.bread).min(3 * BAKE_GRAIN)
+        } else if good == 2 {
             self.builders * BUILD_STONE
         } else {
             0
@@ -150,15 +157,26 @@ impl Simulation {
         }
         let index: BTreeMap<u32, usize> = self.towns.iter().enumerate().map(|(i, t)| (t.id, i)).collect();
         for (bi, b) in self.buildings.iter().enumerate() {
-            if !matches!(b.kind, BuildingKind::Granary | BuildingKind::Warehouse) || !b.is_operational() {
+            if !b.is_operational() {
                 continue;
             }
             let Some(&i) = b.town.and_then(|id| index.get(&id)) else {
                 continue;
             };
             if b.owner_lineage.as_deref() == Some(ledgers[i].lineage.as_str()) {
-                ledgers[i].stock[0] += b.stock;
-                ledgers[i].stores.push(bi);
+                let town = &mut ledgers[i];
+                match b.kind {
+                    BuildingKind::Granary | BuildingKind::Warehouse => {
+                        town.stock[0] += b.stock;
+                        town.stores.push(bi);
+                    }
+                    BuildingKind::Windmill | BuildingKind::Watermill => town.mill = true,
+                    BuildingKind::Bakery => {
+                        town.bakery = true;
+                        town.bread += b.stock;
+                    }
+                    _ => {}
+                }
             }
         }
         ledgers
