@@ -1,4 +1,4 @@
-import type { WorldState } from '../../../shared/types'
+import type { Building, WorldState } from '../../../shared/types'
 export type District = 'garden' | 'patched'
 export function districtLook(people: WorldState['organisms']) {
   const blocks = new Map<string, number[]>()
@@ -19,6 +19,13 @@ export function districtLook(people: WorldState['organisms']) {
     else if (median >= 12) looks.set(k, 'garden')
   }
   return (id: string, x: number, y: number) => looks.get(key(id, x, y))
+}
+
+export function storefrontLook(b: Building, at?: ReturnType<typeof districtLook>) {
+  if (b.decorative || b.ruined || (b.condition ?? b.construction_progress ?? 1) < 1) return
+  if (b.supper_closed) return 'patched'
+  if (b.function !== 'Commerce' && !['cafe', 'restaurant', 'market', 'market_stall'].includes(b.kind)) return
+  return at?.(b.owner_lineage ?? b.lineage_id ?? '', b.x, b.y)
 }
 
 export function drawDoorstep(ctx: CanvasRenderingContext2D, look: District, x: number, y: number) {
