@@ -14,6 +14,7 @@ export type BuildingLike = Pick<
   | 'integrity'
   | 'ruined'
   | 'repairing'
+  | 'supper_closed'
 > & {
   /** Architectural tier of the owning tribe's era (see ERA_TIERS). */
   tier?: number

@@ -90,6 +90,7 @@ export function describeBuilding(b: Building, info: BuildingFrameInfo): Building
     integrity: b.integrity,
     ruined: b.ruined,
     repairing: b.repairing,
+    supper_closed: b.supper_closed,
     footprint: b.footprint,
     fw: b.fw,
     fh: b.fh,
@@ -103,7 +104,7 @@ export function describeBuilding(b: Building, info: BuildingFrameInfo): Building
   }
   const { w: contentW, h: contentH } = contentSize(fw, fh)
   const out = (key: string, night: number, detail: BuildingVisualDetail): BuildingVisual => ({
-    key,
+    key: b.supper_closed ? key + '|shut' : key,
     record,
     fw,
     fh,

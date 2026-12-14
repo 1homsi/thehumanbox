@@ -190,3 +190,10 @@ describe('winter roofs', () => {
     )
   })
 })
+
+it('repaints a closed cafe without changing the open sprite', () => {
+  const cafe = house({ kind: 'cafe' })
+  const shut = describeBuilding({ ...cafe, supper_closed: true }, info())
+  expect(shut.record.supper_closed).toBe(true)
+  expect(shut.key).not.toEqual(describeBuilding(cafe, info()).key)
+})
