@@ -795,6 +795,14 @@ fn run_currency_trade(sim: &mut Simulation, tick: u64) {
             if b.era < Era::Bronze || b.wealth < price || !in_market(s, b) {
                 continue;
             }
+            if !matches!(good.as_str(), "food" | "water") {
+                let budget = PriceTable::for_era(b.era);
+                let reserve =
+                    if b.food <= 1 { budget.food } else { 0 } + if b.water <= 1 { budget.water } else { 0 };
+                if b.wealth - price < reserve {
+                    continue;
+                }
+            }
             let wants = match good.as_str() {
                 "food" => b.food <= 1,
                 "water" => b.water <= 1,
@@ -1142,5 +1150,21 @@ mod tests {
         assert_eq!(s.organisms[1].inv_food, 3);
         assert_eq!(s.organisms[2].inv_food, 1);
         assert_eq!(s.organisms.iter().map(|o| o.wealth).sum::<u32>(), 30);
+    }
+    #[test]
+    fn empty_pantry_protects_the_last_coins() {
+        let mut s = street_market();
+        for o in &mut s.organisms {
+            o.inv_food = 0;
+            o.inv_wood = 3;
+        }
+        s.organisms[2].inv_wood = 0;
+        s.organisms[2].wealth = PriceTable::for_era(Era::Bronze).wood;
+        run_currency_trade(&mut s, 220);
+        assert!(s.trades.is_empty());
+        s.organisms[2].inv_food = 2;
+        s.organisms[2].inv_water = 2;
+        run_currency_trade(&mut s, 440);
+        assert_eq!(s.organisms[2].inv_wood, 1);
     }
 }
