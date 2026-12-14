@@ -675,29 +675,27 @@ struct CurrencyRow {
     barter: bool,
 }
 
-fn pick_sell_good(row: &CurrencyRow, prices: &PriceTable) -> Option<(String, u32)> {
-    for k in TRADABLE_TOOLS {
-        let c = row.tools.get(*k).copied().unwrap_or(0);
-        if c >= 2 {
-            let p = prices.price_for(row.era, k);
-            if p > 0 {
-                return Some(((*k).to_string(), p));
+fn inventory(row: &CurrencyRow, prices: &PriceTable) -> Vec<(&'static str, u32)> {
+    let mut offers = Vec::new();
+    for (good, units, minimum, price) in [
+        ("food", row.food, 3, prices.food),
+        ("water", row.water, 4, prices.water),
+        ("wood", row.wood, 3, prices.wood),
+        ("stone", row.stone, 3, prices.stone),
+    ] {
+        if units >= minimum && price > 0 {
+            offers.push((good, price));
+        }
+    }
+    for &good in TRADABLE_TOOLS {
+        if row.tools.get(good).copied().unwrap_or(0) >= 2 {
+            let price = prices.price_for(row.era, good);
+            if price > 0 {
+                offers.push((good, price));
             }
         }
     }
-    if row.food >= 3 && prices.food > 0 {
-        return Some(("food".into(), prices.food));
-    }
-    if row.wood >= 3 && prices.wood > 0 {
-        return Some(("wood".into(), prices.wood));
-    }
-    if row.stone >= 3 && prices.stone > 0 {
-        return Some(("stone".into(), prices.stone));
-    }
-    if row.water >= 4 && prices.water > 0 {
-        return Some(("water".into(), prices.water));
-    }
-    None
+    offers
 }
 
 // Quote staples from the reachable market before clearing any orders.
@@ -780,50 +778,51 @@ fn run_currency_trade(sim: &mut Simulation, tick: u64) {
             continue;
         }
         let prices = PriceTable::for_era(s.era);
-        let (good, price) = match pick_sell_good(s, &prices) {
-            Some(p) => p,
-            None => continue,
-        };
+        let offers = inventory(s, &prices);
+        if offers.is_empty() {
+            continue;
+        }
         cells.near(s.x, s.y, &mut near);
-        let price = market_price(&good, price, s, &snapshot, &near);
-        for &j in &near {
-            if i == j {
-                continue;
-            }
-            let b = &snapshot[j];
-            if b.era < Era::Bronze || b.wealth < price || !in_market(s, b) {
-                continue;
-            }
-            if !matches!(good.as_str(), "food" | "water") {
-                let budget = PriceTable::for_era(b.era);
-                let reserve =
-                    if b.food <= 1 { budget.food } else { 0 } + if b.water <= 1 { budget.water } else { 0 };
-                if b.wealth - price < reserve {
+        for (good, price) in offers {
+            let price = market_price(good, price, s, &snapshot, &near);
+            for &j in &near {
+                if i == j {
                     continue;
                 }
+                let b = &snapshot[j];
+                if b.era < Era::Bronze || b.wealth < price || !in_market(s, b) {
+                    continue;
+                }
+                if !matches!(good, "food" | "water") {
+                    let budget = PriceTable::for_era(b.era);
+                    let reserve = if b.food <= 1 { budget.food } else { 0 }
+                        + if b.water <= 1 { budget.water } else { 0 };
+                    if b.wealth - price < reserve {
+                        continue;
+                    }
+                }
+                let wants = match good {
+                    "food" => b.food <= 1,
+                    "water" => b.water <= 1,
+                    "wood" => b.wood <= 1,
+                    "stone" => b.stone <= 1,
+                    k => b.tools.get(k).copied().unwrap_or(0) == 0,
+                };
+                if !wants {
+                    continue;
+                }
+                let distance = ((s.x - b.x).abs() + (s.y - b.y).abs()) * 100.;
+                let essential = matches!(good, "food" | "water");
+                bids.push((!essential, price, distance as u32, i, j, good));
             }
-            let wants = match good.as_str() {
-                "food" => b.food <= 1,
-                "water" => b.water <= 1,
-                "wood" => b.wood <= 1,
-                "stone" => b.stone <= 1,
-                k => b.tools.get(k).copied().unwrap_or(0) == 0,
-            };
-            if !wants {
-                continue;
-            }
-            let distance = ((s.x - b.x).abs() + (s.y - b.y).abs()) * 100.;
-            let essential = matches!(good.as_str(), "food" | "water");
-            bids.push((!essential, price, distance as u32, i, j, good.clone()));
         }
     }
-
     bids.sort_unstable();
     let mut bought = vec![false; snapshot.len()];
     let mut sold = vec![false; snapshot.len()];
     for (_, price, _, i, j, good) in bids {
         if !sold[i] && !bought[j] {
-            deals.push((snapshot[i].idx, snapshot[j].idx, good, price));
+            deals.push((snapshot[i].idx, snapshot[j].idx, good.to_owned(), price));
             bought[j] = true;
             sold[i] = true;
         }
@@ -1164,5 +1163,17 @@ mod tests {
         s.organisms[2].inv_water = 2;
         run_currency_trade(&mut s, 440);
         assert_eq!(s.organisms[2].inv_wood, 1);
+    }
+    #[test]
+    fn water_finds_a_buyer_when_everyone_has_food() {
+        let mut s = street_market();
+        s.organisms[2].inv_food = 2;
+        s.organisms[1].inv_water = 2;
+        s.organisms[0].inv_water = 4;
+        run_currency_trade(&mut s, 220);
+        assert_eq!(s.organisms[2].inv_water, 1);
+        assert_eq!(s.organisms[0].inv_water, 3);
+        assert_eq!(s.organisms[0].inv_food, 4);
+        assert_eq!(s.trades.len(), 1);
     }
 }
