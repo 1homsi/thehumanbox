@@ -2918,7 +2918,8 @@ fn only_a_lost_service_can_replace_a_disused_owned_industrial_ruin() {
     let mut ruin = Building::new(1, BuildingKind::Shipyard, 12, 12, Some("town".into()), 1);
     ruin.damage = 1.;
     ruin.ruined_at_tick = Some(1);
-    sim.buildings = vec![ruin];
+    sim.buildings.clear();
+    sim.buildings.push(ruin);
     let pad = BuildingKind::Spaceport;
     assert_eq!(redevelopment(&sim, "town", pad), None);
     sim.recovery_ceiling.insert(owner, Era::Mythic);
