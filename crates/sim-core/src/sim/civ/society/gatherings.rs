@@ -420,8 +420,11 @@ mod tests {
 
     /// A tribe of the first four people, living at (100, 100) on open grass with a campfire at (106, 100).
     fn tribe() -> Simulation {
+        tribe_of(4)
+    }
+    fn tribe_of(size: usize) -> Simulation {
         let mut sim = Simulation::new(81);
-        sim.organisms.truncate(4);
+        sim.organisms.truncate(size);
         for x in 85..=120 {
             for y in 85..=115 {
                 sim.grid.set(x, y, Tile::Grass);
@@ -733,5 +736,60 @@ mod tests {
         assert_eq!(s.organisms[0].wander_target, Some((100, 101)));
         assert_eq!(s.organisms[0].specialty, None);
         assert_eq!(s.organisms[0].wealth, 0);
+    }
+
+    #[test]
+    fn demand_shock_and_recovery_survive_a_reload() {
+        use super::super::livelihoods::close_day;
+        let mut sim = tribe_of(12);
+        sim.buildings = cafe().buildings;
+        sim.buildings[1].x = 130;
+        for o in &mut sim.organisms {
+            o.x = 100.;
+            o.y = 100.;
+            o.wealth = 8;
+            o.specialty = None;
+            o.partner_id = None;
+            o.aspiration.clear();
+            o.infection = 0.;
+            o.fear_level = 0.;
+            o.shift = None;
+            o.work = None;
+        }
+        sim.organisms[0].specialty = Some("baker".into());
+        let savings = |s: &Simulation| s.organisms.iter().map(|o| o.wealth).sum::<u32>();
+        let initial = savings(&sim);
+        let evening = |s: &mut Simulation, customers: bool| {
+            s.tick_count += DAY_LENGTH;
+            s.buildings[1].stock = 6;
+            for o in &mut s.organisms[1..3] {
+                o.energy = if customers { 0.5 } else { 0.9 };
+            }
+            s.supper();
+            close_day(s);
+        };
+        close_day(&mut sim);
+        for _ in 0..3 {
+            evening(&mut sim, true);
+        }
+        assert_eq!(sim.organisms[0].wealth, 14);
+        for _ in 0..3 {
+            evening(&mut sim, false);
+        }
+        assert!(sim.labor["clan"].recession);
+        assert_eq!(sim.labor["clan"].sales, [0, 2, 2, 2, 0, 0, 0]);
+        assert!(sim.organisms[0].specialty.is_none());
+        let mut sim = Simulation::from_save(81, sim.to_save_state());
+        assert!(sim.labor["clan"].recession);
+        assert_eq!(sim.buildings[0].unsold_suppers, CLOSE_AFTER);
+        for _ in 0..3 {
+            evening(&mut sim, true);
+        }
+        assert_eq!(sim.organisms[0].specialty.as_deref(), Some("baker"));
+        assert_eq!(sim.labor["clan"].rebound, 1);
+        assert!(sim.labor["clan"].recession);
+        evening(&mut sim, true);
+        assert!(!sim.labor["clan"].recession);
+        assert_eq!(savings(&sim), initial);
     }
 }
