@@ -74,6 +74,7 @@ fn mill_and_empty_bakery_order_grain_even_when_households_are_supplied() {
     let mut sim = world(&[("clan", 6, full), ("clan", 6, bakery)]);
     sim.towns = vec![town(1, "clan", full), town(2, "clan", bakery)];
     granary(&mut sim, 900, "clan", full, 1, 80);
+    granary(&mut sim, 901, "clan", bakery, 2, 0);
     for o in &mut sim.organisms {
         o.inv_food = 3;
     }
@@ -91,13 +92,34 @@ fn mill_and_empty_bakery_order_grain_even_when_households_are_supplied() {
         sim.buildings.push(b);
         let n = sim.buildings.len() as u64;
         day(&mut sim, n);
-        if n == 2 {
+        if n == 3 {
             assert!(sim.caravans.is_empty());
         }
     }
     assert_eq!(sim.caravans.len(), 1);
     assert_eq!(sim.caravans[0].to, bakery);
     assert_eq!(sim.buildings[0].stock, 74);
+    let arrival = sim.caravans[0].arrives_tick;
+    sim.tick_count = arrival + 200;
+    while !sim.caravans.is_empty() && sim.tick_count < arrival + 2000 {
+        crate::sim::civ::trade_routes::tick(&mut sim);
+        sim.tick_count += 1;
+    }
+    assert_eq!(sim.diplomacy.stats.supply_delivered, 1);
+    let tomorrow = sim.tick_count / SUPPLY_STEP + 1;
+    day(&mut sim, tomorrow);
+    assert_eq!(sim.buildings[1].stock, 6);
+    assert_eq!(food_near(&sim, bakery), 18);
+    // Isolate the destination to prove the oven uses the delivered grain.
+    sim.buildings.remove(0);
+    let tribe = crate::sim::civ::land::village_fields::Tribe {
+        lineage: "clan".into(),
+        members: (6..12).collect(),
+        dwellings: vec![(130, 100)],
+    };
+    crate::sim::civ::land::village_stores::bake(&mut sim, &tribe);
+    assert_eq!(sim.buildings[0].stock, 4);
+    assert_eq!(sim.buildings[1].stock, 2);
 }
 
 #[test]
