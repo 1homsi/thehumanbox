@@ -852,6 +852,35 @@ fn send_surveyors(sim: &mut Simulation) {
     }
 }
 
+// Population can contract below the built footprint. At capacity a recovering
+// town can recycle one of its own disused sites without growing the world.
+fn redevelopment(sim: &Simulation, lineage: &str, kind: BuildingKind) -> Option<usize> {
+    let owner = crate::intern::Sym::existing(lineage)?;
+    let peak = *sim.recovery_ceiling.get(&owner)?;
+    if !crate::sim::simulation::infrastructure::MILESTONES
+        .iter()
+        .any(|&(target, service)| target <= peak && service == kind)
+        || sim
+            .buildings
+            .iter()
+            .any(|b| b.owner_lineage == Some(owner) && !b.decorative && b.kind == kind && !b.is_ruined())
+    {
+        return None;
+    }
+    old_ruins(sim)
+        .into_iter()
+        .filter(|&(_, _, index, held)| {
+            let b = &sim.buildings[index];
+            held == Some(owner)
+                && !b.decorative
+                && b.occupants.is_empty()
+                && b.stock == 0
+                && matches!(b.kind, BuildingKind::Warehouse | BuildingKind::Shipyard)
+        })
+        .min_by_key(|&(tick, id, _, _)| (tick, id))
+        .map(|(_, _, index, _)| index)
+}
+
 pub(super) fn start_building_at_valid_site(
     sim: &mut Simulation,
     lineage: &str,
@@ -860,8 +889,15 @@ pub(super) fn start_building_at_valid_site(
     site_y: i32,
 ) -> bool {
     let capacity = building_capacity(sim);
-    if construction_capped(sim)
-        || !construction_site_is_valid(sim, kind, site_x, site_y)
+    let replace = if construction_capped(sim) {
+        let Some(index) = redevelopment(sim, lineage, kind) else {
+            return false;
+        };
+        Some(index)
+    } else {
+        None
+    };
+    if !construction_site_is_valid(sim, kind, site_x, site_y)
         || !construction_site_has_reachable_worker(sim, lineage, site_x, site_y)
         || !construction_cost_available(sim, lineage, kind)
     {
@@ -888,25 +924,32 @@ pub(super) fn start_building_at_valid_site(
             return false;
         }
     }
-    let functional_count = sim
-        .buildings
-        .iter()
-        .filter(|building| !building.decorative)
-        .count();
-    if functional_count >= capacity {
-        prune_abandoned_ruins(sim, functional_count - capacity + 1);
-    }
-    if sim
-        .buildings
-        .iter()
-        .filter(|building| !building.decorative)
-        .count()
-        >= capacity
-    {
-        return false;
-    }
-    if !reserve_construction_cost(sim, lineage, kind) {
-        return false;
+    if let Some(index) = replace {
+        if !reserve_construction_cost(sim, lineage, kind) {
+            return false;
+        }
+        sim.buildings.remove(index);
+    } else {
+        let functional_count = sim
+            .buildings
+            .iter()
+            .filter(|building| !building.decorative)
+            .count();
+        if functional_count >= capacity {
+            prune_abandoned_ruins(sim, functional_count - capacity + 1);
+        }
+        if sim
+            .buildings
+            .iter()
+            .filter(|building| !building.decorative)
+            .count()
+            >= capacity
+        {
+            return false;
+        }
+        if !reserve_construction_cost(sim, lineage, kind) {
+            return false;
+        }
     }
     let (site_width, site_height) = kind.footprint();
     sim.buildings.retain(|building| {
@@ -1584,6 +1627,30 @@ fn construct_buildings(sim: &mut Simulation) {
         }
     }
     if functional_slots == 0 {
+        // No general building budget. Only attempt a one-for-one replacement.
+        let mut owners: Vec<_> = sim.recovery_ceiling.keys().copied().collect();
+        owners.sort_by(|a, b| a.as_str().cmp(b.as_str()));
+        for owner in owners {
+            let lid = owner.as_str();
+            let era = lineage_era(sim, lid);
+            if lineage_pop(sim, lid) < 3 {
+                continue;
+            }
+            for &(target, kind) in crate::sim::simulation::infrastructure::MILESTONES {
+                if target > era.advance().unwrap_or(era) {
+                    break;
+                }
+                if era < kind.era_unlock() || redevelopment(sim, lid, kind).is_none() {
+                    continue;
+                }
+                let mut failed = FailedSites::default();
+                if try_start_in_town(sim, lid, kind, &mut failed)
+                    || try_another_district(sim, lid, kind, &mut failed)
+                {
+                    return;
+                }
+            }
+        }
         return;
     }
     // Sort before iterating: this loop consumes a shared `functional_slots`
@@ -2840,4 +2907,28 @@ mod shift_tests {
         clear_abandoned_sites(&mut sim);
         assert_eq!(sim.organisms[0].inv_wood, wood + returned);
     }
+}
+
+#[cfg(test)]
+#[test]
+fn only_a_lost_service_can_replace_a_disused_owned_industrial_ruin() {
+    let mut sim = Simulation::new(42);
+    sim.tick_count = 10_000;
+    let owner = crate::intern::Sym::from("town");
+    let mut ruin = Building::new(1, BuildingKind::Shipyard, 12, 12, Some("town".into()), 1);
+    ruin.damage = 1.;
+    ruin.ruined_at_tick = Some(1);
+    sim.buildings.clear();
+    sim.buildings.push(ruin);
+    let pad = BuildingKind::Spaceport;
+    assert_eq!(redevelopment(&sim, "town", pad), None);
+    sim.recovery_ceiling.insert(owner, Era::Mythic);
+    assert_eq!(redevelopment(&sim, "town", pad), Some(0));
+    assert_eq!(redevelopment(&sim, "town", BuildingKind::Warehouse), None);
+    sim.buildings[0].stock = 4;
+    assert_eq!(redevelopment(&sim, "town", pad), None);
+    sim.buildings[0].stock = 0;
+    sim.buildings
+        .push(Building::new(2, pad, 32, 32, Some("town".into()), 1));
+    assert_eq!(redevelopment(&sim, "town", pad), None);
 }
