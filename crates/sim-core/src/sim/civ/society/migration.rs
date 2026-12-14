@@ -447,17 +447,22 @@ impl Simulation {
                 .filter_map(|p| {
                     p.people
                         .iter()
-                        .find(|&&i| {
+                        .filter(|&&i| {
                             let o = &self.organisms[i];
-                            o.age_stage() == crate::sim::age_stage::AgeStage::Adult
-                                && o.specialty.is_none()
-                                && o.aspiration != "wanderer"
+                            super::livelihoods::seeking(o)
                                 && o.energy >= 0.6
                                 && o.health >= 0.6
                                 && o.journey.is_none()
                                 && o.mounted_vehicle.is_none()
                                 && !o.is_leader
                                 && o.partner_id.is_none()
+                        })
+                        .min_by_key(|&&i| {
+                            if self.labor.get(&p.lineage).is_some_and(|m| m.recession) {
+                                self.organisms[i].wealth
+                            } else {
+                                0
+                            }
                         })
                         .map(|&i| (p, i))
                 })
