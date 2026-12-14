@@ -6,6 +6,10 @@ on:
       - '.github/workflows/organic-history.yml'
   workflow_dispatch:
     inputs:
+      resume:
+        description: Continue a stalled checkpoint and require all 81 observations
+        type: boolean
+        default: false
       replay_run:
         description: Prior organic run ID with a stall.save (leave blank for three fresh worlds)
         type: string
@@ -44,7 +48,7 @@ jobs:
     if: inputs.replay_run != ''
     needs: compile
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 340
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -59,18 +63,31 @@ jobs:
           HASH: ${{ inputs.sha256 }}
           SEED: ${{ inputs.seed }}
           OWNER: ${{ inputs.lineage }}
+          RESUME: ${{ inputs.resume }}
         shell: bash
         run: |
-          [[ "$HASH" =~ ^[a-f0-9]{64}$ && "$SEED" =~ ^[0-9]+$ && -n "$OWNER" ]]
+          [[ "$HASH" =~ ^[a-f0-9]{64}$ && "$SEED" =~ ^[0-9]+$ ]]
           mv archived/stall.save .
           echo "$HASH  stall.save" | sha256sum -c -
           chmod +x organic_history
-          ./organic_history "$SEED" replay "$OWNER" | tee replay.log
+          if [[ "$RESUME" == true ]]; then
+            mv archived/observations.txt .
+            ./organic_history "$SEED" resume | tee replay.log
+            cat complete.txt >> "$GITHUB_STEP_SUMMARY"
+          else
+            [[ -n "$OWNER" ]]
+            ./organic_history "$SEED" replay "$OWNER" | tee replay.log
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: replay
-          path: replay.log
+          path: |
+            replay.log
+            observations.txt
+            complete.txt
+            stall.save
+            world.save
   history_1:
     if: github.event_name == 'workflow_dispatch' && inputs.replay_run == ''
     needs: compile
