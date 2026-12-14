@@ -371,6 +371,7 @@
     },
     "noLeader": "no leader",
     "jobSearch": "Seeking work",
+    "dailySales": "Daily sales",
     "wealthLabel": "wealth: {value}",
     "tradeLabel": "trade: {value}",
     "disputed": "disputed land",

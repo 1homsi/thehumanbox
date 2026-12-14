@@ -393,6 +393,7 @@
     },
     "noLeader": "без вождя",
     "jobSearch": "Ищут работу",
+    "dailySales": "Продажи за день",
     "wealthLabel": "богатство: {value}",
     "tradeLabel": "торговля: {value}",
     "disputed": "спорная земля",
