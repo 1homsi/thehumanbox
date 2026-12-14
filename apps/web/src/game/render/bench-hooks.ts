@@ -7,6 +7,14 @@ import { TILE } from '../model/palette'
 export interface BenchHooks {
   /** Pixels per tile at zoom 1. */
   tile: number
+  inspectMarket: () => {
+    id: string
+    workers: number
+    seeking: number
+    days: number
+    wallets: number
+    sales: number[]
+  } | null
   camera: () => MapCamera
   /** Hands the camera a request ("fit", "zoom by", "look at"), exactly like the toolbar does. */
   command: (command: MapCommand) => void
@@ -30,10 +38,12 @@ export interface BenchHooks {
 interface BenchSource {
   camera: MutableRefObject<MapCamera>
   command: MutableRefObject<MapCommand | null>
+  focusTribe?: (id: string) => void
   world: () => {
+    labor?: import('../../shared/types').WorldState['labor']
     tick: number
     grid: { width: number; height: number; origin_x?: number; origin_y?: number }
-    organisms: readonly { alive?: boolean; x: number; y: number }[]
+    organisms: readonly { wealth?: number; alive?: boolean; x: number; y: number }[]
     caravans?: readonly {
       from: [number, number]
       to: [number, number]
@@ -73,6 +83,23 @@ export function installBenchHooks(source: BenchSource, force = import.meta.env.D
   const hooks: BenchHooks = {
     tile: TILE,
     camera: () => ({ ...source.camera.current }),
+    inspectMarket: () => {
+      const w = source.world()
+      const row = Object.entries(w.labor ?? {})
+        .filter(([, m]) => m.workers > 0 && m.days > 0)
+        .sort((a, b) => b[1].workers - a[1].workers)[0]
+      if (!row) return null
+      const [id, m] = row
+      source.focusTribe?.(id)
+      return {
+        id,
+        workers: m.workers,
+        seeking: m.seeking,
+        days: m.days,
+        sales: m.sales.slice(-m.days),
+        wallets: w.organisms.filter((o) => o.alive && o.wealth != null).length,
+      }
+    },
     command: (command) => {
       source.command.current = command
     },
