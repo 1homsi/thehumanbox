@@ -221,12 +221,14 @@ describe('expandOrgsSoa', () => {
       infections: [0, 0, 0],
       fear_levels: [0, 0, 0],
       carryings: [0, 0, 0],
+      wallets: [0, 17, 65536],
       carrying_types: [0, 0, 0],
       pregnants: [false, false, false],
       partner_ids: [[0, 'b']],
       attracted_tos: [[2, 'a']],
     })
     expect(expanded[0].partner_id).toBe('b')
+    expect(expanded.map((o) => o.wealth)).toEqual([0, 17, 65536])
     // Sparse: indexes absent from the list are unpartnered, an explicit clear.
     expect(expanded[1].partner_id).toBeNull()
     expect(expanded[2].partner_id).toBeNull()

@@ -31,6 +31,7 @@ export interface OrgsHotSoa {
   infections: number[]
   fear_levels: number[]
   carryings: number[]
+  wallets?: number[]
   carrying_types: number[]
   pregnants: boolean[]
   // Sparse: [index, partner_id / attracted_to]. Absent → unset.
@@ -313,6 +314,7 @@ export function forEachOrgSoa(soa: OrgsHotSoa, visit: (org: ExpandedOrgDelta) =>
     if (hasInf) entry.infection = soa.infections![i] / 100
     if (hasFear) entry.fear_level = soa.fear_levels![i] / 100
     if (hasCarrying) entry.carrying = soa.carryings![i]
+    if (soa.wallets?.[i] != null) entry.wealth = soa.wallets[i]
     if (hasCarryT) entry.carrying_type = soa.carrying_types![i]
     if (hasPreg) entry.pregnant = soa.pregnants![i]
     if (hasPartners) entry.partner_id = partnerAt[i] ?? null

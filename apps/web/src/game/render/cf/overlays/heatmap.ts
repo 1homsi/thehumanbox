@@ -24,10 +24,14 @@ export function moodScore(mood: string | undefined): number | null {
 }
 
 /** What a person holds: the goods they carry and the tools they have made. */
-export function wealthOf(org: { carrying?: number; tools?: Record<string, number> }): number {
+export function wealthOf(org: {
+  wealth?: number
+  carrying?: number
+  tools?: Record<string, number>
+}): number {
   let tools = 0
   for (const count of Object.values(org.tools ?? {})) tools += count
-  return (org.carrying ?? 0) + tools
+  return (org.wealth ?? 0) + (org.carrying ?? 0) + tools
 }
 
 export interface HeatSettings {
