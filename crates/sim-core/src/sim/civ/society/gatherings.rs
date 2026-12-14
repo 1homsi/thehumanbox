@@ -21,6 +21,7 @@ const PLACE_REACH: i32 = 20;
 const FIRE_REACH: i32 = 12;
 /// People this close to the gathering place are in the crowd.
 const CROWD: i32 = 6;
+const CLOSE_AFTER: u8 = 3;
 /// People farther than this from the gathering place do not walk to it.
 const CALL_REACH: i32 = 14;
 
@@ -50,7 +51,9 @@ impl Simulation {
             .iter()
             .filter(|b| b.owner_lineage.as_deref() == Some(lineage) && b.damage < 0.5)
             .filter(|b| {
-                b.is_operational() && (is_gathering_place(b.kind) || (match_day && b.kind == BK::Stadium))
+                b.unsold_suppers < CLOSE_AFTER
+                    && b.is_operational()
+                    && (is_gathering_place(b.kind) || (match_day && b.kind == BK::Stadium))
             })
             .filter(|b| chebyshev((b.x, b.y), home) <= PLACE_REACH)
             .min_by_key(|b| (b.kind != BK::Stadium, chebyshev((b.x, b.y), home), b.id))
@@ -76,30 +79,33 @@ impl Simulation {
 
     /// One supper sitting. A baker can sell freshly baked bread in a
     /// nearby cafe, leaving the last two loaves for emergency rations.
-    fn supper(&mut self, places: &BTreeMap<String, (i32, i32)>) {
-        for (lineage, &center) in places {
-            if !self.buildings.iter().any(|b| {
-                (b.x, b.y) == center
-                    && b.owner_lineage.as_deref() == Some(lineage.as_str())
-                    && matches!(b.kind, BK::Cafe | BK::Restaurant)
-                    && b.is_operational()
-                    && b.damage < 0.5
-            }) {
+    fn supper(&mut self) {
+        // Each neighborhood trades independently, even on stadium nights.
+        let mut working = std::collections::BTreeSet::new();
+        let mut served = std::collections::BTreeSet::new();
+        for site in 0..self.buildings.len() {
+            let shop = &self.buildings[site];
+            if !matches!(shop.kind, BK::Cafe | BK::Restaurant) || !shop.is_operational() || shop.damage >= 0.5
+            {
                 continue;
             }
+            let Some(owner) = shop.owner_lineage else { continue };
+            let lineage = owner.as_str();
+            let center = (shop.x, shop.y);
+            let kind = shop.kind.name();
+            let misses = shop.unsold_suppers;
             let nearby = |o: &crate::organism::organism::Organism| {
                 o.alive
-                    && o.lineage_id.as_str() == lineage.as_str()
+                    && o.lineage_id == owner
                     && chebyshev((o.x as i32, o.y as i32), center) <= 3
                     && o.mounted_vehicle.is_none()
             };
-            let Some(server) = self
-                .organisms
-                .iter()
-                .position(|o| nearby(o) && o.specialty.as_deref() == Some("baker"))
-            else {
+            let Some(server) = self.organisms.iter().enumerate().find_map(|(i, o)| {
+                (nearby(o) && o.specialty.as_deref() == Some("baker") && working.insert(i)).then_some(i)
+            }) else {
                 continue;
             };
+            let mut sold = false;
             let mut portions = crate::sim::civ::land::village_stores::bread_of(self, lineage)
                 .saturating_sub(2)
                 .min(6);
@@ -108,7 +114,8 @@ impl Simulation {
                     break;
                 }
                 let o = &self.organisms[i];
-                if i == server
+                if served.contains(&i)
+                    || i == server
                     || !nearby(o)
                     || o.energy >= 0.8
                     || o.wealth == 0
@@ -120,12 +127,32 @@ impl Simulation {
                     break;
                 }
                 portions -= 1;
+                served.insert(i);
+                sold = true;
                 self.organisms[server].wealth += 1;
                 self.organisms[server].think("serving fresh bread", self.tick_count);
                 let diner = &mut self.organisms[i];
                 diner.wealth -= 1;
                 diner.energy = (diner.energy + 0.2).min(1.);
                 diner.think("sharing supper", self.tick_count);
+            }
+            // A closed dining room drops out of evening gatherings. Walk-in
+            // demand can reopen it only after a real sale with bread and staff.
+            let next = if sold {
+                0
+            } else {
+                misses.saturating_add(1).min(CLOSE_AFTER)
+            };
+            self.buildings[site].unsold_suppers = next;
+            if (misses >= CLOSE_AFTER) != (next >= CLOSE_AFTER) {
+                let action = if sold { "reopened" } else { "closed" };
+                crate::sim::world_events::push_event(
+                    &mut self.events,
+                    self.tick_count,
+                    "economy",
+                    lineage,
+                    &format!("The {kind} at {}, {} {action} for supper.", center.0, center.1),
+                );
             }
         }
     }
@@ -157,13 +184,14 @@ impl Simulation {
             }
             self.evening_places = places;
         }
+        if phase == dusk + EVENING_TICKS / 2 {
+            self.supper();
+        }
         if self.evening_places.is_empty() {
             return;
         }
         let places = std::mem::take(&mut self.evening_places);
-        if phase == dusk + EVENING_TICKS / 2 {
-            self.supper(&places);
-        }
+
         let day = tick / DAY_LENGTH;
         for idx in 0..self.organisms.len() {
             let o = &self.organisms[idx];
@@ -278,6 +306,49 @@ mod tests {
         assert_eq!(sim.evening_places["clan"], (108, 100));
         sim.buildings[2].damage = 0.8;
         assert_eq!(sim.evening_place("clan", (100, 100)), Some((100, 100)));
+    }
+
+    #[test]
+    fn neighborhood_supper_closes_and_recovers_without_spending_emergency_bread() {
+        use crate::sim::tech::buildings::Building;
+        let mut sim = tribe();
+        sim.buildings.clear();
+        for (id, kind) in [BK::Cafe, BK::Bakery, BK::Restaurant].into_iter().enumerate() {
+            let mut b = Building::new(
+                id as u32 + 1,
+                kind,
+                100 + id as i32 * 12,
+                100,
+                Some("clan".into()),
+                0,
+            );
+            b.condition = 1.;
+            sim.buildings.push(b);
+        }
+        for (i, o) in sim.organisms.iter_mut().enumerate() {
+            o.x = if i < 2 { 100. } else { 124. };
+            o.y = 100.;
+            o.specialty = if i % 2 == 0 { Some("baker".into()) } else { None };
+            o.energy = 0.6;
+            o.wealth = 2;
+        }
+        sim.buildings[1].stock = 2;
+        for day in 0..3 {
+            sim.tick_count = dusk_tick() + day * DAY_LENGTH + EVENING_TICKS / 2;
+            sim.tick_evening_gatherings();
+        }
+        assert_eq!(sim.buildings[1].stock, 2);
+        assert_eq!(sim.evening_place("clan", (100, 100)), Some((106, 100)));
+        assert_eq!(sim.buildings[2].unsold_suppers, CLOSE_AFTER);
+        sim.buildings[1].stock = 4;
+        sim.organisms[1].wealth = 0;
+        sim.tick_count += DAY_LENGTH;
+        sim.tick_evening_gatherings();
+        assert_eq!(sim.buildings[0].unsold_suppers, CLOSE_AFTER);
+        assert_eq!(sim.buildings[2].unsold_suppers, 0);
+        assert_eq!(sim.organisms[2].wealth, 3);
+        assert_eq!(sim.organisms[3].wealth, 1);
+        assert_eq!(sim.buildings[1].stock, 3);
     }
 
     #[test]
