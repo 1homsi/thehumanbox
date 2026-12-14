@@ -49,7 +49,38 @@ pub fn seeking(o: &Organism) -> bool {
         && o.infection < 0.5
 }
 
+fn support_households(sim: &mut Simulation) {
+    let mut ids = crate::hashing::FxHashMap::default();
+    for (i, o) in sim.organisms.iter().enumerate() {
+        if o.alive && o.partner_id.is_some() && o.age_stage() == AgeStage::Adult {
+            ids.insert(o.id.as_str(), i);
+        }
+    }
+    for i in 0..sim.organisms.len() {
+        let o = &sim.organisms[i];
+        if !o.alive || o.wealth != 0 || o.energy >= 0.5 || o.age_stage() != AgeStage::Adult {
+            continue;
+        }
+        let Some(&j) = o.partner_id.as_deref().and_then(|id| ids.get(id)) else {
+            continue;
+        };
+        let p = &sim.organisms[j];
+        if p.partner_id.as_deref() != Some(o.id.as_str())
+            || p.wealth < 5
+            || p.lineage_id != o.lineage_id
+            || (o.x - p.x).abs() + (o.y - p.y).abs() > 4.
+            || (o.home_x - p.home_x).abs() + (o.home_y - p.home_y).abs() > 6.
+        {
+            continue;
+        }
+        sim.organisms[j].wealth -= 2;
+        sim.organisms[i].wealth += 2;
+        sim.organisms[j].think("sharing savings for groceries", sim.tick_count);
+    }
+}
+
 pub(super) fn close_day(sim: &mut Simulation) {
+    support_households(sim);
     let mut day = std::collections::BTreeMap::<String, Market>::new();
     for o in sim
         .organisms
@@ -146,5 +177,26 @@ mod tests {
         s.labor.get_mut("red").unwrap().receipts = 6;
         close_day(&mut s);
         assert!(!s.labor["red"].recession);
+    }
+    #[test]
+    fn household_support_requires_reciprocal_partners_at_home() {
+        let mut s = town();
+        for i in 0..2 {
+            s.organisms[i].partner_id = Some(s.organisms[1 - i].id.to_string());
+            let o = &mut s.organisms[i];
+            o.home_x = 50.;
+            o.home_y = 50.;
+            o.y = 50.;
+            o.x = 50.;
+            o.energy = 0.4;
+        }
+        s.organisms[1].wealth = 5;
+        s.organisms[1].x = 70.;
+        close_day(&mut s);
+        assert_eq!(s.organisms[0].wealth, 0);
+        s.organisms[1].x = 50.;
+        close_day(&mut s);
+        close_day(&mut s);
+        assert_eq!((s.organisms[0].wealth, s.organisms[1].wealth), (2, 3));
     }
 }
