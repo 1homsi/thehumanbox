@@ -434,7 +434,8 @@ impl Simulation {
             let Some(job) = self.vacancy_in(dest) else {
                 continue;
             };
-            let Some((origin, worker)) = places
+            let slump = self.labor.get(&dest.lineage).is_some_and(|m| m.recession);
+            let mut applicants: Vec<_> = places
                 .iter()
                 .filter(|p| {
                     p.lineage == dest.lineage
@@ -457,20 +458,19 @@ impl Simulation {
                                 && !o.is_leader
                                 && o.partner_id.is_none()
                         })
-                        .min_by_key(|&&i| {
-                            if self.labor.get(&p.lineage).is_some_and(|m| m.recession) {
-                                self.organisms[i].wealth
-                            } else {
-                                0
-                            }
-                        })
+                        .min_by_key(|&&i| if slump { self.organisms[i].wealth } else { 0 })
                         .map(|&i| (p, i))
                 })
-                .min_by_key(|(p, _)| (chebyshev(p.centre, dest.centre), p.id))
+                .collect();
+            // Compare need across towns, not only within the nearest town.
+            applicants.sort_unstable_by_key(|(p, i)| {
+                let cash = if slump { self.organisms[*i].wealth } else { 0 };
+                (cash, chebyshev(p.centre, dest.centre), p.id)
+            });
+            let Some((origin, worker, path)) = applicants
+                .into_iter()
+                .find_map(|(p, i)| self.way_between(p.centre, dest.centre).map(|path| (p, i, path)))
             else {
-                continue;
-            };
-            let Some(path) = self.way_between(origin.centre, dest.centre) else {
                 continue;
             };
             let id = self.land.next_migration.max(1);

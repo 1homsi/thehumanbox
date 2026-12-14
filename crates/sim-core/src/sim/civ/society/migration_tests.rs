@@ -268,8 +268,16 @@ fn a_closed_kitchen_cannot_recruit_migrants() {
 #[test]
 fn a_poor_applicant_gets_the_first_vacancy_in_a_slump() {
     use crate::sim::{era::Era, tech::buildings::Building};
-    let mut s = world(&[("oak", 7, [100, 100], 4), ("oak", 5, [140, 100], 5)]);
-    s.towns = vec![town(1, "oak", [100, 100]), town(2, "oak", [140, 100])];
+    let mut s = world(&[
+        ("oak", 7, [100, 100], 4),
+        ("oak", 5, [140, 100], 5),
+        ("oak", 7, [170, 100], 4),
+    ]);
+    s.towns = vec![
+        town(1, "oak", [100, 100]),
+        town(2, "oak", [140, 100]),
+        town(3, "oak", [170, 100]),
+    ];
     s.lineage_eras.insert("oak".into(), Era::Modern);
     for o in &mut s.organisms {
         o.age = o.max_age / 2;
