@@ -35,6 +35,18 @@ pub(super) fn apply_repairs(sim: &mut Simulation, exposed: &HashSet<usize>) {
                 .as_ref()
                 .is_none_or(|owner| !living_lineages.contains(owner.as_str()));
         let (x, y, kind) = (building.x, building.y, building.kind);
+        let funded = building.owner_lineage.is_some_and(|owner| {
+            sim.labor.get(owner.as_str()).is_some_and(|m| m.recession)
+                && sim
+                    .governments
+                    .get(owner.as_str())
+                    .is_some_and(|g| g.treasury > 5)
+        }) && !reclaimable;
+        let applicant = |index: usize| {
+            funded
+                && crate::sim::civ::society::livelihoods::seeking(&sim.organisms[index])
+                && sim.organisms[index].wealth < u32::MAX
+        };
         let crews = crews.get_or_insert_with(|| RepairCrews::gather(&sim.organisms));
         let Some(worker_index) = crews
             .near(x, y)
@@ -45,8 +57,11 @@ pub(super) fn apply_repairs(sim: &mut Simulation, exposed: &HashSet<usize>) {
                 (distance <= REPAIR_REACH).then_some((distance, index))
             })
             .min_by(|(distance_a, index_a), (distance_b, index_b)| {
-                distance_a
-                    .total_cmp(distance_b)
+                // Give local job seekers first refusal without diverting distant crews.
+                let priority = |d: f32, i| !(d <= 3. && applicant(i));
+                priority(*distance_a, *index_a)
+                    .cmp(&priority(*distance_b, *index_b))
+                    .then_with(|| distance_a.total_cmp(distance_b))
                     .then_with(|| index_a.cmp(index_b))
             })
             .map(|(_, index)| index)
@@ -95,12 +110,19 @@ pub(super) fn apply_repairs(sim: &mut Simulation, exposed: &HashSet<usize>) {
             continue;
         }
         let repair_amount = 1.0 / plan.total_units() as f32;
+        let paid = applicant(worker_index);
 
         consume_pooled_resource(sim, &lineage, unit);
+        if paid {
+            sim.governments.get_mut(lineage.as_str()).unwrap().treasury -= 1;
+            sim.organisms[worker_index].wealth += 1;
+        }
         assigned_workers.insert(worker_index);
         sim.organisms[worker_index].energy = (sim.organisms[worker_index].energy - 0.008).max(0.0);
 
-        sim.organisms[worker_index].thought = if reclaimable {
+        sim.organisms[worker_index].thought = if paid {
+            format!("earning a town wage repairing the {}", kind.name())
+        } else if reclaimable {
             format!("reclaiming an abandoned {}", kind.name())
         } else {
             format!("repairing our {}", kind.name())

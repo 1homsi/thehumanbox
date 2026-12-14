@@ -247,6 +247,38 @@ fn wear_below_a_drawn_damage_step_does_not_resend_the_buildings() {
 }
 
 #[test]
+fn public_repairs_pay_for_work_and_preserve_the_reserve() {
+    use crate::sim::civ::government::{Government, GovernmentKind};
+    let mut sim = Simulation::new(703);
+    sim.buildings.clear();
+    sim.organisms.truncate(1);
+    let index = completed_house(&mut sim, 130, 130);
+    sim.buildings[index].damage = 0.8;
+    prepare_worker(&mut sim, 129, 130);
+    let o = &mut sim.organisms[0];
+    o.specialty = None;
+    o.aspiration.clear();
+    o.infection = 0.;
+    o.wealth = 0;
+    o.inv_wood = 0;
+    o.inv_stone = 0;
+    let id = o.lineage_id.to_string();
+    let mut gov = Government::new(id.clone(), GovernmentKind::Republic, 1);
+    gov.treasury = 6;
+    sim.governments.insert(id.clone(), gov);
+    sim.labor.entry(id.clone()).or_default().recession = true;
+    apply_repairs(&mut sim, &HashSet::default());
+    assert_eq!(sim.governments[&id].treasury, 6);
+    sim.organisms[0].inv_wood = 10;
+    sim.organisms[0].inv_stone = 10;
+    apply_repairs(&mut sim, &HashSet::default());
+    assert!(sim.buildings[index].damage < 0.8);
+    assert_eq!(sim.organisms[0].wealth, 1);
+    apply_repairs(&mut sim, &HashSet::default());
+    assert_eq!(sim.governments[&id].treasury, 5);
+}
+
+#[test]
 fn repair_crews_travel_before_spending_materials() {
     let mut sim = Simulation::new(703);
     sim.buildings.clear();
