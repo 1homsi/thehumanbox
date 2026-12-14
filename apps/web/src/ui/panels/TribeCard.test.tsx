@@ -623,3 +623,31 @@ it('charts completed sales days without invented history', () => {
     'Daily sales 2 · 4 · 8 · 3 · 1',
   )
 })
+it('shows the required three day receipts and clears after recovery', () => {
+  const host = document.createElement('div')
+  document.body.append(host)
+  const root = createRoot(host)
+  roots.push(root)
+  act(() => useUIStore.setState({ focus: 'lineage:a' }))
+  const w = world(['a', 'b'])
+  const market = {
+    workers: 12,
+    seeking: 4,
+    broke: 2,
+    sales: [0, 0, 2, 4, 8, 3, 1],
+    days: 5,
+    receipts: 2,
+    recession: false,
+    rebound: 0,
+    normal_sales: 0,
+  }
+  w.labor = { a: market }
+  act(() => root.render(card(w)))
+  market.recession = true
+  market.normal_sales = 21
+  act(() => root.render(card({ ...w })))
+  expect(host.textContent).toContain('Recession · Sales (3 days) 12/16')
+  market.recession = false
+  act(() => root.render(card({ ...w })))
+  expect(host.textContent).not.toContain('Recession')
+})
