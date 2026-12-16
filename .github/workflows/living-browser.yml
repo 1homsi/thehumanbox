@@ -22,10 +22,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Identify the tested pipeline
@@ -43,13 +43,13 @@ jobs:
           [[ "$RUN" =~ ^[0-9]+$ ]]
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq '[.path,.conclusion,.head_sha,.html_url]|@tsv' | tee -a "$GITHUB_STEP_SUMMARY" | grep -F '.github/workflows/pipeline.yml' | grep success
           echo "id=$RUN" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: sim-core-wasm-single
           run-id: ${{ steps.build.outputs.id }}
           github-token: ${{ github.token }}
           path: apps/web/src/wasm
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: client-dist
           run-id: ${{ steps.build.outputs.id }}
@@ -64,7 +64,7 @@ jobs:
         run: |
           node apps/web/bench/capture-feature.mjs --seed 42 --tick 18000 --feature world --zooms overview --out shots
           node apps/web/bench/capture-feature.mjs --seed 42 --tick 18000 --feature building:market --zooms close --out shots
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: world-shots

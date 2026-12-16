@@ -586,7 +586,7 @@ jobs:
           targets: wasm32-unknown-unknown
       # The threaded build rebuilds std with atomics, so it needs this nightly (see scripts/build-wasm-threads.sh).
       # Pinned to a full commit (master at the time of writing), not a branch.
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
         if: steps.have.outputs.wasm != 'true' && matrix.variant == 'threads'
         with:
           toolchain: nightly-2025-11-15

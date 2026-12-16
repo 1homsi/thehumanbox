@@ -157,7 +157,7 @@ jobs:
       # The renderer imports the threaded build too (the worker picks it on a cross-origin isolated page).
       - name: Setup nightly toolchain for the threaded wasm
         if: steps.wasm.outcome != 'success'
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master at the time of writing, pinned to a commit
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master at the time of writing, pinned to a commit
         with:
           toolchain: nightly-2025-11-15
           targets: wasm32-unknown-unknown
