@@ -5,7 +5,7 @@ import { shareWorldCard } from '../../shared/shareWorld'
 import type { WorldState } from '../../shared/types'
 import { freshWorldUsesHeadStart, type WorldStartMode } from '../../simulation/worldStart'
 import { ToolSprite } from '../toolbar/ToolSprite'
-import { screenBusy, TOAST_RETRY_MS } from './screenBusy'
+import { panelOpen, screenBusy, TOAST_RETRY_MS } from './screenBusy'
 import { rememberStarPromptTrigger } from './starPromptSession'
 import { t } from '../../i18n'
 
@@ -23,7 +23,9 @@ export const STAR_DELAY_MIN_MS = 5 * 60_000
 // already shown is not repeated, across world restarts, new worlds, reloads and tabs.
 export const STAR_MAX_ASKS = 1
 
-export type StarPromptTrigger = 'first_settlement' | 'first_word' | 'first_war' | 'first_coup' | 'timer'
+export type StarPromptTrigger =
+  'first_settlement' | 'first_word' | 'first_war' | 'first_coup' | 'timer' | 'panel_closed'
+const PLAY_KEY = 'thb-star-visible-ms'
 
 type StarPromptState = {
   asks: number
@@ -301,7 +303,24 @@ export function StarToast({
 
   useEffect(() => {
     if (!inWorld || alreadyAsked()) return
-    const startedAt = Date.now()
+    let played = 0
+    try {
+      const saved = Number(window.sessionStorage.getItem(PLAY_KEY))
+      if (Number.isFinite(saved)) played = Math.min(STAR_DELAY_MIN_MS, Math.max(0, saved))
+    } catch {
+      /* The current world can still use its own clock. */
+    }
+    let since = document.hidden ? null : Date.now()
+    const elapsed = () => played + (since === null ? 0 : Math.max(0, Date.now() - since))
+    const checkpoint = () => {
+      played = elapsed()
+      since = document.hidden ? null : Date.now()
+      try {
+        window.sessionStorage.setItem(PLAY_KEY, String(played))
+      } catch {
+        /* optional */
+      }
+    }
     let timer: number | null = null
     let disposed = false
     let settled = false
@@ -311,7 +330,7 @@ export function StarToast({
       timer = null
       const trigger = pending
       if (disposed || settled || !trigger) return
-      const playMs = Date.now() - startedAt
+      const playMs = elapsed()
       if (playMs < STAR_MIN_PLAY_MS) {
         timer = window.setTimeout(show, STAR_MIN_PLAY_MS - playMs)
         return
@@ -369,10 +388,43 @@ export function StarToast({
       }
     }
 
+    const schedule = () => {
+      if (timer !== null) window.clearTimeout(timer)
+      timer = null
+      if (settled || disposed || document.hidden) return
+      if (pending) show()
+      else
+        timer = window.setTimeout(
+          () => request(fallbackMoment.current ?? 'timer'),
+          Math.max(0, STAR_DELAY_MIN_MS - elapsed()),
+        )
+    }
+    const visibility = () => {
+      checkpoint()
+      schedule()
+    }
+    // Observe the panel before React handles the click, then check again
+    // after it closes. Ordinary map clicks never trigger an early prompt.
+    let pause: number | undefined
+    const beforeClick = () => {
+      if (settled || elapsed() < 150_000 || !panelOpen()) return
+      window.clearTimeout(pause)
+      pause = window.setTimeout(() => {
+        if (!screenBusy()) request(fallbackMoment.current ?? 'panel_closed')
+      }, 350)
+    }
     requestMoment.current = request
     window.addEventListener('storage', onStorage)
-    timer = window.setTimeout(() => request(fallbackMoment.current ?? 'timer'), STAR_DELAY_MIN_MS)
+    window.addEventListener('pagehide', checkpoint)
+    document.addEventListener('visibilitychange', visibility)
+    document.addEventListener('click', beforeClick, true)
+    schedule()
     return () => {
+      checkpoint()
+      window.clearTimeout(pause)
+      window.removeEventListener('pagehide', checkpoint)
+      document.removeEventListener('visibilitychange', visibility)
+      document.removeEventListener('click', beforeClick, true)
       disposed = true
       requestMoment.current = () => undefined
       window.removeEventListener('storage', onStorage)
