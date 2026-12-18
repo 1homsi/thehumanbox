@@ -45,6 +45,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   vi.mocked(trackEvent).mockClear()
   forgetStarPromptTrigger()
+  window.sessionStorage.clear()
   Object.defineProperty(window, 'localStorage', { value: memoryStorage(), configurable: true })
 })
 afterEach(() => {
@@ -108,6 +109,77 @@ const timerHref = `${REPO_URL}?utm_source=thehumanbox&utm_medium=star_toast&utm_
 const momentHref = `${REPO_URL}?utm_source=thehumanbox&utm_medium=star_toast&utm_campaign=star_prompt_first_settlement`
 
 describe('StarToast', () => {
+  it('does not count hidden time toward the first minute', () => {
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+    const update = mount()
+    wait(30_000)
+    hidden.mockReturnValue(true)
+    document.dispatchEvent(new Event('visibilitychange'))
+    wait(300_000)
+    hidden.mockReturnValue(false)
+    document.dispatchEvent(new Event('visibilitychange'))
+    update(worldWith([settlement()], 600))
+    wait(29_999)
+    expect(toast()).toBeNull()
+    wait(1)
+    expect(shownCalls()).toHaveLength(1)
+  })
+
+  it('combines time across worlds without counting the loading gap', () => {
+    const update = mount()
+    wait(170_000)
+    update(null)
+    wait(60_000)
+    update(worldWith())
+    wait(129_999)
+    expect(toast()).toBeNull()
+    wait(1)
+    expect(shownCalls()).toHaveLength(1)
+  })
+
+  it('offers a quiet prompt after closing a sheet during engaged play', () => {
+    mount()
+    const sheet = document.createElement('button')
+    sheet.className = 'sandbox-bar sheet-open'
+    document.body.append(sheet)
+    wait(151_000)
+    sheet.click()
+    wait(500)
+    expect(toast()).toBeNull()
+    sheet.click()
+    sheet.remove()
+    wait(500)
+    expect(shownCalls()[0]?.[1]).toMatchObject({ trigger: 'panel_closed' })
+  })
+
+  it.each(['pointerdown', 'keydown'])('keeps a %s close pending behind a notice', (event) => {
+    mount()
+    const sheet = document.createElement('div')
+    sheet.className = 'sandbox-bar sheet-open'
+    document.body.append(sheet)
+    wait(151_000)
+    document.dispatchEvent(
+      event === 'keydown' ? new KeyboardEvent(event, { key: 'Escape' }) : new Event(event),
+    )
+    sheet.className = 'update-toast'
+    wait(500)
+    expect(toast()).toBeNull()
+    sheet.remove()
+    wait(TOAST_RETRY_MS)
+    expect(shownCalls()[0]?.[1]).toMatchObject({ trigger: 'panel_closed' })
+  })
+
+  it('holds a due ask until the phone tool sheet closes', () => {
+    mount()
+    const sheet = document.createElement('div')
+    sheet.className = 'sandbox-bar sheet-open'
+    document.body.append(sheet)
+    wait(STAR_DELAY_MIN_MS)
+    expect(toast()).toBeNull()
+    sheet.remove()
+    wait(TOAST_RETRY_MS)
+    expect(shownCalls()).toHaveLength(1)
+  })
   it('remembers the shown prompt trigger for later star clicks this session', () => {
     const update = mount(worldWith())
     expect(afterPromptProps()).toEqual({})

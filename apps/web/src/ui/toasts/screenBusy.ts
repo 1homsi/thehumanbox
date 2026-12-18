@@ -1,4 +1,12 @@
 import { useUIStore } from '../../state/store'
+import { isPhoneViewport } from '../../shared/phone'
+
+export function panelOpen() {
+  return (
+    !!document.querySelector('.sandbox-bar.sheet-open, .thb-modal') ||
+    (isPhoneViewport() && !!document.querySelector('.panel-left.open, .panel-right.open'))
+  )
+}
 
 /** How often a due toast looks again while something else holds the screen. */
 export const TOAST_RETRY_MS = 5_000
@@ -12,7 +20,7 @@ const BUSY =
  */
 export function screenBusy(self?: string): boolean {
   const { photoMode, hideUI } = useUIStore.getState().viewFlags
-  if (document.hidden || photoMode || hideUI) return true
+  if (document.hidden || photoMode || hideUI || panelOpen()) return true
   if (!self) return document.querySelector(BUSY) !== null
   return [...document.querySelectorAll(BUSY)].some((card) => !card.matches(self))
 }

@@ -8,6 +8,7 @@ const TRIGGERS: readonly StarPromptTrigger[] = [
   'first_war',
   'first_coup',
   'timer',
+  'panel_closed',
 ]
 
 let remembered: StarPromptTrigger | null = null

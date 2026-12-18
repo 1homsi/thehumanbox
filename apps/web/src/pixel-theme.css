@@ -424,6 +424,27 @@
 .star-toast-share:hover {
   color: #fff3d6;
 }
+@media (pointer: coarse) {
+  .star-toast :is(.desktop-toast-primary, .desktop-toast-secondary, .desktop-toast-close, .star-toast-share) {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .star-toast .star-toast-head {
+    padding-right: 40px;
+    min-height: 34px;
+  }
+}
+body:has(.sandbox-bar.sheet-open) .star-toast {
+  visibility: hidden;
+}
+@media (max-width: 767px), (pointer: coarse) and (hover: none) and (max-height: 500px) {
+  body:has(.panel-left.open, .panel-right.open) .star-toast {
+    visibility: hidden;
+  }
+}
 .star-toast-glyph {
   font-size: 15px;
   line-height: 1;
