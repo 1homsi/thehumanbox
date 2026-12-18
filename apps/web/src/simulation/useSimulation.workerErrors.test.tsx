@@ -83,25 +83,22 @@ describe('useSimulation worker errors', () => {
     expect(sim?.localSaveStatus).toMatchObject({ phase: 'error', fatal: true })
   })
 
-  it.each(['tick', 'serialize'])(
-    'captures %s traps before the first playable frame once',
-    (operation) => {
-      fromWorker({ type: 'ready', restored: false, tick: 0 })
-      const trap = {
-        type: 'error',
-        fatal: true,
-        code: 'sim_crashed',
-        message: 'the simulation crashed: unreachable',
-        operation,
-        phase: 'ready',
-      }
-      fromWorker(trap)
-      fromWorker(trap)
-      expect(captureException).toHaveBeenCalledOnce()
-      expect(captureException.mock.calls[0][1]).toMatchObject({ operation, phase: 'ready' })
-      expect(trackEvent.mock.calls.filter(([name]) => name === 'world_startup_failed')).toHaveLength(1)
-    },
-  )
+  it.each(['tick', 'serialize'])('captures %s traps before the first playable frame once', (operation) => {
+    fromWorker({ type: 'ready', restored: false, tick: 0 })
+    const trap = {
+      type: 'error',
+      fatal: true,
+      code: 'sim_crashed',
+      message: 'the simulation crashed: unreachable',
+      operation,
+      phase: 'ready',
+    }
+    fromWorker(trap)
+    fromWorker(trap)
+    expect(captureException).toHaveBeenCalledOnce()
+    expect(captureException.mock.calls[0][1]).toMatchObject({ operation, phase: 'ready' })
+    expect(trackEvent.mock.calls.filter(([name]) => name === 'world_startup_failed')).toHaveLength(1)
+  })
 
   it('separates observed exits from failures and ignores bfcache suspension', () => {
     const exit = () => trackEvent.mock.calls.filter(([name]) => name === 'world_startup_exit')
