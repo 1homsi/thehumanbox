@@ -1056,6 +1056,7 @@ function LiveApp() {
           ) : (
             <StartupScreen
               failed={localStartupFailed}
+              unsupported={localStartupFailed && localSaveStatus.code === 'wasm_unavailable'}
               desktop={!!desktop}
               detail={localStartupFailed ? localSaveStatus.message : undefined}
             />

@@ -45,11 +45,16 @@ function newSegment(): Segment {
   return { visibleMs: 0, activeMs: 0, events: {}, toolsApplied: {}, startTick: null }
 }
 
+// Created before the analytics SDK drains queued events, including failures
+// that can precede its automatic pageview. Never persisted across reloads.
+const landingId = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`
+
 /** Tagged on every event, so any chart can be split by these. */
 function contextProps(): Record<string, unknown> {
   const desk = typeof window === 'undefined' ? undefined : window.thbDesktop
   return {
     surface: desk ? 'desktop' : 'web',
+    landing_id: landingId,
     app_version: desk?.appVersion ?? (typeof __APP_VERSION__ === 'undefined' ? null : __APP_VERSION__),
     build_sha: BUILD_SHA ?? null,
     desktop_platform: desk?.platform ?? null,

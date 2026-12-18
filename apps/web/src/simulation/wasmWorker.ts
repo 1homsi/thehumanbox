@@ -175,22 +175,41 @@ workerConsole.error = (...args: unknown[]) => {
   originalConsoleError.apply(workerConsole, args)
 }
 
-function failSimulation(error: unknown) {
+type Operation =
+  | 'frame'
+  | 'serialize'
+  | 'serialize_begin'
+  | 'serialize_chunk'
+  | 'tick_count'
+  | 'catch_up'
+  | 'tick'
+  | 'command'
+  | 'org_detail'
+  | 'org_life'
+
+function failSimulation(error: unknown, operation: Operation) {
   if (simFailed) return
   simFailed = true
   sim = null
   stopTimers()
   const detail = lastPanic ?? (error instanceof Error ? error.message : String(error))
   logger.warn('wasm', 'simulation crashed:', detail)
-  post({ type: 'error', fatal: true, code: 'sim_crashed', message: `the simulation crashed: ${detail}` })
+  post({
+    type: 'error',
+    fatal: true,
+    code: 'sim_crashed',
+    phase: startupPhase,
+    operation,
+    message: `the simulation crashed: ${detail}`,
+  })
 }
 
-function guarded<T>(fallback: T, run: () => T): T {
+function guarded<T>(operation: Operation, fallback: T, run: () => T): T {
   if (simFailed) return fallback
   try {
     return run()
   } catch (error) {
-    failSimulation(error)
+    failSimulation(error, operation)
     return fallback
   }
 }
@@ -273,7 +292,7 @@ function emit(deepFull: boolean) {
       fullFrameTimer = null
     }
   }
-  const frame = guarded(null, () =>
+  const frame = guarded('frame', null, () =>
     deepFull ? running.fullFrameBytes(frameId, now) : running.deltaFrameBytes(frameId, now),
   )
   if (deepFull) lastFullFrameCostMs = performance.now() - lastEmittedAt
@@ -444,7 +463,7 @@ function scheduleRecoveryMigration() {
 
 function serializeAtOnce(running: SimInstance): Uint8Array | null {
   const startedAt = performance.now()
-  const blob = guarded(null, () => running.serialize())
+  const blob = guarded('serialize', null, () => running.serialize())
   lastSaveAt = performance.now()
   lastSaveCostMs = lastSaveAt - startedAt
   return blob
@@ -452,12 +471,14 @@ function serializeAtOnce(running: SimInstance): Uint8Array | null {
 
 async function serializeBetweenTicks(running: SimInstance): Promise<Uint8Array | null> {
   let sliceAt = performance.now()
-  if (!guarded(false, () => (running.serializeBegin(), true))) return null
+  if (!guarded('serialize_begin', false, () => (running.serializeBegin(), true))) return null
   let blockedMs = performance.now() - sliceAt
   for (;;) {
     if (urgentPersist) return null
     sliceAt = performance.now()
-    const blob = guarded<Uint8Array | null | undefined>(null, () => running.serializeChunk(SAVE_SLICE_MS))
+    const blob = guarded<Uint8Array | null | undefined>('serialize_chunk', null, () =>
+      running.serializeChunk(SAVE_SLICE_MS),
+    )
     blockedMs += performance.now() - sliceAt
     if (blob !== undefined) {
       lastSaveAt = performance.now()
@@ -488,7 +509,7 @@ async function persist(urgent = false): Promise<boolean> {
         urgentPersist = false
         const running: SimInstance | null = sim
         if (!running) return false
-        const tick = guarded(null, () => Number(running.tickCount()))
+        const tick = guarded('tick_count', null, () => Number(running.tickCount()))
         if (tick === null) return false
         // Capture alongside tick, before chunked serialization yields to the next frame.
         const population =
@@ -772,7 +793,7 @@ function tickOnce() {
   if (running && hiddenRunning) {
     owedTicks = 0
     clockAt = startedAt
-    guarded(undefined, () => catchUpInBackground(running, startedAt))
+    guarded('catch_up', undefined, () => catchUpInBackground(running, startedAt))
     if (simFailed) return
     const workMs = performance.now() - startedAt
     const behind = backgroundOwedMs >= msPerTick()
@@ -801,7 +822,7 @@ function tickOnce() {
     completed < maxOwed &&
     (completed === 0 || performance.now() - startedAt < batchMs)
   ) {
-    guarded(undefined, () => running.tickN(1))
+    guarded('tick', undefined, () => running.tickN(1))
     if (simFailed) return
     completed += stride
     owedTicks -= stride
@@ -846,6 +867,10 @@ async function start(msg: StartMsg) {
   const startedAt = performance.now()
   const since = (from: number) => Math.round(performance.now() - from)
   let engine: SimEngine
+  if (typeof WebAssembly === 'undefined') {
+    postError('wasm_unavailable', 'WebAssembly unavailable', { fatal: true, phase: 'engine' })
+    return
+  }
   try {
     engine = await startSimEngine({ touch: msg.touch === true })
     Sim = engine.Sim
@@ -1145,7 +1170,7 @@ self.onmessage = (e: MessageEvent) => {
         // A throttled timer may not have fired since the last catch-up: run what is owed up
         // to now (within one slice) so the resync frame shows the world on time.
         const running = sim
-        guarded(undefined, () => catchUpInBackground(running, performance.now()))
+        guarded('catch_up', undefined, () => catchUpInBackground(running, performance.now()))
       }
       if (resyncOnReturn && !msg.hidden) {
         resyncOnReturn = false
@@ -1212,7 +1237,7 @@ self.onmessage = (e: MessageEvent) => {
       const running = sim
       const expired = msg.deadlineAt !== undefined && Date.now() > msg.deadlineAt
       if (running && !reloadPreparing && !expired) {
-        const json = guarded(null, () => String(running.command(msg.json)))
+        const json = guarded('command', null, () => String(running.command(msg.json)))
         const outcome = (json === null ? null : parseCommandOutcome(json)) ?? FAILED_OUTCOME
         if (outcome.applied) {
           requestFullFrame()
@@ -1232,7 +1257,7 @@ self.onmessage = (e: MessageEvent) => {
       post({
         type: 'org_detail_result',
         requestId: msg.requestId,
-        json: running ? guarded('', () => running.orgDetail(msg.id)) : '',
+        json: running ? guarded('org_detail', '', () => running.orgDetail(msg.id)) : '',
       })
       break
     }
@@ -1241,7 +1266,7 @@ self.onmessage = (e: MessageEvent) => {
       post({
         type: 'org_life_result',
         requestId: msg.requestId,
-        json: running ? guarded('', () => running.orgLife(msg.id)) : '',
+        json: running ? guarded('org_life', '', () => running.orgLife(msg.id)) : '',
       })
       break
     }

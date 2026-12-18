@@ -42,6 +42,7 @@
     "preserveFailed": "Es konnte keine Sicherungskopie angelegt werden; der ursprüngliche Spielstand bleibt erhalten",
     "readFailed": "Der lokale Spielstand konnte nicht gelesen werden",
     "engineFailed": "Die Simulation konnte nicht geladen werden",
+    "wasmUnavailable": "Diese Welt benötigt WebAssembly. Prüfe die Browsereinstellungen oder öffne das Spiel in einem Browser mit aktiviertem WebAssembly.",
     "startupFailed": "Die Welt konnte nicht starten",
     "simCrashed": "Die Simulation ist abgestürzt",
     "workerStopped": "Die lokale Simulation wurde unerwartet beendet",

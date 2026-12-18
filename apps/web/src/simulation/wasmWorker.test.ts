@@ -219,6 +219,32 @@ afterEach(() => {
 })
 
 describe('browser simulation scheduling', () => {
+  it('stops before touching storage if WebAssembly is unavailable', async () => {
+    await restartWorker({})
+    vi.stubGlobal('WebAssembly', undefined)
+    send({ type: 'start', id: 'test', seed: '42', reset: true })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(worker.postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ code: 'wasm_unavailable', phase: 'engine', fatal: true }),
+    )
+    expect(model.loadWorld).not.toHaveBeenCalled()
+    expect(model.archiveAndDeleteWorld).not.toHaveBeenCalled()
+    expect(model.saveWorld).not.toHaveBeenCalled()
+  })
+
+  it.each(['tick', 'serialize'])('labels unreachable during %s once', async (operation) => {
+    const trap = () => {
+      throw new WebAssembly.RuntimeError('unreachable')
+    }
+    if (operation === 'tick') model.tickN.mockImplementationOnce(trap)
+    else {
+      model.serialize.mockImplementationOnce(trap)
+      send({ type: 'save', requestId: 30 })
+    }
+    await vi.advanceTimersByTimeAsync(500)
+    const fatal = worker.postMessage.mock.calls.map(([m]) => m).filter((m) => m.fatal)
+    expect(fatal).toEqual([expect.objectContaining({ code: 'sim_crashed', phase: 'ready', operation })])
+  })
   it('transfers binary MessagePack frames from the worker', () => {
     expect(worker.postMessage).toHaveBeenCalledWith({ type: 'frame', frame: new Uint8Array([0x80]) }, [
       expect.any(ArrayBuffer),

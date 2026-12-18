@@ -71,19 +71,42 @@ describe('useSimulation worker errors', () => {
       code: 'engine_failed',
       phase: 'engine',
     })
-    expect(trackEvent).toHaveBeenCalledWith('world_startup_failed', {
-      code: 'engine_failed',
-      phase: 'engine',
-      message: 'wasm init failed: out of memory',
-    })
+    expect(trackEvent).toHaveBeenCalledWith(
+      'world_startup_failed',
+      expect.objectContaining({
+        code: 'engine_failed',
+        phase: 'engine',
+        attempt_id: trackEvent.mock.calls.find(([name]) => name === 'world_startup_attempt')![1].attempt_id,
+      }),
+      { send_instantly: true },
+    )
     expect(sim?.localSaveStatus).toMatchObject({ phase: 'error', fatal: true })
   })
 
-  it('reports a crash after the world is ready without calling it a failed start', () => {
+  it.each(['tick', 'serialize'])('captures %s traps before the first playable frame once', (operation) => {
     fromWorker({ type: 'ready', restored: false, tick: 0 })
-    fromWorker({ type: 'error', fatal: true, code: 'sim_crashed', message: 'the simulation crashed: boom' })
+    const trap = {
+      type: 'error',
+      fatal: true,
+      code: 'sim_crashed',
+      message: 'the simulation crashed: unreachable',
+      operation,
+      phase: 'ready',
+    }
+    fromWorker(trap)
+    fromWorker(trap)
     expect(captureException).toHaveBeenCalledOnce()
-    expect(trackEvent).not.toHaveBeenCalledWith('world_startup_failed', expect.anything())
+    expect(captureException.mock.calls[0][1]).toMatchObject({ operation, phase: 'ready' })
+    expect(trackEvent.mock.calls.filter(([name]) => name === 'world_startup_failed')).toHaveLength(1)
+  })
+
+  it('separates observed exits from failures and ignores bfcache suspension', () => {
+    const exit = () => trackEvent.mock.calls.filter(([name]) => name === 'world_startup_exit')
+    window.dispatchEvent(Object.assign(new Event('pagehide'), { persisted: true }))
+    expect(exit()).toHaveLength(0)
+    window.dispatchEvent(new Event('pagehide'))
+    window.dispatchEvent(new Event('pagehide'))
+    expect(exit()).toHaveLength(1)
   })
 
   it('reloads once when the engine file belongs to an older build, then asks for a reload', () => {
@@ -105,11 +128,14 @@ describe('useSimulation worker errors', () => {
       fatal: true,
       message: 'A new version is ready',
     })
-    expect(trackEvent).toHaveBeenCalledWith('world_startup_failed', {
-      code: 'stale_build',
-      phase: 'engine',
-      message: stale.message,
-    })
+    expect(trackEvent).toHaveBeenCalledWith(
+      'world_startup_failed',
+      expect.objectContaining({
+        code: 'stale_build',
+        phase: 'engine',
+      }),
+      { send_instantly: true },
+    )
 
     fromWorker(stale)
     expect(reload).toHaveBeenCalledOnce()

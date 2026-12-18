@@ -42,6 +42,7 @@
     "preserveFailed": "復旧用コピーを作れませんでした。元のセーブは残っています",
     "readFailed": "ローカルのセーブを読み込めませんでした",
     "engineFailed": "シミュレーションエンジンを読み込めませんでした",
+    "wasmUnavailable": "この世界には WebAssembly が必要です。ブラウザーの制限を確認するか、WebAssembly が有効なブラウザーでゲームを開いてください。",
     "startupFailed": "世界を開始できませんでした",
     "simCrashed": "シミュレーションがクラッシュしました",
     "workerStopped": "ローカルのシミュレーションが予期せず停止しました",

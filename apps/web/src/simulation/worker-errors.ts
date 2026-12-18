@@ -16,6 +16,7 @@ export type WorkerErrorCode =
   | 'preserve_failed'
   | 'read_failed'
   | 'engine_failed'
+  | 'wasm_unavailable'
   | 'stale_build'
   | 'startup_failed'
   | 'sim_crashed'
@@ -36,6 +37,7 @@ const KEYS: Record<WorkerErrorCode, MessageKey> = {
   preserve_failed: 'common.workerError.preserveFailed',
   read_failed: 'common.workerError.readFailed',
   engine_failed: 'common.workerError.engineFailed',
+  wasm_unavailable: 'common.workerError.wasmUnavailable',
   stale_build: 'dialogs.toast.staleBuild',
   startup_failed: 'common.workerError.startupFailed',
   sim_crashed: 'common.workerError.simCrashed',
