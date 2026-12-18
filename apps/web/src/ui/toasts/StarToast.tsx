@@ -406,25 +406,27 @@ export function StarToast({
     // Observe the panel before React handles the click, then check again
     // after it closes. Ordinary map clicks never trigger an early prompt.
     let pause: number | undefined
-    const beforeClick = () => {
+    const beforeClose = (event: Event) => {
+      if (event instanceof KeyboardEvent && event.key !== 'Escape') return
       if (settled || elapsed() < 150_000 || !panelOpen()) return
       window.clearTimeout(pause)
       pause = window.setTimeout(() => {
-        if (!screenBusy()) request(fallbackMoment.current ?? 'panel_closed')
+        if (!panelOpen()) request(fallbackMoment.current ?? 'panel_closed')
       }, 350)
     }
     requestMoment.current = request
     window.addEventListener('storage', onStorage)
     window.addEventListener('pagehide', checkpoint)
     document.addEventListener('visibilitychange', visibility)
-    document.addEventListener('click', beforeClick, true)
+    const closeEvents = ['pointerdown', 'click', 'keydown']
+    for (const event of closeEvents) document.addEventListener(event, beforeClose, true)
     schedule()
     return () => {
       checkpoint()
       window.clearTimeout(pause)
       window.removeEventListener('pagehide', checkpoint)
       document.removeEventListener('visibilitychange', visibility)
-      document.removeEventListener('click', beforeClick, true)
+      for (const event of closeEvents) document.removeEventListener(event, beforeClose, true)
       disposed = true
       requestMoment.current = () => undefined
       window.removeEventListener('storage', onStorage)

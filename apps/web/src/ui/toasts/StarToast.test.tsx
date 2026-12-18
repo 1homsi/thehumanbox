@@ -152,6 +152,23 @@ describe('StarToast', () => {
     expect(shownCalls()[0]?.[1]).toMatchObject({ trigger: 'panel_closed' })
   })
 
+  it.each(['pointerdown', 'keydown'])('keeps a %s close pending behind a notice', (event) => {
+    mount()
+    const sheet = document.createElement('div')
+    sheet.className = 'sandbox-bar sheet-open'
+    document.body.append(sheet)
+    wait(151_000)
+    document.dispatchEvent(
+      event === 'keydown' ? new KeyboardEvent(event, { key: 'Escape' }) : new Event(event),
+    )
+    sheet.className = 'update-toast'
+    wait(500)
+    expect(toast()).toBeNull()
+    sheet.remove()
+    wait(TOAST_RETRY_MS)
+    expect(shownCalls()[0]?.[1]).toMatchObject({ trigger: 'panel_closed' })
+  })
+
   it('holds a due ask until the phone tool sheet closes', () => {
     mount()
     const sheet = document.createElement('div')
