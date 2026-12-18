@@ -42,6 +42,7 @@
     "preserveFailed": "nie udało się utworzyć kopii zapasowej; oryginalny zapis zachowano",
     "readFailed": "nie udało się odczytać lokalnego zapisu",
     "engineFailed": "nie udało się wczytać silnika symulacji",
+    "wasmUnavailable": "Ten świat wymaga WebAssembly. Sprawdź ograniczenia przeglądarki lub otwórz grę w przeglądarce z włączonym WebAssembly.",
     "startupFailed": "świat nie mógł wystartować",
     "simCrashed": "symulacja uległa awarii",
     "workerStopped": "lokalna symulacja nieoczekiwanie się zatrzymała",

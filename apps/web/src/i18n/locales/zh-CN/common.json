@@ -42,6 +42,7 @@
     "preserveFailed": "无法创建恢复副本；原存档保持不变",
     "readFailed": "无法读取本地存档",
     "engineFailed": "模拟引擎无法加载",
+    "wasmUnavailable": "这个世界需要 WebAssembly。请检查浏览器限制，或在已启用 WebAssembly 的浏览器中打开游戏。",
     "startupFailed": "世界无法启动",
     "simCrashed": "模拟崩溃了",
     "workerStopped": "本地模拟意外停止",

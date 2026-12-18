@@ -42,6 +42,7 @@
     "preserveFailed": "복구용 사본을 만들 수 없습니다. 원래 저장 파일은 그대로 있습니다",
     "readFailed": "로컬 저장 파일을 읽을 수 없습니다",
     "engineFailed": "시뮬레이션 엔진을 불러올 수 없습니다",
+    "wasmUnavailable": "이 세계에는 WebAssembly가 필요합니다. 브라우저 제한을 확인하거나 WebAssembly가 활성화된 브라우저에서 게임을 여세요.",
     "startupFailed": "세계를 시작할 수 없습니다",
     "simCrashed": "시뮬레이션이 멈췄습니다",
     "workerStopped": "로컬 시뮬레이션이 예기치 않게 중지되었습니다",

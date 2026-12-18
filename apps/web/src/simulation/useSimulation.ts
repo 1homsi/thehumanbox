@@ -82,7 +82,7 @@ export type LocalSaveStatus =
   | { phase: 'retrying'; tick: number }
   | { phase: 'saving'; tick: number }
   | { phase: 'saved'; tick: number; savedAt: number }
-  | { phase: 'error'; message: string; retryable?: boolean; fatal?: boolean }
+  | { phase: 'error'; message: string; retryable?: boolean; fatal?: boolean; code?: string }
 
 export function useSimulation(source: WorldSource = 'native'): {
   world: WorldState | null
@@ -348,6 +348,8 @@ export function useSimulation(source: WorldSource = 'native'): {
         lastSetWorldAtRef.current = performance.now()
         useWorldStore.getState().setWorld(w)
         setWorld(w)
+        onFirstWorld?.()
+        onFirstWorld = undefined
       }
       if (sinceLast >= REACT_THROTTLE_MS) {
         publish(latest)
@@ -365,6 +367,7 @@ export function useSimulation(source: WorldSource = 'native'): {
       }
     }
 
+    let onFirstWorld: (() => void) | undefined
     let destroyed = false
 
     if (effectiveSource === 'wasm') {
@@ -373,22 +376,45 @@ export function useSimulation(source: WorldSource = 'native'): {
       const pendingWorkerRequests = pendingWorkerRequestsRef.current
       const pendingWorkerDataRequests = pendingWorkerDataRequestsRef.current
       bootstrapPendingRef.current = false
-      const worker = new Worker(new URL('./wasmWorker.ts', import.meta.url), {
-        type: 'module',
-      })
-      wasmWorkerRef.current = worker
+      const started = performance.now()
+      const attempt_id = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`
+      trackEvent('world_startup_attempt', { attempt_id }, { send_instantly: true })
+      let finished = false
+      const finish = (event: string, details: Record<string, unknown> = {}) => {
+        if (finished) return
+        finished = true
+        trackEvent(
+          event,
+          { attempt_id, elapsed_ms: Math.round(performance.now() - started), ...details },
+          { send_instantly: true },
+        )
+      }
+      onFirstWorld = () => finish('world_playable', { page_ms: Math.round(performance.now()) })
       let announced = false
       let workerFailed = false
       let worldReady = false
       let failureReported = false
-      const reportWorkerFailure = (message: string, code: string, phase?: string) => {
+      const reportWorkerFailure = (message: string, code: string, phase?: string, operation?: string) => {
         if (failureReported) return
         failureReported = true
-        captureException(new Error(message), { source: 'wasm_worker', code, phase: phase ?? null })
-        if (!worldReady) {
-          trackEvent('world_startup_failed', { code, phase: phase ?? null, message })
-        }
+        const metadata = { code, phase: phase ?? null, operation: operation ?? null }
+        captureException(new Error(message), { source: 'wasm_worker', ...metadata })
+        finish('world_startup_failed', metadata)
       }
+      let worker: Worker
+      try {
+        worker = new Worker(new URL('./wasmWorker.ts', import.meta.url), { type: 'module' })
+      } catch {
+        reportWorkerFailure('Could not create simulation worker', 'worker_stopped', 'engine', 'worker_create')
+        setConnected(false)
+        setLocalSaveStatus({
+          phase: 'error',
+          fatal: true,
+          message: workerErrorText('worker_stopped', undefined, ''),
+        })
+        return
+      }
+      wasmWorkerRef.current = worker
       worker.onmessage = (e: MessageEvent) => {
         if (destroyed) return
         const m = e.data as {
@@ -414,6 +440,7 @@ export function useSimulation(source: WorldSource = 'native'): {
           code?: string
           detail?: string
           phase?: string
+          operation?: string
         }
         if (m.type === 'frame' && (typeof m.frame === 'string' || m.frame instanceof Uint8Array)) {
           if (!announced) {
@@ -516,7 +543,7 @@ export function useSimulation(source: WorldSource = 'native'): {
         } else if (m.type === 'error' && m.message) {
           logger.warn('wasm', m.message)
           if (m.fatal === true) {
-            reportWorkerFailure(m.message, m.code ?? 'unknown', m.phase)
+            reportWorkerFailure(m.message, m.code ?? 'unknown', m.phase, m.operation)
           }
           workerFailed ||= m.fatal === true
           if (workerFailed) setConnected(false)
@@ -526,6 +553,7 @@ export function useSimulation(source: WorldSource = 'native'): {
           setLocalSaveStatus({
             phase: 'error',
             message: workerErrorText(m.code, m.detail, m.message),
+            code: m.code,
             retryable: m.retryable === true,
             fatal: workerFailed,
           })
@@ -663,7 +691,10 @@ export function useSimulation(source: WorldSource = 'native'): {
         if (document.visibilityState === 'hidden') worker.postMessage({ type: 'save' })
         postVisibility()
       }
-      const onPageHide = () => worker.postMessage({ type: 'save' })
+      const onPageHide = (event: PageTransitionEvent) => {
+        if (!event.persisted) finish('world_startup_exit')
+        worker.postMessage({ type: 'save' })
+      }
       document.addEventListener('visibilitychange', onVisibility)
       window.addEventListener(RUN_IN_BACKGROUND_EVENT, postVisibility)
       window.addEventListener('pagehide', onPageHide)

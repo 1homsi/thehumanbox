@@ -42,6 +42,7 @@
     "preserveFailed": "kurtarma kopyası oluşturulamadı; asıl kayıt korunuyor",
     "readFailed": "yerel kayıt okunamadı",
     "engineFailed": "simülasyon motoru yüklenemedi",
+    "wasmUnavailable": "Bu dünya WebAssembly gerektirir. Tarayıcı kısıtlamalarını kontrol edin veya oyunu WebAssembly etkin bir tarayıcıda açın.",
     "startupFailed": "dünya başlatılamadı",
     "simCrashed": "simülasyon çöktü",
     "workerStopped": "yerel simülasyon beklenmedik şekilde durdu",
