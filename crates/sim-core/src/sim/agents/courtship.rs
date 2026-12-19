@@ -570,6 +570,14 @@ fn utterance_with_meaning(
             (line, gloss_two(c1, c2))
         }
 
+        9 => {
+            let (c, w) = pick_concept_and_word(v, &["grief", "alone", "home"], rng);
+            (format!("{}... I miss them.", w), gloss_one(c))
+        }
+        10 => {
+            let (c, w) = pick_concept_and_word(v, &["friend", "group", "shelter"], rng);
+            (format!("{}. I'll sit with you.", w), gloss_one(c))
+        }
         _ => (String::new(), String::new()),
     }
 }
@@ -579,6 +587,7 @@ fn mood_arc(kind: &str) -> Vec<u8> {
         "courtship" => vec![0, 1, 2, 1, 3, 1],
         "bonded" => vec![0, 1, 3, 1],
         "farewell" => vec![0, 4],
+        "mourning" => vec![9, 10],
         "chat" => vec![0, 5, 6, 5],
         "gossip" => vec![5, 6, 7, 5],
         "argue" => vec![7, 7, 0, 7],
@@ -601,6 +610,7 @@ pub fn generate_conversation(
         "chat" => rng.random_range(3..=6),
         "argue" => rng.random_range(4..=6),
         "farewell" => rng.random_range(2..=3),
+        "mourning" => 2,
         _ => rng.random_range(3..=5),
     };
     let moods = mood_arc(kind);
