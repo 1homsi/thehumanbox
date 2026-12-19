@@ -1369,11 +1369,10 @@ impl Organism {
                 return (141, thought);
             }
 
-            if self.inv_food >= 2
-                && (self.x - self.home_x).abs() + (self.y - self.home_y).abs() < 8.0
+            if crate::sim::actions::cooking::stockpile_food::destination(self, buildings).is_some()
                 && rng.random::<f32>() < 0.06
             {
-                set_thought!("caching food");
+                set_thought!("putting spare food in the granary");
                 return (146, thought);
             }
 
