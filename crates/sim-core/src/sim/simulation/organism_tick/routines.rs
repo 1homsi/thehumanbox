@@ -1,6 +1,155 @@
 use super::*;
 
+#[cfg(test)]
+mod scouting_tests {
+    use super::*;
+    fn camp() -> Simulation {
+        let mut s = Simulation::new(82);
+        s.tick_count = 2 * crate::sim::config::SEASON_LENGTH + 120;
+        s.weather.kind = 0;
+        for x in 80..=120 {
+            for y in 80..=120 {
+                s.grid.set(x, y, Tile::Sand);
+            }
+        }
+        let o = &mut s.organisms[0];
+        o.x = 100.;
+        o.y = 100.;
+        o.age = o.max_age / 2;
+        o.energy = 0.8;
+        o.hydration = 0.8;
+        o.health = 1.;
+        o.fear_level = 0.;
+        o.inv_food = 0;
+        o.food_memory.clear();
+        o.danger_memory.clear();
+        o.wander_target = None;
+        o.tools.clear();
+        s
+    }
+    #[test]
+    fn scouting_respects_reserves_and_rejects_dangerous_approaches() {
+        let mut s = camp();
+        s.organisms[0].food_memory.insert((114, 100), 0.9);
+        s.organisms[0].food_memory.insert((101, 100), 1.);
+        s.grid.set(97, 100, Tile::Grass);
+        let pick = |s: &mut Simulation| {
+            s.scout_for_food(0);
+            s.organisms[0].wander_target.take()
+        };
+        assert_eq!(pick(&mut s), Some((97, 100)));
+        s.organisms[0].inv_food = 1;
+        assert_eq!(pick(&mut s), Some((114, 100)));
+        for tile in [Tile::Ice, Tile::Water, Tile::Fire] {
+            s.grid.set(107, 100, tile);
+            assert_eq!(pick(&mut s), Some((97, 100)));
+        }
+        s.grid.set(107, 100, Tile::Sand);
+        s.organisms[0].danger_memory.insert((107, 100), 0.8);
+        assert_eq!(pick(&mut s), Some((97, 100)));
+        s.organisms[0].route.borrow_mut().mark_blocked((97, 100));
+        assert_eq!(pick(&mut s), None);
+        assert_eq!(s.organisms[0].inv_food, 1);
+    }
+    #[test]
+    fn stocked_or_busy_households_do_not_leave_for_a_food_scout() {
+        let mut s = camp();
+        s.grid.set(103, 100, Tile::Grass);
+        s.organisms[0].inv_food = 2;
+        s.scout_for_food(0);
+        assert_eq!(s.organisms[0].wander_target, None);
+        s.organisms[0].inv_food = 0;
+        s.organisms[0].wander_target = Some((94, 100));
+        s.scout_for_food(0);
+        assert_eq!(s.organisms[0].wander_target.take(), Some((94, 100)));
+        s.tick_count += 360;
+        s.scout_for_food(0);
+        assert_eq!(s.organisms[0].wander_target, None);
+        s.tick_count -= 360;
+        s.grid.set(100, 100, Tile::Grass);
+        s.scout_for_food(0);
+        assert_eq!(s.organisms[0].wander_target, None);
+        s.grid.set(100, 100, Tile::Sand);
+        s.scout_for_food(0);
+        assert_eq!(s.organisms[0].wander_target, Some((103, 100)));
+    }
+}
+
 impl Simulation {
+    /// Scout during shortages without starting an expedition. Keep the
+    /// existing chance roll in org_routines so planning uses no extra draws.
+    fn scout_for_food(&mut self, idx: usize) {
+        let o = &self.organisms[idx];
+        if !o.age_stage().can_teach()
+            || o.energy <= 0.42
+            || o.hydration < 0.45
+            || o.health < 0.55
+            || o.fear_level >= 0.4
+            || o.water_ticks > 0
+            || o.mounted_vehicle.is_some()
+            || o.inv_food >= 2
+            || o.has_tool("winter_provisions")
+            || o.intent.is_some()
+            || o.work.is_some()
+            || o.journey.is_some()
+            || o.wander_target.is_some()
+            || o.directive_until > self.tick_count
+            || self.is_night()
+            || self.weather.kind >= 2
+        {
+            return;
+        }
+        let (x, y) = (o.x as i32, o.y as i32);
+        let reach = if o.inv_food == 0 { 10 } else { 18 };
+        let accessible = |target: (i32, i32)| {
+            let (tx, ty) = target;
+            let n = x.abs_diff(tx).max(y.abs_diff(ty));
+            if n == 0
+                || n > reach
+                || o.route.borrow().recently_blocked(target)
+                || !self.is_good_land_target(tx, ty)
+            {
+                return false;
+            }
+            // Check the straight approach, including remembered hazards.
+            (1..=n).all(|i| {
+                let t = i as f32 / n as f32;
+                let a = x + ((tx - x) as f32 * t).round() as i32;
+                let b = y + ((ty - y) as f32 * t).round() as i32;
+                let tile = self.grid.get(a, b);
+                tile.walkable()
+                    && !matches!(tile, Tile::Fire | Tile::Ice | Tile::Water)
+                    && !self.grid.is_wet(tile, a, b)
+                    && self.grid.hazard_at(a, b) < 0.45
+                    && o.danger_memory.get(&(a, b)).copied().unwrap_or_default() < 0.45
+            })
+        };
+        // The surrounding eight tiles have already been checked for food.
+        let remembered = o
+            .food_memory
+            .iter()
+            .filter_map(|(&(a, b), &strength)| {
+                let distance = x.abs_diff(a).max(y.abs_diff(b));
+                (strength >= 0.45 && distance > 8 && accessible((a, b))).then_some((distance, a, b))
+            })
+            .min()
+            .map(|(_, a, b)| (a, b));
+        let (target, thought) = if let Some(site) = remembered {
+            (site, "checking a remembered food patch")
+        } else {
+            if self.grid.get(x, y) == Tile::Grass {
+                return;
+            }
+            let Some(site) = o.nearest_visible_where(&self.grid, Tile::Grass, 8, accessible) else {
+                return;
+            };
+            (site, "scouting for roots")
+        };
+        if self.set_outing_target(idx, target) {
+            self.organisms[idx].think(thought, self.tick_count);
+        }
+    }
+
     /// Periodic routines: feed and teach kin, remember places, seasonal migration, and inventing new things.
     pub(super) fn org_routines(&mut self, f: &mut OrgFrame<'_>) {
         let idx = f.idx;
@@ -88,16 +237,9 @@ impl Simulation {
             let (ox2, oy2) = (self.organisms[idx].x as i32, self.organisms[idx].y as i32);
             let food_near = (-8i32..=8)
                 .any(|ddx| (-8i32..=8).any(|ddy| self.grid.get(ox2 + ddx, oy2 + ddy) == Tile::Food));
-            if !food_near
-                && self.rng.random::<f32>() < crate::sim::simulation::town_lod::chance(0.0015, f.dt)
-                && self.organisms[idx].wander_target.is_none()
-                && self.organisms[idx].energy > 0.4
+            if !food_near && self.rng.random::<f32>() < crate::sim::simulation::town_lod::chance(0.0015, f.dt)
             {
-                let hash = self.tick_count ^ idx as u64;
-                let tx = (ox2 + ((hash % 40) as i32 - 20)).clamp(5, WIDTH as i32 - 5);
-                let ty = (oy2 + ((hash / 40 % 30) as i32 - 15)).clamp(5, HEIGHT as i32 - 5);
-                self.organisms[idx].wander_target = Some((tx, ty));
-                self.organisms[idx].think("migrating for food", self.tick_count);
+                self.scout_for_food(idx);
             }
         }
 
