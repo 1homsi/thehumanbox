@@ -242,6 +242,30 @@ fn local_resource_verification_decays_stale_food_memory_nearby() {
 }
 
 #[test]
+fn a_frozen_source_stays_in_memory_until_the_pond_disappears() {
+    let mut sim = Simulation::new(110);
+    for x in 9..=11 {
+        for y in 9..=11 {
+            sim.grid.set(x, y, Tile::Grass);
+        }
+    }
+    let o = &mut sim.organisms[0];
+    o.water_memory.insert((11, 10), 0.8);
+    sim.grid.set(11, 10, Tile::Ice);
+    verify_local_resource_memory(o, &sim.grid, 10, 10);
+    assert_eq!(o.water_memory[&(11, 10)], 0.8);
+    verify_local_resource_memory(o, &sim.grid, 11, 10);
+    let frozen = o.water_memory[&(11, 10)];
+    assert!(frozen > 0.8);
+    sim.grid.set(11, 10, Tile::Water);
+    verify_local_resource_memory(o, &sim.grid, 10, 10);
+    assert_eq!(o.water_memory[&(11, 10)], frozen);
+    sim.grid.set(11, 10, Tile::Sand);
+    verify_local_resource_memory(o, &sim.grid, 10, 10);
+    assert!(o.water_memory[&(11, 10)] < frozen);
+}
+
+#[test]
 fn local_resource_verification_keeps_memory_when_resource_is_nearby() {
     let mut sim = Simulation::new(110);
     let idx = sim.organisms.iter().position(|o| o.alive).unwrap();

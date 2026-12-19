@@ -1199,7 +1199,18 @@ impl Simulation {
         if !f_holds {
             self.org_apply_choice(&mut f, choice);
             self.org_act(&mut f);
-            let repeats = if !dormant && self.stride > 1 && CARRIED_WORK.contains(&f.action) {
+            // Breaking ice and filling a canteen is one visit. Open water
+            // retains the existing repeated-drink and infection accounting.
+            let ice_visit = f.action == DRINK && {
+                let o = &self.organisms[f.idx];
+                let (x, y) = (o.x as i32, o.y as i32);
+                self.grid.get(x, y) != Tile::Water
+                    && self.grid.water_beside(x, y).is_none()
+                    && self.grid.ice_beside(x, y).is_some()
+            };
+            let repeats = if ice_visit {
+                1
+            } else if !dormant && self.stride > 1 && CARRIED_WORK.contains(&f.action) {
                 self.turn_every()
             } else {
                 f.dt
@@ -1565,6 +1576,23 @@ mod mind_tests {
             assert!((sim.organisms[idx].sleep_debt - (0.9 - relief)).abs() < 1e-5);
             assert_eq!(sim.organisms[idx].inv_food, 1);
         }
+
+        sim.grid.set(106, 100, Tile::Ice);
+        sim.water_use.clear();
+        sim.organisms[idx].inv_water = 0;
+        let capacity = sim.organisms[idx].carry_max().min(255) as u8;
+        perform(&mut sim, DRINK, 64, 0.9, 1);
+        assert_eq!(sim.organisms[idx].inv_water, capacity.min(4));
+        assert_eq!(sim.water_use.get(&(106, 100)), Some(&1));
+        assert_eq!(sim.grid.get(106, 100), Tile::Ice);
+        sim.organisms[idx].inv_water = capacity - 1;
+        perform(&mut sim, DRINK, 1, 0.9, 1);
+        assert_eq!(sim.organisms[idx].inv_water, capacity);
+        assert_eq!(sim.water_use.get(&(106, 100)), Some(&2));
+        sim.grid.set(105, 101, Tile::Water);
+        perform(&mut sim, DRINK, 1, 0.9, 1);
+        assert_eq!(sim.water_use.get(&(105, 101)), Some(&1));
+        assert_eq!(sim.water_use.get(&(106, 100)), Some(&2));
     }
 
     #[test]
