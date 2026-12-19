@@ -2,11 +2,29 @@ import type { Art } from '../art.ts'
 import { C, INK } from '../palette.ts'
 import type { HistoricalStyle } from '../../../model/historical-styles.ts'
 import { fixtureColours, litFixtureColours, spaceFixtures } from './space-fixtures.ts'
+import { longFixtures } from './long-fixtures.ts'
+
+const longNight = { ...litFixtureColours, W: C.gold5, S: C.grey5, s: C.grey3, Y: C.gold4 }
 
 // Small fixtures against the wall. Preserve the footprint, door and tribe-coloured roof.
 export function historicalHome(a: Art, style: HistoricalStyle, variant: number, night: number) {
   const x = variant % 2 ? a.w - 6 : 1
   const y = a.h - 2
+  // Some late homes crop to twelve pixels; the six-column stamp still fits.
+  const late = longFixtures[style.name]
+  if (late && a.w >= 7 && y + 1 >= late.length) {
+    const top = y + 1 - late.length
+    // Separate small moving parts from the wall without filling sky or gaps.
+    for (const [j, row] of late.entries()) {
+      for (let i = 0; i < row.length; i++) {
+        if (row[i] === '.') continue
+        const edge = x + i + (variant % 2 ? -1 : 1)
+        if (a.get(edge, top + j)) a.set(edge, top + j, INK)
+        if (night && row[i] === '*' && a.get(x + i, top + j - 1)) a.set(x + i, top + j - 1, C.gold4)
+      }
+    }
+    return a.stamp(late, x, top, night ? longNight : fixtureColours)
+  }
   if (a.w < 14 || y < 9) return a
   const rows = spaceFixtures[style.name]
   if (rows) return a.stamp(rows, x, y + 1 - rows.length, night ? litFixtureColours : fixtureColours)

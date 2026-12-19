@@ -5,7 +5,7 @@ import { ERA_INDEX_TIER, ERA_ORDER } from './era-tier'
 describe('branch eras', () => {
   it('adds 320 branch eras with names of their own', () => {
     expect(ERA_BRANCHES).toHaveLength(320)
-    expect(LOOK_COUNT).toBe(451)
+    expect(LOOK_COUNT).toBe(551)
     const names = new Set([...ERA_ORDER, ...ERA_BRANCHES.map((b) => b.name)])
     expect(names.size).toBe(368)
   })

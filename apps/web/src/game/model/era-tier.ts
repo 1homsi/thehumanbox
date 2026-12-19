@@ -35,10 +35,10 @@ export function eraIndex(era: string | undefined | null): number {
   return historicalStyle(era)?.step ?? baseIndex(era)
 }
 
-// Match the simulation's six ranks per base era, including the base itself.
+// Match the simulation's eight ranks per base era, including the base itself.
 export function eraRank(era: string | undefined | null): number {
   const style = historicalStyle(era)
-  return style ? 6 * style.step + style.progress : 6 * baseIndex(era)
+  return style ? 8 * style.step + style.progress : 8 * baseIndex(era)
 }
 
 export const ERA_INDEX_TIER: readonly number[] = ERA_ORDER.map((name) => eraTier(name))
