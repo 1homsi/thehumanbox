@@ -1,6 +1,123 @@
 use super::*;
 use crate::organism::people_index::PeopleIndex;
 
+impl Simulation {
+    fn weir_round(&self, idx: usize, night: bool) -> Option<usize> {
+        use crate::organism::organism::Carried;
+        use crate::sim::config::DAY_LENGTH;
+        let o = &self.organisms[idx];
+        let (x, y, set, last) = o.fishing_weir?;
+        if night
+            || self.weather.kind >= 2
+            || self.tick_count.saturating_sub(set) >= 3 * DAY_LENGTH
+            || self.tick_count.saturating_sub(last) < DAY_LENGTH / 4
+            || o.intent.is_some()
+            || o.journey.is_some()
+            || o.work.is_some()
+            || o.directive_until > self.tick_count
+            || o.mounted_vehicle.is_some()
+            || o.water_ticks > 0
+            || o.energy < 0.55
+            || o.hydration < 0.55
+            || o.health < 0.65
+            || o.fear_level >= 0.4
+            || o.room_for(Carried::Food) == 0
+        {
+            return None;
+        }
+        let (a, b) = (o.x as i32, o.y as i32);
+        let d = a.abs_diff(x).saturating_add(b.abs_diff(y));
+        if !(1..=6).contains(&d)
+            || self.grid.get(x, y) != Tile::Water
+            || self.grid.depth_at(x, y) > 0.35
+            || self.grid.hazard_at(x, y) >= 0.45
+        {
+            return None;
+        }
+        // Only take a short, unobstructed walk. Check the entire bank approach
+        // before leaving, and stop one tile short of the channel.
+        let safe = |i, j| {
+            self.grid.get(i, j).road_ground()
+                && dry_tile(&self.grid, i, j)
+                && self.grid.hazard_at(i, j) < 0.45
+        };
+        if !safe(a, b) {
+            return None;
+        }
+        if d == 1 {
+            return Some(2183);
+        }
+        for horizontal in [true, false] {
+            let (mut i, mut j) = (a, b);
+            let mut first = None;
+            for _ in 1..d {
+                let step = if i != x && (horizontal || j == y) {
+                    ((x - i).signum(), 0)
+                } else {
+                    (0, (y - j).signum())
+                };
+                i += step.0;
+                j += step.1;
+                if !safe(i, j) {
+                    first = None;
+                    break;
+                }
+                first.get_or_insert(step);
+            }
+            if let Some(step) = first {
+                return DIRECTIONS.iter().position(|&s| s == step);
+            }
+        }
+        None
+    }
+}
+
+#[test]
+fn weir_round_reaches_a_dry_bank_and_respects_interruptions() {
+    let mut s = Simulation::new(81);
+    s.tick_count = 300;
+    s.weather.kind = 0;
+    let o = &mut s.organisms[0];
+    o.x = 100.;
+    o.y = 100.;
+    o.energy = 0.8;
+    o.hydration = 0.8;
+    o.health = 1.;
+    o.fear_level = 0.;
+    o.inv_food = 0;
+    o.fishing_weir = Some((103, 101, 60, 60));
+    for i in 100..=103 {
+        for j in 100..=101 {
+            s.grid.set(i, j, Tile::Grass);
+        }
+    }
+    s.grid.set(103, 101, Tile::Water);
+    s.grid.depth[WorldGrid::idx(103, 101)] = 0.1;
+    assert_eq!(s.weir_round(0, true), None);
+    s.organisms[0].hydration = 0.3;
+    assert_eq!(s.weir_round(0, false), None);
+    s.organisms[0].hydration = 0.8;
+    s.organisms[0].fear_level = 0.7;
+    assert_eq!(s.weir_round(0, false), None);
+    s.organisms[0].fear_level = 0.;
+    s.organisms[0].directive_until = 301;
+    assert_eq!(s.weir_round(0, false), None);
+    s.organisms[0].directive_until = 0;
+    s.grid.set(102, 100, Tile::Fire);
+    s.grid.set(100, 101, Tile::Water);
+    assert_eq!(s.weir_round(0, false), None);
+    s.grid.set(100, 101, Tile::Grass);
+    for expected in [(0, 1), (1, 0), (1, 0)] {
+        let step = DIRECTIONS[s.weir_round(0, false).unwrap()];
+        assert_eq!(step, expected);
+        s.organisms[0].x += step.0 as f32;
+        s.organisms[0].y += step.1 as f32;
+    }
+    assert_eq!(s.weir_round(0, false), Some(2183));
+    s.grid.set(103, 101, Tile::Ice);
+    assert_eq!(s.weir_round(0, false), None);
+}
+
 /// What a person chose this tick, worked out from the world as the choosing began (see
 /// [`Simulation::org_choose`]); their turn applies it in order with everyone else's.
 pub(in crate::sim::simulation) struct Choice {
@@ -231,6 +348,17 @@ impl Simulation {
                         crate::organism::mind::IntentOp::Keep,
                     );
                 }
+            }
+        }
+        if org.fishing_weir.is_some() {
+            if let Some(action) = self.weir_round(idx, s.night) {
+                return (
+                    action,
+                    Some("checking the fish basket".into()),
+                    "weir",
+                    None,
+                    crate::organism::mind::IntentOp::Keep,
+                );
             }
         }
         crate::sim::actions::available_actions_into(

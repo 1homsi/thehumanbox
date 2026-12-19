@@ -214,6 +214,7 @@ const FORD_RIVER: usize = 212;
 const HERD_ANIMALS: usize = 120;
 const DEEP_REST: usize = 108;
 const NAP: usize = 221;
+const WEIR: usize = 2183;
 const RACING_DRINKS: u64 = 32;
 
 fn drinks_spared(stride: u64, action: usize, repeats: u64) -> u64 {
@@ -1205,7 +1206,7 @@ impl Simulation {
             let spared = drinks_spared(self.stride, f.action, repeats);
             // Crossings and sleep are single decisions. Recheck the person's
             // surroundings before another crossing or rest period.
-            if f.action >= 8 && !matches!(f.action, SWIM_ACROSS | FORD_RIVER | HERD_ANIMALS | DEEP_REST | NAP) {
+            if f.action >= 8 && !matches!(f.action, SWIM_ACROSS | FORD_RIVER | HERD_ANIMALS | DEEP_REST | NAP | WEIR) {
                 for _ in 1..repeats - spared {
                     self.org_act(&mut f);
                 }
