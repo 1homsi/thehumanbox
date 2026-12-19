@@ -150,13 +150,29 @@ impl Simulation {
         }
         let trust = e.org_trust.entry(id.clone()).or_insert(0.0);
         *trust = (*trust + 0.05).min(1.0);
-        e.log_life_rel(
-            tick,
-            "care",
-            format!("my {} {helper} brought me {what}", v.relation),
-            Some(id),
-            Some(helper),
-        );
+        match (v.supply, v.relation) {
+            (Supply::Water, _) => e.log_life_rel(
+                tick,
+                "care",
+                format!("{helper} brought me water"),
+                Some(id),
+                Some(helper),
+            ),
+            (_, "child") => e.log_life_rel(
+                tick,
+                "care",
+                format!("fed by my child {helper}"),
+                Some(id),
+                Some(helper),
+            ),
+            _ => e.log_life_rel(
+                tick,
+                "care",
+                format!("{helper} shared food with me"),
+                Some(id),
+                Some(helper),
+            ),
+        }
     }
 
     fn plan_care(&self, giver: usize, recipient: usize, relation: &'static str) -> Option<Visit> {

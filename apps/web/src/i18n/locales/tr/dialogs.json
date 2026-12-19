@@ -438,6 +438,8 @@
       "movedInWith": "{name} kişisinin yanına taşındı",
       "movedInWithMe": "{name} benim yanıma taşındı",
       "fedByChild": "çocuğum {name} beni besledi",
+      "broughtWater": "{name} bana su getirdi",
+      "sharedFood": "{name} yemeğini benimle paylaştı",
       "partedWays": "{name} ile yollarını ayırdı"
     },
     "category": {
