@@ -245,6 +245,50 @@ fn spawn_carts(sim: &mut Simulation) {
     }
 }
 
+fn load_here(sim: &mut Simulation, vi: usize) {
+    let cart = &mut sim.vehicles[vi];
+    for w in &mut sim.cart_grain {
+        if w.lineage == cart.owner_lineage && w.at == [cart.x, cart.y] {
+            let take = w.grain.min(CART_CAP - cart.cargo);
+            w.grain -= take;
+            cart.cargo += take;
+            if cart.cargo == CART_CAP {
+                break;
+            }
+        }
+    }
+    sim.cart_grain.retain(|w| w.grain > 0);
+    cart.bound_for = None;
+    cart.ready_tick = sim.tick_count + DWELL_TICKS;
+}
+
+/// When every reachable store is full or closed, let nearby residents
+/// collect one emergency ration each before the carter retries.
+fn roadside_rations(sim: &mut Simulation, vi: usize) {
+    let cart = &sim.vehicles[vi];
+    let mut queue: Vec<_> = sim
+        .organisms
+        .iter()
+        .enumerate()
+        .filter(|(_, o)| {
+            o.alive
+                && o.lineage_id == cart.owner_lineage
+                && o.inv_food == 0
+                && o.energy < 0.28
+                && o.water_ticks == 0
+                && o.tools.get("winter_provisions").copied().unwrap_or_default() == 0
+                && (o.x - cart.x as f32).abs() + (o.y - cart.y as f32).abs() <= 2.5
+        })
+        .map(|(i, o)| (i, o.energy))
+        .collect();
+    queue.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
+    for (i, _) in queue.into_iter().take(cart.cargo as usize) {
+        sim.vehicles[vi].cargo -= 1;
+        sim.organisms[i].inv_food = 1;
+        sim.organisms[i].think("collecting grain from a cart", sim.tick_count);
+    }
+}
+
 fn run_carts(sim: &mut Simulation) {
     let now = sim.tick_count;
     let mut occupied: Option<village_stores::OccupiedMap> = None;
@@ -268,22 +312,7 @@ fn run_carts(sim: &mut Simulation) {
                 if sim.vehicles[vi].cargo > 0 {
                     unload(sim, vi);
                 } else {
-                    // At a field: the grain waiting there is loaded.
-                    let mut taken = 0;
-                    for w in sim
-                        .cart_grain
-                        .iter_mut()
-                        .filter(|w| w.lineage == lineage && w.at == [nx, ny])
-                    {
-                        let take = w.grain.min(CART_CAP - taken);
-                        w.grain -= take;
-                        taken += take;
-                        if taken == CART_CAP {
-                            break;
-                        }
-                    }
-                    sim.cart_grain.retain(|w| w.grain > 0);
-                    sim.vehicles[vi].cargo = taken;
+                    load_here(sim, vi);
                 }
             }
             continue;
@@ -306,7 +335,10 @@ fn run_carts(sim: &mut Simulation) {
                     sim.vehicles[vi].route = r;
                     sim.vehicles[vi].bound_for = Some((stop[0], stop[1]));
                 }
-                None => sim.vehicles[vi].ready_tick = now + IDLE_TICKS,
+                None => {
+                    roadside_rations(sim, vi);
+                    sim.vehicles[vi].ready_tick = now + IDLE_TICKS;
+                }
             }
             continue;
         }
@@ -328,6 +360,10 @@ fn run_carts(sim: &mut Simulation) {
             .collect();
         fields.sort_by_key(|&at| (chebyshev(at, here), at));
         fields.dedup();
+        if fields.first() == Some(&here) {
+            load_here(sim, vi);
+            continue;
+        }
         let found = fields.into_iter().take(CART_CANDIDATES).find_map(|field| {
             let occupied = occupied.get_or_insert_with(|| village_stores::OccupiedMap::of(sim));
             plan_cart_route_in(sim, occupied, here, field).map(|r| (r, field))
@@ -478,6 +514,51 @@ mod tests {
         run_to(&mut sim, 60 + STRANDED_GRAIN);
         assert!(sim.cart_grain.is_empty(), "the stranded harvest is released");
         assert_eq!(stock(&sim), 10, "and the hands bring it in");
+    }
+
+    #[test]
+    fn a_cart_at_the_field_loads_without_waiting_for_a_route() {
+        let mut s = village();
+        wheeled(&mut s);
+        field(&mut s);
+        spawn_carts(&mut s);
+        s.vehicles[0].x = 116;
+        s.vehicles[0].y = 100;
+        s.cart_grain.push(CartGrain {
+            lineage: TRIBE.into(),
+            at: [116, 100],
+            grain: 15,
+            since: 0,
+        });
+        run_carts(&mut s);
+        assert_eq!(s.vehicles[0].cargo, 12);
+        assert_eq!(s.cart_grain[0].grain, 3);
+        assert_eq!(s.vehicles[0].bound_for, None);
+    }
+
+    #[test]
+    fn a_stranded_cart_only_feeds_nearby_people_without_supplies() {
+        let mut s = village();
+        wheeled(&mut s);
+        field(&mut s);
+        spawn_carts(&mut s);
+        s.buildings.clear();
+        s.vehicles[0].cargo = 1;
+        s.organisms.truncate(4);
+        for (i, o) in s.organisms.iter_mut().enumerate() {
+            o.x = s.vehicles[0].x as f32;
+            o.y = s.vehicles[0].y as f32;
+            o.energy = [0.23, 0.15, 0.1, 0.05][i];
+            o.inv_food = 0;
+        }
+        s.organisms[2].tools.insert("winter_provisions".into(), 1);
+        s.organisms[3].x += 10.;
+        run_carts(&mut s);
+        assert_eq!(s.vehicles[0].cargo, 0);
+        assert_eq!(
+            s.organisms.iter().map(|o| o.inv_food).collect::<Vec<_>>(),
+            [0, 1, 0, 0]
+        );
     }
 
     #[test]
