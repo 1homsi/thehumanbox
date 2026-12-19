@@ -270,6 +270,26 @@ fn belt_site(
     None
 }
 
+/// Prefer dedicated seed stock, then draw from the fullest pouch.
+/// Reconsider each plot so one household doesn't fund the entire spring.
+fn seed_supplier(sim: &Simulation, tribe: &Tribe) -> Option<usize> {
+    tribe
+        .members
+        .iter()
+        .copied()
+        .filter_map(|i| {
+            let o = &sim.organisms[i];
+            if !o.alive || o.lineage_id.as_str() != tribe.lineage {
+                return None;
+            }
+            let seeds = o.tools.get("seeds").copied().unwrap_or(0);
+            let spare = o.inv_food.saturating_sub(2);
+            (seeds > 0 || (spare > 0 && o.energy >= 0.45)).then_some((seeds, spare, std::cmp::Reverse(i)))
+        })
+        .max()
+        .map(|(_, _, std::cmp::Reverse(i))| i)
+}
+
 fn sow_fields(sim: &mut Simulation, tribe: &Tribe, now: u64, belts: &[(i32, i32)]) {
     // Fields are sown in spring only; a fallow plot waits for the next spring.
     if sim.season() != SOWING_SEASON {
@@ -284,6 +304,9 @@ fn sow_fields(sim: &mut Simulation, tribe: &Tribe, now: u64, belts: &[(i32, i32)
     let mut sowed = 0usize;
     let mut first_ever = false;
     for _ in 0..per_pass {
+        let Some(actor) = seed_supplier(sim, tribe) else {
+            break;
+        };
         let plots = sim
             .farms
             .iter()
@@ -318,12 +341,6 @@ fn sow_fields(sim: &mut Simulation, tribe: &Tribe, now: u64, belts: &[(i32, i32)
             None => None,
         };
         let Some((x, y)) = site else {
-            break;
-        };
-        let Some(actor) = tribe.members.iter().copied().find(|&i| {
-            let o = &sim.organisms[i];
-            o.inv_food > 0 || o.tools.get("seeds").copied().unwrap_or(0) > 0
-        }) else {
             break;
         };
         let water = irrigated(sim, x, y);
@@ -407,6 +424,37 @@ mod tests {
 
     /// Tick of the first spring pass in the second year (season "recovery").
     const SPRING: u64 = 9_000;
+
+    #[test]
+    fn spring_uses_saved_seeds_before_surplus_and_leaves_meals_for_families() {
+        let (mut sim, lineage, home) = farming_tribe(4242);
+        sim.tick_count = SPRING;
+        let tribe = Tribe {
+            lineage: lineage.clone(),
+            members: vec![0, 1, 2],
+            dwellings: vec![home],
+        };
+        for o in &mut sim.organisms[..3] {
+            o.lineage_id = lineage.clone().into();
+            o.energy = 0.8;
+            o.inv_food = 2;
+            o.tools.clear();
+        }
+        sim.organisms[0].inv_food = 1;
+        sim.organisms[1].inv_food = 5;
+        sim.organisms[2].tools.insert("seeds".into(), 2);
+        sow_fields(&mut sim, &tribe, SPRING, &[]);
+        assert_eq!(sim.farms.len(), 2);
+        assert!(!sim.organisms[2].has_tool("seeds"));
+        assert_eq!(sim.organisms[0].inv_food, 1);
+        assert_eq!(sim.organisms[1].inv_food, 5);
+        assert_eq!(seed_supplier(&sim, &tribe), Some(1));
+        sim.organisms[1].energy = 0.2;
+        assert_eq!(seed_supplier(&sim, &tribe), None);
+        sim.organisms[1].energy = 0.8;
+        sim.organisms[1].inv_food = 2;
+        assert_eq!(seed_supplier(&sim, &tribe), None);
+    }
 
     #[test]
     fn the_autumn_after_a_tick_is_the_next_decline_season() {
