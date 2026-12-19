@@ -572,6 +572,35 @@ impl Organism {
                 set_thought!("moving to food");
                 return (action, thought);
             }
+            // When nearly exhausted, try a nearby root patch before pursuing
+            // hearsay or an old trail. Digging still has to succeed normally.
+            if self.energy < 0.12
+                && self.inv_food == 0
+                && !self.has_tool("winter_provisions")
+                && on_land
+                && self.mounted_vehicle.is_none()
+            {
+                let safe_grass = |x, y| {
+                    grid.get(x, y) == Tile::Grass
+                        && !grid.is_wet(Tile::Grass, x, y)
+                        && grid.hazard_at(x, y) < 0.45
+                        && self.danger_memory.get(&(x, y)).copied().unwrap_or_default() < 0.45
+                };
+                if safe_grass(ix, iy) {
+                    set_thought!("digging for roots");
+                    return (32, thought);
+                }
+                // A single cardinal step cannot cut across a blocked corner.
+                if let Some(dir) = crate::organism::organism::DIRECTIONS
+                    .iter()
+                    .position(|&(dx, dy)| {
+                        dx.abs() + dy.abs() == 1 && open((ix + dx, iy + dy)) && safe_grass(ix + dx, iy + dy)
+                    })
+                {
+                    set_thought!("looking for roots");
+                    return (dir, thought);
+                }
+            }
             let urgency = (0.42 - self.energy) / 0.42;
             if let Some(action) = Self::best_remembered_with_danger(
                 &self.food_memory,
