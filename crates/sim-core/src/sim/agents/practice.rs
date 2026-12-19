@@ -229,9 +229,11 @@ impl Simulation {
                 (Some("Granaries"), Kind::Granary) if b.stock > 0 && o.inv_food > 0 => {
                     Some((Skill::Farming, "drying seed grain for spring"))
                 }
-                (Some("Guilds"), Kind::Forge | Kind::Workshop) => {
+                (Some("Guilds"), Kind::Market) => Some((Skill::Crafting, "negotiating a guild cloth order")),
+                (Some("Guilds"), Kind::Forge) => {
                     Some((Skill::Crafting, "making a guild apprentice's first tools"))
                 }
+                (Some("Guilds"), Kind::Workshop) => Some((Skill::Building, "fitting a guildhall door frame")),
                 (Some("Universities"), Kind::School | Kind::Library) => {
                     Some((Skill::Crafting, "copying a scholar's manuscript"))
                 }
