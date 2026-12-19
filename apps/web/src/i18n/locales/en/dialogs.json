@@ -456,6 +456,8 @@
       "movedInWith": "moved in with {name}",
       "movedInWithMe": "{name} moved in with me",
       "fedByChild": "fed by my child {name}",
+      "broughtWater": "{name} brought me water",
+      "sharedFood": "{name} shared food with me",
       "partedWays": "parted ways with {name}"
     },
     "category": {
