@@ -10,7 +10,7 @@ console.log(
 console.log('<rect width="100%" height="100%" fill="#233441"/>');
 for (const [i, { name }] of historicalStyles.slice(33, 43).entries()) {
   const art = home({
-    kind: "hut",
+    kind: "Hut",
     fw: 2,
     fh: 2,
     variant: 0,
