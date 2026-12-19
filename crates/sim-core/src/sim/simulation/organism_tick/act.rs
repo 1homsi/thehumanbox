@@ -33,6 +33,22 @@ impl Simulation {
         true
     }
 
+    fn charge_exertion(&mut self, f: &OrgFrame<'_>, cost: f32) {
+        let worker = &mut self.organisms[f.idx];
+        // Dormant upkeep already ran. Only interrupt a batch when the next
+        // debit would exhaust a living worker before the next meal check.
+        if f.dormant
+            && f.dt > 1
+            && worker.energy > 0.0
+            && worker.energy <= cost
+            && worker.health > 0.0
+            && eat_reserve(worker)
+        {
+            worker.think("eating stored food", self.tick_count);
+        }
+        worker.energy = (worker.energy - cost).max(0.0);
+    }
+
     /// Carry out the chosen action: a step in one of eight directions or one of the skill actions.
     pub(super) fn org_act(&mut self, f: &mut OrgFrame<'_>) {
         let action = f.action;
@@ -345,7 +361,7 @@ impl Simulation {
                 }
                 _ => {}
             }
-            self.organisms[idx].energy = (self.organisms[idx].energy - 0.004).max(0.0);
+            self.charge_exertion(f, 0.004);
         } else if action == 19 {
             let fi = WorldGrid::idx(ix, iy);
             let fert = self.grid.fertility[fi];
@@ -373,7 +389,7 @@ impl Simulation {
             } else {
                 self.organisms[idx].think("searching the brush", self.tick_count);
             }
-            self.organisms[idx].energy = (self.organisms[idx].energy - 0.003).max(0.0);
+            self.charge_exertion(f, 0.003);
         } else if action == 20 {
             let lid = self.organisms[idx].lineage_id;
             let (sx, sy) = (self.organisms[idx].x, self.organisms[idx].y);
@@ -504,7 +520,7 @@ impl Simulation {
             if found > 0 {
                 signal_reward += 0.003;
             }
-            self.organisms[idx].energy = (self.organisms[idx].energy - 0.002).max(0.0);
+            self.charge_exertion(f, 0.002);
         } else if action == 25 {
             self.grid.leave_trail(ix, iy, TrailKind::Path, 1.5);
             self.grid.add_structure(ix, iy, 0.02);
@@ -523,7 +539,7 @@ impl Simulation {
             {
                 action_succeeded = r > 0.0;
                 signal_reward += r;
-                self.organisms[idx].energy = (self.organisms[idx].energy - 0.0015).max(0.0);
+                self.charge_exertion(f, 0.0015);
                 if action == 288 && action_succeeded {
                     // Caravan payoff is delayed until the destination really
                     // receives the cargo. Preserve the dispatch perception on
