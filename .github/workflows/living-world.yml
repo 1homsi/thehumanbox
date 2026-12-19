@@ -8,6 +8,10 @@ on:
       - '.github/workflows/living-world.yml'
   workflow_dispatch:
     inputs:
+      baseline_sha:
+        description: Exact baseline commit for every seed
+        type: string
+        required: true
       days:
         description: Days to simulate per revision
         type: choice
@@ -35,21 +39,31 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.base.sha || 'main' }}
+          ref: ${{ github.event.pull_request.base.sha || inputs.baseline_sha }}
           path: baseline
           persist-credentials: false
       - name: Replay identical starting conditions
         shell: bash
         run: |
+          git -C baseline rev-parse HEAD > baseline.sha
+          git rev-parse HEAD > candidate.sha
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            test "$(cat baseline.sha)" = "$EXPECTED_BASE"
+          fi
+          echo "Baseline $(cat baseline.sha), candidate $(cat candidate.sha)" >> "$GITHUB_STEP_SUMMARY"
           cp crates/sim-core/examples/living_probe.rs baseline/crates/sim-core/examples/
           (cd baseline && cargo run --release --locked -p sim-core --example living_probe -- "$SEED" "$DAYS" ../base-markets.jsonl) >base.csv
           cargo run --release --locked -p sim-core --example living_probe -- "$SEED" "$DAYS" candidate-markets.jsonl >candidate.csv
           python3 scripts/living_report.py "$SEED" "$DAYS" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          EXPECTED_BASE: ${{ inputs.baseline_sha }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: census-${{ matrix.seed }}
           path: |
+            baseline.sha
+            candidate.sha
             base.csv
             candidate.csv
             report.html
