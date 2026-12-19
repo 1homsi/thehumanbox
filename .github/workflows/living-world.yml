@@ -32,6 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/checkout@v7
         with:
@@ -42,8 +43,14 @@ jobs:
         shell: bash
         run: |
           cp crates/sim-core/examples/living_probe.rs baseline/crates/sim-core/examples/
-          (cd baseline && cargo run --release --locked -p sim-core --example living_probe -- "$SEED" "$DAYS" ../base-markets.jsonl) >base.csv
-          cargo run --release --locked -p sim-core --example living_probe -- "$SEED" "$DAYS" candidate-markets.jsonl >candidate.csv
+          mortality=crates/sim-core/src/sim/simulation/organism_tick/mortality.rs
+          git diff HEAD^ HEAD -- "$mortality" | git -C baseline apply -
+          cmp "$mortality" "baseline/$mortality"
+          : >base-starvation.jsonl
+          : >candidate-starvation.jsonl
+          (cd baseline && BOX_STARVATION_TRACE=../base-starvation.jsonl cargo run --release --locked -p sim-core --example living_probe -- "$SEED" "$DAYS" ../base-markets.jsonl) >base.csv
+          BOX_STARVATION_TRACE=candidate-starvation.jsonl cargo run --release --locked -p sim-core --example living_probe -- "$SEED" "$DAYS" candidate-markets.jsonl >candidate.csv
+          python3 scripts/trace_report.py >> "$GITHUB_STEP_SUMMARY"
           python3 scripts/living_report.py "$SEED" "$DAYS" >> "$GITHUB_STEP_SUMMARY"
           python3 scripts/food_access.py >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
@@ -55,4 +62,5 @@ jobs:
             candidate.csv
             report.html
             *-markets.jsonl
+            *-starvation.jsonl
           retention-days: 14
