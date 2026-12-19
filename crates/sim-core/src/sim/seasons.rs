@@ -287,16 +287,43 @@ impl Simulation {
                 tribes.entry(o.lineage_id.to_string()).or_default().push(i);
             }
         }
+        let mut spatial = None;
+        let mut camp = Vec::new();
         for (lineage, members) in tribes {
             if members.len() < 12 {
                 continue;
             }
-            let healers = members
+            // Keep one roll per lineage. Only look for a camp if the roll
+            // could result in illness, even without medical knowledge.
+            let roll = self.rng.random::<f32>();
+            if roll >= chance {
+                continue;
+            }
+            let index =
+                spatial.get_or_insert_with(|| crate::sim::spatial::SpatialIndex::build(&self.organisms, 8));
+            let day = (self.tick_count / SPOIL_STEP) as usize;
+            // Rotate the starting resident so separate settlements get a turn.
+            for offset in 0..members.len() {
+                let center = &self.organisms[members[(day + offset) % members.len()]];
+                index.query_into(center.x as i32, center.y as i32, 6, &mut camp);
+                camp.retain(|&i| {
+                    let o = &self.organisms[i];
+                    o.lineage_id == center.lineage_id && (o.x - center.x).abs() + (o.y - center.y).abs() <= 6.
+                });
+                if camp.len() >= 12 {
+                    break;
+                }
+            }
+            if camp.len() < 12 {
+                continue;
+            }
+            camp.sort_unstable();
+            let healers = camp
                 .iter()
                 .filter(|&&i| self.organisms[i].discoveries.contains("medicine"))
                 .count() as f32
-                / members.len() as f32;
-            if self.rng.random::<f32>() >= chance * (1.0 - healers * 0.6) {
+                / camp.len() as f32;
+            if roll >= chance * (1.0 - healers * 0.6) {
                 continue;
             }
             // The illness of the age: fever early on, flu once people
@@ -310,17 +337,23 @@ impl Simulation {
             } else {
                 "fever"
             };
-            let sick = (members.len() / 10).clamp(1, 4);
+            let sick = (camp.len() / 10).clamp(1, 4);
             let tick = self.tick_count;
+            let mut new_cases = 0;
             for k in 0..sick {
-                let i = members[(k * 7 + tick as usize) % members.len()];
+                let i = camp[(k * 7 + day) % camp.len()];
                 let o = &mut self.organisms[i];
                 let immune = o.disease_immunity.get(illness).is_some_and(|&until| until > tick);
-                if !immune && !o.diseases.iter().any(|(d, _)| d == illness) {
-                    o.diseases.push((illness.to_string(), tick));
+                if immune || o.diseases.iter().any(|(d, _)| d == illness) {
+                    continue;
                 }
+                new_cases += 1;
+                o.diseases.push((illness.to_string(), tick));
                 o.infection = o.infection.max(0.4);
                 o.think("a fever came with the cold", tick);
+            }
+            if new_cases == 0 {
+                continue;
             }
             let name = self
                 .lineage_names
@@ -433,12 +466,17 @@ mod tests {
     #[test]
     fn crowded_winter_camps_catch_fevers() {
         let mut sim = Simulation::new(4);
+        sim.organisms.truncate(13);
         let lineage = sim.organisms[0].lineage_id;
         for o in sim.organisms.iter_mut() {
             o.lineage_id = lineage;
+            o.x = 100.;
+            o.y = 100.;
+            o.diseases.clear();
             o.infection = 0.0;
             o.discoveries.remove("medicine");
         }
+        sim.organisms[10].x = 150.;
         sim.tick_count = SEASON_LENGTH * 2;
         let mut fevers = 0;
         for _ in 0..40 {
@@ -449,6 +487,57 @@ mod tests {
             }
         }
         assert!(fevers > 0);
+        assert!(sim.organisms[10].diseases.is_empty());
+        assert_eq!(sim.organisms[10].infection, 0.);
+        let events = sim.events.len();
+        for o in &mut sim.organisms {
+            o.infection = 0.1;
+        }
+        for _ in 0..40 {
+            sim.winter_sickness();
+        }
+        assert_eq!(sim.events.len(), events);
+        assert!(sim.organisms.iter().all(|o| o.infection == 0.1));
+    }
+
+    #[test]
+    fn separate_households_and_immune_camps_do_not_report_winter_outbreaks() {
+        let mut sim = Simulation::new(4);
+        sim.organisms.truncate(12);
+        sim.lineage_eras
+            .insert("oak".into(), crate::sim::civ::era::Era::Bronze);
+        sim.tick_count = SEASON_LENGTH * 2;
+        let until = sim.tick_count + SPOIL_STEP;
+        for (i, o) in sim.organisms.iter_mut().enumerate() {
+            o.lineage_id = "oak".into();
+            o.x = if i < 6 { 100. } else { 108. };
+            o.y = 100.;
+            o.diseases.clear();
+            o.infection = 0.;
+        }
+        let events = sim.events.len();
+        for _ in 0..40 {
+            sim.winter_sickness();
+        }
+        assert_eq!(sim.events.len(), events);
+        for o in &mut sim.organisms {
+            o.x = 100.;
+            o.disease_immunity.insert("flu".into(), until);
+        }
+        for _ in 0..40 {
+            sim.winter_sickness();
+        }
+        assert!(sim
+            .organisms
+            .iter()
+            .all(|o| o.infection == 0. && o.diseases.is_empty()));
+        assert_eq!(sim.events.len(), events);
+        sim.tick_count = until;
+        for _ in 0..40 {
+            sim.winter_sickness();
+        }
+        assert_eq!(sim.events.len(), events + 1);
+        assert_eq!(sim.organisms.iter().filter(|o| o.infection >= 0.4).count(), 1);
     }
 
     #[test]
