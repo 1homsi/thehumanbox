@@ -532,6 +532,54 @@ fn every_animal_kind_survives_a_save() {
 }
 
 #[test]
+fn a_childs_coat_and_fitting_limit_survive_reload() {
+    use crate::sim::{
+        actions::{crafting::clothing::COAT, try_apply},
+        spatial::SpatialIndex,
+    };
+    let mut s = Simulation::new(81);
+    s.organisms.truncate(3);
+    let owner = s.organisms[0].lineage_id;
+    for o in &mut s.organisms {
+        o.x = 100.;
+        o.y = 100.;
+        o.max_age = 10000;
+        o.age = 100;
+        o.energy = 0.8;
+        o.lineage_id = owner;
+        o.tools.clear();
+    }
+    s.organisms[0].age = 4000;
+    s.organisms[2].age = 1000;
+    s.organisms[2].lineage_id = "other".into();
+    s.organisms[2].parent_id = s.organisms[0].id.to_string();
+    let fit = |s: &mut Simulation| {
+        let spatial = SpatialIndex::build(&s.organisms, 10);
+        try_apply(s, 0, 56, 100, 100, &spatial).unwrap_or_default()
+    };
+    assert_eq!(fit(&mut s), 0.);
+    s.organisms[0].give_tool("leather");
+    s.organisms[0].give_tool("cloth");
+    assert!(fit(&mut s) > 0.);
+    assert!(s.organisms[2].has_tool(COAT));
+    assert!(!s.organisms[1].has_tool(COAT));
+    assert!(!s.organisms[0].has_tool("leather"));
+    let data = serde_json::to_vec(&s.to_save_state()).unwrap();
+    let mut s = Simulation::from_save(81, serde_json::from_slice(&data).unwrap());
+    assert!(s.organisms[2].has_tool(COAT));
+    assert_eq!(fit(&mut s), 0.);
+    s.tick_count += 1;
+    s.organisms[1].x = 103.;
+    assert!(fit(&mut s) > 0.);
+    assert!(s.organisms[0].has_tool(COAT));
+    assert!(!s.organisms[0].has_tool("cloth"));
+    s.tick_count += 1;
+    s.organisms[0].give_tool("cloth");
+    assert_eq!(fit(&mut s), 0.);
+    assert!(s.organisms[0].has_tool("cloth"));
+}
+
+#[test]
 fn practice_in_a_trade_survives_a_save() {
     let mut sim = Simulation::new(0x5C11);
     sim.organisms[0].specialty = Some("farmer".into());

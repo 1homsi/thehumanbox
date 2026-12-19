@@ -485,6 +485,21 @@ pub(super) fn drain_and_eat(o: &mut Organism, water_near: bool, climate: &Climat
     }
 }
 
+/// A dry coat reduces only the cold component of energy loss. It supplies
+/// neither calories nor protection against heat or dehydration.
+fn thermal_stress(o: &Organism, temp: f32) -> f32 {
+    if temp < 10.0 {
+        let cold = (10.0 - temp) / 40.0;
+        if o.water_ticks == 0 && o.has_tool(crate::sim::actions::crafting::clothing::COAT) {
+            cold * 0.65
+        } else {
+            cold
+        }
+    } else {
+        ((temp - 30.0) / 70.0).max(0.)
+    }
+}
+
 pub(super) fn weather_and_sickness(
     o: &mut Organism,
     grid: &WorldGrid,
@@ -503,11 +518,7 @@ pub(super) fn weather_and_sickness(
     }
     let temp = grid.temp_at(cx, cy) + climate.season_temp;
     if !(10.0..=30.0).contains(&temp) {
-        let stress = if temp < 10.0 {
-            (10.0 - temp) / 40.0
-        } else {
-            (temp - 30.0) / 70.0
-        };
+        let stress = thermal_stress(o, temp);
         let drain = stress * 0.003 * (1.1 - o.traits.resilience * 0.2) * (1.0 - shelter * 0.60);
         o.energy = (o.energy - drain).max(0.0);
         if temp > 40.0 {
@@ -665,11 +676,7 @@ pub(super) fn upkeep_chunk(
     }
     let temp = grid.temp_at(cx, cy) + climate.season_temp;
     if !(10.0..=30.0).contains(&temp) {
-        let stress = if temp < 10.0 {
-            (10.0 - temp) / 40.0
-        } else {
-            (temp - 30.0) / 70.0
-        };
+        let stress = thermal_stress(o, temp);
         let drain = k * stress * 0.003 * (1.1 - o.traits.resilience * 0.2) * (1.0 - shelter * 0.60);
         o.energy = (o.energy - drain).max(0.0);
         if temp > 40.0 {
@@ -885,11 +892,7 @@ fn passive_rates(
     }
     let temp = grid.temp_at(cx, cy) + climate.season_temp;
     if !(10.0..=30.0).contains(&temp) {
-        let stress = if temp < 10.0 {
-            (10.0 - temp) / 40.0
-        } else {
-            (temp - 30.0) / 70.0
-        };
+        let stress = thermal_stress(o, temp);
         let drain = stress * 0.003 * (1.1 - o.traits.resilience * 0.2) * (1.0 - shelter * 0.60);
         energy -= drain;
         if temp > 40.0 {
@@ -903,6 +906,62 @@ fn passive_rates(
 mod closed_form {
     use super::*;
     use crate::organism::traits::Traits;
+
+    #[test]
+    fn a_dry_coat_reduces_cold_loss_at_every_speed() {
+        use crate::sim::actions::crafting::clothing::COAT;
+        let grid = WorldGrid::new(1);
+        let body = || {
+            let mut o = Organism::new(
+                "coat",
+                "Coat".into(),
+                40.,
+                40.,
+                1,
+                String::new(),
+                "clan",
+                20000,
+                Traits::default(),
+            );
+            o.energy = 0.95;
+            o.hydration = 0.95;
+            o.health = 0.9;
+            o.age = 2000;
+            o
+        };
+        let climate = Climate {
+            night: false,
+            heat_tire: 1.,
+            heat_thirst: 1.,
+            hunger: 1.,
+            season_temp: -10. - grid.temp_at(40, 40),
+            tick: 8000,
+        };
+        let (mut bare, mut slow, mut chunk, mut fast) = (body(), body(), body(), body());
+        for o in [&mut slow, &mut chunk, &mut fast] {
+            o.give_tool(COAT);
+        }
+        assert_eq!(thermal_stress(&bare, 45.), thermal_stress(&slow, 45.));
+        slow.water_ticks = 1;
+        assert_eq!(thermal_stress(&bare, -10.), thermal_stress(&slow, -10.));
+        slow.water_ticks = 0;
+        for o in [&mut bare, &mut slow] {
+            for tick in 7993..=8000 {
+                let step = climate.at(tick);
+                drain_and_eat(o, false, &step, 0.);
+                weather_and_sickness(o, &grid, &step, 40, 40, 0.);
+            }
+        }
+        upkeep_chunk(
+            &mut chunk, 8, 8000, 0., false, false, false, &climate, &grid, 40, 40, 0.5,
+        );
+        assert!(integrate_closed(
+            &mut fast, 8, 8000, 0., false, false, false, &climate, &grid, 40, 40
+        ));
+        assert!(bare.energy < slow.energy && slow.energy < 0.95);
+        assert!((chunk.energy - slow.energy).abs() < 1e-5);
+        assert!((fast.energy - slow.energy).abs() < 1e-5);
+    }
 
     #[test]
     fn a_hungry_body_in_eight_tick_chunks_stays_close_to_single_ticks() {
