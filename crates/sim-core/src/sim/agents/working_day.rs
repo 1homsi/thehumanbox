@@ -32,8 +32,8 @@ const SCHOOL_HOURS: (f32, f32) = (0.10, 0.60);
 const SCHOOL_REACH: i32 = 24;
 
 impl Simulation {
-    /// Each tribe's school for the school hours: the nearest working school of the tribe within `SCHOOL_REACH`
-    /// of its home. Empty outside school hours. Runs every tick, so the children's walks read the same places.
+    /// Keep all local schools: a colony's children need not cross the map to
+    /// attend the school nearest their original settlement.
     pub(crate) fn tick_school_places(&mut self) {
         self.school_places.clear();
         let phase = (self.tick_count % DAY_LENGTH) as f32 / DAY_LENGTH as f32;
@@ -44,23 +44,24 @@ impl Simulation {
             if b.kind != BuildingKind::School || !b.is_operational() || b.damage >= 0.5 {
                 continue;
             }
-            let Some(lineage) = b.owner_lineage.as_deref() else {
+            let Some(lineage) = b.owner_lineage else {
                 continue;
             };
-            let Some(h) = self.lineage_homes.get(lineage) else {
-                continue;
-            };
-            let home = (h[0], h[1]);
             let (fw, fh) = b.kind.footprint();
             let p = (b.x + fw as i32 / 2, b.y + fh as i32 / 2);
-            if chebyshev(p, home) > SCHOOL_REACH {
-                continue;
-            }
-            let best = self.school_places.get(lineage).copied();
-            if best.is_none_or(|q| (chebyshev(p, home), p) < (chebyshev(q, home), q)) {
-                self.school_places.insert(lineage.to_string(), p);
-            }
+            self.school_places.entry(lineage).or_default().push(p);
         }
+    }
+
+    pub(super) fn local_school(&self, idx: usize) -> Option<(i32, i32)> {
+        let pupil = &self.organisms[idx];
+        let home = (pupil.home_x as i32, pupil.home_y as i32);
+        self.school_places
+            .get(&pupil.lineage_id)?
+            .iter()
+            .copied()
+            .filter(|&p| chebyshev(home, p) <= SCHOOL_REACH)
+            .min_by_key(|&p| (chebyshev(home, p), p))
     }
 
     /// The centre of the nearest working workshop of `lineage` that pulls `trade`, within `WORK_REACH` of `home`.
@@ -214,6 +215,24 @@ mod tests {
     fn morning_tick(idx: usize) -> u64 {
         let base = 3 * DAY_LENGTH + (DAY_LENGTH as f32 * MORNING.0) as u64;
         base + (idx as u64 + 60 - base % 60) % 60
+    }
+
+    #[test]
+    fn children_use_their_own_neighborhood_school() {
+        let mut s = smith_town();
+        s.tick_count = DAY_LENGTH / 2;
+        for (id, x) in [(10, 100), (11, 180)] {
+            let mut school = Building::new(id, BuildingKind::School, x, 100, Some("clan".into()), 0);
+            school.condition = 1.;
+            s.buildings.push(school);
+        }
+        s.organisms[1].home_x = 185.;
+        s.tick_school_places();
+        assert!(s.local_school(0).unwrap().0 < 110);
+        assert!(s.local_school(1).unwrap().0 >= 180);
+        s.buildings.last_mut().unwrap().damage = 0.7;
+        s.tick_school_places();
+        assert!(s.local_school(1).is_none());
     }
 
     #[test]
