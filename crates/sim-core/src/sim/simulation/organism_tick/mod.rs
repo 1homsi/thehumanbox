@@ -208,6 +208,7 @@ const DORMANT_CHALLENGE_PER_MILLE: u64 = 3;
 const UPKEEP_CHUNK: u64 = 8;
 const CARRIED_WORK: [usize; 9] = [14, 27, 28, 29, 32, 34, 35, 121, 338];
 const DRINK: usize = 9;
+const SWIM_ACROSS: usize = 211;
 const RACING_DRINKS: u64 = 32;
 
 fn drinks_spared(stride: u64, action: usize, repeats: u64) -> u64 {
@@ -1196,7 +1197,9 @@ impl Simulation {
                 f.dt
             };
             let spared = drinks_spared(self.stride, f.action, repeats);
-            if f.action >= 8 {
+            // A crossing is a single attempt. Recheck the shore and stamina
+            // on the next decision instead of paying for the same swim again.
+            if f.action >= 8 && f.action != SWIM_ACROSS {
                 for _ in 1..repeats - spared {
                     self.org_act(&mut f);
                 }
@@ -1430,7 +1433,7 @@ mod mind_tests {
     }
 
     #[test]
-    fn a_long_step_at_the_rock_face_quarries_once_for_every_tick_it_covers() {
+    fn a_long_step_repeats_quarry_work_but_only_attempts_one_swim() {
         let mut sim = Simulation::new(5);
         sim.tick_n(50);
         let idx = sim.organisms.iter().position(|o| o.alive).expect("someone alive");
@@ -1440,7 +1443,7 @@ mod mind_tests {
             }
         }
         sim.grid.set(106, 100, Tile::Rock);
-        let quarried = |sim: &mut Simulation, dt: u64, energy: f32, meals: u8| {
+        let perform = |sim: &mut Simulation, action: usize, dt: u64, energy: f32, meals: u8| {
             {
                 let o = &mut sim.organisms[idx];
                 o.x = 105.0;
@@ -1474,7 +1477,7 @@ mod mind_tests {
             };
             let sensed = sim.dormant_sensed(idx, false, dt);
             let choice = Choice {
-                action: 29,
+                action,
                 thought: None,
                 origin: "dormant_routine",
                 at: (105, 100),
@@ -1487,6 +1490,7 @@ mod mind_tests {
             sim.org_turn(sensed, choice, slots, &cx, &mut buffers, &mut lineage_members);
             u64::from(sim.organisms[idx].inv_stone)
         };
+        let quarried = |sim: &mut Simulation, dt, energy, meals| perform(sim, 29, dt, energy, meals);
         let one = quarried(&mut sim, 1, 0.9, 0);
         assert!(one >= 1, "nothing was quarried");
         let long = quarried(&mut sim, 48, 0.9, 0);
@@ -1500,6 +1504,21 @@ mod mind_tests {
         quarried(&mut sim, 48, 0.001, 1);
         assert!(sim.organisms[idx].alive, "the first action exhausted the worker");
         assert_eq!(sim.organisms[idx].inv_food, 0);
+
+        sim.grid.set(106, 100, Tile::Water);
+        perform(&mut sim, SWIM_ACROSS, 1, 0.9, 1);
+        let after_swim = sim.organisms[idx].energy;
+        assert!(
+            (0.85..0.87).contains(&after_swim),
+            "expected one swim, got {after_swim}"
+        );
+        perform(&mut sim, SWIM_ACROSS, 64, 0.9, 1);
+        assert!(
+            sim.organisms[idx].alive,
+            "one swim decision exhausted a rested swimmer"
+        );
+        assert_eq!(sim.organisms[idx].inv_food, 1);
+        assert_eq!(sim.organisms[idx].energy, after_swim);
     }
 
     #[test]
