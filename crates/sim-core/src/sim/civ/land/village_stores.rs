@@ -264,8 +264,12 @@ pub(crate) fn ration(sim: &mut Simulation, tribe: &Tribe) {
         let tick = sim.tick_count;
         if (person.energy < 0.55 || spare >= u32::from(LOAF_MEALS)) && take_loaf(sim, &tribe.lineage) {
             spare = spare.saturating_sub(u32::from(LOAF_MEALS));
-            let split = line.peek().is_some_and(|&next| sim.organisms[next].energy < 0.45);
+            let split = line.peek().is_some_and(|&next| {
+                let energy = sim.organisms[next].energy;
+                energy < 0.28 || (energy < 0.45 && slot < RATIONS_PER_PASS * counters)
+            });
             if split {
+                slot += 1;
                 let next = line.next().unwrap();
                 sim.organisms[next].inv_food = 1;
                 sim.organisms[next].think("sharing a loaf from the bakery", tick);
@@ -320,18 +324,18 @@ pub(crate) fn bake(sim: &mut Simulation, tribe: &Tribe) {
                 && b.owner_lineage.as_deref() == Some(tribe.lineage.as_str())
                 && b.stock < BAKERY_CAP
         })
-        .map(|(i, b)| (b.stock, b.id, i))
+        .flat_map(|(i, b)| {
+            (b.stock..(b.stock + BAKE_GRAIN).min(BAKERY_CAP)).map(move |level| (level, b.id, i))
+        })
         .collect();
     ovens.sort_unstable();
     let mut loaves = 0;
-    'ovens: for (stock, _, i) in ovens {
-        for _ in 0..BAKE_GRAIN.min(BAKERY_CAP - stock) {
-            if !take_one(sim, &tribe.lineage) {
-                break 'ovens;
-            }
-            sim.buildings[i].stock += 1;
-            loaves += 1;
+    for (_, _, i) in ovens {
+        if !take_one(sim, &tribe.lineage) {
+            break;
         }
+        sim.buildings[i].stock += 1;
+        loaves += 1;
     }
     if before == 0 && loaves > 0 {
         let name = sim
@@ -1127,6 +1131,53 @@ mod bread_tests {
             .iter()
             .filter(|b| b.kind == BuildingKind::Bakery)
             .all(|b| b.stock <= BAKERY_CAP));
+    }
+
+    #[test]
+    fn two_empty_bakeries_share_the_last_batch() {
+        let (mut sim, tribe) = village(7503, 2, true, Some(BuildingKind::Windmill));
+        let mut oven = Building::new(
+            952,
+            BuildingKind::Bakery,
+            125,
+            120,
+            Some(tribe.lineage.clone()),
+            0,
+        );
+        oven.condition = 1.;
+        sim.buildings.push(oven);
+        bake(&mut sim, &tribe);
+        assert_eq!(grain(&sim), 0);
+        assert_eq!(loaves(&sim), 1);
+        assert_eq!(sim.buildings.last().unwrap().stock, 1);
+    }
+
+    #[test]
+    fn split_loaves_count_each_guest_against_the_counter_limit() {
+        let (mut sim, mut tribe) = village(7504, 0, true, None);
+        sim.buildings
+            .iter_mut()
+            .find(|b| b.kind == BuildingKind::Bakery)
+            .unwrap()
+            .stock = 4;
+        tribe.members = (0..6).collect();
+        for &i in &tribe.members {
+            let o = &mut sim.organisms[i];
+            o.lineage_id = tribe.lineage.as_str().into();
+            o.energy = 0.35;
+            o.inv_food = 0;
+            o.tools.clear();
+        }
+        ration(&mut sim, &tribe);
+        assert_eq!(loaves(&sim), 2);
+        assert_eq!(
+            tribe
+                .members
+                .iter()
+                .filter(|&&i| sim.organisms[i].inv_food == 1)
+                .count(),
+            4
+        );
     }
 
     #[test]

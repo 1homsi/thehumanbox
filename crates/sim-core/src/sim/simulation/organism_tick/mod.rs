@@ -1221,7 +1221,8 @@ impl Simulation {
             f.dt = self.turn_every();
         }
         if self.organisms[f.idx].energy < 0.28
-            && crate::sim::simulation::town_lod::due(self.tick_count, f.dt, 60, f.idx as u64)
+            && (self.organisms[f.idx].energy < 0.12
+                || crate::sim::simulation::town_lod::due(self.tick_count, f.dt, 60, f.idx as u64))
         {
             crate::sim::civ::land::village_stores::emergency_pickup(self, f.idx);
         }
