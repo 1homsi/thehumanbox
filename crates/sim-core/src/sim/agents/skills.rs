@@ -58,7 +58,7 @@ impl Simulation {
     }
 
     /// Kin and friends close enough to see the work learn from it.
-    fn teach_by_example(&mut self, idx: usize, skill: Skill, level: f32, nearby: &[usize]) {
+    pub(crate) fn teach_by_example(&mut self, idx: usize, skill: Skill, level: f32, nearby: &[usize]) {
         let (wx, wy) = (self.organisms[idx].x, self.organisms[idx].y);
         let worker_id = self.organisms[idx].id;
         let worker_lineage = self.organisms[idx].lineage_id;

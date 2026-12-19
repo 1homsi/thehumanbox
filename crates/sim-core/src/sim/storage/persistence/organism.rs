@@ -54,6 +54,8 @@ pub(crate) struct OrgSave {
     pub(super) home_style_seed: u32,
     #[serde(default)]
     pub(super) last_experiment_tick: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) tracking_lesson_day: Option<u64>,
     pub(super) partner_id: Option<String>,
     pub(super) children_count: u32,
     pub(super) sex: String,
@@ -316,6 +318,7 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         home_furniture: o.home_furniture.clone(),
         home_style_seed: o.home_style_seed,
         last_experiment_tick: o.last_experiment_tick,
+        tracking_lesson_day: o.tracking_lesson_day,
         partner_id: o.partner_id.clone(),
         children_count: o.children_count,
         sex: o.sex.as_str().to_string(),
@@ -475,6 +478,7 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
     o.home_furniture = s.home_furniture;
     o.home_style_seed = s.home_style_seed;
     o.last_experiment_tick = s.last_experiment_tick;
+    o.tracking_lesson_day = s.tracking_lesson_day;
     o.partner_id = s.partner_id;
     o.children_count = s.children_count;
     o.sex = crate::organism::organism::Sex::from_str(&s.sex);
