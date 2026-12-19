@@ -10,6 +10,89 @@ use std::{
     time::Instant,
 };
 
+// CI copies this probe into older baselines without the recipient clock.
+// The inherent method takes precedence on versions that record deliveries.
+#[allow(dead_code)]
+trait LegacyCare {
+    fn received_care_since(&self, tick: u64) -> bool;
+}
+impl LegacyCare for sim_core::organism::organism::Organism {
+    fn received_care_since(&self, tick: u64) -> bool {
+        self.life_log
+            .iter()
+            .any(|e| e.category == "care" && e.tick > tick)
+    }
+}
+
+/// Daily observations, never inferred causes of death. Distance measures
+/// proximity only: a river or a queue can still separate a person from food.
+fn food_access(sim: &Simulation) -> BTreeMap<String, [usize; 4]> {
+    use sim_core::sim::buildings::BuildingKind;
+    let mut stores = BTreeMap::<&str, Vec<(i32, i32)>>::new();
+    for b in sim.buildings.iter().filter(|b| {
+        b.stock > 0
+            && b.is_operational()
+            && matches!(
+                b.kind,
+                BuildingKind::Granary | BuildingKind::Warehouse | BuildingKind::Bakery
+            )
+    }) {
+        if let Some(owner) = b.owner_lineage.as_deref() {
+            stores.entry(owner).or_default().push((b.x, b.y));
+        }
+    }
+    let mut result = BTreeMap::<String, [usize; 4]>::new();
+    for o in sim.organisms.iter().filter(|o| o.alive && o.energy < 0.25) {
+        let category = if o.inv_food > 0 || o.tools.get("winter_provisions").copied().unwrap_or_default() > 0
+        {
+            0
+        } else if let Some(sites) = stores.get(o.lineage_id.as_str()) {
+            if sites
+                .iter()
+                .any(|&(x, y)| (x - o.x as i32).abs().max((y - o.y as i32).abs()) <= 12)
+            {
+                1
+            } else {
+                2
+            }
+        } else {
+            3
+        };
+        result.entry(o.lineage_id.to_string()).or_default()[category] += 1;
+    }
+    result
+}
+
+#[test]
+fn food_access_distinguishes_personal_near_distant_and_empty_stores() {
+    use sim_core::sim::buildings::{Building, BuildingKind};
+    let mut sim = Simulation::new(42);
+    sim.organisms.truncate(5);
+    sim.buildings.clear();
+    for o in &mut sim.organisms {
+        o.alive = true;
+        o.energy = 0.2;
+        o.inv_food = 0;
+        o.tools.remove("winter_provisions");
+        o.lineage_id = "oak".into();
+        o.x = 112.;
+        o.y = 100.;
+    }
+    sim.organisms[0].inv_food = 1;
+    sim.organisms[1].tools.insert("winter_provisions".into(), 1);
+    sim.organisms[2].x = 113.;
+    sim.organisms[3].lineage_id = "pine".into();
+    let mut b = Building::new(1, BuildingKind::Bakery, 100, 100, Some("oak".into()), 0);
+    b.stock = 1;
+    b.condition = 1.;
+    sim.buildings.push(b);
+    let counts = food_access(&sim);
+    assert_eq!(counts["oak"], [2, 1, 1, 0]);
+    assert_eq!(counts["pine"], [0, 0, 0, 1]);
+    sim.buildings[0].stock = 0;
+    assert_eq!(food_access(&sim)["oak"], [2, 0, 0, 2]);
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
     let seed = args.next().unwrap().parse().unwrap();
@@ -23,7 +106,7 @@ fn main() {
     let mut jobs = BTreeMap::<String, String>::new();
     let mut switches = 0;
     let mut downturns = BTreeSet::<String>::new();
-    println!("day,alive,births,age_deaths,hunger_deaths,combat_deaths,generation,knowledge,lost,lessons,skilled,towns,connected_towns,plots,deliveries,wealth,treasury,governments,religions,prayers,festivals,era,ms_per_tick,adults,unassigned,career_changes,care_gaps,build_gaps,empty_purses,food_units,woodland,wildlife,emissions,unrest,piety,workers,seeking,sales,active_markets,recessions,recoveries");
+    println!("day,alive,births,age_deaths,hunger_deaths,combat_deaths,generation,knowledge,lost,lessons,skilled,towns,connected_towns,plots,deliveries,wealth,treasury,governments,religions,prayers,festivals,era,ms_per_tick,adults,unassigned,career_changes,care_gaps,build_gaps,empty_purses,food_units,woodland,wildlife,emissions,unrest,piety,workers,seeking,sales,active_markets,recessions,recoveries,dependents,hungry_dependents,thirsty_dependents,care_recipients");
     for day in 0..=days {
         let start = Instant::now();
         if day != 0 {
@@ -34,7 +117,7 @@ fn main() {
         let frame = sim.state_json();
         let markets = frame["labor"].as_object().expect("missing market snapshot");
         if let Some(file) = &mut trace {
-            let row = serde_json::json!({"day": day, "markets": markets});
+            let row = serde_json::json!({"day": day, "markets": markets, "food_access": food_access(&sim)});
             writeln!(file, "{row}").expect("write labor trace");
         }
         let mut workers = 0u64;
@@ -82,7 +165,20 @@ fn main() {
         let mut care = BTreeSet::new();
         let mut sick = BTreeSet::new();
         let mut current = BTreeMap::new();
+        let mut dependents = 0;
+        let mut hungry = 0;
+        let mut thirsty = 0;
+        let mut recipients = 0;
         for o in people.clone() {
+            if o.age_stage() != AgeStage::Adult {
+                dependents += 1;
+                hungry += usize::from(o.energy < 0.45);
+                thirsty += usize::from(o.hydration < 0.35);
+            }
+            // Count surviving recipients once per day, even after multiple visits.
+            if o.received_care_since(sim.tick_count.saturating_sub(DAY_LENGTH)) {
+                recipients += 1;
+            }
             if o.infection > 0.2 {
                 sick.insert(o.lineage_id.as_str());
             }
@@ -161,7 +257,7 @@ fn main() {
         let deliveries: u64 = sim.trade_routes.iter().map(|r| u64::from(r.deliveries)).sum();
         let treasury: u64 = sim.governments.values().map(|g| g.treasury).sum();
         let h = &sim.history;
-        println!("{day},{alive},{},{},{},{},{generation},{},{},{},{skilled},{},{},{plotted},{deliveries},{wealth},{treasury},{},{},{},{},{},{elapsed:.4},{adults},{unassigned},{switches},{care_gaps},{build_gaps},{empty},{food},{woodland},{wildlife},{emissions:.2},{unrest},{piety:.4},{workers},{seeking},{sales},{active},{recessions},{recoveries}",
+        println!("{day},{alive},{},{},{},{},{generation},{},{},{},{skilled},{},{},{plotted},{deliveries},{wealth},{treasury},{},{},{},{},{},{elapsed:.4},{adults},{unassigned},{switches},{care_gaps},{build_gaps},{empty},{food},{woodland},{wildlife},{emissions:.2},{unrest},{piety:.4},{workers},{seeking},{sales},{active},{recessions},{recoveries},{dependents},{hungry},{thirsty},{recipients}",
             h.births,h.deaths_old_age,h.deaths_starvation,h.deaths_combat,
             knowledge.len(), remembered.len()-knowledge.len(),sim.lessons_watched,
             towns.clone().count(),towns.filter(|t|connected.contains(&t.id)).count(),

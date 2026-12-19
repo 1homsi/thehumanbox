@@ -155,6 +155,7 @@ pub struct Organism {
     pub route: super::navigation::RouteCell,
     pub last_groomed: u64,
     pub last_fed_kin: u64,
+    pub last_received_care: u64,
     pub last_ancestral_thought: u64,
 
     pub partner_id: Option<String>,
@@ -224,6 +225,10 @@ pub struct Organism {
 }
 
 impl Organism {
+    pub fn received_care_since(&self, tick: u64) -> bool {
+        self.last_received_care > tick
+    }
+
     pub fn new(
         id: impl Into<crate::intern::Sym>,
         name: String,
@@ -321,6 +326,7 @@ impl Organism {
             route: Default::default(),
             last_groomed: 0,
             last_fed_kin: 0,
+            last_received_care: 0,
             last_ancestral_thought: 0,
             partner_id: None,
             children_count: 0,

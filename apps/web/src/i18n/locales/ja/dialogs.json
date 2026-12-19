@@ -438,6 +438,8 @@
       "movedInWith": "{name}の家に移り住んだ",
       "movedInWithMe": "{name}が私の家に移り住んだ",
       "fedByChild": "子の{name}に食べさせてもらった",
+      "broughtWater": "{name}が水を持ってきてくれた",
+      "sharedFood": "{name}が食べ物を分けてくれた",
       "partedWays": "{name}と別れた"
     },
     "category": {
