@@ -4,17 +4,20 @@ import { lookOfName } from "../apps/web/src/game/model/era-branches.ts";
 import { home } from "../apps/web/src/game/render/pixel-art/buildings/home-by-era.ts";
 import { hexOf } from "../apps/web/src/game/render/pixel-art/palette.ts";
 
+const space = process.argv.includes("--space");
+const styles = space ? historicalStyles.slice(43, 83) : historicalStyles.slice(33, 43);
+if (styles.length !== (space ? 40 : 10)) throw new Error("Incomplete era preview");
 console.log(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="500">',
+  `<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="${250 * Math.ceil(styles.length / 5)}">`,
 );
 console.log('<rect width="100%" height="100%" fill="#233441"/>');
-for (const [i, { name }] of historicalStyles.slice(33, 43).entries()) {
+for (const [i, { name }] of styles.entries()) {
   const art = home({
     kind: "Hut",
     fw: 2,
     fh: 2,
     variant: 0,
-    night: 0,
+    night: process.argv.includes("--night") ? 1 : 0,
     tier: 0,
     era: lookOfName(name),
     state: "",

@@ -1,12 +1,15 @@
 import type { Art } from '../art.ts'
 import { C, INK } from '../palette.ts'
 import type { HistoricalStyle } from '../../../model/historical-styles.ts'
+import { fixtureColours, litFixtureColours, spaceFixtures } from './space-fixtures.ts'
 
 // Small fixtures against the wall. Preserve the footprint, door and tribe-coloured roof.
 export function historicalHome(a: Art, style: HistoricalStyle, variant: number, night: number) {
   const x = variant % 2 ? a.w - 6 : 1
   const y = a.h - 2
   if (a.w < 14 || y < 9) return a
+  const rows = spaceFixtures[style.name]
+  if (rows) return a.stamp(rows, x, y + 1 - rows.length, night ? litFixtureColours : fixtureColours)
   const lamp = night ? C.gold5 : C.blue4
   // Small working fixtures, anchored to the entrance rather than the roof.
   switch (style.name) {

@@ -1,5 +1,5 @@
-import { historicalStyles } from './historical-styles'
-import { ERA_ORDER, eraIndex } from './era-tier'
+import { historicalSlot, historicalStyles } from './historical-styles'
+import { ERA_ORDER, baseIndex } from './era-order'
 
 export type Station =
   'pottery' | 'loom' | 'archive' | 'press' | 'radio' | 'console' | 'garden' | 'orrery' | 'portal' | 'shrine'
@@ -76,17 +76,17 @@ export const ERA_LIFE = {
   rebirth: life('garden', 'wood', 'bef47c', '456649', [0, 4, 7, 9], 1.02),
 } satisfies Record<(typeof ERA_ORDER)[number], EraLife>
 
-const historicalLife = new Map(
-  historicalStyles.map((style) => {
-    const parent = ERA_LIFE[ERA_ORDER[style.step]]
-    return [
-      style.name,
-      { ...parent, station: style.station, material: style.material, accent: style.trim, panel: style.cloth },
-    ]
-  }),
-)
+const historicalLife = historicalStyles.map((style) => ({
+  ...ERA_LIFE[style.base],
+  station: style.station,
+  material: style.material,
+  accent: style.trim,
+  panel: style.cloth,
+}))
 export function eraLife(era?: string | null): EraLife {
-  return historicalLife.get(era ?? '') ?? ERA_LIFE[ERA_ORDER[era === 'genesis' ? 0 : eraIndex(era)]]
+  return (
+    historicalLife[historicalSlot(era) ?? -1] ?? ERA_LIFE[ERA_ORDER[era === 'genesis' ? 0 : baseIndex(era)]]
+  )
 }
 
 export function poweredHome(style: EraLife) {

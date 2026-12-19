@@ -1,3 +1,8 @@
+import { ERA_ORDER, baseIndex, normalEra } from './era-order.ts'
+import { historicalStyle } from './historical-styles.ts'
+
+export { ERA_ORDER }
+
 /**
  * Architectural tiers, from the owning tribe's era. Homes are drawn in their
  * tribe's current style, so a town visibly modernises as it advances: huts
@@ -23,67 +28,17 @@ export const ERA_TIERS: Record<string, number> = {
 /** Tier for an era name; eras past Solar are all the far future. */
 export function eraTier(era: string | undefined | null): number {
   if (!era) return 0
-  return ERA_TIERS[era.toLowerCase().replace(/[-\s]/g, '_')] ?? 8
+  return ERA_TIERS[historicalStyle(era)?.base ?? normalEra(era)] ?? 8
 }
 
-export const ERA_ORDER = [
-  'pre_stone',
-  'stone',
-  'bronze',
-  'iron',
-  'classical',
-  'medieval',
-  'renaissance',
-  'industrial',
-  'modern',
-  'information',
-  'atomic',
-  'space',
-  'digital',
-  'quantum',
-  'solar',
-  'fusion',
-  'genetic',
-  'orbital',
-  'lunar',
-  'martian',
-  'cyber',
-  'neural',
-  'posthuman',
-  'interstellar',
-  'singularity',
-  'galactic',
-  'dyson',
-  'kardashev_2',
-  'kardashev_3',
-  'stellar',
-  'nebular',
-  'universal',
-  'multiverse',
-  'transcendent',
-  'eldritch',
-  'voidborn',
-  'chronal',
-  'akashic',
-  'entropic',
-  'oneiric',
-  'mythic',
-  'demiurge',
-  'pantheon',
-  'omega',
-  'rebirth',
-  'bloom',
-  'confluence',
-  'starweave',
-] as const
-
-const ERA_INDEX: Record<string, number> = Object.fromEntries(ERA_ORDER.map((name, i) => [name, i]))
-
-const normalEra = (era: string) => era.toLowerCase().replace(/[-\s]/g, '_')
-
 export function eraIndex(era: string | undefined | null): number {
-  if (!era) return 0
-  return ERA_INDEX[normalEra(era)] ?? ERA_ORDER.length - 1
+  return historicalStyle(era)?.step ?? baseIndex(era)
+}
+
+// Match the simulation's six ranks per base era, including the base itself.
+export function eraRank(era: string | undefined | null): number {
+  const style = historicalStyle(era)
+  return style ? 6 * style.step + style.progress : 6 * baseIndex(era)
 }
 
 export const ERA_INDEX_TIER: readonly number[] = ERA_ORDER.map((name) => eraTier(name))
