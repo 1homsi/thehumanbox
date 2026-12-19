@@ -183,6 +183,9 @@ impl Simulation {
                         format!("arrived after {}", journey.description),
                     );
                     org.think("looking around a new place", self.tick_count);
+                    if journey.description == "walking with the mourners" && !invalid && !expired {
+                        self.pay_respects(idx);
+                    }
                 } else {
                     org.log_life(
                         self.tick_count,
