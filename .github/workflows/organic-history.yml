@@ -97,7 +97,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        seed: [42, 91, 706]
+        seed: [706]
     timeout-minutes: 340
     env:
       STAGE: '1'
@@ -130,6 +130,7 @@ jobs:
             complete.txt
           retention-days: 4
   history_2:
+    if: false
     needs: history_1
     runs-on: ubuntu-24.04
     strategy:

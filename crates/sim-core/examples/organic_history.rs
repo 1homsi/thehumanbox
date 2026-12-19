@@ -128,11 +128,46 @@ fn main() {
     // A new diagnostic run has a fresh timeout but keeps every real observation.
     let mut recovered = if resume { start } else { last };
     let mut previous = sim.lineage_eras.clone();
+    let mut prior_sites = std::collections::BTreeMap::new();
     let duration = if resume { 2400 } else { DAYS };
     for day in start..=start + duration {
         if day > start {
             sim.tick_n(DAY_LENGTH as u32);
         }
+        let mut sites = std::collections::BTreeMap::new();
+        for b in sim.buildings.iter().filter(|b| {
+            b.owner_lineage.is_some_and(|owner| owner.as_str() == "34dbf135")
+                && matches!(b.kind.name(), "factory" | "airport")
+        }) {
+            let state = (
+                b.is_complete(),
+                b.is_operational(),
+                b.is_ruined(),
+                (b.damage_fraction() * 10.) as u8,
+            );
+            if prior_sites.get(&b.id) != Some(&state) || day % 20 == 0 {
+                println!(
+                    "day={day} site={} id={} at={},{} state={state:?} damage={} repaired={:?} hit={:?}",
+                    b.kind.name(),
+                    b.id,
+                    b.x,
+                    b.y,
+                    b.damage_fraction(),
+                    b.last_repair_tick,
+                    b.last_damage_tick
+                );
+            }
+            sites.insert(b.id, state);
+        }
+        for id in prior_sites.keys().filter(|id| !sites.contains_key(*id)) {
+            let owner = sim
+                .buildings
+                .iter()
+                .find(|b| b.id == *id)
+                .map(|b| b.owner_lineage);
+            println!("day={day} lost_site={id} owner_after={owner:?}");
+        }
+        prior_sites = sites;
         for (&owner, &era) in &sim.lineage_eras {
             if let Some(&before) = previous.get(&owner) {
                 if era < before {

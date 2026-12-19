@@ -59,6 +59,14 @@ pub(super) fn announce_ruins(
 ) {
     let mut groups: Vec<(String, DamageCause, BuildingKind, usize, bool)> = Vec::new();
     for (lineage, kind, x, y, cause) in ruins {
+        if lineage.as_str() == "34dbf135" && matches!(kind, BuildingKind::Factory | BuildingKind::Airport) {
+            println!(
+                "tick={} ruined={} at={x},{y} cause={}",
+                sim.tick_count,
+                kind.name(),
+                cause.label()
+            );
+        }
         push_event(
             &mut sim.events,
             sim.tick_count,
