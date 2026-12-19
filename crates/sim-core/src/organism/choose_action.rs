@@ -1376,7 +1376,11 @@ impl Organism {
                 return (146, thought);
             }
 
-            if self.inv_food > 0 && kin_nearby_n >= 2 && self.energy > 0.7 && rng.random::<f32>() < 0.08 {
+            if self.energy > 0.7
+                && crate::sim::actions::cooking::share_meal::can_host(self, tick)
+                && nearby_people().any(|o| crate::sim::actions::cooking::share_meal::guest(self, o))
+                && rng.random::<f32>() < 0.08
+            {
                 set_thought!("sharing a meal");
                 return (147, thought);
             }
