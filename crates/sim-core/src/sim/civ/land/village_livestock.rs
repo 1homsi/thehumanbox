@@ -1,6 +1,6 @@
 //! Livestock. A tribe that has tamed animals fences a pasture (a pen) beside its
 //! houses. The wild sheep, cows, goats and chickens that wander near the village are
-//! taken into the pens, graze on the ground round them and breed there. Each head
+//! taken into the pens, graze on the ground round them and breed there. Each adult
 //! gives food to the tribe every village pass (milk and meat from a cow, wool and
 //! meat from a sheep or goat, eggs and meat from a hen), into the granaries when the
 //! tribe has one, and otherwise into the hands of people who have no food.
@@ -202,22 +202,54 @@ fn capture(sim: &mut Simulation, tribe: &Tribe) {
     }
 }
 
-/// A pen whose herd has two or more head breeds one young animal of its first kind per
-/// pass, up to `BREED_CAP` head.
+/// Pair rested adults of the same species. Prefer the pair waiting longest.
 fn breed(sim: &mut Simulation, tribe: &Tribe, now: u64) {
+    // Zero is the save format's sentinel for animals placed as adults.
+    if now == 0 {
+        return;
+    }
+    let sheltered = village_stores::owns(sim, &tribe.lineage, BuildingKind::Barn);
     for pen in pens_of(sim, &tribe.lineage) {
-        let kept: Vec<AnimalKind> = sim
-            .animals
-            .iter()
-            .filter(|a| a.alive && a.pen == Some(pen) && a.keeper.as_deref() == Some(tribe.lineage.as_str()))
-            .map(|a| a.kind)
-            .collect();
-        if kept.len() < 2 || kept.len() >= BREED_CAP {
+        if kept_at(sim, pen) >= BREED_CAP
+            || (sim.drought.active && !sheltered && !super::village_fields::irrigated(sim, pen.0, pen.1))
+        {
             continue;
         }
+        let mut ready: Vec<_> = sim
+            .animals
+            .iter()
+            .enumerate()
+            .filter(|(_, a)| {
+                let rest = match a.kind {
+                    AnimalKind::Chicken => 600,
+                    AnimalKind::Sheep | AnimalKind::Goat => 1200,
+                    AnimalKind::Cow => 1800,
+                    _ => return false,
+                };
+                a.alive
+                    && !a.away
+                    && !a.is_young(now)
+                    && a.energy >= 0.5
+                    && a.pen == Some(pen)
+                    && a.keeper.as_deref() == Some(tribe.lineage.as_str())
+                    && (a.last_reproduced == 0 || now.saturating_sub(a.last_reproduced) >= rest)
+            })
+            .map(|(i, a)| (a.last_reproduced, a.id, i))
+            .collect();
+        ready.sort_unstable();
+        let Some((i, j)) = ready.iter().enumerate().find_map(|(pos, &(_, _, i))| {
+            ready[pos + 1..]
+                .iter()
+                .find(|&&(_, _, j)| sim.animals[i].kind == sim.animals[j].kind)
+                .map(|&(_, _, j)| (i, j))
+        }) else {
+            continue;
+        };
+        sim.animals[i].last_reproduced = now;
+        sim.animals[j].last_reproduced = now;
         let id = sim.next_animal_id;
         sim.next_animal_id += 1;
-        let mut young = Animal::new(id, pen.0 as f32, pen.1 as f32, kept[0]);
+        let mut young = Animal::new(id, pen.0 as f32, pen.1 as f32, sim.animals[i].kind);
         young.born_tick = now;
         young.keeper = Some(tribe.lineage.clone());
         young.pen = Some(pen);
@@ -231,7 +263,13 @@ fn yield_food(sim: &mut Simulation, tribe: &Tribe) {
     let head: u32 = sim
         .animals
         .iter()
-        .filter(|a| a.alive && a.keeper.as_deref() == Some(tribe.lineage.as_str()))
+        .filter(|a| {
+            a.alive
+                && !a.away
+                && !a.is_young(sim.tick_count)
+                && a.is_kept()
+                && a.keeper.as_deref() == Some(tribe.lineage.as_str())
+        })
         .map(|a| food_per_head(a.kind))
         .sum();
     if head == 0 {
@@ -409,10 +447,50 @@ mod tests {
     #[test]
     fn a_herd_with_room_breeds_its_kind() {
         let (mut sim, tribe) = herding_tribe(5_106);
+        sim.animals[0].kind = AnimalKind::Cow;
         tick_livestock(&mut sim, &tribe);
         sim.tick_count = 600;
         tick_livestock(&mut sim, &tribe);
         assert!(head_of(&sim, &tribe.lineage) > 2, "two head breed a young one");
         assert!(sim.animals.iter().any(|a| a.is_kept() && a.born_tick > 0));
+        breed(&mut sim, &tribe, 1200);
+        assert_eq!(sim.animals.len(), 3);
+        breed(&mut sim, &tribe, 2400);
+        assert_eq!(sim.animals.len(), 4);
+    }
+
+    #[test]
+    fn mixed_pen_waits_for_a_mature_pair() {
+        let (mut sim, tribe) = herding_tribe(5108);
+        tick_livestock(&mut sim, &tribe);
+        breed(&mut sim, &tribe, 600);
+        assert_eq!(sim.animals.len(), 2);
+        sim.animals[1].kind = AnimalKind::Sheep;
+        sim.animals[1].born_tick = 500;
+        breed(&mut sim, &tribe, 1200);
+        assert_eq!(sim.animals.len(), 2);
+        breed(&mut sim, &tribe, 1800);
+        assert_eq!(sim.animals.len(), 3);
+        assert!(sim.animals[2].kind == AnimalKind::Sheep);
+    }
+
+    #[test]
+    fn dry_pasture_needs_barn_fodder_and_newborns_produce_no_food() {
+        let (mut sim, tribe) = herding_tribe(5109);
+        sim.animals[1].kind = AnimalKind::Sheep;
+        tick_livestock(&mut sim, &tribe);
+        sim.drought.active = true;
+        sim.tick_count = 600;
+        breed(&mut sim, &tribe, 600);
+        assert_eq!(sim.animals.len(), 2);
+        for (id, kind) in [(921, BuildingKind::Barn), (922, BuildingKind::Granary)] {
+            let mut b = Building::new(id, kind, 125, 125, Some(tribe.lineage.clone()), 0);
+            b.condition = 1.;
+            sim.buildings.push(b);
+        }
+        breed(&mut sim, &tribe, 600);
+        assert_eq!(sim.animals.len(), 3);
+        yield_food(&mut sim, &tribe);
+        assert_eq!(village_stores::stock_of(&sim, &tribe.lineage), 3);
     }
 }

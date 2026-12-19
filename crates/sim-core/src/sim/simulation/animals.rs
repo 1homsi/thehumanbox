@@ -647,6 +647,8 @@ impl Simulation {
             .filter(|a| {
                 a.alive
                     && breeding_season
+                    && !a.is_kept()
+                    && !a.is_young(self.tick_count)
                     && !a.away
                     && a.energy > 0.70
                     && self.tick_count.saturating_sub(a.last_reproduced) > 800
