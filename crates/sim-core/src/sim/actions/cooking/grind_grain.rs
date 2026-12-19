@@ -1,11 +1,18 @@
 use super::super::ctx::ActionCtx;
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if !ctx.rock_near || ctx.org().inv_food == 0 {
+    use crate::sim::buildings::BuildingKind::{Watermill, Windmill};
+    // Preserve two immediately edible meals. Flour itself cannot feed a
+    // traveller until they reach an oven or campfire.
+    if ctx.org().inv_food <= 2
+        || ctx.org().energy < 0.55
+        || ctx.good("flour") >= 2
+        || !super::safe_to_cook(ctx)
+        || !(ctx.rock_near || super::at_workplace(ctx, &[Windmill, Watermill]))
+    {
         return 0.0;
     }
-    let o = ctx.org_mut();
-    let cur = o.tools.get("flour").copied().unwrap_or(0);
-    o.tools.insert("flour".to_string(), (cur + 1).min(20));
+    ctx.org_mut().inv_food -= 1;
+    ctx.add_good("flour", 1);
     ctx.think("grinding grain");
     ctx.discover("milling", "ground the first grain");
     0.005

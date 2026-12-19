@@ -2,6 +2,60 @@
 use super::*;
 
 #[test]
+fn a_household_mills_surplus_and_bakes_only_what_it_can_carry() {
+    let mut s = Simulation::new(81);
+    s.buildings.clear();
+    for x in 98..=102 {
+        for y in 98..=102 {
+            s.grid.set(x, y, Tile::Grass);
+        }
+    }
+    let o = &mut s.organisms[0];
+    o.x = 100.;
+    o.y = 100.;
+    o.energy = 0.7;
+    o.hydration = 0.8;
+    o.inv_food = 4;
+    o.inv_water = 3;
+    let owner = o.lineage_id.to_string();
+    let spatial = SpatialIndex::build(&s.organisms, 10);
+    let act = |s: &mut Simulation, id| try_apply(s, 0, id, 100, 100, &spatial).unwrap_or_default();
+    assert_eq!(act(&mut s, 149), 0.);
+    let mut mill = Building::new(1, BuildingKind::Windmill, 101, 100, Some(owner.clone()), 0);
+    mill.condition = 1.;
+    s.buildings.push(mill);
+    assert!(act(&mut s, 149) > 0.);
+    assert!(act(&mut s, 149) > 0.);
+    assert_eq!(act(&mut s, 149), 0.);
+    assert_eq!(s.organisms[0].inv_food, 2);
+    assert_eq!(s.organisms[0].tools["flour"], 2);
+    s.grid.set(99, 100, Tile::Fire);
+    assert_eq!(act(&mut s, 142), 0.);
+    s.grid.set(99, 100, Tile::Campfire);
+    s.organisms[0].inv_water = 1;
+    assert_eq!(act(&mut s, 142), 0.);
+    s.organisms[0].inv_water = 3;
+    s.organisms[0].inv_food = s.organisms[0].carry_max() as u8;
+    assert_eq!(act(&mut s, 142), 0.);
+    assert_eq!(s.organisms[0].tools["flour"], 2);
+    s.organisms[0].inv_food = 0;
+    assert!(actions_for(&s, 0).contains(&142));
+    assert!(act(&mut s, 142) > 0.);
+    s.grid.set(99, 100, Tile::Grass);
+    let mut bakery = Building::new(2, BuildingKind::Bakery, 100, 101, Some(owner), 0);
+    bakery.condition = 1.;
+    bakery.damage = 1.;
+    s.buildings.push(bakery);
+    assert_eq!(act(&mut s, 142), 0.);
+    s.buildings[1].damage = 0.;
+    assert!(act(&mut s, 142) > 0.);
+    assert_eq!(act(&mut s, 142), 0.);
+    let o = &s.organisms[0];
+    assert!(!o.has_tool("flour"));
+    assert_eq!((o.inv_food, o.inv_water, o.energy), (2, 1, 0.7));
+}
+
+#[test]
 fn advanced_craft_revalidates_context_and_reserves_materials_atomically() {
     let mut sim = Simulation::new(17);
     let idx = 0;

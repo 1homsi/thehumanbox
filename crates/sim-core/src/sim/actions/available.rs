@@ -230,6 +230,8 @@ fn plan_offer(
 
     if has_food {
         plan.range(141, 150);
+    } else if org.inv_water >= 2 && org.has_tool("flour") {
+        plan.range(142, 142);
     }
 
     plan.range(201, 210);

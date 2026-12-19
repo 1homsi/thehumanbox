@@ -1,12 +1,21 @@
 use super::super::ctx::ActionCtx;
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if !ctx.fire_near || ctx.org().inv_food == 0 {
+    use crate::organism::organism::Carried;
+    use crate::sim::buildings::BuildingKind::Bakery;
+    use crate::world::tiles::Tile;
+    if ctx.org().inv_water < 2
+        || ctx.org().hydration < 0.35
+        || ctx.org().room_for(Carried::Food) == 0
+        || !super::safe_to_cook(ctx)
+        || !(ctx.fire_near || ctx.tile == Tile::Campfire || super::at_workplace(ctx, &[Bakery]))
+        || !ctx.take_good("flour", 1)
+    {
         return 0.0;
     }
     let o = ctx.org_mut();
-    o.energy = (o.energy + 0.18).min(1.0);
-    let cur = o.tools.get("bread").copied().unwrap_or(0);
-    o.tools.insert("bread".to_string(), (cur + 1).min(20));
+    o.inv_water -= 1;
+    o.inv_food += 1;
+    o.comfort = (o.comfort + 0.03).min(1.);
     ctx.think("baking bread");
     ctx.discover("bread", "baked the first bread");
     0.012
