@@ -28,8 +28,8 @@ const HOME_REACH: i32 = 6;
 const AT_WORK: i32 = 2;
 /// Children are at school from the first fraction of the day to the second.
 const SCHOOL_HOURS: (f32, f32) = (0.10, 0.60);
-/// A school must be this close to a tribe's home (in tiles) for its children to attend.
-const SCHOOL_REACH: i32 = 24;
+/// Maximum walk from a child's own home or current position.
+pub(super) const SCHOOL_REACH: i32 = 24;
 
 impl Simulation {
     /// Keep all local schools: a colony's children need not cross the map to
@@ -62,6 +62,22 @@ impl Simulation {
             .copied()
             .filter(|&p| chebyshev(home, p) <= SCHOOL_REACH)
             .min_by_key(|&p| (chebyshev(home, p), p))
+    }
+
+    pub(super) fn local_school(&self, idx: usize) -> Option<(i32, i32)> {
+        let o = &self.organisms[idx];
+        let home = (o.home_x as i32, o.home_y as i32);
+        let here = (o.x as i32, o.y as i32);
+        self.school_places
+            .get(o.lineage_id.as_str())?
+            .iter()
+            .copied()
+            .filter(|&p| {
+                chebyshev(p, home) <= SCHOOL_REACH
+                    && chebyshev(p, here) <= SCHOOL_REACH
+                    && !o.route.borrow().recently_blocked(p)
+            })
+            .min_by_key(|&p| (chebyshev(p, home), p))
     }
 
     /// The centre of the nearest working workshop of `lineage` that pulls `trade`, within `WORK_REACH` of `home`.
