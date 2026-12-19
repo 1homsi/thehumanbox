@@ -415,19 +415,32 @@ impl Simulation {
             });
         }
         if o.hydration < FETCH_WATER {
+            use crate::world::tiles::Tile;
             let urgency = (FETCH_WATER - o.hydration) / FETCH_WATER;
-            let water = crate::organism::organism::Organism::best_remembered_with_danger(
-                &o.water_memory,
-                o.x,
-                o.y,
-                &o.danger_memory,
-                urgency,
-            )
-            .filter(|&t| ((t.0 - here.0).abs() + (t.1 - here.1).abs()) as f32 <= WATER_WALK)
-            .filter(|&t| !o.route.borrow().recently_blocked(t))
-            .or_else(|| o.nearest_visible(&self.grid, crate::world::tiles::Tile::Water, WATER_LOOK))
-            .or_else(|| o.routine.and_then(|r| r.water))
-            .filter(|&t| !o.route.borrow().recently_blocked(t));
+            let distance = |(x, y): (i32, i32)| (x - here.0).abs() + (y - here.1).abs();
+            let available = |t: (i32, i32)| {
+                !o.route.borrow().recently_blocked(t)
+                    && o.danger_memory.get(&t).copied().unwrap_or_default() < 0.45
+            };
+            // Check both liquid and frozen sources before relying on memory.
+            // A visible dry pond has already failed this search.
+            let visible = [Tile::Water, Tile::Ice]
+                .into_iter()
+                .filter_map(|tile| o.nearest_visible_where(&self.grid, tile, WATER_LOOK, available))
+                .min_by_key(|&t| distance(t));
+            let in_range = |t| distance(t) > WATER_LOOK && distance(t) as f32 <= WATER_WALK && available(t);
+            let water = visible
+                .or_else(|| {
+                    crate::organism::organism::Organism::best_remembered_with_danger(
+                        &o.water_memory,
+                        o.x,
+                        o.y,
+                        &o.danger_memory,
+                        urgency,
+                    )
+                    .filter(|&t| in_range(t))
+                })
+                .or_else(|| o.routine.and_then(|r| r.water).filter(|&t| in_range(t)));
             if let Some(t) = water {
                 let step = self.dry_step(o, t);
                 if step.is_none() {
@@ -855,6 +868,31 @@ mod tests {
         assert_eq!(o.post(Activity::Gather).unwrap().0, (100, 100));
         o.routine.as_mut().unwrap().group = Group::Worker;
         assert_eq!(o.post(Activity::Festival).unwrap().0, (106, 100));
+    }
+
+    #[test]
+    fn a_traveler_uses_local_ice_instead_of_crossing_the_map_for_water() {
+        use crate::world::tiles::Tile;
+        let mut sim = village(Group::Worker);
+        let o = &mut sim.organisms[0];
+        o.hydration = 0.5;
+        o.water_memory.clear();
+        o.routine.as_mut().unwrap().water = Some((61, 100));
+        sim.grid.set(61, 100, Tile::Water);
+        let fetch = |s: &Simulation| s.water_stop(&s.organisms[0], (100, 100)).map(|step| step.action);
+        assert_eq!(fetch(&sim), None);
+        sim.grid.set(106, 100, Tile::Ice);
+        sim.grid.set(90, 100, Tile::Water);
+        sim.organisms[0].water_memory.insert((90, 100), 1.);
+        let dx = |s: &Simulation| crate::organism::organism::DIRECTIONS[fetch(s).unwrap()].0;
+        assert_eq!(dx(&sim), 1);
+        sim.organisms[0].route.borrow_mut().mark_blocked((106, 100));
+        assert_eq!(dx(&sim), -1);
+        sim.grid.set(90, 100, Tile::Grass);
+        sim.organisms[0].routine.as_mut().unwrap().water = Some((90, 100));
+        assert_eq!(fetch(&sim), None);
+        sim.grid.set(100, 101, Tile::Ice);
+        assert_eq!(fetch(&sim), Some(9));
     }
 
     #[test]
