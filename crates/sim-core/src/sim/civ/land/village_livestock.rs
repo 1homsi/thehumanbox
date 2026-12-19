@@ -243,8 +243,17 @@ fn yield_food(sim: &mut Simulation, tribe: &Tribe) {
     } else {
         head
     };
-    let left = village_stores::deposit(sim, &tribe.lineage, total);
-    village_stores::distribute_surplus(sim, tribe, left, HUNGRY_CAP);
+    let mut left = village_stores::deposit(sim, &tribe.lineage, total);
+    for &idx in &tribe.members {
+        if left == 0 {
+            break;
+        }
+        let person = &mut sim.organisms[idx];
+        while left > 0 && person.inv_food < HUNGRY_CAP {
+            person.inv_food = person.inv_food.saturating_add(1);
+            left -= 1;
+        }
+    }
 }
 
 #[cfg(test)]

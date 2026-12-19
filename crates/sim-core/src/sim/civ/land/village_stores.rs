@@ -144,14 +144,17 @@ pub(crate) fn deposit(sim: &mut Simulation, lineage: &str, mut grain: u32) -> u3
     grain
 }
 
-fn ration_line(sim: &Simulation, tribe: &Tribe, cap: u8) -> Vec<usize> {
+fn ration_line(sim: &Simulation, tribe: &Tribe) -> Vec<usize> {
     let mut line: Vec<_> = tribe
         .members
         .iter()
         .copied()
         .filter(|&i| {
             let o = &sim.organisms[i];
-            o.alive && o.lineage_id.as_str() == tribe.lineage && o.inv_food < cap
+            o.alive
+                && o.lineage_id.as_str() == tribe.lineage
+                && o.inv_food == 0
+                && o.tools.get("winter_provisions").copied().unwrap_or_default() == 0
         })
         .collect();
     let priority = |i: usize| {
@@ -159,40 +162,15 @@ fn ration_line(sim: &Simulation, tribe: &Tribe, cap: u8) -> Vec<usize> {
         let vulnerable = o.health < 0.5
             || o.infection > 0.3
             || !matches!(o.age_stage(), crate::sim::age_stage::AgeStage::Adult);
-        let has_reserve = o.tools.get("winter_provisions").is_some_and(|&n| n > 0);
-        (
-            o.inv_food,
-            has_reserve,
-            (o.energy * 20.) as u32,
-            !vulnerable,
-            o.wealth,
-            o.id.as_str(),
-        )
+        // Keep the existing queue order for ordinary restocking.
+        if o.energy < 0.45 {
+            (false, (o.energy * 20.) as u32, !vulnerable, o.wealth)
+        } else {
+            (true, 0, false, 0)
+        }
     };
     line.sort_by_cached_key(|&i| priority(i));
     line
-}
-
-/// Distribute food that does not fit in the stores one round at a time.
-/// Return excess to the producer rather than counting it twice.
-pub(super) fn distribute_surplus(sim: &mut Simulation, tribe: &Tribe, mut left: u32, cap: u8) -> u32 {
-    if left == 0 {
-        return 0;
-    }
-    let line = ration_line(sim, tribe, cap);
-    for level in 0..cap {
-        for &i in &line {
-            if left == 0 {
-                return 0;
-            }
-            let o = &mut sim.organisms[i];
-            if o.inv_food == level {
-                o.inv_food += 1;
-                left -= 1;
-            }
-        }
-    }
-    left
 }
 
 /// Between harvest passes a person in serious trouble can collect a meal
@@ -262,13 +240,10 @@ pub(crate) fn ration(sim: &mut Simulation, tribe: &Tribe) {
     if counters == 0 {
         return;
     }
-    let mut line = ration_line(sim, tribe, 1).into_iter().peekable();
+    let mut line = ration_line(sim, tribe).into_iter().peekable();
     let mut slot = 0;
     while let Some(idx) = line.next() {
         let person = &sim.organisms[idx];
-        if person.tools.get("winter_provisions").is_some_and(|&n| n > 0) {
-            continue;
-        }
         if (slot >= RATIONS_PER_PASS * counters && person.energy >= 0.28)
             || (slot >= RATIONS_PER_PASS && person.energy >= 0.45)
             || (sim.season() == "scarcity" && person.energy >= 0.55)
@@ -278,10 +253,7 @@ pub(crate) fn ration(sim: &mut Simulation, tribe: &Tribe) {
         slot += 1;
         let tick = sim.tick_count;
         if take_loaf(sim, &tribe.lineage) {
-            let split = line.peek().is_some_and(|&next| {
-                let o = &sim.organisms[next];
-                o.energy < 0.45 && o.tools.get("winter_provisions").copied().unwrap_or_default() == 0
-            });
+            let split = line.peek().is_some_and(|&next| sim.organisms[next].energy < 0.45);
             if split {
                 let next = line.next().unwrap();
                 sim.organisms[next].inv_food = 1;
@@ -807,7 +779,7 @@ mod tests {
     }
 
     #[test]
-    fn surplus_reaches_empty_hands_before_second_helpings() {
+    fn urgent_cases_go_first_without_reordering_ordinary_pickups() {
         let mut sim = Simulation::new(5012);
         let tribe = Tribe {
             lineage: "t".into(),
@@ -817,13 +789,11 @@ mod tests {
         for i in 0..4 {
             sim.organisms[i].lineage_id = "t".into();
             sim.organisms[i].inv_food = 0;
-            sim.organisms[i].energy = 0.9 - i as f32 * 0.25;
+            sim.organisms[i].energy = [0.9, 0.55, 0.3, 0.1][i];
         }
-        assert_eq!(distribute_surplus(&mut sim, &tribe, 2, 3), 0);
-        assert_eq!(sim.organisms[3].inv_food, 1);
-        assert_eq!(sim.organisms[2].inv_food, 1);
-        assert_eq!(distribute_surplus(&mut sim, &tribe, 13, 3), 3);
-        assert!(tribe.members.iter().all(|&i| sim.organisms[i].inv_food == 3));
+        assert_eq!(ration_line(&sim, &tribe), vec![3, 2, 0, 1]);
+        sim.organisms[3].tools.insert("winter_provisions".into(), 1);
+        assert_eq!(ration_line(&sim, &tribe), vec![2, 0, 1]);
     }
 
     #[test]

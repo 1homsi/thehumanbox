@@ -215,7 +215,6 @@ fn harvest_ripe(sim: &mut Simulation, tribe: &Tribe) {
             // With a cart on its roads the harvest waits at the field for it; otherwise it is brought in by hand.
             if !village_carts::haul_harvest(sim, &tribe.lineage, (x, y), grain) {
                 let left = village_stores::deposit(sim, &tribe.lineage, grain);
-                let left = village_stores::distribute_surplus(sim, tribe, left, 1);
                 sim.organisms[actor].inv_food =
                     sim.organisms[actor].inv_food.saturating_add(left.min(255) as u8);
             }
