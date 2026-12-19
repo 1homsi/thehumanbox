@@ -976,6 +976,14 @@ impl Organism {
                     return (self.toward((hx, hy), grid), thought);
                 }
             }
+            if at_home && free && ns && self.sleep_debt <= 0.35 && weather_kind < 2 {
+                use crate::sim::actions::family::tell_bedtime_story::{can_listen, can_tell};
+                let day = tick / DAY;
+                if can_tell(self, day) && nearby_people().any(|child| can_listen(self, child, day)) {
+                    set_thought!("telling a bedtime story");
+                    return (264, thought);
+                }
+            }
             if at_home && self.sleep_debt > 0.08 && self.energy > 0.25 && rng.random::<f32>() < 0.65 {
                 set_thought!("sleeping at home");
                 return (17, thought);
