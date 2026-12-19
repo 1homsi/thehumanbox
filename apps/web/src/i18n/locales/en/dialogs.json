@@ -455,6 +455,7 @@
       "competing": "competing with {name} for the same person",
       "movedInWith": "moved in with {name}",
       "movedInWithMe": "{name} moved in with me",
+      "weeklyService": "sat with {name} at the weekly service",
       "fedByChild": "fed by my child {name}",
       "broughtWater": "{name} brought me water",
       "sharedFood": "{name} shared food with me",

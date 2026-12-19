@@ -443,6 +443,7 @@
       "competing": "wetteifert mit {name} um dieselbe Person",
       "movedInWith": "zog bei {name} ein",
       "movedInWithMe": "{name} zog bei mir ein",
+      "weeklyService": "saß beim wöchentlichen Gottesdienst neben {name}",
       "fedByChild": "von meinem Kind {name} versorgt",
       "broughtWater": "{name} brachte mir Wasser",
       "sharedFood": "{name} teilte Essen mit mir",

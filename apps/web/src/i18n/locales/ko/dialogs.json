@@ -437,6 +437,7 @@
       "competing": "같은 사람을 두고 {name}와(과) 경쟁하고 있다",
       "movedInWith": "{name}의 집으로 이사했다",
       "movedInWithMe": "{name}이(가) 우리 집으로 이사 왔다",
+      "weeklyService": "매주 열리는 예배에서 {name} 옆에 앉았다",
       "fedByChild": "내 아이 {name}이(가) 먹여 주었다",
       "broughtWater": "{name}이(가) 물을 가져다주었다",
       "sharedFood": "{name}이(가) 음식을 나눠 주었다",

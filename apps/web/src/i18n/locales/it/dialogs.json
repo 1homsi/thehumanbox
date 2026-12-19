@@ -440,6 +440,7 @@
       "competing": "in competizione con {name} per la stessa persona",
       "movedInWith": "è andato a vivere da {name}",
       "movedInWithMe": "{name} è venuto a vivere da me",
+      "weeklyService": "accanto a {name} durante la funzione settimanale",
       "fedByChild": "nutrito da mio figlio {name}",
       "broughtWater": "{name} mi ha portato dell’acqua",
       "sharedFood": "{name} ha condiviso il cibo con me",

@@ -52,7 +52,7 @@ impl Simulation {
             self.practice_trade(idx, spatial);
             self.assign_working_day(idx);
             self.assign_daily_work(idx);
-            self.assign_service(idx);
+            self.assign_service(idx, spatial);
             self.assign_speech(idx);
             self.keep_away_from_rivals(idx, org_idx_by_id);
             self.walk_to_a_friend(idx, org_idx_by_id);

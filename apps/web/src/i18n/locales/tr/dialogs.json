@@ -437,6 +437,7 @@
       "competing": "aynı kişi için {name} ile rekabet ediyor",
       "movedInWith": "{name} kişisinin yanına taşındı",
       "movedInWithMe": "{name} benim yanıma taşındı",
+      "weeklyService": "haftalık ibadette {name} ile oturdum",
       "fedByChild": "çocuğum {name} beni besledi",
       "broughtWater": "{name} bana su getirdi",
       "sharedFood": "{name} yemeğini benimle paylaştı",
