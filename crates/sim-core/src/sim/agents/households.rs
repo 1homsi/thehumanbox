@@ -10,16 +10,28 @@ use super::family_outings::chebyshev;
 use crate::hashing::FxHashMap;
 use crate::sim::simulation::Simulation;
 
-/// An elder with less energy than this is brought food by a grown child.
-const ELDER_HUNGRY: f32 = 0.45;
-/// A child with less energy than this does not carry food to anyone.
-const CHILD_SPARE: f32 = 0.55;
-/// A child looks in on an elder parent this often (per person, in ticks).
+const HUNGRY: f32 = 0.45;
+const RESERVE: f32 = 0.55;
 const CARE_STEP: u64 = 15;
-/// Food carried to an elder, in energy.
 const DELIVERY: f32 = 0.12;
-/// How far from its elder a child may be and still walk over with food.
 const CARE_RANGE: i32 = 25;
+
+#[derive(Clone, Copy)]
+enum Supply {
+    Water,
+    Meal,
+    Share(f32),
+}
+
+#[derive(Clone, Copy)]
+struct Visit {
+    giver: usize,
+    recipient: usize,
+    supply: Supply,
+    urgency: f32,
+    distance: i32,
+    relation: &'static str,
+}
 
 impl Simulation {
     /// Partners move into one home: the younger one moves to the older one's home.
@@ -57,8 +69,9 @@ impl Simulation {
         );
     }
 
-    /// A grown child whose elder parent is short of food walks over and brings some. Runs on a cadence per child.
-    pub(crate) fn care_for_elder_parent(
+    /// Dependents ask either parent. Adults check on aging parents and partners.
+    /// Only inspect family links, even in a crowded settlement.
+    pub(crate) fn household_care(
         &mut self,
         idx: usize,
         org_idx_by_id: &FxHashMap<crate::intern::Sym, usize>,
@@ -67,66 +80,137 @@ impl Simulation {
         if !self.on_minute(CARE_STEP, idx as u64) {
             return;
         }
-        {
-            let o = &self.organisms[idx];
-            if !o.alive
-                || o.journey.is_some()
-                || o.wander_target.is_some()
-                || o.energy < CHILD_SPARE
-                || !matches!(
-                    AgeStage::from_age(o.age, o.max_age),
-                    AgeStage::Adult | AgeStage::Elder
-                )
-            {
-                return;
-            }
+        let o = &self.organisms[idx];
+        let dependent = !AgeStage::from_age(o.age, o.max_age).can_teach();
+        if dependent && o.energy >= HUNGRY && o.hydration >= 0.35 {
+            return;
         }
-        let parents = [
-            Some(self.organisms[idx].parent_id.clone()),
-            self.organisms[idx].father_id.clone(),
+        let family = [
+            (Some(o.parent_id.as_str()), false),
+            (o.father_id.as_deref(), false),
+            (o.partner_id.as_deref(), true),
         ];
-        let elder = parents
+        let visit = family
             .into_iter()
-            .flatten()
-            .filter(|id| !id.is_empty())
-            .filter_map(|id| org_idx_by_id.get(id.as_str()).copied())
-            .filter(|&p| {
-                let e = &self.organisms[p];
-                e.alive && e.energy < ELDER_HUNGRY && AgeStage::from_age(e.age, e.max_age) == AgeStage::Elder
+            .filter_map(|(id, partner)| {
+                let id = id.filter(|s| !s.is_empty())?;
+                let other = *org_idx_by_id.get(id)?;
+                if dependent {
+                    return (!partner).then(|| self.plan_care(other, idx, "parent")).flatten();
+                }
+                let relative = &self.organisms[other];
+                if partner {
+                    self.plan_care(idx, other, "partner")
+                } else if AgeStage::from_age(relative.age, relative.max_age) == AgeStage::Elder {
+                    self.plan_care(idx, other, "child")
+                } else {
+                    None
+                }
             })
-            .min();
-        let Some(elder) = elder else {
+            .max_by(|a, b| {
+                a.urgency
+                    .total_cmp(&b.urgency)
+                    .then_with(|| b.distance.cmp(&a.distance))
+            });
+        let Some(v) = visit else {
             return;
         };
-        let here = (self.organisms[idx].x as i32, self.organisms[idx].y as i32);
-        let there = (self.organisms[elder].x as i32, self.organisms[elder].y as i32);
-        if chebyshev(here, there) > CARE_RANGE {
+        let receiver = &self.organisms[v.recipient];
+        let there = (receiver.x as i32, receiver.y as i32);
+        let name = receiver.name.clone();
+        if v.distance > 2 {
+            if self.set_outing_target(v.giver, there) {
+                self.organisms[v.giver].think(&format!("checking on {name}"), tick);
+            }
             return;
         }
-        if chebyshev(here, there) > 2 {
-            self.set_outing_target(idx, there);
-            return;
+        let giver = &mut self.organisms[v.giver];
+        let (what, amount) = match v.supply {
+            Supply::Water => {
+                giver.inv_water -= 1;
+                ("water", 0.45)
+            }
+            Supply::Meal => {
+                giver.inv_food -= 1;
+                ("food", 0.3)
+            }
+            Supply::Share(amount) => {
+                giver.energy -= amount;
+                ("food", amount)
+            }
+        };
+        giver.last_fed_kin = tick;
+        giver.think(&format!("sharing {what} with {name}"), tick);
+        let id = giver.id.to_string();
+        let helper = giver.name.clone();
+        let e = &mut self.organisms[v.recipient];
+        match v.supply {
+            Supply::Water => e.hydration += amount,
+            _ => e.energy += amount,
         }
-        // Close enough: hand over the food.
-        let elder_name = self.organisms[elder].name.clone();
-        let child_name = self.organisms[idx].name.clone();
-        let child_id = self.organisms[idx].id;
-        self.organisms[idx].energy = (self.organisms[idx].energy - DELIVERY / 2.0).max(0.0);
-        let e = &mut self.organisms[elder];
-        e.energy = (e.energy + DELIVERY).min(1.0);
-        let trust = e.org_trust.entry(child_id.to_string()).or_insert(0.0);
+        let trust = e.org_trust.entry(id.clone()).or_insert(0.0);
         *trust = (*trust + 0.05).min(1.0);
-        self.organisms[idx].think(
-            &format!("bringing food to {}", crate::text::prefix_chars(&elder_name, 4)),
-            tick,
-        );
-        self.organisms[elder].log_life_rel(
+        e.log_life_rel(
             tick,
             "care",
-            format!("fed by my child {child_name}"),
-            Some(child_id.to_string()),
-            Some(child_name),
+            format!("my {} {helper} brought me {what}", v.relation),
+            Some(id),
+            Some(helper),
         );
+    }
+
+    fn plan_care(&self, giver: usize, recipient: usize, relation: &'static str) -> Option<Visit> {
+        let g = &self.organisms[giver];
+        let r = &self.organisms[recipient];
+        if giver == recipient
+            || !g.alive
+            || !r.alive
+            || g.journey.is_some()
+            || r.journey.is_some()
+            || g.fear_level >= 0.4
+            || g.health < 0.5
+            || g.water_ticks > 0
+            || g.energy < RESERVE
+            || g.hydration < 0.5
+            || !AgeStage::from_age(g.age, g.max_age).can_teach()
+            || (g.last_fed_kin != 0 && self.tick_count.saturating_sub(g.last_fed_kin) < 60)
+        {
+            return None;
+        }
+        let there = (r.x as i32, r.y as i32);
+        let distance = chebyshev((g.x as i32, g.y as i32), there);
+        if distance > CARE_RANGE
+            || (distance > 2
+                && (g.wander_target.is_some()
+                    || g.intent.is_some()
+                    || g.mounted_vehicle.is_some()
+                    || !self.is_good_land_target(there.0, there.1)
+                    || g.route.borrow().recently_blocked(there)))
+        {
+            return None;
+        }
+        let water = r.hydration < 0.35 && r.inv_water == 0 && g.inv_water > 0;
+        let food = r.energy < HUNGRY && r.inv_food == 0 && (g.inv_food > 0 || g.energy >= RESERVE + 0.05);
+        let (supply, urgency) = if water && (!food || r.hydration <= r.energy) {
+            (Supply::Water, 1.0 - r.hydration)
+        } else if food {
+            let supply = if g.inv_food > 0 {
+                Supply::Meal
+            } else {
+                Supply::Share(DELIVERY.min(g.energy - RESERVE))
+            };
+            (supply, 1.0 - r.energy)
+        } else {
+            return None;
+        };
+        Some(Visit {
+            giver,
+            recipient,
+            supply,
+            urgency,
+            distance,
+            relation,
+        })
     }
 }
 
@@ -145,6 +229,11 @@ mod tests {
         o.home_x = x;
         o.home_y = y;
         o.energy = 0.9;
+        o.inv_food = 0;
+        o.inv_water = 0;
+        o.last_fed_kin = 0;
+        o.health = 1.;
+        o.intent = None;
         o.hydration = 0.9;
         o.fear_level = 0.0;
         o.journey = None;
@@ -153,6 +242,78 @@ mod tests {
 
     fn index_of(sim: &Simulation) -> FxHashMap<crate::intern::Sym, usize> {
         sim.organisms.iter().enumerate().map(|(i, o)| (o.id, i)).collect()
+    }
+
+    fn family() -> Simulation {
+        let mut s = Simulation::new(99);
+        s.organisms.truncate(3);
+        person(&mut s, 0, 100., 100., 2000);
+        person(&mut s, 1, 101., 100., 3200);
+        person(&mut s, 2, 102., 100., 3200);
+        s.organisms[0].parent_id = s.organisms[1].id.to_string();
+        s.organisms[0].father_id = Some(s.organisms[2].id.to_string());
+        s.tick_count = 4500;
+        s
+    }
+
+    #[test]
+    fn reachable_need_beats_family_order_and_sharing_conserves_energy() {
+        let mut s = family();
+        s.organisms[1].energy = 0.05;
+        s.organisms[1].x = 150.;
+        s.organisms[2].energy = 0.2;
+        s.organisms[0].energy = 0.62;
+        let ids = index_of(&s);
+        s.household_care(0, &ids);
+        assert_eq!(s.organisms[1].energy, 0.05);
+        assert_eq!(s.organisms[0].energy, RESERVE);
+        assert!((s.organisms[2].energy - 0.27).abs() < 1e-6);
+    }
+
+    #[test]
+    fn child_asks_the_parent_who_has_water_then_waits_for_food() {
+        let mut s = family();
+        s.organisms[0].age = 300;
+        s.organisms[0].energy = 0.25;
+        s.organisms[0].hydration = 0.1;
+        s.organisms[2].inv_water = 1;
+        s.organisms[2].inv_food = 1;
+        let ids = index_of(&s);
+        s.household_care(0, &ids);
+        assert_eq!(s.organisms[2].inv_water, 0);
+        assert!(s.organisms[0].hydration > 0.5);
+        assert_eq!(s.organisms[0].energy, 0.25);
+        s.organisms[1].alive = false;
+        s.tick_count += CARE_STEP;
+        s.household_care(0, &ids);
+        assert_eq!(s.organisms[2].inv_food, 1);
+        s.tick_count += 60;
+        s.household_care(0, &ids);
+        assert_eq!(s.organisms[2].inv_food, 0);
+        assert!(s.organisms[0].energy > HUNGRY);
+        assert!(s.organisms[0].life_log.iter().any(|e| e.category == "care"));
+    }
+
+    #[test]
+    fn partner_care_respects_danger_and_personal_supplies() {
+        let mut s = family();
+        s.organisms[0].partner_id = Some(s.organisms[2].id.to_string());
+        s.organisms[0].father_id = None;
+        s.organisms[2].age = 1900;
+        s.organisms[2].hydration = 0.1;
+        s.organisms[0].inv_water = 1;
+        s.organisms[0].fear_level = 0.8;
+        let ids = index_of(&s);
+        s.household_care(0, &ids);
+        assert_eq!(s.organisms[0].inv_water, 1);
+        s.organisms[0].fear_level = 0.;
+        s.organisms[2].inv_water = 1;
+        s.household_care(0, &ids);
+        assert_eq!(s.organisms[0].inv_water, 1);
+        s.organisms[2].inv_water = 0;
+        s.household_care(0, &ids);
+        assert_eq!(s.organisms[0].inv_water, 0);
+        assert!(s.organisms[2].hydration > 0.5);
     }
 
     #[test]
@@ -191,12 +352,12 @@ mod tests {
         // A tick on the child's care cadence.
         sim.tick_count = 15 * 300 + child as u64;
 
-        sim.care_for_elder_parent(child, &ids);
+        sim.household_care(child, &ids);
         assert_eq!(sim.organisms[child].wander_target, Some((100, 100)));
 
         sim.organisms[child].x = 101.0;
         sim.organisms[child].wander_target = None;
-        sim.care_for_elder_parent(child, &ids);
+        sim.household_care(child, &ids);
         assert!(sim.organisms[elder].energy > 0.2, "the elder is fed");
     }
 }

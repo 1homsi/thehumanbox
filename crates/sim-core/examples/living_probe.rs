@@ -23,7 +23,7 @@ fn main() {
     let mut jobs = BTreeMap::<String, String>::new();
     let mut switches = 0;
     let mut downturns = BTreeSet::<String>::new();
-    println!("day,alive,births,age_deaths,hunger_deaths,combat_deaths,generation,knowledge,lost,lessons,skilled,towns,connected_towns,plots,deliveries,wealth,treasury,governments,religions,prayers,festivals,era,ms_per_tick,adults,unassigned,career_changes,care_gaps,build_gaps,empty_purses,food_units,woodland,wildlife,emissions,unrest,piety,workers,seeking,sales,active_markets,recessions,recoveries");
+    println!("day,alive,births,age_deaths,hunger_deaths,combat_deaths,generation,knowledge,lost,lessons,skilled,towns,connected_towns,plots,deliveries,wealth,treasury,governments,religions,prayers,festivals,era,ms_per_tick,adults,unassigned,career_changes,care_gaps,build_gaps,empty_purses,food_units,woodland,wildlife,emissions,unrest,piety,workers,seeking,sales,active_markets,recessions,recoveries,dependents,hungry_dependents,thirsty_dependents,care_recipients");
     for day in 0..=days {
         let start = Instant::now();
         if day != 0 {
@@ -82,7 +82,23 @@ fn main() {
         let mut care = BTreeSet::new();
         let mut sick = BTreeSet::new();
         let mut current = BTreeMap::new();
+        let mut dependents = 0;
+        let mut hungry = 0;
+        let mut thirsty = 0;
+        let mut recipients = 0;
         for o in people.clone() {
+            if o.age_stage() != AgeStage::Adult {
+                dependents += 1;
+                hungry += usize::from(o.energy < 0.45);
+                thirsty += usize::from(o.hydration < 0.35);
+            }
+            // Count surviving recipients once per day, even after multiple visits.
+            if o.life_log
+                .iter()
+                .any(|e| e.category == "care" && e.tick > sim.tick_count.saturating_sub(DAY_LENGTH))
+            {
+                recipients += 1;
+            }
             if o.infection > 0.2 {
                 sick.insert(o.lineage_id.as_str());
             }
@@ -161,7 +177,7 @@ fn main() {
         let deliveries: u64 = sim.trade_routes.iter().map(|r| u64::from(r.deliveries)).sum();
         let treasury: u64 = sim.governments.values().map(|g| g.treasury).sum();
         let h = &sim.history;
-        println!("{day},{alive},{},{},{},{},{generation},{},{},{},{skilled},{},{},{plotted},{deliveries},{wealth},{treasury},{},{},{},{},{},{elapsed:.4},{adults},{unassigned},{switches},{care_gaps},{build_gaps},{empty},{food},{woodland},{wildlife},{emissions:.2},{unrest},{piety:.4},{workers},{seeking},{sales},{active},{recessions},{recoveries}",
+        println!("{day},{alive},{},{},{},{},{generation},{},{},{},{skilled},{},{},{plotted},{deliveries},{wealth},{treasury},{},{},{},{},{},{elapsed:.4},{adults},{unassigned},{switches},{care_gaps},{build_gaps},{empty},{food},{woodland},{wildlife},{emissions:.2},{unrest},{piety:.4},{workers},{seeking},{sales},{active},{recessions},{recoveries},{dependents},{hungry},{thirsty},{recipients}",
             h.births,h.deaths_old_age,h.deaths_starvation,h.deaths_combat,
             knowledge.len(), remembered.len()-knowledge.len(),sim.lessons_watched,
             towns.clone().count(),towns.filter(|t|connected.contains(&t.id)).count(),
