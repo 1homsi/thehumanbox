@@ -539,7 +539,10 @@ impl Simulation {
             {
                 action_succeeded = r > 0.0;
                 signal_reward += r;
-                self.charge_exertion(f, 0.0015);
+                // Diagnostic: isolate effort charged for rejected crossings.
+                if action_succeeded || !matches!(action, 211 | 212) {
+                    self.charge_exertion(f, 0.0015);
+                }
                 if action == 288 && action_succeeded {
                     // Caravan payoff is delayed until the destination really
                     // receives the cargo. Preserve the dispatch perception on
