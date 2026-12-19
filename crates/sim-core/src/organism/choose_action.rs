@@ -659,13 +659,21 @@ impl Organism {
                 set_thought!("following kin to food");
                 return (action, thought);
             }
-            if let Some(action) = self
-                .find_trail_target(grid, TrailKind::Food, 12)
-                .filter(|&t| open(t))
-                .and_then(step_dry)
-            {
-                set_thought!("following food trail");
-                return (action, thought);
+            // Eating leaves a strong trail on the emptied patch. Visible food
+            // was checked above: only investigate clues beyond that search.
+            // Reject before ranking so a spent trail cannot mask a useful one.
+            for _ in 0..3 {
+                let Some(site) = self.find_trail_target_where(grid, TrailKind::Food, 12, |t| {
+                    (t.0 - ix).abs() + (t.1 - iy).abs() > scan_r
+                        && open(t)
+                        && self.danger_memory.get(&t).copied().unwrap_or_default() < 0.45
+                }) else {
+                    break;
+                };
+                if let Some(action) = step_dry(site) {
+                    set_thought!("following food trail");
+                    return (action, thought);
+                }
             }
             // Nothing within reach on dry land: what lay across the water is
             // set aside for a while, so they stop turning back toward it.
