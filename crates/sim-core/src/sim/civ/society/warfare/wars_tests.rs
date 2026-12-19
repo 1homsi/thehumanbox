@@ -310,6 +310,7 @@ fn an_ally_sends_grain_to_a_starving_town_along_the_road_and_is_thanked() {
         .map(|o| 9 - u32::from(o.inv_food))
         .sum();
     assert_eq!(sent, caravan.amount);
+    assert_eq!(sent, 16, "a two-meal buffer for eight hungry people");
     assert_eq!(sim.diplomacy.stats.relief_shipments, 1);
 
     sim.tick_relief();
@@ -330,7 +331,8 @@ fn an_ally_sends_grain_to_a_starving_town_along_the_road_and_is_thanked() {
     assert!(sim
         .organisms
         .iter()
-        .any(|o| o.lineage_id == "hill" && o.inv_food > 0));
+        .filter(|o| o.lineage_id == "hill")
+        .all(|o| o.inv_food == 2));
     assert!(sim.diplomacy.relations.weight("hill", "ford", MemoryKind::Relief) > 0.25);
 }
 

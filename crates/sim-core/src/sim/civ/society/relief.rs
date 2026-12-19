@@ -31,6 +31,13 @@ struct Larder {
 }
 
 impl Larder {
+    fn exportable(&self) -> u32 {
+        // Personal food already excludes each carrier's last meal. Hold back
+        // one more round for people with no food and a small public reserve.
+        self.stock
+            .saturating_sub(self.hungry as u32 + (self.pop as u32).div_ceil(4))
+    }
+
     fn hunger(&self) -> f32 {
         self.hungry as f32 / self.pop.max(1) as f32
     }
@@ -123,7 +130,7 @@ impl Simulation {
         for (i, o) in self.organisms.iter().enumerate().filter(|(_, o)| o.alive) {
             members.entry(o.lineage_id.to_string()).or_default().push(i);
         }
-        let needy: Vec<String> = larders
+        let mut needy: Vec<String> = larders
             .iter()
             .filter(|(l, t)| {
                 t.pop >= FAMINE_MIN_PEOPLE
@@ -133,6 +140,14 @@ impl Simulation {
             })
             .map(|(l, _)| l.clone())
             .collect();
+        // Limited stores go first to the towns where the largest fraction
+        // are hungry, then the largest number. Preserve stable ties.
+        needy.sort_by(|a, b| {
+            larders[b]
+                .hunger()
+                .total_cmp(&larders[a].hunger())
+                .then_with(|| larders[b].hungry.cmp(&larders[a].hungry))
+        });
         let moods: BTreeMap<String, BTreeMap<crate::intern::Sym, f32>> = if needy.is_empty() {
             BTreeMap::new()
         } else {
@@ -155,6 +170,7 @@ impl Simulation {
                 .filter(|(d, t)| {
                     **d != needy
                         && t.stock >= DONOR_MIN_STOCK
+                        && t.exportable() > 0
                         && t.hunger() <= DONOR_HUNGRY_MAX
                         && t.centre.is_some_and(|c| chebyshev(c, to) <= RELIEF_REACH)
                 })
@@ -167,17 +183,17 @@ impl Simulation {
             let Some(from) = larders[&donor].centre else {
                 continue;
             };
-            let want = (larders[&donor].stock / 3).min(RELIEF_MAX);
-            let sent = self.withdraw_food(&donor, want);
+            let donor_stores = larders[&donor];
+            let want = (donor_stores.stock / 3)
+                .min(RELIEF_MAX)
+                .min(donor_stores.exportable())
+                .min((larders[&needy].hungry as u32).saturating_mul(2));
+            let sent = self.ship_surplus(&donor, &needy, from, to, want, CaravanKind::Relief);
             if sent == 0 {
                 continue;
             }
             if let Some(l) = larders.get_mut(&donor) {
                 l.stock = l.stock.saturating_sub(sent);
-            }
-            if !send_shipment(self, &donor, &needy, from, to, sent, CaravanKind::Relief) {
-                crate::sim::civ::land::village_stores::deposit(self, &donor, sent);
-                continue;
             }
             self.diplomacy.stats.relief_shipments += 1;
             self.diplomacy.stats.relief_food += sent;
@@ -215,17 +231,16 @@ impl Simulation {
             if v.hunger() >= FAMINE_SHARE || v.stock < TRIBUTE_MIN * 2 {
                 continue;
             }
-            let want = (v.stock / 8).clamp(TRIBUTE_MIN, TRIBUTE_MAX);
-            let sent = self.withdraw_food(&vassal, want);
+            let want = (v.stock / 8).clamp(TRIBUTE_MIN, TRIBUTE_MAX).min(v.exportable());
+            if want < TRIBUTE_MIN {
+                continue;
+            }
+            let sent = self.ship_surplus(&vassal, &overlord, from, to, want, CaravanKind::Tribute);
             if sent == 0 {
                 continue;
             }
             if let Some(l) = larders.get_mut(&vassal) {
                 l.stock = l.stock.saturating_sub(sent);
-            }
-            if !send_shipment(self, &vassal, &overlord, from, to, sent, CaravanKind::Tribute) {
-                crate::sim::civ::land::village_stores::deposit(self, &vassal, sent);
-                continue;
             }
             self.diplomacy.stats.tribute_shipments += 1;
             let name = self.tribe_name(&vassal);
@@ -237,7 +252,17 @@ impl Simulation {
         }
     }
 
-    fn withdraw_food(&mut self, lineage: &str, want: u32) -> u32 {
+    /// Reserve the exact contents of each source. A failed dispatch must
+    /// leave both household inventories and warehouse stocks untouched.
+    fn ship_surplus(
+        &mut self,
+        lineage: &str,
+        receiver: &str,
+        from: [i32; 2],
+        to: [i32; 2],
+        want: u32,
+        kind: CaravanKind,
+    ) -> u32 {
         let mut stores: Vec<(u32, u32, usize)> = self
             .buildings
             .iter()
@@ -252,12 +277,13 @@ impl Simulation {
             .collect();
         stores.sort_unstable();
         let mut left = want;
+        let mut grain = Vec::new();
         for (_, _, i) in stores {
             if left == 0 {
                 break;
             }
             let take = self.buildings[i].stock.min(left);
-            self.buildings[i].stock -= take;
+            grain.push((i, take));
             left -= take;
         }
         let mut carriers: Vec<(u8, usize)> = self
@@ -268,16 +294,27 @@ impl Simulation {
             .map(|(i, o)| (u8::MAX - o.inv_food, i))
             .collect();
         carriers.sort_unstable();
+        let mut meals = Vec::new();
         for (_, i) in carriers {
             if left == 0 {
                 break;
             }
-            let o = &mut self.organisms[i];
+            let o = &self.organisms[i];
             let take = u32::from(o.inv_food - SPARE_FOOD).min(left);
-            o.inv_food -= take as u8;
+            meals.push((i, take as u8));
             left -= take;
         }
-        want - left
+        let sent = want - left;
+        if sent == 0 || !send_shipment(self, lineage, receiver, from, to, sent, kind) {
+            return 0;
+        }
+        for (i, take) in grain {
+            self.buildings[i].stock -= take;
+        }
+        for (i, take) in meals {
+            self.organisms[i].inv_food -= take;
+        }
+        sent
     }
 
     pub(crate) fn note_shipment_delivered(&mut self, kind: CaravanKind, sender: &str, receiver: &str) {
@@ -298,5 +335,51 @@ impl Simulation {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod relief_tests {
+    use super::*;
+    use crate::sim::buildings::Building;
+
+    #[test]
+    fn rejected_route_preserves_every_source_and_valid_route_spends_once() {
+        let mut s = Simulation::new(91);
+        s.buildings.clear();
+        s.organisms.truncate(2);
+        s.organisms[0].lineage_id = "oak".into();
+        s.organisms[0].inv_food = 5;
+        s.organisms[1].lineage_id = "ash".into();
+        let mut store = Building::new(101, BuildingKind::Warehouse, 100, 100, Some("oak".into()), 0);
+        store.condition = 1.;
+        store.stock = 3;
+        s.buildings.push(store);
+        assert_eq!(
+            s.ship_surplus("oak", "ash", [100, 100], [-1, 5], 8, CaravanKind::Relief),
+            0
+        );
+        assert_eq!(s.organisms[0].inv_food, 5);
+        assert_eq!(s.buildings[0].stock, 3);
+        assert_eq!(
+            s.ship_surplus("oak", "ash", [100, 100], [120, 100], 8, CaravanKind::Relief),
+            7
+        );
+        assert_eq!(s.organisms[0].inv_food, 1);
+        assert_eq!(s.buildings[0].stock, 0);
+        assert_eq!(s.caravans.last().unwrap().amount, 7);
+    }
+
+    #[test]
+    fn large_donor_keeps_a_public_reserve_and_food_for_its_hungry() {
+        let mut l = Larder {
+            pop: 100,
+            hungry: 8,
+            stock: 40,
+            ..Default::default()
+        };
+        assert_eq!(l.exportable(), 7);
+        l.stock = 32;
+        assert_eq!(l.exportable(), 0);
     }
 }
