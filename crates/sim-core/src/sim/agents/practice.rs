@@ -229,27 +229,15 @@ impl Simulation {
                 (Some("Granaries"), Kind::Granary) if b.stock > 0 && o.inv_food > 0 => {
                     Some((Skill::Farming, "drying seed grain for spring"))
                 }
-                (Some("Guilds"), Kind::Forge | Kind::Workshop) => {
-                    Some((Skill::Crafting, "making a guild apprentice's first tools"))
+                // Successors retain their predecessor's training sites and skills.
+                // A new task at an ordinary site shouldn't displace a nearer job.
+                (Some("Guilds"), Kind::Market) => Some((Skill::Crafting, "negotiating a guild cloth order")),
+                (Some("Sanitation"), Kind::Workshop) => Some((Skill::Building, "fitting a clean water pump")),
+                (Some("Sanitation"), Kind::School) => Some((Skill::Building, "drawing sewer plans")),
+                (Some("Mass Transit"), Kind::PowerPlant) => {
+                    Some((Skill::Building, "wiring a tram substation"))
                 }
-                (Some("Universities"), Kind::School | Kind::Library) => {
-                    Some((Skill::Crafting, "copying a scholar's manuscript"))
-                }
-                (Some("Sanitation"), Kind::Well | Kind::Workshop) => {
-                    Some((Skill::Building, "fitting a clean water pump"))
-                }
-                (Some("Mass Transit"), Kind::Factory | Kind::Workshop) => {
-                    Some((Skill::Crafting, "fitting tram brakes"))
-                }
-                (Some("Telemedicine"), Kind::Hospital | Kind::Clinic) => {
-                    Some((Skill::Healing, "checking on a remote patient"))
-                }
-                (Some("Earth Observation"), Kind::Datacenter | Kind::School) => {
-                    Some((Skill::Farming, "mapping dry fields from satellite images"))
-                }
-                (Some("Mission Control"), Kind::Spaceport | Kind::Datacenter) => {
-                    Some((Skill::Crafting, "checking a launch countdown"))
-                }
+                (Some("Mass Transit"), Kind::Factory) => Some((Skill::Crafting, "fitting tram brakes")),
                 (Some("Commerce"), Kind::Market) => Some((Skill::Crafting, "haggling over cloth")),
                 (Some("Public Works"), Kind::Workshop) => Some((Skill::Building, "studying road plans")),
                 (Some("Public Works"), Kind::School) => Some((Skill::Building, "studying bridge plans")),
@@ -273,6 +261,15 @@ impl Simulation {
                 (Some("Caravans"), Kind::Market) => "packing produce for the caravan",
                 (Some("Caravans"), Kind::Workshop) => "making a wagon axle",
                 (Some("Aqueducts"), Kind::Workshop) => "cutting stone for a water channel",
+                (Some("Guilds"), Kind::Forge) => "making a guild apprentice's first tools",
+                (Some("Guilds"), Kind::Workshop) => "fitting a guildhall door frame",
+                (Some("Universities"), Kind::School | Kind::Library) => "copying a scholar's manuscript",
+                (Some("Mass Transit"), Kind::Workshop) => "rebuilding a tram motor",
+                (Some("Telemedicine"), Kind::Hospital | Kind::Clinic) => "checking on a remote patient",
+                (Some("Earth Observation"), Kind::Datacenter | Kind::School) => "assembling satellite maps",
+                (Some("Mission Control"), Kind::Spaceport | Kind::Datacenter) => {
+                    "checking a launch countdown"
+                }
                 _ => task,
             };
             if o.skills.dreads(skill) {
