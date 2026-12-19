@@ -462,6 +462,8 @@
       "movedInWith": "переїхав жити: {name}",
       "movedInWithMe": "{name} переїхав до мене",
       "fedByChild": "мене годує моя дитина {name}",
+      "broughtWater": "вода від {name}",
+      "sharedFood": "їжа від {name}",
       "partedWays": "розійшовся: {name}"
     },
     "category": {
