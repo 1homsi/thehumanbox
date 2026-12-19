@@ -247,12 +247,12 @@ impl Simulation {
                 let mut progress = self.historical_eras.get(lid).copied().unwrap_or_default();
                 // The city ages must remain supported continuously. A lost
                 // service returns the town to its last discovery until rebuilt.
-                if progress.index == 4 && step.is_none() {
+                if progress.index >= 4 && step.is_none() {
                     progress.index = 3;
                     self.historical_eras.insert(*lid, progress);
                 }
                 let ready = progress.next(prev).is_some_and(|age| {
-                    if progress.index == 3 {
+                    if progress.index >= 3 {
                         return step.is_some();
                     }
                     if progress.remaining(prev, entered, now) > 0 || !knows(age.discovery) {
@@ -276,7 +276,7 @@ impl Simulation {
                         now,
                         "era_advance",
                         &name,
-                        &if progress.index == 4 {
+                        &if progress.index >= 4 {
                             format!(
                                 "{name} entered the {} era with its town services in place.",
                                 age.name

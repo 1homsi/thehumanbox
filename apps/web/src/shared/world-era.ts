@@ -13,7 +13,7 @@ export function supportedEra(row: Progress) {
 export function worldEra(world: Pick<WorldState, 'current_era' | 'lineage_era_progress'> | null) {
   const rows = world?.lineage_era_progress
   if (!rows?.length) return world?.current_era
-  const rank = (row: Progress) => row.era_rank ?? 5 * eraIndex(row.era_name)
+  const rank = (row: Progress) => row.era_rank ?? 6 * eraIndex(row.era_name)
   const population = (r: Progress) => r.lineage_population ?? r.pop
   const sorted = rows.filter((r) => population(r) > 0).sort((a, b) => rank(a) - rank(b))
   let remaining = sorted.reduce((total, row) => total + population(row), 0)
