@@ -129,6 +129,13 @@ impl Simulation {
             }
         }
 
+        if self.organisms[idx].energy < 0.28
+            && self.season() == "scarcity"
+            && super::due(self.tick_count, f.dt, 15, idx as u64)
+        {
+            self.ask_for_winter_meal(idx, spatial, spatial_buf);
+        }
+
         if !dormant {
             let climate = self.climate(night);
             drain_and_eat(
