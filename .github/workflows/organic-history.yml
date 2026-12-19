@@ -3,11 +3,12 @@ on:
   pull_request:
     paths:
       - 'crates/sim-core/examples/organic_history.rs'
+      - 'scripts/long-ages.txt'
       - '.github/workflows/organic-history.yml'
   workflow_dispatch:
     inputs:
       resume:
-        description: Continue a stalled checkpoint and require all 131 observations
+        description: Continue a stalled checkpoint and require all 231 observations
         type: boolean
         default: false
       replay_run:
@@ -182,4 +183,39 @@ jobs:
     timeout-minutes: 340
     env:
       STAGE: '6'
+    steps: *history-steps
+  history_7:
+    needs: history_6
+    runs-on: ubuntu-24.04
+    strategy: &late-matrix
+      fail-fast: false
+      matrix:
+        seed: [42, 91, 706]
+    timeout-minutes: 340
+    env:
+      STAGE: '7'
+    steps: *history-steps
+  history_8:
+    needs: history_7
+    runs-on: ubuntu-24.04
+    strategy: *late-matrix
+    timeout-minutes: 340
+    env:
+      STAGE: '8'
+    steps: *history-steps
+  history_9:
+    needs: history_8
+    runs-on: ubuntu-24.04
+    strategy: *late-matrix
+    timeout-minutes: 340
+    env:
+      STAGE: '9'
+    steps: *history-steps
+  history_10:
+    needs: history_9
+    runs-on: ubuntu-24.04
+    strategy: *late-matrix
+    timeout-minutes: 340
+    env:
+      STAGE: '10'
     steps: *history-steps

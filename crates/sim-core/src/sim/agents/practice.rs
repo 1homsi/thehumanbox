@@ -7,6 +7,8 @@ use crate::organism::skills::Skill;
 use crate::sim::spatial::SpatialIndex;
 use crate::sim::{buildings::BuildingKind as Kind, cosmos::DAY_LENGTH, era::Era, simulation::Simulation};
 
+mod long_ages;
+
 #[derive(Debug, Clone, Copy)]
 pub struct Shift {
     site: u32,
@@ -218,6 +220,7 @@ impl Simulation {
         if era < Era::Bronze && city != Some("Granaries") {
             return;
         }
+        let lesson = city.and_then(long_ages::lesson);
         let mut best = None;
         self.buildings.any_near(here.0, here.1, 16, |b| {
             if b.owner_lineage != Some(o.lineage_id) || !b.is_operational() || b.damage >= 0.5 {
@@ -257,9 +260,10 @@ impl Simulation {
                     Some((Skill::Building, "checking distribution lines"))
                 }
                 (Some("Power Grid"), Kind::Factory) => Some((Skill::Crafting, "fitting electric motors")),
-                (Some(age), kind) if era >= Era::Space && era >= kind.era_unlock() => {
-                    future_opening(age, kind)
-                }
+                (Some(age), kind) if era >= Era::Space && era >= kind.era_unlock() => match &lesson {
+                    Some(l) => l.opening(kind, o.skills.level(l.skill)),
+                    None => future_opening(age, kind),
+                },
                 _ => None,
             };
             let Some((skill, task)) =
@@ -336,7 +340,7 @@ impl Simulation {
 mod tests {
     use super::*;
     use crate::{sim::buildings::Building, world::tiles::Tile};
-    fn factory_world() -> Simulation {
+    pub(super) fn factory_world() -> Simulation {
         let mut s = Simulation::new(71);
         for x in 95..120 {
             for y in 95..120 {

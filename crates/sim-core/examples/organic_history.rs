@@ -6,7 +6,8 @@ use sim_core::sim::{
 };
 use std::collections::BTreeSet;
 
-const EXPECTED_ERAS: usize = 131;
+const EXPECTED_ERAS: usize = 231;
+const STAGES: u64 = 10;
 
 fn required_eras() -> BTreeSet<&'static str> {
     let mut names = BTreeSet::new();
@@ -26,6 +27,30 @@ fn required_eras() -> BTreeSet<&'static str> {
 #[test]
 fn browser_history_includes_every_intermediate_stage() {
     assert_eq!(required_eras().len(), EXPECTED_ERAS);
+}
+
+#[test]
+fn every_long_age_matches_the_catalog_and_has_its_own_residence() {
+    let mut unique = BTreeSet::new();
+    let mut days = 0;
+    for row in include_str!("../../../scripts/long-ages.txt").lines() {
+        let mut columns = row.split('|');
+        let base = columns.next().unwrap();
+        let era = LADDER.into_iter().find(|e| format!("{e:?}") == base).unwrap();
+        let mut progress = history::Progress::default();
+        for name in columns {
+            assert!(unique.insert(name));
+            assert_eq!(progress.next(era).unwrap().name, name);
+            progress.index += 1;
+            let duration = progress.remaining(era, 0, 0);
+            assert!(duration >= 40 * DAY_LENGTH, "{name} ends too early");
+            days += duration / DAY_LENGTH;
+        }
+        assert!(progress.next(era).is_none());
+    }
+    assert_eq!(unique.len(), 100);
+    assert!(days >= 4000);
+    println!("{} new stages spanning {days} simulation days", unique.len());
 }
 
 fn main() {
@@ -68,7 +93,7 @@ fn main() {
             .unwrap()
     };
     const DAYS: u64 = 1800;
-    assert!(resume || (1..=6).contains(&stage));
+    assert!(resume || (1..=STAGES).contains(&stage));
     let mut sim = if resume {
         Simulation::load_strict(seed, "stall.save").unwrap()
     } else if stage == 1 {
@@ -126,8 +151,9 @@ fn main() {
         }
         // Report a reversal separately from a world making no forward progress.
         let stalled = day >= last + 500 && (day - last).is_multiple_of(100);
-        // The new post-Space stages can be shorter than the old 50-day sampling interval.
-        if leader <= Era::Nebular || missing.contains(leader.name()) || day % 50 == 0 || stalled {
+        // Sample daily even after the first lineage reaches Starweave.
+        // Slower towns can still supply a missing observation.
+        {
             let frame = sim.state_json();
             let rows = frame["lineage_era_progress"]
                 .as_array()
@@ -140,8 +166,12 @@ fn main() {
                     if let Some(name) = row[key].as_str() {
                         if missing.remove(name) {
                             println!(
-                                "seed={seed} day={day} era={name} owner={} remaining={}",
+                                "seed={seed} day={day} era={name} owner={} population={} \
+                                 stay_ticks_left={} next_discovery={} remaining={}",
                                 row["lineage_id"],
+                                row["lineage_population"],
+                                row["stay_remaining"],
+                                row["next_discovery"],
                                 missing.len()
                             );
                             observed.push(format!("{day} {name}"));
@@ -178,5 +208,5 @@ fn main() {
     }
     std::fs::write("observations.txt", observed.join("\n")).unwrap();
     sim.save_result("world.save").unwrap();
-    assert!(!resume && stage < 6, "unobserved eras: {missing:?}");
+    assert!(!resume && stage < STAGES, "unobserved eras: {missing:?}");
 }
