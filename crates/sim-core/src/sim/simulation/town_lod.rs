@@ -763,7 +763,7 @@ impl Simulation {
             let target = match (purpose, activity, o.work) {
                 (Some(intent), _, _) => Some(intent.target),
                 (None, Activity::Work, Some(plan)) => Some(plan.spot),
-                _ => o.post(activity).map(|(place, _)| place),
+                _ => self.routine_post(i, activity).map(|(place, _)| place),
             };
             let Some(target) = target else {
                 continue;
@@ -924,7 +924,7 @@ impl Simulation {
         let activity = r.activity_at(phase);
         match (activity, o.work) {
             (Activity::Work, Some(plan)) => Some(plan.spot),
-            _ => r.place_of(activity),
+            _ => self.routine_post(idx, activity).map(|(place, _)| place),
         }
     }
 
@@ -1041,7 +1041,9 @@ impl Simulation {
                         let activity = r.activity_at(phase);
                         match o.work {
                             Some(plan) if activity == Activity::Work => Some((plan.spot, 0, false)),
-                            _ => o.post(activity).map(|(place, reach)| (place, reach, false)),
+                            _ => self
+                                .routine_post(idx, activity)
+                                .map(|(place, reach)| (place, reach, false)),
                         }
                     }),
                 },

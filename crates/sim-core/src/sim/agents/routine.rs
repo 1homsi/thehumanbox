@@ -524,6 +524,12 @@ impl Simulation {
         }
     }
 
+    /// Both ordinary and accelerated walks must recheck a cached school plan.
+    pub(crate) fn routine_post(&self, idx: usize, activity: Activity) -> Option<((i32, i32), i32)> {
+        let post = self.organisms[idx].post(activity)?;
+        (activity != Activity::School || self.local_school(idx) == Some(post.0)).then_some(post)
+    }
+
     pub(crate) fn routine_step(&self, idx: usize) -> Option<RoutineStep> {
         let o = &self.organisms[idx];
         let r = o.routine.as_ref()?;
@@ -584,11 +590,7 @@ impl Simulation {
                 }
             }
         }
-        let (place, reach) = o.post(activity)?;
-        // A daily plan can outlive a closure or a household move.
-        if activity == Activity::School && self.local_school(idx) != Some(place) {
-            return None;
-        }
+        let (place, reach) = self.routine_post(idx, activity)?;
         if !o.route.borrow_mut().settles(place, chebyshev(here, place), reach) {
             if o.route.borrow().recently_blocked(place) {
                 return None;
@@ -761,6 +763,7 @@ mod tests {
         sim.organisms[0].x = 100.;
         sim.buildings[1].damage = 0.8;
         sim.tick_school_places();
+        assert_eq!(sim.routine_post(0, Activity::School), None);
         assert!(sim.routine_step(0).is_none());
         assert_eq!(sim.plan_routine(0, 5).school, None);
     }
