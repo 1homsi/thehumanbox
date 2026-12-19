@@ -1,6 +1,5 @@
-//! Children whose parents are both dead are taken in by the nearest grown
-//! person of their tribe, who feeds them and keeps them close. Before this
-//! grief was the only thing an orphan got, and orphans starved.
+//! Children stay with a familiar guardian after losing both parents.
+//! Biological ancestry remains intact when a household takes someone in.
 
 use crate::math::DetMath;
 use crate::sim::agents::age_stage::AgeStage;
@@ -51,9 +50,20 @@ impl Simulation {
             .organisms
             .iter()
             .enumerate()
-            .filter(|(_, o)| o.alive && AgeStage::from_age(o.age, o.max_age) == AgeStage::Adult)
+            .filter(|(_, o)| o.alive && matches!(o.age_stage(), AgeStage::Adult | AgeStage::Elder))
             .map(|(i, _)| i)
             .collect();
+        let mut placements = crate::hashing::FxHashMap::default();
+        let mut load = vec![0usize; self.organisms.len()];
+        for &i in &orphans {
+            let kid = &self.organisms[i];
+            if let Some(id) = &kid.guardian_id {
+                if let Some(&g) = guardians.iter().find(|&&g| self.organisms[g].id.as_str() == id) {
+                    placements.insert(kid.parent_id.clone(), g);
+                    load[g] += 1;
+                }
+            }
+        }
         for oi in orphans {
             let (ox, oy, lineage) = {
                 let o = &self.organisms[oi];
@@ -62,25 +72,77 @@ impl Simulation {
             let guardian = guardians
                 .iter()
                 .copied()
-                .filter(|&g| self.organisms[g].lineage_id == lineage)
-                .map(|g| (g, (self.organisms[g].x - ox).det_hypot(self.organisms[g].y - oy)))
-                .filter(|&(_, d)| d <= GUARDIAN_RANGE)
-                .min_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
-            let Some((g, dist)) = guardian else {
+                .filter_map(|g| {
+                    let a = &self.organisms[g];
+                    let kid = &self.organisms[oi];
+                    let established = kid.guardian_id.as_deref() == Some(a.id.as_str());
+                    let family = crate::sim::agents::lessons::close_kin(kid, a);
+                    let sibling = placements.get(&kid.parent_id) == Some(&g);
+                    let d = (a.x - ox).det_hypot(a.y - oy);
+                    if d > GUARDIAN_RANGE
+                        || (a.lineage_id != lineage && !family && !established && !sibling)
+                        || kid.org_trust.get(a.id.as_str()).is_some_and(|&t| t <= -0.2)
+                        || (!established
+                            && (a.health < 0.45
+                                || a.infection > 0.5
+                                || a.fear_level > 0.6
+                                || a.journey.is_some()))
+                    {
+                        return None;
+                    }
+                    let emergency = kid.energy < 0.25 || kid.hydration < 0.25;
+                    let can_help = d <= STRAY
+                        && ((kid.energy < 0.25 && a.inv_food > 0)
+                            || (kid.hydration < 0.25 && a.inv_water > 0));
+                    let rank = (
+                        !established,
+                        emergency && !can_help,
+                        !sibling,
+                        !family,
+                        load[g] >= 3,
+                        !kid.friends.contains_key(a.id.as_str()),
+                    );
+                    Some((g, d, rank))
+                })
+                .min_by(|a, b| a.2.cmp(&b.2).then(a.1.total_cmp(&b.1)).then(a.0.cmp(&b.0)));
+            let Some((g, dist, _)) = guardian else {
                 continue;
             };
             if dist > STRAY {
                 let (gx, gy) = (self.organisms[g].x as i32, self.organisms[g].y as i32);
-                self.organisms[oi].begin_journey((gx, gy), "following the one who took me in", now);
+                if self.organisms[oi].journey.is_none() && self.organisms[oi].mounted_vehicle.is_none() {
+                    self.organisms[oi].begin_journey((gx, gy), "following the one who took me in", now);
+                }
+                continue;
             }
-            if self.organisms[oi].energy < HUNGRY && self.organisms[g].inv_food > 0 && dist <= STRAY + 2.0 {
+            if self.organisms[oi].energy < HUNGRY
+                && self.organisms[oi].inv_food == 0
+                && (self.organisms[g].inv_food > 1
+                    || (self.organisms[g].inv_food == 1 && self.organisms[g].energy >= 0.7))
+            {
                 self.organisms[g].inv_food -= 1;
                 let kid = &mut self.organisms[oi];
                 kid.energy = (kid.energy + 0.3).min(1.0);
                 kid.comfort = (kid.comfort + 0.05).min(1.0);
                 self.organisms[g].think("feeding an orphan", now);
             }
-            if self.orphans_cared.insert(self.organisms[oi].id.to_string()) {
+            if self.organisms[oi].hydration < 0.45
+                && self.organisms[oi].inv_water == 0
+                && (self.organisms[g].inv_water > 1
+                    || (self.organisms[g].inv_water == 1 && self.organisms[g].hydration >= 0.7))
+            {
+                self.organisms[g].inv_water -= 1;
+                self.organisms[oi].hydration += 0.18;
+            }
+            let id = self.organisms[g].id.to_string();
+            if self.organisms[oi].guardian_id.as_deref() != Some(&id) {
+                load[g] += 1;
+                placements.insert(self.organisms[oi].parent_id.clone(), g);
+                self.organisms[oi].guardian_id = Some(id.clone());
+                self.organisms[oi].home_x = self.organisms[g].home_x;
+                self.organisms[oi].home_y = self.organisms[g].home_y;
+                let trust = self.organisms[oi].org_trust.entry(id).or_default();
+                *trust = (*trust + 0.15).min(1.);
                 let name = self
                     .lineage_names
                     .get(lineage.as_str())
@@ -97,20 +159,6 @@ impl Simulation {
                 );
             }
         }
-        // Forget orphans who have grown up or died.
-        let still: crate::hashing::FxHashSet<&str> = self
-            .organisms
-            .iter()
-            .filter(|o| {
-                o.alive
-                    && matches!(
-                        AgeStage::from_age(o.age, o.max_age),
-                        AgeStage::Infant | AgeStage::Child
-                    )
-            })
-            .map(|o| o.id.as_str())
-            .collect();
-        self.orphans_cared.retain(|id| still.contains(id.as_str()));
     }
 }
 
@@ -171,6 +219,52 @@ mod tests {
             sim.events.iter().filter(|e| e.detail.contains("took in")).count(),
             1
         );
+    }
+
+    #[test]
+    fn siblings_stay_together_until_the_guardian_dies() {
+        let mut s = world();
+        for (id, x) in [("one", 50.), ("two", 55.)] {
+            let mut kid = person(id, "oak", 1500, x);
+            kid.parent_id = "lost".into();
+            s.organisms.push(kid);
+        }
+        s.organisms.push(person("a", "oak", 9000, 51.));
+        s.organisms.push(person("b", "oak", 9000, 55.));
+        s.tick_orphans();
+        assert!(s.organisms[..2]
+            .iter()
+            .all(|o| o.guardian_id.as_deref() == Some("a")));
+        s.organisms[3].x = 50.;
+        s.tick_orphans();
+        assert_eq!(s.events.len(), 2);
+        s.organisms[2].alive = false;
+        s.tick_orphans();
+        assert!(s.organisms[..2]
+            .iter()
+            .all(|o| o.guardian_id.as_deref() == Some("b") && o.parent_id == "lost"));
+    }
+
+    #[test]
+    fn distant_guardians_wait_for_a_reunion_and_protect_their_last_meal() {
+        let mut s = world();
+        let mut kid = person("kid", "oak", 1500, 50.);
+        kid.parent_id = "lost".into();
+        kid.energy = 0.2;
+        kid.hydration = 0.2;
+        let mut a = person("a", "oak", 9000, 70.);
+        a.inv_water = 2;
+        a.inv_food = 1;
+        a.energy = 0.3;
+        s.organisms = vec![kid, a];
+        s.tick_orphans();
+        assert!(s.events.is_empty());
+        assert_eq!(s.organisms[1].inv_water, 2);
+        s.organisms[0].x = 69.;
+        s.tick_orphans();
+        assert_eq!(s.organisms[1].inv_water, 1);
+        assert_eq!(s.organisms[1].inv_food, 1);
+        assert!(s.organisms[0].hydration > 0.3);
     }
 
     #[test]

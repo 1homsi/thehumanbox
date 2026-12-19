@@ -90,6 +90,8 @@ pub(crate) struct OrgSave {
     pub(super) aspiration: String,
     #[serde(default)]
     pub(super) orphaned_tick: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) guardian_id: Option<String>,
     #[serde(default)]
     pub(super) sleep_debt: f32,
     #[serde(default)]
@@ -332,6 +334,7 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         joy_ticks: o.joy_ticks,
         aspiration: o.aspiration.clone(),
         orphaned_tick: o.orphaned_tick,
+        guardian_id: o.guardian_id.clone(),
         sleep_debt: o.sleep_debt,
         directive: o.directive.clone(),
         directive_until: o.directive_until,
@@ -482,6 +485,7 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
     o.joy_ticks = s.joy_ticks;
     o.aspiration = s.aspiration;
     o.orphaned_tick = s.orphaned_tick;
+    o.guardian_id = s.guardian_id;
     o.sleep_debt = s.sleep_debt;
     o.directive = s.directive;
     o.directive_until = s.directive_until;
