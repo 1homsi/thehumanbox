@@ -613,6 +613,61 @@ fn winter_circle_attendance_survives_reload_and_defaults_to_none() {
 }
 
 #[test]
+fn household_grain_survives_reload_and_only_feeds_residents_at_home() {
+    use crate::sim::{
+        actions::{agriculture::store_grain::take_home_meal, try_apply},
+        buildings::{Building, BuildingKind},
+        era::Era,
+        spatial::SpatialIndex,
+    };
+    let mut s = Simulation::new(81);
+    s.buildings.clear();
+    let owner = s.organisms[0].lineage_id;
+    s.lineage_eras.insert(owner, Era::Bronze);
+    for o in &mut s.organisms[..2] {
+        o.x = 100.;
+        o.y = 100.;
+        o.home_x = 100.;
+        o.home_y = 100.;
+        o.lineage_id = owner;
+        o.age = o.max_age / 2;
+        o.energy = 0.8;
+        o.hydration = 0.8;
+        o.inv_food = 0;
+    }
+    let mut hut = Building::new(8, BuildingKind::Hut, 101, 100, Some(owner.to_string()), 0);
+    hut.condition = 1.;
+    s.buildings.push(hut);
+    s.organisms[0].specialty = Some("farmer".into());
+    s.organisms[0].discover("agriculture");
+    s.organisms[0].inv_food = 9;
+    let spatial = SpatialIndex::build(&s.organisms, 10);
+    let store = |s: &mut Simulation| try_apply(s, 0, 343, 100, 100, &spatial).unwrap_or_default();
+    assert!(store(&mut s) > 0.);
+    assert_eq!(store(&mut s), 0.);
+    assert_eq!(s.organisms[0].inv_food, 3);
+    let bytes = serde_json::to_vec(&s.to_save_state()).unwrap();
+    let mut s = Simulation::from_save(81, serde_json::from_slice(&bytes).unwrap());
+    assert_eq!(s.buildings[0].stock, 6);
+    s.organisms[1].energy = 0.2;
+    s.organisms[1].x = 90.;
+    take_home_meal(&mut s, 1);
+    s.organisms[1].x = 100.;
+    s.organisms[1].home_x = 90.;
+    take_home_meal(&mut s, 1);
+    s.organisms[1].home_x = 100.;
+    s.buildings[0].damage = 1.;
+    take_home_meal(&mut s, 1);
+    s.buildings[0].damage = 0.;
+    assert_eq!(s.buildings[0].stock, 6);
+    take_home_meal(&mut s, 1);
+    take_home_meal(&mut s, 1);
+    assert_eq!(s.organisms[1].inv_food, 1);
+    assert_eq!(s.buildings[0].stock, 5);
+    assert_eq!(s.organisms[1].energy, 0.2);
+}
+
+#[test]
 fn practice_in_a_trade_survives_a_save() {
     let mut sim = Simulation::new(0x5C11);
     sim.organisms[0].specialty = Some("farmer".into());

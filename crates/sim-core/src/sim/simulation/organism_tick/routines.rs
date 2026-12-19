@@ -8,6 +8,8 @@ impl Simulation {
         let spatial = f.spatial;
         let spatial_buf = &mut *f.spatial_buf;
 
+        crate::sim::actions::agriculture::store_grain::take_home_meal(self, idx);
+
         if self.organisms[idx].energy > 0.82
             && self.tick_count - self.organisms[idx].last_fed_kin >= 180
             && f.plan.as_ref().and_then(|p| p.feeds_kin) != Some(false)
