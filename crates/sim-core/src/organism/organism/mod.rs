@@ -105,6 +105,7 @@ pub struct Organism {
     pub last_experiment_tick: u64,
     pub tracking_lesson_day: Option<u64>,
     pub winter_circle_day: Option<u64>,
+    pub last_coat_tick: Option<u64>,
 
     pub directive: String,
     pub directive_until: u64,
@@ -300,6 +301,7 @@ impl Organism {
             last_experiment_tick: 0,
             tracking_lesson_day: None,
             winter_circle_day: None,
+            last_coat_tick: None,
             directive: String::new(),
             directive_until: 0,
             loneliness: 0.0,
