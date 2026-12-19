@@ -39,6 +39,8 @@ pub(crate) struct OrgSave {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(super) remember_speech: bool,
     pub(super) last_story_tick: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) bedtime_day: Option<u64>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) life_log_legacy: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -305,6 +307,7 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         },
         remember_speech: o.remember_speech,
         last_story_tick: o.last_story_tick,
+        bedtime_day: o.bedtime_day,
         life_log_legacy: Vec::new(),
         life_log: o.life_log.iter().cloned().collect(),
         discoveries: o.discoveries.iter().cloned().collect(),
@@ -446,6 +449,7 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
     o.carrying = s.carrying;
     o.carrying_type = s.carrying_type;
     o.last_story_tick = s.last_story_tick;
+    o.bedtime_day = s.bedtime_day;
     // Prefer the structured LifeEvent log; fall back to legacy string
     // log only if no structured entries exist (handles pre-LifeEvent
     // saves without losing the history).

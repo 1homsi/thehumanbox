@@ -92,6 +92,7 @@ pub struct Organism {
     /// child's word history can still read what they said.
     pub remember_speech: bool,
     pub last_story_tick: u64,
+    pub bedtime_day: Option<u64>,
     pub life_log: VecDeque<LifeEvent>,
     pub discoveries: Discoveries,
 
@@ -286,6 +287,7 @@ impl Organism {
             vocabulary: Vocabulary::from_hashmap(&crate::hashing::FxHashMap::default()),
             remember_speech: false,
             last_story_tick: 0,
+            bedtime_day: None,
             life_log: VecDeque::new(),
             discoveries: Discoveries::new(),
             home_x: x,
