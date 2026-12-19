@@ -441,6 +441,8 @@
       "movedInWith": "mudou-se para a casa de {name}",
       "movedInWithMe": "{name} mudou-se para a minha casa",
       "fedByChild": "alimentado por meu filho {name}",
+      "broughtWater": "{name} me trouxe água",
+      "sharedFood": "{name} dividiu a comida comigo",
       "partedWays": "separou-se de {name}"
     },
     "category": {
