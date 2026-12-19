@@ -232,9 +232,9 @@ impl Simulation {
                 (Some("Granaries"), Kind::Granary) if b.stock > 0 && o.inv_food > 0 => {
                     Some((Skill::Farming, "drying seed grain for spring"))
                 }
-                (Some("Guilds"), Kind::Forge | Kind::Workshop) => {
-                    Some((Skill::Crafting, "making a guild apprentice's first tools"))
-                }
+                // Merchants still train apprentices after guilds form. Smiths
+                // and carpenters keep teaching their own trades at local sites.
+                (Some("Guilds"), Kind::Market) => Some((Skill::Crafting, "negotiating a guild cloth order")),
                 (Some("Universities"), Kind::School | Kind::Library) => {
                     Some((Skill::Crafting, "copying a scholar's manuscript"))
                 }
@@ -277,6 +277,8 @@ impl Simulation {
                 (Some("Caravans"), Kind::Market) => "packing produce for the caravan",
                 (Some("Caravans"), Kind::Workshop) => "making a wagon axle",
                 (Some("Aqueducts"), Kind::Workshop) => "cutting stone for a water channel",
+                (Some("Guilds"), Kind::Forge) => "making a guild apprentice's first tools",
+                (Some("Guilds"), Kind::Workshop) => "fitting a guildhall door frame",
                 _ => task,
             };
             if o.skills.dreads(skill) {
