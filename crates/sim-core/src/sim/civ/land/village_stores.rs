@@ -201,7 +201,7 @@ pub(crate) fn emergency_pickup(sim: &mut Simulation, idx: usize) {
     let o = &sim.organisms[idx];
     if !o.alive
         || o.health <= 0.
-        || o.energy > 0.18
+        || o.energy >= 0.28
         || o.inv_food > 0
         || o.water_ticks > 0
         || o.tools.get("winter_provisions").is_some_and(|&n| n > 0)
@@ -221,7 +221,11 @@ pub(crate) fn emergency_pickup(sim: &mut Simulation, idx: usize) {
                 && b.owner_lineage.as_deref() == Some(o.lineage_id.as_str())
                 && b.is_operational()
         })
-        .map(|(i, b)| (i, (b.x - o.x as i32).abs().max((b.y - o.y as i32).abs()), b.id))
+        .map(|(i, b)| {
+            let (x, y) = (o.x as i32, o.y as i32);
+            let (bx, by) = b.closest_footprint_tile(x, y);
+            (i, (bx - x).abs().max((by - y).abs()), b.id)
+        })
         .filter(|&(_, d, _)| d <= 6)
         .min_by_key(|&(_, d, id)| (d, id))
     else {
@@ -239,8 +243,8 @@ pub(crate) fn emergency_pickup(sim: &mut Simulation, idx: usize) {
 /// Empty cupboards are served in order of need. A second hungry resident can
 /// share a loaf before a household puts the second portion away.
 pub(crate) fn ration(sim: &mut Simulation, tribe: &Tribe) {
-    // Extra distribution points can serve more people in the same village
-    // pass. Cap the emergency line so a city cannot empty every store at once.
+    // Regular rounds happen only once a day. Never close the line on
+    // residents already below the threshold for eating an emergency meal.
     let counters = sim
         .buildings
         .iter()
@@ -259,22 +263,25 @@ pub(crate) fn ration(sim: &mut Simulation, tribe: &Tribe) {
         return;
     }
     let mut line = ration_line(sim, tribe, 1).into_iter().peekable();
-    for slot in 0..RATIONS_PER_PASS * counters {
-        let Some(idx) = line.next() else { break };
-        // Additional counters operate for urgent cases only. Keep a reserve
-        // between passes instead of emptying stores into well-fed pockets.
-        if slot >= RATIONS_PER_PASS
-            && (sim.organisms[idx].energy >= 0.45
-                || sim.organisms[idx]
-                    .tools
-                    .get("winter_provisions")
-                    .is_some_and(|&n| n > 0))
-        {
-            break;
+    let mut slot = 0;
+    while let Some(idx) = line.next() {
+        let person = &sim.organisms[idx];
+        if person.tools.get("winter_provisions").is_some_and(|&n| n > 0) {
+            continue;
         }
+        if (slot >= RATIONS_PER_PASS * counters && person.energy >= 0.28)
+            || (slot >= RATIONS_PER_PASS && person.energy >= 0.45)
+            || (sim.season() == "scarcity" && person.energy >= 0.55)
+        {
+            continue;
+        }
+        slot += 1;
         let tick = sim.tick_count;
         if take_loaf(sim, &tribe.lineage) {
-            let split = line.peek().is_some_and(|&next| sim.organisms[next].energy < 0.45);
+            let split = line.peek().is_some_and(|&next| {
+                let o = &sim.organisms[next];
+                o.energy < 0.45 && o.tools.get("winter_provisions").copied().unwrap_or_default() == 0
+            });
             if split {
                 let next = line.next().unwrap();
                 sim.organisms[next].inv_food = 1;
@@ -743,6 +750,34 @@ mod tests {
         );
         assert!((yield_factor(&sim, "a") - 1.25).abs() < 1e-6);
         assert!((yield_factor(&sim, "c") - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn winter_rations_cover_immediate_need_beyond_the_daily_limit() {
+        let mut sim = Simulation::new(5014);
+        sim.tick_count = 2 * crate::sim::config::SEASON_LENGTH;
+        sim.buildings.clear();
+        sim.buildings.push(granary(1, "oak", 10));
+        let tribe = Tribe {
+            lineage: "oak".into(),
+            members: (0..8).collect(),
+            dwellings: vec![],
+        };
+        for &i in &tribe.members {
+            let o = &mut sim.organisms[i];
+            o.lineage_id = "oak".into();
+            o.inv_food = 0;
+            o.energy = 0.2;
+        }
+        sim.organisms[0].energy = 0.9;
+        sim.organisms[1].tools.insert("winter_provisions".into(), 1);
+        ration(&mut sim, &tribe);
+        assert!(sim.organisms[2..8].iter().all(|o| o.inv_food == 1));
+        assert_eq!(sim.organisms[0].inv_food, 0);
+        assert_eq!(sim.organisms[1].inv_food, 0);
+        assert_eq!(stock_of(&sim, "oak"), 4);
+        ration(&mut sim, &tribe);
+        assert_eq!(stock_of(&sim, "oak"), 4);
     }
 
     #[test]
