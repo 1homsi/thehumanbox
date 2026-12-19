@@ -58,16 +58,33 @@ fn chebyshev(a: [i32; 2], b: [i32; 2]) -> i32 {
     (a[0] - b[0]).abs().max((a[1] - b[1]).abs())
 }
 
-/// The stop of the tribe's first operational granary, where its carts unload.
-fn granary_stop(sim: &Simulation, lineage: &str) -> Option<[i32; 2]> {
+fn stops(sim: &Simulation, lineage: &str) -> Vec<[i32; 2]> {
     sim.buildings
         .iter()
-        .find(|b| {
+        .filter(|b| {
             b.kind == BuildingKind::Granary
                 && b.is_operational()
+                && b.stock < village_stores::GRANARY_CAP
                 && b.owner_lineage.as_deref() == Some(lineage)
         })
         .map(stop_of)
+        .collect()
+}
+
+/// Only unload into the actual destination. A full or ruined granary
+/// leaves the load aboard until another stop becomes available.
+fn unload(sim: &mut Simulation, vi: usize) {
+    let v = &mut sim.vehicles[vi];
+    for b in sim.buildings.iter_mut().filter(|b| {
+        b.kind == BuildingKind::Granary
+            && b.is_operational()
+            && b.owner_lineage.as_deref() == Some(v.owner_lineage.as_str())
+            && stop_of(b) == [v.x, v.y]
+    }) {
+        let n = v.cargo.min(village_stores::GRANARY_CAP.saturating_sub(b.stock));
+        b.stock += n;
+        v.cargo -= n;
+    }
 }
 
 fn carts_of(sim: &Simulation, lineage: &str) -> usize {
@@ -113,10 +130,19 @@ pub(crate) fn haul_harvest(sim: &mut Simulation, lineage: &str, at: (i32, i32), 
     if grain == 0 || carts_of(sim, lineage) == 0 {
         return false;
     }
-    let Some(stop) = granary_stop(sim, lineage) else {
+    // A field has one staging area. Bring a new harvest in by hand
+    // while the preceding crop still waits for storage.
+    if sim
+        .cart_grain
+        .iter()
+        .any(|w| w.lineage == lineage && w.at == [at.0, at.1])
+    {
         return false;
-    };
-    if plan_cart_route(sim, [at.0, at.1], stop).is_none() {
+    }
+    if !stops(sim, lineage)
+        .into_iter()
+        .any(|stop| plan_cart_route(sim, [at.0, at.1], stop).is_some())
+    {
         return false;
     }
     sim.cart_grain.push(CartGrain {
@@ -157,7 +183,19 @@ fn release_stranded(sim: &mut Simulation) {
     sim.cart_grain
         .retain(|w| now.saturating_sub(w.since) < STRANDED_GRAIN);
     for w in stale {
-        let _ = village_stores::deposit(sim, &w.lineage, w.grain);
+        let left = village_stores::deposit(sim, &w.lineage, w.grain);
+        if left > 0
+            && sim
+                .organisms
+                .iter()
+                .any(|o| o.alive && o.lineage_id.as_str() == w.lineage)
+        {
+            sim.cart_grain.push(CartGrain {
+                grain: left,
+                since: now,
+                ..w
+            });
+        }
     }
 }
 
@@ -174,22 +212,19 @@ fn spawn_carts(sim: &mut Simulation) {
         if carts_of(sim, &lineage) >= MAX_CARTS_PER_TRIBE {
             continue;
         }
-        let Some(stop) = granary_stop(sim, &lineage) else {
+        let Some(stop) = stops(sim, &lineage).into_iter().find(|&stop| {
+            sim.farms
+                .iter()
+                .filter(|f| {
+                    f.owner_lineage == lineage && !f.harvested && chebyshev([f.x, f.y], stop) <= CART_REACH
+                })
+                .any(|f| {
+                    let occupied = occupied.get_or_insert_with(|| village_stores::OccupiedMap::of(sim));
+                    plan_cart_route_in(sim, occupied, stop, [f.x, f.y]).is_some()
+                })
+        }) else {
             continue;
         };
-        let reachable = sim
-            .farms
-            .iter()
-            .filter(|f| {
-                f.owner_lineage == lineage && !f.harvested && chebyshev([f.x, f.y], stop) <= CART_REACH
-            })
-            .any(|f| {
-                let occupied = occupied.get_or_insert_with(|| village_stores::OccupiedMap::of(sim));
-                plan_cart_route_in(sim, occupied, stop, [f.x, f.y]).is_some()
-            });
-        if !reachable {
-            continue;
-        }
         let id = sim.next_vehicle_id;
         sim.next_vehicle_id += 1;
         sim.vehicles.push(Vehicle {
@@ -231,9 +266,7 @@ fn run_carts(sim: &mut Simulation) {
                 sim.vehicles[vi].bound_for = None;
                 sim.vehicles[vi].ready_tick = now + DWELL_TICKS;
                 if sim.vehicles[vi].cargo > 0 {
-                    // At the granary: the grain goes in (what does not fit is lost to the spoiling heap).
-                    let cargo = std::mem::take(&mut sim.vehicles[vi].cargo);
-                    let _ = village_stores::deposit(sim, &lineage, cargo);
+                    unload(sim, vi);
                 } else {
                     // At a field: the grain waiting there is loaded.
                     let mut taken = 0;
@@ -257,7 +290,13 @@ fn run_carts(sim: &mut Simulation) {
         }
         // Standing still: take the grain to the granary when loaded, otherwise go to the nearest waiting field.
         if loaded {
-            let route = granary_stop(sim, &lineage).and_then(|stop| {
+            unload(sim, vi);
+            if sim.vehicles[vi].cargo == 0 {
+                continue;
+            }
+            let mut destinations = stops(sim, &lineage);
+            destinations.sort_by_key(|&stop| (chebyshev(here, stop), stop));
+            let route = destinations.into_iter().find_map(|stop| {
                 let occupied = occupied.get_or_insert_with(|| village_stores::OccupiedMap::of(sim));
                 plan_cart_route_in(sim, occupied, here, stop).map(|r| (r, stop))
             });
@@ -275,7 +314,16 @@ fn run_carts(sim: &mut Simulation) {
         let mut fields: Vec<[i32; 2]> = sim
             .cart_grain
             .iter()
-            .filter(|w| w.lineage == lineage && w.grain > 0)
+            .filter(|w| {
+                w.lineage == lineage
+                    && w.grain > 0
+                    && !sim.vehicles.iter().any(|other| {
+                        other.kind == TransportKind::Cart
+                            && other.owner_lineage == lineage
+                            && other.cargo == 0
+                            && other.bound_for == Some((w.at[0], w.at[1]))
+                    })
+            })
             .map(|w| w.at)
             .collect();
         fields.sort_by_key(|&at| (chebyshev(at, here), at));
@@ -355,7 +403,7 @@ mod tests {
     }
 
     fn run_to(sim: &mut Simulation, until: u64) {
-        for t in 0..=until {
+        for t in sim.tick_count..=until {
             sim.tick_count = t;
             if t > 0 && t.is_multiple_of(CART_STEP) {
                 spawn_carts(sim);
@@ -430,6 +478,46 @@ mod tests {
         run_to(&mut sim, 60 + STRANDED_GRAIN);
         assert!(sim.cart_grain.is_empty(), "the stranded harvest is released");
         assert_eq!(stock(&sim), 10, "and the hands bring it in");
+    }
+
+    #[test]
+    fn storage_filling_during_transit_keeps_the_balance_on_board() {
+        let mut s = village();
+        wheeled(&mut s);
+        field(&mut s);
+        spawn_carts(&mut s);
+        assert!(haul_harvest(&mut s, TRIBE, (116, 100), 10));
+        run_to(&mut s, 60);
+        let store = s.buildings.iter().position(|b| b.id == 9001).unwrap();
+        s.buildings[store].stock = village_stores::GRANARY_CAP - 2;
+        run_to(&mut s, 300);
+        assert_eq!(s.vehicles[0].cargo, 8);
+        assert_eq!(stock(&s), village_stores::GRANARY_CAP);
+        s.buildings[store].stock -= 8;
+        run_to(&mut s, 500);
+        assert_eq!(s.vehicles[0].cargo, 0);
+        assert_eq!(stock(&s), village_stores::GRANARY_CAP);
+    }
+
+    #[test]
+    fn stranded_grain_retries_only_the_unstored_balance() {
+        let mut s = village();
+        let store = s.buildings.iter().position(|b| b.id == 9001).unwrap();
+        s.buildings[store].stock = village_stores::GRANARY_CAP - 1;
+        s.cart_grain.push(CartGrain {
+            lineage: TRIBE.into(),
+            at: [116, 100],
+            since: 0,
+            grain: 6,
+        });
+        s.tick_count = STRANDED_GRAIN;
+        release_stranded(&mut s);
+        assert_eq!(s.cart_grain[0].grain, 5);
+        s.buildings[store].stock -= 5;
+        s.tick_count += STRANDED_GRAIN;
+        release_stranded(&mut s);
+        assert!(s.cart_grain.is_empty());
+        assert_eq!(stock(&s), village_stores::GRANARY_CAP);
     }
 
     #[test]
