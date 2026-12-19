@@ -1220,6 +1220,11 @@ impl Simulation {
         if !dormant && self.stride > 1 {
             f.dt = self.turn_every();
         }
+        if self.organisms[f.idx].energy <= 0.18
+            && crate::sim::simulation::town_lod::due(self.tick_count, f.dt, 60, f.idx as u64)
+        {
+            crate::sim::civ::land::village_stores::emergency_pickup(self, f.idx);
+        }
         self.org_vitals(&mut f);
         if dormant {
             let tick = self.tick_count;

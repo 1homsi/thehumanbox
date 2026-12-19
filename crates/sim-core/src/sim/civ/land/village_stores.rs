@@ -195,6 +195,47 @@ pub(super) fn distribute_surplus(sim: &mut Simulation, tribe: &Tribe, mut left: 
     left
 }
 
+/// Between harvest passes a person in serious trouble can collect a meal
+/// from a nearby open store. Leave distant stores to their own neighborhood.
+pub(crate) fn emergency_pickup(sim: &mut Simulation, idx: usize) {
+    let o = &sim.organisms[idx];
+    if !o.alive
+        || o.health <= 0.
+        || o.energy > 0.18
+        || o.inv_food > 0
+        || o.water_ticks > 0
+        || o.tools.get("winter_provisions").is_some_and(|&n| n > 0)
+    {
+        return;
+    }
+    let Some((i, _, _)) = sim
+        .buildings
+        .iter()
+        .enumerate()
+        .filter(|(_, b)| {
+            b.stock > 0
+                && matches!(
+                    b.kind,
+                    BuildingKind::Granary | BuildingKind::Warehouse | BuildingKind::Bakery
+                )
+                && b.owner_lineage.as_deref() == Some(o.lineage_id.as_str())
+                && b.is_operational()
+        })
+        .map(|(i, b)| (i, (b.x - o.x as i32).abs().max((b.y - o.y as i32).abs()), b.id))
+        .filter(|&(_, d, _)| d <= 6)
+        .min_by_key(|&(_, d, id)| (d, id))
+    else {
+        return;
+    };
+    let store = &mut sim.buildings[i];
+    store.stock -= 1;
+    sim.organisms[idx].inv_food = if store.kind == BuildingKind::Bakery {
+        LOAF_MEALS
+    } else {
+        1
+    };
+}
+
 /// Empty cupboards are served in order of need. A second hungry resident can
 /// share a loaf before a household puts the second portion away.
 pub(crate) fn ration(sim: &mut Simulation, tribe: &Tribe) {
@@ -218,8 +259,19 @@ pub(crate) fn ration(sim: &mut Simulation, tribe: &Tribe) {
         return;
     }
     let mut line = ration_line(sim, tribe, 1).into_iter().peekable();
-    for _ in 0..RATIONS_PER_PASS * counters {
+    for slot in 0..RATIONS_PER_PASS * counters {
         let Some(idx) = line.next() else { break };
+        // Additional counters operate for urgent cases only. Keep a reserve
+        // between passes instead of emptying stores into well-fed pockets.
+        if slot >= RATIONS_PER_PASS
+            && (sim.organisms[idx].energy >= 0.45
+                || sim.organisms[idx]
+                    .tools
+                    .get("winter_provisions")
+                    .is_some_and(|&n| n > 0))
+        {
+            break;
+        }
         let tick = sim.tick_count;
         if take_loaf(sim, &tribe.lineage) {
             let split = line.peek().is_some_and(|&next| sim.organisms[next].energy < 0.45);
@@ -691,6 +743,32 @@ mod tests {
         );
         assert!((yield_factor(&sim, "a") - 1.25).abs() < 1e-6);
         assert!((yield_factor(&sim, "c") - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn emergency_pickup_requires_local_need_and_debits_only_once() {
+        let mut s = Simulation::new(5013);
+        s.buildings.clear();
+        s.buildings.push(granary(1, "oak", 3));
+        s.buildings.push(granary(2, "elm", 3));
+        let o = &mut s.organisms[0];
+        o.lineage_id = "oak".into();
+        o.energy = 0.1;
+        o.inv_food = 0;
+        o.x = s.buildings[0].x as f32 + 12.;
+        o.y = s.buildings[0].y as f32;
+        emergency_pickup(&mut s, 0);
+        assert_eq!(s.organisms[0].inv_food, 0);
+        s.organisms[0].x -= 10.;
+        s.organisms[0].tools.insert("winter_provisions".into(), 1);
+        emergency_pickup(&mut s, 0);
+        assert_eq!(s.organisms[0].inv_food, 0);
+        s.organisms[0].tools.remove("winter_provisions");
+        emergency_pickup(&mut s, 0);
+        emergency_pickup(&mut s, 0);
+        assert_eq!(s.organisms[0].inv_food, 1);
+        assert_eq!(s.buildings[0].stock, 2);
+        assert_eq!(s.buildings[1].stock, 3);
     }
 
     #[test]
