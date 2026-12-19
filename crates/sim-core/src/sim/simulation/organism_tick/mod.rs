@@ -209,6 +209,8 @@ const UPKEEP_CHUNK: u64 = 8;
 const CARRIED_WORK: [usize; 9] = [14, 27, 28, 29, 32, 34, 35, 121, 338];
 const DRINK: usize = 9;
 const SWIM_ACROSS: usize = 211;
+const DEEP_REST: usize = 108;
+const NAP: usize = 221;
 const RACING_DRINKS: u64 = 32;
 
 fn drinks_spared(stride: u64, action: usize, repeats: u64) -> u64 {
@@ -1197,9 +1199,9 @@ impl Simulation {
                 f.dt
             };
             let spared = drinks_spared(self.stride, f.action, repeats);
-            // A crossing is a single attempt. Recheck the shore and stamina
-            // on the next decision instead of paying for the same swim again.
-            if f.action >= 8 && f.action != SWIM_ACROSS {
+            // Crossings and sleep are single decisions. Recheck the person's
+            // surroundings before another crossing or rest period.
+            if f.action >= 8 && !matches!(f.action, SWIM_ACROSS | DEEP_REST | NAP) {
                 for _ in 1..repeats - spared {
                     self.org_act(&mut f);
                 }
@@ -1519,6 +1521,15 @@ mod mind_tests {
         );
         assert_eq!(sim.organisms[idx].inv_food, 1);
         assert_eq!(sim.organisms[idx].energy, after_swim);
+
+        sim.grid.set(106, 100, Tile::Hut);
+        for (action, relief) in [(NAP, 0.15), (DEEP_REST, 0.20)] {
+            sim.organisms[idx].fear_level = 0.;
+            sim.organisms[idx].sleep_debt = 0.9;
+            perform(&mut sim, action, 64, 0.6, 1);
+            assert!((sim.organisms[idx].sleep_debt - (0.9 - relief)).abs() < 1e-5);
+            assert_eq!(sim.organisms[idx].inv_food, 1);
+        }
     }
 
     #[test]
