@@ -291,6 +291,40 @@ fn yield_food(sim: &mut Simulation, tribe: &Tribe) {
             left -= 1;
         }
     }
+    // Only surplus can remain in nests. Each well-fed adult chicken
+    // accounts for at most one of the remaining measures in its own pen.
+    if left == 0 {
+        return;
+    }
+    for pen in sim.buildings.iter_mut().filter(|b| {
+        b.kind == BuildingKind::Pen
+            && b.is_operational()
+            && b.owner_lineage.as_deref() == Some(tribe.lineage.as_str())
+    }) {
+        let room = 4u32.saturating_sub(pen.stock).min(left);
+        if room == 0 {
+            continue;
+        }
+        let eggs = sim
+            .animals
+            .iter()
+            .filter(|a| {
+                a.kind == AnimalKind::Chicken
+                    && a.alive
+                    && !a.away
+                    && a.keeper.as_deref() == pen.owner_lineage.as_deref()
+                    && a.pen == Some((pen.x, pen.y))
+                    && !a.is_young(sim.tick_count)
+                    && a.energy > crate::organism::animal::HUNGRY_ENERGY
+            })
+            .take(room as usize)
+            .count() as u32;
+        pen.stock += eggs;
+        left -= eggs;
+        if left == 0 {
+            break;
+        }
+    }
 }
 
 #[cfg(test)]
@@ -456,6 +490,56 @@ mod tests {
         assert_eq!(sim.organisms[0].inv_food, 4);
         yield_food(&mut sim, &tribe);
         assert_eq!(village_stores::stock_of(&sim, &tribe.lineage), 5);
+    }
+
+    #[test]
+    fn only_unallocated_eggs_can_be_collected_from_the_home_pen() {
+        use crate::sim::{actions::try_apply, era::Era, spatial::SpatialIndex};
+        let (mut sim, tribe) = herding_tribe(5107);
+        sim.tick_count = 300;
+        sim.animals.truncate(1);
+        let hen = &mut sim.animals[0];
+        hen.kind = AnimalKind::Chicken;
+        hen.keeper = Some(tribe.lineage.clone());
+        hen.pen = Some((121, 120));
+        let mut pen = Building::new(701, BuildingKind::Pen, 121, 120, Some(tribe.lineage.clone()), 0);
+        pen.condition = 1.;
+        sim.buildings.push(pen);
+        for &i in &tribe.members {
+            sim.organisms[i].inv_food = HUNGRY_CAP;
+        }
+        let o = &mut sim.organisms[0];
+        o.x = 120.;
+        o.y = 120.;
+        o.age = o.max_age / 2;
+        o.specialty = Some("farmer".into());
+        o.inv_food = HUNGRY_CAP - 1;
+        sim.lineage_eras.insert(o.lineage_id, Era::Bronze);
+        yield_food(&mut sim, &tribe);
+        assert_eq!(sim.organisms[0].inv_food, HUNGRY_CAP);
+        assert_eq!(sim.buildings[1].stock, 0);
+        sim.animals[0].born_tick = 250;
+        yield_food(&mut sim, &tribe);
+        assert_eq!(sim.buildings[1].stock, 0);
+        sim.animals[0].born_tick = 0;
+        yield_food(&mut sim, &tribe);
+        assert_eq!(sim.buildings[1].stock, 1);
+        let collect = |s: &mut Simulation| {
+            let spatial = SpatialIndex::build(&s.organisms, 10);
+            let x = s.organisms[0].x as i32;
+            try_apply(s, 0, 2015, x, 120, &spatial).unwrap_or_default()
+        };
+        sim.organisms[0].inv_food = 0;
+        sim.organisms[0].x = 115.;
+        assert_eq!(collect(&mut sim), 0.);
+        sim.organisms[0].x = 120.;
+        sim.buildings[1].damage = 1.;
+        assert_eq!(collect(&mut sim), 0.);
+        sim.buildings[1].damage = 0.;
+        assert!(collect(&mut sim) > 0.);
+        assert_eq!(collect(&mut sim), 0.);
+        assert_eq!(sim.organisms[0].inv_food, 1);
+        assert_eq!(sim.buildings[1].stock, 0);
     }
 
     #[test]
