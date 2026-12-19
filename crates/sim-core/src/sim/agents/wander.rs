@@ -183,6 +183,9 @@ impl Simulation {
                         format!("arrived after {}", journey.description),
                     );
                     org.think("looking around a new place", self.tick_count);
+                    if let Some(hosts) = journey.wedding.filter(|_| !expired && !invalid) {
+                        self.arrive_at_wedding(idx, &hosts);
+                    }
                 } else {
                     org.log_life(
                         self.tick_count,

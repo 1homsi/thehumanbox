@@ -19,6 +19,7 @@ impl Organism {
             .max((target.1 - self.y as i32).abs()) as u64;
         self.wander_target = Some(target);
         self.journey = Some(Journey {
+            wedding: None,
             target,
             description: description.to_string(),
             // Long trips need room: at the old 800-tick cap most distant
