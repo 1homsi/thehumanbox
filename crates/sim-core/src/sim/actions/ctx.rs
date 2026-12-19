@@ -171,7 +171,7 @@ impl<'a> ActionCtx<'a> {
             .animals
             .iter()
             .enumerate()
-            .filter(|(_, a)| a.alive && a.bonded_org.is_none() && !a.sleeping && !a.away)
+            .filter(|(_, a)| a.alive && !a.is_tame() && !a.sleeping && !a.away && !a.is_young(self.tick))
             .filter(|(_, a)| {
                 matches!(
                     a.kind,
