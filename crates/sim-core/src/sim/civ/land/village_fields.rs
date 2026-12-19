@@ -24,7 +24,8 @@ use crate::world::tiles::Tile;
 /// Ticks between village farming passes.
 pub(crate) const SOW_STEP: u64 = 600;
 /// The season a village sows in: spring (the world calls it "recovery").
-const SOWING_SEASON: &str = "recovery";
+pub(crate) const SOWING_SEASON: &str = "recovery";
+pub(crate) const HARVEST_SEASON: &str = "decline";
 /// Ticks after the autumn season starts when a village field is ripe.
 const AUTUMN_LEAD: u64 = 300;
 
@@ -326,14 +327,8 @@ fn sow_fields(sim: &mut Simulation, tribe: &Tribe, now: u64, belts: &[(i32, i32)
         };
         let water = irrigated(sim, x, y);
         let crop = crop_for_plot(sim, actor, x, y, water);
-        if plant_crop(sim, actor, x, y, crop, false).is_none() {
+        if !sow_for_autumn(sim, actor, x, y, crop) {
             break;
-        }
-        // The field is timed to the autumn harvest, and the planter is seen sowing it.
-        let ready = next_autumn(now) + AUTUMN_LEAD;
-        if let Some(farm) = sim.farms.iter_mut().find(|f| f.x == x && f.y == y) {
-            farm.ready_tick = ready;
-            farm.season_timed = true;
         }
         sim.organisms[actor].think("sowing the field", now);
         if plots == 0 {
@@ -355,6 +350,27 @@ fn sow_fields(sim: &mut Simulation, tribe: &Tribe, now: u64, belts: &[(i32, i32)
             "sowed its first field beside the houses",
         );
     }
+}
+
+/// Household and village spring sowing share the same harvest deadline.
+pub(crate) fn sow_for_autumn(
+    sim: &mut Simulation,
+    actor: usize,
+    x: i32,
+    y: i32,
+    crop: crate::sim::tech::agriculture::CropKind,
+) -> bool {
+    if sim.season() != SOWING_SEASON || plant_crop(sim, actor, x, y, crop, false).is_none() {
+        return false;
+    }
+    let farm = sim
+        .farms
+        .iter_mut()
+        .find(|f| f.x == x && f.y == y)
+        .expect("newly planted field");
+    farm.ready_tick = next_autumn(sim.tick_count) + AUTUMN_LEAD;
+    farm.season_timed = true;
+    true
 }
 
 #[cfg(test)]

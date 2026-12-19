@@ -54,11 +54,12 @@ pub(crate) fn action_is_possible(
             .is_some_and(|org| org.inv_food > 0 && org.tools.get("seeds").copied().unwrap_or(0) < 8),
         473 => {
             let crop = farm_ops::crop_for_plot(sim, idx, x, y, water_near);
-            sim.tick_count % 12_000 < 3_000 && farm_ops::can_plant_crop(sim, idx, x, y, crop, false)
+            sim.season() == crate::sim::civ::land::village_fields::SOWING_SEASON
+                && farm_ops::can_plant_crop(sim, idx, x, y, crop, false)
         }
         474 => {
-            let season_tick = sim.tick_count % 12_000;
-            (6_000..9_000).contains(&season_tick) && farm_ops::can_harvest_crop(sim, idx, x, y)
+            sim.season() == crate::sim::civ::land::village_fields::HARVEST_SEASON
+                && farm_ops::can_harvest_crop(sim, idx, x, y)
         }
         _ => true,
     }
@@ -100,6 +101,47 @@ mod tests {
     use crate::world::tiles::Tile;
 
     #[test]
+    fn spring_sowing_waits_for_autumn_and_ruined_fields_cannot_pay_out() {
+        use crate::sim::{actions::try_apply, config::SEASON_LENGTH, spatial::SpatialIndex};
+        let mut sim = Simulation::new(8_008);
+        let o = &mut sim.organisms[0];
+        o.x = 120.;
+        o.y = 120.;
+        o.age = o.max_age / 2;
+        o.specialty = Some("farmer".into());
+        o.discover("agriculture");
+        o.inv_food = 2;
+        o.tools.insert("seeds".into(), 2);
+        sim.lineage_eras.insert(o.lineage_id, Era::Bronze);
+        sim.grid.set(120, 120, Tile::Grass);
+        sim.grid.fertility[WorldGrid::idx(120, 120)] = 0.8;
+        let spatial = SpatialIndex::build(&sim.organisms, 10);
+        let act = |s: &mut Simulation, id| try_apply(s, 0, id, 120, 120, &spatial).unwrap_or_default();
+        sim.tick_count = 3 * SEASON_LENGTH - 1;
+        assert_eq!(act(&mut sim, 473), 0.);
+        sim.tick_count += 1;
+        assert!(act(&mut sim, 473) > 0.);
+        assert_eq!(act(&mut sim, 473), 0.);
+        assert_eq!(sim.organisms[0].tools["seeds"], 1);
+        assert!(sim.farms[0].season_timed);
+        let ready = sim.farms[0].ready_tick;
+        assert_eq!(ready, 5 * SEASON_LENGTH + 300);
+        sim.tick_count = ready - 1;
+        assert_eq!(act(&mut sim, 474), 0.);
+        sim.tick_count = ready;
+        sim.farms[0].withered = true;
+        assert_eq!(act(&mut sim, 474), 0.);
+        assert!(harvest_crop(&mut sim, 0, 120, 120).is_none());
+        assert_eq!(sim.organisms[0].inv_food, 2);
+        sim.farms[0].withered = false;
+        assert!(act(&mut sim, 474) > 0.);
+        assert!(sim.organisms[0].inv_food > 2);
+        assert_eq!(act(&mut sim, 474), 0.);
+        plant_crop(&mut sim, 0, 120, 120, CropKind::Wheat, false).unwrap();
+        assert!(!sim.farms[0].season_timed);
+    }
+
+    #[test]
     fn lifecycle_actions_are_only_possible_in_the_matching_plot_state() {
         let mut sim = Simulation::new(8_008);
         let idx = sim.organisms.iter().position(|org| org.alive).unwrap();
@@ -138,11 +180,13 @@ mod tests {
         assert!(!action_is_possible(&sim, idx, 344, x, y, false));
 
         sim.organisms[idx].tools.insert("seeds".to_string(), 1);
-        sim.tick_count = 12_100;
+        sim.tick_count = 9_100;
         assert!(action_is_possible(&sim, idx, 473, x, y, false));
         let crop = super::farm_ops::crop_for_plot(&sim, idx, x, y, false);
         plant_crop(&mut sim, idx, x, y, crop, false).unwrap();
-        sim.tick_count = 18_000;
+        sim.tick_count = 15_300;
         assert!(action_is_possible(&sim, idx, 474, x, y, false));
+        sim.tick_count = 18_000;
+        assert!(!action_is_possible(&sim, idx, 474, x, y, false));
     }
 }

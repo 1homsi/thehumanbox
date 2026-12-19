@@ -181,7 +181,7 @@ pub(crate) fn can_harvest_crop(sim: &Simulation, idx: usize, x: i32, y: i32) -> 
     };
     farm_index_at(sim, x, y).is_some_and(|farm_idx| {
         let farm = &sim.farms[farm_idx];
-        farm.owner_lineage == org.lineage_id && farm.is_mature(sim.tick_count)
+        farm.owner_lineage == org.lineage_id && !farm.withered && farm.is_mature(sim.tick_count)
     })
 }
 
@@ -270,6 +270,8 @@ pub(crate) fn plant_crop(
         farm.crop = crop;
         farm.planted_tick = tick;
         farm.ready_tick = ready_tick;
+        farm.season_timed = false;
+        farm.withered = false;
         farm.harvested = false;
         farm.prepared = false;
         Some(farm.id)
