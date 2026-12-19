@@ -461,6 +461,7 @@
       "competing": "соперничает за одного и того же человека: {name}",
       "movedInWith": "переехал жить: {name}",
       "movedInWithMe": "{name} переехал ко мне",
+      "weeklyService": "рядом с {name} на еженедельной службе",
       "fedByChild": "меня кормит мой ребёнок {name}",
       "partedWays": "расстался: {name}"
     },

@@ -443,6 +443,7 @@
       "competing": "compite con {name} por la misma persona",
       "movedInWith": "se mudó con {name}",
       "movedInWithMe": "{name} se mudó conmigo",
+      "weeklyService": "me senté con {name} en la ceremonia semanal",
       "fedByChild": "alimentado por mi hijo {name}",
       "partedWays": "se separó de {name}"
     },
