@@ -1,5 +1,5 @@
 //! Crime and justice. In a tribe whose wealth is uneven (see `inequality.rs`),
-//! an adult from the poorest quarter sometimes steals from the richest member.
+//! an adult from the poorest quarter sometimes steals from a richer neighbor.
 //! Some thefts are seen, and the tribe's government answers each one: a tribe
 //! with no state gets the goods back and the thief is shamed, a monarchy, empire
 //! or theocracy fines the thief into its treasury and flogs them, and a
@@ -75,6 +75,52 @@ fn caught_chance(kind: GovernmentKind) -> f32 {
     }
 }
 
+fn target_near(sim: &Simulation, members: &[usize], thief: usize) -> Option<usize> {
+    let me = &sim.organisms[thief];
+    members
+        .iter()
+        .copied()
+        .filter(|&i| {
+            let o = &sim.organisms[i];
+            o.alive
+                && o.health > 0.
+                && o.age_stage().can_teach()
+                && o.wealth.saturating_sub(me.wealth) >= ROBBABLE_GAP
+                && (o.x - me.x).abs().max((o.y - me.y).abs()) <= 3.
+                && !crate::sim::agents::lessons::close_kin(me, o)
+                && !me.friends.contains_key(o.id.as_str())
+                && !o.friends.contains_key(me.id.as_str())
+                && me.org_trust.get(o.id.as_str()).is_none_or(|&t| t < 0.4)
+        })
+        .max_by_key(|&i| (sim.organisms[i].wealth, std::cmp::Reverse(i)))
+}
+
+fn witnesses(sim: &Simulation, members: &[usize], thief: usize, victim: usize) -> f32 {
+    let at = &sim.organisms[victim];
+    members
+        .iter()
+        .copied()
+        .filter(|&i| {
+            let o = &sim.organisms[i];
+            i != thief
+                && i != victim
+                && o.alive
+                && o.age_stage().can_teach()
+                && o.health > 0.4
+                && o.fear_level < 0.6
+                && (o.x - at.x).abs().max((o.y - at.y).abs()) <= 4.
+        })
+        .map(|i| {
+            if matches!(sim.organisms[i].specialty.as_deref(), Some("guard" | "officer")) {
+                0.6
+            } else {
+                0.15
+            }
+        })
+        .sum::<f32>()
+        .min(1.)
+}
+
 fn verdict_for(kind: GovernmentKind, caught: bool) -> Verdict {
     if !caught {
         return Verdict::Unseen;
@@ -111,42 +157,39 @@ pub(crate) fn tick_crime(sim: &mut Simulation, tick: u64) {
             .filter(|(_, o)| o.alive && o.lineage_id == lid)
             .map(|(i, _)| i)
             .collect();
-        // The poorest quarter (the line at the 25th percentile) may steal. The richest member
-        // is the one robbed; on a tie, the one met first.
+        // Draw one potential offender. No nearby target means no theft.
         let mut wealth: Vec<u32> = members.iter().map(|&i| sim.organisms[i].wealth).collect();
         wealth.sort_unstable();
         let poor_line = wealth[wealth.len() / 4];
-        let Some(victim) = members.iter().copied().max_by(|&a, &b| {
-            sim.organisms[a]
-                .wealth
-                .cmp(&sim.organisms[b].wealth)
-                .then(b.cmp(&a))
-        }) else {
-            continue;
-        };
-        if sim.organisms[victim].wealth < poor_line + ROBBABLE_GAP {
-            continue;
-        }
         let thieves: Vec<usize> = members
             .iter()
             .copied()
             .filter(|&i| {
                 let o = &sim.organisms[i];
-                o.wealth <= poor_line && AgeStage::from_age(o.age, o.max_age) == AgeStage::Adult
+                o.wealth <= poor_line
+                    && o.age_stage() == AgeStage::Adult
+                    && o.health > 0.4
+                    && o.journey.is_none()
+                    && o.work.is_none()
+                    && o.mounted_vehicle.is_none()
             })
             .collect();
         if thieves.is_empty() {
             continue;
         }
         let thief = thieves[sim.rng.random_range(0..thieves.len())];
+        let Some(victim) = target_near(sim, &members, thief) else {
+            continue;
+        };
+        let seen = witnesses(sim, &members, thief, victim);
         let kind = sim
             .governments
             .get(&lid)
             .map(|g| g.kind)
             .unwrap_or(GovernmentKind::Tribal);
         let roll = Roll {
-            caught: sim.rng.random::<f32>() < caught_chance(kind),
-            murder: sim.rng.random::<f32>() < MURDER_SHARE,
+            caught: sim.rng.random::<f32>() < caught_chance(kind) * (0.25 + 0.75 * seen),
+            murder: sim.rng.random::<f32>() < MURDER_SHARE * (1. - seen),
         };
         settle_theft(sim, &lid, thief, victim, roll, tick);
     }
@@ -163,7 +206,11 @@ fn settle_theft(sim: &mut Simulation, lid: &str, thief: usize, victim: usize, ro
         .unwrap_or(GovernmentKind::Tribal);
     let stolen = (sim.organisms[victim].wealth / 4)
         .max(1)
-        .min(sim.organisms[victim].wealth);
+        .min(sim.organisms[victim].wealth)
+        .min(u32::MAX - sim.organisms[thief].wealth);
+    if stolen == 0 {
+        return;
+    }
     sim.organisms[victim].wealth -= stolen;
     sim.organisms[thief].wealth += stolen;
 
@@ -210,7 +257,13 @@ fn settle_theft(sim: &mut Simulation, lid: &str, thief: usize, victim: usize, ro
     let detail = format!("stole {stolen} from {victim_name} of {tribe}; {verdict_text}");
     push_event(&mut sim.events, tick, "theft", &thief_name, &detail);
     sim.organisms[thief].log_life(tick, "crime", detail.clone());
-    sim.organisms[victim].log_life(tick, "crime", format!("robbed by {thief_name}"));
+    if roll.caught {
+        let id = sim.organisms[thief].id.to_string();
+        let o = &mut sim.organisms[victim];
+        let trust = o.org_trust.entry(id).or_default();
+        *trust = (*trust - 0.35).max(-1.);
+        o.log_life(tick, "crime", format!("robbed by {thief_name}"));
+    }
     {
         let tally = sim.lineage_crime.entry(lid.to_string()).or_default();
         tally.thefts += 1;
@@ -294,6 +347,44 @@ mod tests {
             .filter(|o| o.lineage_id == lid)
             .map(|o| u64::from(o.wealth))
             .sum()
+    }
+
+    #[test]
+    fn distance_and_family_limit_targets() {
+        let mut sim = Simulation::new(4);
+        tribe(&mut sim, "stark", GovernmentKind::Tribal);
+        sim.organisms[0].x = 50.;
+        sim.organisms[2].wealth = 8;
+        assert_eq!(target_near(&sim, &[0, 1, 2], 1), Some(2));
+        sim.organisms[1].parent_id = sim.organisms[2].id.to_string();
+        assert_eq!(target_near(&sim, &[0, 1, 2], 1), None);
+    }
+
+    #[test]
+    fn local_witnesses_and_known_offenders_change_the_aftermath() {
+        let mut s = Simulation::new(4);
+        tribe(&mut s, "stark", GovernmentKind::Tribal);
+        let members = [0, 1, 2];
+        let civilian = witnesses(&s, &members, 1, 0);
+        s.organisms[2].specialty = Some("officer".into());
+        assert!(witnesses(&s, &members, 1, 0) > civilian);
+        s.organisms[2].x = 20.;
+        assert_eq!(witnesses(&s, &members, 1, 0), 0.);
+        for caught in [false, true] {
+            settle_theft(
+                &mut s,
+                "stark",
+                1,
+                0,
+                Roll {
+                    caught,
+                    murder: false,
+                },
+                1,
+            );
+            assert_eq!(s.organisms[0].org_trust.contains_key("poor0"), caught);
+            assert_eq!(total(&s, "stark"), 40);
+        }
     }
 
     #[test]
