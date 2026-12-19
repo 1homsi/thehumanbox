@@ -1239,6 +1239,38 @@ fn far_water_is_set_off_for_while_there_is_still_time_to_reach_it() {
 }
 
 #[test]
+fn winter_traveler_without_a_meal_takes_nearby_cover_before_dark() {
+    use crate::organism::mind::{IntentOp, Purpose};
+    let (mut org, mut grid, mut rng) = thinker(Some(((96, 50), Tile::Campfire)));
+    org.x = 90.;
+    org.inv_food = 0;
+    org.tools.clear();
+    let late = 2 * crate::sim::config::SEASON_LENGTH + 400;
+    org.x = 95.;
+    let (action, _, mind) = think(&org, &grid, &mut rng, late);
+    assert_eq!(action, 17);
+    assert!(matches!(mind,IntentOp::Set(i) if i.stays && i.target==(96,50)));
+    org.x = 90.;
+    let (_, _, mind) = think(&org, &grid, &mut rng, late);
+    assert!(matches!(mind,IntentOp::Set(i) if i.purpose==Purpose::Shelter && i.stays && i.target==(96,50)));
+    org.inv_food = 1;
+    assert_eq!(
+        think(&org, &grid, &mut rng, late).1.as_deref(),
+        Some("heading home before dark")
+    );
+    org.inv_food = 0;
+    org.route.borrow_mut().mark_blocked((96, 50));
+    grid.set(90, 58, Tile::Hut);
+    let (_, _, mind) = think(&org, &grid, &mut rng, late);
+    assert!(matches!(mind,IntentOp::Set(i) if i.purpose==Purpose::Shelter && i.target==(90,58)));
+    grid.set(90, 57, Tile::Fire);
+    assert_eq!(
+        think(&org, &grid, &mut rng, late).1.as_deref(),
+        Some("heading home before dark")
+    );
+}
+
+#[test]
 fn someone_out_late_starts_for_home_before_dark_and_stays_the_night() {
     use crate::organism::mind::{IntentOp, Purpose};
     let (mut org, grid, mut rng) = thinker(None);

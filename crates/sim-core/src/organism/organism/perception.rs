@@ -366,6 +366,16 @@ impl Organism {
         buildings: &BuildingList,
         radius: i32,
     ) -> Option<(i32, i32)> {
+        self.find_shelter_where(grid, buildings, radius, |_| true)
+    }
+
+    pub(crate) fn find_shelter_where(
+        &self,
+        grid: &WorldGrid,
+        buildings: &BuildingList,
+        radius: i32,
+        usable: impl Fn((i32, i32)) -> bool,
+    ) -> Option<(i32, i32)> {
         let (ix, iy) = (self.x as i32, self.y as i32);
         let mut best: Option<(i32, i32)> = None;
         let mut best_dist = radius + 1;
@@ -377,7 +387,7 @@ impl Organism {
                     || grid.structure_at(nx, ny) >= 0.35;
                 if is_shelter {
                     let dist = dx.abs() + dy.abs();
-                    if dist < best_dist {
+                    if dist < best_dist && usable((nx, ny)) {
                         best_dist = dist;
                         best = Some((nx, ny));
                     }
@@ -396,8 +406,9 @@ impl Organism {
             }
             let (sx, sy) = building.closest_footprint_tile(ix, iy);
             let dist = (sx - ix).abs() + (sy - iy).abs();
-            if dist < best_dist
-                || (dist == best_dist && best_position != usize::MAX && position < best_position)
+            if (dist < best_dist
+                || (dist == best_dist && best_position != usize::MAX && position < best_position))
+                && usable((sx, sy))
             {
                 best_dist = dist;
                 best_position = position;

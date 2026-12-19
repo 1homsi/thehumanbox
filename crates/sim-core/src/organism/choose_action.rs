@@ -686,6 +686,54 @@ impl Organism {
 
         let dusk_in = ticks_until_night(tick);
         let (home_tx, home_ty) = (self.home_x as i32, self.home_y as i32);
+        // Even a straight diagonal walk cannot get home before nightfall.
+        // Unprovisioned winter travelers look for cover before committing.
+        if free
+            && !night
+            && needs_easy
+            && !journeying
+            && !fire_dangerous
+            && dusk_in <= 60
+            && ix.abs_diff(home_tx).max(iy.abs_diff(home_ty)) as u64 > dusk_in
+            && dist_home >= NIGHT_HOME_REACH
+            && self.inv_food == 0
+            && !self.has_tool("winter_provisions")
+            && crate::sim::agents::routine::season_of(tick) == 2
+        {
+            let radius = dusk_in.min(16) as i32;
+            if let Some(site) = self.find_shelter_where(grid, buildings, radius, |(x, y)| {
+                !self.route.borrow().recently_blocked((x, y))
+                    && self.danger_memory.get(&(x, y)).copied().unwrap_or_default() < 0.45
+                    && grid.hazard_at(x, y) < 0.45
+                    && !grid.is_wet(grid.get(x, y), x, y)
+                    && !(-1..=1).any(|dx| (-1..=1).any(|dy| grid.get(x + dx, y + dy) == Tile::Fire))
+            }) {
+                if ix.abs_diff(site.0).max(iy.abs_diff(site.1)) <= 1 {
+                    *mind = IntentOp::Set(
+                        Intent::new(
+                            Purpose::Shelter,
+                            (ix, iy),
+                            site,
+                            1,
+                            Some(17),
+                            "resting under cover before dark",
+                            tick,
+                        )
+                        .staying(dusk_in + ticks_until_dawn(tick + dusk_in)),
+                    );
+                    set_thought!("resting under cover before dark");
+                    return (17, thought);
+                }
+                stay!(
+                    Purpose::Shelter,
+                    site,
+                    1,
+                    17,
+                    "taking shelter before dark",
+                    dusk_in + ticks_until_dawn(tick + dusk_in)
+                );
+            }
+        }
         if free
             && !night
             && needs_easy
