@@ -279,6 +279,40 @@ fn public_repairs_pay_for_work_and_preserve_the_reserve() {
 }
 
 #[test]
+fn crews_wait_for_a_safe_approach_then_use_an_open_factory_side() {
+    let mut sim = Simulation::new(703);
+    sim.buildings.clear();
+    sim.organisms.truncate(1);
+    let i = completed_building(&mut sim, 901, BuildingKind::Factory, 130, 130);
+    sim.buildings[i].damage = 0.5;
+    let (w, h) = sim.buildings[i].footprint();
+    let right = 130 + i32::from(w);
+    let bottom = 130 + i32::from(h);
+    for y in 130..bottom {
+        sim.grid.set(129, y, Tile::Fire);
+        sim.grid.set(right, y, Tile::Water);
+    }
+    for x in 130..right {
+        sim.grid.set(x, 129, Tile::Flooded);
+        sim.grid.set(x, bottom, Tile::Rock);
+    }
+    prepare_worker(&mut sim, 120, 130);
+    sim.organisms[0].inv_wood = 50;
+    sim.organisms[0].inv_stone = 50;
+    sim.organisms[0].wealth = 50;
+    sim.tick_count = REPAIR_TICK_OFFSET;
+    apply_repairs(&mut sim, &HashSet::default());
+    assert!(sim.organisms[0].journey.is_none());
+    assert!(w > 1);
+    sim.grid.set(right - 1, bottom, Tile::Grass);
+    apply_repairs(&mut sim, &HashSet::default());
+    let worker = &sim.organisms[0];
+    assert_eq!(worker.journey.as_ref().unwrap().target, (right - 1, bottom));
+    assert_eq!((worker.inv_wood, worker.inv_stone, worker.wealth), (50, 50, 50));
+    assert_eq!(sim.buildings[i].damage, 0.5);
+}
+
+#[test]
 fn repair_crews_travel_before_spending_materials() {
     let mut sim = Simulation::new(703);
     sim.buildings.clear();
