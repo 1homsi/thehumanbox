@@ -7,7 +7,7 @@
 
 use crate::sim::agents::age_stage::AgeStage;
 use crate::sim::agents::family_outings::chebyshev;
-use crate::sim::civ::land::village_stores::GRANARY_CAP;
+use crate::sim::civ::government::LawKind;
 use crate::sim::simulation::Simulation;
 use crate::sim::tech::buildings::BuildingKind;
 use crate::sim::world_events::push_event;
@@ -24,7 +24,17 @@ const GUARDS: usize = 2;
 /// People this close to the granary (in tiles) can rob it or guard it.
 const NEAR_GRANARY: i32 = 12;
 /// Chance that the guards catch the thief.
-const CATCH_CHANCE: f32 = 0.5;
+fn catch_chance(guards: &[(bool, i32, usize)]) -> f32 {
+    guards
+        .iter()
+        .take(GUARDS)
+        .map(|&(civilian, d, _)| {
+            let base = if civilian { 0.28 } else { 0.55 };
+            base * (1. - d as f32 / 16.)
+        })
+        .sum::<f32>()
+        .min(0.95)
+}
 /// Fewest living people in a tribe for a theft to count.
 const MIN_PEOPLE: usize = 6;
 /// How far (in tiles) the thief runs from the granary.
@@ -65,7 +75,15 @@ impl Simulation {
                 .filter(|(_, o)| {
                     o.alive
                         && o.lineage_id == lid
-                        && !matches!(o.age_stage(), AgeStage::Infant | AgeStage::Child)
+                        && o.energy < 0.4
+                        && o.inv_food == 0
+                        && o.tools.get("winter_provisions").copied().unwrap_or_default() == 0
+                        && o.journey.is_none()
+                        && o.work.is_none()
+                        && o.intent.is_none()
+                        && o.mounted_vehicle.is_none()
+                        && o.water_ticks == 0
+                        && matches!(o.age_stage(), AgeStage::Adult | AgeStage::Elder)
                         && chebyshev((o.x as i32, o.y as i32), granary) <= NEAR_GRANARY
                 })
                 .min_by(|a, b| {
@@ -76,11 +94,27 @@ impl Simulation {
                 })
                 .map(|(i, _)| i);
             let Some(t) = thief else { continue };
-            let taken = TAKEN.min(stock);
+            let bakery = self.buildings[bi].kind == BuildingKind::Bakery;
+            let portions = if bakery { 2 } else { 1 };
+            let room = self.organisms[t].carry_max() / portions;
+            if room == 0 {
+                continue;
+            }
+            if self
+                .governments
+                .get(lid.as_str())
+                .is_some_and(|g| g.has_law(LawKind::SafetyNet))
+            {
+                self.buildings[bi].stock -= 1;
+                self.organisms[t].inv_food = portions as u8;
+                self.organisms[t].think("collecting a public ration", tick);
+                continue;
+            }
+            let taken = TAKEN.min(stock).min(room);
             self.buildings[bi].stock -= taken;
             let thief_pos = (self.organisms[t].x as i32, self.organisms[t].y as i32);
             // The guards are the nearest idle, fit adults of the tribe, other than the thief.
-            let mut guards: Vec<(i32, usize)> = self
+            let mut guards: Vec<(bool, i32, usize)> = self
                 .organisms
                 .iter()
                 .enumerate()
@@ -90,46 +124,137 @@ impl Simulation {
                         && o.lineage_id == lid
                         && o.journey.is_none()
                         && o.wander_target.is_none()
+                        && o.intent.is_none()
+                        && o.work.is_none()
+                        && o.mounted_vehicle.is_none()
+                        && o.health >= 0.6
+                        && o.infection < 0.4
+                        && o.water_ticks == 0
                         && o.energy >= 0.35
                         && o.fear_level <= 0.6
-                        && !matches!(o.age_stage(), AgeStage::Infant | AgeStage::Child)
+                        && o.age_stage() == AgeStage::Adult
                 })
-                .map(|(i, o)| (chebyshev((o.x as i32, o.y as i32), thief_pos), i))
-                .filter(|(d, _)| *d <= NEAR_GRANARY)
+                .map(|(i, o)| {
+                    (
+                        !matches!(o.specialty.as_deref(), Some("officer" | "guard" | "soldier")),
+                        chebyshev((o.x as i32, o.y as i32), thief_pos),
+                        i,
+                    )
+                })
+                .filter(|(_, d, _)| *d <= NEAR_GRANARY)
                 .collect();
-            guards.sort_unstable();
-            let caught = self.rng.random::<f32>() < CATCH_CHANCE;
+            guards.sort_unstable_by_key(|&(civilian, distance, index)| (distance, civilian, index));
+            let caught = self.rng.random::<f32>() < catch_chance(&guards);
             let name = self
                 .lineage_names
                 .get(lid.as_str())
                 .cloned()
                 .unwrap_or_else(|| "A tribe".to_string());
 
-            self.organisms[t].think("stealing grain", tick);
+            self.organisms[t].think(
+                if bakery {
+                    "stealing bread"
+                } else {
+                    "stealing grain"
+                },
+                tick,
+            );
             // The thief runs away from the granary, if there is open ground that way.
             let dx = (thief_pos.0 - granary.0).signum() * FLEE_TILES;
             let dy = (thief_pos.1 - granary.1).signum() * FLEE_TILES;
             let away = (thief_pos.0 + dx, thief_pos.1 + dy);
-            if self.grid.get(away.0, away.1).walkable() {
+            if !caught && !guards.is_empty() && away != thief_pos && self.is_good_land_target(away.0, away.1)
+            {
                 self.organisms[t].begin_journey(away, "running from the guards", tick);
             }
-            for &(_, g) in guards.iter().take(GUARDS) {
+            for &(_, _, g) in guards.iter().take(GUARDS).filter(|_| !caught) {
                 self.organisms[g].begin_journey(thief_pos, "chasing a thief", tick);
             }
+            let goods = if bakery {
+                "loaves from the bakery"
+            } else {
+                "measures of grain from the granary"
+            };
             if caught {
-                self.buildings[bi].stock = (self.buildings[bi].stock + taken).min(GRANARY_CAP);
+                self.buildings[bi].stock = stock;
                 let fear = &mut self.organisms[t].fear_level;
                 *fear = (*fear + 0.2).min(1.0);
-                let detail = format!(
-                    "a thief took {taken} measures of grain from the granary, and the guards caught them"
-                );
+                let detail = format!("a thief took {taken} {goods}, and the guards caught them");
                 push_event(&mut self.events, tick, "theft", &name, &detail);
             } else {
-                let energy = &mut self.organisms[t].energy;
-                *energy = (*energy + 0.2).min(1.0);
-                let detail = format!("a thief took {taken} measures of grain from the granary and got away");
+                self.organisms[t].inv_food = (taken * portions) as u8;
+                let detail = format!("a thief took {taken} {goods} and got away");
                 push_event(&mut self.events, tick, "theft", &name, &detail);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::sim::buildings::Building;
+    use crate::sim::civ::government::{Government, GovernmentKind, Law};
+
+    fn pantry() -> Simulation {
+        let mut s = Simulation::new(91);
+        s.buildings.clear();
+        s.organisms.truncate(6);
+        for (i, o) in s.organisms.iter_mut().enumerate() {
+            o.lineage_id = "oak".into();
+            o.alive = true;
+            o.age = 2000;
+            o.max_age = 4000;
+            o.energy = 0.8;
+            o.inv_food = 0;
+            o.x = if i == 0 { 101. } else { 140. };
+            o.y = 100.;
+        }
+        let mut b = Building::new(91, BuildingKind::Bakery, 100, 100, Some("oak".into()), 0);
+        b.condition = 1.;
+        b.stock = 10;
+        s.buildings.push(b);
+        s
+    }
+
+    #[test]
+    fn patrol_training_and_distance_matter() {
+        assert_eq!(catch_chance(&[]), 0.);
+        assert!(catch_chance(&[(false, 1, 0)]) > catch_chance(&[(true, 1, 0)]));
+        assert!(catch_chance(&[(false, 1, 0)]) > catch_chance(&[(false, 10, 0)]));
+    }
+    #[test]
+    fn hungry_people_keep_the_actual_loaves_if_no_guard_can_intervene() {
+        let mut s = pantry();
+        for t in 1..101 {
+            s.tick_store_thefts(t);
+        }
+        assert_eq!(s.buildings[0].stock, 10);
+        s.organisms[0].energy = 0.2;
+        for t in 101..201 {
+            s.tick_store_thefts(t);
+        }
+        let taken = 10 - s.buildings[0].stock;
+        assert!(taken > 0);
+        assert_eq!(s.organisms[0].inv_food as u32, taken * 2);
+        assert_eq!(s.organisms[0].energy, 0.2);
+        assert!(s.organisms[0].journey.is_none());
+    }
+    #[test]
+    fn a_safety_net_opens_the_store_without_a_chase() {
+        let mut s = pantry();
+        let mut g = Government::new("oak".into(), GovernmentKind::Republic, 1);
+        g.laws.push(Law {
+            kind: LawKind::SafetyNet,
+            enacted_tick: 1,
+        });
+        s.governments.insert("oak".into(), g);
+        s.organisms[0].energy = 0.2;
+        for t in 1..101 {
+            s.tick_store_thefts(t);
+        }
+        assert_eq!(s.buildings[0].stock, 9);
+        assert_eq!(s.organisms[0].inv_food, 2);
+        assert!(!s.events.iter().any(|e| e.etype == "theft"));
     }
 }
