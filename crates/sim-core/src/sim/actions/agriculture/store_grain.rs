@@ -1,30 +1,77 @@
 use super::super::ctx::ActionCtx;
-use crate::world::tiles::Tile;
+use crate::sim::{buildings::BuildingKind, simulation::Simulation};
+
+const SHELF_SPACE: u32 = 6;
+
+/// A household uses the same hut for deposits and withdrawals even when
+/// neighboring houses overlap its doorstep. Stock stays behind when moving.
+fn pantry(sim: &Simulation, idx: usize) -> Option<usize> {
+    let o = &sim.organisms[idx];
+    if !o.alive || o.water_ticks > 0 || o.mounted_vehicle.is_some() {
+        return None;
+    }
+    let home = (o.home_x as i32, o.home_y as i32);
+    let (x, y) = (o.x as i32, o.y as i32);
+    // Avoid a building lookup for hungry travelers far from their home.
+    let (width, height) = BuildingKind::Hut.footprint();
+    if x.abs_diff(home.0) > u32::from(width) + 1 || y.abs_diff(home.1) > u32::from(height) + 1 {
+        return None;
+    }
+    let mut best = None;
+    sim.buildings.visit_near(home.0, home.1, 1, |i, b| {
+        if b.kind == BuildingKind::Hut
+            && !b.decorative
+            && b.is_operational()
+            && b.owner_lineage == Some(o.lineage_id)
+        {
+            let (x, y) = b.closest_footprint_tile(home.0, home.1);
+            let distance = home.0.abs_diff(x) + home.1.abs_diff(y);
+            let key = (distance, b.id, i);
+            if distance <= 1 && best.is_none_or(|old| key < old) {
+                best = Some(key);
+            }
+        }
+        false
+    });
+    let (_, _, i) = best?;
+    let (a, b) = sim.buildings[i].closest_footprint_tile(x, y);
+    (x.abs_diff(a) + y.abs_diff(b) <= 1).then_some(i)
+}
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    let ix = ctx.ix;
-    let iy = ctx.iy;
-    let hut_near = [
-        (-1, 0),
-        (1, 0),
-        (0, -1),
-        (0, 1),
-        (-1, -1),
-        (1, -1),
-        (-1, 1),
-        (1, 1),
-    ]
-    .iter()
-    .any(|&(dx, dy)| matches!(ctx.sim.grid.get(ix + dx, iy + dy), Tile::Hut));
-    if !hut_near && !matches!(ctx.tile, Tile::Hut) {
-        return 0.0;
+    let o = ctx.org();
+    if o.inv_food <= 2 || o.energy < 0.55 || o.hydration < 0.35 {
+        return 0.;
     }
-    if ctx.org().inv_food == 0 {
-        return 0.0;
+    let Some(i) = pantry(ctx.sim, ctx.idx) else {
+        return 0.;
+    };
+    let amount = SHELF_SPACE
+        .saturating_sub(ctx.sim.buildings[i].stock)
+        .min(u32::from(o.inv_food - 2));
+    if amount == 0 {
+        return 0.;
     }
-    ctx.org_mut().inv_food -= 1;
-    ctx.think("storing grain for winter");
+    ctx.org_mut().inv_food -= amount as u8;
+    ctx.sim.buildings[i].stock += amount;
+    ctx.think("putting grain away at home");
     ctx.discover("grain_storage", "stored grain reserves for the first time");
-    ctx.event("build", "stocked grain in the communal store");
+    ctx.event("life", "put spare grain in the household pantry");
     0.008
+}
+
+/// Put one portion in the pouch. Ordinary metabolism handles eating it.
+pub(crate) fn take_home_meal(sim: &mut Simulation, idx: usize) {
+    let o = &sim.organisms[idx];
+    if o.inv_food != 0 || o.energy >= 0.45 || o.has_tool("winter_provisions") {
+        return;
+    }
+    let Some(i) = pantry(sim, idx) else {
+        return;
+    };
+    if sim.buildings[i].stock > 0 {
+        sim.buildings[i].stock -= 1;
+        sim.organisms[idx].inv_food = 1;
+        sim.organisms[idx].think("taking a meal from the pantry", sim.tick_count);
+    }
 }

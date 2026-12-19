@@ -113,7 +113,7 @@ pub struct Building {
     /// buildings and wonders are permanent world history.
     #[serde(default)]
     pub decorative: bool,
-    /// Grain kept in a granary, in measures. Other buildings keep none.
+    /// Stored goods by building kind, including household grain in huts.
     #[serde(default)]
     pub stock: u32,
     /// Consecutive staffed supper services without a sale.
