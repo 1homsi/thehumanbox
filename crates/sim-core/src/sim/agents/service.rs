@@ -35,7 +35,7 @@ impl Simulation {
         self.buildings
             .iter()
             .filter(|b| b.owner_lineage.as_deref() == Some(lineage) && b.is_complete() && !b.is_ruined())
-            .filter(|b| b.damage < 0.5 && is_temple(b.kind))
+            .filter(|b| b.is_operational() && b.damage < 0.5 && is_temple(b.kind))
             .map(|b| {
                 let (fw, fh) = b.kind.footprint();
                 (b.x + fw as i32 / 2, b.y + fh as i32 / 2)
@@ -49,6 +49,8 @@ impl Simulation {
         if !o.alive
             || o.journey.is_some()
             || o.mounted_vehicle.is_some()
+            || o.work.is_some()
+            || self.construction_shift.contains_key(&o.id)
             || o.energy < 0.35
             || o.hydration < 0.35
             || o.fear_level > 0.5
@@ -98,6 +100,17 @@ impl Simulation {
             return;
         }
         let o = &self.organisms[idx];
+        // A planned walk must leave enough energy and water for the return.
+        // People already at the shrine may still join a service nearby.
+        let travel = chebyshev(here, temple);
+        if travel > 20
+            || o.energy < 0.5 + travel as f32 * 0.008
+            || o.hydration < 0.45 + travel as f32 * 0.006
+            || (o.inv_food == 0 && o.energy < 0.7)
+            || self.weather.kind >= 2
+        {
+            return;
+        }
         if o.intent.is_some() || o.wander_target.is_some() || chebyshev(here, temple) <= CONGREGATION {
             return;
         }
@@ -138,6 +151,11 @@ impl Simulation {
         let id = other.id.to_string();
         let name = other.name.clone();
         let mourning = other.grief_ticks > 0;
+        let share = me.energy < 0.5 && me.inv_food == 0 && other.inv_food >= 2 && other.energy > 0.65;
+        if share {
+            self.organisms[j].inv_food -= 1;
+            self.organisms[idx].inv_food += 1;
+        }
         let me = &mut self.organisms[idx];
         me.loneliness = (me.loneliness - 0.16).max(0.);
         me.grief_ticks = me.grief_ticks.saturating_sub(30);
@@ -308,6 +326,24 @@ mod tests {
         assert!(sim.organisms[1].loneliness < 0.9);
         assert!(sim.organisms[1].org_trust[sim.organisms[0].id.as_str()] > 0.);
         assert!(sim.organisms[1].life_log.iter().any(|e| e.category == "religion"));
+    }
+
+    #[test]
+    fn a_mourner_stays_near_food_but_can_accept_a_meal_in_person() {
+        let mut sim = temple_town();
+        sim.organisms[1].energy = 0.42;
+        sim.organisms[1].grief_ticks = 100;
+        sim.organisms[1].inv_food = 0;
+        sim.organisms[0].inv_food = 2;
+        sim.tick_count = service_tick(1);
+        sim.assign_service(1, &SpatialIndex::build(&sim.organisms, 10));
+        assert!(sim.organisms[1].wander_target.is_none());
+        sim.organisms[0].x = 110.;
+        sim.organisms[1].x = 111.;
+        sim.tick_count += SESSION;
+        sim.assign_service(1, &SpatialIndex::build(&sim.organisms, 10));
+        assert_eq!(sim.organisms[0].inv_food, 1);
+        assert_eq!(sim.organisms[1].inv_food, 1);
     }
 
     #[test]
