@@ -520,6 +520,57 @@ fn valid_saved_counter_is_never_moved_backwards() {
 }
 
 #[test]
+fn fleece_regrows_on_the_sheep_and_weaving_spends_wool_once() {
+    use crate::sim::{actions::try_apply, config::SEASON_LENGTH, spatial::SpatialIndex};
+    let mut s = Simulation::new(81);
+    s.tick_count = 300;
+    s.weather.kind = 0;
+    let o = &mut s.organisms[0];
+    o.x = 100.;
+    o.y = 100.;
+    o.energy = 0.8;
+    o.inv_wood = 2;
+    o.age = o.max_age / 2;
+    o.tools.clear();
+    let owner = o.lineage_id.to_string();
+    let mut sheep = Animal::new(1, 101., 100., AnimalKind::Sheep);
+    sheep.keeper = Some(owner.clone());
+    sheep.pen = Some((101, 100));
+    s.animals = vec![sheep];
+    let act = |s: &mut Simulation, id| {
+        let spatial = SpatialIndex::build(&s.organisms, 10);
+        try_apply(s, 0, id, 100, 100, &spatial).unwrap_or_default()
+    };
+    s.animals[0].born_tick = 200;
+    assert_eq!(act(&mut s, 359), 0.);
+    s.animals[0].born_tick = 0;
+    s.animals[0].keeper = Some("other".into());
+    assert_eq!(act(&mut s, 359), 0.);
+    s.animals[0].keeper = Some(owner);
+    s.animals[0].x = 104.;
+    assert_eq!(act(&mut s, 359), 0.);
+    s.animals[0].x = 101.;
+    assert!(act(&mut s, 359) > 0.);
+    assert_eq!(act(&mut s, 359), 0.);
+    let bytes = serde_json::to_vec(&s.to_save_state()).unwrap();
+    let mut s = Simulation::from_save(81, serde_json::from_slice(&bytes).unwrap());
+    assert_eq!(s.animals[0].fleece_ready_tick, 300 + 4 * SEASON_LENGTH);
+    assert_eq!(act(&mut s, 359), 0.);
+    assert!(act(&mut s, 164) > 0.);
+    assert_eq!(s.organisms[0].inv_wood, 0);
+    assert_eq!(s.organisms[0].tools["wool"], 1);
+    assert!(act(&mut s, 164) > 0.);
+    assert_eq!(act(&mut s, 164), 0.);
+    assert_eq!(s.organisms[0].tools["cloth"], 1);
+    assert!(!s.organisms[0].has_tool("wool"));
+    s.tick_count = 6 * SEASON_LENGTH + 300;
+    assert_eq!(act(&mut s, 359), 0.);
+    s.tick_count = 7 * SEASON_LENGTH + 300;
+    assert!(act(&mut s, 359) > 0.);
+    assert!(s.animals[0].alive);
+}
+
+#[test]
 fn every_animal_kind_survives_a_save() {
     for kind in AnimalKind::ALL {
         let a = Animal::new(1, 10.0, 10.0, kind);

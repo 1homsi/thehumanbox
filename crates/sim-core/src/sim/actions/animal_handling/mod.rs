@@ -36,7 +36,6 @@ pub mod raise_ducklings;
 pub mod raise_goslings;
 pub mod saddle_break_horse;
 pub mod shear_alpaca;
-pub mod shear_sheep_dexter;
 pub mod shoe_horse_for_shoe;
 pub mod show_horse;
 pub mod skirt_fleece;
@@ -78,7 +77,7 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         2002 => milk_sheep::apply(ctx),
         2003 => milk_buffalo::apply(ctx),
         2004 => milk_camel::apply(ctx),
-        2005 => shear_sheep_dexter::apply(ctx),
+        2005 => super::animal_husbandry::shear_wool::apply(ctx),
         2006 => shear_alpaca::apply(ctx),
         2007 => dock_lamb_tail::apply(ctx),
         2008 => castrate_lamb::apply(ctx),

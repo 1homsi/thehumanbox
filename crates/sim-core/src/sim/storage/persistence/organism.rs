@@ -221,6 +221,8 @@ pub(crate) struct AnimalSave {
     pub(super) bonded_org: Option<String>,
     #[serde(default, skip_serializing_if = "is_zero_tick")]
     pub(super) born_tick: u64,
+    #[serde(default, skip_serializing_if = "is_zero_tick")]
+    pub(super) fleece_ready_tick: u64,
     /// Livestock: the keeping tribe and its pen (old saves have neither: the animal is wild).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) keeper: Option<String>,
@@ -643,6 +645,7 @@ pub(super) fn animal_to_save(a: &Animal) -> AnimalSave {
         name: a.name.clone(),
         bonded_org: a.bonded_org.clone(),
         born_tick: a.born_tick,
+        fleece_ready_tick: a.fleece_ready_tick,
         keeper: a.keeper.clone(),
         pen: a.pen,
         summoned: a.summoned,
@@ -658,6 +661,7 @@ pub(super) fn animal_from_save(s: AnimalSave) -> Animal {
     a.name = s.name;
     a.bonded_org = s.bonded_org;
     a.born_tick = s.born_tick;
+    a.fleece_ready_tick = s.fleece_ready_tick;
     a.keeper = s.keeper;
     a.pen = s.pen;
     a.summoned = s.summoned;
