@@ -209,6 +209,7 @@ const UPKEEP_CHUNK: u64 = 8;
 const CARRIED_WORK: [usize; 9] = [14, 27, 28, 29, 32, 34, 35, 121, 338];
 const DRINK: usize = 9;
 const SWIM_ACROSS: usize = 211;
+const HERD_ANIMALS: usize = 120;
 const RACING_DRINKS: u64 = 32;
 
 fn drinks_spared(stride: u64, action: usize, repeats: u64) -> u64 {
@@ -1199,7 +1200,7 @@ impl Simulation {
             let spared = drinks_spared(self.stride, f.action, repeats);
             // A crossing is a single attempt. Recheck the shore and stamina
             // on the next decision instead of paying for the same swim again.
-            if f.action >= 8 && f.action != SWIM_ACROSS {
+            if f.action >= 8 && !matches!(f.action, SWIM_ACROSS | HERD_ANIMALS) {
                 for _ in 1..repeats - spared {
                     self.org_act(&mut f);
                 }
