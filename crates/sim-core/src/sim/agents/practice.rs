@@ -10,9 +10,80 @@ use crate::sim::{buildings::BuildingKind as Kind, cosmos::DAY_LENGTH, era::Era, 
 #[derive(Debug, Clone, Copy)]
 pub struct Shift {
     site: u32,
+    site_radius: i32,
     skill: Skill,
     task: &'static str,
     started: Option<u64>,
+}
+
+fn future_opening(age: &str, kind: Kind) -> Option<(Skill, &'static str)> {
+    use Kind::*;
+    use Skill::{Building, Crafting, Farming, Healing, Quarrying};
+    Some(match (age, kind) {
+        ("Relay Stations", SatelliteDish | RadioTower | Workshop) => (Building, "aligning a relay antenna"),
+        ("Orbital Surveys", Observatory | Spaceport) => (Crafting, "stitching orbital photos into a map"),
+        ("Cloud Cities", Datacenter | OfficeTower) => (Building, "tracing a fault in the city's fiber lines"),
+        ("Machine Learning", AiCore | Datacenter) => (Crafting, "labeling examples the model misread"),
+        ("Quantum Sensors", ResearchLab | Workshop) => (Crafting, "calibrating a gravity sensor"),
+        ("Quantum Relays", SatelliteDish | Datacenter) => (Building, "aligning the relay's optical link"),
+        ("Solar Farms", SolarArray | PowerPlant) => (Building, "testing a solar inverter"),
+        ("Light Sails", Spaceport | Factory) => (Crafting, "checking sail seams for pinholes"),
+        ("Plasma Works", FusionPlant | PowerPlant) => (Building, "inspecting plasma chamber cooling lines"),
+        ("Fusion Transit", Maglev | Hyperloop | Workshop) => (Crafting, "testing a train's magnetic brakes"),
+        ("Gene Clinics", Hospital | Hospital2 | Clinic) => {
+            (Healing, "reviewing a family's screening results")
+        }
+        ("Living Materials", Biodome | Greenhouse) => (Farming, "tending fungal panels as they grow"),
+        ("Sky Docks", OrbitalLift | Spaceport) => (Building, "checking the dock's mooring clamps"),
+        ("Ring Habitats", Workshop | Factory) => (Building, "pressure testing a ring bulkhead"),
+        ("Ice Mines", Mine | Quarry | Cryolab) => (Quarrying, "reading fracture lines in ice cores"),
+        ("Moon Gardens", Greenhouse | Biodome | Granary) => (Farming, "selecting seeds for low gravity beds"),
+        ("Dust Shelters", Workshop | Factory) => (Building, "sealing dust leaks around an airlock"),
+        ("Terraforming", Biodome | Greenhouse | ResearchLab) => (Farming, "testing soil for pioneer grasses"),
+        ("Prosthetics", Clinic | Hospital | Hospital2) => (Healing, "fitting a prosthetic knee"),
+        ("Augmented Cities", Workshop | Datacenter) => (Building, "aligning street beacons with crossings"),
+        ("Brain Interfaces", NeuralHub | Hospital | Hospital2) => {
+            (Healing, "helping a patient steer a cursor")
+        }
+        ("Shared Memory", NeuralHub | Datacenter) => (Crafting, "matching shared memories to their sources"),
+        ("Synthetic Bodies", NanoFab | Factory) => (Crafting, "tuning the grip of a synthetic hand"),
+        ("Mind Archives", Cryolab | Datacenter) => (Crafting, "testing a mind archive for missing memories"),
+        ("Generation Ships", Spaceport | Biodome | Granary) => {
+            (Farming, "planning crop rotations for a long voyage")
+        }
+        ("Star Colonies", Spaceport | Workshop) => (Building, "checking a colony's prefab foundations"),
+        ("Autonomous Labs", ResearchLab | AiCore | Workshop) => {
+            (Crafting, "calibrating a lab robot's pipette")
+        }
+        ("Collective Minds", NeuralHub | Hospital | Hospital2) => {
+            (Healing, "guiding a patient out of a group link")
+        }
+        ("Star Routes", Observatory | Spaceport) => (Crafting, "plotting a course by pulsar signals"),
+        ("Galactic Councils", CityHall | University | Library) => {
+            (Crafting, "translating a treaty between star systems")
+        }
+        ("Sun Collectors", SolarArray | PowerPlant) => (Building, "checking collector mirror supports"),
+        ("Swarm Habitats", Megastructure | Biodome | Greenhouse) => {
+            (Farming, "balancing crop cycles across the swarm")
+        }
+        ("Stellar Engines", Megastructure | Factory) => (Building, "bracing a stellar thrust mirror"),
+        ("Star Lifting", FusionPlant | Workshop) => (Crafting, "winding coils for a stellar siphon"),
+        ("Galaxy Grids", Substation | PowerPlant) => {
+            (Building, "testing isolation switches between star grids")
+        }
+        ("Deep Time", Observatory | University) => (Crafting, "dating ancient stars by their cooling curves"),
+        ("Star Nurseries", Observatory | ResearchLab) => {
+            (Crafting, "mapping newborn stars through infrared filters")
+        }
+        ("Element Forges", FusionPlant | Forge | Factory) => {
+            (Crafting, "testing a forge sample for trace metals")
+        }
+        ("Dust Harvesters", Refinery | Mine | Factory) => {
+            (Quarrying, "grading mineral grains from nebular dust")
+        }
+        ("Cloud Habitats", Megastructure | Workshop) => (Building, "testing a habitat's gas ballast valves"),
+        _ => return None,
+    })
 }
 
 fn opening(kind: Kind, era: Era) -> Option<(Skill, &'static str)> {
@@ -72,7 +143,7 @@ impl Simulation {
                 || !self.accepts_work_site(idx, intent.target)
                 || now >= intent.until
                 || (reached
-                    && !self.buildings.any_near(here.0, here.1, 2, |b| {
+                    && !self.buildings.any_near(here.0, here.1, shift.site_radius, |b| {
                         b.id == shift.site
                             && b.owner_lineage == Some(o.lineage_id)
                             && b.is_operational()
@@ -139,20 +210,46 @@ impl Simulation {
             return;
         }
         let era = self.era(o.lineage_id.as_str());
-        if era < Era::Bronze {
-            return;
-        }
         let city = self
             .historical_eras
             .get(&o.lineage_id)
             .and_then(|p| p.current(era))
             .map(|a| a.name);
+        if era < Era::Bronze && city != Some("Granaries") {
+            return;
+        }
         let mut best = None;
         self.buildings.any_near(here.0, here.1, 16, |b| {
             if b.owner_lineage != Some(o.lineage_id) || !b.is_operational() || b.damage >= 0.5 {
                 return false;
             }
             let civic = match (city, b.kind) {
+                // Seed work needs stored grain. A hut alone cannot sustain
+                // apprentices while a settlement is still finding food.
+                (Some("Granaries"), Kind::Granary) if b.stock > 0 && o.inv_food > 0 => {
+                    Some((Skill::Farming, "drying seed grain for spring"))
+                }
+                (Some("Guilds"), Kind::Forge | Kind::Workshop) => {
+                    Some((Skill::Crafting, "making a guild apprentice's first tools"))
+                }
+                (Some("Universities"), Kind::School | Kind::Library) => {
+                    Some((Skill::Crafting, "copying a scholar's manuscript"))
+                }
+                (Some("Sanitation"), Kind::Well | Kind::Workshop) => {
+                    Some((Skill::Building, "fitting a clean water pump"))
+                }
+                (Some("Mass Transit"), Kind::Factory | Kind::Workshop) => {
+                    Some((Skill::Crafting, "fitting tram brakes"))
+                }
+                (Some("Telemedicine"), Kind::Hospital | Kind::Clinic) => {
+                    Some((Skill::Healing, "checking on a remote patient"))
+                }
+                (Some("Earth Observation"), Kind::Datacenter | Kind::School) => {
+                    Some((Skill::Farming, "mapping dry fields from satellite images"))
+                }
+                (Some("Mission Control"), Kind::Spaceport | Kind::Datacenter) => {
+                    Some((Skill::Crafting, "checking a launch countdown"))
+                }
                 (Some("Commerce"), Kind::Market) => Some((Skill::Crafting, "haggling over cloth")),
                 (Some("Public Works"), Kind::Workshop) => Some((Skill::Building, "studying road plans")),
                 (Some("Public Works"), Kind::School) => Some((Skill::Building, "studying bridge plans")),
@@ -160,10 +257,23 @@ impl Simulation {
                     Some((Skill::Building, "checking distribution lines"))
                 }
                 (Some("Power Grid"), Kind::Factory) => Some((Skill::Crafting, "fitting electric motors")),
+                (Some(age), kind) if era >= Era::Space && era >= kind.era_unlock() => {
+                    future_opening(age, kind)
+                }
                 _ => None,
             };
-            let Some((skill, task)) = civic.or_else(|| opening(b.kind, era)) else {
+            let Some((skill, task)) =
+                civic.or_else(|| (era >= Era::Bronze).then(|| opening(b.kind, era)).flatten())
+            else {
                 return false;
+            };
+            // Early trade and water works use existing market and workshop
+            // shifts. Keep food workers on produce and builders on construction.
+            let task = match (city, b.kind) {
+                (Some("Caravans"), Kind::Market) => "packing produce for the caravan",
+                (Some("Caravans"), Kind::Workshop) => "making a wagon axle",
+                (Some("Aqueducts"), Kind::Workshop) => "cutting stone for a water channel",
+                _ => task,
             };
             if o.skills.dreads(skill) {
                 return false;
@@ -198,6 +308,12 @@ impl Simulation {
                     target,
                     Shift {
                         site: b.id,
+                        // The spatial index stores the origin, while workers stand below the footprint.
+                        site_radius: if era >= Era::Space && civic.is_some() {
+                            i32::from(w.max(h))
+                        } else {
+                            2
+                        },
                         skill,
                         task,
                         started: None,
@@ -252,6 +368,69 @@ mod tests {
         s.buildings.push(b);
         s
     }
+    #[test]
+    fn each_space_age_has_distinct_work_at_an_unlocked_site() {
+        use Kind::*;
+        let mut s = factory_world();
+        let owner = s.organisms[0].lineage_id;
+        let progress = s.historical_eras.entry(owner).or_default();
+        let mut tasks = std::collections::HashSet::new();
+        for (base, first, second) in [
+            (Era::Space, Workshop, Spaceport),
+            (Era::Digital, Datacenter, AiCore),
+            (Era::Quantum, ResearchLab, Datacenter),
+            (Era::Solar, SolarArray, Factory),
+            (Era::Fusion, FusionPlant, Maglev),
+            (Era::Genetic, Clinic, Biodome),
+            (Era::Orbital, OrbitalLift, Workshop),
+            (Era::Lunar, Mine, Greenhouse),
+            (Era::Martian, Factory, Biodome),
+            (Era::Cyber, Hospital, Workshop),
+            (Era::Neural, NeuralHub, Datacenter),
+            (Era::Posthuman, NanoFab, Cryolab),
+            (Era::Interstellar, Granary, Spaceport),
+            (Era::Singularity, ResearchLab, NeuralHub),
+            (Era::Galactic, Observatory, CityHall),
+            (Era::Dyson, SolarArray, Biodome),
+            (Era::Kardashev2, Megastructure, FusionPlant),
+            (Era::Kardashev3, Substation, University),
+            (Era::Stellar, Observatory, Forge),
+            (Era::Nebular, Refinery, Megastructure),
+        ] {
+            for (index, site) in [(1, first), (2, second)] {
+                progress.index = index;
+                let age = progress.current(base).unwrap();
+                assert!(site.era_unlock() <= base);
+                let (_, task) = future_opening(age.name, site).expect(age.name);
+                assert!(tasks.insert(task), "duplicate activity for {}", age.name);
+                assert!(future_opening(age.name, Hut).is_none());
+            }
+        }
+        assert_eq!(tasks.len(), 40);
+    }
+
+    #[test]
+    fn dust_harvesters_practise_quarrying_only_after_a_full_factory_shift() {
+        let mut s = factory_world();
+        let owner = s.organisms[0].lineage_id;
+        s.lineage_eras.insert(owner, Era::Nebular);
+        s.historical_eras.entry(owner).or_default().index = 1;
+        s.tick_count = 120;
+        let before = s.organisms[0].skills.level(Skill::Quarrying);
+        s.practice_trade(0, &SpatialIndex::build(&s.organisms, 10));
+        let goal = s.organisms[0].intent.unwrap().target;
+        s.organisms[0].x = goal.0 as f32;
+        s.organisms[0].y = goal.1 as f32;
+        let local = SpatialIndex::build(&s.organisms, 10);
+        s.practice_trade(0, &local);
+        assert_eq!(s.organisms[0].thought, "grading mineral grains from nebular dust");
+        assert_eq!(s.organisms[0].skills.level(Skill::Quarrying), before);
+        s.tick_count += 10;
+        s.practice_trade(0, &local);
+        assert!(s.organisms[0].skills.level(Skill::Quarrying) > before);
+        assert_eq!(s.organisms[0].skills.good_spot(Skill::Quarrying).unwrap().0, goal);
+    }
+
     #[test]
     fn a_worker_reaches_a_real_shift_during_regular_ticks() {
         let mut s = factory_world();

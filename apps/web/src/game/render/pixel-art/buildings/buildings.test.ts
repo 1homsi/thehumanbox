@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { Art } from '../art.ts'
+import { Art } from '../art.ts'
+import { historicalStyles } from '../../../model/historical-styles.ts'
+import { historicalHome } from './historical-homes.ts'
+import { spaceFixtures } from './space-fixtures.ts'
 import { INK } from '../palette.ts'
 import { FOOTPRINTS } from '../../building-draw/footprint-table.ts'
 import { DRAWN, FLAT, drawBuildingArt } from './index.ts'
@@ -25,6 +28,26 @@ const HOMES = Object.keys(HOME_KIND_TIER).filter((k) => k !== 'Tent')
 const SOFT_EDGED = new Set([...FLAT, 'Wall'])
 
 describe('the drawn buildings', () => {
+  it('gives each intermediate space age a distinct powered fixture beside the door', () => {
+    const styles = historicalStyles.filter(({ name }) => Object.hasOwn(spaceFixtures, name))
+    expect(styles).toHaveLength(40)
+    const silhouettes = new Set<string>()
+    for (const style of styles) {
+      const fixture = (variant: number, night: number) =>
+        historicalHome(new Art(18, 12), style, variant, night)
+      const day = fixture(0, 0)
+      const right = fixture(1, 0)
+      expect(sig(fixture(0, 2)), style.name).not.toBe(sig(day))
+      silhouettes.add(day.px.map((c) => Number(c !== 0)).join(''))
+      for (let y = 0; y < day.h; y++) {
+        expect(day.px.slice(y * day.w + 1, y * day.w + 7)).toEqual(
+          right.px.slice(y * day.w + 12, y * day.w + 18),
+        )
+      }
+    }
+    expect(silhouettes.size).toBe(styles.length)
+  })
+
   it('draw every kind of the footprint table', () => {
     expect(Object.keys(FOOTPRINTS).filter((k) => !(k in DRAWN))).toEqual([])
   })

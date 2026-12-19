@@ -224,7 +224,8 @@ impl Simulation {
             };
             let now = self.tick_count;
             let entered = *self.lineage_era_since.entry(*lid).or_insert(now);
-            let step = if self.recovering_era(*lid, prev) {
+            let recovering = self.recovering_era(*lid, prev);
+            let step = if recovering {
                 prev.advance().filter(|target| {
                     now.saturating_sub(entered) >= crate::sim::config::SEASON_LENGTH
                         && target.is_met(knows, world_population, self.population_limit())
@@ -243,16 +244,16 @@ impl Simulation {
             // Give repairs a full year. A prolonged outage lowers the supported
             // era without erasing discoveries, so rebuilding can restore it.
             let failing = prev >= Era::Industrial && !self.infrastructure_gaps(*lid, prev).is_empty();
-            if !failing && crate::sim::era::history::ages(prev).is_some() {
+            if !failing && !recovering && crate::sim::era::history::ages(prev).is_some() {
                 let mut progress = self.historical_eras.get(lid).copied().unwrap_or_default();
                 // The city ages must remain supported continuously. A lost
                 // service returns the town to its last discovery until rebuilt.
-                if progress.index == 4 && step.is_none() {
+                if progress.index >= 4 && step.is_none() {
                     progress.index = 3;
                     self.historical_eras.insert(*lid, progress);
                 }
                 let ready = progress.next(prev).is_some_and(|age| {
-                    if progress.index == 3 {
+                    if progress.index >= 3 {
                         return step.is_some();
                     }
                     if progress.remaining(prev, entered, now) > 0 || !knows(age.discovery) {
@@ -276,7 +277,7 @@ impl Simulation {
                         now,
                         "era_advance",
                         &name,
-                        &if progress.index == 4 {
+                        &if progress.index >= 4 {
                             format!(
                                 "{name} entered the {} era with its town services in place.",
                                 age.name
