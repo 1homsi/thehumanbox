@@ -123,6 +123,7 @@ impl Simulation {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sim::spatial::SpatialIndex;
     use crate::sim::tech::buildings::{Building, BuildingKind};
     use crate::world::tiles::Tile;
 
@@ -172,20 +173,72 @@ mod tests {
         sim.organisms[0].specialty = Some("officer".into());
         sim.organisms[0].inv_water = 1;
         sim.grid.set(106, 100, Tile::Fire);
-        sim.respond_locally(0);
+        let spatial = SpatialIndex::build(&sim.organisms, 10);
+        sim.respond_locally(0, &spatial);
         assert!(sim.organisms[0].wander_target.is_none());
         let mut station = Building::new(902, BuildingKind::FireStation, 100, 101, Some("clan".into()), 0);
         station.condition = 1.;
         sim.buildings.push(station);
-        sim.respond_locally(0);
+        sim.respond_locally(0, &spatial);
         assert_eq!(sim.grid.get(106, 100), Tile::Fire);
         let (x, y) = sim.organisms[0].wander_target.unwrap();
         sim.organisms[0].x = x as f32;
         sim.organisms[0].y = y as f32;
         sim.tick_count += 20;
-        sim.respond_locally(0);
+        sim.respond_locally(0, &spatial);
         assert_eq!(sim.grid.get(106, 100), Tile::Ash);
         assert_eq!(sim.organisms[0].inv_water, 0);
+    }
+
+    #[test]
+    fn nearby_patient_with_greatest_need_is_treated_first() {
+        use crate::organism::skills::Skill;
+        let mut sim = temple_town();
+        sim.tick_count = 120;
+        sim.organisms[0].specialty = Some("healer".into());
+        sim.organisms[0].skills.set(Skill::Healing, 0.);
+        sim.organisms[1].infection = 0.3;
+        sim.organisms[2].infection = 0.7;
+        sim.organisms[3].infection = 0.9;
+        sim.organisms[3].lineage_id = "other".into();
+        sim.respond_locally(0, &SpatialIndex::build(&sim.organisms, 10));
+        assert_eq!(sim.organisms[1].infection, 0.3);
+        assert!(sim.organisms[2].infection < 0.7);
+        assert_eq!(sim.organisms[3].infection, 0.9);
+        assert!(sim.organisms[0].skills.level(Skill::Healing) > 0.);
+        assert!(sim.organisms[2]
+            .org_trust
+            .contains_key(sim.organisms[0].id.as_str()));
+    }
+
+    #[test]
+    fn house_call_range_depends_on_live_facilities_and_treatment_on_arrival() {
+        let mut sim = temple_town();
+        sim.tick_count = 120;
+        sim.organisms[0].specialty = Some("doctor".into());
+        sim.organisms[1].x = 112.;
+        sim.organisms[1].infection = 0.8;
+        let spatial = SpatialIndex::build(&sim.organisms, 10);
+        let mut clinic = Building::new(902, BuildingKind::Clinic, 98, 100, Some("clan".into()), 0);
+        clinic.condition = 1.;
+        sim.buildings.push(clinic);
+        sim.respond_locally(0, &spatial);
+        assert!(sim.organisms[0].wander_target.is_none());
+        let mut hospital = Building::new(903, BuildingKind::Hospital, 98, 103, Some("clan".into()), 0);
+        hospital.condition = 1.;
+        hospital.damage = 0.8;
+        sim.buildings.push(hospital);
+        sim.respond_locally(0, &spatial);
+        assert!(sim.organisms[0].wander_target.is_none());
+        sim.buildings.last_mut().unwrap().damage = 0.;
+        sim.respond_locally(0, &spatial);
+        let (x, y) = sim.organisms[0].wander_target.unwrap();
+        assert_eq!(sim.organisms[1].infection, 0.8);
+        sim.organisms[0].x = x as f32;
+        sim.organisms[0].y = y as f32;
+        sim.tick_count += 20;
+        sim.respond_locally(0, &SpatialIndex::build(&sim.organisms, 10));
+        assert!(sim.organisms[1].infection < 0.8);
     }
 
     #[test]
@@ -195,14 +248,15 @@ mod tests {
         sim.organisms[0].specialty = Some("doctor".into());
         sim.organisms[0].infection = 0.;
         sim.organisms[1].infection = 0.7;
-        sim.respond_locally(0);
+        let spatial = SpatialIndex::build(&sim.organisms, 10);
+        sim.respond_locally(0, &spatial);
         assert!(sim.organisms[1].infection < 0.7);
         sim.organisms[0].specialty = Some("soldier".into());
         sim.organisms[1].fear_level = 0.7;
         let mut station = Building::new(903, BuildingKind::PoliceStation, 100, 101, Some("clan".into()), 0);
         station.condition = 1.;
         sim.buildings.push(station);
-        sim.respond_locally(0);
+        sim.respond_locally(0, &spatial);
         assert!(sim.organisms[1].fear_level < 0.7);
     }
 
