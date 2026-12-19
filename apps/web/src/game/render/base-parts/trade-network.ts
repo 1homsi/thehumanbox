@@ -148,7 +148,8 @@ export function drawTradeNetwork2D(
         row.supported_era === 'industrial' &&
         (row.historical_era === 'Motor' ||
           row.historical_era === 'Antibiotics' ||
-          row.historical_era === 'Power Grid') &&
+          row.historical_era === 'Power Grid' ||
+          row.historical_era === 'Mass Transit') &&
         !row.infrastructure_missing?.some((gap) => gap === 'paved_road' || gap === 'factory')
       ) {
         tiers.set(row.lineage_id, 6)

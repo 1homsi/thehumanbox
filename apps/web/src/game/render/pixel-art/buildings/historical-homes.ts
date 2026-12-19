@@ -8,6 +8,82 @@ export function historicalHome(a: Art, style: HistoricalStyle, variant: number, 
   const y = a.h - 2
   if (a.w < 14 || y < 9) return a
   const lamp = night ? C.gold5 : C.blue4
+  // Small working fixtures, anchored to the entrance rather than the roof.
+  switch (style.name) {
+    case 'Granaries':
+      return a
+        .rect(x, y - 5, 6, 5, INK)
+        .rect(x + 1, y - 4, 4, 3, C.tan3)
+        .hline(x, y - 5, 6, C.gold4)
+        .dots(x + 1, y - 6, 4, 2, C.gold5)
+        .set(x + 1, y, C.tan1)
+        .set(x + 4, y, C.tan1)
+    case 'Caravans':
+      return a
+        .rect(x, y - 4, 6, 3, C.tan1)
+        .rect(x + 1, y - 6, 4, 3, C.tan5)
+        .hline(x, y - 3, 6, C.red4)
+        .rect(x, y - 1, 2, 2, INK)
+        .rect(x + 4, y - 1, 2, 2, INK)
+    case 'Aqueducts':
+      return a
+        .rect(x, y - 5, 6, 2, C.grey5)
+        .vline(x, y - 3, 4, C.grey7)
+        .vline(x + 5, y - 3, 4, C.grey7)
+        .hline(x, y - 6, 6, C.blue4)
+        .vline(x + 3, y - 4, 4, C.blue4)
+        .hline(x + 1, y, 4, C.blue2)
+    case 'Guilds':
+      return a
+        .vline(x, y - 8, 9, INK)
+        .hline(x, y - 8, 6, C.tan1)
+        .rect(x + 1, y - 7, 5, 5, C.red3)
+        .hline(x + 2, y - 6, 3, C.gold5)
+        .vline(x + 3, y - 5, 2, C.gold5)
+    case 'Universities':
+      return a
+        .rect(x, y - 4, 6, 4, C.tan1)
+        .rect(x, y - 5, 6, 3, C.tan5)
+        .vline(x + 3, y - 5, 3, C.tan3)
+        .hline(x, y - 1, 6, INK)
+        .set(x + 4, y - 2, C.red4)
+    case 'Sanitation':
+      return a
+        .rect(x + 1, y - 6, 2, 7, INK)
+        .vline(x + 2, y - 5, 5, C.green4)
+        .hline(x, y - 7, 5, C.tan1)
+        .hline(x + 3, y - 4, 3, C.grey7)
+        .set(x + 5, y - 2, C.blue4)
+        .hline(x + 3, y, 3, C.blue2)
+    case 'Mass Transit':
+      return a
+        .vline(x + 2, y - 8, 9, INK)
+        .rect(x, y - 8, 5, 4, C.red4)
+        .hline(x + 1, y - 7, 3, C.tan5)
+        .hline(x + 1, y - 2, 5, C.grey6)
+        .set(x + 5, y - 1, INK)
+    case 'Telemedicine':
+      return a
+        .rect(x, y - 6, 6, 6, INK)
+        .rect(x + 1, y - 5, 4, 4, C.green2)
+        .vline(x + 2, y - 5, 3, lamp)
+        .hline(x + 1, y - 4, 3, lamp)
+    case 'Earth Observation':
+      return a
+        .vline(x + 2, y - 5, 6, INK)
+        .hline(x, y - 4, 5, C.grey7)
+        .hline(x + 1, y - 3, 3, C.grey5)
+        .set(x, y - 5, C.grey8)
+        .set(x + 4, y - 5, C.grey8)
+        .set(x + 2, y - 7, lamp)
+    case 'Mission Control':
+      return a
+        .rect(x, y - 4, 6, 5, INK)
+        .rect(x + 1, y - 3, 4, 2, C.blue2)
+        .dots(x + 1, y - 3, 4, 2, lamp)
+        .vline(x + 4, y - 8, 4, C.grey6)
+        .set(x + 4, y - 9, C.red4)
+  }
   if (style.name === 'Commerce') {
     // Stall, striped awning and baskets at the street edge.
     a.rect(x, y - 6, 6, 7, INK)
