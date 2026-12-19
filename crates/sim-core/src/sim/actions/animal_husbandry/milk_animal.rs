@@ -1,12 +1,46 @@
 use super::super::ctx::ActionCtx;
+use crate::organism::{
+    animal::{AnimalKind, HUNGRY_ENERGY},
+    organism::Carried,
+};
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    let o = ctx.org_mut();
-    o.comfort = (o.comfort + 0.03).min(1.0);
-    o.joy_ticks = (o.joy_ticks + 5).min(1200);
-    let cur = o.tools.get("milk animal").copied().unwrap_or(0);
-    o.tools.insert("milk animal".to_string(), (cur + 1).min(12));
-    ctx.think("milk animal");
-    ctx.event("life", "milk animal");
+    collect(ctx, None)
+}
+
+pub(crate) fn collect(ctx: &mut ActionCtx, species: Option<AnimalKind>) -> f32 {
+    let o = ctx.org();
+    if o.room_for(Carried::Food) == 0 || o.water_ticks > 0 || o.mounted_vehicle.is_some() {
+        return 0.;
+    }
+    let pick = ctx
+        .sim
+        .animals
+        .iter()
+        .enumerate()
+        .filter(|(_, a)| {
+            matches!(a.kind, AnimalKind::Cow | AnimalKind::Goat)
+                && species.is_none_or(|kind| kind == a.kind)
+                && a.alive
+                && !a.away
+                && !a.sleeping
+                && !a.milk_collected
+                && a.is_kept()
+                && a.keeper.as_deref() == Some(o.lineage_id.as_str())
+                && !a.is_young(ctx.tick)
+                && a.energy > HUNGRY_ENERGY
+                && (a.x - o.x).abs().max((a.y - o.y).abs()) <= 1.
+        })
+        .min_by_key(|(_, a)| a.id)
+        .map(|(i, _)| i);
+    let Some(i) = pick else {
+        return 0.;
+    };
+    let a = &mut ctx.sim.animals[i];
+    a.milk_collected = true;
+    let cow = a.kind == AnimalKind::Cow;
+    ctx.org_mut().inv_food += 1;
+    ctx.think(if cow { "milking a cow" } else { "milking a goat" });
+    ctx.discover("milking", "collected fresh milk from the herd");
     0.008
 }
