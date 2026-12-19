@@ -17,6 +17,7 @@ mod routines;
 mod setup;
 mod threats;
 mod vitals;
+mod winter_help;
 
 /// What a person sensed at the start of their turn (setup and threats), carried to the choosing, which runs
 /// for everyone at once, and back into their turn.
