@@ -104,6 +104,8 @@ pub(crate) struct OrgSave {
     pub(super) last_groomed: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) last_family_game: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) washed: Option<(u64, u64)>,
     #[serde(default)]
     pub(super) last_fed_kin: u64,
     #[serde(default)]
@@ -345,6 +347,7 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         journey: o.journey.clone(),
         last_groomed: o.last_groomed,
         last_family_game: o.last_family_game,
+        washed: o.washed,
         last_fed_kin: o.last_fed_kin,
         last_received_care: o.last_received_care,
         last_ancestral_thought: o.last_ancestral_thought,
@@ -499,6 +502,7 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
     o.journey = s.journey;
     o.last_groomed = s.last_groomed;
     o.last_family_game = s.last_family_game;
+    o.washed = s.washed;
     o.last_fed_kin = s.last_fed_kin;
     o.last_received_care = s.last_received_care;
     o.last_ancestral_thought = s.last_ancestral_thought;

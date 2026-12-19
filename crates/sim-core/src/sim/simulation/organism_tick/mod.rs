@@ -696,7 +696,7 @@ impl Simulation {
                 let spread = if spatial_buf.is_empty() {
                     0.0
                 } else {
-                    vitals::caught_infection(o, i, spatial_buf, |j| neighbours[j]) - o.infection
+                    vitals::caught_infection(o, i, tick, spatial_buf, |j| neighbours[j]) - o.infection
                 };
                 let closed = spread == 0.0
                     && vitals::integrate_closed(
@@ -733,11 +733,12 @@ impl Simulation {
                             upkeep_roll(at, i),
                         );
                         if !spatial_buf.is_empty() {
-                            for _ in 0..ticks {
+                            for back in (0..ticks).rev() {
                                 if o.infection >= 0.8 {
                                     break;
                                 }
-                                let caught = vitals::caught_infection(o, i, spatial_buf, |j| neighbours[j]);
+                                let caught =
+                                    vitals::caught_infection(o, i, at - back, spatial_buf, |j| neighbours[j]);
                                 fell_sick |= vitals::set_infection(o, caught);
                             }
                         }
@@ -753,7 +754,7 @@ impl Simulation {
                             vitals::ritual_warmth(o, fire_near);
                         }
                         if o.infection < 0.8 {
-                            let caught = vitals::caught_infection(o, i, spatial_buf, |j| neighbours[j]);
+                            let caught = vitals::caught_infection(o, i, at, spatial_buf, |j| neighbours[j]);
                             fell_sick |= vitals::set_infection(o, caught);
                         }
                         ageing::body_ageing(o, tile == Tile::Fire, at);
@@ -1384,6 +1385,20 @@ mod drink_tests {
 mod mind_tests {
     use super::*;
     use crate::world::tiles::Tile;
+
+    #[test]
+    fn washing_only_reduces_new_exposure_during_the_wash_window() {
+        let mut sim = Simulation::new(42);
+        let o = &mut sim.organisms[0];
+        o.infection = 0.3;
+        o.washed = Some((100, 175));
+        let exposed = |at| vitals::caught_infection(o, 0, at, &[1], |_| (o.x, o.y, 0.8, true));
+        let baseline = exposed(99) - o.infection;
+        assert!(baseline > 0.);
+        assert!((exposed(100) - o.infection - baseline * 0.75).abs() < 1e-6);
+        assert_eq!(exposed(174), exposed(100));
+        assert_eq!(exposed(175), exposed(99));
+    }
 
     #[test]
     fn a_dormant_person_keeps_walking_to_their_goal_and_wakes_when_an_errand_is_done() {

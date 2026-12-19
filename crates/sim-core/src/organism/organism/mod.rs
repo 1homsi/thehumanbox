@@ -156,6 +156,8 @@ pub struct Organism {
     pub route: super::navigation::RouteCell,
     pub last_groomed: u64,
     pub last_family_game: Option<u64>,
+    /// Start and exclusive end of protection from a recent wash.
+    pub washed: Option<(u64, u64)>,
     pub last_fed_kin: u64,
     pub last_received_care: u64,
     pub last_ancestral_thought: u64,
@@ -331,6 +333,7 @@ impl Organism {
             route: Default::default(),
             last_groomed: 0,
             last_family_game: None,
+            washed: None,
             last_fed_kin: 0,
             last_received_care: 0,
             last_ancestral_thought: 0,

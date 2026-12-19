@@ -397,7 +397,7 @@ impl Simulation {
             let (sx, sy) = (self.organisms[idx].x, self.organisms[idx].y);
             spatial.query_into(sx as i32, sy as i32, 2, spatial_buf);
             let organisms = &self.organisms;
-            let caught = caught_infection(&organisms[idx], idx, spatial_buf, |i| {
+            let caught = caught_infection(&organisms[idx], idx, self.tick_count, spatial_buf, |i| {
                 let o = &organisms[i];
                 (o.x, o.y, o.infection, o.alive)
             });
@@ -589,11 +589,17 @@ pub(super) fn ritual_warmth(o: &mut Organism, near_fire: bool) {
 pub(super) fn caught_infection(
     o: &Organism,
     idx: usize,
+    tick: u64,
     candidates: &[usize],
     neighbour: impl Fn(usize) -> (f32, f32, f32, bool),
 ) -> f32 {
     let (sx, sy) = (o.x, o.y);
     let res = o.traits.resilience;
+    let exposure = if o.washed.is_some_and(|(start, end)| (start..end).contains(&tick)) {
+        0.75
+    } else {
+        1.0
+    };
     let mut infection = o.infection;
     for &i in candidates {
         if i == idx {
@@ -603,7 +609,7 @@ pub(super) fn caught_infection(
         if !(alive && other_inf >= 0.15 && (x - sx).abs() + (y - sy).abs() <= 2.0) {
             continue;
         }
-        infection = (infection + 0.015 * other_inf * (1.0 - res * 0.8)).min(1.0);
+        infection = (infection + 0.015 * other_inf * (1.0 - res * 0.8) * exposure).min(1.0);
     }
     infection
 }
