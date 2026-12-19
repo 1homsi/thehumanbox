@@ -513,7 +513,7 @@ impl Simulation {
 
     /// Whether `spot` can still be worked for `skill`: the water, rock, tree or
     /// berries are still there. Game moves, so no hunting spot is kept.
-    fn spot_still_good(&self, skill: Skill, spot: (i32, i32)) -> bool {
+    pub(super) fn spot_still_good(&self, skill: Skill, spot: (i32, i32)) -> bool {
         let beside = |kind: Tile, reach: i32| {
             (-reach..=reach)
                 .any(|dx| (-reach..=reach).any(|dy| self.grid.get(spot.0 + dx, spot.1 + dy) == kind))
