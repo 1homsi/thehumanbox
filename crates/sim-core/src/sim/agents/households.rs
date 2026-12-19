@@ -121,9 +121,9 @@ impl Simulation {
         let there = (receiver.x as i32, receiver.y as i32);
         let name = receiver.name.clone();
         if v.distance > 2 {
-            if self.set_outing_target(v.giver, there) {
-                self.organisms[v.giver].think(&format!("checking on {name}"), tick);
-            }
+            let giver = &mut self.organisms[v.giver];
+            giver.begin_journey(there, "visiting family", tick);
+            giver.think(&format!("checking on {name}"), tick);
             return;
         }
         let giver = &mut self.organisms[v.giver];
@@ -150,6 +150,7 @@ impl Simulation {
         let id = giver.id.to_string();
         let helper = giver.name.clone();
         let e = &mut self.organisms[v.recipient];
+        e.last_received_care = tick;
         match v.supply {
             Supply::Water => e.hydration += amount,
             _ => e.energy += amount,
@@ -437,9 +438,17 @@ mod tests {
         sim.household_care(child, &ids);
         assert_eq!(sim.organisms[child].wander_target, Some((100, 100)));
 
-        sim.organisms[child].x = 101.0;
-        sim.organisms[child].wander_target = None;
+        sim.tick_count += 1;
+        sim.validate_or_assign_wander_target(child, None, None);
+        assert_eq!(sim.organisms[child].wander_target, Some((100, 100)));
+        sim.organisms[child].x = 102.0;
+        sim.validate_or_assign_wander_target(child, None, None);
+        assert!(sim.organisms[child].journey.is_none());
+        sim.tick_count += CARE_STEP - 1;
         sim.household_care(child, &ids);
         assert!(sim.organisms[elder].energy > 0.2, "the elder is fed");
+        sim.organisms[elder].life_log.clear();
+        assert!(sim.organisms[elder].received_care_since(sim.tick_count - 1));
+        assert!(!sim.organisms[elder].received_care_since(sim.tick_count));
     }
 }

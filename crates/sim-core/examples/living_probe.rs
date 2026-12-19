@@ -10,6 +10,20 @@ use std::{
     time::Instant,
 };
 
+// CI copies this probe into older baselines without the recipient clock.
+// The inherent method takes precedence on versions that record deliveries.
+#[allow(dead_code)]
+trait LegacyCare {
+    fn received_care_since(&self, tick: u64) -> bool;
+}
+impl LegacyCare for sim_core::organism::organism::Organism {
+    fn received_care_since(&self, tick: u64) -> bool {
+        self.life_log
+            .iter()
+            .any(|e| e.category == "care" && e.tick > tick)
+    }
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
     let seed = args.next().unwrap().parse().unwrap();
@@ -93,10 +107,7 @@ fn main() {
                 thirsty += usize::from(o.hydration < 0.35);
             }
             // Count surviving recipients once per day, even after multiple visits.
-            if o.life_log
-                .iter()
-                .any(|e| e.category == "care" && e.tick > sim.tick_count.saturating_sub(DAY_LENGTH))
-            {
+            if o.received_care_since(sim.tick_count.saturating_sub(DAY_LENGTH)) {
                 recipients += 1;
             }
             if o.infection > 0.2 {
