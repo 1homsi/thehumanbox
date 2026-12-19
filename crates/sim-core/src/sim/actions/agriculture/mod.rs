@@ -48,10 +48,7 @@ pub(crate) fn action_is_possible(
         }
         340 => farm_ops::can_harvest_crop(sim, idx, x, y),
         344 => farm_ops::can_tend_crop(sim, idx, x, y, farm_ops::FarmCare::Rotate { practiced: false }),
-        355 => sim
-            .organisms
-            .get(idx)
-            .is_some_and(|org| org.inv_food > 0 && org.tools.get("seeds").copied().unwrap_or(0) < 8),
+        355 => sim.organisms.get(idx).is_some_and(seed_saving::can_save),
         473 => {
             let crop = farm_ops::crop_for_plot(sim, idx, x, y, water_near);
             sim.tick_count % 12_000 < 3_000 && farm_ops::can_plant_crop(sim, idx, x, y, crop, false)

@@ -2,6 +2,35 @@
 use super::*;
 
 #[test]
+fn saving_seed_keeps_two_meals_and_never_discards_half_a_batch() {
+    use crate::sim::era::Era;
+    let mut s = Simulation::new(81);
+    let o = &mut s.organisms[0];
+    o.x = 100.;
+    o.y = 100.;
+    o.home_x = 100.;
+    o.home_y = 100.;
+    o.age = o.max_age / 2;
+    o.specialty = Some("farmer".into());
+    o.discover("agriculture");
+    o.energy = 0.8;
+    o.inv_food = 3;
+    o.tools.insert("seeds".into(), 7);
+    s.lineage_eras.insert(o.lineage_id, Era::Bronze);
+    let spatial = SpatialIndex::build(&s.organisms, 10);
+    let save = |s: &mut Simulation| try_apply(s, 0, 355, 100, 100, &spatial).unwrap_or_default();
+    assert!(!actions_for(&s, 0).contains(&355));
+    assert_eq!(save(&mut s), 0.);
+    assert_eq!(s.organisms[0].inv_food, 3);
+    s.organisms[0].tools.insert("seeds".into(), 4);
+    assert!(actions_for(&s, 0).contains(&355));
+    assert!(save(&mut s) > 0.);
+    assert_eq!(save(&mut s), 0.);
+    assert_eq!(s.organisms[0].inv_food, 2);
+    assert_eq!(s.organisms[0].tools["seeds"], 6);
+}
+
+#[test]
 fn advanced_craft_revalidates_context_and_reserves_materials_atomically() {
     let mut sim = Simulation::new(17);
     let idx = 0;

@@ -1,7 +1,14 @@
 use super::super::ctx::ActionCtx;
+use crate::organism::organism::Organism;
+
+/// One food measure yields two planting portions. Leave room for both,
+/// and keep two meals ready to eat through the lean season.
+pub(super) fn can_save(o: &Organism) -> bool {
+    o.inv_food > 2 && o.energy >= 0.45 && o.tools.get("seeds").copied().unwrap_or(0) <= 6
+}
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if ctx.org().inv_food == 0 || ctx.good("seeds") >= 8 {
+    if !can_save(ctx.org()) {
         return 0.0;
     }
     ctx.org_mut().inv_food -= 1;
