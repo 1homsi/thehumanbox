@@ -95,8 +95,39 @@ fn route_dispatch_and_delivery_move_real_cargo_once() {
 }
 
 #[test]
+fn ordinary_exports_leave_personal_supplies_and_winter_stores_at_home() {
+    let mut sim = trade_sim();
+    let actor = &mut sim.organisms[0];
+    actor.energy = 0.3;
+    actor.inv_food = 2;
+    actor.inv_water = 1;
+    actor.tools.insert("winter_provisions".into(), 6);
+    assert_eq!(cargo_candidate(&sim, 0), None);
+    sim.organisms[0].inv_food += 1;
+    assert!(establish_route(&mut sim, 0, 2));
+    assert!(dispatch_caravan_on_route(&mut sim, 0));
+    assert_eq!(sim.caravans[0].amount, 1);
+    assert_eq!(sim.organisms[0].inv_food, 2);
+    assert_eq!(sim.organisms[0].tools["winter_provisions"], 6);
+}
+
+#[test]
+fn merchant_exports_only_the_surplus_above_personal_meals() {
+    let mut sim = neighbouring_trade_sim();
+    sim.organisms[0].specialty = Some("merchant".into());
+    sim.organisms[0].inv_food = 4;
+    sim.organisms[1].inv_food = 2;
+    open_merchant_routes(&mut sim);
+    run_merchant_caravans(&mut sim);
+    assert_eq!(sim.caravans[0].amount, 2);
+    assert_eq!(sim.organisms[0].inv_food, 2);
+    assert_eq!(sim.organisms[1].inv_food, 2);
+}
+
+#[test]
 fn automatic_delivery_preserves_the_manual_unload_window() {
     let mut sim = trade_sim();
+    sim.organisms[0].energy = 0.8;
     sim.organisms[0].inv_food = 2;
     assert!(establish_route(&mut sim, 0, 2));
     assert!(dispatch_caravan_on_route(&mut sim, 0));
@@ -578,7 +609,7 @@ fn a_road_stays_closed_for_a_while_after_the_last_battle_so_the_barrier_can_be_s
 }
 
 #[test]
-fn before_money_a_tribe_is_paid_in_food_and_no_coin_changes_hands() {
+fn before_money_a_tribe_is_paid_in_stone_and_no_coin_changes_hands() {
     let mut sim = neighbouring_trade_sim();
     sim.lineage_eras
         .insert("river".into(), crate::sim::era::Era::Stone);
@@ -587,7 +618,7 @@ fn before_money_a_tribe_is_paid_in_food_and_no_coin_changes_hands() {
     open_merchant_routes(&mut sim);
     run_merchant_caravans(&mut sim);
     sim.tick_count = sim.caravans[0].arrives_tick;
-    // The buyers want food but hold some of their own to give in exchange.
+    // The buyers offer stone for food.
     for organism in sim.organisms.iter_mut().filter(|o| o.lineage_id == "hill") {
         organism.inv_food = 0;
         organism.inv_stone = 3;
@@ -597,12 +628,54 @@ fn before_money_a_tribe_is_paid_in_food_and_no_coin_changes_hands() {
     assert!(sim.trade_income.is_empty(), "no coin is earned before money");
     assert!(
         sim.trade_barter.get("river").copied().unwrap_or(0) > 0,
-        "the river tribe was paid in food"
+        "the river tribe was paid in kind"
     );
     assert!(
         !sim.trade_barter.contains_key("hill"),
-        "the buyer gives food and gets none back"
+        "the buyer earns no barter income"
     );
+    assert!(sim
+        .organisms
+        .iter()
+        .any(|o| o.lineage_id == "hill" && o.inv_food > 0));
+    assert!(sim
+        .organisms
+        .iter()
+        .any(|o| o.lineage_id == "river" && o.inv_stone > 0));
+}
+
+#[test]
+fn a_split_delivery_charges_each_buyer_for_their_share() {
+    let mut s = trade_sim();
+    s.organisms[0].inv_wood = 3;
+    assert!(establish_route(&mut s, 0, 2));
+    assert!(dispatch_caravan_on_route(&mut s, 0));
+    s.organisms[2].inv_wood = (s.organisms[2].carry_max() - 1) as u8;
+    s.tick_count = s.caravans[0].arrives_tick;
+    assert!(receive_due_for_lineage(&mut s, "hill"));
+    assert_eq!(s.organisms[2].wealth, 19);
+    assert_eq!(s.organisms[3].wealth, 18);
+    assert_eq!(s.organisms[0].wealth, 3);
+}
+
+#[test]
+fn barter_respects_full_seller_packs_and_hungry_buyers() {
+    let mut s = trade_sim();
+    s.organisms[0].inv_wood = 3;
+    assert!(establish_route(&mut s, 0, 2));
+    assert!(dispatch_caravan_on_route(&mut s, 0));
+    s.lineage_eras.insert("river".into(), crate::sim::era::Era::Stone);
+    s.organisms[0].inv_stone = u8::MAX;
+    s.organisms[2].inv_stone = 3;
+    s.organisms[2].inv_food = 3;
+    s.organisms[2].energy = 0.2;
+    s.tick_count = s.caravans[0].arrives_tick;
+    assert!(receive_due_for_lineage(&mut s, "hill"));
+    assert_eq!(s.organisms[2].inv_food, 2);
+    assert_eq!(s.organisms[2].inv_stone, 3);
+    assert_eq!(s.organisms[2].inv_wood, 3);
+    assert_eq!(s.organisms[0].inv_food, 1);
+    assert_eq!(s.trade_barter["river"], 1);
 }
 
 #[test]

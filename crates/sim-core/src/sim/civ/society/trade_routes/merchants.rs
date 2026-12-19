@@ -277,8 +277,16 @@ fn send_merchant_caravan(sim: &mut Simulation, route_index: usize, sender: &str,
     let Some(good) = surplus_good(sim, route_index, sender, receiver) else {
         return false;
     };
-    gather_for_merchant(sim, sender, merchant_idx, good, MERCHANT_LOAD);
-    let carried = stock_of(&sim.organisms[merchant_idx], good).min(MERCHANT_LOAD);
+    // Protect personal supplies before collecting goods earmarked for export.
+    let reserve = if matches!(good, "food" | "water") {
+        stock_of(&sim.organisms[merchant_idx], good).min(DONOR_KEEP)
+    } else {
+        0
+    };
+    gather_for_merchant(sim, sender, merchant_idx, good, MERCHANT_LOAD + reserve);
+    let carried = stock_of(&sim.organisms[merchant_idx], good)
+        .saturating_sub(reserve)
+        .min(MERCHANT_LOAD);
     if carried == 0 {
         return false;
     }
