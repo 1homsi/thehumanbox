@@ -93,9 +93,27 @@ pub fn ages(base: Era) -> Option<[Age; 3]> {
 /// and infrastructure together. Keep the prior technology ID until they settle.
 pub fn city_age(base: Era) -> Option<Age> {
     Some(match base {
+        Era::Stone => age("Granaries", "agriculture"),
+        Era::Bronze => age("Caravans", "wheel"),
+        Era::Iron => age("Aqueducts", "masonry"),
         Era::Classical => age("Commerce", "feudalism"),
+        Era::Medieval => age("Universities", "printing"),
         Era::Renaissance => age("Public Works", "factory"),
         Era::Industrial => age("Power Grid", "electricity"),
+        Era::Modern => age("Telemedicine", "internet"),
+        Era::Information => age("Earth Observation", "satellite"),
+        Era::Atomic => age("Mission Control", "satellite_network"),
+        _ => return None,
+    })
+}
+
+/// Append after the original city stages so an old index 4 save still
+/// opens in exactly the same era, with its original residence clock.
+pub fn civic_successor(base: Era) -> Option<Age> {
+    Some(match base {
+        Era::Classical => age("Guilds", "mill"),
+        Era::Renaissance => age("Sanitation", "steam_engine"),
+        Era::Industrial => age("Mass Transit", "internal_combustion"),
         _ => return None,
     })
 }
@@ -108,6 +126,9 @@ pub struct Progress {
 
 impl Progress {
     pub fn current(self, base: Era) -> Option<Age> {
+        if self.index == 5 {
+            return civic_successor(base);
+        }
         if self.index == 4 {
             return city_age(base);
         }
@@ -115,6 +136,9 @@ impl Progress {
     }
 
     pub fn next(self, base: Era) -> Option<Age> {
+        if self.index == 4 {
+            return civic_successor(base);
+        }
         if self.index == 3 {
             return city_age(base);
         }
@@ -128,9 +152,20 @@ impl Progress {
         }
         // Split the original stay across four periods, adding a day per new era.
         let elapsed = now.saturating_sub(entered.max(self.since));
-        let duration = if self.index == 4 {
-            stay.div_ceil(2).max(crate::sim::config::SEASON_LENGTH * 2)
-        } else if self.index == 0 {
+        // Share the old residence budget. Delaying Bronze also delays markets
+        // and food distribution. Keep at least one daily observation per age.
+        let paired = civic_successor(base).is_some();
+        let duration = if self.index >= 4 && paired {
+            let budget = stay.div_ceil(2).max(crate::sim::config::SEASON_LENGTH * 2);
+            let first = budget / (2 * DAY_LENGTH) * DAY_LENGTH;
+            if self.index == 4 {
+                first
+            } else {
+                budget - first
+            }
+        } else if self.index == 4 {
+            DAY_LENGTH
+        } else if self.index == 0 || (self.index == 3 && !paired) {
             stay.div_ceil(4)
         } else {
             stay.div_ceil(4) + DAY_LENGTH
@@ -163,7 +198,7 @@ impl Progress {
 mod tests {
     use super::*;
     #[test]
-    fn thirty_distinct_eras_are_reachable_only_with_their_own_discovery() {
+    fn historical_eras_are_reachable_only_with_their_own_discovery() {
         let mut names = std::collections::BTreeSet::new();
         for &base in super::super::LADDER.iter() {
             let Some(sequence) = ages(base) else { continue };
@@ -184,14 +219,34 @@ mod tests {
             }
             now += progress.remaining(base, 0, now);
             if let Some(city) = city_age(base) {
+                assert!(names.insert(city.name));
                 assert!(!progress.finished(base, 0, now));
                 assert_eq!(progress.advance(base, 0, now, |_| true).unwrap().name, city.name);
-                assert!(progress.remaining(base, 0, now) >= crate::sim::config::SEASON_LENGTH * 2);
+                assert!(progress.remaining(base, 0, now) >= DAY_LENGTH);
                 now += progress.remaining(base, 0, now);
+                if let Some(age) = civic_successor(base) {
+                    assert!(names.insert(age.name));
+                    assert!(progress.advance(base, 0, now, |_| false).is_none());
+                    assert_eq!(progress.advance(base, 0, now, |_| true).unwrap().name, age.name);
+                    let saved = serde_json::to_string(&progress).unwrap();
+                    progress = serde_json::from_str(&saved).unwrap();
+                    assert_eq!(progress.current(base).unwrap().name, age.name);
+                    now += progress.remaining(base, 0, now);
+                }
             }
             assert!(progress.finished(base, 0, now));
-            assert!(now >= base.minimum_stay() + 3 * DAY_LENGTH);
+            let prior_city_stay = if civic_successor(base).is_some() {
+                base.minimum_stay()
+                    .div_ceil(2)
+                    .max(crate::sim::config::SEASON_LENGTH * 2)
+            } else {
+                0
+            };
+            assert_eq!(
+                now,
+                4 * base.minimum_stay().div_ceil(4) + 3 * DAY_LENGTH + prior_city_stay
+            );
         }
-        assert_eq!(names.len(), 30);
+        assert_eq!(names.len(), 43);
     }
 }

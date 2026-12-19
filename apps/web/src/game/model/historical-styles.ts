@@ -61,6 +61,16 @@ export const historicalStyles = [
   style('Commerce', 'classical', 'vest', 'hat', '9f3746', 'ffc361', 'loom', 'copper'),
   style('Public Works', 'renaissance', 'coat', 'cap', '436d66', 'ffce70', 'archive', 'steel'),
   style('Power Grid', 'industrial', 'suit', 'visor', '243f5e', 'f7e88c', 'console', 'motor'),
+  style('Granaries', 'stone', 'apron', 'hat', 'ad703d', 'ffdc80', 'garden', 'wood'),
+  style('Caravans', 'bronze', 'coat', 'hood', '903942', 'f4b670', 'loom', 'copper'),
+  style('Aqueducts', 'iron', 'vest', 'band', '367c89', 'c5e7da', 'press', 'steel'),
+  style('Guilds', 'classical', 'apron', 'crest', '394664', 'efa947', 'loom', 'steel'),
+  style('Universities', 'medieval', 'robe', 'cap', '542757', 'f7e0ae', 'archive', 'wood'),
+  style('Sanitation', 'renaissance', 'apron', 'hood', '357269', 'cdf0d7', 'garden', 'copper'),
+  style('Mass Transit', 'industrial', 'coat', 'cap', '273957', 'eb6541', 'radio', 'motor'),
+  style('Telemedicine', 'modern', 'coat', 'visor', 'b9ede0', '267ba7', 'console', 'motor'),
+  style('Earth Observation', 'information', 'vest', 'visor', '2b6248', 'f3cc49', 'orrery', 'laser'),
+  style('Mission Control', 'atomic', 'suit', 'cap', '243351', '75d8fe', 'console', 'laser'),
 ]
 export type HistoricalStyle = (typeof historicalStyles)[number]
 export const historicalIndex = new Map(historicalStyles.map((style, i) => [style.name, i]))

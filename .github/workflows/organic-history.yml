@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       resume:
-        description: Continue a stalled checkpoint and require all 81 observations
+        description: Continue a stalled checkpoint and require all 91 observations
         type: boolean
         default: false
       replay_run:
