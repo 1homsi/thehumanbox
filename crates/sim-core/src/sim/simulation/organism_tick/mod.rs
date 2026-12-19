@@ -1457,6 +1457,7 @@ mod mind_tests {
                 o.health = 1.0;
                 o.inv_stone = 0;
                 o.intent = None;
+                o.wander_target = Some((109, 100));
             }
             let spatial = SpatialIndex::build(&sim.organisms, 10);
             let animal_spatial = SpatialIndex::build_animals(&sim.animals, 10);

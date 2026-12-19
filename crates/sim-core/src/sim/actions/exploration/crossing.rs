@@ -19,6 +19,11 @@ pub(super) fn cross(ctx: &mut ActionCtx, swim: bool) -> f32 {
         return 0.;
     }
     let (x, y) = (ctx.ix, ctx.iy);
+    // A nearby channel alone is no reason to leave town or double back.
+    let Some(goal) = o.intent.as_ref().map(|i| i.target).or(o.wander_target) else {
+        return 0.;
+    };
+    let remaining = |a: i32, b: i32| a.abs_diff(goal.0).saturating_add(b.abs_diff(goal.1));
     let limit = if !swim {
         0.18
     } else if o.discoveries.contains("swimming") {
@@ -33,7 +38,8 @@ pub(super) fn cross(ctx: &mut ActionCtx, swim: bool) -> f32 {
             let (wx, wy) = (x + dx, y + dy);
             let (tx, ty) = (wx + dx, wy + dy);
             let depth = grid.depth_at(wx, wy);
-            (grid.get(wx, wy) == Tile::Water
+            (remaining(tx, ty) < remaining(x, y)
+                && grid.get(wx, wy) == Tile::Water
                 && depth <= limit
                 && grid.hazard_at(wx, wy) < 0.45
                 && grid.get(tx, ty).road_ground()
@@ -84,6 +90,7 @@ mod tests {
         o.y = 100.;
         o.max_age = 10000;
         o.age = 1;
+        o.wander_target = Some((104, 100));
         o.energy = 0.8;
         o.health = 1.;
         o.hydration = 1.;
@@ -95,6 +102,11 @@ mod tests {
         sim.grid.depth[channel] = 0.1;
         assert_eq!(attempt(&mut sim, true), 0.);
         sim.organisms[0].age = 4000;
+        sim.organisms[0].wander_target = None;
+        assert_eq!(attempt(&mut sim, true), 0.);
+        sim.organisms[0].wander_target = Some((98, 100));
+        assert_eq!(attempt(&mut sim, false), 0.);
+        sim.organisms[0].wander_target = Some((104, 100));
         sim.grid.set(102, 100, Tile::Fire);
         assert_eq!(attempt(&mut sim, false), 0.);
         sim.grid.set(102, 100, Tile::Sand);
