@@ -81,7 +81,7 @@ impl Simulation {
                 ))
             })
             .min();
-        let Some((traveling, _, _, _, _, i)) = donor else {
+        let Some((traveling, _, unrelated, _, _, i)) = donor else {
             return;
         };
         let giver = &mut self.organisms[i];
@@ -101,7 +101,14 @@ impl Simulation {
         let id = giver.id.to_string();
         let guest = &mut self.organisms[idx];
         guest.inv_food = 1;
-        guest.think("received food from kin", self.tick_count);
+        guest.think(
+            if unrelated {
+                "received a winter meal"
+            } else {
+                "received food from kin"
+            },
+            self.tick_count,
+        );
         let trust = guest.org_trust.entry(id).or_default();
         *trust = (*trust + 0.06).min(1.);
         self.history.gifts_total += 1;
@@ -165,6 +172,7 @@ mod tests {
         s.organisms[2].x = 120.;
         s.ask_for_winter_meal(0, &spatial, &mut vec![]);
         assert_eq!(s.organisms[0].energy, 0.15);
+        assert_eq!(s.organisms[0].thought, "received a winter meal");
         assert_eq!(s.organisms[0].inv_food, 1);
         assert_eq!(s.organisms[1].inv_food, 2);
         assert_eq!(s.organisms[2].inv_food, 5);
@@ -195,5 +203,6 @@ mod tests {
         assert_eq!(s.organisms[1].inv_food, 2);
         assert_eq!(s.organisms[2].inv_food, 5);
         assert_eq!(s.organisms[0].org_trust[s.organisms[1].id.as_str()], 0.06);
+        assert_eq!(s.organisms[0].thought, "received food from kin");
     }
 }
