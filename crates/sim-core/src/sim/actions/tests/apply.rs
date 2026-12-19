@@ -2,6 +2,59 @@
 use super::*;
 
 #[test]
+fn a_spare_tool_reaches_a_nearby_learner_and_works_without_a_discovery() {
+    let mut sim = Simulation::new(81);
+    sim.organisms.truncate(4);
+    let owner = sim.organisms[0].lineage_id;
+    for o in &mut sim.organisms {
+        o.x = 100.;
+        o.y = 100.;
+        o.alive = true;
+        o.lineage_id = owner;
+        o.max_age = 10000;
+        o.age = 3000;
+        o.inv_stone = 0;
+        o.inv_wood = 0;
+        o.tools.clear();
+    }
+    sim.organisms[0].age = 8500;
+    sim.organisms[1].age = 100;
+    sim.organisms[3].parent_id = sim.organisms[0].id.to_string();
+    sim.organisms[3].lineage_id = "other".into();
+    sim.organisms[3].x = 101.;
+    sim.grid.set(101, 101, Tile::Rock);
+    let spatial = SpatialIndex::build(&sim.organisms, 10);
+    let act = |s: &mut Simulation, i: usize, action| {
+        let x = s.organisms[i].x as i32;
+        try_apply(s, i, action, x, 100, &spatial).unwrap_or_default()
+    };
+    assert_eq!(act(&mut sim, 0, 55), 0.);
+    sim.organisms[0].inv_stone = 3;
+    assert!(act(&mut sim, 0, 55) > 0.);
+    assert_eq!(act(&mut sim, 0, 269), 0.);
+    assert!(act(&mut sim, 0, 55) > 0.);
+    assert_eq!(act(&mut sim, 0, 55), 0.);
+    assert_eq!(sim.organisms[0].inv_stone, 1);
+    for o in &mut sim.organisms[2..] {
+        o.x = 104.;
+    }
+    assert_eq!(act(&mut sim, 0, 269), 0.);
+    sim.organisms[2].x = 100.;
+    sim.organisms[3].x = 101.;
+    let before = act(&mut sim, 3, 29);
+    assert!(act(&mut sim, 0, 269) > 0.);
+    assert_eq!(act(&mut sim, 0, 269), 0.);
+    assert_eq!(sim.organisms[0].tools["stone_tools"], 1);
+    assert_eq!(sim.organisms[3].tools["stone_tools"], 1);
+    assert!(sim.organisms[1].tools.is_empty() && sim.organisms[2].tools.is_empty());
+    assert!(!sim.organisms[3].discoveries.contains("toolmaking"));
+    let stone = sim.organisms[3].inv_stone;
+    assert!(before > 0. && act(&mut sim, 3, 29) > before);
+    assert!(sim.organisms[3].inv_stone >= stone + 2);
+    assert!(sim.organisms.iter().all(|o| o.inv_wood == 0));
+}
+
+#[test]
 fn advanced_craft_revalidates_context_and_reserves_materials_atomically() {
     let mut sim = Simulation::new(17);
     let idx = 0;

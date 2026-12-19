@@ -11,7 +11,8 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     // Axe/stone tools improve wood yield and success rate
     let (success_p, yield_bonus): (f32, u8) = if disc.contains("axe") {
         (0.80, 1) // axe: high success, 2 wood
-    } else if disc.contains("stone_tools") || disc.contains("toolmaking") {
+    } else if ctx.org().has_tool("stone_tools") || disc.contains("stone_tools") || disc.contains("toolmaking")
+    {
         (0.65, 0) // stone tools: better success, 1 wood
     } else {
         (0.50, 0) // bare hands: baseline
