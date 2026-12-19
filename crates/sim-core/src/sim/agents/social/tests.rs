@@ -18,6 +18,76 @@ fn test_org(id: &str, name: &str, lineage: &str, x: f32, y: f32) -> Organism {
 }
 
 #[test]
+fn food_calls_prefer_visible_patches_and_listeners_check_directions() {
+    use crate::world::grid::WorldGrid;
+    let mut grid = WorldGrid::new(81);
+    for x in 90..=120 {
+        for y in 95..=105 {
+            grid.set(x, y, Tile::Grass);
+        }
+    }
+    let mut people = vec![
+        test_org("a", "Ada", "oak", 100., 100.),
+        test_org("b", "Bo", "oak", 110., 100.),
+    ];
+    people[0].food_memory.insert((101, 100), 1.);
+    people[0].food_memory.insert((111, 100), 0.9);
+    let index = SpatialIndex::build(&people, 10);
+    let call = |p: &mut [Organism], grid: &WorldGrid, tick| {
+        signal_food(
+            0,
+            p,
+            &index,
+            grid,
+            tick,
+            &mut Default::default(),
+            &mut StdRng::seed_from_u64(7),
+        );
+    };
+    call(&mut people, &grid, 100);
+    assert!(people[1].food_memory.is_empty());
+    grid.set(102, 100, Tile::Food);
+    call(&mut people, &grid, 120);
+    assert!(people[1].food_memory[&(102, 100)] > 0.);
+    assert_eq!(people[1].food_memory.len(), 1);
+    people[1].food_memory.clear();
+    call(&mut people, &grid, 500);
+    assert!(!people[1].food_memory.contains_key(&(102, 100)));
+}
+
+#[test]
+fn repeated_food_calls_preserve_firsthand_knowledge_and_danger_warnings() {
+    let mut grid = crate::world::grid::WorldGrid::new(81);
+    for x in 95..=105 {
+        for y in 95..=105 {
+            grid.set(x, y, Tile::Grass);
+        }
+    }
+    let mut people = vec![
+        test_org("a", "Ada", "oak", 100., 100.),
+        test_org("b", "Bo", "oak", 101., 100.),
+    ];
+    let site = (130, 100);
+    people[0].food_memory.insert(site, 0.95);
+    let index = SpatialIndex::build(&people, 10);
+    let mut rng = StdRng::seed_from_u64(9);
+    let mut call = |p: &mut [Organism]| {
+        signal_food(0, p, &index, &grid, 100, &mut Default::default(), &mut rng);
+    };
+    people[1].danger_memory.insert(site, 0.9);
+    call(&mut people);
+    assert!(people[1].food_memory.is_empty());
+    people[1].danger_memory.clear();
+    for _ in 0..30 {
+        call(&mut people);
+    }
+    assert!((0.001..=0.30).contains(&people[1].food_memory[&site]));
+    people[1].food_memory.insert(site, 0.85);
+    call(&mut people);
+    assert_eq!(people[1].food_memory[&site], 0.85);
+}
+
+#[test]
 fn social_knowledge_share_spreads_memories_to_trusted_friend() {
     let mut rng = StdRng::seed_from_u64(0);
     let mut organisms = vec![
