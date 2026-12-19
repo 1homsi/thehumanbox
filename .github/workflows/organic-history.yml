@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       resume:
-        description: Continue a stalled checkpoint and require all 91 observations
+        description: Continue a stalled checkpoint and require all 131 observations
         type: boolean
         default: false
       replay_run:
@@ -39,6 +39,7 @@ jobs:
         with:
           persist-credentials: false
       - run: cargo build --release --locked -p sim-core --example organic_history
+      - run: cargo test --release --locked -p sim-core --example organic_history
       - uses: actions/upload-artifact@v7
         with:
           name: organic-runner
