@@ -1436,14 +1436,12 @@ impl Organism {
                 return (223, thought);
             }
 
-            let kid_kin = nearby_people().any(|o| {
-                !std::ptr::eq(o, self)
-                    && o.alive
-                    && o.age < 500
-                    && (o.x - self.x).abs() + (o.y - self.y).abs() <= 4.0
-                    && o.lineage_id == self.lineage_id
-            });
-            if kid_kin && self.energy > 0.5 && rng.random::<f32>() < 0.06 {
+            if self.energy > 0.5
+                && nearby_people().any(|o| {
+                    crate::sim::actions::self_care::play_with_kids::playmate(self, o, tick).is_some()
+                })
+                && rng.random::<f32>() < 0.06
+            {
                 set_thought!("playing with the kids");
                 return (224, thought);
             }

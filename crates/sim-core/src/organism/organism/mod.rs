@@ -154,6 +154,7 @@ pub struct Organism {
     /// Remembered route around obstacles; runtime only, never saved.
     pub route: super::navigation::RouteCell,
     pub last_groomed: u64,
+    pub last_family_game: Option<u64>,
     pub last_fed_kin: u64,
     pub last_ancestral_thought: u64,
 
@@ -320,6 +321,7 @@ impl Organism {
             work_sought: 0,
             route: Default::default(),
             last_groomed: 0,
+            last_family_game: None,
             last_fed_kin: 0,
             last_ancestral_thought: 0,
             partner_id: None,

@@ -532,6 +532,22 @@ fn every_animal_kind_survives_a_save() {
 }
 
 #[test]
+fn family_game_clock_survives_a_save_and_defaults_to_unplayed() {
+    let mut sim = Simulation::new(42);
+    sim.tick_count = 50;
+    sim.organisms[0].last_family_game = Some(0);
+    let mut data = serde_json::to_value(sim.to_save_state()).unwrap();
+    let loaded = Simulation::from_save(42, serde_json::from_value(data.clone()).unwrap());
+    assert_eq!(loaded.organisms[0].last_family_game, Some(0));
+    data["organisms"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("last_family_game");
+    let older = Simulation::from_save(42, serde_json::from_value(data).unwrap());
+    assert_eq!(older.organisms[0].last_family_game, None);
+}
+
+#[test]
 fn practice_in_a_trade_survives_a_save() {
     let mut sim = Simulation::new(0x5C11);
     sim.organisms[0].specialty = Some("farmer".into());
