@@ -153,14 +153,10 @@ impl Simulation {
                 return false;
             }
             let civic = match (city, b.kind) {
-                (Some("Granaries"), Kind::Granary | Kind::Hut) => {
+                // Seed work needs stored grain. A hut alone cannot sustain
+                // apprentices while a settlement is still finding food.
+                (Some("Granaries"), Kind::Granary) if b.stock > 0 && o.inv_food > 0 => {
                     Some((Skill::Farming, "drying seed grain for spring"))
-                }
-                (Some("Caravans"), Kind::Market | Kind::Workshop) => {
-                    Some((Skill::Crafting, "packing supplies for the caravan"))
-                }
-                (Some("Aqueducts"), Kind::Well | Kind::Workshop) => {
-                    Some((Skill::Building, "cutting stone for a water channel"))
                 }
                 (Some("Guilds"), Kind::Forge | Kind::Workshop) => {
                     Some((Skill::Crafting, "making a guild apprentice's first tools"))
@@ -196,6 +192,14 @@ impl Simulation {
                 civic.or_else(|| (era >= Era::Bronze).then(|| opening(b.kind, era)).flatten())
             else {
                 return false;
+            };
+            // Early trade and water works use existing market and workshop
+            // shifts. Keep food workers on produce and builders on construction.
+            let task = match (city, b.kind) {
+                (Some("Caravans"), Kind::Market) => "packing produce for the caravan",
+                (Some("Caravans"), Kind::Workshop) => "making a wagon axle",
+                (Some("Aqueducts"), Kind::Workshop) => "cutting stone for a water channel",
+                _ => task,
             };
             if o.skills.dreads(skill) {
                 return false;
