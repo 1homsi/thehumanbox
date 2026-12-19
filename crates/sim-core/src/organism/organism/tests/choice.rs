@@ -919,6 +919,59 @@ fn hungry_with_nothing_known(tile_here: Tile, grass_at: Option<(i32, i32)>) -> (
 }
 
 #[test]
+fn hungry_foragers_pass_over_spent_trails_without_erasing_other_peoples_clues() {
+    use crate::world::grid::TrailKind;
+    let mut grid = WorldGrid::new(4);
+    for x in 30..=70 {
+        for y in 30..=70 {
+            grid.set(x, y, Tile::Grass);
+        }
+    }
+    let mut o = Organism::new(
+        "a",
+        "Ada".into(),
+        50.,
+        50.,
+        0,
+        String::new(),
+        "oak",
+        5000,
+        Traits::default(),
+    );
+    o.energy = 0.3;
+    o.hydration = 0.9;
+    let choose = |o: &Organism, g: &WorldGrid| {
+        o.choose_action(
+            g,
+            &BuildingList::new(),
+            100,
+            0.,
+            &[],
+            false,
+            0,
+            &mut StdRng::seed_from_u64(11),
+            false,
+            "state",
+            &[0, 1, 2, 3, 4, 5, 6, 7, 8, 32],
+        )
+    };
+    grid.leave_trail(50, 50, TrailKind::Food, 2.);
+    grid.leave_trail(51, 50, TrailKind::Food, 2.);
+    assert_eq!(choose(&o, &grid).0, 32);
+    assert_eq!(grid.trail_at(50, 50, TrailKind::Food), 2.);
+    grid.leave_trail(60, 50, TrailKind::Food, 1.);
+    grid.leave_trail(39, 50, TrailKind::Food, 1.5);
+    o.danger_memory.insert((39, 50), 0.9);
+    let (dir, thought) = choose(&o, &grid);
+    assert_eq!(thought.as_deref(), Some("following food trail"));
+    assert_eq!(crate::organism::organism::DIRECTIONS[dir].0, 1);
+    o.route.borrow_mut().mark_blocked((60, 50));
+    assert_eq!(choose(&o, &grid).0, 32);
+    grid.set(51, 50, Tile::Food);
+    assert_eq!(choose(&o, &grid).1.as_deref(), Some("moving to food"));
+}
+
+#[test]
 fn someone_hungry_with_no_food_known_digs_for_roots_in_the_grass() {
     let (action, thought) = hungry_with_nothing_known(Tile::Grass, None);
     assert_eq!(action, 32);
