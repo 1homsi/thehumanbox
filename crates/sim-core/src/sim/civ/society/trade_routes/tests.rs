@@ -43,6 +43,28 @@ fn trade_sim() -> Simulation {
 }
 
 #[test]
+fn relief_goes_to_hunger_before_proximity_and_only_once() {
+    let mut s = trade_sim();
+    s.organisms[2].energy = 0.8;
+    s.organisms[3].energy = 0.1;
+    assert!(send_shipment(
+        &mut s,
+        "river",
+        "hill",
+        [100, 100],
+        [220, 160],
+        1,
+        CaravanKind::Relief
+    ));
+    s.tick_count = s.caravans.last().unwrap().arrives_tick;
+    assert!(receive_due_for_lineage(&mut s, "hill"));
+    assert_eq!(s.organisms[2].inv_food, 0);
+    assert_eq!(s.organisms[3].inv_food, 1);
+    assert!(!receive_due_for_lineage(&mut s, "hill"));
+    assert_eq!(s.organisms[3].inv_food, 1);
+}
+
+#[test]
 fn route_dispatch_and_delivery_move_real_cargo_once() {
     let mut sim = trade_sim();
     sim.organisms[0].inv_wood = 3;

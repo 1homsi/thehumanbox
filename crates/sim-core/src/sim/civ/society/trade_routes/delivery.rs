@@ -130,20 +130,36 @@ pub(super) fn deliver_caravan(sim: &mut Simulation, caravan_id: u32, members: Op
         return false;
     }
 
-    let recipients = match members {
+    let mut recipients = match members {
         Some(members) => ordered_recipients_among(sim, members, caravan.to, &caravan.cargo),
         None => ordered_recipients(sim, &caravan.receiver_lineage, caravan.to, &caravan.cargo),
     };
+    let relief = caravan.kind == CaravanKind::Relief && caravan.cargo == "food";
+    if relief {
+        // Retain destination distance as a tie-breaker. Families with empty
+        // cupboards and the least energy receive their share first.
+        recipients.sort_by_key(|&i| {
+            let o = &sim.organisms[i];
+            (o.inv_food, (o.energy * 100.) as u32, o.wealth)
+        });
+    }
     let Some(&primary_recipient) = recipients.first() else {
         return false;
     };
     let mut remaining = caravan.amount;
     let mut delivered = 0u32;
-    for recipient_idx in recipients {
-        let accepted = add_cargo(sim, recipient_idx, &caravan.cargo, remaining);
-        delivered = delivered.saturating_add(accepted);
-        remaining = remaining.saturating_sub(accepted);
-        if remaining == 0 {
+    loop {
+        let before = remaining;
+        for &recipient_idx in &recipients {
+            let share = if relief { 1 } else { remaining };
+            let accepted = add_cargo(sim, recipient_idx, &caravan.cargo, share);
+            delivered += accepted;
+            remaining -= accepted;
+            if remaining == 0 {
+                break;
+            }
+        }
+        if !relief || remaining == 0 || remaining == before {
             break;
         }
     }
