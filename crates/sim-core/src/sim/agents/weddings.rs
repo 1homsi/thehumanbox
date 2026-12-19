@@ -77,17 +77,23 @@ impl Simulation {
         crate::sim::world_events::push_event(&mut self.events, tick, "wedding", &na, &detail);
     }
 
-    /// Sends the nearest fit adults of the couple's tribe to the couple's home, once, when they pair.
+    /// Invite both families, including close friends who live across the border.
+    /// Failed trips do not count against the guest limit.
     pub(crate) fn gather_wedding(&mut self, a: usize, b: usize) {
         let tick = self.tick_count;
         let home = (self.organisms[a].home_x as i32, self.organisms[a].home_y as i32);
         let lineage = self.organisms[a].lineage_id;
-        let mut guests: Vec<(i32, usize)> = Vec::new();
+        let hosts = [self.organisms[a].id.to_string(), self.organisms[b].id.to_string()];
+        let mut guests = Vec::new();
         for (i, o) in self.organisms.iter().enumerate() {
             if i == a
                 || i == b
                 || !o.alive
-                || o.lineage_id != lineage
+                || o.intent.is_some()
+                || o.shift.is_some()
+                || o.mounted_vehicle.is_some()
+                || o.infection >= 0.4
+                || o.water_ticks > 0
                 || o.journey.is_some()
                 || o.wander_target.is_some()
                 || o.energy < 0.35
@@ -97,18 +103,44 @@ impl Simulation {
             {
                 continue;
             }
+            let mut rank = 3;
+            let mut rival = false;
+            for member in [a, b] {
+                let host = &self.organisms[member];
+                let hostile = |v: Option<&f32>| v.is_some_and(|&t| t <= super::relations::RIVAL_TRUST);
+                rival |=
+                    hostile(o.org_trust.get(host.id.as_str())) || hostile(host.org_trust.get(o.id.as_str()));
+                if super::lessons::close_kin(o, host) {
+                    rank = 0;
+                } else if host.friends.contains_key(o.id.as_str()) || o.friends.contains_key(host.id.as_str())
+                {
+                    rank = rank.min(1);
+                } else if o.lineage_id == host.lineage_id {
+                    rank = rank.min(2);
+                }
+            }
+            if rival || rank == 3 {
+                continue;
+            }
             let here = (o.x as i32, o.y as i32);
             let d = chebyshev(here, home);
-            if d <= GUEST_REACH {
-                guests.push((d, i));
+            if d <= if rank < 2 { GUEST_REACH * 2 } else { GUEST_REACH } {
+                guests.push((rank, d, i));
             }
         }
         guests.sort_unstable();
         let mut came = 0usize;
-        for (_, i) in guests.into_iter().take(GUESTS) {
+        for (_, _, i) in guests {
+            if came == GUESTS {
+                break;
+            }
             let target = (home.0 + spread(i, tick, 11, 2), home.1 + spread(i, tick, 12, 2));
-            if self.set_outing_target(i, target) {
-                self.organisms[i].think("at a wedding", tick);
+            if self.set_outing_target(i, target) || self.set_outing_target(i, home) {
+                let guest = &mut self.organisms[i];
+                guest.begin_journey(guest.wander_target.unwrap(), "going to a wedding", tick);
+                if let Some(trip) = guest.journey.as_mut() {
+                    trip.wedding = Some(hosts.clone());
+                }
                 came += 1;
             }
         }
@@ -118,9 +150,62 @@ impl Simulation {
                 .get(lineage.as_str())
                 .cloned()
                 .unwrap_or_else(|| "A tribe".to_string());
-            let detail = format!("a wedding at home: {came} came to see the couple wed");
+            let detail = format!("a wedding at home: {came} guests set out to meet the couple");
             crate::sim::world_events::push_event(&mut self.events, tick, "wedding", &name, &detail);
         }
+    }
+
+    /// The journey is consumed by the caller. A gift is optional, comes from
+    /// savings and changes hands only when the couple are there to receive it.
+    pub(super) fn arrive_at_wedding(&mut self, guest: usize, hosts: &[String; 2]) {
+        let visitor = &self.organisms[guest];
+        if !visitor.alive || visitor.infection >= 0.4 || visitor.fear_level > 0.5 {
+            return;
+        }
+        let at = (visitor.x as i32, visitor.y as i32);
+        let locate = |id: &str| {
+            self.organisms
+                .iter()
+                .position(|o| o.alive && o.id == id && chebyshev(at, (o.x as i32, o.y as i32)) <= 4)
+        };
+        let (Some(a), Some(b)) = (locate(&hosts[0]), locate(&hosts[1])) else {
+            return;
+        };
+        if a == b
+            || guest == a
+            || guest == b
+            || self.organisms[a].partner_id.as_deref() != Some(hosts[1].as_str())
+            || self.organisms[b].partner_id.as_deref() != Some(hosts[0].as_str())
+        {
+            return;
+        }
+        let guest_id = visitor.id.to_string();
+        let gift = visitor.wealth > 5 && visitor.energy > 0.6 && visitor.hydration > 0.5;
+        let couple = format!("{} and {}", self.organisms[a].name, self.organisms[b].name);
+        let recipient = if self.organisms[a].wealth <= self.organisms[b].wealth {
+            a
+        } else {
+            b
+        };
+        if gift && self.organisms[recipient].wealth < u32::MAX {
+            self.organisms[guest].wealth -= 1;
+            self.organisms[recipient].wealth += 1;
+        }
+        for host in [a, b] {
+            let o = &mut self.organisms[host];
+            let trust = o.org_trust.entry(guest_id.clone()).or_default();
+            *trust = (*trust + 0.06).min(1.);
+            o.joy_ticks = o.joy_ticks.saturating_add(30).min(1200);
+        }
+        let o = &mut self.organisms[guest];
+        o.joy_ticks = o.joy_ticks.saturating_add(120).min(1200);
+        o.loneliness = (o.loneliness - 0.12).max(0.);
+        o.think("at a wedding", self.tick_count);
+        o.log_life(
+            self.tick_count,
+            "event",
+            format!("celebrated the wedding of {couple}"),
+        );
     }
 }
 
@@ -216,6 +301,64 @@ mod tests {
         assert!(chebyshev(near, (100, 100)) <= 3, "target {near:?}");
         assert!(sim.organisms[7].wander_target.is_none(), "someone far off stays");
         assert!(sim.organisms[0].wander_target.is_none(), "the couple do not walk");
+    }
+
+    #[test]
+    fn wedding_trip_survives_a_save_and_gift_changes_hands_once_at_arrival() {
+        let mut s = village();
+        s.organisms[0].partner_id = Some(s.organisms[1].id.to_string());
+        s.organisms[1].partner_id = Some(s.organisms[0].id.to_string());
+        s.organisms[0].wealth = 3;
+        s.organisms[1].wealth = 0;
+        s.organisms[2].wealth = 6;
+        s.gather_wedding(0, 1);
+        let saved = serde_json::to_string(&s.organisms[2].journey).unwrap();
+        s.organisms[2].journey = serde_json::from_str(&saved).unwrap();
+        assert_eq!(s.organisms[2].wealth, 6);
+        let target = s.organisms[2].journey.as_ref().unwrap().target;
+        s.organisms[2].x = target.0 as f32;
+        s.organisms[2].y = target.1 as f32;
+        s.validate_or_assign_wander_target(2, None, None);
+        assert!(s.organisms[2].journey.is_none());
+        assert_eq!(s.organisms[2].wealth, 5);
+        assert_eq!(s.organisms[1].wealth, 1);
+        assert_eq!(s.organisms[0].wealth, 3);
+        assert!(s.organisms[2]
+            .life_log
+            .iter()
+            .any(|e| e.text.contains("celebrated the wedding")));
+    }
+
+    #[test]
+    fn both_families_and_distant_friends_can_come_but_rivals_stay_away() {
+        let mut s = two_tribes(0.);
+        s.organisms[7].x = 114.;
+        let friend = s.organisms[7].id.to_string();
+        s.organisms[0].friends.insert(friend, "friend".into());
+        let rival = s.organisms[2].id.to_string();
+        s.organisms[4].org_trust.insert(rival, -0.8);
+        s.gather_wedding(0, 4);
+        assert!(s.organisms[7].journey.is_some());
+        assert!(s.organisms[5].journey.is_some());
+        assert!(s.organisms[1].journey.is_some());
+        assert!(s.organisms[2].journey.is_none());
+    }
+
+    #[test]
+    fn cancelled_wedding_cannot_collect_a_gift() {
+        let mut s = village();
+        s.organisms[2].wealth = 9;
+        s.gather_wedding(0, 1);
+        let target = s.organisms[2].journey.as_ref().unwrap().target;
+        s.organisms[2].x = target.0 as f32;
+        s.organisms[2].y = target.1 as f32;
+        s.organisms[0].alive = false;
+        s.validate_or_assign_wander_target(2, None, None);
+        assert_eq!(s.organisms[2].wealth, 9);
+        assert!(!s.organisms[2]
+            .life_log
+            .iter()
+            .any(|e| e.text.contains("celebrated the wedding")));
     }
 
     #[test]
