@@ -5,6 +5,7 @@ pub mod chart_coast;
 pub mod check_trap;
 pub mod climb_peak;
 pub mod climb_tree;
+mod crossing;
 pub mod descend_canyon;
 pub mod explore_cave;
 pub mod follow_river;
