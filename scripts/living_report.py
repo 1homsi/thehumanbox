@@ -32,7 +32,9 @@ def indicators(rows):
     for row in rows:
         enriched = row.copy()
         for key, denominator in [("seeking", "workers"), ("skilled", "alive"), ("unassigned", "adults"),
-                                 ("empty_purses", "alive"), ("connected_towns", "towns")]:
+                                 ("empty_purses", "alive"), ("connected_towns", "towns"),
+                                 ("hungry_dependents", "dependents"), ("thirsty_dependents", "dependents"),
+                                 ("care_recipients", "alive")]:
             if key in row:
                 total = float(row[denominator])
                 enriched[key + "_percent"] = 100 * float(row[key]) / total if total else 0
