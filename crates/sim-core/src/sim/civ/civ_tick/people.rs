@@ -517,69 +517,139 @@ pub(super) fn tick_merchant_drift(sim: &mut Simulation) {
 /// How far a teen can be from a working parent and still learn their trade.
 const APPRENTICE_REACH: f32 = 20.0;
 
-/// Prefer a nearby parent. Otherwise a skilled local elder can show a
-/// teenager a trade in person, once per elder per round.
+fn apprentice_skill(trade: &str) -> Option<crate::organism::skills::Skill> {
+    use crate::organism::skills::Skill::*;
+    Some(match trade {
+        "doctor" | "healer" => Healing,
+        "builder" | "mason" | "carpenter" => Building,
+        "farmer" => Farming,
+        "smith" | "baker" => Crafting,
+        "hunter" => Hunting,
+        "fisher" | "fisherman" => Fishing,
+        "woodcutter" | "lumberjack" => Woodcutting,
+        "miner" | "quarrier" => Quarrying,
+        "forager" => Foraging,
+        _ => return None,
+    })
+}
+
+fn can_study(o: &crate::organism::organism::Organism) -> bool {
+    o.alive
+        && o.health >= 0.5
+        && o.energy >= 0.35
+        && o.hydration >= 0.3
+        && o.fear_level < 0.5
+        && o.infection < 0.5
+        && o.journey.is_none()
+}
+
+/// Parents introduce trades; trusted adults and elders can also mentor.
+/// A practical lesson requires meeting in person, once per tutor per round.
 pub(super) fn tick_apprenticeships(sim: &mut Simulation) {
-    use crate::organism::skills::{self, Skill};
+    use crate::organism::skills;
     let mut teaching = std::collections::HashSet::new();
+    let tutors: Vec<_> = sim
+        .organisms
+        .iter()
+        .enumerate()
+        .filter(|(_, o)| {
+            o.specialty.is_some()
+                && can_study(o)
+                && matches!(o.age_stage(), AgeStage::Adult | AgeStage::Elder)
+        })
+        .map(|(i, _)| i)
+        .collect();
     let tick = sim.tick_count;
-    for i in 0..sim.organisms.len() {
-        let teen = &sim.organisms[i];
-        if !teen.alive
-            || teen.age_stage() != AgeStage::Teen
-            || teen.specialty.is_some()
-            || teen.aspiration == "wanderer"
-        {
-            continue;
+    // Give unplaced learners first choice. Rotate both queues each round so
+    // an older sibling cannot permanently monopolize a parent's attention.
+    let mut students = [Vec::new(), Vec::new()];
+    for (i, teen) in sim.organisms.iter().enumerate() {
+        if teen.age_stage() == AgeStage::Teen && can_study(teen) && teen.aspiration != "wanderer" {
+            students[usize::from(teen.specialty.is_some())].push(i);
         }
+    }
+    for queue in &mut students {
+        let offset = (tick / 120) as usize % queue.len().max(1);
+        queue.rotate_left(offset);
+    }
+    for i in students.into_iter().flatten() {
+        let teen = &sim.organisms[i];
         let (tx, ty) = (teen.x, teen.y);
         let parent_id = teen.parent_id.clone();
         let father_id = teen.father_id.clone();
         let mut mentor = None;
         let mut best: Option<(f32, usize)> = None;
-        for (j, k) in sim.organisms.iter().enumerate() {
+        let continuing = teen.specialty.is_some();
+        if continuing && teen.specialty.as_deref().and_then(apprentice_skill).is_none() {
+            continue;
+        }
+        for &j in &tutors {
+            let k = &sim.organisms[j];
+            let distance = (k.x - tx).abs() + (k.y - ty).abs();
+            if distance > APPRENTICE_REACH || (continuing && distance > 4.) {
+                continue;
+            }
             let is_parent = k.id == parent_id || father_id.as_deref() == Some(k.id.as_str());
-            if j == i || !k.alive || k.specialty.is_none() {
+            if !is_parent && (distance > 4. || k.lineage_id != teen.lineage_id) {
+                continue;
+            }
+            if (teaching.contains(&j) && (continuing || !is_parent))
+                || (continuing && k.specialty != teen.specialty)
+                || teen.org_trust.get(k.id.as_str()).is_some_and(|&v| v < -0.2)
+            {
+                continue;
+            }
+            let craft = k.specialty.as_deref().and_then(apprentice_skill);
+            if craft.is_some_and(|skill| teen.skills.dreads(skill)) {
                 continue;
             }
             if !is_parent {
-                let distance = (k.x - tx).abs() + (k.y - ty).abs();
-                if distance <= 4.0
-                    && k.lineage_id == teen.lineage_id
-                    && k.age_stage() == AgeStage::Elder
-                    && !teaching.contains(&j)
-                    && mentor.is_none_or(|(d, _, _)| distance < d)
+                let Some(skill) = craft else {
+                    continue;
+                };
+                let trust = teen.org_trust.get(k.id.as_str()).copied().unwrap_or_default();
+                if k.age_stage() == AgeStage::Adult
+                    && trust < 0.35
+                    && !teen.friends.contains_key(k.id.as_str())
                 {
-                    let skill = match k.specialty.as_deref() {
-                        Some("doctor" | "healer") => Skill::Healing,
-                        Some("builder" | "mason" | "carpenter") => Skill::Building,
-                        Some("farmer") => Skill::Farming,
-                        Some("smith" | "baker") => Skill::Crafting,
-                        _ => continue,
-                    };
-                    if k.skills.level(skill) >= skills::SKILLED
-                        && !teen.skills.dreads(skill)
-                        && k.skills.level(skill) > teen.skills.level(skill) + 0.05
-                    {
-                        mentor = Some((distance, j, skill));
-                    }
+                    continue;
+                }
+                let score = distance - 2.0 * (trust + k.skills.level(skill) + teen.skills.feeling(skill));
+                if k.skills.level(skill) >= skills::SKILLED
+                    && k.skills.level(skill) > teen.skills.level(skill) + 0.05
+                    && mentor.is_none_or(|(s, _, _)| score < s)
+                {
+                    mentor = Some((score, j, skill));
                 }
                 continue;
             }
-            if !matches!(k.age_stage(), AgeStage::Adult | AgeStage::Elder) {
+            if continuing
+                && craft.is_none_or(|skill| k.skills.level(skill) <= teen.skills.level(skill) + 0.05)
+            {
                 continue;
             }
-            let d = (k.x - tx).abs() + (k.y - ty).abs();
-            if d > APPRENTICE_REACH {
-                continue;
-            }
-            if best.is_none_or(|(bd, _)| d < bd) {
-                best = Some((d, j));
+            let score = distance
+                - craft.map_or(0., |skill| {
+                    3. * teen.skills.feeling(skill) + k.skills.level(skill)
+                });
+            if best.is_none_or(|(bd, _)| score < bd) {
+                best = Some((score, j));
             }
         }
-        let j = if let Some((_, j)) = best {
-            j
-        } else if let Some((_, j, skill)) = mentor {
+        let Some(j) = best.map(|(_, j)| j).or_else(|| mentor.map(|(_, j, _)| j)) else {
+            continue;
+        };
+        let tutor = &sim.organisms[j];
+        let close = (tutor.x - tx).abs() + (tutor.y - ty).abs() <= 4.;
+        if let Some(skill) = tutor
+            .specialty
+            .as_deref()
+            .and_then(apprentice_skill)
+            .filter(|&skill| {
+                close && !teaching.contains(&j) && tutor.skills.level(skill) > teen.skills.level(skill) + 0.05
+            })
+        {
+            teaching.insert(j);
             let before = teen.skills.level(skill);
             let gain = skills::watching_gain(
                 before,
@@ -590,14 +660,16 @@ pub(super) fn tick_apprenticeships(sim: &mut Simulation) {
                     teen.traits.curiosity,
                 ),
             );
+            let tutor_id = tutor.id.to_string();
             sim.organisms[i].skills.set(skill, before + gain);
+            let trust = sim.organisms[i].org_trust.entry(tutor_id).or_default();
+            *trust = (*trust + 0.02).min(1.);
             sim.organisms[j].think("passing on my trade", tick);
             sim.lessons_watched += 1;
-            teaching.insert(j);
-            j
-        } else {
+        }
+        if continuing {
             continue;
-        };
+        }
         let trade = sim.organisms[j].specialty.clone().unwrap_or_default();
         let parent_name = sim.organisms[j].name.clone();
         let parent_id = sim.organisms[j].id;
@@ -1135,6 +1207,91 @@ mod apprentice_tests {
         assert_eq!(sim.organisms[3].specialty.as_deref(), Some("builder"));
         assert!(sim.organisms[3].skills.level(Skill::Building) > 0.0);
         assert!(sim.organisms[4].specialty.is_none());
+    }
+
+    #[test]
+    fn introductions_leave_room_for_a_lesson_and_siblings_take_turns() {
+        use crate::organism::skills::Skill;
+        let mut sim = Simulation::new(8);
+        let mut parent = person("mum", 6000, 10., 10.);
+        parent.specialty = Some("farmer".into());
+        parent.skills.set(Skill::Farming, 0.9);
+        let mut older = person("older", 3000, 11., 10.);
+        older.parent_id = "mum".into();
+        older.specialty = Some("farmer".into());
+        let mut younger = person("younger", 3000, 12., 10.);
+        younger.parent_id = "mum".into();
+        let mut distant = person("distant", 3000, 22., 10.);
+        distant.parent_id = "mum".into();
+        sim.organisms = vec![parent, older, distant, younger];
+        sim.tick_count = 0;
+        tick_apprenticeships(&mut sim);
+        assert_eq!(sim.organisms[2].specialty.as_deref(), Some("farmer"));
+        assert_eq!(sim.organisms[2].skills.level(Skill::Farming), 0.);
+        assert!(sim.organisms[3].skills.level(Skill::Farming) > 0.);
+        assert_eq!(sim.organisms[1].skills.level(Skill::Farming), 0.);
+        assert_eq!(sim.lessons_watched, 1);
+        for tick in [120, 240, 360] {
+            sim.tick_count = tick;
+            tick_apprenticeships(&mut sim);
+        }
+        assert!(sim.organisms[1].skills.level(Skill::Farming) > 0.);
+        assert_eq!(sim.lessons_watched, 4);
+    }
+
+    #[test]
+    fn practical_lessons_continue_without_repeating_the_life_event() {
+        use crate::organism::skills::Skill;
+        let mut sim = Simulation::new(8);
+        let mut p = person("mum", 6000, 10., 10.);
+        p.specialty = Some("farmer".into());
+        p.skills.set(Skill::Farming, 0.9);
+        let mut t = person("teen", 3000, 19., 10.);
+        t.parent_id = "mum".into();
+        sim.organisms = vec![p, t];
+        tick_apprenticeships(&mut sim);
+        assert_eq!(sim.organisms[1].skills.level(Skill::Farming), 0.);
+        sim.organisms[1].x = 11.;
+        for tick in [120, 240] {
+            sim.tick_count = tick;
+            let before = sim.organisms[1].skills.level(Skill::Farming);
+            tick_apprenticeships(&mut sim);
+            assert!(sim.organisms[1].skills.level(Skill::Farming) > before);
+        }
+        assert_eq!(
+            sim.organisms[1]
+                .life_log
+                .iter()
+                .filter(|e| e.category == "apprenticeship")
+                .count(),
+            1
+        );
+        assert!(sim.organisms[1].org_trust["mum"] > 0.);
+    }
+
+    #[test]
+    fn a_teen_can_decline_a_family_trade_and_choose_a_trusted_neighbor() {
+        use crate::organism::skills::Skill;
+        let mut sim = Simulation::new(9);
+        let mut p = person("mum", 6000, 10., 10.);
+        p.specialty = Some("farmer".into());
+        let mut t = person("teen", 3000, 11., 10.);
+        t.parent_id = "mum".into();
+        t.skills.set_feeling(Skill::Farming, -1.);
+        let mut n = person("neighbor", 6000, 12., 10.);
+        n.specialty = Some("doctor".into());
+        n.skills.set(Skill::Healing, 0.9);
+        sim.organisms = vec![p, t, n];
+        tick_apprenticeships(&mut sim);
+        assert!(sim.organisms[1].specialty.is_none());
+        sim.organisms[1].org_trust.insert("neighbor".into(), 0.6);
+        sim.organisms[2].infection = 0.8;
+        tick_apprenticeships(&mut sim);
+        assert!(sim.organisms[1].specialty.is_none());
+        sim.organisms[2].infection = 0.;
+        tick_apprenticeships(&mut sim);
+        assert_eq!(sim.organisms[1].specialty.as_deref(), Some("doctor"));
+        assert!(sim.organisms[1].skills.level(Skill::Healing) > 0.);
     }
 
     #[test]
