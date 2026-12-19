@@ -129,7 +129,7 @@ pub(super) const BASE_ACTION_BANDS: &[ActionBand] = &[
     band!(409, 409, Stone, TeenOrOlder, Stranger, PlaceGate::Anywhere, None, qualification(&["language"], &[], 0.0)),
     band!(410, 410, Stone, TeenOrOlder, Anyone, PlaceGate::Anywhere, None, qualification(&["language"], &[], 0.0)),
     band!(411, 411, PreStone, TeenOrOlder, Kin, PlaceGate::Anywhere, None, Q_NONE),
-    band!(412, 412, PreStone, TeenOrOlder, Stranger, PlaceGate::Anywhere, None, Q_NONE),
+    band!(412, 412, PreStone, TeenOrOlder, Anyone, PlaceGate::Anywhere, None, Q_NONE),
     band!(413, 413, Stone, TeenOrOlder, Kin, PlaceGate::Fire, Wood, qualification(&["smoke_signals", "signal_drums"], &[], 0.0)),
     band!(414, 414, Industrial, AdultOrElder, Stranger, PlaceGate::Workspace(Workspace::Postal), None, qualification_all_discoveries(&["writing", "wheel"], &["merchant", "scribe"], 0.4)),
     band!(415, 415, Iron, AdultOrElder, None, PlaceGate::Rock, Stone, qualification(&["writing"], &["scribe", "mason"], 0.3)),
