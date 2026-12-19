@@ -22,6 +22,15 @@ const MORNING: (f32, f32) = (0.10, 0.25);
 const MIDDAY: (f32, f32) = (0.45, 0.55);
 /// A workplace must be this close to home (in tiles) for the tribe's people to walk to it.
 const WORK_REACH: i32 = 24;
+
+/// The workplace directory measures from home. A worker returning from an
+/// errand may actually be much farther away. Keep unprovisioned winter
+/// walks within half the usual range; eating remains a separate action.
+pub(super) fn winter_commute(o: &crate::organism::organism::Organism, target: (i32, i32)) -> bool {
+    let distance = chebyshev((o.x as i32, o.y as i32), target);
+    distance <= WORK_REACH / 2
+        || (distance <= WORK_REACH && (o.inv_food > 0 || o.has_tool("winter_provisions")))
+}
 /// Within this many tiles of home a person counts as being at home.
 const HOME_REACH: i32 = 6;
 /// A worker already this close to the workplace does not set out for it.
@@ -161,6 +170,9 @@ impl Simulation {
                 place.0 + spread(idx, tick, 5, 1),
                 place.1 + spread(idx, tick, 6, 1),
             );
+            if self.season() == "scarcity" && !winter_commute(&self.organisms[idx], target) {
+                return;
+            }
             if self.set_outing_target(idx, target) {
                 self.organisms[idx].think("going to work", tick);
             }
@@ -214,6 +226,37 @@ mod tests {
     fn morning_tick(idx: usize) -> u64 {
         let base = 3 * DAY_LENGTH + (DAY_LENGTH as f32 * MORNING.0) as u64;
         base + (idx as u64 + 60 - base % 60) % 60
+    }
+
+    #[test]
+    fn a_displaced_smith_checks_the_walk_from_here_before_leaving_in_winter() {
+        let mut sim = smith_town();
+        let mut forge = Building::new(1, BuildingKind::Forge, 110, 100, Some("clan".into()), 0);
+        forge.condition = 1.;
+        sim.buildings.push(forge);
+        sim.tick_count = 10 * DAY_LENGTH + 60;
+        let o = &mut sim.organisms[0];
+        o.x = 70.;
+        o.inv_food = 0;
+        o.tools.clear();
+        sim.keep_routine(0);
+        sim.assign_working_day(0);
+        assert!(sim.organisms[0].wander_target.is_none());
+        assert!(sim.routine_step(0).is_none());
+        sim.organisms[0].inv_food = 1;
+        sim.assign_working_day(0);
+        assert!(sim.organisms[0].wander_target.is_none());
+        sim.organisms[0].x = 90.;
+        sim.assign_working_day(0);
+        assert!(sim.organisms[0].wander_target.take().is_some());
+        assert_eq!(sim.organisms[0].inv_food, 1);
+        sim.organisms[0].inv_food = 0;
+        sim.organisms[0].tools.insert("winter_provisions".into(), 1);
+        assert!(sim.routine_step(0).is_some_and(|s| s.action < 8));
+        sim.organisms[0].tools.clear();
+        assert!(sim.routine_step(0).is_none());
+        sim.organisms[0].x = 105.;
+        assert!(sim.routine_step(0).is_some_and(|s| s.action < 8));
     }
 
     #[test]

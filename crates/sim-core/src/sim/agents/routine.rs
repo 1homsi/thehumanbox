@@ -172,6 +172,14 @@ impl crate::organism::organism::Organism {
 
     pub fn post(&self, activity: Activity) -> Option<((i32, i32), i32)> {
         let r = self.routine.as_ref()?;
+        if activity == Activity::Work
+            && r.season == WINTER
+            && self.work.is_none()
+            && r.workshop
+                .is_some_and(|p| !super::working_day::winter_commute(self, p))
+        {
+            return None;
+        }
         if self.has_no_work(activity) {
             let ground = [r.centre, r.gather]
                 .into_iter()
