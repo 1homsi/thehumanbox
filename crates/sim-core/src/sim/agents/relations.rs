@@ -145,10 +145,18 @@ impl Simulation {
                 if !need && !(tick / 100 + idx as u64).is_multiple_of(if eager { 3 } else { 6 }) {
                     return None;
                 }
-                Some((!need, distance, j))
+                let mutual = other.friends.contains_key(me.id.as_str());
+                let bond = me.org_trust.get(other.id.as_str()).copied().unwrap_or_default();
+                Some((
+                    other.grief_ticks == 0,
+                    !need,
+                    !mutual,
+                    distance - (bond * 6.) as i32,
+                    j,
+                ))
             })
             .min();
-        let Some((_, _, j)) = friend else { return };
+        let Some((_, _, _, _, j)) = friend else { return };
         let there = self.grid_pos(j);
         let middle = ((here.0 + there.0) / 2, (here.1 + there.1) / 2);
         let dx = (there.0 - here.0).signum();
@@ -196,13 +204,21 @@ impl Simulation {
                 && o.hydration >= 0.38
                 && o.fear_level < 0.5
                 && o.health >= 0.5
+                && o.infection < 0.2
+                && o.mounted_vehicle.is_none()
                 && o.journey.is_none()
                 && !self.is_night()
                 && self.weather.kind < 2
         };
         let peer = o.visiting.and_then(|id| ids.get(&id).copied()).filter(|&j| {
             let other = &self.organisms[j];
-            other.visiting == Some(o.id) && visiting(other) && visiting(o)
+            j != idx
+                && other.visiting == Some(o.id)
+                && visiting(other)
+                && visiting(o)
+                && ![(o, other), (other, o)]
+                    .iter()
+                    .any(|(a, b)| a.org_trust.get(b.id.as_str()).is_some_and(|&v| v <= RIVAL_TRUST))
         });
         let Some(j) = peer else {
             let me = &mut self.organisms[idx];
@@ -239,6 +255,51 @@ impl Simulation {
         me.boredom = (me.boredom - 0.10).max(0.0);
         me.grief_ticks = me.grief_ticks.saturating_sub(12);
         me.think(thought, self.tick_count);
+        self.receive_visit_help(idx, j);
+    }
+
+    /// Each guest listens once on arrival. A tip starts with low confidence:
+    /// it cannot spread again until the listener has tried it personally.
+    fn receive_visit_help(&mut self, listener: usize, friend: usize) {
+        use crate::organism::skills::Skill;
+        let me = &self.organisms[listener];
+        let peer = &self.organisms[friend];
+        let peer_id = peer.id.to_string();
+        let tip = [
+            Skill::Fishing,
+            Skill::Foraging,
+            Skill::Quarrying,
+            Skill::Woodcutting,
+        ]
+        .into_iter()
+        .filter_map(|skill| {
+            let (spot, sure) = peer.skills.good_spot(skill)?;
+            if sure < 0.5
+                || me.skills.dreads(skill)
+                || me.skills.good_spot(skill).is_some()
+                || chebyshev(self.grid_pos(listener), spot) > 26
+                || !self.spot_still_good(skill, spot)
+            {
+                return None;
+            }
+            Some((skill, spot, sure + me.skills.feeling(skill)))
+        })
+        .max_by(|a, b| a.2.total_cmp(&b.2));
+        let water = me.inv_water == 0 && me.hydration < 0.6 && peer.inv_water >= 2 && peer.hydration >= 0.65;
+        let food = !water && me.inv_food == 0 && me.energy < 0.6 && peer.inv_food >= 2 && peer.energy >= 0.65;
+        if water {
+            self.organisms[friend].inv_water -= 1;
+            self.organisms[listener].inv_water += 1;
+        } else if food {
+            self.organisms[friend].inv_food -= 1;
+            self.organisms[listener].inv_food += 1;
+        }
+        let me = &mut self.organisms[listener];
+        if let Some((skill, spot, _)) = tip {
+            me.skills.note_spot(skill, spot, true);
+        }
+        let trust = me.org_trust.entry(peer_id).or_default();
+        *trust = (*trust + if water || food { 0.07 } else { 0.025 }).min(1.);
     }
 
     /// Two unpartnered people of one sex who head for the same mate become rivals.
@@ -393,6 +454,63 @@ mod tests {
         sim.organisms[friend].hydration = 0.1;
         sim.walk_to_a_friend(me, &ids);
         assert!(sim.organisms[me].intent.is_none());
+    }
+
+    #[test]
+    fn a_visit_shares_one_real_meal_and_a_verified_fishing_tip_once() {
+        use crate::organism::skills::Skill;
+        let mut s = open_ground();
+        s.tick_count = 600;
+        let ids = index_of(&s);
+        let id = s.organisms[1].id;
+        s.organisms[0].friends.insert(id.to_string(), "Friend".into());
+        for (i, o) in s.organisms.iter_mut().take(2).enumerate() {
+            o.x = 100. + i as f32 * 15.;
+            o.y = 100.;
+        }
+        s.organisms[0].energy = 0.56;
+        s.organisms[0].inv_food = 0;
+        s.organisms[1].inv_food = 3;
+        s.grid.set(110, 101, Tile::Water);
+        for _ in 0..5 {
+            s.organisms[1].skills.note_spot(Skill::Fishing, (110, 100), true);
+        }
+        s.walk_to_a_friend(0, &ids);
+        s.walk_to_a_friend(0, &ids);
+        assert_eq!(s.organisms[0].inv_food, 0);
+        s.organisms[0].x = 114.;
+        s.walk_to_a_friend(0, &ids);
+        assert_eq!(s.organisms[0].inv_food, 1);
+        assert_eq!(s.organisms[1].inv_food, 2);
+        assert_eq!(
+            s.organisms[0].skills.good_spot(Skill::Fishing),
+            Some(((110, 100), 0.2))
+        );
+        let bond = s.organisms[0].org_trust[id.as_str()];
+        s.walk_to_a_friend(0, &ids);
+        assert_eq!(s.organisms[0].org_trust[id.as_str()], bond);
+        assert_eq!(s.organisms[1].inv_food, 2);
+    }
+
+    #[test]
+    fn friends_keep_last_supplies_and_do_not_relay_hearsay() {
+        use crate::organism::skills::Skill;
+        let mut s = open_ground();
+        s.organisms[0].x = 100.;
+        s.organisms[0].y = 100.;
+        s.organisms[0].hydration = 0.5;
+        s.organisms[0].inv_water = 0;
+        s.organisms[1].inv_water = 1;
+        s.organisms[1]
+            .skills
+            .note_spot(Skill::Woodcutting, (103, 100), true);
+        s.receive_visit_help(0, 1);
+        assert_eq!(s.organisms[0].inv_water, 0);
+        assert_eq!(s.organisms[0].skills.good_spot(Skill::Woodcutting), None);
+        s.organisms[1].inv_water = 2;
+        s.receive_visit_help(0, 1);
+        assert_eq!(s.organisms[0].inv_water, 1);
+        assert_eq!(s.organisms[1].inv_water, 1);
     }
 
     #[test]
