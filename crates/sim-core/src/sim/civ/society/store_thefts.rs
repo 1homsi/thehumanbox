@@ -143,7 +143,7 @@ impl Simulation {
                 })
                 .filter(|(_, d, _)| *d <= NEAR_GRANARY)
                 .collect();
-            guards.sort_unstable();
+            guards.sort_unstable_by_key(|&(civilian, distance, index)| (distance, civilian, index));
             let caught = self.rng.random::<f32>() < catch_chance(&guards);
             let name = self
                 .lineage_names
