@@ -172,6 +172,16 @@ impl crate::organism::organism::Organism {
 
     pub fn post(&self, activity: Activity) -> Option<((i32, i32), i32)> {
         let r = self.routine.as_ref()?;
+        if r.group == Group::Child && matches!(activity, Activity::Gather | Activity::Festival) {
+            let here = (self.x as i32, self.y as i32);
+            let festival = r.festival.filter(|_| activity == Activity::Festival);
+            let local = [festival, r.gather, r.centre].into_iter().flatten().find(|&p| {
+                chebyshev(r.home, p) <= PLAYGROUND_REACH
+                    && chebyshev(here, p) <= PLAYGROUND_REACH
+                    && !self.route.borrow().recently_blocked(p)
+            });
+            return Some(local.map_or((r.home, AT_PLACE), |p| (p, IN_CROWD)));
+        }
         if self.has_no_work(activity) {
             let ground = [r.centre, r.gather]
                 .into_iter()
@@ -444,14 +454,15 @@ impl Simulation {
         let close = |p: (i32, i32)| chebyshev(here, p) <= PLAYGROUND_REACH;
         let (ground, lasts, range, own, thought) = match (r.group, r.activity_at(phase)) {
             (Group::Child, Activity::Play) => {
+                // A lost child should resume the walk home, not start a new
+                // game around a moving point of reference.
+                if !close(r.home) {
+                    return None;
+                }
                 let ground = [r.centre, r.gather, Some(r.play), Some(r.home)]
                     .into_iter()
                     .flatten()
-                    .find(|&p| close(p))
-                    .unwrap_or((
-                        here.0 - here.0.rem_euclid(8) + 4,
-                        here.1 - here.1.rem_euclid(8) + 4,
-                    ));
+                    .find(|&p| close(p) && chebyshev(p, r.home) + GAME_GROUND <= PLAYGROUND_REACH)?;
                 let game = mix(ground.0 as u64, ground.1 as u64, tick / (GAME_LASTS * 20));
                 (ground, GAME_LASTS, GAME_GROUND, 0, GAMES[(game % 4) as usize])
             }
@@ -587,6 +598,20 @@ impl Simulation {
             }
         }
         let (place, reach) = o.post(activity)?;
+        let thought = if r.group == Group::Child && matches!(activity, Activity::Festival | Activity::Gather)
+        {
+            fresh.then(|| {
+                if place == r.home {
+                    "heading home for the evening"
+                } else if Some(place) == r.festival {
+                    setting_out(Activity::Festival)
+                } else {
+                    setting_out(Activity::Gather)
+                }
+            })
+        } else {
+            thought
+        };
         if !o.route.borrow_mut().settles(place, chebyshev(here, place), reach) {
             if o.route.borrow().recently_blocked(place) {
                 return None;
@@ -729,6 +754,44 @@ mod tests {
             water: None,
         });
         sim
+    }
+
+    #[test]
+    fn a_separated_child_does_not_start_a_game_out_in_the_wilderness() {
+        let mut sim = village(Group::Child);
+        sim.organisms[0].x = 136.;
+        for phase in 180..240 {
+            sim.tick_count = 5 * DAY_LENGTH + phase;
+            assert!(sim.pastime(0).is_none());
+        }
+        sim.organisms[0].x = 115.;
+        sim.organisms[0].routine.as_mut().unwrap().centre = Some((132, 100));
+        let mut games = 0;
+        for phase in 180..240 {
+            sim.tick_count = 5 * DAY_LENGTH + phase;
+            if let Some(game) = sim.pastime(0) {
+                assert!(chebyshev(game.target, (100, 100)) <= PLAYGROUND_REACH);
+                games += 1;
+            }
+        }
+        assert!(games > 0);
+    }
+
+    #[test]
+    fn children_choose_a_local_evening_gathering_or_head_home() {
+        let mut sim = village(Group::Child);
+        let o = &mut sim.organisms[0];
+        let r = o.routine.as_mut().unwrap();
+        r.festival = Some((138, 100));
+        r.gather = Some((109, 100));
+        assert_eq!(o.post(Activity::Festival).unwrap().0, (109, 100));
+        o.routine.as_mut().unwrap().festival = Some((106, 100));
+        assert_eq!(o.post(Activity::Festival).unwrap().0, (106, 100));
+        o.x = 136.;
+        assert_eq!(o.post(Activity::Festival).unwrap().0, (100, 100));
+        assert_eq!(o.post(Activity::Gather).unwrap().0, (100, 100));
+        o.routine.as_mut().unwrap().group = Group::Worker;
+        assert_eq!(o.post(Activity::Festival).unwrap().0, (106, 100));
     }
 
     #[test]
