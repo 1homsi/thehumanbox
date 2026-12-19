@@ -3,7 +3,6 @@ use crate::world::grid::TrailKind;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     if !ctx.water_near {
-        ctx.think("no river here");
         return 0.0;
     }
     let (ix, iy) = (ctx.ix, ctx.iy);
