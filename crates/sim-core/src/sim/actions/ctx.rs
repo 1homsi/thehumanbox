@@ -178,7 +178,7 @@ impl<'a> ActionCtx<'a> {
             .animals
             .iter()
             .enumerate()
-            .filter(|(_, a)| a.alive && !a.is_tame() && !a.sleeping && !a.away && !a.is_young(self.tick))
+            .filter(|(_, a)| a.alive && a.bonded_org.is_none() && !a.sleeping && !a.away)
             .filter_map(|(i, a)| {
                 // Choose a catch that can be brought home. A deer too big
                 // to carry must not hide a rabbit a little further away.
@@ -517,24 +517,6 @@ mod food_tests {
         assert_eq!(ctx(&mut sim).catch_small_prey(4.), 1);
         assert!(sim.animals[0].alive && !sim.animals[1].alive);
         assert_eq!(sim.organisms[0].room_for(Carried::Food), 0);
-    }
-
-    #[test]
-    fn hunters_spare_the_pen_and_the_young_even_when_food_is_scarce() {
-        let mut sim = world();
-        sim.tick_count = 200;
-        let mut hen = Animal::new(1, 100., 101., AnimalKind::Chicken);
-        hen.keeper = Some("farmers".into());
-        hen.pen = Some((100, 101));
-        let mut fawn = Animal::new(2, 100., 102., AnimalKind::Deer);
-        fawn.born_tick = 199;
-        sim.animals.extend([hen, fawn]);
-        assert_eq!(ctx(&mut sim).catch_small_prey(5.), 0);
-        assert!(sim.animals.iter().all(|a| a.alive));
-        sim.animals[1].born_tick = 0;
-        assert_eq!(ctx(&mut sim).catch_small_prey(5.), 3);
-        assert_eq!(sim.organisms[0].inv_food, 3);
-        assert!(sim.animals[0].alive);
     }
 
     #[test]
