@@ -320,6 +320,57 @@ fn winter_preservation_conserves_meals_across_all_three_methods() {
 }
 
 #[test]
+fn autumn_berries_go_from_one_patch_to_one_winter_meal() {
+    use crate::sim::{config::SEASON_LENGTH, era::Era};
+    let mut s = Simulation::new(81);
+    let o = &mut s.organisms[0];
+    o.x = 100.;
+    o.y = 100.;
+    o.home_x = o.x;
+    o.home_y = o.y;
+    o.age = o.max_age / 2;
+    o.energy = 0.8;
+    o.hydration = 0.8;
+    o.specialty = Some("farmer".into());
+    o.discover("foraging");
+    o.discover("food_preservation");
+    o.inv_food = o.carry_max() as u8;
+    s.lineage_eras.insert(o.lineage_id, Era::Iron);
+    let spatial = SpatialIndex::build(&s.organisms, 10);
+    let act = |s: &mut Simulation, id| try_apply(s, 0, id, 100, 100, &spatial).unwrap_or_default();
+    s.grid.set(100, 100, Tile::Food);
+    s.tick_count = SEASON_LENGTH;
+    assert_eq!(act(&mut s, 481), 0.);
+    assert_eq!(s.grid.get(100, 100), Tile::Food);
+    s.organisms[0].inv_food = 2;
+    assert!(act(&mut s, 481) > 0.);
+    assert_eq!(act(&mut s, 481), 0.);
+    assert_eq!(s.grid.get(100, 100), Tile::Grass);
+    assert_eq!(s.organisms[0].inv_food, 3);
+    assert!(act(&mut s, 471) > 0.);
+    assert_eq!(act(&mut s, 477), 0.);
+    assert_eq!(s.organisms[0].inv_food, 2);
+    assert_eq!(s.organisms[0].tools["winter_provisions"], 1);
+    s.organisms[0].inv_food = 5;
+    s.organisms[0].tools.insert("winter_provisions".into(), 7);
+    assert!(act(&mut s, 477) > 0.);
+    assert_eq!(act(&mut s, 471), 0.);
+    assert_eq!(s.organisms[0].tools["winter_provisions"], 8);
+    assert_eq!(s.organisms[0].inv_food, 4);
+    s.organisms[0].tools.clear();
+    s.grid.set(100, 100, Tile::Food);
+    for season in [0, 2, 3] {
+        s.tick_count = season * SEASON_LENGTH;
+        for id in [471, 477, 481] {
+            assert_eq!(act(&mut s, id), 0.);
+        }
+    }
+    assert_eq!(s.grid.get(100, 100), Tile::Food);
+    assert_eq!(s.organisms[0].inv_food, 4);
+    assert!(!s.organisms[0].has_tool("winter_provisions"));
+}
+
+#[test]
 fn advanced_craft_revalidates_context_and_reserves_materials_atomically() {
     let mut sim = Simulation::new(17);
     let idx = 0;

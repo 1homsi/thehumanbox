@@ -16,6 +16,23 @@ pub mod winter_storytelling;
 
 use super::ctx::ActionCtx;
 
+/// Both home storage actions pay one fresh meal via the deferred charge.
+/// Leave two meals immediately available and avoid drawing down winter stores
+/// only to put the same food away again.
+fn put_by(ctx: &mut ActionCtx) -> bool {
+    let o = ctx.org();
+    if ctx.sim.season() != "decline"
+        || o.inv_food <= 2
+        || o.energy < 0.55
+        || o.hydration < 0.35
+        || ctx.good("winter_provisions") >= crate::sim::seasons::PROVISIONS_CAP
+    {
+        return false;
+    }
+    ctx.add_good("winter_provisions", 1);
+    true
+}
+
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
         471 => prepare_for_winter::apply(ctx),

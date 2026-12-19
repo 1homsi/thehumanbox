@@ -1,10 +1,7 @@
 use super::super::ctx::ActionCtx;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if !matches!(ctx.sim.season(), "abundance" | "decline") {
-        return 0.0;
-    }
-    if !crate::sim::seasons::preserve_meal(ctx.org_mut()) {
+    if !super::put_by(ctx) {
         return 0.0;
     }
     ctx.think("storing food for the cold months ahead");
