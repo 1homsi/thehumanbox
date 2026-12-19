@@ -7,6 +7,7 @@
 //! Nothing here draws random numbers: the dry-spell roll is a hash of the plot and the pass, so
 //! the same seed still gives the same world.
 
+use crate::sim::agriculture::CropKind;
 use std::collections::BTreeMap;
 
 use crate::sim::civ::land::village_fields::{irrigated, Tribe, SOW_STEP};
@@ -49,7 +50,26 @@ fn near(points: &[(i32, i32)], x: i32, y: i32, reach: i32) -> bool {
 pub(crate) fn ruin(sim: &mut Simulation, points: &[(i32, i32)], reach: i32, blow: Blow) -> usize {
     let now = sim.tick_count;
     let mut fields: BTreeMap<String, usize> = BTreeMap::new();
+    // A crop-specific blight spreads through the most common local crop.
+    // Mixed farms keep their other crops. Floods and swarms still cross rows.
+    let mut exposed = BTreeMap::new();
+    if blow == Blow::Blight {
+        for f in sim
+            .farms
+            .iter()
+            .filter(|f| !f.harvested && !f.withered && near(points, f.x, f.y, reach))
+        {
+            *exposed.entry(f.crop.name()).or_insert(0usize) += 1;
+        }
+    }
+    let affected = exposed
+        .into_iter()
+        .max_by_key(|&(name, n)| (n, name))
+        .map(|(name, _)| name);
     for f in sim.farms.iter_mut() {
+        if affected.is_some_and(|name| f.crop.name() != name) {
+            continue;
+        }
         if f.withered || f.harvested || !near(points, f.x, f.y, reach) {
             continue;
         }
@@ -116,8 +136,17 @@ pub(crate) fn dry_spell(sim: &mut Simulation, tribe: &Tribe) {
         if irrigated(sim, x, y) {
             continue;
         }
-        let roll = ((id as u64).wrapping_mul(2_654_435_761).wrapping_add(pass)) % 100;
-        if roll < DRY_WILT_PERCENT {
+        let risk = match sim.farms[i].crop {
+            CropKind::Barley => 15,
+            CropKind::Beans => 25,
+            CropKind::Rice | CropKind::Sugarcane => 65,
+            _ => DRY_WILT_PERCENT,
+        };
+        let roll = ((id as u64)
+            .wrapping_mul(2_654_435_761)
+            .wrapping_add(pass.wrapping_mul(37)))
+            % 100;
+        if roll < risk {
             sim.farms[i].withered = true;
             wilted += 1;
         }
@@ -150,29 +179,47 @@ pub(crate) fn dry_spell(sim: &mut Simulation, tribe: &Tribe) {
 /// The warning is spent when the chronicle names it.
 pub(crate) fn famine(sim: &mut Simulation, tribe: &Tribe) {
     let now = sim.tick_count;
-    let Some(idx) = sim.buildings.iter().position(|b| {
-        b.kind == BuildingKind::Granary
+    let mut warning = false;
+    let mut stocked = false;
+    for b in sim.buildings.iter_mut().filter(|b| {
+        b.owner_lineage.as_deref() == Some(tribe.lineage.as_str())
             && b.is_operational()
-            && b.owner_lineage.as_deref() == Some(tribe.lineage.as_str())
-            && b.stock == 0
-            && b.spoiled_tick.is_some()
-    }) else {
-        return;
-    };
-    let since = sim.buildings[idx].spoiled_tick.unwrap_or(now);
-    if now.saturating_sub(since) > FAMINE_WINDOW {
-        sim.buildings[idx].spoiled_tick = None;
+            && matches!(
+                b.kind,
+                BuildingKind::Granary | BuildingKind::Warehouse | BuildingKind::Bakery
+            )
+    }) {
+        stocked |= b.stock > 0;
+        if let Some(since) = b.spoiled_tick {
+            if now.saturating_sub(since) > FAMINE_WINDOW {
+                b.spoiled_tick = None;
+            } else {
+                warning = true;
+            }
+        }
+    }
+    if stocked || !warning {
         return;
     }
     let hungry = tribe
         .members
         .iter()
-        .filter(|&&i| sim.organisms[i].alive && sim.organisms[i].inv_food == 0)
+        .filter(|&&i| {
+            let o = &sim.organisms[i];
+            o.alive
+                && o.energy < 0.45
+                && o.inv_food == 0
+                && o.tools.get("winter_provisions").copied().unwrap_or(0) == 0
+        })
         .count();
     if tribe.members.is_empty() || hungry * 2 < tribe.members.len() {
         return;
     }
-    sim.buildings[idx].spoiled_tick = None;
+    for b in sim.buildings.iter_mut().filter(|b| {
+        b.kind == BuildingKind::Granary && b.owner_lineage.as_deref() == Some(tribe.lineage.as_str())
+    }) {
+        b.spoiled_tick = None;
+    }
     let name = sim
         .lineage_names
         .get(&tribe.lineage)

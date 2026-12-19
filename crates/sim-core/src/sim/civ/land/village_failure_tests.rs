@@ -231,6 +231,9 @@ fn an_empty_granary_after_a_failure_with_hungry_people_is_a_named_famine() {
         .iter()
         .any(|b| b.kind == BuildingKind::Granary && b.spoiled_tick.is_some()));
     let tribe = tribe_of(&sim, &lineage, (hx, hy));
+    for &i in &tribe.members {
+        sim.organisms[i].energy = 0.25;
+    }
     famine(&mut sim, &tribe);
     assert!(chronicle(&sim)
         .iter()
@@ -239,6 +242,39 @@ fn an_empty_granary_after_a_failure_with_hungry_people_is_a_named_famine() {
         sim.buildings.iter().all(|b| b.spoiled_tick.is_none()),
         "the warning is spent"
     );
+}
+
+#[test]
+fn diversity_limits_blight_but_does_not_stop_floods() {
+    let (mut s, l, (x, y)) = farming_village(6120, 10);
+    for i in 1..=3 {
+        s.farms.push(field(i, x + i as i32, y, &l, 15_000));
+    }
+    s.farms[1].crop = CropKind::Barley;
+    assert_eq!(ruin(&mut s, &[(x, y)], 5, Blow::Blight), 2);
+    assert!(!s.farms[1].withered);
+    assert_eq!(ruin(&mut s, &[(x, y)], 5, Blow::Flood), 1);
+}
+
+#[test]
+fn empty_silos_do_not_mean_famine_when_bakeries_still_have_bread() {
+    let (mut s, l, (x, y)) = farming_village(6121, 0);
+    let tribe = tribe_of(&s, &l, (x, y));
+    s.tick_count = 12_000;
+    for &i in &tribe.members {
+        s.organisms[i].energy = 0.2;
+    }
+    let mut bakery = Building::new(902, BuildingKind::Bakery, x, y, Some(l.clone()), 0);
+    bakery.condition = 1.;
+    bakery.stock = 4;
+    s.buildings[1].spoiled_tick = Some(11_999);
+    s.buildings.push(bakery);
+    famine(&mut s, &tribe);
+    assert!(!chronicle(&s).iter().any(|c| c.contains("famine")));
+    s.buildings[2].stock = 0;
+    famine(&mut s, &tribe);
+    famine(&mut s, &tribe);
+    assert_eq!(chronicle(&s).iter().filter(|c| c.contains("famine")).count(), 1);
 }
 
 #[test]
