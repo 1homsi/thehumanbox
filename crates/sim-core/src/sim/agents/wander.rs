@@ -186,6 +186,9 @@ impl Simulation {
                     if let Some(hosts) = journey.wedding.filter(|_| !expired && !invalid) {
                         self.arrive_at_wedding(idx, &hosts);
                     }
+                    if journey.description == "walking with the mourners" && !invalid && !expired {
+                        self.pay_respects(idx);
+                    }
                 } else {
                     org.log_life(
                         self.tick_count,
