@@ -260,18 +260,16 @@ fn breed(sim: &mut Simulation, tribe: &Tribe, now: u64) {
 /// The herd's food for the pass goes to the granaries (the first with room). What does
 /// not fit goes to people with no food of their own, up to a few measures each.
 fn yield_food(sim: &mut Simulation, tribe: &Tribe) {
-    let head: u32 = sim
-        .animals
-        .iter()
-        .filter(|a| {
-            a.alive
-                && !a.away
-                && !a.is_young(sim.tick_count)
-                && a.is_kept()
-                && a.keeper.as_deref() == Some(tribe.lineage.as_str())
-        })
-        .map(|a| food_per_head(a.kind))
-        .sum();
+    let mut head = 0;
+    let mut collected = 0;
+    for a in &mut sim.animals {
+        if a.alive && a.keeper.as_deref() == Some(tribe.lineage.as_str()) {
+            if !a.away && !a.is_young(sim.tick_count) && a.is_kept() { head += food_per_head(a.kind); } else {a.milk_collected=false;continue;}
+            if matches!(a.kind, AnimalKind::Cow | AnimalKind::Goat) && std::mem::take(&mut a.milk_collected) {
+                collected += 1;
+            }
+        }
+    }
     if head == 0 {
         return;
     }
@@ -281,7 +279,8 @@ fn yield_food(sim: &mut Simulation, tribe: &Tribe) {
     } else {
         head
     };
-    let mut left = village_stores::deposit(sim, &tribe.lineage, total);
+    // Compute the barn bonus on full production before settling household withdrawals.
+    let mut left = village_stores::deposit(sim, &tribe.lineage, total - collected);
     for &idx in &tribe.members {
         if left == 0 {
             break;
@@ -408,6 +407,55 @@ mod tests {
             .map(|&i| sim.organisms[i].inv_food as u32)
             .sum();
         assert!(fed >= 3, "a sheep and a cow give food to the people with none");
+    }
+
+    #[test]
+    fn milk_taken_at_the_pen_is_not_counted_again_after_reload() {
+        use crate::sim::{actions::try_apply, era::Era, spatial::SpatialIndex};
+        let (mut sim, tribe) = herding_tribe(5107);
+        let o = &mut sim.organisms[0];
+        o.x = 120.;
+        o.y = 120.;
+        o.inv_food = 1;
+        o.age = o.max_age / 2;
+        o.specialty = Some("farmer".into());
+        sim.lineage_eras.insert(o.lineage_id, Era::Bronze);
+        sim.tick_count = 300;
+        sim.animals[0].kind = AnimalKind::Goat;
+        for a in &mut sim.animals {
+            a.x = 121.;
+            a.y = 120.;
+            a.keeper = Some(tribe.lineage.clone());
+            a.pen = Some((121, 120));
+        }
+        for (id, kind) in [(700, BuildingKind::Granary), (701, BuildingKind::Barn)] {
+            let mut b = Building::new(id, kind, 130, 130, Some(tribe.lineage.clone()), 0);
+            b.condition = 1.;
+            sim.buildings.push(b);
+        }
+        let milk = |s: &mut Simulation, id| {
+            let spatial = SpatialIndex::build(&s.organisms, 10);
+            try_apply(s, 0, id, 120, 120, &spatial).unwrap_or_default()
+        };
+        sim.animals[0].born_tick = 200;
+        sim.animals[1].energy = 0.1;
+        assert_eq!(milk(&mut sim, 358), 0.);
+        sim.animals[1].energy = 0.8;
+        assert_eq!(milk(&mut sim, 2001), 0.);
+        assert!(milk(&mut sim, 2000) > 0.);
+        assert_eq!(milk(&mut sim, 358), 0.);
+        sim.animals[0].born_tick = 0;
+        assert!(milk(&mut sim, 2001) > 0.);
+        assert_eq!(sim.organisms[0].inv_food, 3);
+        let bytes = serde_json::to_vec(&sim.to_save_state()).unwrap();
+        let mut sim = Simulation::from_save(5107, serde_json::from_slice(&bytes).unwrap());
+        assert_eq!(milk(&mut sim, 358), 0.);
+        yield_food(&mut sim, &tribe);
+        assert_eq!(village_stores::stock_of(&sim, &tribe.lineage), 2);
+        assert!(milk(&mut sim, 358) > 0.);
+        assert_eq!(sim.organisms[0].inv_food, 4);
+        yield_food(&mut sim, &tribe);
+        assert_eq!(village_stores::stock_of(&sim, &tribe.lineage), 5);
     }
 
     #[test]

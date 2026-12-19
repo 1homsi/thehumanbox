@@ -22,8 +22,6 @@ pub mod longe_horse;
 pub mod mark_lamb;
 pub mod milk_buffalo;
 pub mod milk_camel;
-pub mod milk_cow;
-pub mod milk_goat;
 pub mod milk_sheep;
 pub mod mouth_horse;
 pub mod muck_barn;
@@ -72,8 +70,13 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         1997 => brand_cattle::apply(ctx),
         1998 => dehorn_cattle::apply(ctx),
         1999 => castrate_steer::apply(ctx),
-        2000 => milk_cow::apply(ctx),
-        2001 => milk_goat::apply(ctx),
+        2000 => {
+            super::animal_husbandry::milk_animal::collect(ctx, Some(crate::organism::animal::AnimalKind::Cow))
+        }
+        2001 => super::animal_husbandry::milk_animal::collect(
+            ctx,
+            Some(crate::organism::animal::AnimalKind::Goat),
+        ),
         2002 => milk_sheep::apply(ctx),
         2003 => milk_buffalo::apply(ctx),
         2004 => milk_camel::apply(ctx),
