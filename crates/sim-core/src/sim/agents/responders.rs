@@ -1,11 +1,93 @@
 //! Staff from working stations answer nearby calls. Travel remains an
 //! ordinary outing. The effect needs a responder physically at the scene.
 use super::family_outings::chebyshev;
+use crate::organism::skills::Skill;
+use crate::sim::spatial::SpatialIndex;
 use crate::sim::{age_stage::AgeStage, buildings::BuildingKind as Kind, simulation::Simulation};
 use crate::world::tiles::Tile;
 
 impl Simulation {
-    pub(crate) fn respond_locally(&mut self, i: usize) {
+    /// A house call needs a functioning local practice. Neighbors can still
+    /// receive first aid in person before the town has a clinic.
+    fn medical_round(&mut self, i: usize, spatial: &SpatialIndex) {
+        let medic = &self.organisms[i];
+        if medic.infection >= 0.1 || medic.water_ticks > 0 {
+            return;
+        }
+        let here = (medic.x as i32, medic.y as i32);
+        let doctor = medic.specialty.as_deref() == Some("doctor");
+        let mut radius = 1;
+        self.buildings.any_near(here.0, here.1, 16, |b| {
+            if b.owner_lineage == Some(medic.lineage_id)
+                && b.is_operational()
+                && b.damage < 0.5
+                && chebyshev(here, (b.x, b.y)) <= 16
+            {
+                radius = radius.max(match b.kind {
+                    Kind::Hospital => 14,
+                    Kind::Clinic => 8,
+                    _ => 1,
+                });
+            }
+            radius == 14
+        });
+        let candidates = spatial.query(here.0, here.1, radius);
+        let mut calls = Vec::new();
+        for j in candidates {
+            let p = &self.organisms[j];
+            if !p.alive
+                || i == j
+                || p.lineage_id != medic.lineage_id
+                || p.infection <= 0.2
+                || p.journey.is_some()
+                || p.water_ticks > 0
+            {
+                continue;
+            }
+            let at = (p.x as i32, p.y as i32);
+            let d = chebyshev(here, at);
+            if d > radius || (d > 1 && medic.wander_target.is_some()) {
+                continue;
+            }
+            // Finish bedside work before traveling. Within each group prefer
+            // severe infection, frail patients and then the shorter walk.
+            let severity = p.infection
+                + (1. - p.health) * 0.5
+                + if matches!(p.age_stage(), AgeStage::Infant | AgeStage::Elder) {
+                    0.1
+                } else {
+                    0.
+                };
+            calls.push((d > 1, -(severity * 100.) as i32, d, j, at));
+        }
+        calls.sort_unstable();
+        for (travel, _, _, j, (x, y)) in calls {
+            if travel {
+                let mut sites = [(x, y), (x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)];
+                sites.sort_by_key(|&p| chebyshev(here, p));
+                if sites.into_iter().any(|p| self.set_outing_target(i, p)) {
+                    self.organisms[i].think("making a house call", self.tick_count);
+                    return;
+                }
+                continue;
+            }
+            let medic = &self.organisms[i];
+            let skill = medic.skills.level(Skill::Healing);
+            let dose = if doctor { 0.05 } else { 0.025 };
+            let id = medic.id.to_string();
+            let patient = &mut self.organisms[j];
+            patient.infection = (patient.infection - dose * (1. + 0.25 * skill)).max(0.);
+            let trust = patient.org_trust.entry(id).or_default();
+            *trust = (*trust + 0.02).min(1.);
+            patient.think("receiving care", self.tick_count);
+            self.organisms[i].think("treating a neighbor", self.tick_count);
+            let witnesses = spatial.query(here.0, here.1, 3);
+            self.learn_from_work(i, Skill::Healing, true, &witnesses);
+            return;
+        }
+    }
+
+    pub(crate) fn respond_locally(&mut self, i: usize, spatial: &SpatialIndex) {
         let o = &self.organisms[i];
         let station = match o.specialty.as_deref() {
             Some("officer") => Kind::FireStation,
@@ -30,25 +112,7 @@ impl Simulation {
         let here = (o.x as i32, o.y as i32);
         let tick = self.tick_count;
         if station == Kind::Clinic {
-            if o.infection >= 0.1 {
-                return;
-            }
-            let patient = self.organisms.iter().position(|p| {
-                p.alive
-                    && p.lineage_id == o.lineage_id
-                    && p.infection > 0.2
-                    && chebyshev(here, (p.x as i32, p.y as i32)) <= 1
-            });
-            if let Some(j) = patient {
-                let amount = if o.specialty.as_deref() == Some("doctor") {
-                    0.05
-                } else {
-                    0.025
-                };
-                self.organisms[j].infection -= amount;
-                self.organisms[j].think("receiving care", tick);
-                self.organisms[i].think("treating a neighbor", tick);
-            }
+            self.medical_round(i, spatial);
             return;
         }
         let Some(base) = self
@@ -70,13 +134,23 @@ impl Simulation {
             if o.wander_target.is_some() {
                 return;
             }
-            let Some(neighbor) = self.organisms.iter().position(|p| {
-                p.alive
-                    && p.lineage_id == o.lineage_id
-                    && p.id != o.id
-                    && p.fear_level >= 0.5
-                    && chebyshev(base, (p.x as i32, p.y as i32)) <= 12
-            }) else {
+            let Some(neighbor) = spatial
+                .query(base.0, base.1, 12)
+                .into_iter()
+                .filter(|&j| {
+                    let p = &self.organisms[j];
+                    p.alive
+                        && p.lineage_id == o.lineage_id
+                        && p.id != o.id
+                        && p.fear_level >= 0.5
+                        && chebyshev(base, (p.x as i32, p.y as i32)) <= 12
+                })
+                .max_by(|&a, &b| {
+                    self.organisms[a]
+                        .fear_level
+                        .total_cmp(&self.organisms[b].fear_level)
+                })
+            else {
                 return;
             };
             let person = &self.organisms[neighbor];
