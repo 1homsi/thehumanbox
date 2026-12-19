@@ -73,8 +73,39 @@ fn route_dispatch_and_delivery_move_real_cargo_once() {
 }
 
 #[test]
+fn ordinary_exports_leave_personal_supplies_and_winter_stores_at_home() {
+    let mut sim = trade_sim();
+    let actor = &mut sim.organisms[0];
+    actor.energy = 0.3;
+    actor.inv_food = 2;
+    actor.inv_water = 1;
+    actor.tools.insert("winter_provisions".into(), 6);
+    assert_eq!(cargo_candidate(&sim, 0), None);
+    sim.organisms[0].inv_food += 1;
+    assert!(establish_route(&mut sim, 0, 2));
+    assert!(dispatch_caravan_on_route(&mut sim, 0));
+    assert_eq!(sim.caravans[0].amount, 1);
+    assert_eq!(sim.organisms[0].inv_food, 2);
+    assert_eq!(sim.organisms[0].tools["winter_provisions"], 6);
+}
+
+#[test]
+fn merchant_exports_only_the_surplus_above_personal_meals() {
+    let mut sim = neighbouring_trade_sim();
+    sim.organisms[0].specialty = Some("merchant".into());
+    sim.organisms[0].inv_food = 4;
+    sim.organisms[1].inv_food = 2;
+    open_merchant_routes(&mut sim);
+    run_merchant_caravans(&mut sim);
+    assert_eq!(sim.caravans[0].amount, 2);
+    assert_eq!(sim.organisms[0].inv_food, 2);
+    assert_eq!(sim.organisms[1].inv_food, 2);
+}
+
+#[test]
 fn automatic_delivery_preserves_the_manual_unload_window() {
     let mut sim = trade_sim();
+    sim.organisms[0].energy = 0.8;
     sim.organisms[0].inv_food = 2;
     assert!(establish_route(&mut sim, 0, 2));
     assert!(dispatch_caravan_on_route(&mut sim, 0));
