@@ -201,9 +201,10 @@ impl Simulation {
         let tick = self.tick_count;
         let here = (self.organisms[idx].x as i32, self.organisms[idx].y as i32);
         // In school hours a child's anchor is the school of its tribe (see `working_day`), not its mother.
-        let lid = self.organisms[idx].lineage_id;
-        let school = if may_play {
-            self.school_places.get(lid.as_str()).copied()
+        let pupil = &self.organisms[idx];
+        let lid = pupil.lineage_id;
+        let school = if may_play && pupil.infection < 0.4 && pupil.energy >= 0.4 && pupil.hydration >= 0.4 {
+            self.local_school(idx)
         } else {
             None
         };

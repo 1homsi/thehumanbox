@@ -201,8 +201,8 @@ pub struct Simulation {
     pub(crate) turn_dt: u64,
     pub lod: bool,
     pub(crate) followed: Option<String>,
-    /// Where each tribe's children go to school this hour (runtime; empty outside school hours).
-    pub(crate) school_places: std::collections::BTreeMap<String, (i32, i32)>,
+    /// Local campuses by owner during school hours. Rebuilt after loading.
+    pub(crate) school_places: std::collections::BTreeMap<crate::intern::Sym, Vec<(i32, i32)>>,
     /// The recently dead, newest last: who died and when (runtime).
     pub(crate) fallen: VecDeque<(String, u64)>,
     /// When each tribe last had someone raised from the dead (runtime).
