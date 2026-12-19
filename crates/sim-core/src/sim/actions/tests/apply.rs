@@ -118,6 +118,63 @@ fn a_spare_tool_reaches_a_nearby_learner_and_works_without_a_discovery() {
 }
 
 #[test]
+fn a_shared_pot_of_tea_uses_supplies_and_divides_one_drink() {
+    let mut s = Simulation::new(81);
+    s.organisms.truncate(3);
+    let owner = s.organisms[0].lineage_id;
+    for o in &mut s.organisms {
+        o.x = 100.;
+        o.y = 100.;
+        o.lineage_id = owner;
+        o.hydration = 0.6;
+        o.energy = 0.8;
+        o.age = o.max_age / 2;
+        o.inv_water = 2;
+        o.inv_food = 3;
+        o.sleep_debt = 0.3;
+        o.infection = 0.4;
+    }
+    for x in 98..=102 {
+        for y in 98..=102 {
+            s.grid.set(x, y, Tile::Grass);
+        }
+    }
+    s.organisms[1].hydration = 0.4;
+    s.organisms[2].hydration = 0.1;
+    s.organisms[2].x = 103.;
+    s.tick_count = crate::sim::config::DAY_LENGTH / 2;
+    let spatial = SpatialIndex::build(&s.organisms, 10);
+    let cook = |s: &mut Simulation, action| try_apply(s, 0, action, 100, 100, &spatial).unwrap_or_default();
+    s.organisms[0].discover("medicinal_herbs");
+    s.weather.kind = 1;
+    assert_eq!(cook(&mut s, 144), 0.);
+    s.weather.kind = 0;
+    assert!(cook(&mut s, 144) > 0.);
+    assert_eq!(cook(&mut s, 144), 0.);
+    assert_eq!(s.organisms[0].inv_food, 2);
+    s.grid.set(101, 100, Tile::Campfire);
+    s.grid.set(99, 100, Tile::Fire);
+    assert_eq!(cook(&mut s, 148), 0.);
+    assert_eq!(cook(&mut s, 141), 0.);
+    assert_eq!(s.organisms[0].tools["dried_herbs"], 2);
+    assert_eq!(s.organisms[0].inv_water, 2);
+    s.grid.set(99, 100, Tile::Grass);
+    assert!(cook(&mut s, 148) > 0.);
+    assert_eq!(cook(&mut s, 148), 0.);
+    assert_eq!(s.organisms[0].tools["dried_herbs"], 1);
+    assert_eq!(s.organisms[0].inv_water, 1);
+    assert!((s.organisms[0].hydration - 0.69).abs() < 1e-6);
+    assert!((s.organisms[1].hydration - 0.49).abs() < 1e-6);
+    assert_eq!(s.organisms[2].hydration, 0.1);
+    assert!(cook(&mut s, 141) > 0.);
+    assert_eq!(cook(&mut s, 141), 0.);
+    assert_eq!(s.organisms[0].inv_water, 0);
+    assert!((s.organisms[0].hydration - 0.87).abs() < 1e-6);
+    assert_eq!(s.organisms[0].infection, 0.4);
+    assert_eq!(s.organisms[0].sleep_debt, 0.3);
+}
+
+#[test]
 fn advanced_craft_revalidates_context_and_reserves_materials_atomically() {
     let mut sim = Simulation::new(17);
     let idx = 0;

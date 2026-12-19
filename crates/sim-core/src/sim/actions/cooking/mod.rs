@@ -10,6 +10,24 @@ pub mod stockpile_food;
 pub mod taste_test;
 
 use super::ctx::ActionCtx;
+use crate::world::{grid::WorldGrid, tiles::Tile};
+
+/// The planner and the cook must agree about which hearth is within reach.
+pub(crate) fn safe_hearth(grid: &WorldGrid, x: i32, y: i32) -> bool {
+    let tile = grid.get(x, y);
+    if !(tile.road_ground() || tile == Tile::Campfire) || grid.hazard_at(x, y) >= 0.45 {
+        return false;
+    }
+    let mut found = tile == Tile::Campfire;
+    for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+        match grid.get(x + dx, y + dy) {
+            Tile::Fire => return false,
+            Tile::Campfire => found = true,
+            _ => {}
+        }
+    }
+    found
+}
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
