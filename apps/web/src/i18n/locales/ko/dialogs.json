@@ -438,6 +438,8 @@
       "movedInWith": "{name}의 집으로 이사했다",
       "movedInWithMe": "{name}이(가) 우리 집으로 이사 왔다",
       "fedByChild": "내 아이 {name}이(가) 먹여 주었다",
+      "broughtWater": "{name}이(가) 물을 가져다주었다",
+      "sharedFood": "{name}이(가) 음식을 나눠 주었다",
       "partedWays": "{name}와(과) 헤어졌다"
     },
     "category": {

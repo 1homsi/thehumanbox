@@ -103,6 +103,8 @@ pub(crate) struct OrgSave {
     #[serde(default)]
     pub(super) last_fed_kin: u64,
     #[serde(default)]
+    pub(super) last_received_care: u64,
+    #[serde(default)]
     pub(super) last_ancestral_thought: u64,
     // ── Inventory (previously dropped) ────────────────────────────────
     #[serde(default)]
@@ -336,6 +338,7 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         journey: o.journey.clone(),
         last_groomed: o.last_groomed,
         last_fed_kin: o.last_fed_kin,
+        last_received_care: o.last_received_care,
         last_ancestral_thought: o.last_ancestral_thought,
         inv_water: o.inv_water,
         inv_food: o.inv_food,
@@ -485,6 +488,7 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
     o.journey = s.journey;
     o.last_groomed = s.last_groomed;
     o.last_fed_kin = s.last_fed_kin;
+    o.last_received_care = s.last_received_care;
     o.last_ancestral_thought = s.last_ancestral_thought;
     o.inv_water = s.inv_water;
     o.inv_food = s.inv_food;
