@@ -24,6 +24,77 @@ const HARD_WINTER_CHILL: f32 = 8.0;
 /// Most preserved provisions a person keeps for winter.
 const PROVISIONS_CAP: u8 = 8;
 
+pub(crate) fn preserve_meal(o: &mut crate::organism::organism::Organism) -> bool {
+    let stored = o.tools.get("winter_provisions").copied().unwrap_or(0);
+    if !o.alive || o.inv_food < 3 || stored >= PROVISIONS_CAP {
+        return false;
+    }
+    o.inv_food -= 1;
+    o.tools.insert("winter_provisions".into(), stored + 1);
+    true
+}
+
+/// In a lean season, open preserved stores for hungry neighbors. A donor
+/// keeps two portions and helps at most one person on each round.
+fn share_provisions(people: &mut [crate::organism::organism::Organism], tick: u64) {
+    use crate::sim::agents::lessons::close_kin;
+    use crate::sim::spatial::SpatialIndex;
+    let reserve =
+        |o: &crate::organism::organism::Organism| o.tools.get("winter_provisions").copied().unwrap_or(0);
+    let mut hungry: Vec<_> = people
+        .iter()
+        .enumerate()
+        .filter(|(_, o)| o.alive && o.energy < 0.4 && o.inv_food == 0 && reserve(o) == 0)
+        .map(|(i, _)| i)
+        .collect();
+    if hungry.is_empty() || !people.iter().any(|o| o.alive && reserve(o) > 2) {
+        return;
+    }
+    hungry.sort_by_key(|&i| {
+        (
+            (people[i].energy * 20.) as u32,
+            people[i].age_stage().can_teach(),
+            i,
+        )
+    });
+    let spatial = SpatialIndex::build(people, 8);
+    let mut given = vec![false; people.len()];
+    for i in hungry {
+        let kid = &people[i];
+        let here = (kid.x as i32, kid.y as i32);
+        let donor = spatial
+            .query(here.0, here.1, 6)
+            .into_iter()
+            .filter_map(|j| {
+                let o = &people[j];
+                if given[j] || !o.alive || o.energy < 0.55 || reserve(o) <= 2 {
+                    return None;
+                }
+                let d = (here.0 - o.x as i32).abs().max((here.1 - o.y as i32).abs());
+                if d > 6 {
+                    return None;
+                }
+                let family = close_kin(o, kid);
+                if !family && kid.lineage_id != o.lineage_id && !o.friends.contains_key(kid.id.as_str()) {
+                    return None;
+                }
+                Some((!family, d, std::cmp::Reverse(reserve(o)), j))
+            })
+            .min();
+        let Some((_, _, _, j)) = donor else {
+            continue;
+        };
+        given[j] = true;
+        let left = reserve(&people[j]) - 1;
+        people[j].tools.insert("winter_provisions".into(), left);
+        people[i].inv_food += 1;
+        let id = people[j].id.to_string();
+        let trust = people[i].org_trust.entry(id).or_default();
+        *trust = (*trust + 0.05).min(1.);
+        people[j].think("sharing winter provisions", tick);
+    }
+}
+
 /// Autumn is for laying food by: people move spare pouch food into
 /// preserved winter stores, far more eagerly when the elders have foretold
 /// a hard winter. Stores never spoil.
@@ -50,8 +121,7 @@ fn store_for_winter(
         if stored >= PROVISIONS_CAP || rng.random::<f32>() >= chance {
             continue;
         }
-        o.inv_food -= 1;
-        o.tools.insert("winter_provisions".into(), stored + 1);
+        preserve_meal(o);
         if eager {
             o.think("storing food for the hard winter", tick);
         } else if remembering {
@@ -156,6 +226,9 @@ impl Simulation {
 
     pub(crate) fn tick_wild_food(&mut self) {
         self.tick_winter_omen();
+        if self.season() == "scarcity" && crate::sim::beat::falls(self.tick_count, 150) {
+            share_provisions(&mut self.organisms, self.tick_count);
+        }
         if self.tick_count > 0
             && crate::sim::beat::falls(self.tick_count, WILD_FOOD_STEP)
             && self.season() == "decline"
@@ -270,6 +343,49 @@ mod tests {
     use super::*;
     use crate::sim::config::SEASON_LENGTH;
     use crate::world::grid::WorldGrid;
+
+    #[test]
+    fn preserving_spends_food_and_leaves_two_fresh_portions() {
+        let mut sim = Simulation::new(91);
+        let o = &mut sim.organisms[0];
+        o.inv_food = 5;
+        for _ in 0..10 {
+            preserve_meal(o);
+        }
+        assert_eq!(o.inv_food, 2);
+        assert_eq!(o.tools["winter_provisions"], 3);
+        o.inv_food = 10;
+        for _ in 0..10 {
+            preserve_meal(o);
+        }
+        assert_eq!(o.inv_food, 5);
+        assert_eq!(o.tools["winter_provisions"], 8);
+    }
+
+    #[test]
+    fn neighbors_open_winter_stores_once_per_round_for_the_hungriest() {
+        let mut s = Simulation::new(92);
+        s.organisms.truncate(4);
+        for (i, o) in s.organisms.iter_mut().enumerate() {
+            o.x = 100. + i as f32;
+            o.y = 100.;
+            o.lineage_id = "oak".into();
+            o.energy = [0.8, 0.3, 0.1, 0.02][i];
+            o.inv_food = 0;
+        }
+        s.organisms[3].x = 130.;
+        s.organisms[0].tools.insert("winter_provisions".into(), 4);
+        share_provisions(&mut s.organisms, 6000);
+        assert_eq!(s.organisms[2].inv_food, 1);
+        assert_eq!(s.organisms[1].inv_food, 0);
+        assert_eq!(s.organisms[3].inv_food, 0);
+        share_provisions(&mut s.organisms, 6150);
+        assert_eq!(s.organisms[1].inv_food, 1);
+        s.organisms[3].x = 100.;
+        share_provisions(&mut s.organisms, 6300);
+        assert_eq!(s.organisms[3].inv_food, 0);
+        assert_eq!(s.organisms[0].tools["winter_provisions"], 2);
+    }
 
     #[test]
     fn carried_food_spoils_unless_the_tribe_can_preserve_it() {
