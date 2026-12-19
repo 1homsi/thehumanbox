@@ -532,6 +532,19 @@ fn every_animal_kind_survives_a_save() {
 }
 
 #[test]
+fn washing_survives_a_save_and_defaults_to_none_in_old_worlds() {
+    let mut sim = Simulation::new(81);
+    sim.tick_count = 110;
+    sim.organisms[0].washed = Some((100, 175));
+    let mut data = serde_json::to_value(sim.to_save_state()).unwrap();
+    let loaded = Simulation::from_save(81, serde_json::from_value(data.clone()).unwrap());
+    assert_eq!(loaded.organisms[0].washed, Some((100, 175)));
+    data["organisms"][0].as_object_mut().unwrap().remove("washed");
+    let older = Simulation::from_save(81, serde_json::from_value(data).unwrap());
+    assert_eq!(older.organisms[0].washed, None);
+}
+
+#[test]
 fn practice_in_a_trade_survives_a_save() {
     let mut sim = Simulation::new(0x5C11);
     sim.organisms[0].specialty = Some("farmer".into());

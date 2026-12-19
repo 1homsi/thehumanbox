@@ -154,6 +154,8 @@ pub struct Organism {
     /// Remembered route around obstacles; runtime only, never saved.
     pub route: super::navigation::RouteCell,
     pub last_groomed: u64,
+    /// Start and exclusive end of protection from a recent wash.
+    pub washed: Option<(u64, u64)>,
     pub last_fed_kin: u64,
     pub last_ancestral_thought: u64,
 
@@ -320,6 +322,7 @@ impl Organism {
             work_sought: 0,
             route: Default::default(),
             last_groomed: 0,
+            washed: None,
             last_fed_kin: 0,
             last_ancestral_thought: 0,
             partner_id: None,
