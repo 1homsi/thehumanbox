@@ -1600,6 +1600,7 @@ mod tests {
         {
             let o = &mut sim.organisms[idx];
             o.journey = Some(Journey {
+                wedding: None,
                 target: (x + east * 24, y),
                 description: "walking".to_string(),
                 expires_at: sim.tick_count + 800,
