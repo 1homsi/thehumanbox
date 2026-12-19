@@ -2,6 +2,14 @@ use super::super::ctx::ActionCtx;
 use crate::organism::skills::Skill;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
+    if ctx.org().fishing_weir.is_some() {
+        if ctx.org().room_for(crate::organism::organism::Carried::Food) == 0 {
+            return 0.;
+        }
+        if let Some(reward) = super::super::survival::set_fishing_weir::inspect(ctx) {
+            return reward;
+        }
+    }
     if !ctx.water_near {
         ctx.think("looking for water to fish");
         return 0.0;

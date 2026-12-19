@@ -60,6 +60,8 @@ pub(crate) struct OrgSave {
     pub(super) winter_circle_day: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) last_coat_tick: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) fishing_weir: Option<(i32, i32, u64, u64)>,
     pub(super) partner_id: Option<String>,
     pub(super) children_count: u32,
     pub(super) sex: String,
@@ -329,6 +331,7 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         tracking_lesson_day: o.tracking_lesson_day,
         winter_circle_day: o.winter_circle_day,
         last_coat_tick: o.last_coat_tick,
+        fishing_weir: o.fishing_weir,
         partner_id: o.partner_id.clone(),
         children_count: o.children_count,
         sex: o.sex.as_str().to_string(),
@@ -491,6 +494,7 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
     o.tracking_lesson_day = s.tracking_lesson_day;
     o.winter_circle_day = s.winter_circle_day;
     o.last_coat_tick = s.last_coat_tick;
+    o.fishing_weir = s.fishing_weir;
     o.partner_id = s.partner_id;
     o.children_count = s.children_count;
     o.sex = crate::organism::organism::Sex::from_str(&s.sex);

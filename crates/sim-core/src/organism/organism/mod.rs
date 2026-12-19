@@ -106,6 +106,8 @@ pub struct Organism {
     pub tracking_lesson_day: Option<u64>,
     pub winter_circle_day: Option<u64>,
     pub last_coat_tick: Option<u64>,
+    /// Water tile, placement tick and last inspection tick.
+    pub fishing_weir: Option<(i32, i32, u64, u64)>,
 
     pub directive: String,
     pub directive_until: u64,
@@ -302,6 +304,7 @@ impl Organism {
             tracking_lesson_day: None,
             winter_circle_day: None,
             last_coat_tick: None,
+            fishing_weir: None,
             directive: String::new(),
             directive_until: 0,
             loneliness: 0.0,
