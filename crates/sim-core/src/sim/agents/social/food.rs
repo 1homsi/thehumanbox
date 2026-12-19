@@ -6,7 +6,7 @@ pub const FOOD_RECIPIENT_ENERGY: f32 = 0.30;
 fn parents(o: &Organism) -> impl Iterator<Item = &str> {
     std::iter::once(o.parent_id.as_str())
         .chain(o.father_id.as_deref())
-        .filter(|id| !id.is_empty())
+        .filter(|id| !id.is_empty() && *id != "genesis")
 }
 
 /// A household bond survives a change of lineage. Unknown parents are

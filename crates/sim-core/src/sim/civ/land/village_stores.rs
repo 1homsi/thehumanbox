@@ -311,6 +311,9 @@ pub(crate) fn ration(sim: &mut Simulation, tribe: &Tribe) {
     let mut slot = 0;
     while let Some(idx) = line.next() {
         let person = &sim.organisms[idx];
+        if person.inv_food > 0 {
+            continue;
+        }
         if (slot >= RATIONS_PER_PASS * counters && person.energy >= 0.28)
             || (slot >= RATIONS_PER_PASS && person.energy >= 0.45)
             || (person.energy >= 0.55 && spare == 0)
@@ -321,6 +324,25 @@ pub(crate) fn ration(sim: &mut Simulation, tribe: &Tribe) {
         let tick = sim.tick_count;
         if (person.energy < 0.55 || spare >= u32::from(LOAF_MEALS)) && take_loaf(sim, &tribe.lineage) {
             spare = spare.saturating_sub(u32::from(LOAF_MEALS));
+            sim.organisms[idx].inv_food = LOAF_MEALS;
+            sim.organisms[idx].think("eating bread from the bakery", tick);
+            // An adult at the front can hand off a portion when that does
+            // not bypass a more urgent claim in the line.
+            if line.peek().is_some_and(|&next| {
+                let child = &sim.organisms[next];
+                let adult = &sim.organisms[idx];
+                child.energy < 0.30
+                    && child.age_stage() == crate::sim::age_stage::AgeStage::Child
+                    && child.water_ticks == 0
+                    && child.mounted_vehicle.is_none()
+                    && (child.x - adult.x).abs().max((child.y - adult.y).abs()) <= 1.
+            }) {
+                share_loaf(sim, tribe, idx);
+            }
+            if sim.organisms[idx].inv_food < LOAF_MEALS {
+                slot += 1;
+                continue;
+            }
             let split = line.peek().is_some_and(|&next| {
                 let energy = sim.organisms[next].energy;
                 energy < 0.28 || (energy < 0.45 && slot < RATIONS_PER_PASS * counters)
@@ -332,10 +354,6 @@ pub(crate) fn ration(sim: &mut Simulation, tribe: &Tribe) {
                 sim.organisms[next].think("sharing a loaf from the bakery", tick);
             }
             sim.organisms[idx].inv_food = LOAF_MEALS - u8::from(split);
-            sim.organisms[idx].think("eating bread from the bakery", tick);
-            if !split {
-                share_loaf(sim, tribe, idx);
-            }
         } else if take_one(sim, &tribe.lineage) {
             spare = spare.saturating_sub(1);
             sim.organisms[idx].inv_food = 1;
@@ -1279,7 +1297,7 @@ mod bread_tests {
             o.x = if i == 3 { 124. } else { 120. };
             o.y = 120.;
             o.inv_food = 0;
-            o.energy = [0.4, 0.15, 0.15, 0.05][i];
+            o.energy = [0.05, 0.15, 0.15, 0.4][i];
             o.tools.clear();
         }
         let parent = sim.organisms[0].id.to_string();
@@ -1316,7 +1334,7 @@ mod bread_tests {
             o.y = 120.;
             o.inv_food = 0;
             o.tools.clear();
-            o.energy = [0.5, 0.22, 0.12, 0.08][i];
+            o.energy = [0.05, 0.22, 0.12, 0.08][i];
         }
         sim.organisms[1].parent_id = sim.organisms[0].id.to_string();
         sim.organisms[3].give_tool("winter_provisions");
