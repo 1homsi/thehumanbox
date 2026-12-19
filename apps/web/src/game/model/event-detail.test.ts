@@ -38,6 +38,15 @@ describe('event details fixed by their type', () => {
     }
   })
 
+  it('distinguishes an assembly decision from a petition and preserves old speeches', async () => {
+    await loadLocale('de')
+    const speech = (detail: string) => eventDetailText({ type: 'speech', detail })
+    expect(speech('the assembly granted emergency food aid')).toContain('bewilligte')
+    expect(speech('residents petitioned the leader for food relief')).toContain('baten')
+    expect(speech('the leader gives a speech on the plaza')).toContain('Rede')
+    expect(speech('local news')).toBe('local news')
+  })
+
   it('keeps any other detail as the simulation wrote it', async () => {
     await loadLocale('de')
     expect(eventDetailText({ type: 'disease_death', detail: 'died of a fever' })).toBe('died of a fever')

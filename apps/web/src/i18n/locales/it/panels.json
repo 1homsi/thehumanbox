@@ -26,6 +26,9 @@
       "forsaken": "si sentono abbandonati dagli dèi",
       "loss": "la gravidanza si è interrotta quando la madre non ha più potuto portarla avanti",
       "service": "il sacerdote guida la funzione settimanale al tempio",
+      "assemblyAid": "l’assemblea ha approvato aiuti alimentari di emergenza",
+      "assemblyPetition": "gli abitanti hanno chiesto aiuti alimentari al capo",
+      "assemblyQuestions": "il capo ha risposto alle domande in piazza",
       "speech": "il capo tiene un discorso in piazza"
     },
     "goThere": "Vai lì"

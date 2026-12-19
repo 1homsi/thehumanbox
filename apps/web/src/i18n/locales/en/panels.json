@@ -26,6 +26,9 @@
       "forsaken": "feel forsaken by the gods",
       "loss": "the pregnancy ended when the mother could no longer carry it",
       "service": "the priest leads the weekly service at the temple",
+      "assemblyAid": "the assembly granted emergency food aid",
+      "assemblyPetition": "residents petitioned the leader for food relief",
+      "assemblyQuestions": "the leader took questions in the plaza",
       "speech": "the leader gives a speech on the plaza"
     },
     "goThere": "Go there"

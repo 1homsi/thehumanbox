@@ -26,6 +26,9 @@
       "forsaken": "fühlen sich von den Göttern verlassen",
       "loss": "die Schwangerschaft endete, als die Mutter sie nicht mehr tragen konnte",
       "service": "der Priester hält den wöchentlichen Gottesdienst im Tempel",
+      "assemblyAid": "die Versammlung bewilligte Lebensmittelhilfe",
+      "assemblyPetition": "die Einwohner baten den Anführer um Lebensmittelhilfe",
+      "assemblyQuestions": "der Anführer beantwortete Fragen auf dem Platz",
       "speech": "der Anführer hält eine Rede auf dem Platz"
     },
     "goThere": "Dorthin gehen"
