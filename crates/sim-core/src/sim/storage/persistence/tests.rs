@@ -532,6 +532,17 @@ fn every_animal_kind_survives_a_save() {
 }
 
 #[test]
+fn winter_circle_attendance_survives_reload_and_defaults_to_none() {
+    let mut s = Simulation::new(81);
+    s.organisms[0].winter_circle_day = Some(12);
+    let data = serde_json::to_value(s.to_save_state()).unwrap();
+    assert!(data["organisms"][1].get("winter_circle_day").is_none());
+    let loaded = Simulation::from_save(81, serde_json::from_value(data).unwrap());
+    assert_eq!(loaded.organisms[0].winter_circle_day, Some(12));
+    assert_eq!(loaded.organisms[1].winter_circle_day, None);
+}
+
+#[test]
 fn practice_in_a_trade_survives_a_save() {
     let mut sim = Simulation::new(0x5C11);
     sim.organisms[0].specialty = Some("farmer".into());

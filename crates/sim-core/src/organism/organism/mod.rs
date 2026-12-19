@@ -102,6 +102,7 @@ pub struct Organism {
 
     pub is_elder: bool,
     pub last_experiment_tick: u64,
+    pub winter_circle_day: Option<u64>,
 
     pub directive: String,
     pub directive_until: u64,
@@ -283,6 +284,7 @@ impl Organism {
             home_style_seed: 0,
             is_elder: false,
             last_experiment_tick: 0,
+            winter_circle_day: None,
             directive: String::new(),
             directive_until: 0,
             loneliness: 0.0,

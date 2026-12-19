@@ -2,6 +2,67 @@
 use super::*;
 
 #[test]
+fn winter_circle_needs_a_shared_safe_fire_and_charges_once() {
+    use crate::sim::{
+        config::{DAY_LENGTH, SEASON_LENGTH},
+        era::Era,
+    };
+    let mut s = Simulation::new(81);
+    s.organisms.truncate(4);
+    let owner = s.organisms[0].lineage_id;
+    s.lineage_eras.insert(owner, Era::Iron);
+    for o in &mut s.organisms {
+        o.lineage_id = owner;
+        o.age = o.max_age / 2;
+        o.x = 100.;
+        o.y = 100.;
+        o.home_x = 100.;
+        o.home_y = 100.;
+        o.energy = 0.8;
+        o.hydration = 0.8;
+        o.comfort = 0.2;
+        o.boredom = 0.6;
+        o.inv_wood = 3;
+        o.discover("fire");
+        o.discover("language");
+    }
+    s.organisms[3].x = 105.;
+    for x in 97..=106 {
+        for y in 98..=102 {
+            s.grid.set(x, y, Tile::Grass);
+        }
+    }
+    s.grid.set(100, 100, Tile::Hut);
+    s.grid.set(101, 100, Tile::Campfire);
+    let spatial = SpatialIndex::build(&s.organisms, 10);
+    let act = |s: &mut Simulation, id| try_apply(s, 0, id, 100, 100, &spatial).unwrap_or_default();
+    s.tick_count = 3 * SEASON_LENGTH + DAY_LENGTH - 1;
+    assert_eq!(act(&mut s, 478), 0.);
+    s.tick_count = 2 * SEASON_LENGTH;
+    assert_eq!(act(&mut s, 478), 0.);
+    s.tick_count += DAY_LENGTH - 1;
+    s.grid.set(102, 100, Tile::Fire);
+    assert_eq!(act(&mut s, 478), 0.);
+    assert_eq!(s.organisms[0].inv_wood, 3);
+    s.grid.set(102, 100, Tile::Grass);
+    assert!(act(&mut s, 478) > 0.);
+    assert_eq!(act(&mut s, 478), 0.);
+    assert_eq!(act(&mut s, 482), 0.);
+    assert_eq!(s.organisms[0].inv_wood, 2);
+    assert!(s.organisms[1].comfort > 0.2);
+    assert_eq!(s.organisms[3].comfort, 0.2);
+    s.tick_count += DAY_LENGTH;
+    s.organisms[1].energy = 0.1;
+    assert_eq!(act(&mut s, 482), 0.);
+    s.organisms[1].energy = 0.8;
+    assert!(act(&mut s, 482) > 0.);
+    assert_eq!(act(&mut s, 482), 0.);
+    assert!(s.organisms[1].boredom < 0.6);
+    assert_eq!(s.organisms[3].boredom, 0.6);
+    assert_eq!(s.organisms[0].inv_wood, 2);
+}
+
+#[test]
 fn advanced_craft_revalidates_context_and_reserves_materials_atomically() {
     let mut sim = Simulation::new(17);
     let idx = 0;
