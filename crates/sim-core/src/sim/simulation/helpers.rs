@@ -543,10 +543,13 @@ pub(super) fn ordered_nearby_filtered(
 
 pub(super) fn verify_local_resource_memory(org: &mut Organism, grid: &WorldGrid, x: i32, y: i32) {
     let tile = grid.get(x, y);
-    if tile == Tile::Water {
+    if matches!(tile, Tile::Water | Tile::Ice) {
         let ms = org.traits.memory_strength;
         Organism::remember(&mut org.water_memory, x, y, 0.2, ms);
-    } else if !resource_near(grid, x, y, Tile::Water) {
+    } else if !org.water_memory.is_empty()
+        && !resource_near(grid, x, y, Tile::Water)
+        && grid.ice_beside(x, y).is_none()
+    {
         decay_local_resource_memory(&mut org.water_memory, x, y, 0.45, 0.70);
     }
 
