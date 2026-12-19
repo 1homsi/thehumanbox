@@ -3,13 +3,29 @@ use crate::sim::agents::lessons::close_kin;
 
 pub const FOOD_RECIPIENT_ENERGY: f32 = 0.30;
 
+fn parents(o: &Organism) -> impl Iterator<Item = &str> {
+    std::iter::once(o.parent_id.as_str())
+        .chain(o.father_id.as_deref())
+        .filter(|id| !id.is_empty())
+}
+
+/// A household bond survives a change of lineage. Unknown parents are
+/// missing information, never evidence of siblinghood.
+fn close_family(me: &Organism, other: &Organism) -> bool {
+    let id = other.id.as_str();
+    let mine = me.id.as_str();
+    (me.partner_id.as_deref() == Some(id) && other.partner_id.as_deref() == Some(mine))
+        || parents(me).any(|p| p == id || parents(other).any(|q| q == p))
+        || parents(other).any(|p| p == mine)
+}
+
 fn need(o: &Organism, me: &Organism, tick: u64) -> (bool, bool, bool, bool) {
     use crate::sim::age_stage::AgeStage;
     let orphan = o.orphaned_tick > 0
         && (o.orphaned_tick..o.orphaned_tick.saturating_add(600)).contains(&tick)
         && matches!(o.age_stage(), AgeStage::Infant | AgeStage::Child | AgeStage::Teen);
     let stocked = o.inv_food > 0 || o.tools.get("winter_provisions").is_some_and(|&n| n > 0);
-    (stocked, o.energy >= 0.12, !orphan, !close_kin(me, o))
+    (stocked, o.energy >= 0.12, !orphan, !close_family(me, o))
 }
 
 /// Protect people facing immediate starvation before ordinary kin preference.
@@ -47,6 +63,7 @@ pub fn pick_food_recipient(
             && o.energy < FOOD_RECIPIENT_ENERGY
             && (o.lineage_id == me.lineage_id
                 || close_kin(me, o)
+                || close_family(me, o)
                 || me.friends.contains_key(o.id.as_str())
                 || me.org_trust.get(o.id.as_str()).is_some_and(|&v| v >= 0.55))
             && (o.x - ox).abs() + (o.y - oy).abs() <= 6.0
@@ -86,6 +103,7 @@ pub(super) fn pick_food_recipient_reference(
         .filter(|(_, o)| {
             o.lineage_id == org_lineage
                 || close_kin(me, o)
+                || close_family(me, o)
                 || friend_ids.contains(o.id.as_str())
                 || high_trust.contains(o.id.as_str())
         })
