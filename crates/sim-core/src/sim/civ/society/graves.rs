@@ -46,6 +46,57 @@ fn yard_plots(cx: i32, cy: i32) -> Vec<(i32, i32)> {
 }
 
 impl Simulation {
+    /// A funeral helps only on reaching the cemetery. A companion already
+    /// there can offer more comfort than a solitary visit.
+    pub(crate) fn pay_respects(&mut self, idx: usize) {
+        let me = &self.organisms[idx];
+        let here = (me.x as i32, me.y as i32);
+        let near = |x: i32, y: i32| (here.0 - x).abs().max((here.1 - y).abs());
+        if !me.alive
+            || me.grief_ticks == 0
+            || !self.buildings.iter().any(|b| {
+                b.kind == BuildingKind::GraveStone
+                    && b.owner_lineage.as_deref() == Some(me.lineage_id.as_str())
+                    && near(b.x, b.y) <= 4
+            })
+        {
+            return;
+        }
+        let companion = self
+            .organisms
+            .iter()
+            .enumerate()
+            .filter(|(j, o)| {
+                *j != idx
+                    && o.alive
+                    && o.lineage_id == me.lineage_id
+                    && o.grief_ticks > 0
+                    && near(o.x as i32, o.y as i32) <= 2
+                    && me.org_trust.get(o.id.as_str()).is_none_or(|&t| t > -0.2)
+            })
+            .min_by_key(|(j, o)| {
+                (
+                    !crate::sim::agents::lessons::close_kin(me, o),
+                    !me.friends.contains_key(o.id.as_str()),
+                    *j,
+                )
+            })
+            .map(|(_, o)| o.id.to_string());
+        let me = &mut self.organisms[idx];
+        me.comfort = (me.comfort + 0.05).min(1.);
+        me.grief_ticks = me
+            .grief_ticks
+            .saturating_sub(if companion.is_some() { 36 } else { 12 });
+        if let Some(id) = companion {
+            let trust = me.org_trust.entry(id).or_default();
+            *trust = (*trust + 0.05).min(1.);
+            me.loneliness = (me.loneliness - 0.1).max(0.);
+            me.think("remembering someone together", self.tick_count);
+        } else {
+            me.think("paying my respects", self.tick_count);
+        }
+    }
+
     /// Where a tribe's cemetery lies: the first of eight bearings from its
     /// home whose shrine tile and most of whose yard are clear.
     fn cemetery_site(
@@ -151,7 +202,7 @@ impl Simulation {
             };
             let id = self.next_building_id;
             self.next_building_id += 1;
-            let mourners: Vec<_> = self
+            let mut mourners: Vec<_> = self
                 .organisms
                 .iter()
                 .enumerate()
@@ -159,6 +210,9 @@ impl Simulation {
                     o.alive
                         && o.lineage_id.as_str() == lineage
                         && o.grief_ticks > 0
+                        && o.infection < 0.4
+                        && o.health > 0.45
+                        && o.work.is_none()
                         && o.fear_level < 0.4
                         && o.energy > 0.5
                         && o.hydration > 0.5
@@ -168,11 +222,32 @@ impl Simulation {
                         && o.mounted_vehicle.is_none()
                         && (o.x - x).det_hypot(o.y - y) <= HOME_RANGE
                 })
-                .take(5)
-                .map(|(i, _)| i)
+                .map(|(i, o)| {
+                    (
+                        std::cmp::Reverse(o.grief_ticks),
+                        (o.x - x).det_hypot(o.y - y) as u32,
+                        i,
+                    )
+                })
                 .collect();
-            for (offset, i) in mourners.into_iter().enumerate() {
-                if self.set_outing_target(i, (sx - 2 + offset as i32, sy + 1)) {
+            mourners.sort_unstable();
+            let mut places = yard_plots(sx, sy)
+                .into_iter()
+                .filter(|&(x, y)| {
+                    (x, y) != (sx, sy)
+                        && (x - sx).abs().max((y - sy).abs()) <= 2
+                        && !occupied.contains(&(x, y))
+                        && self.is_good_land_target(x, y)
+                })
+                .take(5)
+                .collect::<Vec<_>>()
+                .into_iter();
+            for (_, _, i) in mourners {
+                let Some(place) = places.next() else {
+                    break;
+                };
+                self.organisms[i].begin_journey(place, "walking with the mourners", self.tick_count);
+                if self.organisms[i].journey.is_some() {
                     self.organisms[i].think("walking with the mourners", self.tick_count);
                 }
             }
@@ -219,6 +294,36 @@ mod tests {
             .filter(|b| b.kind == BuildingKind::GraveStone)
             .map(|b| (b.x, b.y))
             .collect()
+    }
+
+    #[test]
+    fn a_funeral_requires_arrival_and_a_real_grave() {
+        let mut s = world();
+        s.organisms.truncate(2);
+        for o in &mut s.organisms {
+            o.lineage_id = "clan".into();
+            o.x = 100.;
+            o.y = 100.;
+            o.energy = 1.;
+            o.hydration = 1.;
+            o.grief_ticks = 100;
+            o.fear_level = 0.;
+            o.wander_target = None;
+        }
+        s.grave_queue.push(("clan".into(), 100., 100.));
+        s.tick_graves();
+        let at = s.organisms[0].journey.as_ref().unwrap().target;
+        assert_eq!(s.organisms[0].grief_ticks, 100);
+        for o in &mut s.organisms {
+            o.x = at.0 as f32;
+            o.y = at.1 as f32;
+        }
+        s.validate_or_assign_wander_target(0, None, None);
+        assert_eq!(s.organisms[0].grief_ticks, 64);
+        assert!(s.organisms[0].org_trust[s.organisms[1].id.as_str()] > 0.);
+        s.buildings.clear();
+        s.pay_respects(1);
+        assert_eq!(s.organisms[1].grief_ticks, 100);
     }
 
     #[test]
