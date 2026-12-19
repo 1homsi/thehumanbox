@@ -1491,6 +1491,8 @@ mod mind_tests {
         assert!(one >= 1, "nothing was quarried");
         let long = quarried(&mut sim, 48, 0.9, 0);
         assert!(long >= 48, "a 48-tick step quarried {long} stone");
+        quarried(&mut sim, 48, 0.10, 1);
+        assert_eq!(sim.organisms[idx].inv_food, 1, "a safe shift spent a meal");
         quarried(&mut sim, 48, 0.05, 1);
         assert!(sim.organisms[idx].alive, "starved while carrying a meal");
         assert_eq!(sim.organisms[idx].inv_food, 0);
