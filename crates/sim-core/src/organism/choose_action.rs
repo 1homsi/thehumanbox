@@ -1354,11 +1354,9 @@ impl Organism {
                 })
                 .count();
 
-            let fire_adj = matches!(tile, Tile::Campfire | Tile::Fire)
-                || self.nearest_visible(grid, Tile::Campfire, 2).is_some()
-                || self.nearest_visible(grid, Tile::Fire, 2).is_some();
+            let fire_adj = self.inv_water > 0 && crate::sim::actions::cooking::safe_hearth(grid, ix, iy);
 
-            if self.infection > 0.20 && self.inv_water > 0 && fire_adj && rng.random::<f32>() < 0.18 {
+            if self.hydration <= 0.82 && fire_adj && rng.random::<f32>() < 0.18 {
                 set_thought!("boiling water clean");
                 return (141, thought);
             }
@@ -1376,7 +1374,9 @@ impl Organism {
                 return (147, thought);
             }
 
-            if self.inv_water > 0
+            if self.inv_water > 1
+                && self.has_tool("dried_herbs")
+                && self.hydration <= 0.82
                 && fire_adj
                 && self.energy > 0.55
                 && self.boredom > 0.40
