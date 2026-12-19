@@ -45,7 +45,11 @@ jobs:
           (cd baseline && cargo run --release --locked -p sim-core --example living_probe -- "$SEED" "$DAYS" ../base-markets.jsonl) >base.csv
           cargo run --release --locked -p sim-core --example living_probe -- "$SEED" "$DAYS" candidate-markets.jsonl >candidate.csv
           python3 scripts/living_report.py "$SEED" "$DAYS" >> "$GITHUB_STEP_SUMMARY"
-          python3 scripts/food_access.py >> "$GITHUB_STEP_SUMMARY"
+      - name: Report food access even when the population check fails
+        if: >-
+          !cancelled() && hashFiles('base.csv') != '' && hashFiles('candidate.csv') != ''
+          && hashFiles('base-markets.jsonl') != '' && hashFiles('candidate-markets.jsonl') != ''
+        run: python3 scripts/food_access.py >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: always()
         with:

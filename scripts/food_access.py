@@ -31,6 +31,7 @@ if __name__ == "__main__":
     print("| Days | World | Hunger deaths | Carrying food | Nearby | Distant | No stocked store |")
     print("|---|---|---:|---:|---:|---:|---:|")
     worlds = {name: summarize(name) for name in ("base", "candidate")}
-    for start in worlds["base"]:
+    for start in sorted(worlds["base"].keys() | worlds["candidate"].keys()):
         for name, periods in worlds.items():
-            print(f"| {start}–{start+4} | {name} | " + " | ".join(map(str, periods[start])) + " |")
+            values = periods.get(start, ["missing"] * 5)
+            print(f"| {start}–{start+4} | {name} | " + " | ".join(map(str, values)) + " |")
