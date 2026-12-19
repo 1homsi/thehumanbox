@@ -2,6 +2,69 @@
 use super::*;
 
 #[test]
+fn assisted_meals_go_to_the_hungriest_matching_relative_once() {
+    let mut sim = Simulation::new(81);
+    sim.organisms.truncate(4);
+    let owner = sim.organisms[0].lineage_id;
+    sim.lineage_eras.insert(owner, Era::Iron);
+    for o in &mut sim.organisms {
+        o.lineage_id = owner;
+        o.x = 100.;
+        o.y = 100.;
+        o.max_age = 10000;
+        o.age = 4000;
+        o.health = 1.;
+        o.hydration = 1.;
+        o.energy = 0.2;
+        o.alive = true;
+        o.infection = 0.;
+    }
+    let giver = &mut sim.organisms[0];
+    giver.energy = 0.9;
+    giver.inv_food = 1;
+    giver.specialty = Some("healer".into());
+    giver.discoveries.insert("herbalism".into());
+    let tools = giver.tools.clone();
+    sim.organisms[1].energy = 0.1;
+    sim.organisms[2].energy = 0.05;
+    sim.organisms[2].x = 103.;
+    let spatial = SpatialIndex::build(&sim.organisms, 10);
+    let feed = |s: &mut Simulation, action| try_apply(s, 0, action, 100, 100, &spatial).unwrap_or_default();
+    for action in [3420, 3435, 3436, 3450, 3459, 3467] {
+        sim.tick_count += 180;
+        for p in &mut sim.organisms[1..] {
+            p.age = 4000;
+            p.health = 1.;
+            p.infection = 0.;
+            p.grief_ticks = 0;
+        }
+        sim.organisms[1].energy = 0.1;
+        sim.organisms[0].inv_food = 3;
+        assert_eq!(feed(&mut sim, action), 0.);
+        assert_eq!(sim.organisms[0].inv_food, 3);
+        for p in &mut sim.organisms[1..] {
+            match action {
+                3420 => p.age = 8500,
+                3435 | 3436 => p.age = 200,
+                3450 => p.infection = 0.5,
+                3459 => p.health = 0.3,
+                _ => p.grief_ticks = 90,
+            }
+        }
+        sim.organisms[0].inv_food = 1;
+        assert_eq!(feed(&mut sim, action), 0.);
+        sim.organisms[0].inv_food = 3;
+        assert!(feed(&mut sim, action) > 0., "action {action}");
+        assert_eq!(feed(&mut sim, action), 0.);
+        assert_eq!(sim.organisms[0].inv_food, 2);
+        assert_eq!(sim.organisms[0].tools, tools);
+        assert_eq!(sim.organisms[1].energy, 0.4);
+        assert_eq!(sim.organisms[2].energy, 0.05);
+        assert_eq!(sim.organisms[3].energy, 0.2);
+    }
+}
+
+#[test]
 fn advanced_craft_revalidates_context_and_reserves_materials_atomically() {
     let mut sim = Simulation::new(17);
     let idx = 0;

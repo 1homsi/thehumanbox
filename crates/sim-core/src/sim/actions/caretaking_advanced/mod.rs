@@ -1,6 +1,5 @@
 pub mod bathe_baby_2;
 pub mod bathe_bedridden;
-pub mod bottle_feed_baby;
 pub mod brush_baby_hair;
 pub mod brush_baby_teeth_2;
 pub mod brush_bedridden;
@@ -10,10 +9,6 @@ pub mod change_baby_2;
 pub mod comfort_grieving;
 pub mod comfort_sick_child;
 pub mod cool_elder;
-pub mod feed_grieving;
-pub mod feed_invalid_2;
-pub mod feed_sick_kin;
-pub mod hand_feed_elder;
 pub mod help_climb_elder;
 pub mod help_descend_elder;
 pub mod help_dress_elder;
@@ -22,6 +17,7 @@ pub mod help_undress_elder;
 pub mod help_walk_elder;
 pub mod lift_invalid;
 pub mod listen_to_grieving;
+mod meals;
 pub mod nurse_sick_kin;
 pub mod oil_baby_2;
 pub mod powder_baby_2;
@@ -33,7 +29,6 @@ pub mod shave_elder;
 pub mod sing_to_sick_child;
 pub mod sit_with_grieving;
 pub mod sit_with_sick_kin;
-pub mod spoon_feed_baby_2;
 pub mod steady_arm_of_lame;
 pub mod swaddle_baby_2;
 pub mod trim_hair_elder;
@@ -53,7 +48,7 @@ use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        3420 => hand_feed_elder::apply(ctx),
+        3420 => meals::serve(ctx, meals::Need::Elder),
         3421 => turn_bedridden::apply(ctx),
         3422 => read_to_bedridden::apply(ctx),
         3423 => brush_bedridden::apply(ctx),
@@ -68,8 +63,7 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         3432 => help_walk_elder::apply(ctx),
         3433 => help_climb_elder::apply(ctx),
         3434 => help_descend_elder::apply(ctx),
-        3435 => spoon_feed_baby_2::apply(ctx),
-        3436 => bottle_feed_baby::apply(ctx),
+        3435 | 3436 => meals::serve(ctx, meals::Need::Infant),
         3437 => change_baby_2::apply(ctx),
         3438 => burp_baby_2::apply(ctx),
         3439 => swaddle_baby_2::apply(ctx),
@@ -83,7 +77,7 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         3447 => sing_to_sick_child::apply(ctx),
         3448 => rock_sick_child::apply(ctx),
         3449 => wipe_sick_child_brow::apply(ctx),
-        3450 => feed_sick_kin::apply(ctx),
+        3450 => meals::serve(ctx, meals::Need::Ill),
         3451 => watch_sick_kin::apply(ctx),
         3452 => sit_with_sick_kin::apply(ctx),
         3453 => nurse_sick_kin::apply(ctx),
@@ -92,7 +86,7 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         3456 => lift_invalid::apply(ctx),
         3457 => turn_invalid::apply(ctx),
         3458 => wash_invalid::apply(ctx),
-        3459 => feed_invalid_2::apply(ctx),
+        3459 => meals::serve(ctx, meals::Need::Frail),
         3460 => walk_with_blind::apply(ctx),
         3461 => walk_with_lame::apply(ctx),
         3462 => walk_with_dizzy::apply(ctx),
@@ -100,7 +94,7 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         3464 => help_lame_step::apply(ctx),
         3465 => comfort_grieving::apply(ctx),
         3466 => sit_with_grieving::apply(ctx),
-        3467 => feed_grieving::apply(ctx),
+        3467 => meals::serve(ctx, meals::Need::Grieving),
         3468 => listen_to_grieving::apply(ctx),
         3469 => witness_grieving::apply(ctx),
         _ => 0.0,
