@@ -70,8 +70,11 @@ fn main() {
         if let Some(age) = history::city_age(era) {
             missing.insert(age.name);
         }
+        if let Some(age) = history::civic_successor(era) {
+            missing.insert(age.name);
+        }
     }
-    assert_eq!(missing.len(), 81);
+    assert_eq!(missing.len(), 91);
     let mut last = 0;
     let mut observed = Vec::new();
     if resume || stage > 1 {
@@ -139,7 +142,7 @@ fn main() {
             }
             if missing.is_empty() {
                 std::fs::write("observations.txt", observed.join("\n")).unwrap();
-                std::fs::write("complete.txt", format!("seed={seed} day={day} eras=81")).unwrap();
+                std::fs::write("complete.txt", format!("seed={seed} day={day} eras=91")).unwrap();
                 return;
             }
             if day % 50 == 0 || stalled {

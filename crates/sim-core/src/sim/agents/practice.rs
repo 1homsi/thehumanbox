@@ -139,20 +139,50 @@ impl Simulation {
             return;
         }
         let era = self.era(o.lineage_id.as_str());
-        if era < Era::Bronze {
-            return;
-        }
         let city = self
             .historical_eras
             .get(&o.lineage_id)
             .and_then(|p| p.current(era))
             .map(|a| a.name);
+        if era < Era::Bronze && city != Some("Granaries") {
+            return;
+        }
         let mut best = None;
         self.buildings.any_near(here.0, here.1, 16, |b| {
             if b.owner_lineage != Some(o.lineage_id) || !b.is_operational() || b.damage >= 0.5 {
                 return false;
             }
             let civic = match (city, b.kind) {
+                (Some("Granaries"), Kind::Granary | Kind::Hut) => {
+                    Some((Skill::Farming, "drying seed grain for spring"))
+                }
+                (Some("Caravans"), Kind::Market | Kind::Workshop) => {
+                    Some((Skill::Crafting, "packing supplies for the caravan"))
+                }
+                (Some("Aqueducts"), Kind::Well | Kind::Workshop) => {
+                    Some((Skill::Building, "cutting stone for a water channel"))
+                }
+                (Some("Guilds"), Kind::Forge | Kind::Workshop) => {
+                    Some((Skill::Crafting, "making a guild apprentice's first tools"))
+                }
+                (Some("Universities"), Kind::School | Kind::Library) => {
+                    Some((Skill::Crafting, "copying a scholar's manuscript"))
+                }
+                (Some("Sanitation"), Kind::Well | Kind::Workshop) => {
+                    Some((Skill::Building, "fitting a clean water pump"))
+                }
+                (Some("Mass Transit"), Kind::Factory | Kind::Workshop) => {
+                    Some((Skill::Crafting, "fitting tram brakes"))
+                }
+                (Some("Telemedicine"), Kind::Hospital | Kind::Clinic) => {
+                    Some((Skill::Healing, "checking on a remote patient"))
+                }
+                (Some("Earth Observation"), Kind::Datacenter | Kind::School) => {
+                    Some((Skill::Farming, "mapping dry fields from satellite images"))
+                }
+                (Some("Mission Control"), Kind::Spaceport | Kind::Datacenter) => {
+                    Some((Skill::Crafting, "checking a launch countdown"))
+                }
                 (Some("Commerce"), Kind::Market) => Some((Skill::Crafting, "haggling over cloth")),
                 (Some("Public Works"), Kind::Workshop) => Some((Skill::Building, "studying road plans")),
                 (Some("Public Works"), Kind::School) => Some((Skill::Building, "studying bridge plans")),
@@ -162,7 +192,9 @@ impl Simulation {
                 (Some("Power Grid"), Kind::Factory) => Some((Skill::Crafting, "fitting electric motors")),
                 _ => None,
             };
-            let Some((skill, task)) = civic.or_else(|| opening(b.kind, era)) else {
+            let Some((skill, task)) =
+                civic.or_else(|| (era >= Era::Bronze).then(|| opening(b.kind, era)).flatten())
+            else {
                 return false;
             };
             if o.skills.dreads(skill) {
