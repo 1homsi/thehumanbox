@@ -51,6 +51,12 @@ pub(super) fn cross(ctx: &mut ActionCtx, swim: bool) -> f32 {
         ctx.think("looking for a safer crossing");
         return 0.;
     };
+    if let Some(path) = std::env::var_os("BOX_CROSSINGS") {
+        use std::io::Write;
+        let mut file = std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();
+        let record = serde_json::json!({"tick":ctx.tick,"id":o.id.as_str(),"from":[x,y],"to":[tx,ty],"energy":o.energy,"food":o.inv_food,"swim":swim});
+        writeln!(file, "{record}").unwrap();
+    }
     let o = ctx.org_mut();
     o.energy -= if swim { 0.04 } else { 0.015 };
     o.x = tx as f32;

@@ -152,6 +152,61 @@ impl Simulation {
         }
 
         if let Some((lineage, "starvation")) = &noted {
+            if let Some(path) = std::env::var_os("BOX_STARVATION_TRACE") {
+                use crate::sim::buildings::BuildingKind;
+                use std::io::Write;
+                let person = &self.organisms[idx];
+                let (x, y) = (person.x as i32, person.y as i32);
+                let distance = |a: i32, b: i32| (a - x).abs().max((b - y).abs());
+                let store = self
+                    .buildings
+                    .iter()
+                    .filter(|b| {
+                        b.is_operational()
+                            && b.stock > 0
+                            && b.owner_lineage.as_deref() == Some(lineage.as_str())
+                            && matches!(
+                                b.kind,
+                                BuildingKind::Granary | BuildingKind::Warehouse | BuildingKind::Bakery
+                            )
+                    })
+                    .map(|b| {
+                        let (a, b) = b.closest_footprint_tile(x, y);
+                        distance(a, b)
+                    })
+                    .min();
+                let helper = self
+                    .organisms
+                    .iter()
+                    .filter(|o| {
+                        o.alive
+                            && o.inv_food >= 3
+                            && o.energy >= 0.55
+                            && o.health >= 0.45
+                            && o.age_stage().can_teach()
+                            && o.water_ticks == 0
+                            && o.mounted_vehicle.is_none()
+                            && (o.lineage_id == person.lineage_id
+                                || crate::sim::agents::lessons::close_kin(o, person)
+                                || o.friends.contains_key(person.id.as_str()))
+                    })
+                    .map(|o| (o.x - person.x).abs() + (o.y - person.y).abs())
+                    .min_by(f32::total_cmp);
+                let record = serde_json::json!({
+                    "tick":self.tick_count,"lineage":lineage,"age":format!("{:?}",person.age_stage()),
+                    "food":person.inv_food,"winter":person.tools.get("winter_provisions").copied().unwrap_or_default(),
+                    "store":store,"helper":helper,"home":distance(person.home_x as i32,person.home_y as i32),
+                    "journey":person.journey.is_some(),"work":person.work.is_some(),"wet":person.water_ticks>0,
+                    "mounted":person.mounted_vehicle.is_some(),"hydration":person.hydration,"step":f.dt,
+                    "action":f.action,"id":person.id.as_str(),"x":x,"y":y,"dormant":f.dormant
+                });
+                let mut file = std::fs::OpenOptions::new()
+                    .append(true)
+                    .create(true)
+                    .open(path)
+                    .unwrap();
+                writeln!(file, "{record}").unwrap();
+            }
             self.remember_hungry_winter(lineage);
         }
         let leader_lost = noted.is_some() && self.organisms[idx].is_leader;
