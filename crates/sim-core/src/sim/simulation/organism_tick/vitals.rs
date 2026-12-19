@@ -209,11 +209,7 @@ impl Simulation {
 
         if night && crate::sim::simulation::town_lod::due(self.tick_count, f.dt, 17, idx as u64) {
             let (sx, sy) = (self.organisms[idx].x as i32, self.organisms[idx].y as i32);
-            let near_fire = (-2i32..=2).any(|ddx| {
-                (-2i32..=2)
-                    .any(|ddy| matches!(self.grid.get(sx + ddx, sy + ddy), Tile::Campfire | Tile::Fire))
-            });
-            if near_fire {
+            if safe_campfire(&self.grid, sx, sy, 2) {
                 let (fx, fy) = (self.organisms[idx].x, self.organisms[idx].y);
                 let lid = &self.organisms[idx].lineage_id;
                 ordered_nearby_filtered(&self.organisms, spatial, fx, fy, 4, spatial_buf, |i, o| {
@@ -222,6 +218,7 @@ impl Simulation {
                         && o.age < 1800
                         && (o.x - fx).abs() + (o.y - fy).abs() < 3.5
                         && o.lineage_id == *lid
+                        && safe_campfire(&self.grid, o.x as i32, o.y as i32, 2)
                 });
                 let listener = spatial_buf
                     .iter()
@@ -424,21 +421,26 @@ impl Climate {
 }
 
 pub(super) fn shelter_strength(grid: &WorldGrid, cx: i32, cy: i32) -> f32 {
+    // Use the best cover in reach. A hearth beside a house must never
+    // displace its roof just because the hearth is farther west.
     let mut s = 0.0f32;
     for ddx in -3i32..=3 {
         for ddy in -3i32..=3 {
             let nx = cx + ddx;
             let ny = cy + ddy;
             let t = grid.get(nx, ny);
-            if t == Tile::Campfire {
-                return 0.55;
-            }
-            if t == Tile::Hut {
-                return 0.90;
-            }
+            s = match t {
+                Tile::Campfire => s.max(0.55),
+                Tile::Hut => s.max(0.90),
+                Tile::Fire => continue,
+                _ => s,
+            };
             let st = grid.structure_at(nx, ny);
             if st >= 0.35 {
                 s = s.max(st);
+                if s >= 1.0 {
+                    return 1.0;
+                }
             }
         }
     }
@@ -556,7 +558,21 @@ pub(super) fn ritual_comfort(o: &mut Organism, grid: &WorldGrid, night: bool) {
 }
 
 pub(super) fn campfire_near(grid: &WorldGrid, cx: i32, cy: i32) -> bool {
-    (-3i32..=3).any(|ddx| (-3i32..=3).any(|ddy| grid.get(cx + ddx, cy + ddy) == Tile::Campfire))
+    safe_campfire(grid, cx, cy, 3)
+}
+
+fn safe_campfire(grid: &WorldGrid, cx: i32, cy: i32, radius: i32) -> bool {
+    let mut found = false;
+    for x in cx - radius..=cx + radius {
+        for y in cy - radius..=cy + radius {
+            match grid.get(x, y) {
+                Tile::Fire => return false,
+                Tile::Campfire => found = true,
+                _ => {}
+            }
+        }
+    }
+    found
 }
 
 pub(super) fn ritual_warmth(o: &mut Organism, near_fire: bool) {
@@ -903,6 +919,81 @@ fn passive_rates(
 mod closed_form {
     use super::*;
     use crate::organism::traits::Traits;
+
+    #[test]
+    fn winter_cover_is_independent_of_hearth_direction_and_does_not_stack() {
+        let mut grid = WorldGrid::new(1);
+        for x in 37..=43 {
+            for y in 37..=43 {
+                grid.set(x, y, Tile::Grass);
+                *grid.structure_at_mut(x, y) = 0.;
+            }
+        }
+        let after_night = |cover| {
+            let mut o = Organism::new(
+                "winter",
+                "Winter".into(),
+                40.,
+                40.,
+                1,
+                String::new(),
+                "clan",
+                20000,
+                Traits::default(),
+            );
+            o.age = 2000;
+            o.energy = 0.7;
+            o.hydration = 0.9;
+            let climate = Climate {
+                night: true,
+                heat_thirst: 1.,
+                heat_tire: 1.,
+                hunger: 1.,
+                season_temp: -45.,
+                tick: 8000,
+            };
+            for _ in 0..32 {
+                shelter_comfort(&mut o, cover, || 0.5);
+                drain_and_eat(&mut o, false, &climate, cover);
+                weather_and_sickness(&mut o, &grid, &climate, 40, 40, cover);
+            }
+            o.energy
+        };
+        assert!(after_night(0.90) > after_night(0.55));
+        assert_eq!(shelter_strength(&grid, 40, 40), 0.);
+        for side in [-1, 1] {
+            grid.set(40 + side, 40, Tile::Campfire);
+            assert_eq!(shelter_strength(&grid, 40, 40), 0.55);
+            grid.set(40 - side, 40, Tile::Hut);
+            assert_eq!(shelter_strength(&grid, 40, 40), 0.90);
+            grid.set(40 + side, 40, Tile::Grass);
+            grid.set(40 - side, 40, Tile::Grass);
+        }
+        grid.set(39, 40, Tile::Campfire);
+        grid.add_structure(41, 40, 0.95);
+        assert_eq!(shelter_strength(&grid, 40, 40), 0.95);
+        grid.set(41, 40, Tile::Fire);
+        assert_eq!(shelter_strength(&grid, 40, 40), 0.55);
+    }
+
+    #[test]
+    fn fireside_stories_and_rituals_pause_when_wildfire_reaches_the_circle() {
+        let mut grid = WorldGrid::new(1);
+        for x in 37..=43 {
+            for y in 37..=43 {
+                grid.set(x, y, Tile::Grass);
+            }
+        }
+        grid.set(38, 40, Tile::Fire);
+        assert!(!safe_campfire(&grid, 40, 40, 2));
+        grid.set(38, 40, Tile::Campfire);
+        assert!(safe_campfire(&grid, 40, 40, 2));
+        assert!(!safe_campfire(&grid, 41, 40, 2));
+        assert!(campfire_near(&grid, 40, 40));
+        grid.set(42, 40, Tile::Fire);
+        assert!(!safe_campfire(&grid, 40, 40, 2));
+        assert!(!campfire_near(&grid, 40, 40));
+    }
 
     #[test]
     fn a_hungry_body_in_eight_tick_chunks_stays_close_to_single_ticks() {
