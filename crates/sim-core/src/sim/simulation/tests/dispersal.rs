@@ -28,6 +28,11 @@ fn curious_adults_choose_distant_land_expeditions() {
     let period = (450u64).saturating_sub((curiosity * 200.0) as u64).max(140);
     sim.tick_count = hash % period;
 
+    sim.organisms[idx].max_age = 10_000;
+    sim.validate_or_assign_wander_target(idx, None, None);
+    assert!(sim.organisms[idx].journey.is_none(), "a child set out alone");
+    assert!(sim.organisms[idx].wander_target.is_none());
+    sim.organisms[idx].max_age = 4_000;
     sim.validate_or_assign_wander_target(idx, None, None);
 
     let target = sim.organisms[idx]
@@ -386,6 +391,7 @@ fn a_new_tribe_leaves_as_a_band_on_one_journey() {
         let o = &mut sim.organisms[i];
         o.lineage_id = old;
         o.age = 1200;
+        o.max_age = if n == 0 { 8000 } else { 3000 };
         o.x = fx + n as f32;
         o.y = fy;
     }
@@ -393,6 +399,10 @@ fn a_new_tribe_leaves_as_a_band_on_one_journey() {
     sim.organism_columns.sync_from(&sim.organisms);
 
     sim.fork_new_tribe(founder, 40, 40);
+    assert_eq!(
+        sim.organisms[kin[0]].lineage_id, old,
+        "a child was recruited as a founding adult"
+    );
 
     let new = sim.organisms[founder].lineage_id;
     assert_ne!(new, old);

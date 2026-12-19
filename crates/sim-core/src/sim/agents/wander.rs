@@ -215,7 +215,15 @@ impl Simulation {
         if self.organisms[idx].energy < 0.45 || self.organisms[idx].hydration < 0.45 {
             return;
         }
-        if self.organisms[idx].age < 600 || self.organisms[idx].fear_level > 0.65 {
+        // Age in ticks alone can still describe a child in a long-lived family.
+        // Keep assigned outings above, but don't start a solo expedition.
+        if self.organisms[idx].age < 600
+            || self.organisms[idx].fear_level > 0.65
+            || matches!(
+                self.organisms[idx].age_stage(),
+                crate::sim::age_stage::AgeStage::Infant | crate::sim::age_stage::AgeStage::Child
+            )
+        {
             return;
         }
         let lid = self.organisms[idx].lineage_id;
