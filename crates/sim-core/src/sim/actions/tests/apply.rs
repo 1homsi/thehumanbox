@@ -2,6 +2,48 @@
 use super::*;
 
 #[test]
+fn crowded_suppers_divide_one_meal_and_share_a_cooldown() {
+    let mut s = Simulation::new(81);
+    s.organisms.truncate(7);
+    let lineage = s.organisms[0].lineage_id;
+    for (i, o) in s.organisms.iter_mut().enumerate() {
+        o.x = 100.;
+        o.y = 100.;
+        o.lineage_id = lineage;
+        o.energy = [0.6, 0.5, 0.3, 0.2, 0.1, 0.01, 0.02][i];
+        o.hydration = 0.8;
+        o.inv_food = 3;
+    }
+    s.organisms[5].x = 103.;
+    s.organisms[6].lineage_id = "other".into();
+    s.tick_count = 600;
+    let spatial = SpatialIndex::build(&s.organisms, 10);
+    let serve = |s: &mut Simulation, id| try_apply(s, 0, id, 100, 100, &spatial).unwrap_or_default();
+    let total = |s: &Simulation| s.organisms.iter().map(|o| o.energy).sum::<f32>();
+    let before = total(&s);
+    assert!(serve(&mut s, 147) > 0.);
+    assert_eq!(serve(&mut s, 265), 0.);
+    assert!((total(&s) - before - 0.3).abs() < 1e-5);
+    assert_eq!(s.organisms[0].energy, 0.6);
+    assert_eq!(s.organisms[1].energy, 0.5);
+    assert_eq!(s.organisms[5].energy, 0.01);
+    assert_eq!(s.organisms[6].energy, 0.02);
+    s.tick_count += 180;
+    assert!(serve(&mut s, 265) > 0.);
+    assert!((total(&s) - before - 0.6).abs() < 1e-5);
+    assert!((s.organisms[0].energy - 0.7).abs() < 1e-5);
+    s.tick_count += 180;
+    assert_eq!(serve(&mut s, 147), 0.);
+    assert_eq!(s.organisms[0].inv_food, 1);
+    s.organisms[0].inv_food = 2;
+    for o in &mut s.organisms[1..5] {
+        o.energy = 0.95;
+    }
+    assert_eq!(serve(&mut s, 265), 0.);
+    assert_eq!(s.organisms[0].inv_food, 2);
+}
+
+#[test]
 fn advanced_craft_revalidates_context_and_reserves_materials_atomically() {
     let mut sim = Simulation::new(17);
     let idx = 0;
