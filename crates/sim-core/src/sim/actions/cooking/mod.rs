@@ -50,6 +50,50 @@ fn safe_to_cook(ctx: &ActionCtx) -> bool {
             .any(|(dx, dy)| ctx.sim.grid.get(ctx.ix + dx, ctx.iy + dy) == Tile::Fire)
 }
 
+pub(super) enum Preservation {
+    Smoke,
+    Salt,
+    Dry,
+}
+
+/// Move one fresh meal into the same reserves used by winter metabolism.
+pub(super) fn preserve(ctx: &mut ActionCtx, method: Preservation) -> bool {
+    use crate::world::tiles::Tile;
+    let o = ctx.org();
+    if o.inv_food < 3
+        || o.energy < 0.55
+        || o.hydration < 0.35
+        || o.water_ticks > 0
+        || o.mounted_vehicle.is_some()
+        || ctx.good("winter_provisions") >= crate::sim::seasons::PROVISIONS_CAP
+        || ctx.tile == Tile::Fire
+        || ctx.sim.grid.hazard_at(ctx.ix, ctx.iy) >= 0.45
+    {
+        return false;
+    }
+    let mut hearth = ctx.tile == Tile::Campfire;
+    for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+        match ctx.sim.grid.get(ctx.ix + dx, ctx.iy + dy) {
+            Tile::Fire => return false,
+            Tile::Campfire => hearth = true,
+            _ => {}
+        }
+    }
+    match method {
+        Preservation::Smoke if !hearth => return false,
+        Preservation::Dry
+            if !hearth && (ctx.is_night() || ctx.sim.weather.kind != 0 || !ctx.tile.road_ground()) =>
+        {
+            return false
+        }
+        Preservation::Salt if !ctx.org_mut().take_land_good("salt", 1) => return false,
+        _ => {}
+    }
+    ctx.org_mut().inv_food -= 1;
+    ctx.add_good("winter_provisions", 1);
+    true
+}
+
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
         141 => boil_water::apply(ctx),

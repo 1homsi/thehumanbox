@@ -271,6 +271,55 @@ fn crowded_suppers_divide_one_meal_and_share_a_cooldown() {
 }
 
 #[test]
+fn winter_preservation_conserves_meals_across_all_three_methods() {
+    use crate::sim::era::Era;
+    let mut s = Simulation::new(81);
+    s.tick_count = crate::sim::config::DAY_LENGTH / 2;
+    s.weather.kind = 0;
+    for x in 99..=101 {
+        for y in 99..=101 {
+            s.grid.set(x, y, Tile::Grass);
+        }
+    }
+    let o = &mut s.organisms[0];
+    o.x = 100.;
+    o.y = 100.;
+    o.home_x = o.x;
+    o.home_y = o.y;
+    o.age = o.max_age / 2;
+    o.energy = 0.8;
+    o.hydration = 0.8;
+    o.inv_food = 5;
+    o.discover("agriculture");
+    o.specialty = Some("farmer".into());
+    s.lineage_eras.insert(o.lineage_id, Era::Iron);
+    let spatial = SpatialIndex::build(&s.organisms, 10);
+    let act = |s: &mut Simulation, id| try_apply(s, 0, id, 100, 100, &spatial).unwrap_or_default();
+    assert_eq!(act(&mut s, 61), 0.);
+    assert_eq!(act(&mut s, 145), 0.);
+    s.weather.kind = 2;
+    assert_eq!(act(&mut s, 348), 0.);
+    s.weather.kind = 0;
+    assert!(act(&mut s, 348) > 0.);
+    assert_eq!(s.organisms[0].inv_food, 4);
+    s.grid.set(101, 100, Tile::Campfire);
+    s.grid.set(99, 100, Tile::Fire);
+    assert_eq!(act(&mut s, 61), 0.);
+    s.grid.set(99, 100, Tile::Grass);
+    assert!(act(&mut s, 61) > 0.);
+    s.organisms[0].add_land_good("salt", 2);
+    assert!(act(&mut s, 145) > 0.);
+    assert_eq!(act(&mut s, 145), 0.);
+    assert_eq!(s.organisms[0].inv_food, 2);
+    assert_eq!(s.organisms[0].tools["winter_provisions"], 3);
+    s.organisms[0].inv_food = 4;
+    s.organisms[0].tools.insert("winter_provisions".into(), 8);
+    assert_eq!(act(&mut s, 145), 0.);
+    assert_eq!(s.organisms[0].land_good_count("salt"), 1);
+    assert_eq!(s.organisms[0].inv_food, 4);
+}
+
+#[test]
 fn advanced_craft_revalidates_context_and_reserves_materials_atomically() {
     let mut sim = Simulation::new(17);
     let idx = 0;

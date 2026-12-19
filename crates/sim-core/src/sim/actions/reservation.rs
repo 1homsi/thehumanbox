@@ -110,7 +110,6 @@ pub(super) fn action_uses_deferred_resource_charge(action: usize) -> bool {
             | 287
             | 291
             | 292
-            | 348
             | 354
             | 406
             | 408

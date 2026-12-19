@@ -22,7 +22,7 @@ pub const HARD_WINTER_CHANCE: f32 = 0.3;
 const HARD_WINTER_CHILL: f32 = 8.0;
 
 /// Most preserved provisions a person keeps for winter.
-const PROVISIONS_CAP: u8 = 8;
+pub(crate) const PROVISIONS_CAP: u8 = 8;
 
 pub(crate) fn preserve_meal(o: &mut crate::organism::organism::Organism) -> bool {
     let stored = o.tools.get("winter_provisions").copied().unwrap_or(0);
