@@ -47,7 +47,7 @@ impl Simulation {
                 DORMANT_ROUTINE_EVERY - idx as u64 % DORMANT_ROUTINE_EVERY,
             )
         {
-            self.respond_locally(idx);
+            self.respond_locally(idx, spatial);
             self.assign_family_outing(idx, spatial, org_idx_by_id);
             self.practice_trade(idx, spatial);
             self.assign_working_day(idx);
@@ -57,7 +57,7 @@ impl Simulation {
             self.keep_away_from_rivals(idx, org_idx_by_id);
             self.walk_to_a_friend(idx, org_idx_by_id);
             self.fall_in_behind_leader(idx, spatial);
-            self.care_for_elder_parent(idx, org_idx_by_id);
+            self.household_care(idx, org_idx_by_id);
         }
 
         if crate::sim::simulation::town_lod::due(self.tick_count, f.dt, 2000, idx as u64) {

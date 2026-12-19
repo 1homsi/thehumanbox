@@ -42,6 +42,7 @@ pub mod shoe_horse;
 pub mod sound_horn;
 pub mod stamp_seal;
 pub mod stitch_seam;
+mod street_kitchen;
 pub mod sweep_floor_shop;
 pub mod sweep_shop;
 pub mod temper_blade;

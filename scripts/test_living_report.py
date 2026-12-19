@@ -14,6 +14,14 @@ class CensusTests(unittest.TestCase):
         self.assertEqual(rates["connected_towns_percent"], 0)
         self.assertNotIn("skilled_percent", row)
 
+    def test_household_rates_distinguish_recipients_from_dependents(self):
+        row = dict(alive="100", dependents="25", hungry_dependents="2",
+                   thirsty_dependents="1", care_recipients="5")
+        rates = indicators([row])[0]
+        self.assertEqual(rates["hungry_dependents_percent"], 8)
+        self.assertEqual(rates["thirsty_dependents_percent"], 4)
+        self.assertEqual(rates["care_recipients_percent"], 5)
+
     def test_day_zero(self):
         page = "".join(report(self.rows[:1], self.rows[:1], 0, 42))
         self.assertEqual(page.count("<circle"), 4)
