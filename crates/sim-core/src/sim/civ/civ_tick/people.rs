@@ -874,17 +874,7 @@ fn pick_degree(era: Era, org: &crate::organism::organism::Organism) -> &'static 
         opts.push("science");
     }
     opts.retain(|&d| !org.degrees.iter().any(|earned| earned == d));
-    let preferred = match org.specialty.as_deref().unwrap_or(&org.aspiration) {
-        "doctor" | "healer" => "medicine",
-        "builder" | "mason" | "carpenter" => "architecture",
-        "engineer" | "smith" => "engineering",
-        "merchant" | "trader" => "economics",
-        "devout" | "priest" => "theology",
-        "artist" => "arts",
-        "politician" | "connector" => "law",
-        "seeker" | "scholar" => "science",
-        _ => "",
-    };
+    let preferred = preferred_subject(org.specialty.as_deref().unwrap_or(&org.aspiration));
     if opts.contains(&preferred) {
         return preferred;
     }
@@ -894,6 +884,20 @@ fn pick_degree(era: Era, org: &crate::organism::organism::Organism) -> &'static 
         .bytes()
         .fold(0u64, |v, b| v.wrapping_mul(131).wrapping_add(u64::from(b)));
     opts[(seed % opts.len() as u64) as usize]
+}
+
+fn preferred_subject(vocation: &str) -> &'static str {
+    match vocation {
+        "doctor" | "healer" => "medicine",
+        "builder" | "mason" | "carpenter" => "architecture",
+        "engineer" | "smith" => "engineering",
+        "merchant" | "trader" => "economics",
+        "devout" | "priest" => "theology",
+        "artist" => "arts",
+        "politician" | "connector" => "law",
+        "seeker" | "scholar" => "science",
+        _ => "",
+    }
 }
 
 #[cfg(test)]
