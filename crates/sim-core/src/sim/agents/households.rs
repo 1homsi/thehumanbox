@@ -8,6 +8,7 @@
 use super::age_stage::AgeStage;
 use super::family_outings::chebyshev;
 use crate::hashing::FxHashMap;
+use crate::sim::buildings::BuildingKind;
 use crate::sim::simulation::Simulation;
 
 const HUNGRY: f32 = 0.45;
@@ -20,6 +21,7 @@ const CARE_RANGE: i32 = 25;
 enum Supply {
     Water,
     Meal,
+    Ration(usize),
     Share(f32),
 }
 
@@ -134,6 +136,10 @@ impl Simulation {
                 giver.inv_food -= 1;
                 ("food", 0.3)
             }
+            Supply::Ration(store) => {
+                self.buildings[store].stock -= 1;
+                ("food", 0.3)
+            }
             Supply::Share(amount) => {
                 giver.energy -= amount;
                 ("food", amount)
@@ -195,6 +201,14 @@ impl Simulation {
         }
         let there = (r.x as i32, r.y as i32);
         let distance = chebyshev((g.x as i32, g.y as i32), there);
+        // Children already follow a guardian. Don't send a working parent
+        // after a moving child, or pull partners across town for a snack.
+        if distance > 2
+            && (relation == "parent"
+                || (relation == "partner" && (distance > 8 || r.energy.min(r.hydration) >= 0.25)))
+        {
+            return None;
+        }
         if distance > CARE_RANGE
             || (distance > 2
                 && (g.wander_target.is_some()
@@ -205,15 +219,40 @@ impl Simulation {
         {
             return None;
         }
-        let water = r.hydration < 0.35 && r.inv_water == 0 && g.inv_water > 0;
-        let food = r.energy < HUNGRY && r.inv_food == 0 && (g.inv_food > 0 || g.energy >= RESERVE + 0.05);
+        let water = r.hydration < 0.35
+            && r.inv_water == 0
+            && g.inv_water > 0
+            && (g.inv_water > 1 || g.hydration >= 0.75);
+        let hungry = r.energy < HUNGRY && r.inv_food == 0;
+        let meal = g.inv_food > 1 || (g.inv_food == 1 && g.energy >= 0.8 && r.energy <= 0.25);
+        let store = if hungry && !meal && distance <= 2 && r.energy <= 0.25 {
+            self.buildings
+                .iter()
+                .enumerate()
+                .filter(|(_, b)| {
+                    b.owner_lineage == Some(g.lineage_id)
+                        && b.stock > 0
+                        && matches!(b.kind, BuildingKind::Granary | BuildingKind::Warehouse)
+                        && b.is_operational()
+                        && b.damage < 0.5
+                        && chebyshev((g.x as i32, g.y as i32), (b.x, b.y)) <= 2
+                })
+                .min_by_key(|(_, b)| (std::cmp::Reverse(b.stock), b.id))
+                .map(|(i, _)| i)
+        } else {
+            None
+        };
+        let reserve = if relation == "child" { RESERVE } else { 0.75 };
+        let food = hungry && (meal || store.is_some() || g.energy >= reserve + 0.05);
         let (supply, urgency) = if water && (!food || r.hydration <= r.energy) {
             (Supply::Water, 1.0 - r.hydration)
         } else if food {
-            let supply = if g.inv_food > 0 {
+            let supply = if let Some(i) = store {
+                Supply::Ration(i)
+            } else if meal {
                 Supply::Meal
             } else {
-                Supply::Share(DELIVERY.min(g.energy - RESERVE))
+                Supply::Share(DELIVERY.min(g.energy - reserve))
             };
             (supply, 1.0 - r.energy)
         } else {
@@ -308,6 +347,33 @@ mod tests {
         assert_eq!(s.organisms[2].inv_food, 0);
         assert!(s.organisms[0].energy > HUNGRY);
         assert!(s.organisms[0].life_log.iter().any(|e| e.category == "care"));
+    }
+
+    #[test]
+    fn a_local_emergency_ration_protects_the_last_meal() {
+        use crate::sim::buildings::Building;
+        let mut s = family();
+        s.organisms[0].age = 650;
+        s.organisms[0].energy = 0.2;
+        s.organisms[1].energy = 0.65;
+        s.organisms[1].inv_food = 1;
+        s.organisms[2].alive = false;
+        let owner = s.organisms[1].lineage_id.to_string();
+        let mut store = Building::new(810, BuildingKind::Granary, 101, 101, Some(owner), 0);
+        store.stock = 1;
+        store.condition = 1.;
+        s.buildings.clear();
+        s.buildings.push(store);
+        let ids = index_of(&s);
+        s.buildings[0].damage = 0.8;
+        s.household_care(0, &ids);
+        assert_eq!(s.organisms[0].energy, 0.2);
+        s.buildings[0].damage = 0.;
+        s.household_care(0, &ids);
+        assert_eq!(s.organisms[0].energy, 0.5);
+        assert_eq!(s.buildings[0].stock, 0);
+        assert_eq!(s.organisms[1].inv_food, 1);
+        assert_eq!(s.organisms[1].energy, 0.65);
     }
 
     #[test]
