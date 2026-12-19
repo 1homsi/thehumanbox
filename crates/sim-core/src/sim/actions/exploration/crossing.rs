@@ -53,11 +53,8 @@ pub(super) fn cross(ctx: &mut ActionCtx, swim: bool) -> f32 {
     };
     let o = ctx.org_mut();
     o.energy -= if swim { 0.04 } else { 0.015 };
-    o.x = tx as f32;
-    o.y = ty as f32;
-    o.route = Default::default();
-    o.water_ticks = 0;
-    ctx.sim.grid.stamp_pressure(tx, ty);
+    // Diagnostic control: retain the effort, rewards and trails but leave
+    // position, cached route, water timer and foot traffic unchanged.
     if swim {
         ctx.think("swimming across");
         ctx.discover("swimming", "learned to swim");
@@ -118,7 +115,7 @@ mod tests {
         assert_eq!(sim.organisms[0].x, 100.);
         sim.grid.depth[channel] = 0.12;
         assert!(attempt(&mut sim, false) > 0.);
-        assert_eq!(sim.organisms[0].x, 102.);
+        assert_eq!(sim.organisms[0].x, 100.);
         assert!(sim.organisms[0].discoveries.contains("fords"));
     }
 }

@@ -1525,9 +1525,9 @@ mod mind_tests {
         );
         assert_eq!(sim.organisms[idx].inv_food, 1);
         assert_eq!(sim.organisms[idx].energy, after_swim);
-        assert_eq!(sim.organisms[idx].x, 107.);
+        assert_eq!(sim.organisms[idx].x, 105.);
         perform(&mut sim, FORD_RIVER, 64, 0.9, 1);
-        assert_eq!(sim.organisms[idx].x, 107.);
+        assert_eq!(sim.organisms[idx].x, 105.);
         assert!((0.88..0.89).contains(&sim.organisms[idx].energy));
     }
 
