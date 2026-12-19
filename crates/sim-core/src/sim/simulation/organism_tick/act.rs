@@ -112,7 +112,9 @@ impl Simulation {
             }
         } else if action == 8 {
             let (cx, cy) = (self.organisms[idx].x as i32, self.organisms[idx].y as i32);
-            if self.eat_food_here(idx, spatial) {
+            if f.decision_origin == "winter_ration" {
+                action_succeeded = self.collect_winter_ration(idx);
+            } else if self.eat_food_here(idx, spatial) {
                 action_succeeded = true;
             } else {
                 for dx in -1i32..=1 {
