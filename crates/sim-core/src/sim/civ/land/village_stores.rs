@@ -144,6 +144,63 @@ pub(crate) fn deposit(sim: &mut Simulation, lineage: &str, mut grain: u32) -> u3
     grain
 }
 
+/// Divide an issued loaf at handoff. A child with a portion in hand
+/// will be skipped when the ration round reaches them.
+fn share_loaf(sim: &mut Simulation, tribe: &Tribe, giver: usize) {
+    use crate::sim::age_stage::AgeStage;
+    let adult = &sim.organisms[giver];
+    if !adult.age_stage().can_teach() || adult.water_ticks > 0 || adult.mounted_vehicle.is_some() {
+        return;
+    }
+    let child = tribe
+        .members
+        .iter()
+        .copied()
+        .filter(|&i| {
+            let o = &sim.organisms[i];
+            o.alive
+                && o.age_stage() == AgeStage::Child
+                && o.energy < 0.30
+                && o.inv_food == 0
+                && !o.has_tool("winter_provisions")
+                && o.water_ticks == 0
+                && o.mounted_vehicle.is_none()
+                && (o.x - adult.x).abs().max((o.y - adult.y).abs()) <= 1.
+        })
+        .min_by(|&a, &b| {
+            let own = |i: usize| {
+                let o = &sim.organisms[i];
+                o.parent_id == adult.id || o.father_id.as_deref() == Some(adult.id.as_str())
+            };
+            sim.organisms[a]
+                .energy
+                .total_cmp(&sim.organisms[b].energy)
+                .then_with(|| own(b).cmp(&own(a)))
+                .then(a.cmp(&b))
+        });
+    let Some(i) = child else {
+        return;
+    };
+    let tick = sim.tick_count;
+    let id = adult.id.to_string();
+    let name = adult.name.clone();
+    sim.organisms[giver].inv_food -= 1;
+    sim.organisms[giver].think("sharing my bread ration", tick);
+    let recipient = &mut sim.organisms[i];
+    recipient.inv_food += 1;
+    let trust = recipient.org_trust.entry(id.clone()).or_default();
+    *trust = (*trust + 0.05).min(1.);
+    recipient.log_life_rel(
+        tick,
+        "gift",
+        format!("{name} shared a loaf with me"),
+        Some(id),
+        Some(name),
+    );
+    recipient.think("saving my half of the loaf", tick);
+    sim.history.gifts_total += 1;
+}
+
 fn ration_line(sim: &Simulation, tribe: &Tribe) -> Vec<usize> {
     let mut line: Vec<_> = tribe
         .members
@@ -276,6 +333,9 @@ pub(crate) fn ration(sim: &mut Simulation, tribe: &Tribe) {
             }
             sim.organisms[idx].inv_food = LOAF_MEALS - u8::from(split);
             sim.organisms[idx].think("eating bread from the bakery", tick);
+            if !split {
+                share_loaf(sim, tribe, idx);
+            }
         } else if take_one(sim, &tribe.lineage) {
             spare = spare.saturating_sub(1);
             sim.organisms[idx].inv_food = 1;
@@ -1206,6 +1266,66 @@ mod bread_tests {
             [0, 1, 1, 0]
         );
         assert_eq!(bread_of(&sim, &tribe.lineage), 0);
+    }
+
+    #[test]
+    fn one_loaf_feeds_two_and_the_child_does_not_draw_again() {
+        let (mut sim, mut tribe) = village(7003, 0, true, None);
+        tribe.members = vec![0, 1, 2, 3];
+        for (i, o) in sim.organisms.iter_mut().take(4).enumerate() {
+            o.lineage_id = tribe.lineage.clone().into();
+            o.age = if i == 0 { 5000 } else { 1500 };
+            o.max_age = 10000;
+            o.x = if i == 3 { 124. } else { 120. };
+            o.y = 120.;
+            o.inv_food = 0;
+            o.energy = [0.4, 0.15, 0.15, 0.05][i];
+            o.tools.clear();
+        }
+        let parent = sim.organisms[0].id.to_string();
+        sim.organisms[2].father_id = Some(parent.clone());
+        sim.buildings[2].stock = 1;
+        let gifts = sim.history.gifts_total;
+        ration(&mut sim, &tribe);
+        assert_eq!(loaves(&sim), 0);
+        assert_eq!(
+            sim.organisms[..4].iter().map(|o| o.inv_food).collect::<Vec<_>>(),
+            [1, 0, 1, 0]
+        );
+        assert_eq!(sim.history.gifts_total, gifts + 1);
+        assert!(sim.organisms[2].org_trust[&parent] > 0.);
+        assert!(sim.organisms[2]
+            .life_log
+            .iter()
+            .any(|e| e.text.contains("shared a loaf")));
+        sim.buildings[2].stock = 1;
+        tribe.members = vec![0, 2];
+        ration(&mut sim, &tribe);
+        assert_eq!(loaves(&sim), 1);
+    }
+
+    #[test]
+    fn bread_goes_to_the_hungriest_adjacent_child_without_reserves() {
+        let (mut sim, mut tribe) = village(7003, 0, true, None);
+        tribe.members = vec![0, 1, 2, 3];
+        for (i, o) in sim.organisms.iter_mut().take(4).enumerate() {
+            o.lineage_id = tribe.lineage.clone().into();
+            o.age = if i == 0 { 8000 } else { 1500 };
+            o.max_age = 10000;
+            o.x = 120.;
+            o.y = 120.;
+            o.inv_food = 0;
+            o.tools.clear();
+            o.energy = [0.5, 0.22, 0.12, 0.08][i];
+        }
+        sim.organisms[1].parent_id = sim.organisms[0].id.to_string();
+        sim.organisms[3].give_tool("winter_provisions");
+        sim.buildings[2].stock = 1;
+        ration(&mut sim, &tribe);
+        assert_eq!(
+            sim.organisms[..4].iter().map(|o| o.inv_food).collect::<Vec<_>>(),
+            [1, 0, 1, 0]
+        );
     }
 
     #[test]
