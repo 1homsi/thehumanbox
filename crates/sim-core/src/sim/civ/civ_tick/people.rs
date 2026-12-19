@@ -560,11 +560,20 @@ pub(super) fn tick_apprenticeships(sim: &mut Simulation) {
         .map(|(i, _)| i)
         .collect();
     let tick = sim.tick_count;
-    for i in 0..sim.organisms.len() {
-        let teen = &sim.organisms[i];
-        if !can_study(teen) || teen.age_stage() != AgeStage::Teen || teen.aspiration == "wanderer" {
-            continue;
+    // Give unplaced learners first choice. Rotate both queues each round so
+    // an older sibling cannot permanently monopolize a parent's attention.
+    let mut students = [Vec::new(), Vec::new()];
+    for (i, teen) in sim.organisms.iter().enumerate() {
+        if teen.age_stage() == AgeStage::Teen && can_study(teen) && teen.aspiration != "wanderer" {
+            students[usize::from(teen.specialty.is_some())].push(i);
         }
+    }
+    for queue in &mut students {
+        let offset = (tick / 120) as usize % queue.len().max(1);
+        queue.rotate_left(offset);
+    }
+    for i in students.into_iter().flatten() {
+        let teen = &sim.organisms[i];
         let (tx, ty) = (teen.x, teen.y);
         let parent_id = teen.parent_id.clone();
         let father_id = teen.father_id.clone();
@@ -584,7 +593,7 @@ pub(super) fn tick_apprenticeships(sim: &mut Simulation) {
             if !is_parent && (distance > 4. || k.lineage_id != teen.lineage_id) {
                 continue;
             }
-            if teaching.contains(&j)
+            if (teaching.contains(&j) && (continuing || !is_parent))
                 || (continuing && k.specialty != teen.specialty)
                 || teen.org_trust.get(k.id.as_str()).is_some_and(|&v| v < -0.2)
             {
@@ -630,15 +639,17 @@ pub(super) fn tick_apprenticeships(sim: &mut Simulation) {
         let Some(j) = best.map(|(_, j)| j).or_else(|| mentor.map(|(_, j, _)| j)) else {
             continue;
         };
-        teaching.insert(j);
         let tutor = &sim.organisms[j];
         let close = (tutor.x - tx).abs() + (tutor.y - ty).abs() <= 4.;
         if let Some(skill) = tutor
             .specialty
             .as_deref()
             .and_then(apprentice_skill)
-            .filter(|&skill| close && tutor.skills.level(skill) > teen.skills.level(skill) + 0.05)
+            .filter(|&skill| {
+                close && !teaching.contains(&j) && tutor.skills.level(skill) > teen.skills.level(skill) + 0.05
+            })
         {
+            teaching.insert(j);
             let before = teen.skills.level(skill);
             let gain = skills::watching_gain(
                 before,
@@ -1061,6 +1072,36 @@ mod apprentice_tests {
         assert_eq!(sim.organisms[3].specialty.as_deref(), Some("builder"));
         assert!(sim.organisms[3].skills.level(Skill::Building) > 0.0);
         assert!(sim.organisms[4].specialty.is_none());
+    }
+
+    #[test]
+    fn introductions_leave_room_for_a_lesson_and_siblings_take_turns() {
+        use crate::organism::skills::Skill;
+        let mut sim = Simulation::new(8);
+        let mut parent = person("mum", 6000, 10., 10.);
+        parent.specialty = Some("farmer".into());
+        parent.skills.set(Skill::Farming, 0.9);
+        let mut older = person("older", 3000, 11., 10.);
+        older.parent_id = "mum".into();
+        older.specialty = Some("farmer".into());
+        let mut younger = person("younger", 3000, 12., 10.);
+        younger.parent_id = "mum".into();
+        let mut distant = person("distant", 3000, 22., 10.);
+        distant.parent_id = "mum".into();
+        sim.organisms = vec![parent, older, distant, younger];
+        sim.tick_count = 0;
+        tick_apprenticeships(&mut sim);
+        assert_eq!(sim.organisms[2].specialty.as_deref(), Some("farmer"));
+        assert_eq!(sim.organisms[2].skills.level(Skill::Farming), 0.);
+        assert!(sim.organisms[3].skills.level(Skill::Farming) > 0.);
+        assert_eq!(sim.organisms[1].skills.level(Skill::Farming), 0.);
+        assert_eq!(sim.lessons_watched, 1);
+        for tick in [120, 240, 360] {
+            sim.tick_count = tick;
+            tick_apprenticeships(&mut sim);
+        }
+        assert!(sim.organisms[1].skills.level(Skill::Farming) > 0.);
+        assert_eq!(sim.lessons_watched, 4);
     }
 
     #[test]
