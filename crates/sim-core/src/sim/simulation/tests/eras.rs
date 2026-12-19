@@ -308,7 +308,7 @@ fn a_tribe_that_knows_far_ahead_still_enters_one_era_at_a_time() {
     );
     assert_eq!(
         entered.iter().map(|(_, tick)| *tick).collect::<Vec<_>>(),
-        vec![3_000, 15_600, 28_200, 43_200]
+        vec![3_000, 9_600, 16_200, 25_200]
     );
     let lineage_name = sim.lineage_names[lineage_id.as_str()].clone();
     assert_eq!(
@@ -334,12 +334,12 @@ fn a_ready_tribe_waits_out_the_minimum_stay_and_advances_the_moment_it_ends() {
         sim.tick_count = tick;
         sim.update_lineage_eras();
     }
-    sim.tick_count = 7299;
+    sim.tick_count = 6699;
     sim.update_lineage_eras();
     assert_eq!(sim.lineage_eras[&lineage_id], Era::Bronze);
     assert_eq!(sim.lineage_era_since[&lineage_id], 1_000);
 
-    sim.tick_count = 7300;
+    sim.tick_count = 6700;
     sim.update_lineage_eras();
     assert_eq!(
         sim.historical_eras[&lineage_id]
@@ -348,13 +348,13 @@ fn a_ready_tribe_waits_out_the_minimum_stay_and_advances_the_moment_it_ends() {
             .name,
         "Caravans"
     );
-    sim.tick_count = 13_299;
+    sim.tick_count = 7299;
     sim.update_lineage_eras();
     assert_eq!(sim.lineage_eras[&lineage_id], Era::Bronze);
     sim.tick_count += 1;
     sim.update_lineage_eras();
     assert_eq!(sim.lineage_eras[&lineage_id], Era::Iron);
-    assert_eq!(sim.lineage_era_since[&lineage_id], 13_300);
+    assert_eq!(sim.lineage_era_since[&lineage_id], 7300);
 }
 
 #[test]
@@ -399,9 +399,9 @@ fn a_tribe_with_no_recorded_entry_starts_its_stay_when_first_seen() {
         sim.tick_count = tick;
         sim.update_lineage_eras();
     }
-    sim.tick_count = 96300;
+    sim.tick_count = 95700;
     sim.update_lineage_eras();
-    sim.tick_count += 6000;
+    sim.tick_count += 600;
     sim.update_lineage_eras();
     assert_eq!(sim.lineage_eras[&lineage_id], Era::Iron);
 }

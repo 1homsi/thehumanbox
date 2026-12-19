@@ -152,8 +152,21 @@ impl Progress {
         }
         // Split the original stay across four periods, adding a day per new era.
         let elapsed = now.saturating_sub(entered.max(self.since));
-        let duration = if self.index >= 4 {
-            stay.div_ceil(2).max(crate::sim::config::SEASON_LENGTH * 2)
+        // Share the old residence budget. Delaying Bronze also delays markets
+        // and food distribution. Keep at least one daily observation per age.
+        let paired = civic_successor(base).is_some();
+        let duration = if self.index >= 4 && paired {
+            let budget = stay.div_ceil(2).max(crate::sim::config::SEASON_LENGTH * 2);
+            let first = budget / (2 * DAY_LENGTH) * DAY_LENGTH;
+            if self.index == 4 {
+                first
+            } else {
+                budget - first
+            }
+        } else if self.index == 4 {
+            DAY_LENGTH
+        } else if self.index == 3 && !paired {
+            stay.div_ceil(4)
         } else if self.index == 0 {
             stay.div_ceil(4)
         } else {
@@ -211,7 +224,7 @@ mod tests {
                 assert!(names.insert(city.name));
                 assert!(!progress.finished(base, 0, now));
                 assert_eq!(progress.advance(base, 0, now, |_| true).unwrap().name, city.name);
-                assert!(progress.remaining(base, 0, now) >= crate::sim::config::SEASON_LENGTH * 2);
+                assert!(progress.remaining(base, 0, now) >= DAY_LENGTH);
                 now += progress.remaining(base, 0, now);
                 if let Some(age) = civic_successor(base) {
                     assert!(names.insert(age.name));
@@ -224,7 +237,17 @@ mod tests {
                 }
             }
             assert!(progress.finished(base, 0, now));
-            assert!(now >= base.minimum_stay() + 3 * DAY_LENGTH);
+            let prior_city_stay = if civic_successor(base).is_some() {
+                base.minimum_stay()
+                    .div_ceil(2)
+                    .max(crate::sim::config::SEASON_LENGTH * 2)
+            } else {
+                0
+            };
+            assert_eq!(
+                now,
+                4 * base.minimum_stay().div_ceil(4) + 3 * DAY_LENGTH + prior_city_stay
+            );
         }
         assert_eq!(names.len(), 43);
     }
