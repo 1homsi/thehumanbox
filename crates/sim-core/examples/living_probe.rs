@@ -24,6 +24,75 @@ impl LegacyCare for sim_core::organism::organism::Organism {
     }
 }
 
+/// Daily observations, never inferred causes of death. Distance measures
+/// proximity only: a river or a queue can still separate a person from food.
+fn food_access(sim: &Simulation) -> BTreeMap<String, [usize; 4]> {
+    use sim_core::sim::buildings::BuildingKind;
+    let mut stores = BTreeMap::<&str, Vec<(i32, i32)>>::new();
+    for b in sim.buildings.iter().filter(|b| {
+        b.stock > 0
+            && b.is_operational()
+            && matches!(
+                b.kind,
+                BuildingKind::Granary | BuildingKind::Warehouse | BuildingKind::Bakery
+            )
+    }) {
+        if let Some(owner) = b.owner_lineage.as_deref() {
+            stores.entry(owner).or_default().push((b.x, b.y));
+        }
+    }
+    let mut result = BTreeMap::<String, [usize; 4]>::new();
+    for o in sim.organisms.iter().filter(|o| o.alive && o.energy < 0.25) {
+        let category = if o.inv_food > 0 || o.tools.get("winter_provisions").copied().unwrap_or_default() > 0
+        {
+            0
+        } else if let Some(sites) = stores.get(o.lineage_id.as_str()) {
+            if sites
+                .iter()
+                .any(|&(x, y)| (x - o.x as i32).abs().max((y - o.y as i32).abs()) <= 12)
+            {
+                1
+            } else {
+                2
+            }
+        } else {
+            3
+        };
+        result.entry(o.lineage_id.to_string()).or_default()[category] += 1;
+    }
+    result
+}
+
+#[test]
+fn food_access_distinguishes_personal_near_distant_and_empty_stores() {
+    use sim_core::sim::buildings::{Building, BuildingKind};
+    let mut sim = Simulation::new(42);
+    sim.organisms.truncate(5);
+    sim.buildings.clear();
+    for o in &mut sim.organisms {
+        o.alive = true;
+        o.energy = 0.2;
+        o.inv_food = 0;
+        o.tools.remove("winter_provisions");
+        o.lineage_id = "oak".into();
+        o.x = 112.;
+        o.y = 100.;
+    }
+    sim.organisms[0].inv_food = 1;
+    sim.organisms[1].tools.insert("winter_provisions".into(), 1);
+    sim.organisms[2].x = 113.;
+    sim.organisms[3].lineage_id = "pine".into();
+    let mut b = Building::new(1, BuildingKind::Bakery, 100, 100, Some("oak".into()), 0);
+    b.stock = 1;
+    b.condition = 1.;
+    sim.buildings.push(b);
+    let counts = food_access(&sim);
+    assert_eq!(counts["oak"], [2, 1, 1, 0]);
+    assert_eq!(counts["pine"], [0, 0, 0, 1]);
+    sim.buildings[0].stock = 0;
+    assert_eq!(food_access(&sim)["oak"], [2, 0, 0, 2]);
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
     let seed = args.next().unwrap().parse().unwrap();
@@ -48,7 +117,7 @@ fn main() {
         let frame = sim.state_json();
         let markets = frame["labor"].as_object().expect("missing market snapshot");
         if let Some(file) = &mut trace {
-            let row = serde_json::json!({"day": day, "markets": markets});
+            let row = serde_json::json!({"day": day, "markets": markets, "food_access": food_access(&sim)});
             writeln!(file, "{row}").expect("write labor trace");
         }
         let mut workers = 0u64;
