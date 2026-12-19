@@ -264,7 +264,12 @@ fn yield_food(sim: &mut Simulation, tribe: &Tribe) {
     let mut collected = 0;
     for a in &mut sim.animals {
         if a.alive && a.keeper.as_deref() == Some(tribe.lineage.as_str()) {
-            if !a.away && !a.is_young(sim.tick_count) && a.is_kept() { head += food_per_head(a.kind); } else {a.milk_collected=false;continue;}
+            if !a.away && !a.is_young(sim.tick_count) && a.is_kept() {
+                head += food_per_head(a.kind);
+            } else {
+                a.milk_collected = false;
+                continue;
+            }
             if matches!(a.kind, AnimalKind::Cow | AnimalKind::Goat) && std::mem::take(&mut a.milk_collected) {
                 collected += 1;
             }

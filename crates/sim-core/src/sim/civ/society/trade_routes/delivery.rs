@@ -189,13 +189,13 @@ pub(super) fn deliver_caravan(sim: &mut Simulation, caravan_id: u32, members: Op
         for &recipient_idx in &recipients {
             let share = if relief { 1 } else { remaining };
             let accepted = add_cargo(sim, recipient_idx, &caravan.cargo, share);
-        if let Some(seller) = sender_idx {
-            // Each recipient pays only for their own share. Unpaid amounts
-            // never carry over to another household.
-            let owed = caravan.unit_price.saturating_mul(accepted).min(budget);
-            budget -= owed;
-            settled += settle_purchase(sim, recipient_idx, seller, owed, &caravan.cargo, bartering);
-        }
+            if let Some(seller) = sender_idx {
+                // Each recipient pays only for their own share. Unpaid amounts
+                // never carry over to another household.
+                let owed = caravan.unit_price.saturating_mul(accepted).min(budget);
+                budget -= owed;
+                settled += settle_purchase(sim, recipient_idx, seller, owed, &caravan.cargo, bartering);
+            }
             delivered += accepted;
             remaining -= accepted;
             if remaining == 0 {

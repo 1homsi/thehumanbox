@@ -29,7 +29,6 @@ pub(crate) fn safe_hearth(grid: &WorldGrid, x: i32, y: i32) -> bool {
     found
 }
 use crate::sim::buildings::BuildingKind;
-use crate::world::tiles::Tile;
 
 fn at_workplace(ctx: &ActionCtx, kinds: &[BuildingKind]) -> bool {
     ctx.sim.buildings.any_near(ctx.ix, ctx.iy, 1, |b| {

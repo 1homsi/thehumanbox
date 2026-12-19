@@ -63,22 +63,11 @@ impl Simulation {
     }
 
     pub(super) fn local_school(&self, idx: usize) -> Option<(i32, i32)> {
-        let pupil = &self.organisms[idx];
-        let home = (pupil.home_x as i32, pupil.home_y as i32);
-        self.school_places
-            .get(&pupil.lineage_id)?
-            .iter()
-            .copied()
-            .filter(|&p| chebyshev(home, p) <= SCHOOL_REACH)
-            .min_by_key(|&p| (chebyshev(home, p), p))
-    }
-
-    pub(super) fn local_school(&self, idx: usize) -> Option<(i32, i32)> {
         let o = &self.organisms[idx];
         let home = (o.home_x as i32, o.home_y as i32);
         let here = (o.x as i32, o.y as i32);
         self.school_places
-            .get(o.lineage_id.as_str())?
+            .get(&o.lineage_id)?
             .iter()
             .copied()
             .filter(|&p| {

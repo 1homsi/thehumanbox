@@ -1218,7 +1218,12 @@ impl Simulation {
             let spared = drinks_spared(self.stride, f.action, repeats);
             // Crossings and sleep are single decisions. Recheck the person's
             // surroundings before another crossing or rest period.
-            if f.action >= 8 && !matches!(f.action, SWIM_ACROSS | FORD_RIVER | HERD_ANIMALS | DEEP_REST | NAP | WEIR) {
+            if f.action >= 8
+                && !matches!(
+                    f.action,
+                    SWIM_ACROSS | FORD_RIVER | HERD_ANIMALS | DEEP_REST | NAP | WEIR
+                )
+            {
                 for _ in 1..repeats - spared {
                     self.org_act(&mut f);
                 }
