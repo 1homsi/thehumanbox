@@ -361,6 +361,17 @@ impl Simulation {
                 );
             }
         }
+        if org.energy < 0.28 && org.inv_food == 0 {
+            if let Some((_, action)) = self.winter_ration_step(idx) {
+                return (
+                    action,
+                    Some("going for winter grain".into()),
+                    "winter_ration",
+                    None,
+                    crate::organism::mind::IntentOp::Keep,
+                );
+            }
+        }
         crate::sim::actions::available_actions_into(
             self,
             idx,

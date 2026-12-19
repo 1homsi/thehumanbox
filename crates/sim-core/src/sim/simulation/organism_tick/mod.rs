@@ -6,6 +6,7 @@ mod ageing;
 mod bonds;
 mod decide;
 mod observe;
+mod ration_trip;
 pub(super) use decide::Choice;
 use observe::SenseLook;
 
