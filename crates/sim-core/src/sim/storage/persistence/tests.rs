@@ -520,6 +520,65 @@ fn valid_saved_counter_is_never_moved_backwards() {
 }
 
 #[test]
+fn a_fishing_weir_survives_reload_and_only_lands_local_adult_fish() {
+    use crate::sim::{actions::try_apply, config::DAY_LENGTH, spatial::SpatialIndex};
+    use crate::world::{grid::WorldGrid, tiles::Tile};
+    let mut s = Simulation::new(81);
+    s.tick_count = 60;
+    s.weather.kind = 0;
+    let o = &mut s.organisms[0];
+    o.x = 100.;
+    o.y = 100.;
+    o.age = o.max_age / 2;
+    o.inv_wood = 2;
+    o.inv_food = 0;
+    for x in 98..=102 {
+        for y in 98..=102 {
+            s.grid.set(x, y, Tile::Grass);
+        }
+    }
+    s.grid.set(101, 100, Tile::Water);
+    let channel = WorldGrid::idx(101, 100);
+    s.grid.depth[channel] = 0.8;
+    let act = |s: &mut Simulation, id| {
+        let spatial = SpatialIndex::build(&s.organisms, 10);
+        try_apply(s, 0, id, 100, 100, &spatial).unwrap_or_default()
+    };
+    assert!(act(&mut s, 2206) > 0.);
+    assert_eq!(act(&mut s, 2206), 0.);
+    assert_eq!(act(&mut s, 2183), 0.);
+    assert_eq!(s.organisms[0].inv_wood, 1);
+    s.grid.depth[channel] = 0.1;
+    assert!(act(&mut s, 2183) > 0.);
+    assert_eq!(s.organisms[0].inv_wood, 0);
+    assert!(!s.organisms[0].has_tool("fish_basket"));
+    s.animals = vec![
+        Animal::new(1, 101., 100., AnimalKind::Fish),
+        Animal::new(2, 102., 100., AnimalKind::Fish),
+    ];
+    s.animals[0].born_tick = 50;
+    s.tick_count += DAY_LENGTH / 4;
+    assert_eq!(act(&mut s, 2183), 0.);
+    let bytes = serde_json::to_vec(&s.to_save_state()).unwrap();
+    let mut s = Simulation::from_save(81, serde_json::from_slice(&bytes).unwrap());
+    assert_eq!(s.organisms[0].fishing_weir, Some((101, 100, 60, 210)));
+    s.animals[0].born_tick = 0;
+    assert_eq!(act(&mut s, 2183), 0.);
+    assert!(s.animals.iter().all(|a| a.alive));
+    s.tick_count += DAY_LENGTH / 4;
+    s.organisms[0].inv_food = s.organisms[0].carry_max() as u8;
+    assert_eq!(act(&mut s, 28), 0.);
+    assert!(s.animals[0].alive);
+    s.organisms[0].inv_food = 0;
+    assert!(act(&mut s, 28) > 0.);
+    assert!(!s.animals[0].alive && s.animals[1].alive);
+    assert_eq!(s.organisms[0].inv_food, 1);
+    s.tick_count = 60 + 3 * DAY_LENGTH;
+    assert_eq!(act(&mut s, 2183), 0.);
+    assert!(s.organisms[0].fishing_weir.is_none());
+}
+
+#[test]
 fn every_animal_kind_survives_a_save() {
     for kind in AnimalKind::ALL {
         let a = Animal::new(1, 10.0, 10.0, kind);

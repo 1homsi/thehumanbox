@@ -102,6 +102,8 @@ pub struct Organism {
 
     pub is_elder: bool,
     pub last_experiment_tick: u64,
+    /// Water tile, placement tick and last inspection tick.
+    pub fishing_weir: Option<(i32, i32, u64, u64)>,
 
     pub directive: String,
     pub directive_until: u64,
@@ -283,6 +285,7 @@ impl Organism {
             home_style_seed: 0,
             is_elder: false,
             last_experiment_tick: 0,
+            fishing_weir: None,
             directive: String::new(),
             directive_until: 0,
             loneliness: 0.0,
