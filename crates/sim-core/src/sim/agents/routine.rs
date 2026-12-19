@@ -277,7 +277,7 @@ impl Simulation {
             .copied()
             .map(|p| around(p, 15, IN_CROWD));
         let school = match group {
-            Group::Child => self.school_for(lineage),
+            Group::Child => self.school_for(lineage, home),
             _ => None,
         };
         let festival = self
@@ -356,9 +356,7 @@ impl Simulation {
             .filter(|&p| chebyshev(p, home) <= WORK_REACH && self.is_good_land_target(p.0, p.1))
     }
 
-    fn school_for(&self, lineage: &str) -> Option<(i32, i32)> {
-        let h = self.lineage_homes.get(lineage)?;
-        let home = (h[0], h[1]);
+    fn school_for(&self, lineage: &str, home: (i32, i32)) -> Option<(i32, i32)> {
         self.buildings
             .iter()
             .filter(|b| {
@@ -371,7 +369,7 @@ impl Simulation {
                 let (fw, fh) = b.kind.footprint();
                 (b.x + fw as i32 / 2, b.y + fh as i32 / 2)
             })
-            .filter(|&p| chebyshev(p, home) <= 24)
+            .filter(|&p| chebyshev(p, home) <= super::working_day::SCHOOL_REACH)
             .min_by_key(|&p| (chebyshev(p, home), p))
     }
 
@@ -587,6 +585,10 @@ impl Simulation {
             }
         }
         let (place, reach) = o.post(activity)?;
+        // A daily plan can outlive a closure or a household move.
+        if activity == Activity::School && self.local_school(idx) != Some(place) {
+            return None;
+        }
         if !o.route.borrow_mut().settles(place, chebyshev(here, place), reach) {
             if o.route.borrow().recently_blocked(place) {
                 return None;
@@ -729,6 +731,38 @@ mod tests {
             water: None,
         });
         sim
+    }
+
+    #[test]
+    fn a_child_attends_the_local_school_and_stops_when_it_closes() {
+        use crate::sim::buildings::{Building, BuildingKind};
+        let mut sim = village(Group::Child);
+        let o = &mut sim.organisms[0];
+        o.age = 400;
+        o.max_age = 4000;
+        o.home_x = 100.;
+        o.home_y = 100.;
+        let lid = o.lineage_id;
+        sim.lineage_homes.insert(lid.to_string(), [180, 100, 1]);
+        for (id, x) in [(1, 180), (2, 110)] {
+            let mut b = Building::new(id, BuildingKind::School, x, 100, Some(lid.to_string()), 0);
+            b.condition = 1.;
+            sim.buildings.push(b);
+        }
+        sim.tick_school_places();
+        let plan = sim.plan_routine(0, 5);
+        assert!(plan.school.is_some_and(|p| chebyshev(p, (110, 100)) <= 3));
+        sim.organisms[0].routine = Some(plan);
+        assert!(sim.routine_step(0).is_some_and(|s| s.action < 8));
+        assert_eq!(sim.local_school(0), plan.school);
+        sim.organisms[0].x = 70.;
+        assert_eq!(sim.local_school(0), None);
+        assert!(sim.routine_step(0).is_none());
+        sim.organisms[0].x = 100.;
+        sim.buildings[1].damage = 0.8;
+        sim.tick_school_places();
+        assert!(sim.routine_step(0).is_none());
+        assert_eq!(sim.plan_routine(0, 5).school, None);
     }
 
     #[test]

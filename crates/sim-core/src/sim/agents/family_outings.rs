@@ -202,11 +202,7 @@ impl Simulation {
         let here = (self.organisms[idx].x as i32, self.organisms[idx].y as i32);
         // In school hours a child's anchor is the school of its tribe (see `working_day`), not its mother.
         let lid = self.organisms[idx].lineage_id;
-        let school = if may_play {
-            self.school_places.get(lid.as_str()).copied()
-        } else {
-            None
-        };
+        let school = if may_play { self.local_school(idx) } else { None };
         let anchor = match (school, self.living_guardian(idx, org_idx_by_id)) {
             (Some(s), _) => s,
             (None, Some(g)) => (self.organisms[g].x as i32, self.organisms[g].y as i32),
