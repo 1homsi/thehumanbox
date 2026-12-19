@@ -155,7 +155,7 @@ impl Simulation {
         );
         me.log_life_rel(
             tick,
-            "service",
+            "religion",
             format!("sat with {name} at the weekly service"),
             Some(id),
             Some(name),
@@ -307,7 +307,7 @@ mod tests {
         assert_eq!(sim.organisms[1].grief_ticks, 70);
         assert!(sim.organisms[1].loneliness < 0.9);
         assert!(sim.organisms[1].org_trust[sim.organisms[0].id.as_str()] > 0.);
-        assert!(sim.organisms[1].life_log.iter().any(|e| e.category == "service"));
+        assert!(sim.organisms[1].life_log.iter().any(|e| e.category == "religion"));
     }
 
     #[test]

@@ -19,7 +19,7 @@ export const LIFE_ENTRY_TEMPLATES: ReadonlyArray<readonly [string, string, Messa
   ['household', 'moved in with {name}', 'dialogs.life.entry.movedInWith'],
   ['household', '{name} moved in with me', 'dialogs.life.entry.movedInWithMe'],
   ['care', 'fed by my child {name}', 'dialogs.life.entry.fedByChild'],
-  ['service', 'sat with {name} at the weekly service', 'dialogs.life.entry.weeklyService'],
+  ['religion', 'sat with {name} at the weekly service', 'dialogs.life.entry.weeklyService'],
   ['farewell', 'parted ways with {name}', 'dialogs.life.entry.partedWays'],
 ]
 
