@@ -1,24 +1,19 @@
-//! The weekly service. Every seventh day, at midday, a tribe that has a temple
-//! gathers there. Its priest walks to the temple and leads the service, and
-//! half of its fit adults (the ones whose index is even) walk over to join in.
-//! Those who set out for the service are thought to be "going to the service",
-//! and the chronicle records when a priest leads one. A tribe with no temple
-//! or shrine near home keeps its day as it always was.
-//!
-//! Each person looks once a minute, at their own minute of the hour, so the
-//! walks set out in a trickle, as in `working_day`.
+//! Weekly worship has two phases: deciding to go, then meeting people on site.
+//! An interrupted trip confers no comfort and generates no public event.
 
 use super::age_stage::AgeStage;
 use super::family_outings::{chebyshev, spread};
 use crate::sim::cosmos::DAY_LENGTH;
 use crate::sim::simulation::Simulation;
+use crate::sim::spatial::SpatialIndex;
 use crate::sim::tech::buildings::BuildingKind as BK;
 
 /// Every seventh day is the day of service.
 const WEEK_DAYS: u64 = 7;
 const SERVICE_DAY: u64 = 6;
 /// The service runs from this fraction of the day to the second.
-const SERVICE_HOURS: (f32, f32) = (0.45, 0.55);
+const GATHER: u64 = DAY_LENGTH * 45 / 100;
+const SESSION: u64 = 60;
 /// A temple must be this close to a tribe's home (in tiles) for the tribe to worship there.
 const TEMPLE_REACH: i32 = 24;
 /// People this close to the temple are in the congregation.
@@ -49,28 +44,42 @@ impl Simulation {
             .min_by_key(|&p| (chebyshev(p, home), p))
     }
 
-    /// On the day of service, at midday: the priest leads, and half the fit adults walk to the temple to join.
-    pub(crate) fn assign_service(&mut self, idx: usize) {
-        let tick = self.tick_count;
-        if !self.on_minute(60, idx as u64) || (tick / DAY_LENGTH) % WEEK_DAYS != SERVICE_DAY {
-            return;
-        }
-        let phase = (tick % DAY_LENGTH) as f32 / DAY_LENGTH as f32;
-        if !(SERVICE_HOURS.0..SERVICE_HOURS.1).contains(&phase) {
-            return;
-        }
+    fn attends_service(&self, idx: usize) -> bool {
+        let o = &self.organisms[idx];
+        if !o.alive
+            || o.journey.is_some()
+            || o.mounted_vehicle.is_some()
+            || o.energy < 0.35
+            || o.hydration < 0.35
+            || o.fear_level > 0.5
+            || o.health < 0.45
+            || o.infection > 0.4
+            || o.water_ticks > 0
+            || matches!(o.age_stage(), AgeStage::Infant | AgeStage::Child)
         {
-            let o = &self.organisms[idx];
-            if !o.alive
-                || o.journey.is_some()
-                || o.wander_target.is_some()
-                || o.energy < 0.35
-                || o.hydration < 0.35
-                || o.fear_level > 0.5
-                || matches!(o.age_stage(), AgeStage::Infant | AgeStage::Child)
-            {
-                return;
-            }
+            return false;
+        }
+        if o.specialty.as_deref() == Some("priest") || o.grief_ticks > 0 {
+            return true;
+        }
+        // A weekly choice stable across reordering, save/load and repeated checks.
+        let week = self.tick_count / DAY_LENGTH / WEEK_DAYS;
+        let key =
+            o.id.as_str()
+                .bytes()
+                .fold(week, |h, b| (h ^ u64::from(b)).wrapping_mul(1099511628211));
+        let interest = 0.55 * o.piety + 0.25 * o.traits.social_tendency + 0.35 * o.loneliness;
+        (((key ^ (key >> 32)) % 1000) as f32) < interest * 1000.
+    }
+
+    pub(crate) fn assign_service(&mut self, idx: usize, spatial: &SpatialIndex) {
+        let tick = self.tick_count;
+        if (tick / DAY_LENGTH) % WEEK_DAYS != SERVICE_DAY || !self.on_minute(SESSION, idx as u64) {
+            return;
+        }
+        let phase = tick % DAY_LENGTH;
+        if !(GATHER..GATHER + 2 * SESSION).contains(&phase) || !self.attends_service(idx) {
+            return;
         }
         let here = (self.organisms[idx].x as i32, self.organisms[idx].y as i32);
         let home = (
@@ -79,43 +88,91 @@ impl Simulation {
         );
         let lineage = self.organisms[idx].lineage_id;
         let priest = self.organisms[idx].specialty.as_deref() == Some("priest");
-        if !priest && !idx.is_multiple_of(2) {
-            return;
-        }
         let Some(temple) = self.temple_for(&lineage, home) else {
             return;
         };
-        if chebyshev(here, temple) <= CONGREGATION {
-            if !priest {
-                self.organisms[idx].think("at the service", tick);
+        if phase >= GATHER + SESSION {
+            if chebyshev(here, temple) <= CONGREGATION {
+                self.join_service(idx, spatial, temple, priest);
             }
+            return;
+        }
+        let o = &self.organisms[idx];
+        if o.intent.is_some() || o.wander_target.is_some() || chebyshev(here, temple) <= CONGREGATION {
             return;
         }
         let target = (
             temple.0 + spread(idx, tick, 9, 2),
             temple.1 + spread(idx, tick, 10, 2),
         );
-        let thought = if priest {
-            "leading the service"
-        } else {
-            "going to the service"
-        };
         if self.set_outing_target(idx, target) {
-            self.organisms[idx].think(thought, tick);
+            self.organisms[idx].think("going to the service", tick);
+        }
+    }
+
+    fn join_service(&mut self, idx: usize, spatial: &SpatialIndex, temple: (i32, i32), priest: bool) {
+        let tick = self.tick_count;
+        let me = &self.organisms[idx];
+        let lineage = me.lineage_id;
+        let here = (me.x as i32, me.y as i32);
+        let companion = spatial
+            .query(temple.0, temple.1, CONGREGATION)
+            .into_iter()
+            .filter(|&j| j != idx && self.organisms[j].lineage_id == lineage && self.attends_service(j))
+            .filter_map(|j| {
+                let other = &self.organisms[j];
+                let at = (other.x as i32, other.y as i32);
+                let distance = chebyshev(here, at);
+                (chebyshev(temple, at) <= CONGREGATION && distance <= 4).then_some((
+                    other.grief_ticks == 0,
+                    distance,
+                    j,
+                ))
+            })
+            .min();
+        let Some((_, _, j)) = companion else {
+            self.organisms[idx].think("a quiet moment at the shrine", tick);
+            return;
+        };
+        let other = &self.organisms[j];
+        let id = other.id.to_string();
+        let name = other.name.clone();
+        let mourning = other.grief_ticks > 0;
+        let me = &mut self.organisms[idx];
+        me.loneliness = (me.loneliness - 0.16).max(0.);
+        me.grief_ticks = me.grief_ticks.saturating_sub(30);
+        let trust = me.org_trust.entry(id.clone()).or_default();
+        *trust = (*trust + 0.04).min(1.);
+        me.think(
             if priest {
-                let name = self
-                    .lineage_names
-                    .get(lineage.as_str())
-                    .cloned()
-                    .unwrap_or_else(|| "A tribe".to_string());
-                crate::sim::world_events::push_event(
-                    &mut self.events,
-                    tick,
-                    "service",
-                    &name,
-                    "the priest leads the weekly service at the temple",
-                );
-            }
+                "leading the service"
+            } else if mourning {
+                "sitting with a mourner"
+            } else {
+                "at the service"
+            },
+            tick,
+        );
+        me.log_life_rel(
+            tick,
+            "service",
+            format!("sat with {name} at the weekly service"),
+            Some(id),
+            Some(name),
+        );
+        if priest {
+            let name = self
+                .lineage_names
+                .get(lineage.as_str())
+                .cloned()
+                .unwrap_or_else(|| "A tribe".to_string());
+            crate::sim::world_events::push_event(
+                &mut self.events,
+                tick,
+                "service",
+                &name,
+                "the priest leads the weekly service at the temple",
+            );
         }
     }
 }
@@ -161,7 +218,7 @@ mod tests {
 
     /// A midday tick on the day of service whose minute matches person `idx`.
     fn service_tick(idx: usize) -> u64 {
-        let base = 6 * DAY_LENGTH + (DAY_LENGTH as f32 * SERVICE_HOURS.0) as u64;
+        let base = 6 * DAY_LENGTH + GATHER;
         base + (idx as u64 + 60 - base % 60) % 60
     }
 
@@ -210,29 +267,75 @@ mod tests {
     fn the_priest_walks_to_the_temple_on_the_day_of_service() {
         let mut sim = temple_town();
         sim.tick_count = service_tick(0);
-        sim.assign_service(0);
+        sim.assign_service(0, &SpatialIndex::build(&sim.organisms, 10));
         let target = sim.organisms[0].wander_target.expect("the priest sets out");
         assert!(chebyshev(target, (110, 100)) <= 3, "target {target:?}");
     }
 
     #[test]
-    fn only_even_adults_join_the_service_and_others_keep_their_day() {
+    fn bereavement_and_belief_replace_seat_number() {
         let mut sim = temple_town();
+        sim.organisms[2].piety = 0.;
+        sim.organisms[2].traits.social_tendency = 0.;
+        sim.organisms[2].loneliness = 0.;
+        sim.organisms[1].grief_ticks = 100;
+        let spatial = SpatialIndex::build(&sim.organisms, 10);
         sim.tick_count = service_tick(2);
-        sim.assign_service(2);
-        assert!(sim.organisms[2].wander_target.is_some(), "an even adult joins");
+        sim.assign_service(2, &spatial);
+        assert!(sim.organisms[2].wander_target.is_none());
         sim.tick_count = service_tick(1);
-        sim.assign_service(1);
-        assert!(sim.organisms[1].wander_target.is_none(), "an odd adult stays");
+        sim.assign_service(1, &spatial);
+        assert!(sim.organisms[1].wander_target.is_some());
+    }
+
+    #[test]
+    fn comfort_requires_a_real_meeting_and_a_standing_temple() {
+        let mut sim = temple_town();
+        sim.organisms[1].grief_ticks = 100;
+        sim.organisms[1].loneliness = 0.9;
+        sim.organisms[1].x = 110.;
+        sim.tick_count = service_tick(1) + SESSION;
+        sim.assign_service(1, &SpatialIndex::build(&sim.organisms, 10));
+        assert_eq!(sim.organisms[1].grief_ticks, 100);
+        sim.organisms[0].x = 111.;
+        let spatial = SpatialIndex::build(&sim.organisms, 10);
+        sim.buildings.last_mut().unwrap().damage = 0.8;
+        sim.assign_service(1, &spatial);
+        assert_eq!(sim.organisms[1].loneliness, 0.9);
+        sim.buildings.last_mut().unwrap().damage = 0.;
+        sim.assign_service(1, &spatial);
+        assert_eq!(sim.organisms[1].grief_ticks, 70);
+        assert!(sim.organisms[1].loneliness < 0.9);
+        assert!(sim.organisms[1].org_trust[sim.organisms[0].id.as_str()] > 0.);
+        assert!(sim.organisms[1].life_log.iter().any(|e| e.category == "service"));
+    }
+
+    #[test]
+    fn a_departure_is_not_a_public_ceremony() {
+        let mut sim = temple_town();
+        sim.tick_count = service_tick(0);
+        sim.assign_service(0, &SpatialIndex::build(&sim.organisms, 10));
+        assert!(!sim.events.iter().any(|e| e.etype == "service"));
+        sim.tick_count += SESSION;
+        sim.organisms[0].x = 111.;
+        sim.organisms[1].x = 110.;
+        sim.organisms[1].grief_ticks = 50;
+        let spatial = SpatialIndex::build(&sim.organisms, 10);
+        sim.organisms[1].infection = 0.8;
+        sim.assign_service(0, &spatial);
+        assert!(!sim.events.iter().any(|e| e.etype == "service"));
+        sim.organisms[1].infection = 0.;
+        sim.assign_service(0, &spatial);
+        assert_eq!(sim.events.iter().filter(|e| e.etype == "service").count(), 1);
     }
 
     #[test]
     fn no_service_on_other_days() {
         let mut sim = temple_town();
         // The sixth day (index 5) is an ordinary day: the same midday hour sets nobody out.
-        let other = 5 * DAY_LENGTH + (DAY_LENGTH as f32 * SERVICE_HOURS.0) as u64;
+        let other = 5 * DAY_LENGTH + GATHER;
         sim.tick_count = other + (60 - other % 60) % 60;
-        sim.assign_service(0);
+        sim.assign_service(0, &SpatialIndex::build(&sim.organisms, 10));
         assert!(sim.organisms[0].wander_target.is_none());
     }
 }

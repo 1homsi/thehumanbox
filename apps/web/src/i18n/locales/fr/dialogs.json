@@ -443,6 +443,7 @@
       "competing": "rivalise avec {name} pour la même personne",
       "movedInWith": "a emménagé chez {name}",
       "movedInWithMe": "{name} a emménagé chez moi",
+      "weeklyService": "aux côtés de {name} pendant l’office hebdomadaire",
       "fedByChild": "nourri par mon enfant {name}",
       "partedWays": "s'est séparé de {name}"
     },

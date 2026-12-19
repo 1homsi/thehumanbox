@@ -461,6 +461,7 @@
       "competing": "rywalizuje z {name} o tę samą osobę",
       "movedInWith": "zamieszkał z {name}",
       "movedInWithMe": "{name} zamieszkał u mnie",
+      "weeklyService": "obok {name} na cotygodniowym nabożeństwie",
       "fedByChild": "karmiony przez moje dziecko: {name}",
       "partedWays": "rozstał się z {name}"
     },

@@ -437,6 +437,7 @@
       "competing": "同じ相手をめぐって{name}と張り合っている",
       "movedInWith": "{name}の家に移り住んだ",
       "movedInWithMe": "{name}が私の家に移り住んだ",
+      "weeklyService": "週に一度の礼拝で{name}の隣に座った",
       "fedByChild": "子の{name}に食べさせてもらった",
       "partedWays": "{name}と別れた"
     },
