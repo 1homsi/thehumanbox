@@ -978,6 +978,65 @@ fn an_exhausted_forager_stops_chasing_distant_memories_for_local_roots() {
 }
 
 #[test]
+fn sick_residents_seek_food_and_water_before_resuming_isolation() {
+    let mut grid = WorldGrid::new(4);
+    for x in 30..=70 {
+        for y in 30..=70 {
+            grid.set(x, y, Tile::Grass);
+        }
+    }
+    let person = |id: &str, x| {
+        Organism::new(
+            id,
+            id.into(),
+            x,
+            50.,
+            0,
+            String::new(),
+            "oak",
+            5000,
+            Traits::default(),
+        )
+    };
+    let mut patient = person("Ada", 50.);
+    patient.infection = 0.6;
+    patient.energy = 0.12;
+    patient.hydration = 0.8;
+    let family = [person("Bo", 49.), person("Cy", 51.)];
+    let choose = |o: &Organism, g: &WorldGrid| {
+        o.choose_action(
+            g,
+            &BuildingList::new(),
+            100,
+            0.,
+            &family,
+            false,
+            0,
+            &mut StdRng::seed_from_u64(17),
+            false,
+            "state",
+            &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 32],
+        )
+    };
+    assert_eq!(choose(&patient, &grid).0, 32);
+    grid.set(52, 50, Tile::Food);
+    assert_eq!(choose(&patient, &grid).1.as_deref(), Some("moving to food"));
+    patient.energy = 0.8;
+    patient.hydration = 0.1;
+    grid.set(50, 49, Tile::Water);
+    assert_eq!(choose(&patient, &grid).0, 9);
+    patient.hydration = 0.8;
+    let (dir, thought) = choose(&patient, &grid);
+    assert_eq!(thought.as_deref(), Some("isolating (sick)"));
+    assert_eq!(crate::organism::organism::DIRECTIONS[dir], (0, 1));
+    patient.danger_memory.insert((50, 51), 0.9);
+    assert_ne!(choose(&patient, &grid).1.as_deref(), Some("isolating (sick)"));
+    patient.danger_memory.clear();
+    grid.set(50, 51, Tile::Fire);
+    assert_ne!(choose(&patient, &grid).1.as_deref(), Some("isolating (sick)"));
+}
+
+#[test]
 fn someone_hungry_with_no_food_known_digs_for_roots_in_the_grass() {
     let (action, thought) = hungry_with_nothing_known(Tile::Grass, None);
     assert_eq!(action, 32);

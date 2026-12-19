@@ -117,6 +117,42 @@ thread_local! {
     };
 }
 
+/// Only step away if the nearest healthy relative will be further away.
+/// Walking away from the average position can lead straight to a child.
+fn distancing_step(grid: &WorldGrid, o: &Organism, kin: &[(f32, f32)]) -> Option<usize> {
+    if kin.is_empty() {
+        return None;
+    }
+    let separation = |x: f32, y: f32| {
+        kin.iter()
+            .map(|&(a, b)| (a - x).abs() + (b - y).abs())
+            .fold(f32::INFINITY, f32::min)
+    };
+    let mut best = separation(o.x, o.y);
+    let mut step = None;
+    for (action, &(dx, dy)) in super::organism::DIRECTIONS.iter().enumerate() {
+        if dx.abs() + dy.abs() != 1 {
+            continue;
+        }
+        let (x, y) = (o.x as i32 + dx, o.y as i32 + dy);
+        let tile = grid.get(x, y);
+        if !tile.walkable()
+            || tile == Tile::Fire
+            || grid.is_wet(tile, x, y)
+            || grid.hazard_at(x, y) >= 0.45
+            || o.danger_memory.get(&(x, y)).is_some_and(|&v| v >= 0.45)
+        {
+            continue;
+        }
+        let distance = separation(o.x + dx as f32, o.y + dy as f32);
+        if distance > best {
+            step = Some(action);
+            best = distance;
+        }
+    }
+    step
+}
+
 impl Organism {
     #[allow(clippy::too_many_arguments)]
     pub fn choose_action(
@@ -364,7 +400,8 @@ impl Organism {
             return (rng.random_range(0..8), thought);
         }
 
-        if self.infection > 0.30 {
+        // Resume distancing once the food and water searches below are satisfied.
+        if self.infection > 0.30 && !hungry && self.hydration >= 0.38 {
             let healthy_kin_nearby: Vec<(f32, f32)> = nearby_people()
                 .filter(|o| {
                     !std::ptr::eq(*o, self)
@@ -375,16 +412,9 @@ impl Organism {
                 .filter(|o| (o.x - self.x).abs() + (o.y - self.y).abs() <= 4.0)
                 .map(|o| (o.x, o.y))
                 .collect();
-            if !healthy_kin_nearby.is_empty() {
+            if let Some(action) = distancing_step(grid, self, &healthy_kin_nearby) {
                 set_thought!("isolating (sick)");
-                let cx =
-                    healthy_kin_nearby.iter().map(|p| p.0).sum::<f32>() / healthy_kin_nearby.len() as f32;
-                let cy =
-                    healthy_kin_nearby.iter().map(|p| p.1).sum::<f32>() / healthy_kin_nearby.len() as f32;
-                let dx = self.x - cx;
-                let dy = self.y - cy;
-                let target = (ix + (dx * 4.0).round() as i32, iy + (dy * 4.0).round() as i32);
-                return (self.toward(target, grid), thought);
+                return (action, thought);
             }
         }
 
