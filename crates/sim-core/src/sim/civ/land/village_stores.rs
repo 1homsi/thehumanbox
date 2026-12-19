@@ -144,31 +144,145 @@ pub(crate) fn deposit(sim: &mut Simulation, lineage: &str, mut grain: u32) -> u3
     grain
 }
 
-/// People with no food of their own take a ration, lowest index first: a loaf from the bakery
-/// when there is one (two meals), otherwise a measure of grain from the granary (one meal).
-pub(crate) fn ration(sim: &mut Simulation, tribe: &Tribe) {
-    if stock_of(sim, &tribe.lineage) == 0 && bread_of(sim, &tribe.lineage) == 0 {
+fn ration_line(sim: &Simulation, tribe: &Tribe) -> Vec<usize> {
+    let mut line: Vec<_> = tribe
+        .members
+        .iter()
+        .copied()
+        .filter(|&i| {
+            let o = &sim.organisms[i];
+            o.alive
+                && o.lineage_id.as_str() == tribe.lineage
+                && o.inv_food == 0
+                && o.tools.get("winter_provisions").copied().unwrap_or_default() == 0
+        })
+        .collect();
+    let priority = |i: usize| {
+        let o = &sim.organisms[i];
+        let vulnerable = o.health < 0.5
+            || o.infection > 0.3
+            || !matches!(o.age_stage(), crate::sim::age_stage::AgeStage::Adult);
+        // Keep the existing queue order for ordinary restocking.
+        if o.energy < 0.45 {
+            (false, (o.energy * 20.) as u32, !vulnerable, o.wealth)
+        } else {
+            (true, 0, false, 0)
+        }
+    };
+    line.sort_by_cached_key(|&i| priority(i));
+    line
+}
+
+/// Between harvest passes a person in serious trouble can collect a meal
+/// from a nearby open store. Leave distant stores to their own neighborhood.
+pub(crate) fn emergency_pickup(sim: &mut Simulation, idx: usize) {
+    let o = &sim.organisms[idx];
+    if !o.alive
+        || o.health <= 0.
+        || o.energy >= 0.28
+        || o.inv_food > 0
+        || o.water_ticks > 0
+        || o.tools.get("winter_provisions").is_some_and(|&n| n > 0)
+    {
         return;
     }
-    let mut taken = 0usize;
-    for &idx in &tribe.members {
-        if taken >= RATIONS_PER_PASS {
-            break;
-        }
-        if sim.organisms[idx].inv_food > 0 {
+    let Some((i, _, _)) = sim
+        .buildings
+        .iter()
+        .enumerate()
+        .filter(|(_, b)| {
+            b.stock > 0
+                && matches!(
+                    b.kind,
+                    BuildingKind::Granary | BuildingKind::Warehouse | BuildingKind::Bakery
+                )
+                && b.owner_lineage.as_deref() == Some(o.lineage_id.as_str())
+                && b.is_operational()
+        })
+        .map(|(i, b)| {
+            let (x, y) = (o.x as i32, o.y as i32);
+            let (bx, by) = b.closest_footprint_tile(x, y);
+            (i, (bx - x).abs().max((by - y).abs()), b.id)
+        })
+        .filter(|&(_, d, _)| d <= 6)
+        .min_by_key(|&(_, d, id)| (d, id))
+    else {
+        return;
+    };
+    let store = &mut sim.buildings[i];
+    store.stock -= 1;
+    sim.organisms[idx].inv_food = if store.kind == BuildingKind::Bakery {
+        LOAF_MEALS
+    } else {
+        1
+    };
+}
+
+/// Empty cupboards are served in order of need. A second hungry resident can
+/// share a loaf before a household puts the second portion away.
+pub(crate) fn ration(sim: &mut Simulation, tribe: &Tribe) {
+    // Regular rounds happen only once a day. Never close the line on
+    // residents already below the threshold for eating an emergency meal.
+    let counters = sim
+        .buildings
+        .iter()
+        .filter(|b| {
+            b.owner_lineage.as_deref() == Some(&tribe.lineage)
+                && b.is_operational()
+                && b.stock > 0
+                && matches!(
+                    b.kind,
+                    BuildingKind::Granary | BuildingKind::Warehouse | BuildingKind::Bakery
+                )
+        })
+        .count()
+        .min(4);
+    if counters == 0 {
+        return;
+    }
+    let mut line = ration_line(sim, tribe).into_iter().peekable();
+    // Reserve one portion per resident for emergencies. A full store can
+    // still supply tomorrow's meals before people become hungry.
+    let winter = sim.season() == "scarcity";
+    let mut spare = if winter {
+        stock_of(sim, &tribe.lineage)
+            .saturating_add(bread_of(sim, &tribe.lineage).saturating_mul(u32::from(LOAF_MEALS)))
+            .saturating_sub(tribe.members.len() as u32)
+    } else {
+        u32::MAX
+    };
+    let mut slot = 0;
+    while let Some(idx) = line.next() {
+        let person = &sim.organisms[idx];
+        if (slot >= RATIONS_PER_PASS * counters && person.energy >= 0.28)
+            || (slot >= RATIONS_PER_PASS && person.energy >= 0.45)
+            || (person.energy >= 0.55 && spare == 0)
+        {
             continue;
         }
+        slot += 1;
         let tick = sim.tick_count;
-        if take_loaf(sim, &tribe.lineage) {
-            sim.organisms[idx].inv_food = LOAF_MEALS;
+        if (person.energy < 0.55 || spare >= u32::from(LOAF_MEALS)) && take_loaf(sim, &tribe.lineage) {
+            spare = spare.saturating_sub(u32::from(LOAF_MEALS));
+            let split = line.peek().is_some_and(|&next| {
+                let energy = sim.organisms[next].energy;
+                energy < 0.28 || (energy < 0.45 && slot < RATIONS_PER_PASS * counters)
+            });
+            if split {
+                slot += 1;
+                let next = line.next().unwrap();
+                sim.organisms[next].inv_food = 1;
+                sim.organisms[next].think("sharing a loaf from the bakery", tick);
+            }
+            sim.organisms[idx].inv_food = LOAF_MEALS - u8::from(split);
             sim.organisms[idx].think("eating bread from the bakery", tick);
         } else if take_one(sim, &tribe.lineage) {
+            spare = spare.saturating_sub(1);
             sim.organisms[idx].inv_food = 1;
             sim.organisms[idx].think("eating from the granary", tick);
         } else {
-            continue;
+            break;
         }
-        taken += 1;
     }
 }
 
@@ -198,24 +312,31 @@ pub(crate) fn bake(sim: &mut Simulation, tribe: &Tribe) {
         return;
     }
     let before = bread_of(sim, &tribe.lineage);
-    if before >= BAKERY_CAP {
-        return;
-    }
-    let mut baked = 0u32;
-    for _ in 0..BAKE_GRAIN.min(BAKERY_CAP - before) {
-        if take_one(sim, &tribe.lineage) {
-            baked += 1;
+    // Each oven owns its shelf space. Refill the emptiest neighborhoods
+    // first and withdraw only the grain that fits in each batch.
+    let mut ovens: Vec<_> = sim
+        .buildings
+        .iter()
+        .enumerate()
+        .filter(|(_, b)| {
+            b.kind == BuildingKind::Bakery
+                && b.is_operational()
+                && b.owner_lineage.as_deref() == Some(tribe.lineage.as_str())
+                && b.stock < BAKERY_CAP
+        })
+        .flat_map(|(i, b)| {
+            (b.stock..(b.stock + BAKE_GRAIN).min(BAKERY_CAP)).map(move |level| (level, b.id, i))
+        })
+        .collect();
+    ovens.sort_unstable();
+    let mut loaves = 0;
+    for (_, _, i) in ovens {
+        if !take_one(sim, &tribe.lineage) {
+            break;
         }
+        sim.buildings[i].stock += 1;
+        loaves += 1;
     }
-    let Some(oven) = sim.buildings.iter_mut().find(|b| {
-        b.kind == BuildingKind::Bakery
-            && b.is_operational()
-            && b.owner_lineage.as_deref() == Some(tribe.lineage.as_str())
-    }) else {
-        return;
-    };
-    let loaves = baked.min(BAKERY_CAP - before);
-    oven.stock += loaves;
     if before == 0 && loaves > 0 {
         let name = sim
             .lineage_names
@@ -620,6 +741,104 @@ mod tests {
     }
 
     #[test]
+    fn winter_pickups_use_only_the_surplus_until_someone_is_hungry() {
+        let mut sim = Simulation::new(5015);
+        sim.tick_count = 2 * crate::sim::config::SEASON_LENGTH;
+        sim.buildings.clear();
+        sim.buildings.push(granary(1, "oak", 5));
+        let tribe = Tribe {
+            lineage: "oak".into(),
+            members: (0..4).collect(),
+            dwellings: vec![],
+        };
+        for &i in &tribe.members {
+            let o = &mut sim.organisms[i];
+            o.lineage_id = "oak".into();
+            o.inv_food = 0;
+            o.energy = 0.8;
+        }
+        ration(&mut sim, &tribe);
+        assert_eq!(sim.organisms[0].inv_food, 1);
+        assert_eq!(stock_of(&sim, "oak"), 4);
+        sim.organisms[3].energy = 0.2;
+        ration(&mut sim, &tribe);
+        assert_eq!(sim.organisms[3].inv_food, 1);
+        assert_eq!(stock_of(&sim, "oak"), 3);
+    }
+
+    #[test]
+    fn winter_rations_cover_immediate_need_beyond_the_daily_limit() {
+        let mut sim = Simulation::new(5014);
+        sim.tick_count = 2 * crate::sim::config::SEASON_LENGTH;
+        sim.buildings.clear();
+        sim.buildings.push(granary(1, "oak", 10));
+        let tribe = Tribe {
+            lineage: "oak".into(),
+            members: (0..8).collect(),
+            dwellings: vec![],
+        };
+        for &i in &tribe.members {
+            let o = &mut sim.organisms[i];
+            o.lineage_id = "oak".into();
+            o.inv_food = 0;
+            o.energy = 0.2;
+        }
+        sim.organisms[0].energy = 0.9;
+        sim.organisms[1].tools.insert("winter_provisions".into(), 1);
+        ration(&mut sim, &tribe);
+        assert!(sim.organisms[2..8].iter().all(|o| o.inv_food == 1));
+        assert_eq!(sim.organisms[0].inv_food, 0);
+        assert_eq!(sim.organisms[1].inv_food, 0);
+        assert_eq!(stock_of(&sim, "oak"), 4);
+        ration(&mut sim, &tribe);
+        assert_eq!(stock_of(&sim, "oak"), 4);
+    }
+
+    #[test]
+    fn emergency_pickup_requires_local_need_and_debits_only_once() {
+        let mut s = Simulation::new(5013);
+        s.buildings.clear();
+        s.buildings.push(granary(1, "oak", 3));
+        s.buildings.push(granary(2, "elm", 3));
+        let o = &mut s.organisms[0];
+        o.lineage_id = "oak".into();
+        o.energy = 0.1;
+        o.inv_food = 0;
+        o.x = s.buildings[0].x as f32 + 12.;
+        o.y = s.buildings[0].y as f32;
+        emergency_pickup(&mut s, 0);
+        assert_eq!(s.organisms[0].inv_food, 0);
+        s.organisms[0].x -= 10.;
+        s.organisms[0].tools.insert("winter_provisions".into(), 1);
+        emergency_pickup(&mut s, 0);
+        assert_eq!(s.organisms[0].inv_food, 0);
+        s.organisms[0].tools.remove("winter_provisions");
+        emergency_pickup(&mut s, 0);
+        emergency_pickup(&mut s, 0);
+        assert_eq!(s.organisms[0].inv_food, 1);
+        assert_eq!(s.buildings[0].stock, 2);
+        assert_eq!(s.buildings[1].stock, 3);
+    }
+
+    #[test]
+    fn urgent_cases_go_first_without_reordering_ordinary_pickups() {
+        let mut sim = Simulation::new(5012);
+        let tribe = Tribe {
+            lineage: "t".into(),
+            members: vec![0, 1, 2, 3],
+            dwellings: vec![],
+        };
+        for i in 0..4 {
+            sim.organisms[i].lineage_id = "t".into();
+            sim.organisms[i].inv_food = 0;
+            sim.organisms[i].energy = [0.9, 0.55, 0.3, 0.1][i];
+        }
+        assert_eq!(ration_line(&sim, &tribe), vec![3, 2, 0, 1]);
+        sim.organisms[3].tools.insert("winter_provisions".into(), 1);
+        assert_eq!(ration_line(&sim, &tribe), vec![2, 0, 1]);
+    }
+
+    #[test]
     fn a_hungry_member_takes_a_ration_from_the_granary() {
         let mut sim = Simulation::new(5_004);
         sim.buildings.clear();
@@ -889,6 +1108,104 @@ mod bread_tests {
         assert_eq!(grain(&sim), 8);
         assert_eq!(loaves(&sim), 2);
         assert_eq!(bread_of(&sim, &tribe.lineage), 2);
+    }
+
+    #[test]
+    fn empty_bakery_gets_grain_even_if_another_shelf_is_full() {
+        let (mut sim, tribe) = village(7501, 3, true, Some(BuildingKind::Windmill));
+        sim.buildings
+            .iter_mut()
+            .find(|b| b.kind == BuildingKind::Bakery)
+            .unwrap()
+            .stock = BAKERY_CAP;
+        for id in [950, 951] {
+            let mut oven = Building::new(id, BuildingKind::Bakery, 125, 120, Some(tribe.lineage.clone()), 0);
+            oven.condition = 1.;
+            sim.buildings.push(oven);
+        }
+        bake(&mut sim, &tribe);
+        assert_eq!(bread_of(&sim, &tribe.lineage), BAKERY_CAP + 3);
+        assert_eq!(grain(&sim), 0);
+        assert!(sim
+            .buildings
+            .iter()
+            .filter(|b| b.kind == BuildingKind::Bakery)
+            .all(|b| b.stock <= BAKERY_CAP));
+    }
+
+    #[test]
+    fn two_empty_bakeries_share_the_last_batch() {
+        let (mut sim, tribe) = village(7503, 2, true, Some(BuildingKind::Windmill));
+        let mut oven = Building::new(
+            952,
+            BuildingKind::Bakery,
+            125,
+            120,
+            Some(tribe.lineage.clone()),
+            0,
+        );
+        oven.condition = 1.;
+        sim.buildings.push(oven);
+        bake(&mut sim, &tribe);
+        assert_eq!(grain(&sim), 0);
+        assert_eq!(loaves(&sim), 1);
+        assert_eq!(sim.buildings.last().unwrap().stock, 1);
+    }
+
+    #[test]
+    fn split_loaves_count_each_guest_against_the_counter_limit() {
+        let (mut sim, mut tribe) = village(7504, 0, true, None);
+        sim.buildings
+            .iter_mut()
+            .find(|b| b.kind == BuildingKind::Bakery)
+            .unwrap()
+            .stock = 4;
+        tribe.members = (0..6).collect();
+        for &i in &tribe.members {
+            let o = &mut sim.organisms[i];
+            o.lineage_id = tribe.lineage.as_str().into();
+            o.energy = 0.35;
+            o.inv_food = 0;
+            o.tools.clear();
+        }
+        ration(&mut sim, &tribe);
+        assert_eq!(loaves(&sim), 2);
+        assert_eq!(
+            tribe
+                .members
+                .iter()
+                .filter(|&&i| sim.organisms[i].inv_food == 1)
+                .count(),
+            4
+        );
+    }
+
+    #[test]
+    fn one_loaf_reaches_two_hungry_people_before_a_well_fed_neighbor() {
+        let (mut sim, mut tribe) = village(7502, 0, true, None);
+        sim.buildings
+            .iter_mut()
+            .find(|b| b.kind == BuildingKind::Bakery)
+            .unwrap()
+            .stock = 1;
+        tribe.members = vec![0, 1, 2, 3];
+        for (i, energy) in [0.9, 0.3, 0.1, 0.05].into_iter().enumerate() {
+            let o = &mut sim.organisms[i];
+            o.lineage_id = tribe.lineage.as_str().into();
+            o.energy = energy;
+            o.inv_food = 0;
+        }
+        sim.organisms[3].tools.insert("winter_provisions".into(), 1);
+        ration(&mut sim, &tribe);
+        assert_eq!(
+            tribe
+                .members
+                .iter()
+                .map(|&i| sim.organisms[i].inv_food)
+                .collect::<Vec<_>>(),
+            [0, 1, 1, 0]
+        );
+        assert_eq!(bread_of(&sim, &tribe.lineage), 0);
     }
 
     #[test]
