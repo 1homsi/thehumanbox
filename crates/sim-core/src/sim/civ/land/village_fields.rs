@@ -203,14 +203,15 @@ fn harvest_ripe(sim: &mut Simulation, tribe: &Tribe) {
             sim.organisms[actor].think("cutting down a ruined field", tick);
             continue;
         }
+        let carried = sim.organisms[actor].inv_food;
         if let Some(result) = harvest_crop(sim, actor, x, y) {
             // The harvest was credited to the hands that brought it in; it goes into the
             // granary instead (with the granary and windmill bonus), and only what does not
             // fit stays with them.
             let grain = (result.yield_units as f32 * village_stores::yield_factor(sim, &tribe.lineage))
                 .round() as u32;
-            let person = &mut sim.organisms[actor];
-            person.inv_food = person.inv_food.saturating_sub(result.yield_units);
+            // A saturated inventory may have accepted only part of the crop.
+            sim.organisms[actor].inv_food = carried;
             // With a cart on its roads the harvest waits at the field for it; otherwise it is brought in by hand.
             if !village_carts::haul_harvest(sim, &tribe.lineage, (x, y), grain) {
                 let left = village_stores::deposit(sim, &tribe.lineage, grain);
