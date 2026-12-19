@@ -201,7 +201,7 @@ fn crowd(seed: u64, n: usize) -> Vec<Organism> {
 }
 
 #[test]
-fn food_recipient_matches_the_original_selection() {
+fn food_recipient_matches_the_ordered_neighborhood_scan() {
     let mut picked = 0;
     for seed in 1..=40u64 {
         let organisms = crowd(seed, 70);
@@ -217,6 +217,52 @@ fn food_recipient_matches_the_original_selection() {
         }
     }
     assert!(picked > 1_000, "the crowds rarely had anyone to feed: {picked}");
+}
+
+#[test]
+fn founders_are_not_siblings_and_family_survives_migration() {
+    let mut people = vec![
+        test_org("a", "Ada", "oak", 10., 10.),
+        test_org("b", "Bo", "oak", 11., 10.),
+        test_org("c", "Cy", "elm", 12., 10.),
+    ];
+    people[0].parent_id = "genesis".into();
+    people[1].parent_id = "genesis".into();
+    people[2].father_id = Some("a".into());
+    people[1].energy = 0.17;
+    people[2].energy = 0.25;
+    let spatial = SpatialIndex::build(&people, 10);
+    let pick = |p: &[Organism]| pick_food_recipient(0, p, &spatial, 600, &mut Vec::new());
+    assert_eq!(pick(&people), Some(2));
+    people[1].energy = 0.05;
+    assert_eq!(pick(&people), Some(1));
+    people[1].tools.insert("winter_provisions".into(), 1);
+    assert_eq!(pick(&people), Some(2));
+}
+
+#[test]
+fn sharing_spends_spare_meals_before_energy_and_keeps_the_last_ration() {
+    let mut p = vec![
+        test_org("a", "Ada", "oak", 10., 10.),
+        test_org("b", "Bo", "oak", 11., 10.),
+    ];
+    p[0].inv_food = 2;
+    p[0].energy = 0.9;
+    p[1].energy = 0.1;
+    let spatial = SpatialIndex::build(&p, 10);
+    let give =
+        |p: &mut [Organism], tick| share_food(0, p, &spatial, tick, &mut Default::default(), &mut vec![]);
+    assert!(give(&mut p, 200) > 0.);
+    assert_eq!(p[0].inv_food, 1);
+    assert_eq!(p[0].energy, 0.9);
+    assert!((p[1].energy - 0.4).abs() < 1e-5);
+    p[1].energy = 0.1;
+    assert!(give(&mut p, 400) > 0.);
+    assert_eq!(p[0].inv_food, 1);
+    assert!((p[0].energy + p[1].energy - 1.).abs() < 1e-5);
+    p[0].energy = 0.2;
+    assert_eq!(give(&mut p, 600), 0.);
+    assert_eq!(p[0].last_fed_kin, 400);
 }
 
 #[test]
