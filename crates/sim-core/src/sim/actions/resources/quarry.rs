@@ -11,6 +11,8 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     // Masonry and stone tools dramatically improve quarrying yield and speed
     let (yield_amount, reward): (u8, f32) = if disc.contains("masonry") {
         (2, 0.016) // masonry: efficient extraction, 2 stone
+    } else if ctx.org().has_tool("stone_tools") {
+        (2, 0.012)
     } else if disc.contains("stone_tools") || disc.contains("toolmaking") {
         (1, 0.012) // basic tools: improved yield
     } else {
