@@ -21,6 +21,8 @@ const PLACE_REACH: i32 = 20;
 const FIRE_REACH: i32 = 12;
 /// People this close to the gathering place are in the crowd.
 const CROWD: i32 = 6;
+/// People can hear a conversation within two tiles of their seat.
+const CONVERSATION: i32 = 2;
 pub(crate) const CLOSE_AFTER: u8 = 3;
 /// People farther than this from the gathering place do not walk to it.
 const CALL_REACH: i32 = 14;
@@ -468,10 +470,25 @@ impl Simulation {
         }
         let places = std::mem::take(&mut self.evening_places);
 
+        // Index occupied seats once. Families sharing a venue can mingle,
+        // and a large crowd still gives each person just one social benefit.
+        let mut seats = crate::hashing::FxHashMap::default();
+        for o in &self.organisms {
+            if !o.alive || o.water_ticks > 0 || o.mounted_vehicle.is_some() {
+                continue;
+            }
+            let Some(&center) = places.get(o.lineage_id.as_str()) else {
+                continue;
+            };
+            let here = (o.x as i32, o.y as i32);
+            if chebyshev(here, center) <= CROWD && self.grid.get(here.0, here.1) != Tile::Fire {
+                *seats.entry((center, here)).or_insert(0usize) += 1;
+            }
+        }
         let day = tick / DAY_LENGTH;
         for idx in 0..self.organisms.len() {
             let o = &self.organisms[idx];
-            if !o.alive {
+            if !o.alive || o.water_ticks > 0 || o.mounted_vehicle.is_some() {
                 continue;
             }
             let Some(&center) = places.get(o.lineage_id.as_str()) else {
@@ -479,6 +496,20 @@ impl Simulation {
             };
             let here = (o.x as i32, o.y as i32);
             if chebyshev(here, center) <= CROWD {
+                if self.grid.get(here.0, here.1) == Tile::Fire {
+                    continue;
+                }
+                let company = (-CONVERSATION..=CONVERSATION).any(|dx| {
+                    (-CONVERSATION..=CONVERSATION).any(|dy| {
+                        let seat = (here.0 + dx, here.1 + dy);
+                        seats
+                            .get(&(center, seat))
+                            .is_some_and(|&n| n > usize::from(seat == here))
+                    })
+                });
+                if !company {
+                    continue;
+                }
                 let o = &mut self.organisms[idx];
                 o.joy_ticks = (o.joy_ticks + 3).min(1200);
                 o.loneliness = (o.loneliness - 0.002).max(0.0);
@@ -660,6 +691,8 @@ mod tests {
     #[test]
     fn the_crowd_at_the_fire_feels_the_company() {
         let mut sim = tribe();
+        sim.organisms[1].x = 107.;
+        sim.organisms[1].y = 100.;
         sim.organisms[0].x = 106.0;
         sim.organisms[0].y = 100.0;
         sim.organisms[0].loneliness = 0.5;
@@ -668,6 +701,45 @@ mod tests {
         sim.tick_evening_gatherings();
         assert!(sim.organisms[0].joy_ticks > joy_before);
         assert!(sim.organisms[0].loneliness < 0.5);
+    }
+
+    #[test]
+    fn company_requires_a_present_neighbor_and_ends_when_they_leave() {
+        let mut sim = tribe();
+        for o in &mut sim.organisms {
+            o.x = 106.;
+            o.y = 100.;
+            o.loneliness = 0.5;
+            o.joy_ticks = 0;
+        }
+        sim.organisms[1].alive = false;
+        sim.organisms[2].x = 112.;
+        sim.organisms[3].water_ticks = 3;
+        sim.tick_count = dusk_tick();
+        sim.tick_evening_gatherings();
+        assert_eq!(sim.organisms[0].loneliness, 0.5);
+        assert_eq!(sim.organisms[0].joy_ticks, 0);
+        sim.organisms[2].x = 108.;
+        sim.tick_count += 1;
+        sim.tick_evening_gatherings();
+        assert_eq!(sim.organisms[0].joy_ticks, 3);
+        assert_eq!(sim.organisms[2].joy_ticks, 3);
+        assert_eq!(sim.organisms[3].joy_ticks, 0);
+        sim.organisms[2].x = 115.;
+        sim.tick_count += 1;
+        sim.tick_evening_gatherings();
+        assert_eq!(sim.organisms[0].joy_ticks, 3);
+        // Another family can join at the very same spot. More people do
+        // not multiply the per-tick benefit.
+        sim.organisms[2].lineage_id = "visitors".into();
+        sim.evening_places.insert("visitors".into(), (106, 100));
+        sim.organisms[2].x = 106.;
+        sim.organisms[3].water_ticks = 0;
+        sim.tick_count += 1;
+        sim.tick_evening_gatherings();
+        assert_eq!(sim.organisms[0].joy_ticks, 6);
+        assert_eq!(sim.organisms[2].joy_ticks, 6);
+        assert_eq!(sim.organisms[3].joy_ticks, 3);
     }
 
     #[test]
