@@ -96,6 +96,10 @@ fn within(h: u64, range: i32) -> i32 {
 }
 
 const WORKDAY: (u64, u64, u64, u64) = (60, 270, 330, 420);
+pub(crate) const SCHOOL_START: u64 = WORKDAY.0;
+pub(crate) fn lunch_break(phase: u64) -> bool {
+    (WORKDAY.1..WORKDAY.2).contains(&phase)
+}
 
 const EVENING: (u64, u64) = (420, 510);
 
@@ -119,6 +123,7 @@ impl Routine {
             },
             Group::Child => match phase {
                 p if p < start => Activity::Sleep,
+                p if lunch_break(p) => Activity::Meal,
                 p if p < 360 && self.school.is_some() => Activity::School,
                 p if p < EVENING.0 => Activity::Play,
                 p if p < 480 => evening,
@@ -690,6 +695,19 @@ mod tests {
         assert_eq!(r.activity_at(300), Activity::Meal);
         assert_eq!(r.place_of(Activity::Meal), None);
         assert_eq!(r.activity_at(400), Activity::Work);
+        let mut child = routine(Group::Child, WINTER);
+        for school in [None, Some((14, 14))] {
+            child.school = school;
+            let usual = if school.is_some() {
+                Activity::School
+            } else {
+                Activity::Play
+            };
+            assert_eq!(child.activity_at(269), usual);
+            assert_eq!(child.activity_at(270), Activity::Meal);
+            assert_eq!(child.activity_at(329), Activity::Meal);
+            assert_eq!(child.activity_at(330), usual);
+        }
     }
 
     #[test]
