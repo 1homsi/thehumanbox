@@ -345,8 +345,56 @@ impl Simulation {
         let min_dist = 30 + (curiosity * 40.0) as i32;
         let max_dist = 90 + (curiosity * 110.0) as i32;
         if let Some(target) = self.find_distant_land_target(x, y, min_dist, max_dist) {
-            self.organisms[idx].begin_journey(target, "exploring distant land", self.tick_count);
+            self.set_out_to_explore(idx, target);
         }
+    }
+
+    /// Only discretionary exploration can wait. Relocation and emergency
+    /// travel still use their own departure rules.
+    fn set_out_to_explore(&mut self, idx: usize, target: (i32, i32)) {
+        use crate::organism::organism::Carried;
+        use crate::sim::buildings::BuildingKind;
+        use crate::sim::civ::land::village_stores::RATIONS_PER_PASS;
+        let o = &self.organisms[idx];
+        if o.route.borrow().recently_blocked(target) {
+            return;
+        }
+        let (x, y) = (o.x as i32, o.y as i32);
+        let distance = x.abs_diff(target.0).max(y.abs_diff(target.1));
+        if self.season() == "scarcity" && distance >= 30 {
+            // Allow one meal per 40 tiles, with an extra for hard winters.
+            let need = distance.div_ceil(40) + u32::from(self.hard_winter);
+            let packed =
+                u32::from(o.inv_food) + u32::from(o.tools.get("winter_provisions").copied().unwrap_or(0));
+            let missing = need.saturating_sub(packed);
+            if missing > 0 {
+                // Leave at least one full village ration pass on the shelf.
+                let mut best = None;
+                self.buildings.visit_near(x, y, 1, |i, b| {
+                    if b.kind == BuildingKind::Granary
+                        && b.owner_lineage == Some(o.lineage_id)
+                        && b.is_operational()
+                        && b.stock >= missing + RATIONS_PER_PASS as u32
+                    {
+                        let (bx, by) = b.closest_footprint_tile(x, y);
+                        let key = (std::cmp::Reverse(b.stock), b.id, i);
+                        if x.abs_diff(bx) + y.abs_diff(by) <= 1 && best.is_none_or(|old| key < old) {
+                            best = Some(key);
+                        }
+                    }
+                    false
+                });
+                let Some((_, _, i)) = best.filter(|_| {
+                    o.room_for(Carried::Food) >= missing && o.water_ticks == 0 && o.mounted_vehicle.is_none()
+                }) else {
+                    self.organisms[idx].think("waiting for food before exploring", self.tick_count);
+                    return;
+                };
+                self.buildings[i].stock -= missing;
+                self.organisms[idx].inv_food += missing as u8;
+            }
+        }
+        self.organisms[idx].begin_journey(target, "exploring distant land", self.tick_count);
     }
 
     pub(crate) fn find_distant_land_target(
@@ -421,5 +469,94 @@ impl Simulation {
             }
         }
         best
+    }
+}
+
+#[cfg(test)]
+mod travel_rations {
+    use super::*;
+    use crate::sim::{
+        buildings::{Building, BuildingKind},
+        config::SEASON_LENGTH,
+    };
+
+    fn winter() -> Simulation {
+        let mut s = Simulation::new(42);
+        s.tick_count = 2 * SEASON_LENGTH;
+        s.hard_winter = false;
+        s.buildings.clear();
+        let o = &mut s.organisms[0];
+        o.x = 100.;
+        o.y = 100.;
+        o.inv_food = 0;
+        o.tools.clear();
+        o.journey = None;
+        o.wander_target = None;
+        s
+    }
+
+    #[test]
+    fn pack_only_the_shortfall_and_leave_village_rations() {
+        let mut s = winter();
+        s.hard_winter = true;
+        let o = &mut s.organisms[0];
+        o.inv_food = 1;
+        o.tools.insert("winter_provisions".into(), 1);
+        let mut store = Building::new(
+            1,
+            BuildingKind::Granary,
+            101,
+            100,
+            Some(o.lineage_id.to_string()),
+            0,
+        );
+        store.condition = 1.;
+        store.stock = 5;
+        s.buildings.push(store);
+        s.set_out_to_explore(0, (220, 100));
+        assert!(s.organisms[0].journey.is_none());
+        assert_eq!(s.buildings[0].stock, 5);
+        s.buildings[0].stock = 6;
+        s.organisms[0].route.borrow_mut().mark_blocked((220, 100));
+        s.set_out_to_explore(0, (220, 100));
+        assert_eq!(s.buildings[0].stock, 6);
+        s.set_out_to_explore(0, (100, 220));
+        assert_eq!(s.organisms[0].journey.as_ref().unwrap().target, (100, 220));
+        assert_eq!(s.organisms[0].inv_food, 3);
+        assert_eq!(s.organisms[0].tools["winter_provisions"], 1);
+        assert_eq!(s.buildings[0].stock, 4);
+    }
+
+    #[test]
+    fn winter_explorers_cannot_draw_from_remote_foreign_or_ruined_stores() {
+        let mut s = winter();
+        let owner = s.organisms[0].lineage_id;
+        for (id, x, lid, damage) in [
+            (1, 105, owner, 0.),
+            (2, 101, "other".into(), 0.),
+            (3, 100, owner, 1.),
+        ] {
+            let mut b = Building::new(id, BuildingKind::Granary, x, 100, Some(lid.to_string()), 0);
+            b.condition = 1.;
+            b.damage = damage;
+            b.stock = 20;
+            s.buildings.push(b);
+        }
+        s.set_out_to_explore(0, (180, 100));
+        assert!(s.organisms[0].journey.is_none());
+        assert!(s.buildings.iter().all(|b| b.stock == 20));
+        s.organisms[0].tools.insert("winter_provisions".into(), 2);
+        s.set_out_to_explore(0, (180, 100));
+        assert!(s.organisms[0].journey.is_some());
+        assert_eq!(s.organisms[0].inv_food, 0);
+    }
+
+    #[test]
+    fn summer_exploration_does_not_require_a_granary() {
+        let mut s = winter();
+        s.tick_count = 0;
+        s.set_out_to_explore(0, (180, 100));
+        assert!(s.organisms[0].journey.is_some());
+        assert_eq!(s.organisms[0].inv_food, 0);
     }
 }

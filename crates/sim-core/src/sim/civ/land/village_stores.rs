@@ -21,7 +21,7 @@ use crate::world::tiles::Tile;
 /// Measures of grain one granary holds.
 pub(crate) const GRANARY_CAP: u32 = 60;
 /// Most rations one village takes from its stores in one pass.
-const RATIONS_PER_PASS: usize = 4;
+pub(crate) const RATIONS_PER_PASS: usize = 4;
 /// Loaves a bakery keeps at most.
 pub(crate) const BAKERY_CAP: u32 = 12;
 /// Measures of grain a bakery bakes in one pass; each measure becomes one loaf.
