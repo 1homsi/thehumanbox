@@ -430,7 +430,6 @@ impl Simulation {
         }
     }
 
-    /// Runs each evening: the tribe gathers, and those in the crowd feel the company.
     /// Seat people in small groups. Local buckets bound the search in a
     /// crowded capital, and the same guest cannot join two conversations.
     fn evening_conversations(&mut self, places: &BTreeMap<String, (i32, i32)>, introductions: bool) {
@@ -441,6 +440,10 @@ impl Simulation {
                 || o.infection >= 0.4
                 || o.fear_level > 0.55
                 || o.water_ticks > 0
+                || o.shift.is_some()
+                || o.work.is_some()
+                || o.energy < 0.3
+                || o.hydration < 0.3
                 || o.journey.is_some()
                 || o.age_stage() == AgeStage::Infant
             {
@@ -576,6 +579,8 @@ impl Simulation {
         }
 
         let day = tick / DAY_LENGTH;
+        let scarce = self.season() == "scarcity";
+        let remaining = dusk + EVENING_TICKS - phase;
         for idx in 0..self.organisms.len() {
             let o = &self.organisms[idx];
             if !o.alive {
@@ -591,13 +596,22 @@ impl Simulation {
                 continue;
             }
             let fit = o.energy > 0.6 && o.hydration > 0.5 && o.health > 0.5;
-            let free = o.journey.is_none() && o.wander_target.is_none();
+            let free = o.journey.is_none()
+                && o.wander_target.is_none()
+                && o.work.is_none()
+                && o.shift.is_none()
+                && o.water_ticks == 0
+                && o.mounted_vehicle.is_none()
+                && o.nursing_until <= tick;
             let grown = AgeStage::from_age(o.age, o.max_age) != AgeStage::Infant
                 && AgeStage::from_age(o.age, o.max_age) != AgeStage::Child;
             if !fit || !free || !grown || chebyshev(here, center) > CALL_REACH {
                 continue;
             }
             if o.intent.is_some() || o.infection >= 0.4 || o.fear_level > 0.55 {
+                continue;
+            }
+            if scarce && o.inv_food == 0 && !o.tools.get("winter_provisions").is_some_and(|&n| n > 0) {
                 continue;
             }
             let interest = o.traits.social_tendency * 0.55
@@ -614,7 +628,8 @@ impl Simulation {
                 center.0 + spread(idx, tick, 3, 3),
                 center.1 + spread(idx, tick, 4, 3),
             );
-            if self.set_outing_target(idx, target) {
+            // Budget a tick per tile and leave time for one conversation.
+            if remaining >= chebyshev(here, target) as u64 + 15 && self.set_outing_target(idx, target) {
                 self.organisms[idx].think("heading to the gathering", tick);
             }
         }
@@ -658,6 +673,38 @@ mod tests {
     /// The first tick of an evening, on day three.
     fn dusk_tick() -> u64 {
         3 * DAY_LENGTH + DAY_LENGTH * 7 / 10
+    }
+
+    #[test]
+    fn winter_guests_need_a_packed_meal_and_time_to_arrive() {
+        let mut s = tribe();
+        s.buildings.clear();
+        s.tick_count = 10 * DAY_LENGTH + DAY_LENGTH * 7 / 10;
+        assert_eq!(s.season(), "scarcity");
+        for o in &mut s.organisms {
+            o.x = 96.;
+            o.y = 100.;
+            o.inv_food = 0;
+            o.tools.clear();
+            o.traits.social_tendency = 1.;
+            o.loneliness = 1.;
+            o.intent = None;
+            o.infection = 0.;
+            o.fear_level = 0.;
+        }
+        s.organisms[1].inv_food = 1;
+        s.organisms[2].tools.insert("winter_provisions".into(), 1);
+        s.organisms[3].inv_food = 1;
+        s.organisms[3].nursing_until = s.tick_count + 100;
+        s.tick_evening_gatherings();
+        assert!(s.organisms[0].wander_target.is_none());
+        assert!(s.organisms[1].wander_target.is_some());
+        assert!(s.organisms[2].wander_target.is_some());
+        assert!(s.organisms[3].wander_target.is_none());
+        s.organisms[1].wander_target = None;
+        s.tick_count += EVENING_TICKS - 1;
+        s.tick_evening_gatherings();
+        assert!(s.organisms[1].wander_target.is_none());
     }
 
     #[test]
