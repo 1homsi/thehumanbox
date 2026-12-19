@@ -287,8 +287,11 @@ impl Simulation {
                 i != idx
                     && o.alive
                     && o.energy < 0.30
+                    && o.inv_food == 0
+                    && o.tools.get("winter_provisions").copied().unwrap_or_default() == 0
                     && (o.x - sx).abs() + (o.y - sy).abs() < 2.5
-                    && o.lineage_id == *lid
+                    && (o.lineage_id == *lid
+                        || crate::sim::agents::lessons::close_kin(&self.organisms[idx], o))
             });
             let recipient = spatial_buf
                 .iter()
@@ -300,8 +303,18 @@ impl Simulation {
                 })
                 .map(|(i, _)| i);
             if let Some(ri) = recipient {
-                self.organisms[idx].energy = (self.organisms[idx].energy - 0.10).max(0.40);
-                self.organisms[ri].energy = (self.organisms[ri].energy + 0.16).min(1.0);
+                // Use one spare meal before splitting a serving. A shared
+                // serving costs exactly what reaches the other person.
+                let donor = &mut self.organisms[idx];
+                let portion = if donor.inv_food >= 3 {
+                    donor.inv_food -= 1;
+                    0.30
+                } else {
+                    donor.energy -= 0.16;
+                    0.16
+                };
+                donor.last_fed_kin = self.tick_count;
+                self.organisms[ri].energy += portion;
                 let recipient_id = self.organisms[ri].id;
                 let donor_id = self.organisms[idx].id;
                 let donor_name = self.organisms[idx].name.clone();

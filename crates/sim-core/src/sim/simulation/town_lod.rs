@@ -1135,7 +1135,7 @@ impl Simulation {
         };
         let meals = (self.organisms[giver].inv_food - KIN_KEEPS)
             .min(KIN_MEALS)
-            .min(u8::MAX - o.inv_food);
+            .min(o.room_for(crate::organism::organism::Carried::Food) as u8);
         if meals == 0 {
             return false;
         }
@@ -1375,10 +1375,11 @@ mod tests {
         }
         s.organisms[1].lineage_id = "elm".into();
         s.organisms[0].parent_id = s.organisms[1].id.to_string();
-        s.organisms[0].inv_food = 254;
+        let capacity = s.organisms[0].carry_max() as u8;
+        s.organisms[0].inv_food = capacity - 1;
         let spatial = SpatialIndex::build(&s.organisms, 10);
         assert!(s.meal_from_kin(0, &spatial, &mut Vec::new()));
-        assert_eq!(s.organisms[0].inv_food, 255);
+        assert_eq!(s.organisms[0].inv_food, capacity);
         assert_eq!(s.organisms[1].inv_food, 9);
         assert_eq!(s.organisms[2].inv_food, 10);
         assert!(!s.meal_from_kin(0, &spatial, &mut Vec::new()));
