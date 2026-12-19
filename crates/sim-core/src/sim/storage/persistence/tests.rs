@@ -532,6 +532,21 @@ fn every_animal_kind_survives_a_save() {
 }
 
 #[test]
+fn tracking_lesson_day_survives_reload_and_is_optional_in_older_worlds() {
+    let mut sim = Simulation::new(81);
+    sim.organisms[0].tracking_lesson_day = Some(0);
+    let mut data = serde_json::to_value(sim.to_save_state()).unwrap();
+    let loaded = Simulation::from_save(81, serde_json::from_value(data.clone()).unwrap());
+    assert_eq!(loaded.organisms[0].tracking_lesson_day, Some(0));
+    data["organisms"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("tracking_lesson_day");
+    let old = Simulation::from_save(81, serde_json::from_value(data).unwrap());
+    assert_eq!(old.organisms[0].tracking_lesson_day, None);
+}
+
+#[test]
 fn practice_in_a_trade_survives_a_save() {
     let mut sim = Simulation::new(0x5C11);
     sim.organisms[0].specialty = Some("farmer".into());
