@@ -167,12 +167,19 @@ impl<'a> ActionCtx<'a> {
     /// Catch a small wild animal within `radius`: it dies and feeds the
     /// hunter. Returns the food gained, 0 when nothing was in reach.
     pub fn catch_small_prey(&mut self, radius: f32) -> u8 {
+        self.catch_game((self.sx, self.sy), radius, false)
+    }
+
+    pub(super) fn check_snare(&mut self, site: (i32, i32)) -> u8 {
+        self.catch_game((site.0 as f32, site.1 as f32), 1.5, true)
+    }
+
+    fn catch_game(&mut self, (x, y): (f32, f32), radius: f32, snare: bool) -> u8 {
         use crate::organism::animal::AnimalKind;
         let room = self.org().room_for(Carried::Food);
         if room == 0 {
             return 0;
         }
-        let (x, y) = (self.sx, self.sy);
         let prey = self
             .sim
             .animals
@@ -184,7 +191,7 @@ impl<'a> ActionCtx<'a> {
                 // to carry must not hide a rabbit a little further away.
                 let food: u8 = match a.kind {
                     AnimalKind::Rabbit | AnimalKind::Chicken | AnimalKind::Bird => 1,
-                    AnimalKind::Deer | AnimalKind::Boar => 3,
+                    AnimalKind::Deer | AnimalKind::Boar if !snare => 3,
                     _ => return None,
                 };
                 let distance = (a.x - x).abs() + (a.y - y).abs();

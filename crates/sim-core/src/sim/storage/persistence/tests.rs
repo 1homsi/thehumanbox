@@ -545,6 +545,19 @@ fn every_animal_kind_survives_a_save() {
 }
 
 #[test]
+fn a_snare_survives_a_save_and_older_worlds_have_none() {
+    let mut sim = Simulation::new(81);
+    let snare = Some(((10, 20), 15, 200));
+    sim.organisms[0].snare = snare;
+    let mut data = serde_json::to_value(sim.to_save_state()).unwrap();
+    let loaded = Simulation::from_save(81, serde_json::from_value(data.clone()).unwrap());
+    assert_eq!(loaded.organisms[0].snare, snare);
+    data["organisms"][0].as_object_mut().unwrap().remove("snare");
+    let old = Simulation::from_save(81, serde_json::from_value(data).unwrap());
+    assert!(old.organisms[0].snare.is_none());
+}
+
+#[test]
 fn practice_in_a_trade_survives_a_save() {
     let mut sim = Simulation::new(0x5C11);
     sim.organisms[0].specialty = Some("farmer".into());

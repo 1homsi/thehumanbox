@@ -184,6 +184,8 @@ pub(crate) struct OrgSave {
     pub(super) degrees: Vec<String>,
     #[serde(default)]
     pub(super) tools: std::collections::BTreeMap<String, u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) snare: Option<((i32, i32), u64, u64)>,
     #[serde(default)]
     pub(super) goods: std::collections::BTreeMap<String, u8>,
     #[serde(default)]
@@ -384,6 +386,7 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         religion_id: o.religion_id.clone(),
         degrees: o.degrees.clone(),
         tools: o.tools.clone(),
+        snare: o.snare,
         goods: o.goods.clone(),
         diseases: o.diseases.clone(),
         disease_immunity: o.disease_immunity.clone(),
@@ -486,6 +489,7 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
     o.aspiration = s.aspiration;
     o.orphaned_tick = s.orphaned_tick;
     o.guardian_id = s.guardian_id;
+    o.snare = s.snare;
     o.sleep_debt = s.sleep_debt;
     o.directive = s.directive;
     o.directive_until = s.directive_until;

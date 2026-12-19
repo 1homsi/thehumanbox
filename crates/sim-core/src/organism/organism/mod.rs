@@ -174,6 +174,8 @@ pub struct Organism {
     pub inv_water: u8,
     pub inv_food: u8,
     pub inv_wood: u8,
+    /// One personal snare: site, placement tick, last inspection tick.
+    pub snare: Option<((i32, i32), u64, u64)>,
     pub inv_stone: u8,
 
     pub nursing_until: u64,
@@ -342,6 +344,7 @@ impl Organism {
             inv_water: 0,
             inv_food: 0,
             inv_wood: 0,
+            snare: None,
             inv_stone: 0,
             nursing_until: 0,
             fetch_stone_until: 0,

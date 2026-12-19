@@ -1,9 +1,23 @@
 use super::super::ctx::ActionCtx;
-use crate::world::grid::TrailKind;
+use crate::sim::config::DAY_LENGTH;
+
+pub(super) const LIFETIME: u64 = 3 * DAY_LENGTH;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    let (ix, iy) = (ctx.ix, ctx.iy);
-    ctx.sim.grid.leave_trail(ix, iy, TrailKind::Food, 0.5);
+    if !ctx.tile.road_ground()
+        || ctx.org().mounted_vehicle.is_some()
+        || ctx.org().inv_wood == 0
+        || !ctx.sim.is_good_land_target(ctx.ix, ctx.iy)
+        || ctx
+            .org()
+            .snare
+            .is_some_and(|(_, placed, _)| ctx.tick.saturating_sub(placed) < LIFETIME)
+    {
+        return 0.;
+    }
+    // A trap is not a food source until there is a real catch.
+    ctx.org_mut().inv_wood -= 1;
+    ctx.org_mut().snare = Some(((ctx.ix, ctx.iy), ctx.tick, ctx.tick));
     ctx.think("setting a trap");
     ctx.discover("trap", "set a hunting trap");
     0.004
