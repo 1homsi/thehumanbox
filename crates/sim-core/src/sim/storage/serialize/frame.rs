@@ -777,7 +777,7 @@ impl Simulation {
                             "lineage_id": lid,
                             "era_name": era.name(),
                             "supported_era": supported.name(),
-                            "era_rank": (supported as u16) * 6 + if supported == *era { u16::from(progress.index) } else { 0 },
+                            "era_rank": (supported as u16) * crate::sim::era::history::RANK_STRIDE + if supported == *era { u16::from(progress.index) } else { 0 },
                             "historical_era": current_age.map(|a| a.name),
                             "next_historical_era": next_age.map(|a| a.name),
                             "next_discovery": next_age.map(|a| a.discovery),

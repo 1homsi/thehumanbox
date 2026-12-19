@@ -3,14 +3,25 @@ import { historicalStyles } from "../apps/web/src/game/model/historical-styles.t
 import { lookOfName } from "../apps/web/src/game/model/era-branches.ts";
 import { home } from "../apps/web/src/game/render/pixel-art/buildings/home-by-era.ts";
 import { hexOf } from "../apps/web/src/game/render/pixel-art/palette.ts";
+import { figureCell } from "../apps/web/src/game/render/pixel-art/people/figure.ts";
+import {
+  HUMAN_ATLAS_CELL,
+  HUMAN_FEET_ROW,
+} from "../apps/web/src/game/render/character-visuals.ts";
 
-const space = process.argv.includes("--space");
-const styles = space ? historicalStyles.slice(43, 83) : historicalStyles.slice(33, 43);
-if (styles.length !== (space ? 40 : 10)) throw new Error("Incomplete era preview");
+const [start, count] = process.argv.includes("--long")
+  ? [83, 100]
+  : process.argv.includes("--space")
+    ? [43, 40]
+    : [33, 10];
+const styles = historicalStyles.slice(start, start + count);
+if (styles.length !== count) throw new Error("Incomplete era preview");
 console.log(
   `<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="${250 * Math.ceil(styles.length / 5)}">`,
 );
-console.log('<rect width="100%" height="100%" fill="#233441"/>');
+const background =
+  count === 100 && !process.argv.includes("--night") ? "#476273" : "#233441";
+console.log(`<rect width="100%" height="100%" fill="${background}"/>`);
 for (const [i, { name }] of styles.entries()) {
   const art = home({
     kind: "Hut",
@@ -27,7 +38,7 @@ for (const [i, { name }] of styles.entries()) {
   const floor = 195 + Math.floor(i / 5) * 250;
   const scale = Math.floor(185 / Math.max(art.w, art.h));
   console.log(
-    `<text x="${cx}" y="${floor + 30}" fill="white" text-anchor="middle" font-family="monospace">${name}</text>`,
+    `<text x="${cx}" y="${floor + 30}" fill="white" text-anchor="middle" font-family="monospace" font-size="${name.length > 19 ? 13 : 16}">${name}</text>`,
   );
   console.log(
     `<g transform="translate(${cx - Math.floor((art.w * scale) / 2)} ${floor - art.h * scale}) scale(${scale})">`,
@@ -45,5 +56,22 @@ for (const [i, { name }] of styles.entries()) {
   for (const [c, d] of paths)
     console.log(`<path fill="${hexOf(c)}" d="${d}"/>`);
   console.log("</g>");
+  if (count === 100) {
+    const pixels = figureCell(
+      i % 2 ? "female" : "male",
+      "adult",
+      i % 6,
+      lookOfName(name),
+      0,
+      0,
+    );
+    console.log(`<g transform="translate(${cx + 67} ${floor + 6}) scale(4)">`);
+    for (const [key, color] of pixels) {
+      const x = (key % HUMAN_ATLAS_CELL) - HUMAN_ATLAS_CELL / 2;
+      const y = Math.floor(key / HUMAN_ATLAS_CELL) - HUMAN_FEET_ROW;
+      console.log(`<path fill="${color}" d="M${x} ${y}h1v1h-1Z"/>`);
+    }
+    console.log("</g>");
+  }
 }
 console.log("</svg>");

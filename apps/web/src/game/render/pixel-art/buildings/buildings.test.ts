@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { Art } from '../art.ts'
 import { historicalStyles } from '../../../model/historical-styles.ts'
 import { historicalHome } from './historical-homes.ts'
-import { spaceFixtures } from './space-fixtures.ts'
+import { fixtureColours, litFixtureColours, spaceFixtures } from './space-fixtures.ts'
+import { longFixtures } from './long-fixtures.ts'
 import { INK } from '../palette.ts'
 import { FOOTPRINTS } from '../../building-draw/footprint-table.ts'
 import { DRAWN, FLAT, drawBuildingArt } from './index.ts'
@@ -10,7 +11,7 @@ import type { Look } from './index.ts'
 import { HOME_KIND_TIER, accent } from './homes.ts'
 import { ROOF } from '../palette.ts'
 import type { RoofName } from '../palette.ts'
-import { ERA_HOMES, HOME_KIND_ERA, homeBranch } from './home-by-era.ts'
+import { ERA_HOMES, HOME_KIND_ERA, home, homeBranch } from './home-by-era.ts'
 import { BRANCH_HOMES } from './homes-branches.ts'
 import { ERA_BRANCHES, lookIndex } from '../../../model/era-branches.ts'
 import { ERA_ORDER } from '../../../model/era-tier.ts'
@@ -28,6 +29,40 @@ const HOMES = Object.keys(HOME_KIND_TIER).filter((k) => k !== 'Tent')
 const SOFT_EDGED = new Set([...FLAT, 'Wall'])
 
 describe('the drawn buildings', () => {
+  it('renders every long age on its own base home in daylight and at night', () => {
+    const silhouettes = new Set<string>()
+    expect(Object.keys(longFixtures)).toHaveLength(100)
+    for (const [name, rows] of Object.entries(longFixtures)) {
+      const style = historicalStyles.find((s) => s.name === name)
+      if (!style) throw new Error(`Missing historical style: ${name}`)
+      expect(
+        rows.every((row) => row.length === 6),
+        name,
+      ).toBe(true)
+      expect(rows.join(''), name).toContain('*')
+      silhouettes.add(rows.join('/').replace(/[^./]/g, '#'))
+      for (let variant = 0; variant < 8; variant++)
+        for (const night of [0, 2]) {
+          const l = look('Hut', { era: lookIndex(name), variant, night })
+          const base = ERA_HOMES[style.step](l)
+          const original = sig(base)
+          const painted = home(l)
+          expect(sig(painted), name).not.toBe(original)
+          const left = variant % 2 ? base.w - 6 : 1
+          const top = base.h - 1 - rows.length
+          for (const [j, row] of rows.entries()) {
+            for (const [i, pixel] of [...row].entries()) {
+              if (pixel === '.') continue
+              const colour = painted.get(left + i, top + j)
+              if (pixel === '*') expect(colour, name).toBe((night ? litFixtureColours : fixtureColours)['*'])
+              else if (!colour) throw new Error(`${name}: clipped pixel at ${i},${j}`)
+            }
+          }
+        }
+    }
+    expect(silhouettes.size).toBe(100)
+  })
+
   it('gives each intermediate space age a distinct powered fixture beside the door', () => {
     const styles = historicalStyles.filter(({ name }) => Object.hasOwn(spaceFixtures, name))
     expect(styles).toHaveLength(40)

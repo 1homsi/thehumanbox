@@ -572,7 +572,7 @@ fn every_post_space_era_requires_two_live_towns_and_reaches_the_frame() {
     };
     let mut sim = Simulation::new(706);
     sim.set_population_limit(120);
-    let owner = one_tribe_knowing_everything_up_to(&mut sim, Era::Starweave);
+    let owner = one_tribe_knowing_everything_up_to(&mut sim, Era::Universal);
     sim.buildings.clear();
     sim.towns.clear();
     equip_town(&mut sim, owner, Era::Space);
@@ -602,6 +602,19 @@ fn every_post_space_era_requires_two_live_towns_and_reaches_the_frame() {
             for (i, age) in ages.enumerate() {
                 let progress = sim.historical_eras.get(&owner).copied().unwrap_or_default();
                 sim.tick_count += progress.remaining(prev, entered, sim.tick_count);
+                if prev >= Era::Universal {
+                    // Introduce discoveries only as needed. In particular, index
+                    // three doesn't require the entire next tier here.
+                    for org in sim.organisms.iter_mut().filter(|o| o.lineage_id == owner) {
+                        org.discoveries.insert(age.discovery.to_string());
+                    }
+                    if i == 4 {
+                        sim.towns[1].planned = false;
+                        sim.update_lineage_eras();
+                        assert_eq!(sim.historical_eras[&owner].index, 4);
+                        sim.towns[1].planned = true;
+                    }
+                }
                 if prev == Era::Space && i == 1 {
                     sim.towns[1].planned = false;
                     sim.update_lineage_eras();
@@ -618,10 +631,13 @@ fn every_post_space_era_requires_two_live_towns_and_reaches_the_frame() {
                     .find(|r| r["lineage_id"] == owner.as_str())
                     .unwrap();
                 assert_eq!(row["historical_era"], age.name);
-                assert_eq!(row["era_rank"], prev as u16 * 6 + i as u16 + 1);
+                assert_eq!(row["era_rank"], prev as u16 * 8 + i as u16 + 1);
+                assert_eq!(row["next_era"], target.name());
+                assert_eq!(row["ready"], false);
             }
         }
-        sim.tick_count = entered + prev.minimum_stay() - 1;
+        let progress = sim.historical_eras.get(&owner).copied().unwrap_or_default();
+        sim.tick_count += progress.remaining(prev, entered, sim.tick_count) - 1;
         sim.update_lineage_eras();
         assert_eq!(sim.lineage_eras[&owner], prev);
         sim.tick_count += 1;

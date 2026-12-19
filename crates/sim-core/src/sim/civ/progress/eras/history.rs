@@ -4,15 +4,24 @@ use super::Era;
 use crate::sim::config::DAY_LENGTH;
 use serde::{Deserialize, Serialize};
 
+mod long;
+
+pub const RANK_STRIDE: u16 = 8;
+
 #[derive(Clone, Copy)]
 pub struct Age {
     pub name: &'static str,
     pub discovery: &'static str,
+    service: Option<&'static str>,
+    days: u64,
 }
 impl Age {
     /// These are already planned for the next major tier. Never require a
     /// building that the current tier cannot build.
-    pub fn evidence(self) -> &'static [&'static str] {
+    pub fn evidence(&self) -> &[&'static str] {
+        if let Some(service) = &self.service {
+            return std::slice::from_ref(service);
+        }
         match self.discovery {
             "masonry" => &["workshop"],
             "feudalism" => &["market"],
@@ -32,13 +41,25 @@ impl Age {
     }
 }
 const fn age(name: &'static str, discovery: &'static str) -> Age {
-    Age { name, discovery }
+    Age {
+        name,
+        discovery,
+        service: None,
+        days: 0,
+    }
 }
 
 pub fn ages(base: Era) -> Option<impl Iterator<Item = Age>> {
     let early = early_ages(base);
     let late = space_ages(base);
-    (early.is_some() || late.is_some()).then(|| early.into_iter().flatten().chain(late.into_iter().flatten()))
+    let stages = long::stages(base);
+    (early.is_some() || late.is_some() || !stages.is_empty()).then(|| {
+        early
+            .into_iter()
+            .flatten()
+            .chain(late.into_iter().flatten())
+            .chain(stages.iter().copied())
+    })
 }
 
 fn space_ages(base: Era) -> Option<[Age; 2]> {
@@ -211,27 +232,28 @@ pub struct Progress {
 
 impl Progress {
     pub fn current(self, base: Era) -> Option<Age> {
-        if self.index == 5 {
-            return civic_successor(base);
-        }
-        if self.index == 4 {
-            return city_age(base);
-        }
-        ages(base)?.nth(usize::from(self.index.checked_sub(1)?))
+        Self::at(base, self.index.checked_sub(1)?)
     }
 
     pub fn next(self, base: Era) -> Option<Age> {
-        if self.index == 4 {
-            return civic_successor(base);
-        }
-        if self.index == 3 {
-            return city_age(base);
-        }
-        ages(base)?.nth(usize::from(self.index))
+        Self::at(base, self.index)
+    }
+
+    fn at(base: Era, offset: u8) -> Option<Age> {
+        ages(base)?
+            .chain(city_age(base))
+            .chain(civic_successor(base))
+            .nth(offset.into())
     }
 
     pub fn remaining(self, base: Era, entered: u64, now: u64) -> u64 {
         let stay = base.minimum_stay();
+        if self.index > 0 && base >= Era::Universal {
+            if let Some(age) = self.current(base) {
+                // Late discoveries never consume the following stage's residence.
+                return (age.days * DAY_LENGTH).saturating_sub(now.saturating_sub(entered.max(self.since)));
+            }
+        }
         if space_ages(base).is_some() {
             // Keep the major deadline even when discoveries arrive late.
             let third = stay / (3 * DAY_LENGTH) * DAY_LENGTH;
@@ -297,6 +319,49 @@ impl Progress {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn long_ages_add_full_residences_even_after_a_late_discovery() {
+        let mut names = std::collections::BTreeSet::new();
+        let mut durations = std::collections::BTreeSet::new();
+        for base in super::super::LADDER
+            .into_iter()
+            .filter(|e| (Era::Universal..=Era::Confluence).contains(e))
+        {
+            let target = base.advance().unwrap();
+            let mut progress = Progress::default();
+            let entered = 123;
+            let mut now = entered + base.minimum_stay();
+            assert_eq!(progress.remaining(base, entered, entered), base.minimum_stay());
+            for age in ages(base).unwrap() {
+                assert!(names.insert(age.name));
+                assert!(target.required_discoveries().contains(&age.discovery));
+                assert!(!age.evidence().is_empty());
+                assert_eq!(progress.next(base).unwrap().name, age.name);
+                assert!(progress.advance(base, entered, now - 1, |_| true).is_none());
+                assert!(progress.advance(base, entered, now, |_| false).is_none());
+                now += 13 * DAY_LENGTH;
+                progress
+                    .advance(base, entered, now, |d| d == age.discovery)
+                    .unwrap();
+                let stay = progress.remaining(base, entered, now);
+                assert_eq!(stay % DAY_LENGTH, 0);
+                assert!((40..=60).contains(&(stay / DAY_LENGTH)));
+                durations.insert(stay);
+                progress = serde_json::from_value(serde_json::to_value(progress).unwrap()).unwrap();
+                assert_eq!(progress.current(base).unwrap().name, age.name);
+                now += stay;
+                assert_eq!(progress.remaining(base, entered, now - 1), 1);
+                assert!(!progress.finished(base, entered, now - 1));
+            }
+            assert_eq!(progress.index, if base <= Era::Eldritch { 7 } else { 6 });
+            assert!(progress.finished(base, entered, now));
+        }
+        assert_eq!(names.len(), 100);
+        assert!(durations.len() > 1);
+        assert!(ages(Era::Starweave).is_none());
+    }
+
     #[test]
     fn space_ages_share_the_major_stay_and_survive_saves() {
         let mut names = std::collections::BTreeSet::new();
