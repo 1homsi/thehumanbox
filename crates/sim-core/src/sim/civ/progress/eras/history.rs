@@ -165,9 +165,7 @@ impl Progress {
             }
         } else if self.index == 4 {
             DAY_LENGTH
-        } else if self.index == 3 && !paired {
-            stay.div_ceil(4)
-        } else if self.index == 0 {
+        } else if self.index == 0 || (self.index == 3 && !paired) {
             stay.div_ceil(4)
         } else {
             stay.div_ceil(4) + DAY_LENGTH
