@@ -17,9 +17,25 @@ impl Simulation {
         {
             return;
         }
-        let target = (guest.x as i32, guest.y as i32);
-        let send_help = !self.is_night() && guest.journey.is_none();
-        spatial.query_into(target.0, target.1, if send_help { 32 } else { 4 }, near);
+        let here = (guest.x as i32, guest.y as i32);
+        let home = (guest.home_x as i32, guest.home_y as i32);
+        // Use a stable doorstep so a moving resident cannot recruit a
+        // second volunteer by taking a step between requests.
+        let at_home = (here.0 - home.0).abs().max((here.1 - home.1).abs()) <= 2;
+        let target = if at_home && self.grid.get(home.0, home.1) == crate::world::tiles::Tile::Hut {
+            [(0, 1), (1, 0), (0, -1), (-1, 0)]
+                .into_iter()
+                .map(|(dx, dy)| (home.0 + dx, home.1 + dy))
+                .find(|&(x, y)| self.is_good_land_target(x, y))
+                .unwrap_or(home)
+        } else {
+            home
+        };
+        let send_help = at_home
+            && !self.is_night()
+            && guest.journey.is_none()
+            && self.is_good_land_target(target.0, target.1);
+        spatial.query_into(here.0, here.1, if send_help { 20 } else { 4 }, near);
         let mut en_route = false;
         let donor = near
             .iter()
@@ -39,20 +55,29 @@ impl Simulation {
                     return None;
                 }
                 let distance = (o.x - guest.x).abs() + (o.y - guest.y).abs();
-                let delivery = o.journey.as_ref().is_some_and(|j| {
-                    j.description == DELIVERY && j.target == target && j.expires_at > self.tick_count
-                });
+                let delivery = o
+                    .journey
+                    .as_ref()
+                    .filter(|j| j.description == DELIVERY && j.expires_at > self.tick_count);
+                if let Some(j) = delivery {
+                    if !at_home || j.target != target {
+                        return None;
+                    }
+                }
                 let traveling = distance > 2.5
-                    && !(delivery && (o.x as i32 - target.0).abs().max((o.y as i32 - target.1).abs()) <= 2);
-                if traveling && delivery {
+                    && !(delivery.is_some()
+                        && (o.x as i32 - here.0).abs().max((o.y as i32 - here.1).abs()) <= 2);
+                if traveling && delivery.is_some() {
                     en_route = true;
                     return None;
                 }
                 if traveling
                     && (!send_help
-                        || distance > 32.
+                        || (o.x - guest.home_x).abs() + (o.y - guest.home_y).abs() > 16.
                         || o.journey.is_some()
                         || o.work.is_some()
+                        || o.shift.is_some()
+                        || o.intent.is_some()
                         || o.energy < 0.70
                         || o.hydration < 0.65
                         || o.health < 0.65
@@ -91,7 +116,11 @@ impl Simulation {
             }
             return;
         }
-        if giver.journey.as_ref().is_some_and(|j| j.description == DELIVERY) {
+        if giver
+            .journey
+            .as_ref()
+            .is_some_and(|j| j.description == DELIVERY && j.target == target)
+        {
             giver.journey = None;
             giver.wander_target = None;
         }
@@ -142,6 +171,9 @@ mod tests {
         while s.is_night() {
             s.tick_count += 1;
         }
+        s.grid.set(100, 100, crate::world::tiles::Tile::Grass);
+        s.organisms[0].home_x = 100.;
+        s.organisms[0].home_y = 100.;
         for i in 1..=2 {
             let o = &mut s.organisms[i];
             o.x += 12.;
@@ -150,9 +182,9 @@ mod tests {
             o.infection = 0.;
         }
         let spatial = SpatialIndex::build(&s.organisms, 8);
-        for _ in 0..2 {
-            s.ask_for_winter_meal(0, &spatial, &mut vec![]);
-        }
+        s.ask_for_winter_meal(0, &spatial, &mut vec![]);
+        s.organisms[0].x += 1.;
+        s.ask_for_winter_meal(0, &spatial, &mut vec![]);
         assert_eq!(s.organisms[1].journey.as_ref().unwrap().target, (100, 100));
         assert!(s.organisms[2].journey.is_none());
         assert_eq!(s.organisms[1].inv_food, 3);
@@ -163,6 +195,20 @@ mod tests {
         assert_eq!(s.organisms[1].inv_food, 2);
         assert_eq!(s.organisms[0].inv_food, 1);
         assert!(s.organisms[1].journey.is_none());
+    }
+
+    #[test]
+    fn a_passing_household_cannot_divert_an_active_delivery() {
+        let mut s = travelers();
+        s.organisms[0].home_x = 100.;
+        s.organisms[0].home_y = 100.;
+        s.organisms[1].begin_journey((110, 100), DELIVERY, s.tick_count);
+        s.organisms[2].inv_food = 0;
+        let spatial = SpatialIndex::build(&s.organisms, 8);
+        s.ask_for_winter_meal(0, &spatial, &mut vec![]);
+        assert_eq!(s.organisms[0].inv_food, 0);
+        assert_eq!(s.organisms[1].inv_food, 3);
+        assert_eq!(s.organisms[1].journey.as_ref().unwrap().target, (110, 100));
     }
 
     #[test]
