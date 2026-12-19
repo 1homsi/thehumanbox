@@ -573,18 +573,22 @@ impl Organism {
                 return (action, thought);
             }
             let urgency = (0.42 - self.energy) / 0.42;
-            if let Some(action) = Self::best_remembered_with_danger(
-                &self.food_memory,
-                self.x,
-                self.y,
-                &self.danger_memory,
-                urgency,
-            )
-            .filter(|&t| open(t))
-            .and_then(step_dry)
-            {
-                set_thought!("moving to known food");
-                return (action, thought);
+            // Each rejected crossing is excluded by `open` on the next try.
+            for _ in 0..3 {
+                let Some(site) = Self::best_remembered_where(
+                    &self.food_memory,
+                    self.x,
+                    self.y,
+                    &self.danger_memory,
+                    urgency,
+                    open,
+                ) else {
+                    break;
+                };
+                if let Some(action) = step_dry(site) {
+                    set_thought!("moving to known food");
+                    return (action, thought);
+                }
             }
             let kin_eating = nearby_people()
                 .filter(|o| {
@@ -816,15 +820,16 @@ impl Organism {
                     && self.energy < 0.75
                     && self.nearest_visible(grid, Tile::Food, 8).is_none()
                 {
-                    let known = Self::best_remembered_with_danger(
+                    let known = Self::best_remembered_where(
                         &self.food_memory,
                         self.x,
                         self.y,
                         &self.danger_memory,
                         0.3,
-                    )
-                    .filter(|&t| away(t) <= KNOWN_SOURCE_REACH && in_time(hungry_in, t));
-                    if let Some(t) = known.filter(|&t| !self.route.borrow().recently_blocked(t)) {
+                        |t| away(t) <= KNOWN_SOURCE_REACH && !self.route.borrow().recently_blocked(t),
+                    );
+                    // A nearby source that can wait should not trigger a longer trip.
+                    if let Some(t) = known.filter(|&t| in_time(hungry_in, t)) {
                         go!(Purpose::Food, t, 0, Some(8), "setting off for food in good time");
                     }
                 }

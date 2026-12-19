@@ -358,6 +358,19 @@ impl Organism {
         danger: &FxHashMap<(i32, i32), f32>,
         urgency: f32,
     ) -> Option<(i32, i32)> {
+        Self::best_remembered_where(mem, ox, oy, danger, urgency, |_| true)
+    }
+
+    /// Apply travel constraints while ranking, so an unusable favorite
+    /// doesn't hide the next best remembered source.
+    pub(crate) fn best_remembered_where(
+        mem: &FxHashMap<(i32, i32), f32>,
+        ox: f32,
+        oy: f32,
+        danger: &FxHashMap<(i32, i32), f32>,
+        urgency: f32,
+        usable: impl Fn((i32, i32)) -> bool,
+    ) -> Option<(i32, i32)> {
         let (ix, iy) = (ox as i32, oy as i32);
         let mut best_score = 0.03f32;
         let mut best_loc = None;
@@ -371,7 +384,7 @@ impl Organism {
             }
             let danger_penalty = nearby_memory_strength(danger, (mx, my), 1) * danger_weight;
             let score = val * (1.0 + urgency * 0.35) / (1.0 + dist as f32 * distance_weight) - danger_penalty;
-            if score > best_score {
+            if score > best_score && usable((mx, my)) {
                 best_score = score;
                 best_loc = Some((mx, my));
             }

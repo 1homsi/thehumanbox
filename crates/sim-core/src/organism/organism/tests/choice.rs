@@ -919,6 +919,59 @@ fn hungry_with_nothing_known(tile_here: Tile, grass_at: Option<(i32, i32)>) -> (
 }
 
 #[test]
+fn a_blocked_food_memory_does_not_hide_the_next_safe_patch() {
+    let mut grid = WorldGrid::new(4);
+    for x in 30..=70 {
+        for y in 30..=70 {
+            grid.set(x, y, Tile::Grass);
+        }
+    }
+    let mut o = Organism::new(
+        "forager",
+        "Ada".into(),
+        50.,
+        50.,
+        0,
+        String::new(),
+        "oak",
+        5000,
+        Traits::default(),
+    );
+    o.energy = 0.3;
+    o.hydration = 0.9;
+    let choose = |o: &Organism| {
+        o.choose_action(
+            &grid,
+            &BuildingList::new(),
+            100,
+            0.,
+            &[],
+            false,
+            0,
+            &mut StdRng::seed_from_u64(11),
+            false,
+            "state",
+            &[0, 1, 2, 3, 4, 5, 6, 7, 8, 32],
+        )
+    };
+    o.food_memory.insert((38, 50), 1.);
+    o.food_memory.insert((63, 50), 0.6);
+    o.route.borrow_mut().mark_blocked((38, 50));
+    let (dir, thought) = choose(&o);
+    assert_eq!(thought.as_deref(), Some("moving to known food"));
+    assert_eq!(crate::organism::organism::DIRECTIONS[dir].0, 1);
+    o.danger_memory.insert((63, 50), 0.9);
+    assert_eq!(choose(&o).0, 32);
+    assert_eq!(o.food_memory.len(), 2);
+    for _ in 0..60 {
+        o.route.borrow_mut().decay_blocked();
+    }
+    let (dir, thought) = choose(&o);
+    assert_eq!(thought.as_deref(), Some("moving to known food"));
+    assert_eq!(crate::organism::organism::DIRECTIONS[dir].0, -1);
+}
+
+#[test]
 fn someone_hungry_with_no_food_known_digs_for_roots_in_the_grass() {
     let (action, thought) = hungry_with_nothing_known(Tile::Grass, None);
     assert_eq!(action, 32);
