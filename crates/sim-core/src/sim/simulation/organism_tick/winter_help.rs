@@ -2,6 +2,8 @@
 //! This is a transfer of inventory; normal eating still handles nutrition.
 use crate::sim::{agents::lessons::close_kin, simulation::Simulation, spatial::SpatialIndex};
 
+const DELIVERY: &str = "bringing winter food";
+
 impl Simulation {
     pub(super) fn ask_for_winter_meal(&mut self, idx: usize, spatial: &SpatialIndex, near: &mut Vec<usize>) {
         let guest = &self.organisms[idx];
@@ -15,7 +17,10 @@ impl Simulation {
         {
             return;
         }
-        spatial.query_into(guest.x as i32, guest.y as i32, 4, near);
+        let target = (guest.x as i32, guest.y as i32);
+        let send_help = !self.is_night() && guest.journey.is_none();
+        spatial.query_into(target.0, target.1, if send_help { 32 } else { 4 }, near);
+        let mut en_route = false;
         let donor = near
             .iter()
             .copied()
@@ -34,7 +39,27 @@ impl Simulation {
                     return None;
                 }
                 let distance = (o.x - guest.x).abs() + (o.y - guest.y).abs();
-                if distance > 2.5 {
+                let delivery = o.journey.as_ref().is_some_and(|j| {
+                    j.description == DELIVERY && j.target == target && j.expires_at > self.tick_count
+                });
+                let traveling = distance > 2.5
+                    && !(delivery && (o.x as i32 - target.0).abs().max((o.y as i32 - target.1).abs()) <= 2);
+                if traveling && delivery {
+                    en_route = true;
+                    return None;
+                }
+                if traveling
+                    && (!send_help
+                        || distance > 32.
+                        || o.journey.is_some()
+                        || o.work.is_some()
+                        || o.energy < 0.70
+                        || o.hydration < 0.65
+                        || o.health < 0.65
+                        || o.infection > 0.1
+                        || o.fear_level >= 0.5
+                        || o.nursing_until > self.tick_count)
+                {
                     return None;
                 }
                 let kin = close_kin(o, guest);
@@ -46,13 +71,30 @@ impl Simulation {
                 {
                     return None;
                 }
-                Some((!kin, !friend, std::cmp::Reverse(o.inv_food), i))
+                Some((
+                    traveling,
+                    if traveling { distance as u32 } else { 0 },
+                    !kin,
+                    !friend,
+                    std::cmp::Reverse(o.inv_food),
+                    i,
+                ))
             })
             .min();
-        let Some((_, _, _, i)) = donor else {
+        let Some((traveling, _, _, _, _, i)) = donor else {
             return;
         };
         let giver = &mut self.organisms[i];
+        if traveling {
+            if !en_route {
+                giver.begin_journey(target, DELIVERY, self.tick_count);
+            }
+            return;
+        }
+        if giver.journey.as_ref().is_some_and(|j| j.description == DELIVERY) {
+            giver.journey = None;
+            giver.wander_target = None;
+        }
         giver.inv_food -= 1;
         giver.last_fed_kin = self.tick_count;
         giver.think("sharing food", self.tick_count);
@@ -85,6 +127,35 @@ mod tests {
             o.inv_food = [0, 3, 5][i];
         }
         sim
+    }
+
+    #[test]
+    fn one_volunteer_walks_before_handing_over_a_meal() {
+        let mut s = travelers();
+        while s.is_night() {
+            s.tick_count += 1;
+        }
+        for i in 1..=2 {
+            let o = &mut s.organisms[i];
+            o.x += 12.;
+            o.hydration = 0.9;
+            o.fear_level = 0.;
+            o.infection = 0.;
+        }
+        let spatial = SpatialIndex::build(&s.organisms, 8);
+        for _ in 0..2 {
+            s.ask_for_winter_meal(0, &spatial, &mut vec![]);
+        }
+        assert_eq!(s.organisms[1].journey.as_ref().unwrap().target, (100, 100));
+        assert!(s.organisms[2].journey.is_none());
+        assert_eq!(s.organisms[1].inv_food, 3);
+        assert_eq!(s.organisms[0].inv_food, 0);
+        s.organisms[1].x = 101.;
+        let spatial = SpatialIndex::build(&s.organisms, 8);
+        s.ask_for_winter_meal(0, &spatial, &mut vec![]);
+        assert_eq!(s.organisms[1].inv_food, 2);
+        assert_eq!(s.organisms[0].inv_food, 1);
+        assert!(s.organisms[1].journey.is_none());
     }
 
     #[test]
