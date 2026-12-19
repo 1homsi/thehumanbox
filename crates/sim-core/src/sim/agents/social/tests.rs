@@ -18,6 +18,66 @@ fn test_org(id: &str, name: &str, lineage: &str, x: f32, y: f32) -> Organism {
 }
 
 #[test]
+fn family_meals_follow_children_across_lineages_and_keep_orphan_priority() {
+    let mut people = vec![
+        test_org("giver", "Ada", "oak", 10., 10.),
+        test_org("neighbor", "Bo", "oak", 11., 10.),
+        test_org("child", "Cy", "elm", 12., 10.),
+    ];
+    people[0].energy = 0.95;
+    people[1].energy = 0.12;
+    people[2].energy = 0.22;
+    people[2].parent_id = "other".into();
+    people[2].father_id = Some("giver".into());
+    let index = SpatialIndex::build(&people, 10);
+    let pick = |p: &[Organism]| pick_food_recipient(0, p, &index, 900, &mut Vec::new());
+    people[1].orphaned_tick = 850;
+    assert_eq!(pick(&people), Some(1));
+    people[1].orphaned_tick = 200;
+    assert_eq!(pick(&people), Some(2));
+    assert!(
+        share_food(
+            0,
+            &mut people,
+            &index,
+            900,
+            &mut Default::default(),
+            &mut Vec::new()
+        ) > 0.
+    );
+    assert_eq!(people[1].energy, 0.12);
+    assert!((people[2].energy - 0.31).abs() < 1e-6);
+    assert!((people[0].energy - 0.86).abs() < 1e-6);
+    assert!(people[2].org_trust["giver"] > 0.);
+    assert_eq!(pick(&people), Some(1));
+}
+
+#[test]
+fn family_meals_require_known_parents_or_a_current_mutual_partnership() {
+    let mut people = vec![
+        test_org("a", "Ada", "oak", 10., 10.),
+        test_org("b", "Bo", "elm", 11., 10.),
+    ];
+    people[1].energy = 0.1;
+    let index = SpatialIndex::build(&people, 10);
+    let pick = |p: &[Organism]| pick_food_recipient(0, p, &index, 900, &mut Vec::new());
+    assert_eq!(pick(&people), None);
+    people[0].partner_id = Some("b".into());
+    assert_eq!(pick(&people), None);
+    people[1].partner_id = Some("a".into());
+    assert_eq!(pick(&people), Some(1));
+    people[0].partner_id = None;
+    people[0].father_id = Some("dad".into());
+    people[1].father_id = Some("dad".into());
+    assert_eq!(pick(&people), Some(1));
+    people[1].father_id = None;
+    people[0].parent_id = "b".into();
+    assert_eq!(pick(&people), Some(1));
+    people[1].x = 17.;
+    assert_eq!(pick(&people), None);
+}
+
+#[test]
 fn social_knowledge_share_spreads_memories_to_trusted_friend() {
     let mut rng = StdRng::seed_from_u64(0);
     let mut organisms = vec![

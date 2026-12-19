@@ -2,6 +2,22 @@ use super::*;
 
 pub const FOOD_RECIPIENT_ENERGY: f32 = 0.30;
 
+fn parents(o: &Organism) -> impl Iterator<Item = &str> {
+    std::iter::once(o.parent_id.as_str())
+        .chain(o.father_id.as_deref())
+        .filter(|id| !id.is_empty())
+}
+
+/// A household bond survives a change of lineage. Unknown parents are
+/// missing information, never evidence of siblinghood.
+fn close_family(me: &Organism, other: &Organism) -> bool {
+    let id = other.id.as_str();
+    let mine = me.id.as_str();
+    (me.partner_id.as_deref() == Some(id) && other.partner_id.as_deref() == Some(mine))
+        || parents(me).any(|p| p == id || parents(other).any(|q| q == p))
+        || parents(other).any(|p| p == mine)
+}
+
 /// Orphaned minors first, then the giver's kin, then the hungriest.
 pub(super) fn food_recipient_order(
     a: &Organism,
@@ -11,10 +27,8 @@ pub(super) fn food_recipient_order(
 ) -> std::cmp::Ordering {
     let a_recent_orphan = a.orphaned_tick > 0 && tick.saturating_sub(a.orphaned_tick) < 600;
     let b_recent_orphan = b.orphaned_tick > 0 && tick.saturating_sub(b.orphaned_tick) < 600;
-    let a_kin =
-        a.parent_id == me.parent_id || a.parent_id == me.id || a.father_id.as_deref() == Some(me.id.as_str());
-    let b_kin =
-        b.parent_id == me.parent_id || b.parent_id == me.id || b.father_id.as_deref() == Some(me.id.as_str());
+    let a_kin = close_family(me, a);
+    let b_kin = close_family(me, b);
     match (a_recent_orphan, b_recent_orphan) {
         (true, false) => std::cmp::Ordering::Less,
         (false, true) => std::cmp::Ordering::Greater,
@@ -52,6 +66,7 @@ pub fn pick_food_recipient(
             && o.alive
             && o.energy < FOOD_RECIPIENT_ENERGY
             && (o.lineage_id == me.lineage_id
+                || close_family(me, o)
                 || me.friends.contains_key(o.id.as_str())
                 || me.org_trust.get(o.id.as_str()).is_some_and(|&v| v >= 0.55))
             && (o.x - ox).abs() + (o.y - oy).abs() <= 6.0
@@ -88,13 +103,13 @@ pub(super) fn pick_food_recipient_reference(
     // Recently-orphaned minors get prioritised by sorting them ahead
     // of all other candidates (they need adoption-tier care, not just
     // food).
-    let my_parent_id = organisms[org_idx].parent_id.clone();
-    let my_id = organisms[org_idx].id;
+    let me = &organisms[org_idx];
     spatial
         .ordered_nearby(organisms, ox, oy, 6)
         .filter(|(i, o)| *i != org_idx && o.alive && o.energy < 0.30)
         .filter(|(_, o)| {
             o.lineage_id == org_lineage
+                || close_family(me, o)
                 || friend_ids.contains(o.id.as_str())
                 || high_trust.contains(o.id.as_str())
         })
@@ -102,12 +117,8 @@ pub(super) fn pick_food_recipient_reference(
         .min_by(|(_, a), (_, b)| {
             let a_recent_orphan = a.orphaned_tick > 0 && tick.saturating_sub(a.orphaned_tick) < 600;
             let b_recent_orphan = b.orphaned_tick > 0 && tick.saturating_sub(b.orphaned_tick) < 600;
-            let a_kin = a.parent_id == my_parent_id
-                || a.parent_id == my_id
-                || a.father_id.as_deref() == Some(my_id.as_str());
-            let b_kin = b.parent_id == my_parent_id
-                || b.parent_id == my_id
-                || b.father_id.as_deref() == Some(my_id.as_str());
+            let a_kin = close_family(me, a);
+            let b_kin = close_family(me, b);
             match (a_recent_orphan, b_recent_orphan) {
                 (true, false) => std::cmp::Ordering::Less,
                 (false, true) => std::cmp::Ordering::Greater,
