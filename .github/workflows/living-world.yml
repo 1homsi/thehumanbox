@@ -6,6 +6,7 @@ on:
       - 'crates/sim-core/examples/living_probe.rs'
       - 'scripts/living_report.py'
       - 'scripts/food_access.py'
+      - 'scripts/test_food_access.py'
       - '.github/workflows/living-world.yml'
   workflow_dispatch:
     inputs:
@@ -33,6 +34,7 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
+      - run: python3 -m unittest discover -s scripts -p test_food_access.py
       - id: resolve
         env:
           BASE: ${{ inputs.baseline_sha }}
