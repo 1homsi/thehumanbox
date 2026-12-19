@@ -197,7 +197,8 @@ impl Simulation {
                     "food":person.inv_food,"winter":person.tools.get("winter_provisions").copied().unwrap_or_default(),
                     "store":store,"helper":helper,"home":distance(person.home_x as i32,person.home_y as i32),
                     "journey":person.journey.is_some(),"work":person.work.is_some(),"wet":person.water_ticks>0,
-                    "mounted":person.mounted_vehicle.is_some(),"hydration":person.hydration,"step":f.dt
+                    "mounted":person.mounted_vehicle.is_some(),"hydration":person.hydration,"step":f.dt,
+                    "action":f.action,"energy_trace":f.energy_trace,"dormant":f.dormant
                 });
                 let mut file = std::fs::OpenOptions::new()
                     .append(true)

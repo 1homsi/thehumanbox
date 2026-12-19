@@ -84,6 +84,8 @@ jobs:
           cp crates/sim-core/examples/living_probe.rs baseline/crates/sim-core/examples/
           mortality=crates/sim-core/src/sim/simulation/organism_tick/mortality.rs
           cp "$mortality" "baseline/$mortality"
+          frame=crates/sim-core/src/sim/simulation/organism_tick/mod.rs
+          cp "$frame" "baseline/$frame"
           : >base-starvation.jsonl
           : >candidate-starvation.jsonl
           (cd baseline && BOX_STARVATION_TRACE=../base-starvation.jsonl cargo run --release --locked -p sim-core --example living_probe -- "$SEED" "$DAYS" ../base-markets.jsonl) >base.csv

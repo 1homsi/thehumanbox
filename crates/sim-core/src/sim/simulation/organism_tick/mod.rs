@@ -891,6 +891,7 @@ fn upkeep_roll(tick: u64, idx: usize) -> f32 {
 /// Locals that outlive a single phase of one organism's tick. A phase binds the
 /// ones it needs on entry and writes back the ones it changed on exit.
 pub(super) struct OrgFrame<'a> {
+    energy_trace: [f32; 5],
     pub(super) idx: usize,
     pub(super) population_slots_used: usize,
     pub(super) lineage_counts: &'a FxHashMap<crate::intern::Sym, usize>,
@@ -962,6 +963,7 @@ fn new_frame<'a>(
         ..
     } = buffers;
     OrgFrame {
+        energy_trace: [-1.; 5],
         idx,
         population_slots_used,
         lineage_counts,
@@ -1183,13 +1185,16 @@ impl Simulation {
             }
         }
         let f_holds = choice.action == HOLD;
+        f.energy_trace[0] = self.organisms[f.idx].energy;
         f.plan = choice.plan.take();
         if f_holds {
             self.apply_mind(f.idx, choice.mind, dormant);
         }
         if !f_holds {
             self.org_apply_choice(&mut f, choice);
+            f.energy_trace[1] = self.organisms[f.idx].energy;
             self.org_act(&mut f);
+            f.energy_trace[2] = self.organisms[f.idx].energy;
             let repeats = if !dormant && self.stride > 1 && CARRIED_WORK.contains(&f.action) {
                 self.turn_every()
             } else {
@@ -1220,7 +1225,9 @@ impl Simulation {
         if !dormant && self.stride > 1 {
             f.dt = self.turn_every();
         }
+        f.energy_trace[3] = self.organisms[f.idx].energy;
         self.org_vitals(&mut f);
+        f.energy_trace[4] = self.organisms[f.idx].energy;
         if dormant {
             let tick = self.tick_count;
             let roll = (tick ^ (f.idx as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15))
