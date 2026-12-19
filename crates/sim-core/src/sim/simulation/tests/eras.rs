@@ -597,7 +597,31 @@ fn every_post_space_era_requires_two_live_towns_and_reaches_the_frame() {
     let mut prev = Era::Space;
     let mut count = 0;
     for target in LADDER.into_iter().filter(|e| *e > Era::Space) {
-        sim.tick_count += prev.minimum_stay() - 1;
+        let entered = sim.tick_count;
+        if let Some(ages) = crate::sim::era::history::ages(prev) {
+            for (i, age) in ages.enumerate() {
+                let progress = sim.historical_eras.get(&owner).copied().unwrap_or_default();
+                sim.tick_count += progress.remaining(prev, entered, sim.tick_count);
+                if prev == Era::Space && i == 1 {
+                    sim.towns[1].planned = false;
+                    sim.update_lineage_eras();
+                    assert_eq!(sim.historical_eras[&owner].index, 1);
+                    sim.towns[1].planned = true;
+                }
+                sim.update_lineage_eras();
+                assert_eq!(sim.lineage_eras[&owner], prev);
+                let frame = sim.state_json();
+                let row = frame["lineage_era_progress"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|r| r["lineage_id"] == owner.as_str())
+                    .unwrap();
+                assert_eq!(row["historical_era"], age.name);
+                assert_eq!(row["era_rank"], prev as u16 * 6 + i as u16 + 1);
+            }
+        }
+        sim.tick_count = entered + prev.minimum_stay() - 1;
         sim.update_lineage_eras();
         assert_eq!(sim.lineage_eras[&owner], prev);
         sim.tick_count += 1;

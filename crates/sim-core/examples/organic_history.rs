@@ -6,6 +6,28 @@ use sim_core::sim::{
 };
 use std::collections::BTreeSet;
 
+const EXPECTED_ERAS: usize = 131;
+
+fn required_eras() -> BTreeSet<&'static str> {
+    let mut names = BTreeSet::new();
+    for era in LADDER {
+        assert!(names.insert(era.name()));
+        let mut progress = history::Progress::default();
+        while let Some(age) = progress.next(era) {
+            assert!(names.insert(age.name), "duplicate era {}", age.name);
+            progress.index += 1;
+            assert_eq!(progress.current(era).map(|a| a.name), Some(age.name));
+        }
+    }
+    assert_eq!(names.len(), EXPECTED_ERAS);
+    names
+}
+
+#[test]
+fn browser_history_includes_every_intermediate_stage() {
+    assert_eq!(required_eras().len(), EXPECTED_ERAS);
+}
+
 fn main() {
     let seed = std::env::args().nth(1).unwrap().parse().unwrap();
     if std::env::args().nth(2).as_deref() == Some("replay") {
@@ -61,20 +83,7 @@ fn main() {
     };
     assert_eq!(sim.tick_count, start * DAY_LENGTH);
     sim.use_adaptive_population();
-    let mut missing = BTreeSet::new();
-    for era in LADDER {
-        missing.insert(era.name());
-        if let Some(ages) = history::ages(era) {
-            missing.extend(ages.map(|age| age.name));
-        }
-        if let Some(age) = history::city_age(era) {
-            missing.insert(age.name);
-        }
-        if let Some(age) = history::civic_successor(era) {
-            missing.insert(age.name);
-        }
-    }
-    assert_eq!(missing.len(), 91);
+    let mut missing = required_eras();
     let mut last = 0;
     let mut observed = Vec::new();
     if resume || stage > 1 {
@@ -117,7 +126,8 @@ fn main() {
         }
         // Report a reversal separately from a world making no forward progress.
         let stalled = day >= last + 500 && (day - last).is_multiple_of(100);
-        if leader < Era::Space || missing.contains(leader.name()) || day % 50 == 0 || stalled {
+        // The new post-Space stages can be shorter than the old 50-day sampling interval.
+        if leader <= Era::Nebular || missing.contains(leader.name()) || day % 50 == 0 || stalled {
             let frame = sim.state_json();
             let rows = frame["lineage_era_progress"]
                 .as_array()
@@ -142,7 +152,11 @@ fn main() {
             }
             if missing.is_empty() {
                 std::fs::write("observations.txt", observed.join("\n")).unwrap();
-                std::fs::write("complete.txt", format!("seed={seed} day={day} eras=91")).unwrap();
+                std::fs::write(
+                    "complete.txt",
+                    format!("seed={seed} day={day} eras={EXPECTED_ERAS}"),
+                )
+                .unwrap();
                 return;
             }
             if day % 50 == 0 || stalled {

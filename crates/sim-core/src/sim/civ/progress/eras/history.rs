@@ -25,6 +25,8 @@ impl Age {
             "rocketry" => &["airport"],
             "satellite_network" => &["spaceport"],
             "spaceflight" => &["spaceport", "completed_launch"],
+            "mobile" => &["datacenter"],
+            "cloud" => &["two_inhabited_towns"],
             _ => &[],
         }
     }
@@ -33,7 +35,90 @@ const fn age(name: &'static str, discovery: &'static str) -> Age {
     Age { name, discovery }
 }
 
-pub fn ages(base: Era) -> Option<[Age; 3]> {
+pub fn ages(base: Era) -> Option<impl Iterator<Item = Age>> {
+    let early = early_ages(base);
+    let late = space_ages(base);
+    (early.is_some() || late.is_some()).then(|| early.into_iter().flatten().chain(late.into_iter().flatten()))
+}
+
+fn space_ages(base: Era) -> Option<[Age; 2]> {
+    Some(match base {
+        Era::Space => [age("Relay Stations", "mobile"), age("Orbital Surveys", "cloud")],
+        Era::Digital => [
+            age("Cloud Cities", "quantum_compute"),
+            age("Machine Learning", "entanglement"),
+        ],
+        Era::Quantum => [
+            age("Quantum Sensors", "battery_grid"),
+            age("Quantum Relays", "smart_grid"),
+        ],
+        Era::Solar => [age("Solar Farms", "tokamak"), age("Light Sails", "helium3")],
+        Era::Fusion => [
+            age("Plasma Works", "biotech"),
+            age("Fusion Transit", "genome_edit"),
+        ],
+        Era::Genetic => [
+            age("Gene Clinics", "space_elevator"),
+            age("Living Materials", "orbital_factory"),
+        ],
+        Era::Orbital => [age("Sky Docks", "moon_base"), age("Ring Habitats", "low_gravity")],
+        Era::Lunar => [
+            age("Ice Mines", "mars_colony"),
+            age("Moon Gardens", "terraforming"),
+        ],
+        Era::Martian => [
+            age("Dust Shelters", "cybernetics"),
+            age("Terraforming", "augmentation"),
+        ],
+        Era::Cyber => [
+            age("Prosthetics", "synthetic_mind"),
+            age("Augmented Cities", "consciousness_net"),
+        ],
+        Era::Neural => [
+            age("Brain Interfaces", "synthetic_body"),
+            age("Shared Memory", "post_scarcity"),
+        ],
+        Era::Posthuman => [
+            age("Synthetic Bodies", "generation_ship"),
+            age("Mind Archives", "exoplanet"),
+        ],
+        Era::Interstellar => [
+            age("Generation Ships", "agi"),
+            age("Star Colonies", "self_improvement"),
+        ],
+        Era::Singularity => [
+            age("Autonomous Labs", "dyson_swarm"),
+            age("Collective Minds", "galactic_net"),
+        ],
+        Era::Galactic => [
+            age("Star Routes", "stellar_engineering"),
+            age("Galactic Councils", "megaswarm"),
+        ],
+        Era::Dyson => [
+            age("Sun Collectors", "stellar_harvest"),
+            age("Swarm Habitats", "planet_lift"),
+        ],
+        Era::Kardashev2 => [
+            age("Stellar Engines", "galactic_engine"),
+            age("Star Lifting", "star_forge"),
+        ],
+        Era::Kardashev3 => [
+            age("Galaxy Grids", "star_lifting"),
+            age("Deep Time", "stellar_remix"),
+        ],
+        Era::Stellar => [
+            age("Star Nurseries", "nebula_weave"),
+            age("Element Forges", "dustfold"),
+        ],
+        Era::Nebular => [
+            age("Dust Harvesters", "vacuum_engineering"),
+            age("Cloud Habitats", "cosmic_strings"),
+        ],
+        _ => return None,
+    })
+}
+
+fn early_ages(base: Era) -> Option<[Age; 3]> {
     Some(match base {
         Era::Stone => [
             age("Cultivation", "agriculture"),
@@ -132,7 +217,7 @@ impl Progress {
         if self.index == 4 {
             return city_age(base);
         }
-        ages(base)?.get(usize::from(self.index.checked_sub(1)?)).copied()
+        ages(base)?.nth(usize::from(self.index.checked_sub(1)?))
     }
 
     pub fn next(self, base: Era) -> Option<Age> {
@@ -142,12 +227,27 @@ impl Progress {
         if self.index == 3 {
             return city_age(base);
         }
-        ages(base)?.get(usize::from(self.index)).copied()
+        ages(base)?.nth(usize::from(self.index))
     }
 
     pub fn remaining(self, base: Era, entered: u64, now: u64) -> u64 {
         let stay = base.minimum_stay();
-        if ages(base).is_none() {
+        if space_ages(base).is_some() {
+            // Keep the major deadline even when discoveries arrive late.
+            let third = stay / (3 * DAY_LENGTH) * DAY_LENGTH;
+            let deadline = match self.index {
+                0 => third,
+                1 => 2 * third,
+                _ => stay,
+            };
+            let remaining = deadline.saturating_sub(now.saturating_sub(entered));
+            return if self.index == 0 {
+                remaining
+            } else {
+                remaining.max(DAY_LENGTH.saturating_sub(now.saturating_sub(self.since)))
+            };
+        }
+        if early_ages(base).is_none() {
             return stay.saturating_sub(now.saturating_sub(entered));
         }
         // Split the original stay across four periods, adding a day per new era.
@@ -198,10 +298,48 @@ impl Progress {
 mod tests {
     use super::*;
     #[test]
+    fn space_ages_share_the_major_stay_and_survive_saves() {
+        let mut names = std::collections::BTreeSet::new();
+        for &base in super::super::LADDER
+            .iter()
+            .filter(|&&e| (Era::Space..=Era::Nebular).contains(&e))
+        {
+            let target = base.advance().unwrap();
+            let mut progress = Progress::default();
+            let entered = 123;
+            let mut now = entered;
+            for age in ages(base).unwrap() {
+                assert!(names.insert(age.name));
+                assert!(target.required_discoveries().contains(&age.discovery));
+                now += progress.remaining(base, entered, now);
+                assert!(progress.advance(base, entered, now - 1, |_| true).is_none());
+                assert!(progress.advance(base, entered, now, |_| false).is_none());
+                assert_eq!(
+                    progress
+                        .advance(base, entered, now, |d| d == age.discovery)
+                        .unwrap()
+                        .name,
+                    age.name
+                );
+                progress = serde_json::from_value(serde_json::to_value(progress).unwrap()).unwrap();
+                assert_eq!(progress.current(base).unwrap().name, age.name);
+                assert!(!progress.finished(base, entered, now));
+            }
+            assert_eq!(progress.index, 2);
+            now += progress.remaining(base, entered, now);
+            assert_eq!(now - entered, base.minimum_stay());
+            assert!(progress.finished(base, entered, now));
+        }
+        assert_eq!(names.len(), 40);
+    }
+
+    #[test]
     fn historical_eras_are_reachable_only_with_their_own_discovery() {
         let mut names = std::collections::BTreeSet::new();
         for &base in super::super::LADDER.iter() {
-            let Some(sequence) = ages(base) else { continue };
+            let Some(sequence) = early_ages(base) else {
+                continue;
+            };
             let target = base.advance().unwrap();
             let mut progress = Progress::default();
             let mut now = 0;
