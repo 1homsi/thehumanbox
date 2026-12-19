@@ -443,12 +443,16 @@ pub(super) fn use_needed_reserves(org: &mut Organism, tick: u64) -> (bool, bool)
 
     let urgent_food = org.energy < 0.28;
     let periodic_food = org.energy < 0.45 && crate::sim::beat::falls(tick, 6);
-    let needs_food = urgent_food || periodic_food;
-    let used_food = if org.inv_food > 0 && needs_food {
+    let used_food = (urgent_food || periodic_food) && eat_reserve(org);
+    (used_food, used_water)
+}
+
+pub(super) fn eat_reserve(org: &mut Organism) -> bool {
+    if org.inv_food > 0 {
         org.inv_food -= 1;
         org.energy = (org.energy + 0.30).min(1.0);
         true
-    } else if needs_food {
+    } else {
         let stored = org.tools.get("winter_provisions").copied().unwrap_or(0);
         if stored == 0 {
             false
@@ -461,11 +465,7 @@ pub(super) fn use_needed_reserves(org: &mut Organism, tick: u64) -> (bool, bool)
             org.energy = (org.energy + 0.30).min(1.0);
             true
         }
-    } else {
-        false
-    };
-
-    (used_food, used_water)
+    }
 }
 
 pub(super) fn resource_near(grid: &WorldGrid, x: i32, y: i32, tile: Tile) -> bool {
