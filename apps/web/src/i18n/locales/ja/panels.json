@@ -26,6 +26,9 @@
       "forsaken": "神々に見捨てられたと感じている",
       "loss": "母体がもう耐えられず、妊娠は終わった",
       "service": "神官が神殿で週ごとの礼拝を執り行う",
+      "assemblyAid": "集会で緊急食料支援が承認された",
+      "assemblyPetition": "住民が指導者に食料支援を求めた",
+      "assemblyQuestions": "指導者が広場で質問に答えた",
       "speech": "指導者が広場で演説する"
     },
     "goThere": "そこへ移動"
