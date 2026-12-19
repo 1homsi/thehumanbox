@@ -1191,7 +1191,24 @@ impl Simulation {
         }
         if !f_holds {
             self.org_apply_choice(&mut f, choice);
+            let before = (self.organisms[f.idx].x,self.organisms[f.idx].y);
             self.org_act(&mut f);
+            if (15000..=21000).contains(&self.tick_count) {
+                let o=&self.organisms[f.idx];
+                if matches!(o.id.as_str(),"72b67c26"|"15879e31"|"dad28a7c"|"ccef795f"|"f0aafd69"|"b1e3ca6c"|"2bf9c005"|"6535f4d4"|"a57dbcf5"|"6a6dc289"|"a0abf22f"|"2ac7b794") {
+                    if let Some(path)=std::env::var_os("BOX_DECISIONS") {
+                        use std::io::Write;
+                        let mut out=std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();
+                        writeln!(out,"{}",serde_json::json!({
+                            "tick":self.tick_count,"id":o.id.as_str(),"from":before,"to":[o.x,o.y],
+                            "home":[o.home_x,o.home_y],"energy":o.energy,"food":o.inv_food,
+                            "action":f.action,"origin":f.decision_origin,"thought":f.new_thought,
+                            "intent":o.intent.as_ref().map(|i|(i.thought,i.target)),
+                            "wander":o.wander_target,"journey":o.journey.as_ref().map(|j|j.target)
+                        })).unwrap();
+                    }
+                }
+            }
             let repeats = if !dormant && self.stride > 1 && CARRIED_WORK.contains(&f.action) {
                 self.turn_every()
             } else {

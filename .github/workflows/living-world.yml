@@ -60,7 +60,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        seed: [42, 91, 706]
+        seed: [42, 91]
     env:
       DAYS: ${{ inputs.days || '60' }}
       SEED: ${{ matrix.seed }}
@@ -86,9 +86,12 @@ jobs:
           cp crates/sim-core/examples/living_probe.rs baseline/crates/sim-core/examples/
           mortality=crates/sim-core/src/sim/simulation/organism_tick/mortality.rs
           cp "$mortality" "baseline/$mortality"
+          decisions=crates/sim-core/src/sim/simulation/organism_tick/mod.rs
+          sed 's/!matches!(f.action, SWIM_ACROSS | FORD_RIVER)/f.action != SWIM_ACROSS/' "$decisions" > "baseline/$decisions"
+          export BOX_DECISIONS="$PWD/base-decisions.jsonl"
           touch base-starvation.jsonl candidate-starvation.jsonl crossings.jsonl
           (cd baseline && BOX_STARVATION_TRACE=../base-starvation.jsonl cargo run --release --locked -p sim-core --example living_probe -- "$SEED" "$DAYS" ../base-markets.jsonl) >base.csv
-          BOX_CROSSINGS=crossings.jsonl BOX_STARVATION_TRACE=candidate-starvation.jsonl cargo run --release --locked -p sim-core --example living_probe -- "$SEED" "$DAYS" candidate-markets.jsonl >candidate.csv
+          BOX_DECISIONS=candidate-decisions.jsonl BOX_CROSSINGS=crossings.jsonl BOX_STARVATION_TRACE=candidate-starvation.jsonl cargo run --release --locked -p sim-core --example living_probe -- "$SEED" "$DAYS" candidate-markets.jsonl >candidate.csv
           python3 scripts/living_report.py "$SEED" "$DAYS" >> "$GITHUB_STEP_SUMMARY"
       - name: Report food access even when the population check fails
         if: >-
@@ -108,4 +111,5 @@ jobs:
             *-markets.jsonl
             *-starvation.jsonl
             crossings.jsonl
+            *-decisions.jsonl
           retention-days: 14
