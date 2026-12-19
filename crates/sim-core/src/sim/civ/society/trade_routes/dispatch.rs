@@ -5,10 +5,26 @@ pub(super) fn cargo_candidate(sim: &Simulation, actor_idx: usize) -> Option<(Str
     let mut candidates = vec![
         ("wood".to_string(), u32::from(actor.inv_wood), 0u8),
         ("stone".to_string(), u32::from(actor.inv_stone), 1u8),
-        ("food".to_string(), u32::from(actor.inv_food), 2u8),
-        ("water".to_string(), u32::from(actor.inv_water), 3u8),
+        (
+            "food".to_string(),
+            u32::from(
+                actor
+                    .inv_food
+                    .saturating_sub(if actor.energy < 0.45 { 2 } else { 1 }),
+            ),
+            2u8,
+        ),
+        (
+            "water".to_string(),
+            u32::from(actor.inv_water.saturating_sub(1)),
+            3u8,
+        ),
     ];
-    let mut tool_names: Vec<&String> = actor.tools.keys().collect();
+    let mut tool_names: Vec<&String> = actor
+        .tools
+        .keys()
+        .filter(|name| name.as_str() != "winter_provisions")
+        .collect();
     tool_names.sort();
     candidates.extend(
         actor

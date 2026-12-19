@@ -1,25 +1,54 @@
 use super::*;
 
-/// Before money a buyer pays in kind: food first, then stone, then wood, whichever it holds.
-/// Returns the units handed over (the seller gets them).
-fn barter_in_kind(sim: &mut Simulation, buyer: usize, seller: usize, owed: u32) -> u32 {
-    let mut owed = owed;
-    let mut total = 0u32;
-    let take = owed.min(u32::from(sim.organisms[buyer].inv_food));
-    sim.organisms[buyer].inv_food -= take as u8;
-    sim.organisms[seller].inv_food = sim.organisms[seller].inv_food.saturating_add(take as u8);
-    owed -= take;
-    total += take;
-    let take = owed.min(u32::from(sim.organisms[buyer].inv_stone));
-    sim.organisms[buyer].inv_stone -= take as u8;
-    sim.organisms[seller].inv_stone = sim.organisms[seller].inv_stone.saturating_add(take as u8);
-    owed -= take;
-    total += take;
-    let take = owed.min(u32::from(sim.organisms[buyer].inv_wood));
-    sim.organisms[buyer].inv_wood -= take as u8;
-    sim.organisms[seller].inv_wood = sim.organisms[seller].inv_wood.saturating_add(take as u8);
-    total += take;
-    total
+/// Exchange surplus goods. Never take the purchase back as payment or
+/// consume the buyer's last meal. Full packs force a different offer.
+fn barter_in_kind(sim: &mut Simulation, buyer: usize, seller: usize, owed: u32, purchase: &str) -> u32 {
+    if buyer == seller {
+        return 0;
+    }
+    let mut left = owed;
+    for good in ["stone", "wood", "food"] {
+        if good == purchase || left == 0 {
+            continue;
+        }
+        let o = &sim.organisms[buyer];
+        let available = match good {
+            "stone" => o.inv_stone,
+            "wood" => o.inv_wood,
+            _ => o.inv_food.saturating_sub(if o.energy < 0.45 { 2 } else { 1 }),
+        };
+        let accepted = add_cargo(sim, seller, good, left.min(u32::from(available)));
+        let o = &mut sim.organisms[buyer];
+        match good {
+            "stone" => o.inv_stone -= accepted as u8,
+            "wood" => o.inv_wood -= accepted as u8,
+            _ => o.inv_food -= accepted as u8,
+        }
+        left -= accepted;
+    }
+    owed - left
+}
+
+fn settle_purchase(
+    sim: &mut Simulation,
+    buyer: usize,
+    seller: usize,
+    owed: u32,
+    cargo: &str,
+    barter: bool,
+) -> u32 {
+    if buyer == seller || owed == 0 {
+        return 0;
+    }
+    if barter {
+        return barter_in_kind(sim, buyer, seller, owed, cargo);
+    }
+    let paid = owed
+        .min(sim.organisms[buyer].wealth)
+        .min(u32::MAX - sim.organisms[seller].wealth);
+    sim.organisms[buyer].wealth -= paid;
+    sim.organisms[seller].wealth += paid;
+    paid
 }
 
 pub(super) fn cargo_room(sim: &Simulation, organism_idx: usize, cargo: &str) -> u32 {
@@ -139,8 +168,22 @@ pub(super) fn deliver_caravan(sim: &mut Simulation, caravan_id: u32, members: Op
     };
     let mut remaining = caravan.amount;
     let mut delivered = 0u32;
+    let sender_idx = closest_sender(sim, &caravan);
+    let bartering = sim
+        .lineage_eras
+        .get(caravan.sender_lineage.as_str())
+        .is_none_or(|era| *era < crate::sim::era::Era::Bronze);
+    let mut budget = MAX_PAYMENT_PER_DELIVERY;
+    let mut settled = 0;
     for recipient_idx in recipients {
         let accepted = add_cargo(sim, recipient_idx, &caravan.cargo, remaining);
+        if let Some(seller) = sender_idx {
+            // Each recipient pays only for their own share. Unpaid amounts
+            // never carry over to another household.
+            let owed = caravan.unit_price.saturating_mul(accepted).min(budget);
+            budget -= owed;
+            settled += settle_purchase(sim, recipient_idx, seller, owed, &caravan.cargo, bartering);
+        }
         delivered = delivered.saturating_add(accepted);
         remaining = remaining.saturating_sub(accepted);
         if remaining == 0 {
@@ -151,37 +194,12 @@ pub(super) fn deliver_caravan(sim: &mut Simulation, caravan_id: u32, members: Op
         return false;
     }
 
-    let sender_idx = closest_sender(sim, &caravan);
-    let requested_payment = caravan
-        .unit_price
-        .saturating_mul(delivered)
-        .min(MAX_PAYMENT_PER_DELIVERY);
-    // Before money (the Bronze age) a tribe trades in kind: the buyer hands over food instead of
-    // coin, and no coin changes hands.
-    let bartering = sim
-        .lineage_eras
-        .get(caravan.sender_lineage.as_str())
-        .is_none_or(|era| *era < crate::sim::era::Era::Bronze);
-    let paid = if let Some(sender_idx) = sender_idx {
-        if bartering {
-            let taken = barter_in_kind(sim, primary_recipient, sender_idx, requested_payment);
-            if taken > 0 {
-                *sim.trade_barter
-                    .entry(caravan.sender_lineage.clone())
-                    .or_insert(0) += u64::from(taken);
-            }
-            0
-        } else {
-            let available = sim.organisms[primary_recipient].wealth;
-            let paid = requested_payment.min(available);
-            sim.organisms[primary_recipient].wealth =
-                sim.organisms[primary_recipient].wealth.saturating_sub(paid);
-            sim.organisms[sender_idx].wealth = sim.organisms[sender_idx].wealth.saturating_add(paid);
-            paid
-        }
-    } else {
-        0
-    };
+    if bartering && settled > 0 {
+        *sim.trade_barter
+            .entry(caravan.sender_lineage.clone())
+            .or_insert(0) += u64::from(settled);
+    }
+    let paid = if bartering { 0 } else { settled };
 
     if paid > 0 {
         *sim.trade_income
