@@ -1,6 +1,19 @@
 use super::*;
 
 #[test]
+fn guardian_survives_a_save_without_changing_ancestry() {
+    let saved: organism::OrgSave = serde_json::from_str("{}").unwrap();
+    let mut child = organism::org_from_save(saved, 0);
+    assert!(child.guardian_id.is_none());
+    child.guardian_id = Some("guardian".into());
+    child.parent_id = "parent".into();
+    let encoded = serde_json::to_string(&organism::org_to_save(&child)).unwrap();
+    let restored = organism::org_from_save(serde_json::from_str(&encoded).unwrap(), 0);
+    assert_eq!(restored.guardian_id.as_deref(), Some("guardian"));
+    assert_eq!(restored.parent_id, "parent");
+}
+
+#[test]
 fn learning_trace_round_trips_and_old_saves_default_to_empty() {
     let mut saved: organism::OrgSave = serde_json::from_str("{}").unwrap();
     assert!(saved.learning_trace.is_empty());

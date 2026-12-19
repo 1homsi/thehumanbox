@@ -131,6 +131,7 @@ pub struct Organism {
     /// matched a death event). Used by kin in the social tick to bias
     /// share_food / groom toward newly-orphaned minors. 0 = never.
     pub orphaned_tick: u64,
+    pub guardian_id: Option<String>,
     pub sleep_debt: f32,
     pub water_ticks: u32,
     /// What last hurt this person, and when: a death is told by its true
@@ -302,6 +303,7 @@ impl Organism {
             joy_ticks: 0,
             aspiration: String::new(),
             orphaned_tick: 0,
+            guardian_id: None,
             sleep_debt: 0.0,
             water_ticks: 0,
             last_harm: None,
