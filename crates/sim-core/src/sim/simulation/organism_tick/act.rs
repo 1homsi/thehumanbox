@@ -37,6 +37,14 @@ impl Simulation {
     pub(super) fn org_act(&mut self, f: &mut OrgFrame<'_>) {
         let action = f.action;
         let idx = f.idx;
+        // Dormant upkeep already ran before this batch. Check before each
+        // work action, including the first, while the worker can still eat.
+        if f.dormant && f.dt > 1 && action >= 8 {
+            let worker = &mut self.organisms[idx];
+            if worker.energy > 0.0 && worker.energy < 0.12 && worker.health > 0.0 && eat_reserve(worker) {
+                worker.think("eating stored food", self.tick_count);
+            }
+        }
         let perception = std::mem::take(&mut f.perception);
         let spatial = f.spatial;
 

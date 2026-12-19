@@ -1440,13 +1440,15 @@ mod mind_tests {
             }
         }
         sim.grid.set(106, 100, Tile::Rock);
-        let quarried = |sim: &mut Simulation, dt: u64| {
+        let quarried = |sim: &mut Simulation, dt: u64, energy: f32, meals: u8| {
             {
                 let o = &mut sim.organisms[idx];
                 o.x = 105.0;
                 o.y = 100.0;
                 o.water_ticks = 0;
-                o.energy = 0.9;
+                o.energy = energy;
+                o.inv_food = meals;
+                o.tools.remove("winter_provisions");
                 o.hydration = 0.9;
                 o.health = 1.0;
                 o.inv_stone = 0;
@@ -1485,10 +1487,17 @@ mod mind_tests {
             sim.org_turn(sensed, choice, slots, &cx, &mut buffers, &mut lineage_members);
             u64::from(sim.organisms[idx].inv_stone)
         };
-        let one = quarried(&mut sim, 1);
+        let one = quarried(&mut sim, 1, 0.9, 0);
         assert!(one >= 1, "nothing was quarried");
-        let long = quarried(&mut sim, 48);
+        let long = quarried(&mut sim, 48, 0.9, 0);
         assert!(long >= 48, "a 48-tick step quarried {long} stone");
+        quarried(&mut sim, 48, 0.05, 1);
+        assert!(sim.organisms[idx].alive, "starved while carrying a meal");
+        assert_eq!(sim.organisms[idx].inv_food, 0);
+        assert!(sim.organisms[idx].energy > 0.2);
+        quarried(&mut sim, 48, 0.001, 1);
+        assert!(sim.organisms[idx].alive, "the first action exhausted the worker");
+        assert_eq!(sim.organisms[idx].inv_food, 0);
     }
 
     #[test]
