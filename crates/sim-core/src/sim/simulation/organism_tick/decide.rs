@@ -196,6 +196,43 @@ impl Simulation {
         }
         let org = &self.organisms[idx];
         let (oa_ix, oa_iy) = (org.x as i32, org.y as i32);
+        // Short daylight inspection after escape reflexes, never instead of
+        // an existing commitment. Leave distant snares until the owner returns.
+        if let Some(site) = crate::sim::actions::exploration::check_trap::due(org, self.tick_count) {
+            let distance = oa_ix.abs_diff(site.0) + oa_iy.abs_diff(site.1);
+            if distance <= 8
+                && !s.night
+                && self.weather.kind < 2
+                && org.intent.is_none()
+                && org.journey.is_none()
+                && org.work.is_none()
+                && org.water_ticks == 0
+                && org.directive_until <= self.tick_count
+                && org.energy > 0.5
+                && org.hydration > 0.5
+                && org.health > 0.6
+                && org.fear_level < 0.4
+                && self.is_good_land_target(site.0, site.1)
+                && dry_line(&self.grid, (ox, oy), (site.0 as f32, site.1 as f32))
+            {
+                let action = org.toward_preview(site, &self.grid);
+                let safe_step = DIRECTIONS.get(action).is_some_and(|&(dx, dy)| {
+                    let (x, y) = (oa_ix + dx, oa_iy + dy);
+                    x.abs_diff(site.0) + y.abs_diff(site.1) < distance
+                        && dry_tile(&self.grid, x, y)
+                        && self.grid.hazard_at(x, y) < 0.45
+                });
+                if distance <= 1 || safe_step {
+                    return (
+                        if distance <= 1 { 123 } else { action },
+                        Some("checking the traps".into()),
+                        "snare",
+                        None,
+                        crate::organism::mind::IntentOp::Keep,
+                    );
+                }
+            }
+        }
         crate::sim::actions::available_actions_into(
             self,
             idx,
