@@ -1,6 +1,51 @@
 use super::*;
 
 impl Simulation {
+    /// At the start of the day a child can take a packed meal from a parent
+    /// they are actually beside. The usual reserve logic decides when to eat.
+    fn pack_child_lunch(&mut self, idx: usize, ids: &FxHashMap<crate::intern::Sym, usize>) {
+        let child = &self.organisms[idx];
+        if child.age_stage() != crate::sim::age_stage::AgeStage::Child
+            || !child.alive
+            || child.inv_food != 0
+            || child.has_tool("winter_provisions")
+            || child.water_ticks > 0
+            || child.mounted_vehicle.is_some()
+            || child.room_for(crate::organism::organism::Carried::Food) == 0
+        {
+            return;
+        }
+        let parent = [Some(child.parent_id.as_str()), child.father_id.as_deref()]
+            .into_iter()
+            .flatten()
+            .filter(|id| !id.is_empty())
+            .filter_map(|id| ids.get(id).copied())
+            .filter(|&i| {
+                let p = &self.organisms[i];
+                p.alive
+                    && p.age_stage().can_teach()
+                    && p.inv_food >= 3
+                    && p.energy >= 0.55
+                    && p.hydration >= 0.4
+                    && p.water_ticks == 0
+                    && p.mounted_vehicle.is_none()
+                    && self.tick_count.saturating_sub(p.last_fed_kin) >= 180
+                    && (p.x - child.x).abs().max((p.y - child.y).abs()) <= 1.
+            })
+            .max_by_key(|&i| (self.organisms[i].inv_food, std::cmp::Reverse(i)));
+        let Some(i) = parent else {
+            return;
+        };
+        let p = &mut self.organisms[i];
+        p.inv_food -= 1;
+        p.last_fed_kin = self.tick_count;
+        p.think("packing lunch for my child", self.tick_count);
+        let child = &mut self.organisms[idx];
+        child.inv_food = 1;
+        child.think("taking lunch with me", self.tick_count);
+        self.history.gifts_total += 1;
+    }
+
     /// Periodic routines: feed and teach kin, remember places, seasonal migration, and inventing new things.
     pub(super) fn org_routines(&mut self, f: &mut OrgFrame<'_>) {
         let idx = f.idx;
@@ -38,6 +83,14 @@ impl Simulation {
 
         self.turn_dt = f.dt;
         self.keep_routine(idx);
+        if crate::sim::simulation::town_lod::due(
+            self.tick_count,
+            f.dt,
+            crate::sim::cosmos::DAY_LENGTH,
+            crate::sim::agents::routine::SCHOOL_START,
+        ) {
+            self.pack_child_lunch(idx, org_idx_by_id);
+        }
         // Children keep close to their mother and play near home; elders sit by the fire after dark.
         if !f.dormant
             || crate::sim::simulation::town_lod::due(
@@ -146,5 +199,55 @@ impl Simulation {
         self.turn_dt = 1;
         f.is_unpartnered_adult = is_unpartnered_adult;
         f.tc = tc;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_packed_lunch_moves_one_meal_and_is_eaten_only_when_needed() {
+        let mut sim = Simulation::new(82);
+        sim.tick_count = 660;
+        let mut ids = FxHashMap::default();
+        for (i, o) in sim.organisms.iter_mut().take(3).enumerate() {
+            ids.insert(o.id, i);
+            o.alive = true;
+            o.max_age = 4000;
+            o.age = if i == 0 { 500 } else { 1800 };
+            o.x = 100.;
+            o.y = 100.;
+            o.energy = 0.8;
+            o.hydration = 0.8;
+            o.inv_food = if i == 0 { 0 } else { 3 };
+            o.tools.clear();
+            o.last_fed_kin = 0;
+        }
+        sim.organisms[0].parent_id = sim.organisms[1].id.to_string();
+        sim.organisms[0].father_id = Some(sim.organisms[2].id.to_string());
+        sim.organisms[1].x = 102.;
+        sim.organisms[2].inv_food = 2;
+        sim.pack_child_lunch(0, &ids);
+        assert_eq!(sim.organisms[0].inv_food, 0);
+        sim.organisms[2].inv_food = 3;
+        sim.organisms[0].tools.insert("winter_provisions".into(), 1);
+        sim.pack_child_lunch(0, &ids);
+        assert_eq!(sim.organisms[2].inv_food, 3);
+        sim.organisms[0].tools.clear();
+        let gifts = sim.history.gifts_total;
+        sim.pack_child_lunch(0, &ids);
+        sim.pack_child_lunch(0, &ids);
+        assert_eq!(sim.history.gifts_total, gifts + 1);
+        assert_eq!(sim.organisms[2].inv_food, 2);
+        assert_eq!(sim.organisms[2].last_fed_kin, 660);
+        assert_eq!(sim.organisms[1].inv_food, 3);
+        let child = &mut sim.organisms[0];
+        assert_eq!(child.inv_food, 1);
+        assert_eq!(child.energy, 0.8);
+        child.energy = 0.2;
+        assert!(use_needed_reserves(child, 900).0);
+        assert_eq!(child.inv_food, 0);
+        assert_eq!(child.energy, 0.5);
     }
 }

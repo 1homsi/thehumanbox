@@ -53,6 +53,8 @@ impl Simulation {
         {
             let o = &self.organisms[idx];
             if !o.alive
+                || (o.age_stage() == AgeStage::Child
+                    && super::routine::lunch_break(self.tick_count % crate::sim::cosmos::DAY_LENGTH))
                 || o.journey.is_some()
                 || o.intent.is_some()
                 || o.wander_target.is_some()
