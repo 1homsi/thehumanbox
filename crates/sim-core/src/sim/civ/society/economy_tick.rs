@@ -816,19 +816,38 @@ fn run_currency_trade(sim: &mut Simulation, tick: u64) {
                         continue;
                     }
                 }
-                let wants = match good {
-                    "food" => b.food <= 1,
-                    "water" => b.water <= 1,
-                    "wood" => b.wood <= 1,
-                    "stone" => b.stone <= 1,
-                    k => b.tools.get(k).copied().unwrap_or(0) == 0,
-                };
+                // Providers can spend their grocery reserve before running
+                // short. Leave the seller three servings and fill urgent
+                // orders first, even when a provider lives closer.
+                let planned = b.food >= 2
+                    && b.water >= 2
+                    && sim.organisms[b.idx].aspiration == "provider"
+                    && match good {
+                        "food" => b.food == 2 && s.food >= 4,
+                        "water" => b.water == 2 && s.water >= 4,
+                        _ => false,
+                    };
+                let wants = planned
+                    || match good {
+                        "food" => b.food <= 1,
+                        "water" => b.water <= 1,
+                        "wood" => b.wood <= 1,
+                        "stone" => b.stone <= 1,
+                        k => b.tools.get(k).copied().unwrap_or(0) == 0,
+                    };
                 if !wants {
                     continue;
                 }
                 let distance = ((s.x - b.x).abs() + (s.y - b.y).abs()) * 100.;
                 let essential = matches!(good, "food" | "water");
-                bids.push((!essential, price, distance as u32, i, j, good));
+                let priority = if planned {
+                    1
+                } else if essential {
+                    0
+                } else {
+                    2
+                };
+                bids.push((priority, price, distance as u32, i, j, good));
             }
         }
     }
@@ -1194,6 +1213,27 @@ mod tests {
         assert_eq!(s.organisms[2].inv_food, 1);
         assert_eq!(s.organisms.iter().map(|o| o.wealth).sum::<u32>(), 30);
     }
+    #[test]
+    fn providers_restock_from_surplus_after_urgent_orders() {
+        let mut s = street_market();
+        s.organisms[1].aspiration = "provider".into();
+        s.organisms[1].inv_food = 2;
+        s.organisms[1].inv_water = 2;
+        run_currency_trade(&mut s, 220);
+        assert_eq!(s.organisms[2].inv_food, 1);
+        assert_eq!(s.organisms[1].inv_food, 2);
+        s.organisms[2].x = 150.;
+        run_currency_trade(&mut s, 440);
+        assert_eq!(s.organisms[0].inv_food, 3);
+        assert_eq!(s.organisms[1].inv_food, 2);
+        s.organisms[0].inv_food = 4;
+        run_currency_trade(&mut s, 660);
+        assert_eq!(s.organisms[0].inv_food, 3);
+        assert_eq!(s.organisms[1].inv_food, 3);
+        assert_eq!(s.organisms.iter().map(|o| o.wealth).sum::<u32>(), 30);
+        assert_eq!(s.trades.len(), 2);
+    }
+
     #[test]
     fn providers_save_for_tomorrow_before_buying_materials() {
         let mut s = street_market();
