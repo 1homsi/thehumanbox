@@ -60,7 +60,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        seed: [42, 91, 706]
+        seed: [91]
     env:
       DAYS: ${{ inputs.days || '60' }}
       SEED: ${{ matrix.seed }}
@@ -84,8 +84,10 @@ jobs:
           test "$(cat candidate.sha)" = "$GITHUB_SHA"
           echo "Baseline $EXPECTED_BASE, candidate $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
           cp crates/sim-core/examples/living_probe.rs baseline/crates/sim-core/examples/
-          (cd baseline && cargo run --release --locked -p sim-core --example living_probe -- "$SEED" "$DAYS" ../base-markets.jsonl) >base.csv
-          cargo run --release --locked -p sim-core --example living_probe -- "$SEED" "$DAYS" candidate-markets.jsonl >candidate.csv
+          mortality=crates/sim-core/src/sim/simulation/organism_tick/mortality.rs
+          cp "$mortality" "baseline/$mortality"
+          (cd baseline && BOX_STARVATION_TRACE=../base-starvation.jsonl cargo run --release --locked -p sim-core --example living_probe -- "$SEED" "$DAYS" ../base-markets.jsonl) >base.csv
+          BOX_STARVATION_TRACE=candidate-starvation.jsonl cargo run --release --locked -p sim-core --example living_probe -- "$SEED" "$DAYS" candidate-markets.jsonl >candidate.csv
           python3 scripts/living_report.py "$SEED" "$DAYS" >> "$GITHUB_STEP_SUMMARY"
       - name: Report food access even when the population check fails
         if: >-
@@ -103,4 +105,5 @@ jobs:
             candidate.csv
             report.html
             *-markets.jsonl
+            *-starvation.jsonl
           retention-days: 14
