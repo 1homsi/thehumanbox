@@ -1,5 +1,4 @@
 use super::*;
-use crate::sim::agents::lessons::close_kin;
 
 pub const FOOD_RECIPIENT_ENERGY: f32 = 0.30;
 
@@ -62,7 +61,6 @@ pub fn pick_food_recipient(
             && o.alive
             && o.energy < FOOD_RECIPIENT_ENERGY
             && (o.lineage_id == me.lineage_id
-                || close_kin(me, o)
                 || close_family(me, o)
                 || me.friends.contains_key(o.id.as_str())
                 || me.org_trust.get(o.id.as_str()).is_some_and(|&v| v >= 0.55))
@@ -102,7 +100,6 @@ pub(super) fn pick_food_recipient_reference(
         .filter(|(i, o)| *i != org_idx && o.alive && o.energy < 0.30)
         .filter(|(_, o)| {
             o.lineage_id == org_lineage
-                || close_kin(me, o)
                 || close_family(me, o)
                 || friend_ids.contains(o.id.as_str())
                 || high_trust.contains(o.id.as_str())
@@ -172,7 +169,7 @@ pub fn share_food(
         &format!("sharing food with {}", crate::text::prefix_chars(&target_name, 4)),
         tick,
     );
-    let family = close_kin(&organisms[org_idx], &organisms[ti]);
+    let family = close_family(&organisms[org_idx], &organisms[ti]);
     let rivalry = crate::sim::agents::relations::RIVAL_TRUST;
     if before <= rivalry && received_trust > rivalry {
         organisms[ti].log_life_rel(

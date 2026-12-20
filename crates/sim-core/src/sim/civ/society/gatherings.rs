@@ -861,8 +861,6 @@ mod tests {
     #[test]
     fn the_crowd_at_the_fire_feels_the_company() {
         let mut sim = tribe();
-        sim.organisms[1].x = 105.;
-        sim.organisms[1].y = 100.;
         sim.organisms[1].x = 107.;
         sim.organisms[1].y = 100.;
         sim.organisms[0].x = 106.0;
@@ -921,6 +919,7 @@ mod tests {
             o.y = 100.;
             o.loneliness = 0.5;
             o.joy_ticks = 0;
+            o.comfort = 0.;
         }
         sim.organisms[1].alive = false;
         sim.organisms[2].x = 112.;
@@ -932,13 +931,16 @@ mod tests {
         sim.organisms[2].x = 108.;
         sim.tick_count += 1;
         sim.tick_evening_gatherings();
-        assert_eq!(sim.organisms[0].joy_ticks, 3);
-        assert_eq!(sim.organisms[2].joy_ticks, 3);
-        assert_eq!(sim.organisms[3].joy_ticks, 0);
+        // Company adds comfort each tick. Joy requires a conversation
+        // on the separate 15-tick schedule.
+        assert_eq!(sim.organisms[0].comfort, 0.001);
+        assert_eq!(sim.organisms[2].comfort, 0.001);
+        assert_eq!(sim.organisms[3].comfort, 0.);
+        assert_eq!(sim.organisms[0].joy_ticks, 0);
         sim.organisms[2].x = 115.;
         sim.tick_count += 1;
         sim.tick_evening_gatherings();
-        assert_eq!(sim.organisms[0].joy_ticks, 3);
+        assert_eq!(sim.organisms[0].comfort, 0.001);
         // Another family can join at the very same spot. More people do
         // not multiply the per-tick benefit.
         sim.organisms[2].lineage_id = "visitors".into();
@@ -947,9 +949,9 @@ mod tests {
         sim.organisms[3].water_ticks = 0;
         sim.tick_count += 1;
         sim.tick_evening_gatherings();
-        assert_eq!(sim.organisms[0].joy_ticks, 6);
-        assert_eq!(sim.organisms[2].joy_ticks, 6);
-        assert_eq!(sim.organisms[3].joy_ticks, 3);
+        assert_eq!(sim.organisms[0].comfort, 0.002);
+        assert_eq!(sim.organisms[2].comfort, 0.002);
+        assert_eq!(sim.organisms[3].comfort, 0.001);
     }
 
     #[test]

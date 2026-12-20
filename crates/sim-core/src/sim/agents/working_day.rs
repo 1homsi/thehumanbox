@@ -246,6 +246,8 @@ mod tests {
         s.organisms[1].home_x = 185.;
         s.tick_school_places();
         assert!(s.local_school(0).unwrap().0 < 110);
+        assert!(s.local_school(1).is_none());
+        s.organisms[1].x = 185.;
         assert!(s.local_school(1).unwrap().0 >= 180);
         s.buildings.last_mut().unwrap().damage = 0.7;
         s.tick_school_places();
