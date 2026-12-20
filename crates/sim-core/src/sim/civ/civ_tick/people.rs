@@ -846,7 +846,9 @@ pub(super) fn tick_education(sim: &mut Simulation) {
     let mut readers = std::collections::BTreeMap::new();
     if class_time {
         for o in sim.organisms.iter() {
-            if o.literacy >= 0.5
+            // Basic readers can teach letters even before advanced readers
+            // graduate. No lesson can take a pupil past the tutor's level.
+            if o.literacy >= 0.35
                 && o.age_stage().can_teach()
                 && can_study(o)
                 && o.water_ticks == 0
@@ -858,7 +860,7 @@ pub(super) fn tick_education(sim: &mut Simulation) {
                 readers
                     .entry(o.lineage_id)
                     .or_insert_with(Vec::new)
-                    .push((o.x, o.y, 4u8));
+                    .push((o.x, o.y, 4u8, o.literacy));
             }
         }
     }
@@ -910,17 +912,16 @@ pub(super) fn tick_education(sim: &mut Simulation) {
             && org.infection < 0.4
             && org.water_ticks == 0
             && readers.get_mut(&org.lineage_id).is_some_and(|group| {
-                let Some(reader) = group
-                    .iter_mut()
-                    .find(|r| r.2 > 0 && (r.0 - org.x).abs().max((r.1 - org.y).abs()) <= 4.)
-                else {
+                let Some(reader) = group.iter_mut().find(|r| {
+                    r.2 > 0 && r.3 > org.literacy && (r.0 - org.x).abs().max((r.1 - org.y).abs()) <= 4.
+                }) else {
                     return false;
                 };
                 reader.2 -= 1;
+                org.literacy = (org.literacy + 0.035).min(reader.3).min(0.5);
                 true
             })
         {
-            org.literacy = (org.literacy + 0.035).min(0.5);
             org.think("practicing reading with a neighbor", tick);
         } else if org.discoveries.has(Hot::Language) || org.discoveries.has(Hot::Writing) {
             let cap = if org.discoveries.has(Hot::Writing) {
@@ -1058,6 +1059,12 @@ mod education_tests {
         s.buildings[0].damage = 0.7;
         tick_education(&mut s);
         assert!(s.organisms[0].literacy < 0.15);
+        s.buildings[0].damage = 0.;
+        s.organisms[0].literacy = 0.34;
+        s.organisms[1].literacy = 0.35;
+        tick_education(&mut s);
+        assert_eq!(s.organisms[0].literacy, 0.35);
+        assert_eq!(s.organisms[0].schooling_ticks, 0);
     }
 
     #[test]
