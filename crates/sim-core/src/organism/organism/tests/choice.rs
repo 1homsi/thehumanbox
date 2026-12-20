@@ -955,6 +955,13 @@ fn an_exhausted_forager_stops_chasing_distant_memories_for_local_roots() {
             &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 32],
         )
     };
+    grid.set(46, 50, Tile::Grass);
+    let (dir, thought) = choose(&o, &grid);
+    assert_eq!(thought.as_deref(), Some("looking for roots"));
+    assert_eq!(crate::organism::organism::DIRECTIONS[dir], (-1, 0));
+    grid.set(48, 50, Tile::Water);
+    assert_ne!(choose(&o, &grid).1.as_deref(), Some("looking for roots"));
+    grid.set(48, 50, Tile::Sand);
     grid.set(49, 50, Tile::Grass);
     let (dir, thought) = choose(&o, &grid);
     assert_eq!(thought.as_deref(), Some("looking for roots"));

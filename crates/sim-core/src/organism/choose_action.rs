@@ -620,15 +620,29 @@ impl Organism {
                     set_thought!("digging for roots");
                     return (32, thought);
                 }
-                // A single cardinal step cannot cut across a blocked corner.
-                if let Some(dir) = crate::organism::organism::DIRECTIONS
-                    .iter()
-                    .position(|&(dx, dy)| {
-                        dx.abs() + dy.abs() == 1 && open((ix + dx, iy + dy)) && safe_grass(ix + dx, iy + dy)
-                    })
-                {
-                    set_thought!("looking for roots");
-                    return (dir, thought);
+                // Check short straight approaches nearest first. Never cross
+                // a hazard, water or a blocked tile to reach the patch.
+                for distance in 1..=4 {
+                    if let Some(dir) = crate::organism::organism::DIRECTIONS
+                        .iter()
+                        .position(|&(dx, dy)| {
+                            dx.abs() + dy.abs() == 1
+                                && safe_grass(ix + dx * distance, iy + dy * distance)
+                                && (1..=distance).all(|step| {
+                                    let p = (ix + dx * step, iy + dy * step);
+                                    let t = grid.get(p.0, p.1);
+                                    open(p)
+                                        && t.walkable()
+                                        && t != Tile::Fire
+                                        && !grid.is_wet(t, p.0, p.1)
+                                        && grid.hazard_at(p.0, p.1) < 0.45
+                                        && self.danger_memory.get(&p).copied().unwrap_or_default() < 0.45
+                                })
+                        })
+                    {
+                        set_thought!("looking for roots");
+                        return (dir, thought);
+                    }
                 }
             }
             let urgency = (0.42 - self.energy) / 0.42;
