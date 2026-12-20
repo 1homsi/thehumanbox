@@ -841,6 +841,27 @@ pub(super) fn tick_education(sim: &mut Simulation) {
                 .push((x, y, b.kind, staffed));
         }
     }
+    // Readers can take school texts into the neighborhood. Snapshot tutors
+    // before lessons so a new reader cannot teach the same round.
+    let mut readers = std::collections::BTreeMap::new();
+    if class_time {
+        for o in sim.organisms.iter() {
+            if o.literacy >= 0.5
+                && o.age_stage().can_teach()
+                && can_study(o)
+                && o.water_ticks == 0
+                && o.infection < 0.4
+                && campuses
+                    .get(&o.lineage_id)
+                    .is_some_and(|sites| sites.iter().any(|s| s.2 == BuildingKind::School))
+            {
+                readers
+                    .entry(o.lineage_id)
+                    .or_insert_with(Vec::new)
+                    .push((o.x, o.y, 4u8));
+            }
+        }
+    }
     let tick = sim.tick_count;
     let mut graduates: Vec<(String, String)> = Vec::new();
 
@@ -882,6 +903,25 @@ pub(super) fn tick_education(sim: &mut Simulation) {
                     tick,
                 );
             }
+        } else if !studying
+            && org.literacy < 0.5
+            && org.age_stage() != AgeStage::Infant
+            && can_study(org)
+            && org.infection < 0.4
+            && org.water_ticks == 0
+            && readers.get_mut(&org.lineage_id).is_some_and(|group| {
+                let Some(reader) = group
+                    .iter_mut()
+                    .find(|r| r.2 > 0 && (r.0 - org.x).abs().max((r.1 - org.y).abs()) <= 4.)
+                else {
+                    return false;
+                };
+                reader.2 -= 1;
+                true
+            })
+        {
+            org.literacy = (org.literacy + 0.035).min(0.5);
+            org.think("practicing reading with a neighbor", tick);
         } else if org.discoveries.has(Hot::Language) || org.discoveries.has(Hot::Writing) {
             let cap = if org.discoveries.has(Hot::Writing) {
                 0.6
@@ -1001,6 +1041,23 @@ mod education_tests {
         s.lineage_eras.insert("oak".into(), Era::Modern);
         s.tick_count = DAY_LENGTH / 2;
         s
+    }
+
+    #[test]
+    fn neighborhood_reading_needs_a_local_reader_and_an_open_school() {
+        let mut s = campus(BuildingKind::School);
+        s.organisms[0].literacy = 0.1;
+        s.organisms[0].x = 120.;
+        s.organisms[1].x = 121.;
+        tick_education(&mut s);
+        assert_eq!(s.organisms[0].literacy, 0.135);
+        assert_eq!(s.organisms[0].schooling_ticks, 0);
+        s.organisms[1].x = 130.;
+        tick_education(&mut s);
+        s.organisms[1].x = 121.;
+        s.buildings[0].damage = 0.7;
+        tick_education(&mut s);
+        assert!(s.organisms[0].literacy < 0.15);
     }
 
     #[test]
