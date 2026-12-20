@@ -18,6 +18,14 @@ fn main() {
                 break;
             };
             if sim.tick_count.is_multiple_of(12_000) {
+                if era >= Era::Modern {
+                    let frame = sim.state_json();
+                    if let Some(rows) = frame["lineage_era_progress"].as_array() {
+                        for row in rows.iter().filter(|r| r["lineage_id"] == owner.as_str()) {
+                            println!("progress={row}");
+                        }
+                    }
+                }
                 let alive = sim.organisms.iter().filter(|o| o.alive).count();
                 let plots = sim.buildings.iter().filter(|b| !b.decorative).count();
                 let residents = sim
