@@ -272,6 +272,19 @@ impl Progress {
         if early_ages(base).is_none() {
             return stay.saturating_sub(now.saturating_sub(entered));
         }
+        // Late modern discoveries can arrive together after a long wait for
+        // research capacity. Keep the original milestones relative to entry,
+        // with a full day of observation for each newly reached stage.
+        if (Era::Modern..=Era::Atomic).contains(&base) && self.index < 4 {
+            let index = u64::from(self.index);
+            let deadline = (index + 1) * stay.div_ceil(4) + index.min(2) * DAY_LENGTH;
+            let remaining = deadline.saturating_sub(now.saturating_sub(entered));
+            return if index == 0 {
+                remaining
+            } else {
+                remaining.max(DAY_LENGTH.saturating_sub(now.saturating_sub(self.since)))
+            };
+        }
         // Split the original stay across four periods, adding a day per new era.
         let elapsed = now.saturating_sub(entered.max(self.since));
         // Share the old residence budget. Delaying Bronze also delays markets
@@ -396,6 +409,24 @@ mod tests {
             assert!(progress.finished(base, entered, now));
         }
         assert_eq!(names.len(), 40);
+    }
+
+    #[test]
+    fn delayed_modern_discoveries_preserve_each_stage_and_the_city_gate() {
+        for base in [Era::Modern, Era::Information, Era::Atomic] {
+            let entered = 1200;
+            let mut now = entered + 2 * base.minimum_stay();
+            let mut progress = Progress::default();
+            for index in 1..=4 {
+                assert!(progress.advance(base, entered, now, |_| false).is_none());
+                assert!(progress.advance(base, entered, now, |_| true).is_some());
+                assert_eq!(progress.index, index);
+                assert_eq!(progress.remaining(base, entered, now), DAY_LENGTH);
+                assert!(!progress.finished(base, entered, now + DAY_LENGTH - 1));
+                now += DAY_LENGTH;
+            }
+            assert!(progress.finished(base, entered, now));
+        }
     }
 
     #[test]
