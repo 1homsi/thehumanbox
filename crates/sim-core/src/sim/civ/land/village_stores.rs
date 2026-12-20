@@ -27,7 +27,7 @@ pub(crate) const BAKERY_CAP: u32 = 12;
 /// Measures of grain a bakery bakes in one pass; each measure becomes one loaf.
 pub(crate) const BAKE_GRAIN: u32 = 2;
 /// Meals one loaf feeds: a loaf is worth two measures of raw grain eaten whole.
-const LOAF_MEALS: u8 = 2;
+pub(crate) const LOAF_MEALS: u8 = 2;
 /// Fields a village needs before it builds a granary.
 const GRANARY_MIN_PLOTS: usize = 1;
 /// Fields a village needs before it builds a windmill (and the era for it).

@@ -5,14 +5,14 @@ const REACH: i32 = 18;
 const EAT: usize = 8;
 
 impl Simulation {
-    /// A short walk to a granary between village distributions. Check the
+    /// A short walk to a stocked store between village distributions. Check the
     /// whole approach so an unreachable store doesn't keep drawing a crowd.
     pub(super) fn winter_ration_step(&self, idx: usize) -> Option<(usize, usize)> {
         let o = &self.organisms[idx];
         if !o.alive
             || o.energy >= 0.28
             || o.inv_food != 0
-            || self.season() != "scarcity"
+            || (o.energy >= 0.15 && self.season() != "scarcity")
             || o.has_tool("winter_provisions")
             || o.hydration < 0.24
             || o.water_ticks > 0
@@ -37,8 +37,10 @@ impl Simulation {
         }
         let mut best = None;
         self.buildings.visit_near(x, y, REACH + 4, |i, b| {
-            if b.kind != BuildingKind::Granary
-                || !b.is_operational()
+            if !matches!(
+                b.kind,
+                BuildingKind::Granary | BuildingKind::Warehouse | BuildingKind::Bakery
+            ) || !b.is_operational()
                 || b.stock == 0
                 || b.owner_lineage != Some(o.lineage_id)
             {
@@ -90,9 +92,13 @@ impl Simulation {
         };
         self.buildings[i].stock -= 1;
         let o = &mut self.organisms[idx];
-        o.inv_food = 1;
+        o.inv_food = if self.buildings[i].kind == BuildingKind::Bakery {
+            crate::sim::civ::land::village_stores::LOAF_MEALS
+        } else {
+            1
+        };
         super::super::helpers::eat_reserve(o);
-        o.think("eating winter grain at the granary", self.tick_count);
+        o.think("eating an emergency ration", self.tick_count);
         true
     }
 }
@@ -149,6 +155,22 @@ mod tests {
         assert_eq!(s.organisms[0].inv_food, 0);
         assert_eq!(s.organisms[1].energy, 0.2);
         assert_eq!(s.buildings[0].stock, 0);
+    }
+
+    #[test]
+    fn critical_hunger_can_draw_a_loaf_outside_winter_without_losing_the_second_meal() {
+        let mut s = village();
+        s.tick_count = 100;
+        s.buildings[0].kind = BuildingKind::Bakery;
+        assert_eq!(s.winter_ration_step(0), None);
+        s.organisms[0].energy = 0.12;
+        assert!(s.winter_ration_step(0).is_some());
+        assert!(!s.collect_winter_ration(0));
+        s.organisms[0].x = 114.;
+        assert!(s.collect_winter_ration(0));
+        assert_eq!(s.buildings[0].stock, 0);
+        assert_eq!(s.organisms[0].inv_food, 1);
+        assert!(!s.collect_winter_ration(0));
     }
 
     #[test]

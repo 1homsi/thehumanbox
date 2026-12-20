@@ -365,7 +365,7 @@ impl Simulation {
             if let Some((_, action)) = self.winter_ration_step(idx) {
                 return (
                     action,
-                    Some("going for winter grain".into()),
+                    Some("going for a ration".into()),
                     "winter_ration",
                     None,
                     crate::organism::mind::IntentOp::Keep,
