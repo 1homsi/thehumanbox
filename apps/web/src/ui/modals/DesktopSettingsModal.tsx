@@ -16,23 +16,14 @@ import { readLowPerf, toggleLowPerf } from '../../shared/perf-mode'
 import { readRunInBackground, setRunInBackground } from '../../shared/run-in-background'
 import { getDesktop } from '../../shared/desktop'
 import type { DesktopBridge, DesktopSettings, SimStatus, UpdateCheckResult } from '../../shared/desktop'
-import {
-  getWorldSource,
-  OWN_WORLD_ID,
-  requestOwnWorldCheckpoint,
-  requestOwnWorldRecovery,
-  requestOwnWorldReset,
-} from '../../simulation/worldSource'
-import { deleteWorld, listRecoveryWorlds, loadWorld, type RecoveryWorld } from '../../simulation/wasmDb'
-import { lowQuota } from '../../simulation/quota-warning'
-import { unpackSave } from '../../simulation/saveContainer'
+import { getWorldSource, OWN_WORLD_ID, requestOwnWorldReset } from '../../simulation/worldSource'
 import { DESKTOP_PAUSE_WHEN_HIDDEN_EVENT } from '../../shared/desktopVisibility'
-import { formatDateTime, formatNumber, t } from '../../i18n'
-import { exportName } from '../../simulation/export-name'
-import { eventDate } from '../event-date'
+import { formatNumber, t } from '../../i18n'
 import { trackEvent } from '../../shared/observability'
 import { LanguageTab } from './LanguageTab'
 import { ModsTab } from './ModsTab'
+import { ImportWorldButton, RecoverySaves, StorageMessage, StorageProtection } from './WorldStorage'
+import { useSavedWorlds } from './useSavedWorlds'
 import { useTribeFollow } from '../../state/tribe-follow'
 import { updateCheckMessage } from './updateCheckMessage'
 import { useTutorial } from '../../state/tutorial'
@@ -46,62 +37,8 @@ interface Props {
 function WorldSourceSection() {
   const [capacity, setCapacity] = useState(readCapacity)
   const source = getWorldSource()
-  const [recoveries, setRecoveries] = useState<RecoveryWorld[]>([])
-  const [storageMessage, setStorageMessage] = useState<string | null>(null)
-  const [remaining, setRemaining] = useState<number | null>(null)
-  useEffect(() => {
-    if (source !== 'wasm') return
-    let active = true
-    async function check() {
-      try {
-        const estimate = await navigator.storage?.estimate?.()
-        if (active && estimate) setRemaining(lowQuota(estimate))
-      } catch {
-        /* Some browsers restrict estimates. */
-      }
-    }
-    void check()
-    return () => {
-      active = false
-    }
-  }, [source, recoveries])
-  const [storageBusy, setStorageBusy] = useState(false)
-
-  useEffect(() => {
-    if (source !== 'wasm') return
-    void listRecoveryWorlds(OWN_WORLD_ID)
-      .then(setRecoveries)
-      .catch((error) => setStorageMessage(t('settings.web.listFailed', { error: String(error) })))
-  }, [source])
-
-  async function exportSavedWorld(id: string) {
-    const kind = id === OWN_WORLD_ID ? 'own' : 'recovery'
-    setStorageBusy(true)
-    setStorageMessage(null)
-    try {
-      if (id === OWN_WORLD_ID && !(await requestOwnWorldCheckpoint())) {
-        throw new Error(t('settings.web.checkpointFailed'))
-      }
-      const saved = await loadWorld(id)
-      if (!saved) throw new Error(t('settings.web.saveGone'))
-      const bytes = new Uint8Array(await unpackSave(saved.blob)).buffer
-      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/json' }))
-      const link = document.createElement('a')
-      link.href = url
-      link.download = exportName(saved.seed, saved.tick, kind === 'recovery')
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(url), 1000)
-      setStorageMessage(t('settings.web.exported', { when: eventDate(saved.tick) }) + ' · ' + link.download)
-      trackEvent('world_export', { kind, ok: true })
-    } catch (error) {
-      trackEvent('world_export', { kind, ok: false })
-      setStorageMessage(
-        t('settings.web.exportFailed', { error: error instanceof Error ? error.message : String(error) }),
-      )
-    } finally {
-      setStorageBusy(false)
-    }
-  }
+  const storage = useSavedWorlds(source === 'wasm')
+  const { remaining, busy: storageBusy } = storage
 
   async function confirmReset() {
     const confirmed = await askConfirm({
@@ -170,17 +107,18 @@ function WorldSourceSection() {
           </select>
         </SettingRow>
       )}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <div className="world-storage world-storage-actions">
         <span className="lang-btn active">🎮 {t('settings.web.privateWorld')}</span>
         {source === 'wasm' && (
           <>
             <button
               className="lang-btn"
               disabled={storageBusy}
-              onClick={() => void exportSavedWorld(OWN_WORLD_ID)}
+              onClick={() => void storage.exportWorld(OWN_WORLD_ID)}
             >
               ↓ {t('settings.web.exportSave')}
             </button>
+            <ImportWorldButton storage={storage} />
             <button className="lang-btn" disabled={storageBusy} onClick={confirmReset}>
               ↺ {t('settings.web.startNew')}
             </button>
@@ -193,102 +131,15 @@ function WorldSourceSection() {
           </>
         )}
       </div>
+      {source === 'wasm' && <StorageMessage message={storage.message} />}
       <div style={{ fontSize: 12, color: 'var(--dialog-muted)', marginTop: 10, lineHeight: 1.6 }}>
         {t('settings.web.note')}
       </div>
-      {source === 'wasm' && recoveries.length > 0 && (
-        <div style={{ marginTop: 12 }}>
-          <div style={{ fontSize: 10, color: '#999', textTransform: 'uppercase', letterSpacing: 1 }}>
-            {t('settings.web.recoverySaves')}
-          </div>
-          <div style={{ fontSize: 10, color: 'var(--px-muted)', margin: '5px 0 7px', lineHeight: 1.45 }}>
-            {t('settings.web.recoveryNote')}
-          </div>
-          {recoveries.slice(0, 8).map((recovery) => (
-            <div
-              key={recovery.id}
-              style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 5, flexWrap: 'wrap' }}
-            >
-              <span style={{ flex: 1, minWidth: 160, fontSize: 10, color: '#bfae90' }}>
-                {t('settings.web.recoveryLine', {
-                  when: eventDate(recovery.tick),
-                  date: formatDateTime(recovery.savedAt),
-                  size: formatNumber(recovery.bytes / 1024 / 1024, {
-                    minimumFractionDigits: 1,
-                    maximumFractionDigits: 1,
-                  }),
-                })}
-                {(recovery.population !== undefined || recovery.version) && (
-                  <strong style={{ display: 'block', color: 'var(--px-text)', marginTop: 4, fontSize: 12 }}>
-                    {[
-                      recovery.population !== undefined
-                        ? t('dialogs.tree.aliveCount', { count: formatNumber(recovery.population) })
-                        : null,
-                      recovery.version ? 'v' + recovery.version : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </strong>
-                )}
-              </span>
-              <button
-                className="lang-btn"
-                disabled={storageBusy}
-                onClick={() => void exportSavedWorld(recovery.id)}
-              >
-                {t('common.export')}
-              </button>
-              <button
-                className="lang-btn"
-                disabled={storageBusy}
-                onClick={async () => {
-                  const confirmed = await askConfirm({
-                    title: t('settings.web.restoreTitle'),
-                    body: t('settings.web.restoreBody', { when: eventDate(recovery.tick) }),
-                    confirmLabel: t('settings.web.restoreConfirm'),
-                  })
-                  if (!confirmed) return
-                  const ok = requestOwnWorldRecovery(recovery.id)
-                  trackEvent('world_restore', { kind: 'recovery', ok }, { send_instantly: true })
-                }}
-              >
-                {t('common.restore')}
-              </button>
-              <button
-                className="lang-btn"
-                disabled={storageBusy}
-                onClick={async () => {
-                  const confirmed = await askConfirm({
-                    title: t('settings.web.deleteTitle'),
-                    body: t('settings.web.deleteBody', { when: eventDate(recovery.tick) }),
-                    confirmLabel: t('settings.web.deleteConfirm'),
-                    danger: true,
-                  })
-                  if (!confirmed) return
-                  setStorageBusy(true)
-                  try {
-                    await deleteWorld(recovery.id)
-                    setRecoveries((items) => items.filter((item) => item.id !== recovery.id))
-                    setStorageMessage(t('settings.web.recoveryDeleted'))
-                  } catch (error) {
-                    setStorageMessage(
-                      t('settings.web.deleteFailed', {
-                        error: error instanceof Error ? error.message : String(error),
-                      }),
-                    )
-                  } finally {
-                    setStorageBusy(false)
-                  }
-                }}
-              >
-                {t('common.delete')}
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-      {storageMessage && (
-        <div style={{ marginTop: 8, fontSize: 10, color: '#bfae90', lineHeight: 1.45 }}>{storageMessage}</div>
+      {source === 'wasm' && (
+        <>
+          <StorageProtection />
+          <RecoverySaves storage={storage} />
+        </>
       )}
     </Section>
   )

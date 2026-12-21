@@ -111,7 +111,44 @@
     "restoreConfirm": "restaurar",
     "deleteTitle": "¿Eliminar este guardado?",
     "deleteBody": "La recuperación de {when} se eliminará para siempre.",
-    "deleteConfirm": "eliminar"
+    "deleteConfirm": "eliminar",
+    "importSave": "importar un mundo…",
+    "importChecking": "comprobando {name}…",
+    "importTitle": "¿Importar este mundo?",
+    "importBody": "Tu mundo actual se guarda primero y queda en las copias de recuperación. Después, el juego se recarga con el mundo importado.",
+    "importConfirm": "importar",
+    "importSwitching": "guardando tu mundo actual antes de cambiar…",
+    "importUnchanged": "Tu mundo actual no ha cambiado.",
+    "importError": {
+      "tooBig": "Este archivo es demasiado grande: un mundo puede ocupar como máximo {mb} MiB.",
+      "notWorld": "Este archivo no es un mundo de The Human Box.",
+      "damaged": "Este archivo está dañado o incompleto. Prueba a exportar el mundo otra vez.",
+      "newer": "Este mundo viene de una versión más reciente del juego. Recarga la página para actualizar e inténtalo de nuevo.",
+      "refused": "El juego no pudo abrir el mundo de este archivo.",
+      "unreadable": "El navegador no pudo leer este archivo.",
+      "engine": "No se pudo comprobar el archivo. Recarga la página e inténtalo de nuevo.",
+      "checkpoint": "Tu mundo actual no pudo guardarse primero, así que se detuvo la importación.",
+      "quota": "A este navegador no le queda espacio para otro mundo. Elimina algunas copias de recuperación e inténtalo de nuevo.",
+      "storage": "El navegador no pudo guardar el mundo importado.",
+      "unavailable": "Tu mundo actual no se está guardando ahora mismo, así que no se puede reemplazar con seguridad. Puede que esté abierto en otra pestaña."
+    },
+    "protected": "Protegido: el navegador no borrará tus mundos por su cuenta para liberar espacio.",
+    "notProtected": "Sin proteger: el navegador puede borrar tus mundos si le falta espacio. Exporta un guardado como copia de seguridad.",
+    "protectionUnknown": "Este navegador no indica si protege tus mundos. Exporta un guardado como copia de seguridad.",
+    "recoveryTotal": {
+      "one": "{count} copia, {size} MiB en total",
+      "other": "{count} copias, {size} MiB en total"
+    },
+    "recoveryShowAll": "mostrar todas ({count})",
+    "recoveryShowFewer": "mostrar menos",
+    "deleteAll": "eliminar todas…",
+    "deleteAllTitle": "¿Eliminar todas las copias de recuperación?",
+    "deleteAllBody": {
+      "one": "{count} copia de recuperación se eliminará para siempre. Tu mundo actual se conserva.",
+      "other": "{count} copias de recuperación se eliminarán para siempre. Tu mundo actual se conserva."
+    },
+    "deleteAllConfirm": "eliminar todas",
+    "allDeleted": "se eliminaron todas las copias de recuperación"
   },
   "desktop": {
     "yourWorld": "Tu mundo",

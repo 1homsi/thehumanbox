@@ -111,7 +111,44 @@
     "restoreConfirm": "restaurer",
     "deleteTitle": "Supprimer cette sauvegarde ?",
     "deleteBody": "La récupération de {when} sera supprimée définitivement.",
-    "deleteConfirm": "supprimer"
+    "deleteConfirm": "supprimer",
+    "importSave": "importer un monde…",
+    "importChecking": "vérification de {name}…",
+    "importTitle": "Importer ce monde ?",
+    "importBody": "Votre monde actuel est d'abord sauvegardé et conservé dans les sauvegardes de récupération. Le jeu se recharge ensuite avec le monde importé.",
+    "importConfirm": "importer",
+    "importSwitching": "sauvegarde de votre monde actuel avant le changement…",
+    "importUnchanged": "Votre monde actuel n'a pas été modifié.",
+    "importError": {
+      "tooBig": "Ce fichier est trop volumineux : un monde peut faire au maximum {mb} Mio.",
+      "notWorld": "Ce fichier n'est pas un monde de The Human Box.",
+      "damaged": "Ce fichier est endommagé ou incomplet. Essayez d'exporter à nouveau le monde.",
+      "newer": "Ce monde vient d'une version plus récente du jeu. Rechargez la page pour mettre à jour, puis réessayez.",
+      "refused": "Le jeu n'a pas pu ouvrir le monde de ce fichier.",
+      "unreadable": "Le navigateur n'a pas pu lire ce fichier.",
+      "engine": "Le fichier n'a pas pu être vérifié. Rechargez la page et réessayez.",
+      "checkpoint": "Votre monde actuel n'a pas pu être sauvegardé au préalable, l'importation a donc été arrêtée.",
+      "quota": "Ce navigateur n'a plus de place pour un autre monde. Supprimez des sauvegardes de récupération et réessayez.",
+      "storage": "Le navigateur n'a pas pu enregistrer le monde importé.",
+      "unavailable": "Votre monde actuel n'est pas sauvegardé en ce moment, il ne peut donc pas être remplacé sans risque. Il est peut-être ouvert dans un autre onglet."
+    },
+    "protected": "Protégé : le navigateur n'effacera pas vos mondes de lui-même pour libérer de l'espace.",
+    "notProtected": "Non protégé : le navigateur peut effacer vos mondes s'il manque d'espace. Exportez une sauvegarde par précaution.",
+    "protectionUnknown": "Ce navigateur n'indique pas s'il protège vos mondes. Exportez une sauvegarde par précaution.",
+    "recoveryTotal": {
+      "one": "{count} sauvegarde, {size} Mio au total",
+      "other": "{count} sauvegardes, {size} Mio au total"
+    },
+    "recoveryShowAll": "tout afficher ({count})",
+    "recoveryShowFewer": "afficher moins",
+    "deleteAll": "tout supprimer…",
+    "deleteAllTitle": "Supprimer toutes les sauvegardes de récupération ?",
+    "deleteAllBody": {
+      "one": "{count} sauvegarde de récupération sera supprimée définitivement. Votre monde actuel est conservé.",
+      "other": "{count} sauvegardes de récupération seront supprimées définitivement. Votre monde actuel est conservé."
+    },
+    "deleteAllConfirm": "tout supprimer",
+    "allDeleted": "toutes les sauvegardes de récupération ont été supprimées"
   },
   "desktop": {
     "yourWorld": "Votre monde",

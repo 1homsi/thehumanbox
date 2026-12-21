@@ -111,7 +111,44 @@
     "restoreConfirm": "restore",
     "deleteTitle": "Delete this save?",
     "deleteBody": "The recovery from {when} is deleted for good.",
-    "deleteConfirm": "delete"
+    "deleteConfirm": "delete",
+    "importSave": "import a world…",
+    "importChecking": "checking {name}…",
+    "importTitle": "Import this world?",
+    "importBody": "Your current world is saved first and kept in recovery saves. The game then reloads into the imported world.",
+    "importConfirm": "import",
+    "importSwitching": "saving your current world, then switching…",
+    "importUnchanged": "Your current world was not changed.",
+    "importError": {
+      "tooBig": "This file is too big: a world can be at most {mb} MiB.",
+      "notWorld": "This file is not a Human Box world.",
+      "damaged": "This file is damaged or incomplete. Try exporting the world again.",
+      "newer": "This world comes from a newer version of the game. Reload the page to update, then try again.",
+      "refused": "The game could not open the world in this file.",
+      "unreadable": "The browser could not read this file.",
+      "engine": "The file could not be checked. Reload the page and try again.",
+      "checkpoint": "Your current world could not be saved first, so the import was stopped.",
+      "quota": "This browser has no room left for another world. Delete some recovery saves and try again.",
+      "storage": "The browser could not store the imported world.",
+      "unavailable": "Your current world is not being saved right now, so it cannot be replaced safely. It may be open in another tab."
+    },
+    "protected": "Protected: the browser will not clear your worlds on its own to free up space.",
+    "notProtected": "Not protected: the browser may clear your worlds when it runs low on space. Export a save as a backup.",
+    "protectionUnknown": "This browser does not say whether it protects your worlds. Export a save as a backup.",
+    "recoveryTotal": {
+      "one": "{count} save, {size} MiB in all",
+      "other": "{count} saves, {size} MiB in all"
+    },
+    "recoveryShowAll": "show all ({count})",
+    "recoveryShowFewer": "show fewer",
+    "deleteAll": "delete all…",
+    "deleteAllTitle": "Delete all recovery saves?",
+    "deleteAllBody": {
+      "one": "{count} recovery save is deleted for good. Your current world stays.",
+      "other": "{count} recovery saves are deleted for good. Your current world stays."
+    },
+    "deleteAllConfirm": "delete all",
+    "allDeleted": "all recovery saves deleted"
   },
   "desktop": {
     "yourWorld": "Your world",

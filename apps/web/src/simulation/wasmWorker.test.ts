@@ -24,6 +24,7 @@ const model = vi.hoisted(() => ({
   saveWorld: vi.fn<(id: string, world: unknown) => Promise<void>>(async () => {}),
   archiveAndDeleteWorld: vi.fn(async () => 'recovery-1'),
   restoreRecoveryWorld: vi.fn(async () => 'previous-1'),
+  replaceWorldKeepingRecovery: vi.fn<(id: string, world: unknown) => Promise<string>>(async () => 'kept-1'),
   listRecoveryWorlds: vi.fn(async () => [] as { id: string }[]),
   recoveryPrefix: vi.fn((worldId: string) => `recovery:${worldId}:`),
   packSave: vi.fn<(payload: Uint8Array, options?: { signal?: AbortSignal }) => Promise<Uint8Array>>(
@@ -131,6 +132,7 @@ vi.mock('./wasmDb', () => ({
   listRecoveryWorlds: model.listRecoveryWorlds,
   recoveryPrefix: model.recoveryPrefix,
   restoreRecoveryWorld: model.restoreRecoveryWorld,
+  replaceWorldKeepingRecovery: model.replaceWorldKeepingRecovery,
 }))
 
 let worker: {
@@ -198,6 +200,7 @@ beforeEach(async () => {
   model.saveWorld.mockClear()
   model.archiveAndDeleteWorld.mockReset().mockResolvedValue('recovery-1')
   model.restoreRecoveryWorld.mockReset().mockResolvedValue('previous-1')
+  model.replaceWorldKeepingRecovery.mockReset().mockResolvedValue('kept-1')
   model.listRecoveryWorlds.mockReset().mockResolvedValue([])
   model.recoveryPrefix.mockReset().mockImplementation((worldId: string) => `recovery:${worldId}:`)
   model.command.mockReset().mockImplementation(() => APPLIED_JSON)
@@ -1269,5 +1272,74 @@ describe('browser simulation scheduling', () => {
     expect(worker.postMessage).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'error', fatal: true, code: 'sim_crashed' }),
     )
+  })
+})
+
+describe('importing a world', () => {
+  const imported = { blob: new Uint8Array([7]), seed: '9', tick: 77, savedAt: 1 }
+  const importIt = async () => {
+    send({ type: 'import_world', requestId: 5, world: imported })
+    await vi.advanceTimersByTimeAsync(0)
+  }
+  const result = () => worker.postMessage.mock.calls.map(([m]) => m).find((m) => m.type === 'import_result')
+
+  it('saves the running world, swaps the saves and stops', async () => {
+    model.saveWorld.mockClear()
+    await importIt()
+    expect(model.saveWorld).toHaveBeenCalledWith('test', expect.objectContaining({ seed: '42' }))
+    expect(model.replaceWorldKeepingRecovery).toHaveBeenCalledWith('test', imported)
+    expect(model.saveWorld.mock.invocationCallOrder[0]).toBeLessThan(
+      model.replaceWorldKeepingRecovery.mock.invocationCallOrder[0],
+    )
+    expect(result()).toEqual({ type: 'import_result', requestId: 5, ok: true, failure: null })
+    expect(worker.close).toHaveBeenCalled()
+  })
+
+  it('never writes the old world over the import', async () => {
+    const swap = deferred<string>()
+    model.replaceWorldKeepingRecovery.mockReturnValueOnce(swap.promise)
+    await importIt()
+    model.saveWorld.mockClear()
+    send({ type: 'save', requestId: 6 })
+    swap.resolve('kept-1')
+    send({ type: 'save', requestId: 7 })
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(model.saveWorld).not.toHaveBeenCalled()
+    expect(result()).toMatchObject({ ok: true })
+  })
+
+  it.each([
+    ['quota', new DOMException('full', 'QuotaExceededError')],
+    ['storage', new Error('disk')],
+  ])('keeps the running world playing and saving after a %s failure', async (failure, error) => {
+    model.replaceWorldKeepingRecovery.mockRejectedValueOnce(error)
+    await importIt()
+    expect(result()).toMatchObject({ ok: false, failure })
+    expect(worker.close).not.toHaveBeenCalled()
+    model.tickN.mockClear()
+    model.saveWorld.mockClear()
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(model.tickN).toHaveBeenCalled()
+    send({ type: 'save', requestId: 8 })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(model.saveWorld).toHaveBeenCalledWith('test', expect.objectContaining({ seed: '42' }))
+  })
+
+  it('does not swap when the running world cannot be saved first', async () => {
+    model.saveWorld.mockRejectedValueOnce(new Error('full'))
+    await importIt()
+    expect(result()).toMatchObject({ ok: false, failure: 'checkpoint' })
+    expect(model.replaceWorldKeepingRecovery).not.toHaveBeenCalled()
+    expect(worker.close).not.toHaveBeenCalled()
+  })
+
+  it('refuses while this tab is not the one saving the world', async () => {
+    await restartWorker({})
+    model.loadWorld.mockRejectedValueOnce(new Error('unreadable'))
+    send({ type: 'start', id: 'test', seed: '42' })
+    await vi.advanceTimersByTimeAsync(0)
+    await importIt()
+    expect(result()).toMatchObject({ ok: false, failure: 'unavailable' })
+    expect(model.replaceWorldKeepingRecovery).not.toHaveBeenCalled()
   })
 })

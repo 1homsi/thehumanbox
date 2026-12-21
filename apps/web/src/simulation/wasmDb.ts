@@ -158,31 +158,70 @@ export async function archiveAndDeleteWorld(id: string): Promise<string | null> 
   )
 }
 
+/** Every recovery save, newest first. Read one at a time: each record holds a whole world. */
 export async function listRecoveryWorlds(id: string): Promise<RecoveryWorld[]> {
-  const keys = await withRetry(() => tx<IDBValidKey[]>('readonly', (s) => s.getAllKeys()))
   const prefix = recoveryPrefix(id)
-  const recoveryIds = keys
-    .filter((key): key is string => typeof key === 'string' && key.startsWith(prefix))
-    .sort()
-    .reverse()
-    .slice(0, 20)
-  const records = await Promise.all(
-    recoveryIds.map(async (recoveryId) => ({ recoveryId, world: await loadWorld(recoveryId) })),
+  return withRetry(() =>
+    openDb().then(
+      (db) =>
+        new Promise<RecoveryWorld[]>((resolve, reject) => {
+          const transaction = db.transaction(STORE, 'readonly')
+          const found: RecoveryWorld[] = []
+          const request = transaction
+            .objectStore(STORE)
+            .openCursor(IDBKeyRange.bound(prefix, `${prefix}\uffff`), 'prev')
+          request.onsuccess = () => {
+            const cursor = request.result
+            if (!cursor) return
+            const world = cursor.value as SavedWorld
+            found.push({
+              id: String(cursor.key),
+              seed: world.seed,
+              tick: world.tick,
+              savedAt: world.savedAt,
+              bytes: world.blob.byteLength,
+              population: world.population,
+              version: world.version,
+            })
+            cursor.continue()
+          }
+          transaction.oncomplete = () => resolve(found)
+          transaction.onerror = () => reject(transaction.error ?? new Error('could not list recovery saves'))
+          transaction.onabort = () => reject(transaction.error ?? new Error('could not list recovery saves'))
+        }),
+    ),
   )
-  return records.flatMap(({ recoveryId, world }) =>
-    world
-      ? [
-          {
-            id: recoveryId,
-            seed: world.seed,
-            tick: world.tick,
-            savedAt: world.savedAt,
-            bytes: world.blob.byteLength,
-            population: world.population,
-            version: world.version,
-          },
-        ]
-      : [],
+}
+
+/**
+ * Makes `world` the active save and keeps the one it replaces as a recovery save. Both happen in one transaction,
+ * so a full disk leaves the active save as it was.
+ */
+export async function replaceWorldKeepingRecovery(id: string, world: SavedWorld): Promise<string> {
+  return withRetry(() =>
+    openDb().then(
+      (db) =>
+        new Promise<string>((resolve, reject) => {
+          const transaction = db.transaction(STORE, 'readwrite')
+          const store = transaction.objectStore(STORE)
+          const recoveryId = `${recoveryPrefix(id)}${Date.now()}:before-import`
+          const get = store.get(id) as IDBRequest<SavedWorld | undefined>
+          get.onsuccess = () => {
+            if (!get.result) {
+              reject(new Error('the active save is missing, so it could not be kept'))
+              transaction.abort()
+              return
+            }
+            store.put(get.result, recoveryId)
+            store.put(world, id)
+          }
+          transaction.oncomplete = () => resolve(recoveryId)
+          transaction.onerror = () =>
+            reject(transaction.error ?? new Error('world import transaction failed'))
+          transaction.onabort = () =>
+            reject(transaction.error ?? new Error('world import transaction aborted'))
+        }),
+    ),
   )
 }
 

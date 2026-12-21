@@ -1,4 +1,4 @@
-import { Gzip, gunzipSync } from 'fflate'
+import { Gunzip, Gzip, gunzipSync } from 'fflate'
 
 export const SAVE_MAGIC = [0x89, 0x54, 0x48, 0x42] as const
 export const SAVE_CONTAINER_VERSION = 1
@@ -11,11 +11,24 @@ export type SaveFormat = 'container' | 'legacy'
 
 const GZIP_MAGIC = [0x1f, 0x8b] as const
 const CHUNK_BYTES = 1 << 20
+// fflate hands over everything one push inflates to, so capped reads push little at a time.
+const CAPPED_CHUNK_BYTES = 1 << 14
 
 export class SaveFormatError extends Error {
-  constructor(message: string) {
+  /** The save is from a later build, rather than damaged. */
+  readonly newer: boolean
+
+  constructor(message: string, newer = false) {
     super(message)
     this.name = 'SaveFormatError'
+    this.newer = newer
+  }
+}
+
+export class SaveTooLargeError extends Error {
+  constructor(maxBytes: number) {
+    super(`save is larger than ${maxBytes} bytes`)
+    this.name = 'SaveTooLargeError'
   }
 }
 
@@ -71,15 +84,23 @@ function chunkedSource(
   })
 }
 
-async function collect(stream: ReadableStream<Uint8Array>, prefix?: Uint8Array): Promise<Uint8Array> {
+async function collect(
+  stream: ReadableStream<Uint8Array>,
+  prefix?: Uint8Array,
+  maxBytes = Infinity,
+): Promise<Uint8Array> {
   const reader = stream.getReader()
   const chunks: Uint8Array[] = prefix ? [prefix] : []
   let total = prefix?.byteLength ?? 0
   for (;;) {
     const { done, value } = await reader.read()
     if (done) break
-    chunks.push(value)
     total += value.byteLength
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => {})
+      throw new SaveTooLargeError(maxBytes)
+    }
+    chunks.push(value)
   }
   return concat(chunks, total)
 }
@@ -119,31 +140,59 @@ export async function packSave(payload: Uint8Array, options: PackOptions = {}): 
   return collect(source.pipeThrough(new CompressionStream('gzip')), head)
 }
 
-async function gunzip(compressed: Uint8Array): Promise<Uint8Array> {
+async function gunzipCapped(compressed: Uint8Array, maxBytes: number): Promise<Uint8Array> {
+  const chunks: Uint8Array[] = []
+  let total = 0
+  let ended = false
+  const gunzip = new Gunzip((chunk, final) => {
+    total += chunk.byteLength
+    if (total > maxBytes) throw new SaveTooLargeError(maxBytes)
+    chunks.push(chunk)
+    ended = final
+  })
+  for (let at = 0; at < compressed.byteLength; at += CAPPED_CHUNK_BYTES) {
+    const end = Math.min(compressed.byteLength, at + CAPPED_CHUNK_BYTES)
+    gunzip.push(compressed.subarray(at, end), end >= compressed.byteLength)
+  }
+  const trailer = new DataView(compressed.buffer, compressed.byteOffset + compressed.byteLength - 4, 4)
+  if (!ended || trailer.getUint32(0, true) !== total >>> 0) throw new Error('unexpected end of data')
+  return concat(chunks, total)
+}
+
+async function gunzip(compressed: Uint8Array, maxBytes: number): Promise<Uint8Array> {
   try {
-    if (!nativeStreams()) return gunzipSync(compressed)
+    if (!nativeStreams()) {
+      return maxBytes === Infinity ? gunzipSync(compressed) : await gunzipCapped(compressed, maxBytes)
+    }
     const source = chunkedSource(compressed, { yieldBetweenChunks: false })
-    return await collect(source.pipeThrough(new DecompressionStream('gzip')))
+    return await collect(source.pipeThrough(new DecompressionStream('gzip')), undefined, maxBytes)
   } catch (error) {
+    if (error instanceof SaveTooLargeError) throw error
     throw new SaveFormatError(
       `save could not be decompressed: ${error instanceof Error ? error.message : String(error)}`,
     )
   }
 }
 
-export async function unpackSave(bytes: Uint8Array): Promise<Uint8Array> {
+function capped(payload: Uint8Array, maxBytes: number): Uint8Array {
+  if (payload.byteLength > maxBytes) throw new SaveTooLargeError(maxBytes)
+  return payload
+}
+
+/** `maxBytes` caps the unpacked size, checked as it inflates: set it for any file the game did not write itself. */
+export async function unpackSave(bytes: Uint8Array, maxBytes = Infinity): Promise<Uint8Array> {
   if (saveFormat(bytes) === 'legacy') {
-    return startsWith(bytes, GZIP_MAGIC) ? gunzip(bytes) : bytes
+    return startsWith(bytes, GZIP_MAGIC) ? gunzip(bytes, maxBytes) : capped(bytes, maxBytes)
   }
   if (bytes.byteLength < SAVE_HEADER_BYTES) throw new SaveFormatError('save header is cut short')
   const version = bytes[SAVE_MAGIC.length]
   if (version > SAVE_CONTAINER_VERSION) {
-    throw new SaveFormatError(`save was written by a newer version of the game (format ${version})`)
+    throw new SaveFormatError(`save was written by a newer version of the game (format ${version})`, true)
   }
   const codec = bytes[SAVE_MAGIC.length + 1]
   const body = bytes.subarray(SAVE_HEADER_BYTES)
-  if (codec === SaveCodec.Raw) return body
-  if (codec === SaveCodec.Gzip) return gunzip(body)
+  if (codec === SaveCodec.Raw) return capped(body, maxBytes)
+  if (codec === SaveCodec.Gzip) return gunzip(body, maxBytes)
   throw new SaveFormatError(`save uses an unknown compression (${codec})`)
 }
 

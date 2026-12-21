@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  LOCAL_WORLD_IMPORT_EVENT,
   LOCAL_WORLD_RELOAD_EVENT,
+  type LocalWorldImportDetail,
+  requestOwnWorldImport,
   type LocalWorldReloadDetail,
   reloadAppSafely,
   requestOwnWorldRecovery,
@@ -244,5 +247,41 @@ describe('local-world storage transitions', () => {
     expect(requestOwnWorldRecovery('browser-own:recovery:123')).toBe(false)
     expect(storage.getItem('thb-wasm-reset-pending')).toBe('1')
     expect(storage.getItem('thb-wasm-recovery-pending')).toBeNull()
+  })
+})
+
+describe('requestOwnWorldImport', () => {
+  const imported = { blob: new Uint8Array([1]), seed: '777', tick: 5, savedAt: 1 }
+  const answer = (target: EventTarget, failure: 'quota' | null) =>
+    target.addEventListener(LOCAL_WORLD_IMPORT_EVENT, (event) => {
+      event.preventDefault()
+      const { world, resolve } = (event as CustomEvent<LocalWorldImportDetail>).detail
+      expect(world).toBe(imported)
+      resolve(failure)
+    })
+
+  it('reloads into the imported world and drops any reset or restore still waiting', async () => {
+    const storage = memoryStorage({
+      'thb-wasm-seed': '111',
+      'thb-wasm-reset-pending': '1',
+      'thb-wasm-recovery-pending': 'browser-own:recovery:1',
+    })
+    const target = installReloadWindow(storage)
+    answer(target, null)
+    expect(await requestOwnWorldImport(imported)).toBeNull()
+    expect(target.location.reload).toHaveBeenCalledOnce()
+    expect(storage.getItem('thb-wasm-seed')).toBe('777')
+    expect(storage.getItem('thb-wasm-reset-pending')).toBeNull()
+    expect(storage.getItem('thb-wasm-recovery-pending')).toBeNull()
+  })
+
+  it('changes nothing when the swap fails or no world is running', async () => {
+    const storage = memoryStorage({ 'thb-wasm-seed': '111' })
+    const target = installReloadWindow(storage)
+    expect(await requestOwnWorldImport(imported)).toBe('unavailable')
+    answer(target, 'quota')
+    expect(await requestOwnWorldImport(imported)).toBe('quota')
+    expect(target.location.reload).not.toHaveBeenCalled()
+    expect(storage.getItem('thb-wasm-seed')).toBe('111')
   })
 })

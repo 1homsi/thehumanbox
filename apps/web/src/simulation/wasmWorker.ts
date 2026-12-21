@@ -10,6 +10,7 @@ import {
   loadWorld,
   moveWorld,
   recoveryPrefix,
+  replaceWorldKeepingRecovery,
   restoreRecoveryWorld,
   saveWorld,
   type SavedWorld,
@@ -31,6 +32,7 @@ import {
 } from './wasmPersistence'
 import { FAILED_OUTCOME, parseCommandOutcome } from './command-outcome'
 import type { StartupPhase, WorkerErrorCode } from './worker-errors'
+import type { ImportSwitchFailure } from './worldImport'
 import {
   MAX_RUNTIME_SPEED,
   strideFor,
@@ -66,6 +68,7 @@ type InMsg =
   | { type: 'save'; requestId?: number }
   | { type: 'retry_storage'; requestId?: number }
   | { type: 'prepare_reload'; requestId: number; deadlineAt: number; requireLocalWorld?: boolean }
+  | { type: 'import_world'; requestId: number; world: SavedWorld }
   | { type: 'stop' }
   | { type: 'command'; json: string; requestId: number; deadlineAt?: number }
   | { type: 'full_frame' }
@@ -1111,6 +1114,39 @@ async function start(msg: StartMsg) {
   if (worldLockAcquired) scheduleRecoveryMigration()
 }
 
+/**
+ * Swaps the save for an imported world the page has already checked. The running world is frozen and saved first,
+ * then kept as a recovery save in the same transaction that puts the import in place. On success this worker is
+ * finished and the page reloads into the new save; on any failure the running world carries on.
+ */
+async function importWorld(world: SavedWorld): Promise<ImportSwitchFailure | null> {
+  if (!sim || !worldLockAcquired || !storageReady || startupRunning || reloadPreparing) return 'unavailable'
+  reloadPreparing = true
+  stopTimers()
+  let failure: ImportSwitchFailure | null = 'checkpoint'
+  try {
+    if (await persist(true)) {
+      // From here a late save request must not write the old world over the import.
+      storageReady = false
+      await replaceWorldKeepingRecovery(worldId, world)
+      failure = null
+    }
+  } catch (error) {
+    logger.warn('wasm', 'world import failed:', error)
+    failure = error instanceof DOMException && error.name === 'QuotaExceededError' ? 'quota' : 'storage'
+  }
+  if (failure) {
+    storageReady = true
+    reloadPreparing = false
+    if (sim) beginLoop(autosaveEveryMs)
+    return failure
+  }
+  sim?.free()
+  sim = null
+  await releaseLocalWorldLock()
+  return null
+}
+
 self.onmessage = (e: MessageEvent) => {
   const msg = e.data as InMsg
   switch (msg.type) {
@@ -1231,6 +1267,12 @@ self.onmessage = (e: MessageEvent) => {
         }
         post({ type: 'reload_result', requestId: msg.requestId, ok })
         if (ok) self.close()
+      })
+      break
+    case 'import_world':
+      void importWorld(msg.world).then((failure) => {
+        post({ type: 'import_result', requestId: msg.requestId, ok: failure === null, failure })
+        if (failure === null) self.close()
       })
       break
     case 'command': {
