@@ -86,6 +86,8 @@ Not everyone takes a full turn on every tick (`lod_awake` in
   otherwise on a slow rota. On a typical tick that is about 3% of people.
 - **Dormant**: a short turn. Follow the intent or the routine by one step, or
   repeat the job in hand, then upkeep. No perception and no learned choice.
+  Rites, fasts and acts of government are not jobs to repeat: they happen once
+  per decision (`actions::once_per_decision`).
 - **Coarse time**: people settled in a calm region take one dormant turn per
   step instead of per tick. A region is a town, or a 32-tile hamlet for people
   with no town, and it is calm when no battle, fire, flood, outbreak, festival,

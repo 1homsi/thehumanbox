@@ -29,6 +29,8 @@ pub const PEACEFUL_COHESION: f32 = 0.1;
 pub const DIPLOMAT_WARMTH: f32 = 0.05;
 pub const BUILDER_ROADS: u32 = 2;
 pub const PIOUS_FAITH: u32 = 2;
+/// Piety at which a believer is devout: a neighbour's faith does not win them over where worship is free.
+const DEVOUT: f32 = 0.5;
 const FAITH_REACH: i32 = 120;
 const SHARED_FAITH: f32 = 0.02;
 
@@ -495,13 +497,18 @@ impl Simulation {
             converts.push((to.clone(), faith.clone(), count));
         }
         for (lineage, faith, count) in converts {
+            // Where people are free to worship, the devout are left to the faith they keep.
+            let free = self.has_law(&lineage, super::government::LawKind::Worship);
             let mut left = count;
             let mut ids: Vec<usize> = self
                 .organisms
                 .iter()
                 .enumerate()
                 .filter(|(_, o)| {
-                    o.alive && o.lineage_id == lineage && o.religion_id.as_deref() != Some(faith.as_str())
+                    o.alive
+                        && o.lineage_id == lineage
+                        && o.religion_id.as_deref() != Some(faith.as_str())
+                        && !(free && o.religion_id.is_some() && o.piety >= DEVOUT)
                 })
                 .map(|(i, _)| i)
                 .collect();

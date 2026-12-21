@@ -4,13 +4,15 @@
 //! wealth is halved and shared among the poor, and the chronicle records it.
 //! A tribe that is not stark (or no longer mostly poor) calms down.
 
-use super::government::Government;
+use super::government::{Government, LawKind};
 use super::inequality::{lineage_inequality, STARK_GINI};
 use crate::hashing::FxHashMap as HashMap;
 use crate::sim::simulation::Simulation;
 
 /// Unrest a stark, mostly-poor tribe builds up each day.
-pub const UNREST_PER_DAY: f32 = 0.2;
+const UNREST_PER_DAY: f32 = 0.2;
+/// Share of that unrest where the law gives everyone equal rights: the poor are heard, not only the rich.
+const EQUAL_RIGHTS_UNREST: f32 = 0.7;
 /// Unrest at which the poor rise up.
 pub const UNREST_THRESHOLD: f32 = 1.0;
 /// Unrest at which the poor petition their government.
@@ -21,6 +23,15 @@ const UNREST_CALM_PER_DAY: f32 = 0.1;
 const POOR_SHARE: f32 = 0.5;
 /// Fewest living people in a tribe for unrest to count.
 const MIN_PEOPLE_FOR_UNREST: usize = 8;
+
+/// Unrest the tribe `lid` builds up in a day while it is stark and mostly poor.
+pub(crate) fn daily_unrest(sim: &Simulation, lid: &str) -> f32 {
+    if sim.has_law(lid, LawKind::EqualRights) {
+        UNREST_PER_DAY * EQUAL_RIGHTS_UNREST
+    } else {
+        UNREST_PER_DAY
+    }
+}
 
 /// Once a day: builds or calms unrest in each tribe and rises up when it
 /// reaches the threshold. Tribes are visited in id order, so the result is the
@@ -57,9 +68,10 @@ pub(crate) fn tick_unrest(sim: &mut Simulation, tick: u64) {
             }
             continue;
         }
+        let rise = daily_unrest(sim, &lid);
         let u = sim.lineage_unrest.entry(lid.clone()).or_insert(0.0);
         let before = *u;
-        *u += UNREST_PER_DAY;
+        *u += rise;
         if before < PETITION_AT && *u >= PETITION_AT {
             petition(sim, &lid, &poor, tick);
             continue;
@@ -255,6 +267,35 @@ mod tests {
         let poor_total: u32 = sim.organisms[1..].iter().map(|o| o.wealth).sum();
         assert!(poor_total > 0, "the poor received a share");
         assert!(day >= 5, "unrest builds over days, not at once");
+    }
+
+    #[test]
+    fn equal_rights_slow_the_rise_of_unrest() {
+        use crate::sim::civ::government::{GovernmentKind, Law};
+        let days_to_rise = |equal: bool| {
+            let mut sim = Simulation::new(4);
+            sim.organisms.clear();
+            sim.events.clear();
+            sim.organisms.push(person("rich", "stark", 40));
+            for i in 0..9 {
+                sim.organisms.push(person(&format!("poor{i}"), "stark", 0));
+            }
+            let mut government = Government::new("stark".into(), GovernmentKind::Democracy, 0);
+            if equal {
+                government.laws.push(Law {
+                    kind: LawKind::EqualRights,
+                    enacted_tick: 0,
+                });
+            }
+            sim.governments.insert("stark".into(), government);
+            (1..50u64)
+                .find(|day| {
+                    tick_unrest(&mut sim, day * crate::sim::cosmos::DAY_LENGTH);
+                    sim.events.iter().any(|e| e.etype == "rebellion")
+                })
+                .expect("a stark tribe rises in the end")
+        };
+        assert_eq!((days_to_rise(false), days_to_rise(true)), (5, 8));
     }
 
     #[test]

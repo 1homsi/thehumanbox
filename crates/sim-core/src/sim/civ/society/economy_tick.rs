@@ -4,7 +4,7 @@ use crate::sim::civ::economy::{
     currency_unit_for_era, military_issue_for_era, PriceTable, Trade, MILITARY_EQUIPMENT_COST, TRADABLE_TOOLS,
 };
 use crate::sim::civ::era::Era;
-use crate::sim::civ::government::LawKind;
+use crate::sim::civ::government::{LawKind, FISCAL_CYCLE};
 use crate::sim::simulation::Simulation;
 use crate::sim::world_events::push_event;
 
@@ -65,8 +65,12 @@ pub fn tick_economy(sim: &mut Simulation, tick: u64) {
     if tick == 0 {
         return;
     }
-    if crate::sim::beat::falls(tick, 240) {
+    let cycles = crate::sim::beat::beats(tick, FISCAL_CYCLE, 0);
+    if cycles > 0 {
         run_fiscal_cycle(sim, tick);
+        for government in sim.governments.values_mut() {
+            government.ease_tax_rate(cycles);
+        }
     }
     if crate::sim::beat::falls(tick, crate::sim::cosmos::DAY_LENGTH) {
         super::livelihoods::close_day(sim);
@@ -92,6 +96,7 @@ struct FiscalPolicy {
     healthcare: bool,
     safety_net: bool,
     military_service: bool,
+    child_labour_ban: bool,
     era: Era,
 }
 
@@ -130,6 +135,29 @@ fn run_fiscal_cycle(sim: &mut Simulation, tick: u64) {
         })
         .collect();
 
+    let policies: HashMap<String, FiscalPolicy> = sim
+        .governments
+        .iter()
+        .map(|(lid, government)| {
+            (
+                lid.clone(),
+                FiscalPolicy {
+                    tax_rate: government.effective_tax_rate(),
+                    education: government.has_law(LawKind::Education),
+                    healthcare: government.has_law(LawKind::Healthcare),
+                    safety_net: government.has_law(LawKind::SafetyNet),
+                    military_service: government.has_law(LawKind::MilitaryService),
+                    child_labour_ban: government.has_law(LawKind::ChildLabour),
+                    era: sim
+                        .lineage_eras
+                        .get(lid.as_str())
+                        .copied()
+                        .unwrap_or(Era::PreStone),
+                },
+            )
+        })
+        .collect();
+
     // Private income is created only when an organism produced something or
     // worked at a completed workplace. Public-service income is paid from a
     // lineage treasury below, so money no longer appears twice from two
@@ -137,6 +165,13 @@ fn run_fiscal_cycle(sim: &mut Simulation, tick: u64) {
     let mut earned = vec![0u32; sim.organisms.len()];
     for (idx, org) in sim.organisms.iter_mut().enumerate() {
         if !org.alive || org.age_stage() == crate::sim::age_stage::AgeStage::Elder {
+            continue;
+        }
+        if org.age_stage() == crate::sim::age_stage::AgeStage::Teen
+            && policies
+                .get(org.lineage_id.as_str())
+                .is_some_and(|policy| policy.child_labour_ban)
+        {
             continue;
         }
         let Some(name) = org.specialty.clone() else {
@@ -152,28 +187,6 @@ fn run_fiscal_cycle(sim: &mut Simulation, tick: u64) {
             earned[idx] = income;
         }
     }
-
-    let policies: HashMap<String, FiscalPolicy> = sim
-        .governments
-        .iter()
-        .map(|(lid, government)| {
-            (
-                lid.clone(),
-                FiscalPolicy {
-                    tax_rate: government.effective_tax_rate(),
-                    education: government.has_law(LawKind::Education),
-                    healthcare: government.has_law(LawKind::Healthcare),
-                    safety_net: government.has_law(LawKind::SafetyNet),
-                    military_service: government.has_law(LawKind::MilitaryService),
-                    era: sim
-                        .lineage_eras
-                        .get(lid.as_str())
-                        .copied()
-                        .unwrap_or(Era::PreStone),
-                },
-            )
-        })
-        .collect();
 
     // Assess tax across the lineage's whole payroll. Rounding every one-coin
     // wage upward would turn a 2-20% tax law into a 100% tax on subsistence
@@ -978,6 +991,7 @@ mod tests {
                 healthcare: false,
                 safety_net: true,
                 military_service: false,
+                child_labour_ban: false,
                 era: Era::Modern,
             },
         );
@@ -1240,5 +1254,34 @@ mod tests {
         assert_eq!(s.organisms[0].inv_water, 3);
         assert_eq!(s.organisms[0].inv_food, 4);
         assert_eq!(s.trades.len(), 1);
+    }
+
+    #[test]
+    fn a_child_labour_ban_ends_wages_for_teens() {
+        for banned in [false, true] {
+            let mut sim = Simulation::new(72);
+            sim.organisms.truncate(2);
+            for (org, age) in sim.organisms.iter_mut().zip([1200, 2000]) {
+                org.alive = true;
+                org.age = age;
+                org.max_age = 4000;
+                org.lineage_id = "mill".into();
+                org.specialty = Some("farmer".into());
+                org.inv_food = 3;
+                org.wealth = 0;
+            }
+            let mut government = Government::new("mill".into(), GovernmentKind::Democracy, 1);
+            if banned {
+                government.laws.push(Law {
+                    kind: LawKind::ChildLabour,
+                    enacted_tick: 1,
+                });
+            }
+            sim.governments.insert("mill".into(), government);
+            run_fiscal_cycle(&mut sim, 240);
+            assert_eq!(sim.organisms[0].wealth, u32::from(!banned));
+            assert_eq!(sim.organisms[0].inv_food, if banned { 3 } else { 2 });
+            assert_eq!(sim.organisms[1].wealth, 1);
+        }
     }
 }

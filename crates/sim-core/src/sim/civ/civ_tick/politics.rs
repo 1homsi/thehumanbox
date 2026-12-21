@@ -289,6 +289,26 @@ pub(super) fn tick_leader_influence(sim: &mut Simulation) {
     }
 }
 
+/// Fewest people of means for an election to be left to them.
+const MIN_PROPERTIED_VOTERS: usize = 3;
+
+/// Who votes in an election: every grown person under universal suffrage, before it only those with some
+/// wealth of their own (unless they are too few to choose a leader).
+fn franchise(sim: &Simulation, grown: &[(usize, f32)], universal: bool) -> Vec<usize> {
+    let everyone = grown.iter().map(|&(i, _)| i);
+    if universal {
+        return everyone.collect();
+    }
+    let propertied: Vec<usize> = everyone
+        .clone()
+        .filter(|&i| sim.organisms[i].wealth > 1)
+        .collect();
+    if propertied.len() < MIN_PROPERTIED_VOTERS {
+        return everyone.collect();
+    }
+    propertied
+}
+
 pub(super) fn pick_leaders(sim: &mut Simulation, lineages: &[String]) {
     use rand::RngExt;
     let mut announcements: Vec<(u64, String)> = Vec::new();
@@ -326,6 +346,7 @@ pub(super) fn pick_leaders(sim: &mut Simulation, lineages: &[String]) {
         }
         let want = kind.leader_count() as usize;
         let prev_leader_id = g.leader_id.clone();
+        let universal = g.has_law(LawKind::Suffrage);
 
         let Some(candidates) = candidates_by_lineage.get_mut(lid) else {
             continue;
@@ -413,9 +434,10 @@ pub(super) fn pick_leaders(sim: &mut Simulation, lineages: &[String]) {
                 } else {
                     let score = |i| candidates.iter().find(|c| c.0 == i).unwrap().1;
                     let (base_a, base_b) = (score(incumbent), score(challenger));
-                    let votes = candidates
+                    let voters = franchise(sim, candidates, universal);
+                    let votes = voters
                         .iter()
-                        .filter(|&&(i, _)| {
+                        .filter(|&&i| {
                             let voter = &sim.organisms[i];
                             let support = |j: usize, base: f32| {
                                 let person = &sim.organisms[j];
@@ -435,17 +457,17 @@ pub(super) fn pick_leaders(sim: &mut Simulation, lineages: &[String]) {
                             support(challenger, base_b) > support(incumbent, base_a)
                         })
                         .count();
-                    if votes * 2 > candidates.len() {
+                    if votes * 2 > voters.len() {
                         primary_idx = challenger;
                     }
                     let winner = &sim.organisms[primary_idx];
-                    let count = votes.max(candidates.len() - votes);
+                    let count = votes.max(voters.len() - votes);
                     push_event(
                         &mut sim.events,
                         tick,
                         "election",
                         &winner.name,
-                        &format!("won {count} of {} votes", candidates.len()),
+                        &format!("won {count} of {} votes", voters.len()),
                     );
                 }
             }
@@ -532,5 +554,51 @@ mod election_tests {
             Some(challenger.as_str())
         );
         assert!(sim.events.iter().any(|e| e.etype == "election"));
+    }
+
+    /// Three people of means trust the incumbent and four poor ones the challenger; who wins the election?
+    fn winner(suffrage: bool) -> (bool, String) {
+        let mut sim = Simulation::new(71);
+        sim.organisms = (0..7)
+            .map(|i| {
+                let mut o = crate::organism::organism::Organism::new(
+                    format!("voter{i}"),
+                    String::new(),
+                    0.0,
+                    0.0,
+                    0,
+                    String::new(),
+                    "clan",
+                    4000,
+                    Default::default(),
+                );
+                o.age = 2000;
+                o.wealth = if i < 3 { 9 } else { 0 };
+                let choice = if i < 3 { "voter0" } else { "voter3" };
+                o.org_trust.insert(choice.to_string(), 1.0);
+                o
+            })
+            .collect();
+        sim.organisms[3].traits.social_tendency += 0.1;
+        let mut government = Government::new("clan".into(), GovernmentKind::Republic, 0);
+        government.leader_id = Some("voter0".into());
+        if suffrage {
+            government.laws.push(Law {
+                kind: LawKind::Suffrage,
+                enacted_tick: 0,
+            });
+        }
+        sim.governments.insert("clan".into(), government);
+        sim.tick_count = crate::sim::cosmos::YEAR_LENGTH_TICKS;
+        pick_leaders(&mut sim, &["clan".into()]);
+        let election = sim.events.iter().find(|e| e.etype == "election").expect("held");
+        let changed = sim.governments["clan"].leader_id.as_deref() == Some("voter3");
+        (changed, election.detail.clone())
+    }
+
+    #[test]
+    fn suffrage_gives_the_poor_a_vote() {
+        assert_eq!(winner(false), (false, "won 3 of 3 votes".to_string()));
+        assert_eq!(winner(true), (true, "won 4 of 7 votes".to_string()));
     }
 }

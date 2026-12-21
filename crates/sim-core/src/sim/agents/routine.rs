@@ -161,7 +161,11 @@ impl crate::organism::organism::Organism {
         let pointless = match action {
             27 => self.room_for(Carried::Wood) == 0,
             26 => self.room_for(Carried::Stone) == 0,
-            _ => action < 8 || matches!(action, 10 | 11 | 17 | 21),
+            _ => {
+                action < 8
+                    || matches!(action, 10 | 11 | 17 | 21)
+                    || crate::sim::actions::once_per_decision(action)
+            }
         };
         (!pointless).then_some(action)
     }
@@ -255,7 +259,11 @@ impl Simulation {
     fn plan_routine(&self, idx: usize, day: u64) -> Routine {
         let o = &self.organisms[idx];
         let home = (o.home_x as i32, o.home_y as i32);
-        let group = group_of(o.age_stage());
+        let group = if self.barred_from_work(o) {
+            Group::Child
+        } else {
+            group_of(o.age_stage())
+        };
         let tribe = o.lineage_id;
         let lineage = tribe.as_str();
         let jitter = |salt: u64, range: i32| spread(idx, day, salt, range);
@@ -985,6 +993,16 @@ mod tests {
             "felling with no room for wood is not work"
         );
         assert!(o.has_no_work(Activity::Work));
+    }
+
+    #[test]
+    fn a_rite_or_a_levy_is_not_work_to_go_on_with() {
+        let mut sim = village(Group::Worker);
+        for action in [204, 301, 464] {
+            sim.organisms[0].last_action = Some(action);
+            assert_eq!(sim.organisms[0].work_in_hand(), None, "action {action}");
+            assert_ne!(sim.routine_step(0).map(|s| s.action), Some(usize::from(action)));
+        }
     }
 
     #[test]

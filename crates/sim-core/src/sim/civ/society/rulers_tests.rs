@@ -252,3 +252,46 @@ fn a_nation_holds_its_festival_at_its_capital_and_its_tribes_come_together() {
     assert!(sim.diplomacy.relations.standing("vassal", "crown") > 0.0);
     assert!(sim.events.iter().any(|e| e.detail.contains("Ovarra held its")));
 }
+
+#[test]
+fn freedom_of_worship_leaves_the_devout_to_their_own_faith() {
+    use crate::sim::civ::government::{Government, GovernmentKind, Law, LawKind};
+    let converts = |free: bool, piety: f32| {
+        let mut sim = world(&[("east", 6, [100, 100]), ("west", 6, [130, 100])]);
+        sim.towns = vec![town(1, "east", [100, 100]), town(2, "west", [130, 100])];
+        for (i, o) in sim.organisms.iter_mut().enumerate() {
+            // The west has no main faith of its own to send back along the road.
+            let faith = if o.lineage_id == "east" {
+                "sun"
+            } else {
+                ["moon", "star", "sea"][i % 3]
+            };
+            o.religion_id = Some(faith.into());
+            o.piety = piety;
+        }
+        let mut government = Government::new("west".into(), GovernmentKind::Chiefdom, 0);
+        if free {
+            government.laws.push(Law {
+                kind: LawKind::Worship,
+                enacted_tick: 0,
+            });
+        }
+        sim.governments.insert("west".into(), government);
+        sim.road_net.edges.push(crate::sim::civ::land::road_net::NetEdge {
+            id: 1,
+            owner: "east".into(),
+            from_town: 1,
+            to_town: Some(2),
+            from: [100, 100],
+            to: [130, 100],
+            path: vec![[100, 100], [130, 100]],
+            built: 2,
+            ..Default::default()
+        });
+        pass(&mut sim, 1);
+        sim.diplomacy.stats.faith_converts
+    };
+    assert_eq!(converts(false, 0.8), 1);
+    assert_eq!(converts(true, 0.8), 0);
+    assert_eq!(converts(true, 0.2), 1, "the lukewarm still change their faith");
+}

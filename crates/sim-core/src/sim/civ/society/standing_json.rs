@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use serde_json::{json, Value};
 
 use super::relations::{Memory, MemoryKind};
-use super::unrest::{PETITION_AT, UNREST_PER_DAY, UNREST_THRESHOLD};
+use super::unrest::{daily_unrest, PETITION_AT, UNREST_THRESHOLD};
 use crate::sim::civ::warfare::War;
 use crate::sim::simulation::Simulation;
 
@@ -149,11 +149,12 @@ impl Simulation {
             .iter()
             .filter_map(|(lineage, &level)| {
                 let at = |line: f32| level + SLACK >= line;
-                let state = if at(UNREST_THRESHOLD - UNREST_PER_DAY) {
+                let day = daily_unrest(self, lineage);
+                let state = if at(UNREST_THRESHOLD - day) {
                     "brink"
                 } else if at(PETITION_AT) {
                     "protest"
-                } else if at(PETITION_AT - UNREST_PER_DAY) {
+                } else if at(PETITION_AT - day) {
                     "restless"
                 } else {
                     return None;
@@ -300,7 +301,7 @@ mod tests {
         let mut sim = quiet();
         let mut climbed = 0.0;
         for (days, lineage) in ["a", "b", "c", "d"].into_iter().enumerate() {
-            climbed += UNREST_PER_DAY;
+            climbed += daily_unrest(&sim, lineage);
             sim.lineage_unrest.insert(lineage.into(), climbed);
             assert!(climbed < UNREST_THRESHOLD, "day {days}");
         }
@@ -312,6 +313,21 @@ mod tests {
                 { "lineage_id": "d", "state": "brink" },
             ])
         );
+    }
+
+    #[test]
+    fn a_tribe_with_equal_rights_reaches_the_brink_later() {
+        use crate::sim::civ::government::{Government, GovernmentKind, Law, LawKind};
+        let mut sim = quiet();
+        sim.lineage_unrest.insert("a".into(), 0.82);
+        assert_eq!(sim.unrest_json()[0]["state"], "brink");
+        let mut government = Government::new("a".into(), GovernmentKind::Democracy, 0);
+        government.laws.push(Law {
+            kind: LawKind::EqualRights,
+            enacted_tick: 0,
+        });
+        sim.governments.insert("a".into(), government);
+        assert_eq!(sim.unrest_json()[0]["state"], "protest");
     }
 
     /// The server's stream repeats the shallow full frame, so it has to carry these too; a delta does not.

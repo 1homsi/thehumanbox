@@ -160,6 +160,22 @@ pub struct Government {
     #[serde(default)]
     pub tax_receipts_pending: u64,
     pub conscription: bool,
+    /// The fiscal cycle in which the tax rate was last raised: it can be raised once in each.
+    #[serde(default)]
+    pub last_levy_cycle: Option<u64>,
+}
+
+/// Ticks between two fiscal cycles (`economy_tick`).
+pub const FISCAL_CYCLE: u64 = 240;
+/// Share of the way back to the government's usual tax rate covered in one fiscal cycle. With the rate
+/// raised by two points in every cycle it settles twenty points above the usual rate.
+const TAX_DRIFT: f32 = 0.1;
+
+impl crate::sim::simulation::Simulation {
+    /// Whether the tribe `lineage` has enacted `kind`.
+    pub(crate) fn has_law(&self, lineage: &str, kind: LawKind) -> bool {
+        self.governments.get(lineage).is_some_and(|g| g.has_law(kind))
+    }
 }
 
 impl Government {
@@ -175,6 +191,16 @@ impl Government {
             treasury: 0,
             tax_receipts_pending: 0,
             conscription: false,
+            last_levy_cycle: None,
+        }
+    }
+
+    /// Eases a raised tax rate back down to the usual one for this kind of government over `cycles` fiscal
+    /// cycles. A rate below the usual one (kept from an earlier government, or cut after a rising) stays.
+    pub(crate) fn ease_tax_rate(&mut self, cycles: u64) {
+        let usual = self.kind.default_tax_rate();
+        for _ in 0..cycles {
+            self.tax_rate -= (self.tax_rate - usual).max(0.0) * TAX_DRIFT;
         }
     }
 
@@ -247,6 +273,36 @@ mod tests {
             enacted_tick: 20,
         });
         assert_eq!(g.effective_tax_rate(), g.tax_rate);
+    }
+
+    #[test]
+    fn a_raised_tax_rate_eases_back_to_the_usual_one_and_a_low_one_stays() {
+        let mut g = Government::new("lineage".into(), GovernmentKind::Monarchy, 0);
+        g.tax_rate = 0.5;
+        g.ease_tax_rate(1);
+        assert!((g.tax_rate - 0.465).abs() < 1e-6);
+        g.ease_tax_rate(60);
+        assert!((g.tax_rate - 0.15).abs() < 0.002, "settled at {}", g.tax_rate);
+        g.tax_rate = 0.02;
+        g.ease_tax_rate(60);
+        assert_eq!(g.tax_rate, 0.02);
+        let mut whole = Government::new("lineage".into(), GovernmentKind::Monarchy, 0);
+        whole.tax_rate = 0.4;
+        let mut split = whole.clone();
+        whole.ease_tax_rate(2);
+        split.ease_tax_rate(1);
+        split.ease_tax_rate(1);
+        assert_eq!(whole.tax_rate, split.tax_rate);
+    }
+
+    #[test]
+    fn a_government_saved_before_levies_were_limited_still_loads() {
+        let mut saved =
+            serde_json::to_value(Government::new("old".into(), GovernmentKind::Empire, 5)).unwrap();
+        saved.as_object_mut().unwrap().remove("last_levy_cycle").unwrap();
+        let g: Government = serde_json::from_value(saved).unwrap();
+        assert_eq!(g.last_levy_cycle, None);
+        assert_eq!(g.kind, GovernmentKind::Empire);
     }
 
     #[test]

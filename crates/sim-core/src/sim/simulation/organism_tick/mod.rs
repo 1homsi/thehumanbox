@@ -1,5 +1,6 @@
 use super::town_lod::{due, TOWN_STEP};
 use super::*;
+use crate::sim::actions::once_per_decision;
 
 mod act;
 mod ageing;
@@ -210,7 +211,6 @@ const DORMANT_CHALLENGE_PER_MILLE: u64 = 3;
 const UPKEEP_CHUNK: u64 = 8;
 const CARRIED_WORK: [usize; 9] = [14, 27, 28, 29, 32, 34, 35, 121, 338];
 const DRINK: usize = 9;
-const SWIM_ACROSS: usize = 211;
 const FORD_RIVER: usize = 212;
 const HERD_ANIMALS: usize = 120;
 const DEEP_REST: usize = 108;
@@ -551,7 +551,7 @@ impl Simulation {
                 origin = "dormant_routine";
                 step.action
             }
-            (None, Some(a)) if a >= 8 && !stirs_others(a) => a,
+            (None, Some(a)) if a >= 8 && !stirs_others(a) && !once_per_decision(a) => a,
             _ => {
                 let here = (o.x as i32, o.y as i32);
                 let far = |t: (i32, i32)| crate::organism::mind::chebyshev(here, t) > 2;
@@ -1219,10 +1219,8 @@ impl Simulation {
             // Crossings and sleep are single decisions. Recheck the person's
             // surroundings before another crossing or rest period.
             if f.action >= 8
-                && !matches!(
-                    f.action,
-                    SWIM_ACROSS | FORD_RIVER | HERD_ANIMALS | DEEP_REST | NAP | WEIR
-                )
+                && !once_per_decision(f.action)
+                && !matches!(f.action, FORD_RIVER | HERD_ANIMALS | DEEP_REST | NAP | WEIR)
             {
                 for _ in 1..repeats - spared {
                     self.org_act(&mut f);
@@ -1404,6 +1402,8 @@ mod drink_tests {
 #[cfg(test)]
 mod mind_tests {
     use super::*;
+    use crate::sim::actions::SWIM_ACROSS;
+    use crate::sim::era::Era;
     use crate::world::tiles::Tile;
 
     #[test]
@@ -1476,6 +1476,55 @@ mod mind_tests {
         assert!(sim.organisms[idx].rethink);
     }
 
+    fn perform(sim: &mut Simulation, idx: usize, action: usize, dt: u64, energy: f32, meals: u8) -> u64 {
+        {
+            let o = &mut sim.organisms[idx];
+            o.x = 105.0;
+            o.y = 100.0;
+            o.water_ticks = 0;
+            o.energy = energy;
+            o.inv_food = meals;
+            o.tools.remove("winter_provisions");
+            o.hydration = 0.9;
+            o.health = 1.0;
+            o.inv_stone = 0;
+            o.intent = None;
+            o.wander_target = Some((109, 100));
+        }
+        let spatial = SpatialIndex::build(&sim.organisms, 10);
+        let animal_spatial = SpatialIndex::build_animals(&sim.animals, 10);
+        let lineage_counts = growth::lineage_population_slots(&sim.organisms);
+        let org_idx_by_id: FxHashMap<crate::intern::Sym, usize> = sim
+            .organisms
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| o.alive)
+            .map(|(i, o)| (o.id, i))
+            .collect();
+        let mut lineage_members = lineage_member_index(&sim.organisms);
+        let mut buffers = TickBuffers::new();
+        let cx = TurnContext {
+            lineage_counts: &lineage_counts,
+            spatial: &spatial,
+            animal_spatial: &animal_spatial,
+            org_idx_by_id: &org_idx_by_id,
+        };
+        let sensed = sim.dormant_sensed(idx, false, dt);
+        let choice = Choice {
+            action,
+            thought: None,
+            origin: "dormant_routine",
+            at: (105, 100),
+            rng: decide::choice_rng(1, idx),
+            flight: None,
+            plan: None,
+            mind: crate::organism::mind::IntentOp::Keep,
+        };
+        let slots = growth::population_slots_used(&sim.organisms);
+        sim.org_turn(sensed, choice, slots, &cx, &mut buffers, &mut lineage_members);
+        u64::from(sim.organisms[idx].inv_stone)
+    }
+
     #[test]
     fn a_long_step_repeats_quarry_work_but_only_attempts_one_swim() {
         let mut sim = Simulation::new(5);
@@ -1487,55 +1536,7 @@ mod mind_tests {
             }
         }
         sim.grid.set(106, 100, Tile::Rock);
-        let perform = |sim: &mut Simulation, action: usize, dt: u64, energy: f32, meals: u8| {
-            {
-                let o = &mut sim.organisms[idx];
-                o.x = 105.0;
-                o.y = 100.0;
-                o.water_ticks = 0;
-                o.energy = energy;
-                o.inv_food = meals;
-                o.tools.remove("winter_provisions");
-                o.hydration = 0.9;
-                o.health = 1.0;
-                o.inv_stone = 0;
-                o.intent = None;
-                o.wander_target = Some((109, 100));
-            }
-            let spatial = SpatialIndex::build(&sim.organisms, 10);
-            let animal_spatial = SpatialIndex::build_animals(&sim.animals, 10);
-            let lineage_counts = growth::lineage_population_slots(&sim.organisms);
-            let org_idx_by_id: FxHashMap<crate::intern::Sym, usize> = sim
-                .organisms
-                .iter()
-                .enumerate()
-                .filter(|(_, o)| o.alive)
-                .map(|(i, o)| (o.id, i))
-                .collect();
-            let mut lineage_members = lineage_member_index(&sim.organisms);
-            let mut buffers = TickBuffers::new();
-            let cx = TurnContext {
-                lineage_counts: &lineage_counts,
-                spatial: &spatial,
-                animal_spatial: &animal_spatial,
-                org_idx_by_id: &org_idx_by_id,
-            };
-            let sensed = sim.dormant_sensed(idx, false, dt);
-            let choice = Choice {
-                action,
-                thought: None,
-                origin: "dormant_routine",
-                at: (105, 100),
-                rng: decide::choice_rng(1, idx),
-                flight: None,
-                plan: None,
-                mind: crate::organism::mind::IntentOp::Keep,
-            };
-            let slots = growth::population_slots_used(&sim.organisms);
-            sim.org_turn(sensed, choice, slots, &cx, &mut buffers, &mut lineage_members);
-            u64::from(sim.organisms[idx].inv_stone)
-        };
-        let quarried = |sim: &mut Simulation, dt, energy, meals| perform(sim, 29, dt, energy, meals);
+        let quarried = |sim: &mut Simulation, dt, energy, meals| perform(sim, idx, 29, dt, energy, meals);
         let one = quarried(&mut sim, 1, 0.9, 0);
         assert!(one >= 1, "nothing was quarried");
         let long = quarried(&mut sim, 48, 0.9, 0);
@@ -1555,13 +1556,13 @@ mod mind_tests {
         sim.organisms[idx].age = sim.organisms[idx].max_age / 2;
         sim.organisms[idx].infection = 0.;
         sim.organisms[idx].journey = None;
-        perform(&mut sim, SWIM_ACROSS, 1, 0.9, 1);
+        perform(&mut sim, idx, SWIM_ACROSS, 1, 0.9, 1);
         let after_swim = sim.organisms[idx].energy;
         assert!(
             (0.85..0.87).contains(&after_swim),
             "expected one swim, got {after_swim}"
         );
-        perform(&mut sim, SWIM_ACROSS, 64, 0.9, 1);
+        perform(&mut sim, idx, SWIM_ACROSS, 64, 0.9, 1);
         assert!(
             sim.organisms[idx].alive,
             "one swim decision exhausted a rested swimmer"
@@ -1569,7 +1570,7 @@ mod mind_tests {
         assert_eq!(sim.organisms[idx].inv_food, 1);
         assert_eq!(sim.organisms[idx].energy, after_swim);
         assert_eq!(sim.organisms[idx].x, 107.);
-        perform(&mut sim, FORD_RIVER, 64, 0.9, 1);
+        perform(&mut sim, idx, FORD_RIVER, 64, 0.9, 1);
         assert_eq!(sim.organisms[idx].x, 107.);
         assert!((0.88..0.89).contains(&sim.organisms[idx].energy));
 
@@ -1577,7 +1578,7 @@ mod mind_tests {
         for (action, relief) in [(NAP, 0.15), (DEEP_REST, 0.20)] {
             sim.organisms[idx].fear_level = 0.;
             sim.organisms[idx].sleep_debt = 0.9;
-            perform(&mut sim, action, 64, 0.6, 1);
+            perform(&mut sim, idx, action, 64, 0.6, 1);
             assert!((sim.organisms[idx].sleep_debt - (0.9 - relief)).abs() < 1e-5);
             assert_eq!(sim.organisms[idx].inv_food, 1);
         }
@@ -1586,18 +1587,75 @@ mod mind_tests {
         sim.water_use.clear();
         sim.organisms[idx].inv_water = 0;
         let capacity = sim.organisms[idx].carry_max().min(255) as u8;
-        perform(&mut sim, DRINK, 64, 0.9, 1);
+        perform(&mut sim, idx, DRINK, 64, 0.9, 1);
         assert_eq!(sim.organisms[idx].inv_water, capacity.min(4));
         assert_eq!(sim.water_use.get(&(106, 100)), Some(&1));
         assert_eq!(sim.grid.get(106, 100), Tile::Ice);
         sim.organisms[idx].inv_water = capacity - 1;
-        perform(&mut sim, DRINK, 1, 0.9, 1);
+        perform(&mut sim, idx, DRINK, 1, 0.9, 1);
         assert_eq!(sim.organisms[idx].inv_water, capacity);
         assert_eq!(sim.water_use.get(&(106, 100)), Some(&2));
         sim.grid.set(105, 101, Tile::Water);
-        perform(&mut sim, DRINK, 1, 0.9, 1);
+        perform(&mut sim, idx, DRINK, 1, 0.9, 1);
         assert_eq!(sim.water_use.get(&(105, 101)), Some(&1));
         assert_eq!(sim.water_use.get(&(106, 100)), Some(&2));
+    }
+
+    #[test]
+    fn a_priest_fasts_and_sacrifices_once_in_a_64_tick_step() {
+        use crate::sim::tech::buildings::{Building, BuildingKind};
+        let mut sim = Simulation::new(5);
+        sim.tick_n(50);
+        let idx = sim.organisms.iter().position(|o| o.alive).expect("someone alive");
+        for x in 100..=110 {
+            for y in 95..=105 {
+                sim.grid.set(x, y, Tile::Grass);
+            }
+        }
+        let lineage = sim.organisms[idx].lineage_id;
+        sim.lineage_eras.insert(lineage, Era::Stone);
+        let mut shrine = Building::new(
+            9_001,
+            BuildingKind::Shrine,
+            105,
+            100,
+            Some(lineage.to_string()),
+            0,
+        );
+        shrine.condition = 1.0;
+        sim.buildings.push(shrine);
+        {
+            let o = &mut sim.organisms[idx];
+            o.age = 2000;
+            o.max_age = 4000;
+            o.specialty = Some("priest".into());
+            o.discover("ritual");
+        }
+        let fast = 464;
+        let sacrifice = 204;
+
+        perform(&mut sim, idx, fast, 1, 0.9, 0);
+        let one_fast = sim.organisms[idx].energy;
+        assert!(
+            (0.84..0.86).contains(&one_fast),
+            "expected one fast, got {one_fast}"
+        );
+        perform(&mut sim, idx, fast, 64, 0.9, 0);
+        assert!(
+            sim.organisms[idx].alive,
+            "one decision to fast starved a fed priest"
+        );
+        assert!(
+            sim.organisms[idx].energy > 0.7,
+            "fasted more than once: {}",
+            sim.organisms[idx].energy
+        );
+
+        perform(&mut sim, idx, sacrifice, 64, 0.9, 6);
+        assert_eq!(sim.organisms[idx].inv_food, 5, "one offering takes one meal");
+
+        perform(&mut sim, idx, fast, 1, 0.2, 0);
+        assert!(sim.organisms[idx].energy > 0.19, "someone weak does not fast");
     }
 
     #[test]

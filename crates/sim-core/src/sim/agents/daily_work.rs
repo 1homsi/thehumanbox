@@ -16,6 +16,7 @@
 use super::age_stage::AgeStage;
 use crate::organism::animal::AnimalKind;
 use crate::organism::skills::Skill;
+use crate::sim::civ::government::LawKind;
 use crate::sim::civ::land::village_stores;
 use crate::sim::cosmos::DAY_LENGTH;
 use crate::sim::simulation::Simulation;
@@ -288,6 +289,7 @@ impl Simulation {
             && o.health > 0.5
             && o.sleep_debt < 0.4
             && matches!(o.age_stage(), AgeStage::Teen | AgeStage::Adult)
+            && !self.barred_from_work(o)
     }
 
     /// In the working hours, sends a free, fit person without a workshop out to work.
@@ -419,6 +421,9 @@ impl Simulation {
     /// A parent setting out to work takes their free children along to watch
     /// and learn (`agents::skills` teaches watchers, twice as fast from a parent).
     fn take_apprentices(&mut self, idx: usize, skill: Skill, spot: (i32, i32)) {
+        if self.has_law(&self.organisms[idx].lineage_id, LawKind::ChildLabour) {
+            return;
+        }
         let tick = self.tick_count;
         let parent_id = self.organisms[idx].id;
         let parent_name = self.organisms[idx].name.clone();
