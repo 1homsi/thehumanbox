@@ -85,6 +85,13 @@ describe('visits', () => {
     expect(continuesFirstSession(recordVisit(NOON + DAY, s), session)).toBe(false)
   })
 
+  it('does not take the first session up again when a returning player reloads', () => {
+    const [s, session] = [store(), store()]
+    continuesFirstSession(recordVisit(NOON, s), session)
+    continuesFirstSession(recordVisit(NOON + DAY, s), session)
+    expect(continuesFirstSession(recordVisit(NOON + DAY + 60_000, s), session)).toBe(false)
+  })
+
   it('announces each play-time milestone once, when visible time passes it', () => {
     expect(milestonesCrossed(0, 59_000)).toEqual([])
     expect(milestonesCrossed(45_000, 60_000)).toEqual([1])

@@ -157,7 +157,8 @@ export function continuesFirstSession(info: VisitInfo, session: Store): boolean 
       session.setItem(FIRST_SESSION_KEY, '1')
       return true
     }
-    return session.getItem(FIRST_SESSION_KEY) === '1' && (info.hoursSinceLast ?? 0) < FIRST_SESSION_GAP_HOURS
+    if ((info.hoursSinceLast ?? 0) >= FIRST_SESSION_GAP_HOURS) session.setItem(FIRST_SESSION_KEY, '0')
+    return session.getItem(FIRST_SESSION_KEY) === '1'
   } catch {
     return info.firstVisit
   }
