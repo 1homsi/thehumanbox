@@ -272,7 +272,8 @@ export function FamilyTreeModal({ organisms: livOrgs, sexWords, focusId = null, 
       canvas.style.width = vw + 'px'
       canvas.style.height = vh + 'px'
     }
-    const ctx = canvas.getContext('2d')!
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, vw, vh)
 
