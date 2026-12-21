@@ -349,7 +349,7 @@ impl Simulation {
         } else {
             base_period
         };
-        if self.tick_count % period != (hash % period) {
+        if !crate::sim::beat::lands_in_turn(self.tick_count, period, hash) {
             return;
         }
 

@@ -449,7 +449,7 @@ pub(in crate::sim::civ) fn tick_weddings(sim: &mut Simulation) {
             let hashsum = o.id.bytes().fold(0u32, |a, b| a.wrapping_add(b as u32))
                 + p.id.bytes().fold(0u32, |a, b| a.wrapping_add(b as u32));
             let slot = ((hashsum as u64).wrapping_mul(17) % 50) * 600;
-            if tick % 30_000 != slot {
+            if !crate::sim::beat::lands(tick, 30_000, slot) {
                 continue;
             }
             out.push((

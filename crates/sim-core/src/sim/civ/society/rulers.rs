@@ -163,12 +163,11 @@ impl Simulation {
     }
 
     pub(crate) fn tick_rulers(&mut self) {
-        if self.tick_count == 0 || self.tick_count % NATION_STEP != RULER_PHASE {
-            return;
+        for at in crate::sim::beat::ticks(self.tick_count, NATION_STEP, RULER_PHASE) {
+            self.crown_rulers();
+            self.arrange_marriages(at);
+            self.spread_faith();
         }
-        self.crown_rulers();
-        self.arrange_marriages();
-        self.spread_faith();
     }
 
     fn crown_rulers(&mut self) {
@@ -263,7 +262,7 @@ impl Simulation {
         }
     }
 
-    fn arrange_marriages(&mut self) {
+    fn arrange_marriages(&mut self, at: u64) {
         if self.diplomacy.nations.len() < 2 {
             return;
         }
@@ -315,7 +314,7 @@ impl Simulation {
                     continue;
                 }
                 let chance = MARRIAGE_CHANCE + DIPLOMAT_CHANCE * (u64::from(*da) + u64::from(*db));
-                if roll(self.world_seed, now, *a, *b) >= chance {
+                if roll(self.world_seed, at, *a, *b) >= chance {
                     continue;
                 }
                 if self.wed_houses(*a, ra, *b, rb, ca) {

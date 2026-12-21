@@ -85,7 +85,7 @@ impl Simulation {
                 if let Some(lid) = nearest_lid {
                     if self.organisms[idx].attitude_toward(&lid) >= 0.25 {
                         self.organisms[idx].think("coexisting peacefully", self.tick_count);
-                        if self.tick_count % 60 == (idx as u64 % 60) {
+                        if crate::sim::beat::lands_in_turn(self.tick_count, 60, idx as u64) {
                             social::social_knowledge_share(
                                 idx,
                                 &mut self.organisms,

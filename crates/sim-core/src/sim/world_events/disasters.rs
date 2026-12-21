@@ -23,7 +23,7 @@ pub fn tick_drought(
 ) {
     if drought.active {
         if weather.is_raining() {
-            drought.rain_relief += 1;
+            drought.rain_relief += crate::sim::beat::span();
         }
         let effective_elapsed = (tick - drought.start_tick) + drought.rain_relief;
         if effective_elapsed >= DROUGHT_DURATION {
@@ -32,7 +32,7 @@ pub fn tick_drought(
         return;
     }
     let prob = DROUGHT_BASE_PROB * disaster_mult * if season == "scarcity" { 3.0 } else { 1.0 };
-    if rng.random::<f32>() < prob {
+    if rng.random::<f32>() < crate::sim::simulation::town_lod::chance(prob, crate::sim::beat::span()) {
         start_drought(drought, grid, tick, history, events, rng);
     }
 }
@@ -215,7 +215,7 @@ pub fn tick_outbreak(
         } else {
             1.0
         };
-    if rng.random::<f32>() >= prob {
+    if rng.random::<f32>() >= crate::sim::simulation::town_lod::chance(prob, crate::sim::beat::span()) {
         return;
     }
 

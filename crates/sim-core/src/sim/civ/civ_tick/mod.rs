@@ -169,7 +169,7 @@ pub fn tick_civ(sim: &mut Simulation, spatial: Option<&SpatialIndex>) {
     if tick > 0 && crate::sim::beat::falls(tick, 90) && sim.is_night() {
         tick_dreams(sim);
     }
-    if tick > 0 && crate::sim::beat::falls(tick, 300) {
+    if tick > 0 && crate::sim::beat::falls(tick, ANNIVERSARY_STEP) {
         tick_anniversaries(sim);
     }
     if tick > 0 && crate::sim::beat::falls(tick, 60) {
@@ -204,7 +204,7 @@ pub fn tick_civ(sim: &mut Simulation, spatial: Option<&SpatialIndex>) {
     if tick > 0 && crate::sim::beat::falls(tick, 20) {
         tick_funerals(sim);
     }
-    if tick > 0 && crate::sim::beat::falls(tick, 8) {
+    if tick > 0 && crate::sim::beat::falls(tick, NAMING_STEP) {
         tick_naming_ceremonies(sim);
     }
     if tick > 0 && crate::sim::beat::falls(tick, 1800) {

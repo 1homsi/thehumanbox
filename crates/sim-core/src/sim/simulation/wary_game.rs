@@ -59,11 +59,12 @@ impl Simulation {
 
     /// Once a day, the game everywhere settles a little.
     pub(crate) fn tick_game_wariness(&mut self) {
-        if self.tick_count % DAY_LENGTH != DAY_LENGTH / 3 {
+        let days = crate::sim::beat::beats(self.tick_count, DAY_LENGTH, DAY_LENGTH / 3);
+        if days == 0 {
             return;
         }
         self.game_wariness.retain(|_, w| {
-            *w -= DAILY_FADE;
+            *w -= DAILY_FADE * days as f32;
             *w > 0.0
         });
     }

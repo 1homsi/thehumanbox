@@ -49,10 +49,12 @@ impl Simulation {
     /// At the start of each autumn: memories fade a little, and every tribe that
     /// still remembers says so as it begins to lay food by.
     pub(crate) fn tick_winter_memories(&mut self) {
-        let into_year = self.tick_count % (SEASON_LENGTH * 4);
-        if into_year != SEASON_LENGTH {
-            return;
+        for _ in 0..crate::sim::beat::beats(self.tick_count, SEASON_LENGTH * 4, SEASON_LENGTH) {
+            self.winter_memories_year();
         }
+    }
+
+    fn winter_memories_year(&mut self) {
         let tick = self.tick_count;
         let mut told: Vec<(String, u64)> = Vec::new();
         self.lineage_winter_memory.retain(|lineage, memory| {

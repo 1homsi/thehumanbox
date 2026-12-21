@@ -3,11 +3,10 @@ use super::*;
 pub(in crate::sim::civ) fn tick_daily_summary(sim: &mut Simulation) {
     let tick = sim.tick_count;
     let day_len = crate::sim::cosmos::DAY_LENGTH;
-    let phase = tick % day_len;
-    if phase != day_len - 1 {
+    let Some(ended) = crate::sim::beat::ticks(tick, day_len, day_len - 1).last() else {
         return;
-    }
-    let day_idx = tick / day_len;
+    };
+    let day_idx = ended / day_len;
     if day_idx == 0 {
         return;
     }

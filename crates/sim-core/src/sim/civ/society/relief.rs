@@ -61,12 +61,13 @@ fn chebyshev(a: [i32; 2], b: [i32; 2]) -> i32 {
 
 impl Simulation {
     pub(crate) fn tick_relief(&mut self) {
-        if self.tick_count == 0 || self.tick_count % RELIEF_STEP != RELIEF_STEP / 2 {
+        if self.tick_count == 0 || !crate::sim::beat::lands(self.tick_count, RELIEF_STEP, RELIEF_STEP / 2) {
             return;
         }
         let mut larders = self.larders();
         self.send_relief(&mut larders);
-        if self.tick_count % (DAY_LENGTH * TRIBUTE_EVERY_DAYS) == RELIEF_STEP / 2 {
+        let tribute_every = DAY_LENGTH * TRIBUTE_EVERY_DAYS;
+        for _ in 0..crate::sim::beat::beats(self.tick_count, tribute_every, RELIEF_STEP / 2) {
             self.send_tribute(&mut larders);
         }
     }

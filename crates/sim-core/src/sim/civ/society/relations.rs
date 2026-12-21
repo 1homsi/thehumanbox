@@ -334,9 +334,12 @@ impl Simulation {
     }
 
     pub(crate) fn tick_relations(&mut self) {
-        if self.tick_count % DAY_LENGTH != DAY_LENGTH / 4 {
-            return;
+        for _ in 0..crate::sim::beat::beats(self.tick_count, DAY_LENGTH, DAY_LENGTH / 4) {
+            self.relations_day();
         }
+    }
+
+    fn relations_day(&mut self) {
         self.diplomacy.relations.fade();
         let living: crate::hashing::FxHashSet<usize> = self
             .organisms

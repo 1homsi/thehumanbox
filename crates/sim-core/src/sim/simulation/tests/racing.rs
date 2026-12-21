@@ -1,0 +1,265 @@
+//! A raced call covers many ticks: what runs on a beat must run as often as it does a tick at a time.
+
+use super::*;
+use crate::organism::skills::Skill;
+use crate::sim::beat::set_span;
+use crate::sim::civ::civ_tick::town::Town;
+use crate::sim::civ::society::government::{Government, GovernmentKind};
+use crate::sim::civ::society::nations::Nation;
+use crate::sim::civ::society::relations::MemoryKind;
+use crate::sim::civ::warfare::{Treaty, TreatyKind};
+use crate::sim::config::SEASON_LENGTH;
+
+const STRIDE: u64 = 256;
+const STRETCH: u64 = 47 * STRIDE;
+const STARTS: [u64; 4] = [1_500, 1_537, 2_048, 3_001];
+
+fn world() -> Simulation {
+    let mut sim = Simulation::new(43);
+    sim.organisms.truncate(24);
+    for (i, o) in sim.organisms.iter_mut().enumerate() {
+        let (lineage, x) = [("hill", 70.0), ("ford", 90.0)][i / 12];
+        o.alive = true;
+        o.age = o.max_age / 3;
+        o.lineage_id = lineage.into();
+        (o.x, o.y) = (x + (i % 3) as f32, 50.0);
+        (o.home_x, o.home_y) = (o.x, o.y);
+    }
+    sim.towns = [(1, "hill", 70), (2, "ford", 90)]
+        .map(|(id, lineage, x)| Town {
+            id,
+            lineage: lineage.into(),
+            center: [x, 50],
+            ..Default::default()
+        })
+        .into();
+    sim.buildings.clear();
+    sim.battles.clear();
+    sim.treaties.clear();
+    sim.road_net = Default::default();
+    sim.diplomacy = Default::default();
+    sim
+}
+
+fn treaty(kind: TreatyKind) -> Treaty {
+    Treaty {
+        lineage_a: "hill".into(),
+        lineage_b: "ford".into(),
+        kind,
+        signed_tick: 0,
+        expires_tick: u64::MAX,
+    }
+}
+
+fn fired(probe: fn(&mut Simulation) -> u64, start: u64, stride: u64) -> u64 {
+    let mut sim = world();
+    set_span(stride);
+    let mut fired = 0;
+    for call in 1..=STRETCH / stride {
+        sim.tick_count = start + call * stride;
+        fired += probe(&mut sim);
+    }
+    set_span(1);
+    fired
+}
+
+fn war_weariness(sim: &mut Simulation) -> u64 {
+    sim.lineage_war_weariness
+        .entry("hill".into())
+        .or_default()
+        .weariness = 1.0;
+    sim.tick_war_weariness();
+    u64::from(sim.war_weariness("hill") < 1.0)
+}
+
+fn game_wariness(sim: &mut Simulation) -> u64 {
+    sim.game_wariness.insert((0, 0), 1.0);
+    sim.tick_game_wariness();
+    u64::from(sim.game_wariness(0.0, 0.0) < 1.0)
+}
+
+fn relations(sim: &mut Simulation) -> u64 {
+    sim.diplomacy.relations = Default::default();
+    sim.remember("hill", "ford", MemoryKind::Raid, -0.3);
+    let before = sim.diplomacy.relations.weight("hill", "ford", MemoryKind::Raid);
+    sim.tick_relations();
+    u64::from(sim.diplomacy.relations.weight("hill", "ford", MemoryKind::Raid) != before)
+}
+
+fn tribe_crafts(sim: &mut Simulation) -> u64 {
+    sim.lineage_crafts_ready = false;
+    sim.organisms[0].skills.set(Skill::Fishing, 0.5);
+    sim.tick_tribe_crafts();
+    u64::from(sim.lineage_crafts_ready)
+}
+
+fn land_memory(sim: &mut Simulation) -> u64 {
+    sim.smog.clear();
+    sim.land.warming = 200;
+    sim.tick_land_memory();
+    u64::from(200 - sim.land.warming)
+}
+
+fn winter_memory(sim: &mut Simulation) -> u64 {
+    sim.lineage_winter_memory
+        .entry("hill".into())
+        .or_default()
+        .strength = 1.0;
+    sim.tick_winter_memories();
+    u64::from(sim.winter_memory("hill") < 1.0)
+}
+
+fn supply(sim: &mut Simulation) -> u64 {
+    (sim.towns[0].short, sim.towns[0].spare) = (7, 7);
+    sim.caravans.clear();
+    sim.tick_supply();
+    u64::from((sim.towns[0].short, sim.towns[0].spare) != (7, 7))
+}
+
+fn relief(sim: &mut Simulation) -> u64 {
+    sim.treaties = vec![treaty(TreatyKind::Alliance)];
+    sim.caravans.clear();
+    for o in &mut sim.organisms {
+        (o.inv_food, o.energy) = if o.lineage_id == "hill" {
+            (0, 0.3)
+        } else {
+            (9, 0.9)
+        };
+    }
+    let before = sim.diplomacy.stats.relief_shipments;
+    sim.tick_relief();
+    u64::from(sim.diplomacy.stats.relief_shipments - before)
+}
+
+fn tribute(sim: &mut Simulation) -> u64 {
+    sim.treaties = vec![treaty(TreatyKind::Vassalage)];
+    sim.caravans.clear();
+    for o in &mut sim.organisms {
+        (o.inv_food, o.energy) = (8, 0.9);
+    }
+    let before = sim.diplomacy.stats.tribute_shipments;
+    sim.tick_relief();
+    u64::from(sim.diplomacy.stats.tribute_shipments - before)
+}
+
+fn nation(members: Vec<String>) -> Nation {
+    Nation {
+        id: 1,
+        name: "Ovarra".into(),
+        capital: 1,
+        ruler: "hill".into(),
+        members,
+        colour: 0,
+        founded_tick: 0,
+        cohesion: 1.0,
+        sovereign: None,
+    }
+}
+
+fn nations(sim: &mut Simulation) -> u64 {
+    sim.diplomacy.nations = vec![nation(Vec::new())];
+    let before = sim.diplomacy.stats.nations_dissolved;
+    sim.tick_nations();
+    u64::from(sim.diplomacy.stats.nations_dissolved - before)
+}
+
+fn rulers(sim: &mut Simulation) -> u64 {
+    let mut g = Government::new("hill".into(), GovernmentKind::Monarchy, 0);
+    g.leader_id = Some(sim.organisms[0].id.to_string());
+    sim.governments.insert("hill".into(), g);
+    sim.diplomacy.nations = vec![nation(vec!["hill".into()])];
+    sim.tick_rulers();
+    u64::from(sim.diplomacy.nations[0].sovereign.is_some())
+}
+
+#[test]
+fn a_raced_world_runs_each_daily_and_yearly_pass_as_often_as_a_walked_one() {
+    type Probe = (&'static str, fn(&mut Simulation) -> u64, u64);
+    let probes: [Probe; 11] = [
+        ("war weariness", war_weariness, 600),
+        ("game wariness", game_wariness, 600),
+        ("relations", relations, 600),
+        ("tribe crafts", tribe_crafts, 600),
+        ("land memory", land_memory, 600),
+        ("winter memory", winter_memory, 4 * SEASON_LENGTH),
+        ("supply", supply, 600),
+        ("relief", relief, 300),
+        ("tribute", tribute, 1200),
+        ("nations", nations, 1200),
+        ("rulers", rulers, 1200),
+    ];
+    for (name, probe, period) in probes {
+        for start in STARTS {
+            let walked = fired(probe, start, 1);
+            assert!(
+                (STRETCH / period..=STRETCH / period + 1).contains(&walked),
+                "{name} ran {walked} times from {start}"
+            );
+            assert_eq!(fired(probe, start, STRIDE), walked, "{name} from {start}");
+        }
+    }
+}
+
+#[test]
+fn a_stride_of_several_days_fades_by_each_of_them() {
+    let mut sim = world();
+    sim.lineage_war_weariness
+        .entry("hill".into())
+        .or_default()
+        .weariness = 1.0;
+    sim.game_wariness.insert((0, 0), 1.0);
+    sim.land.warming = 200;
+    sim.smog.clear();
+    set_span(5 * DAY_LENGTH);
+    sim.tick_count = 20 * DAY_LENGTH;
+    sim.tick_war_weariness();
+    sim.tick_game_wariness();
+    sim.tick_land_memory();
+    set_span(1);
+    assert!((sim.war_weariness("hill") - 0.95).abs() < 1e-5);
+    assert!((sim.game_wariness(0.0, 0.0) - 0.8).abs() < 1e-5);
+    assert_eq!(sim.land.warming, 195);
+}
+
+#[test]
+fn a_raced_year_tells_of_every_day_and_season() {
+    let mut sim = Simulation::new(42);
+    sim.tick_n(301);
+    sim.stride = STRIDE;
+    let (mut days, mut seasons) = (Vec::new(), 0);
+    while sim.tick_count < 301 + 4 * SEASON_LENGTH {
+        // The log makes room by dropping everyday lines, so read each call from an empty one.
+        sim.events.clear();
+        sim.tick();
+        for e in &sim.events {
+            if let Some(day) = e.detail.strip_prefix("day ").filter(|_| e.etype == "daily") {
+                days.push(day.split(' ').next().unwrap().parse::<u64>().unwrap());
+            }
+            seasons += u32::from(e.etype == "season");
+        }
+    }
+    assert_eq!(seasons, 4);
+    assert_eq!(days, (1..(sim.tick_count + 1) / DAY_LENGTH).collect::<Vec<_>>());
+}
+
+#[test]
+fn a_raced_call_wears_structures_down_by_every_tick_it_covers() {
+    let worn = |stride: u64| {
+        let mut sim = Simulation::new(42);
+        sim.organisms.clear();
+        sim.animals.clear();
+        let (x, y) = (100, 100);
+        flatten_test_area(&mut sim, x, y);
+        sim.grid.structure[WorldGrid::idx(x, y)] = 0.5;
+        sim.active_structure_tiles.insert((x, y));
+        sim.weather.wet_until = 10_000;
+        sim.stride = stride;
+        for _ in 0..STRIDE / stride {
+            sim.tick();
+        }
+        0.5 - sim.grid.structure[WorldGrid::idx(x, y)]
+    };
+    let (walked, raced) = (worn(1), worn(STRIDE));
+    assert!((raced - 0.0064).abs() < 1e-4, "{raced}");
+    assert!((walked - raced).abs() < 1e-4, "{walked} against {raced}");
+}

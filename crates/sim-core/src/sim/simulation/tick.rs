@@ -752,7 +752,7 @@ impl Simulation {
 
         {
             let storm = self.weather.kind >= 2;
-            let decay = if storm { 0.00025 } else { 0.000025 };
+            let decay = if storm { 0.00025 } else { 0.000025 } * stride as f32;
             let mut promote = Vec::new();
             let mut demote = Vec::new();
             let mut to_remove = Vec::new();

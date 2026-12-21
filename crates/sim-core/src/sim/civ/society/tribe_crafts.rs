@@ -30,9 +30,12 @@ impl Simulation {
 
     /// Once a day: which craft each tribe is known for, and what its children pick up.
     pub(crate) fn tick_tribe_crafts(&mut self) {
-        if self.tick_count % DAY_LENGTH != DAY_LENGTH / 3 {
-            return;
+        for _ in 0..crate::sim::beat::beats(self.tick_count, DAY_LENGTH, DAY_LENGTH / 3) {
+            self.tribe_crafts_day();
         }
+    }
+
+    fn tribe_crafts_day(&mut self) {
         let mut totals: std::collections::BTreeMap<&str, ([f32; Skill::ALL.len()], usize)> =
             Default::default();
         for o in self

@@ -98,7 +98,10 @@ fn held_mut(o: &mut crate::organism::organism::Organism, good: usize) -> &mut u8
 
 impl Simulation {
     pub(crate) fn tick_supply(&mut self) {
-        if self.tick_count == 0 || self.tick_count % SUPPLY_STEP != SUPPLY_PHASE || self.towns.is_empty() {
+        if self.tick_count == 0
+            || !crate::sim::beat::lands(self.tick_count, SUPPLY_STEP, SUPPLY_PHASE)
+            || self.towns.is_empty()
+        {
             return;
         }
         let mut ledgers = self.ledgers();

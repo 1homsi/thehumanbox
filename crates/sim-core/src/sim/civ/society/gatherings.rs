@@ -544,11 +544,14 @@ impl Simulation {
         let tick = self.tick_count;
         let phase = tick % DAY_LENGTH;
         let dusk = DAY_LENGTH * 7 / 10;
-        if phase < dusk || phase >= dusk + EVENING_TICKS {
+        let falling = crate::sim::beat::lands(tick, DAY_LENGTH, dusk);
+        let serving = crate::sim::beat::lands(tick, DAY_LENGTH, dusk + EVENING_TICKS / 2);
+        let evening = (dusk..dusk + EVENING_TICKS).contains(&phase);
+        if !(evening || falling || serving) {
             return;
         }
         // Each tribe's place is worked out once, at dusk (or on the first evening tick after a load).
-        if phase == dusk || self.evening_places.is_empty() {
+        if falling || self.evening_places.is_empty() {
             let homes: Vec<(String, (i32, i32))> = {
                 let mut v: Vec<(String, (i32, i32))> = self
                     .lineage_homes
@@ -566,13 +569,13 @@ impl Simulation {
             }
             self.evening_places = places;
         }
-        if phase == dusk {
+        if falling {
             self.call_servers();
         }
-        if phase == dusk + EVENING_TICKS / 2 {
+        if serving {
             self.supper();
         }
-        if self.evening_places.is_empty() {
+        if !evening || self.evening_places.is_empty() {
             return;
         }
         let places = std::mem::take(&mut self.evening_places);

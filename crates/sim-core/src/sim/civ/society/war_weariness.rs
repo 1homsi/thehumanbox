@@ -132,11 +132,12 @@ impl Simulation {
     /// Once a day the weariness fades; a tribe that has put it behind it
     /// forgets its count of the fallen.
     pub(crate) fn tick_war_weariness(&mut self) {
-        if self.tick_count % DAY_LENGTH != DAY_LENGTH / 3 {
+        let days = crate::sim::beat::beats(self.tick_count, DAY_LENGTH, DAY_LENGTH / 3);
+        if days == 0 {
             return;
         }
         self.lineage_war_weariness.retain(|_, w| {
-            w.weariness -= DAILY_FADE;
+            w.weariness -= DAILY_FADE * days as f32;
             w.weariness > 0.0
         });
     }

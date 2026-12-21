@@ -47,7 +47,6 @@ impl Simulation {
         let now = self.tick_count;
         self.festivals
             .retain(|f| now < f.start_tick + u64::from(f.duration_ticks));
-        let into_season = now % SEASON_LENGTH;
         let season = ((now / SEASON_LENGTH) % 4) as usize;
 
         // A new season has just begun: settled tribes call a festival. The Harvest Feast waits for the grain.
@@ -57,7 +56,9 @@ impl Simulation {
         } else {
             0
         };
-        if into_season >= window && into_season < window + FESTIVAL_STEP * 2 {
+        let opening = crate::sim::beat::ticks(now, FESTIVAL_STEP, 0)
+            .any(|at| (window..window + FESTIVAL_STEP * 2).contains(&(at % SEASON_LENGTH)));
+        if opening {
             let mut tribes: Vec<(String, usize)> = {
                 let mut counts: std::collections::BTreeMap<String, usize> = Default::default();
                 for o in self.organisms.iter().filter(|o| o.alive) {

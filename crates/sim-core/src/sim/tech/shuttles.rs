@@ -12,7 +12,8 @@ use crate::world::grid::{ROAD_BRIDGE, ROAD_TRACK};
 impl Simulation {
     pub(crate) fn tick_shuttles(&mut self) {
         let now = self.tick_count;
-        if !now.is_multiple_of(2) {
+        let steps = crate::sim::beat::beats(now, 2, 0);
+        if steps == 0 {
             return;
         }
         let grid = &self.grid;
@@ -22,7 +23,10 @@ impl Simulation {
             .iter_mut()
             .filter(|v| v.kind == TransportKind::Automobile)
         {
-            if let Some((x, y)) = bus.route.pop() {
+            for _ in 0..steps {
+                let Some((x, y)) = bus.route.pop() else {
+                    break;
+                };
                 if paved(x, y) {
                     bus.x = x;
                     bus.y = y;
@@ -43,7 +47,7 @@ impl Simulation {
         self.vehicles
             .retain(|v| v.kind != TransportKind::Automobile || !v.route.is_empty());
         let hour = now % DAY_LENGTH;
-        if !now.is_multiple_of(30) || !(DAY_LENGTH / 10..DAY_LENGTH * 4 / 5).contains(&hour) {
+        if !crate::sim::beat::falls(now, 30) || !(DAY_LENGTH / 10..DAY_LENGTH * 4 / 5).contains(&hour) {
             return;
         }
         let mut seats = 12usize.saturating_sub(

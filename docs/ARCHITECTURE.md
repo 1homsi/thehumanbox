@@ -124,6 +124,13 @@ is 5000×), and what 5000× delivers is about ten times what it was.
   research, crops, carts, trains, ferries, lava and weather run once for each
   of their beats in the stride. Other systems with a period shorter than the
   stride run once per call.
+  Never test `tick_count % period` directly: with this stride most phases are
+  never landed on. Use `beat::lands`, `beat::beats` when something fades or
+  adds up per beat, `beat::ticks` when the tick of the beat matters, and
+  `beat::lands_in_turn` inside a person's turn.
+- Chances rolled every tick (rain, drought, a wave of sickness) are rolled
+  once at the chance of the whole stride (`town_lod::chance`), and rain on a
+  drought and wear on structures count every tick covered.
 - Each person takes a full turn every 512 ticks, which at this stride is
   every second call. A job chosen on that turn is done for the whole time
   until the next one, and the chances rolled on a turn (pairing, teaching,

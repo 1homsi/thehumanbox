@@ -142,13 +142,14 @@ pub(in crate::sim::civ) fn tick_funerals(sim: &mut Simulation) {
     if sim.organisms.is_empty() {
         return;
     }
+    let mourned_for = 80.max(crate::sim::beat::span() + 1);
     let recent_deaths: Vec<(String, f32, f32)> = sim
         .organisms
         .iter()
         .filter(|o| !o.alive && o.age > 800)
         .filter(|o| {
             let since = tick.saturating_sub(o.last_story_tick);
-            since > 0 && since < 80
+            since > 0 && since < mourned_for
         })
         .map(|o| (o.lineage_id.to_string(), o.x, o.y))
         .collect();
@@ -189,6 +190,19 @@ pub(in crate::sim::civ) fn tick_funerals(sim: &mut Simulation) {
     }
 }
 
+const NAMING_AGE: u32 = 40;
+pub(in crate::sim::civ) const NAMING_STEP: u64 = 8;
+
+/// One child in `NAMING_STEP` is of naming age on a tick that is checked. A raced call covers all of
+/// those ticks, so it picks that share itself.
+fn named_now(i: usize, age: u32) -> bool {
+    if !crate::sim::beat::racing() {
+        return age == NAMING_AGE;
+    }
+    let past = u64::from(age).checked_sub(u64::from(NAMING_AGE));
+    past.is_some_and(|p| p < crate::sim::beat::span()) && (i as u64).is_multiple_of(NAMING_STEP)
+}
+
 pub(in crate::sim::civ) fn tick_naming_ceremonies(sim: &mut Simulation) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
     let tick = sim.tick_count;
@@ -200,7 +214,7 @@ pub(in crate::sim::civ) fn tick_naming_ceremonies(sim: &mut Simulation) {
         .organisms
         .iter()
         .enumerate()
-        .filter(|(_, o)| o.alive && o.age == 40)
+        .filter(|&(i, o)| o.alive && named_now(i, o.age))
         .map(|(i, o)| (i, o.lineage_id.to_string(), o.name.clone(), o.x, o.y))
         .collect();
     if candidates.is_empty() {
@@ -329,11 +343,12 @@ pub(in crate::sim::civ) fn tick_birth_celebrations(sim: &mut Simulation) {
     if sim.organisms.is_empty() {
         return;
     }
+    let newborn = 6.max(crate::sim::beat::span() as u32);
     let newborns: Vec<(usize, String, f32, f32)> = sim
         .organisms
         .iter()
         .enumerate()
-        .filter(|(_, o)| o.alive && o.age > 0 && o.age <= 6)
+        .filter(|(_, o)| o.alive && o.age > 0 && o.age <= newborn)
         .map(|(i, o)| (i, o.lineage_id.to_string(), o.x, o.y))
         .collect();
     if newborns.is_empty() {
@@ -388,15 +403,16 @@ pub(in crate::sim::civ) fn tick_coming_of_age(sim: &mut Simulation) {
     use crate::sim::age_stage::AgeStage;
     use crate::sim::spatial::SpatialIndex;
     let tick = sim.tick_count;
+    let step = COMING_OF_AGE_STEP.max(crate::sim::beat::span() as u32);
     let arrivals: Vec<(usize, String, f32, f32)> = sim
         .organisms
         .iter()
         .enumerate()
         .filter(|(_, o)| {
             o.alive
-                && o.age >= COMING_OF_AGE_STEP
+                && o.age >= step
                 && o.age_stage() == AgeStage::Adult
-                && AgeStage::from_age(o.age - COMING_OF_AGE_STEP, o.max_age) != AgeStage::Adult
+                && AgeStage::from_age(o.age - step, o.max_age) != AgeStage::Adult
         })
         .map(|(i, o)| (i, o.lineage_id.to_string(), o.x, o.y))
         .collect();
@@ -518,19 +534,23 @@ pub(in crate::sim::civ) fn tick_evening_gathering(sim: &mut Simulation) {
     }
 }
 
+pub(in crate::sim::civ) const ANNIVERSARY_STEP: u64 = 300;
+
 pub(in crate::sim::civ) fn tick_anniversaries(sim: &mut Simulation) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
     let tick = sim.tick_count;
     let year_ticks = crate::sim::cosmos::YEAR_LENGTH_TICKS;
+    let checked = tick - tick % ANNIVERSARY_STEP;
+    let since_check = ANNIVERSARY_STEP * crate::sim::beat::beats(tick, ANNIVERSARY_STEP, 0);
     for o in sim.organisms.iter_mut() {
         if !o.alive || o.birth_tick == 0 || tick <= o.birth_tick {
             continue;
         }
-        let elapsed = tick - o.birth_tick;
+        let elapsed = checked.saturating_sub(o.birth_tick);
         if elapsed < year_ticks {
             continue;
         }
-        let last_year_mark = (elapsed - 300) / year_ticks;
+        let last_year_mark = elapsed.saturating_sub(since_check) / year_ticks;
         let this_year_mark = elapsed / year_ticks;
         if this_year_mark > last_year_mark {
             let years = this_year_mark;
@@ -596,6 +616,19 @@ mod coming_of_age_tests {
             .any(|m| m.text.contains("came of age")));
         assert!(sim.organisms[1].joy_ticks >= 30 && sim.organisms[2].joy_ticks >= 30);
         assert_eq!(sim.organisms[3].joy_ticks, 0, "kin out of reach do not gather");
+    }
+
+    #[test]
+    fn a_call_longer_than_a_year_still_marks_the_birthday() {
+        let year = crate::sim::cosmos::YEAR_LENGTH_TICKS;
+        let mut sim = Simulation::new(1);
+        sim.organisms = vec![person("ada", 100., 2000)];
+        sim.organisms[0].birth_tick = 2 * year;
+        sim.tick_count = 4 * year;
+        crate::sim::beat::set_span(3 * year);
+        tick_anniversaries(&mut sim);
+        crate::sim::beat::set_span(1);
+        assert_eq!(sim.organisms[0].joy_ticks, 60);
     }
 
     #[test]

@@ -250,7 +250,8 @@ impl Farm {
 /// Weather changes crop timing on a low cadence, and `Farm::adjust_ready_tick`
 /// keeps even a very long drought or a heavily tended crop within sane limits.
 pub fn tick_farm_weather(farms: &mut [Farm], tick: u64, drought: bool, wet: bool, season: &str) {
-    if !crate::sim::beat::falls(tick, 120) {
+    let passes = crate::sim::beat::beats(tick, 120, 0) as i64;
+    if passes == 0 {
         return;
     }
     let mut delta = 0i64;
@@ -269,7 +270,7 @@ pub fn tick_farm_weather(farms: &mut [Farm], tick: u64, drought: bool, wet: bool
         return;
     }
     for farm in farms {
-        farm.adjust_ready_tick(tick, delta);
+        farm.adjust_ready_tick(tick, delta * passes);
     }
 }
 

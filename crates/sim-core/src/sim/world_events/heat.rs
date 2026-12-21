@@ -36,19 +36,19 @@ pub fn tick_heat_wave(
         push_event(events, tick, "weather", "world", "the heat breaks");
         return;
     }
-    if crate::sim::beat::falls(tick, DRY_EVERY) {
+    let passes = crate::sim::beat::beats(tick, DRY_EVERY, 0);
+    if passes > 0 {
+        let dries = crate::sim::simulation::town_lod::chance(DRY_CHANCE, passes);
         for y in 1..HEIGHT as i32 - 1 {
             for x in 1..WIDTH as i32 - 1 {
-                if grid.get(x, y) == Tile::Water
-                    && has_land_beside(grid, x, y)
-                    && rng.random::<f32>() < DRY_CHANCE
+                if grid.get(x, y) == Tile::Water && has_land_beside(grid, x, y) && rng.random::<f32>() < dries
                 {
                     grid.set(x, y, Tile::Sand);
                 }
             }
         }
     }
-    if crate::sim::beat::falls(tick, WILT_EVERY) {
+    for _ in 0..crate::sim::beat::beats(tick, WILT_EVERY, 0) {
         for farm in farms.iter_mut() {
             farm.adjust_ready_tick(tick, WILT_DELAY);
         }
