@@ -182,6 +182,27 @@ impl Simulation {
         }
     }
 
+    /// The family's fullest store within two tiles, the lowest id on a tie.
+    fn fullest_store_beside(&self, at: (i32, i32), lineage: crate::intern::Sym) -> Option<usize> {
+        let mut best: Option<(std::cmp::Reverse<u32>, u32, usize)> = None;
+        self.buildings.visit_near(at.0, at.1, 2, |i, b| {
+            if b.owner_lineage == Some(lineage)
+                && b.stock > 0
+                && matches!(b.kind, BuildingKind::Granary | BuildingKind::Warehouse)
+                && b.is_operational()
+                && b.damage < 0.5
+                && chebyshev(at, (b.x, b.y)) <= 2
+            {
+                let key = (std::cmp::Reverse(b.stock), b.id, i);
+                if best.is_none_or(|old| key < old) {
+                    best = Some(key);
+                }
+            }
+            false
+        });
+        best.map(|(_, _, i)| i)
+    }
+
     fn plan_care(&self, giver: usize, recipient: usize, relation: &'static str) -> Option<Visit> {
         let g = &self.organisms[giver];
         let r = &self.organisms[recipient];
@@ -227,19 +248,7 @@ impl Simulation {
         let hungry = r.energy < HUNGRY && r.inv_food == 0;
         let meal = g.inv_food > 1 || (g.inv_food == 1 && g.energy >= 0.8 && r.energy <= 0.25);
         let store = if hungry && !meal && distance <= 2 && r.energy <= 0.25 {
-            self.buildings
-                .iter()
-                .enumerate()
-                .filter(|(_, b)| {
-                    b.owner_lineage == Some(g.lineage_id)
-                        && b.stock > 0
-                        && matches!(b.kind, BuildingKind::Granary | BuildingKind::Warehouse)
-                        && b.is_operational()
-                        && b.damage < 0.5
-                        && chebyshev((g.x as i32, g.y as i32), (b.x, b.y)) <= 2
-                })
-                .min_by_key(|(_, b)| (std::cmp::Reverse(b.stock), b.id))
-                .map(|(i, _)| i)
+            self.fullest_store_beside((g.x as i32, g.y as i32), g.lineage_id)
         } else {
             None
         };
@@ -324,6 +333,51 @@ mod tests {
         assert_eq!(s.organisms[1].energy, 0.05);
         assert_eq!(s.organisms[0].energy, RESERVE);
         assert!((s.organisms[2].energy - 0.27).abs() < 1e-6);
+    }
+
+    #[test]
+    fn the_store_beside_a_family_is_the_same_one_a_full_scan_finds() {
+        // The search as it was before it used the position index.
+        fn scan(s: &Simulation, at: (i32, i32), lineage: crate::intern::Sym) -> Option<usize> {
+            s.buildings
+                .iter()
+                .enumerate()
+                .filter(|(_, b)| {
+                    b.owner_lineage == Some(lineage)
+                        && b.stock > 0
+                        && matches!(b.kind, BuildingKind::Granary | BuildingKind::Warehouse)
+                        && b.is_operational()
+                        && b.damage < 0.5
+                        && chebyshev(at, (b.x, b.y)) <= 2
+                })
+                .min_by_key(|(_, b)| (std::cmp::Reverse(b.stock), b.id))
+                .map(|(i, _)| i)
+        }
+        let mut s = family();
+        s.buildings.clear();
+        for n in 0..60u32 {
+            let kind = [
+                BuildingKind::Granary,
+                BuildingKind::Warehouse,
+                BuildingKind::Bakery,
+            ][n as usize % 3];
+            let (x, y) = (100 + (n * 7 % 20) as i32, 100 + (n * 11 % 18) as i32);
+            let owner = if n % 5 == 0 { "elm" } else { "oak" };
+            let mut b = crate::sim::buildings::Building::new(200 - n, kind, x, y, Some(owner.into()), 0);
+            b.condition = 1.;
+            b.damage = if n % 8 == 0 { 0.6 } else { 0. };
+            b.stock = n % 4;
+            s.buildings.push(b);
+        }
+        let mut found = 0;
+        for x in 95..125 {
+            for y in 95..122 {
+                let store = s.fullest_store_beside((x, y), "oak".into());
+                assert_eq!(store, scan(&s, (x, y), "oak".into()), "at {x},{y}");
+                found += usize::from(store.is_some());
+            }
+        }
+        assert!(found > 100, "a store was beside them {found} times");
     }
 
     #[test]
