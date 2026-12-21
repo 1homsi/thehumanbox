@@ -7,6 +7,9 @@
   "toastSub": "Obraz jest w schowku. Słowa i link czekają poniżej.",
   "copyText": "Kopiuj tekst",
   "copied": "Skopiowano",
+  "failedTitle": "Nie udało się udostępnić świata",
+  "pictureFailedTitle": "Nie udało się zapisać obrazu",
+  "failedSub": "Jeśli jesteś w budynku, wróć na mapę i spróbuj ponownie.",
   "card": {
     "year": "Rok {year}",
     "play": "zagraj na {url}",

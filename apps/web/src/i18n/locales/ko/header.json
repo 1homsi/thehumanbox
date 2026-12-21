@@ -41,6 +41,11 @@
   "exitFullscreen": "전체 화면 종료",
   "enterFullscreenAria": "전체 화면으로 전환",
   "exitFullscreenAria": "전체 화면 종료",
+  "mute": "음소거",
+  "unmute": "음소거 해제",
+  "muteBody": "음량 설정은 그대로 두고 게임의 모든 소리를 끄거나 켭니다. 키: M",
+  "soundOff": "소리 꺼짐",
+  "soundOn": "소리 켜짐",
   "save": {
     "loading": "로컬 저장 데이터를 불러오는 중…",
     "retrying": "로컬 저장소를 다시 시도하는 중…",

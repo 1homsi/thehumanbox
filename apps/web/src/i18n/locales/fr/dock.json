@@ -694,6 +694,7 @@
     "pan": "déplacer la carte (quand la carte a le focus)",
     "doubleClick": "zoomer sur cet endroit (avec Maj, dézoomer)",
     "doubleClickKeys": "double-clic",
+    "mute": "couper ou rétablir le son",
     "tools": "choisir les dix premiers outils de la barre"
   },
   "photo": {

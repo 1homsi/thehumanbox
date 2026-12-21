@@ -3,6 +3,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WorldState } from '../../shared/types'
+import { useAudioSettings } from '../../game/audio/settings'
 import { AppHeader } from './AppHeader'
 
 vi.mock('../../shared/observability', () => ({ trackEvent: vi.fn() }))
@@ -49,6 +50,15 @@ describe('AppHeader accessibility', () => {
     const era = host.querySelector('.era-badge')!
     expect(era.tagName).toBe('BUTTON')
     expect(era.getAttribute('aria-label')).toBe('era: bronze')
+  })
+
+  it('mutes from the header, and the button then offers the sound back', async () => {
+    useAudioSettings.setState({ enabled: true, master: 40 })
+    const host = await mount(world)
+    act(() => host.querySelector<HTMLButtonElement>('button[aria-label="mute sound"]')!.click())
+    expect(useAudioSettings.getState()).toMatchObject({ enabled: false, master: 40 })
+    act(() => host.querySelector<HTMLButtonElement>('button[aria-label="unmute sound"]')!.click())
+    expect(useAudioSettings.getState()).toMatchObject({ enabled: true, master: 40 })
   })
 
   it('announces the result of a Mac update check in a status region', async () => {

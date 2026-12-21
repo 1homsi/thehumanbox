@@ -44,6 +44,11 @@
   "exitFullscreen": "exit fullscreen",
   "enterFullscreenAria": "Enter fullscreen",
   "exitFullscreenAria": "Exit fullscreen",
+  "mute": "mute sound",
+  "unmute": "unmute sound",
+  "muteBody": "Turns all game sound off or on and keeps your volume levels. Key: M.",
+  "soundOff": "sound off",
+  "soundOn": "sound on",
   "save": {
     "loading": "loading local save…",
     "retrying": "retrying local storage…",

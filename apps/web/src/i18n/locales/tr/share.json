@@ -7,6 +7,9 @@
   "toastSub": "Resim panonda. Sözler ve bağlantı aşağıda hazır.",
   "copyText": "Metni kopyala",
   "copied": "Kopyalandı",
+  "failedTitle": "Dünya paylaşılamadı",
+  "pictureFailedTitle": "Resim kaydedilemedi",
+  "failedSub": "Bir binanın içindeysen haritaya dön ve yeniden dene.",
   "card": {
     "year": "Yıl {year}",
     "play": "{url} adresinde oyna",

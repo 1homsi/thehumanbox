@@ -694,6 +694,7 @@
     "pan": "haritayı kaydır (harita odaktayken)",
     "doubleClick": "o noktaya yakınlaş (Shift ile uzaklaş)",
     "doubleClickKeys": "çift tıklama",
+    "mute": "sesi kapat ya da aç",
     "tools": "çubuktaki ilk on aracı seç"
   },
   "photo": {

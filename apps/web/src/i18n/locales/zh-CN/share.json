@@ -7,6 +7,9 @@
   "toastSub": "图片已在剪贴板中。文字和链接也已在下方准备好。",
   "copyText": "复制文字",
   "copied": "已复制",
+  "failedTitle": "无法分享这个世界",
+  "pictureFailedTitle": "无法保存图片",
+  "failedSub": "如果你在建筑内，请先返回地图，然后重试。",
   "card": {
     "year": "第{year}年",
     "play": "在 {url} 游玩",

@@ -694,6 +694,7 @@
     "pan": "지도 이동 (지도에 초점이 있을 때)",
     "doubleClick": "그 지점을 확대 (Shift를 누르면 축소)",
     "doubleClickKeys": "더블클릭",
+    "mute": "소리 끄기 또는 켜기",
     "tools": "바의 처음 열 개 도구 선택"
   },
   "photo": {

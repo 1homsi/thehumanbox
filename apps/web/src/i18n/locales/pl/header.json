@@ -46,6 +46,11 @@
   "exitFullscreen": "wyjdź z pełnego ekranu",
   "enterFullscreenAria": "Przejdź na pełny ekran",
   "exitFullscreenAria": "Wyjdź z pełnego ekranu",
+  "mute": "wycisz dźwięk",
+  "unmute": "włącz dźwięk",
+  "muteBody": "Wyłącza lub włącza wszystkie dźwięki gry i zachowuje poziomy głośności. Klawisz: M.",
+  "soundOff": "dźwięk wyłączony",
+  "soundOn": "dźwięk włączony",
   "save": {
     "loading": "wczytywanie lokalnego zapisu…",
     "retrying": "ponawianie zapisu lokalnego…",

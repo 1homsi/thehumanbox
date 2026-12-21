@@ -694,6 +694,7 @@
     "pan": "sposta la mappa (mentre la mappa ha il focus)",
     "doubleClick": "ingrandire su quel punto (con Maiusc, rimpicciolire)",
     "doubleClickKeys": "doppio clic",
+    "mute": "disattiva o riattiva l'audio",
     "tools": "scegli i primi dieci strumenti della barra"
   },
   "photo": {

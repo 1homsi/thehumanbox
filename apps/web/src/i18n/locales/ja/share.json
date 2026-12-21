@@ -7,6 +7,9 @@
   "toastSub": "画像はクリップボードにあります。言葉とリンクは下にあります。",
   "copyText": "テキストをコピー",
   "copied": "コピーしました",
+  "failedTitle": "世界を共有できませんでした",
+  "pictureFailedTitle": "画像を保存できませんでした",
+  "failedSub": "建物の中にいる場合は、マップに戻ってからもう一度お試しください。",
   "card": {
     "year": "{year}年",
     "play": "{url} でプレイ",

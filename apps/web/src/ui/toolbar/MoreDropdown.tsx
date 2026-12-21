@@ -3,6 +3,7 @@ import { useEffect, type ReactNode } from 'react'
 import { useNerdStats, useUIStore } from '../../state/store'
 import type { ViewFlags } from '../../state/ui/types'
 import { saveMapPicture } from '../../shared/mapPicture'
+import { showShareFailure } from '../../shared/shareToast'
 import { shareWorldCard } from '../../shared/shareWorld'
 import { useWorldStore } from '../../state/worldStore'
 import { Tooltip } from './Tooltip'
@@ -159,7 +160,13 @@ export function MoreDropdown({
       icon: '▣',
       label: 'dock.more.picture',
       tip: 'dock.more.pictureTip',
-      open: () => void saveMapPicture(useWorldStore.getState().world?.tick),
+      open: () => {
+        void saveMapPicture(useWorldStore.getState().world?.tick)
+          .catch(() => false)
+          .then((saved) => {
+            if (!saved) showShareFailure('picture')
+          })
+      },
     },
   ]
 

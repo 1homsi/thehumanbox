@@ -7,6 +7,9 @@
   "toastSub": "L'image est dans votre presse-papiers. Les mots et le lien sont prêts ci-dessous.",
   "copyText": "Copier le texte",
   "copied": "Copié",
+  "failedTitle": "Impossible de partager le monde",
+  "pictureFailedTitle": "Impossible d'enregistrer l'image",
+  "failedSub": "Si vous êtes dans un bâtiment, revenez à la carte, puis réessayez.",
   "card": {
     "year": "An {year}",
     "play": "jouer sur {url}",

@@ -30,6 +30,7 @@ describe('tool hotkeys', () => {
       'p',
       'b',
       'h',
+      'm',
       'z',
       ' ',
       '[',

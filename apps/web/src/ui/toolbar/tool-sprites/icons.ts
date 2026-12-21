@@ -134,6 +134,8 @@ export const icons: Record<string, keyof typeof sprites> = {
   '⚡': 'bolt',
   '🔍': 'search',
   '💾': 'save',
+  '🔊': 'speaker',
+  '🔇': 'speaker_off',
   '📊': 'chart',
   '📖': 'book',
   '⚙️': 'gear',

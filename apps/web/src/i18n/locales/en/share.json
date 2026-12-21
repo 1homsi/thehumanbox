@@ -7,6 +7,9 @@
   "toastSub": "The picture is on your clipboard. The words and link are ready below.",
   "copyText": "Copy text",
   "copied": "Copied",
+  "failedTitle": "The world could not be shared",
+  "pictureFailedTitle": "The picture could not be saved",
+  "failedSub": "Go back to the map if you are inside a building, then try again.",
   "card": {
     "year": "Year {year}",
     "play": "play at {url}",

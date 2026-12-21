@@ -14,6 +14,7 @@ const SHORTCUT_TEXT: Readonly<Record<string, MessageKey | undefined>> = {
   B: 'dock.shortcuts.brink',
   '[ ]': 'dock.shortcuts.people',
   '- =': 'dock.shortcuts.brush',
+  M: 'dock.shortcuts.mute',
   '?': 'dock.shortcuts.help',
   H: 'dock.shortcuts.hide',
   'W A S D ← ↑ → ↓': 'dock.shortcuts.pan',

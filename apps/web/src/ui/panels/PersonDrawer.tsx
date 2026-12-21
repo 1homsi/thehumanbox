@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import clsx from 'clsx'
 import type { OrganismState, WorldState } from '../../shared/types'
 import { personName } from '../../shared/personName'
+import { openPerson } from '../../state/open-person'
 import { useUIStore } from '../../state/store'
 import { t } from '../../i18n'
 import { OrgDetail } from './OrgDetail'
@@ -48,7 +49,10 @@ export function PersonDrawer({ org, world }: { org: OrganismState; world: WorldS
         organisms={world.organisms}
         trades={world.trades}
         religions={world.religions}
-        onSelectOrg={(id) => selectOrg(id)}
+        onSelectOrg={(id) => {
+          const person = world.organisms.find((o) => o.id === id)
+          if (person) openPerson(person)
+        }}
       />
     </aside>
   )

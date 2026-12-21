@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { markSeen, milestonesCrossed, recordVisit } from './visits'
+import { continuesFirstSession, markSeen, milestonesCrossed, recordVisit, visitProps } from './visits'
 
 function store(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial))
@@ -67,6 +67,29 @@ describe('visits', () => {
   it('starts over from a record it cannot read', () => {
     const s = store({ 'thb-visits-v1': '{nope' })
     expect(recordVisit(NOON, s).firstVisit).toBe(true)
+  })
+
+  it('stays in the first session through a reload, as the tutorial does, while analytics count a second visit', () => {
+    const [s, session] = [store(), store()]
+    expect(continuesFirstSession(recordVisit(NOON, s), session)).toBe(true)
+    markSeen(NOON + HOUR, s)
+    const reloaded = recordVisit(NOON + HOUR + 2000, s)
+    expect(continuesFirstSession(reloaded, session)).toBe(true)
+    expect(visitProps(reloaded).first_visit).toBe(false)
+  })
+
+  it('ends the first session for a returning player, in a new tab or in one restored later', () => {
+    const [s, session] = [store(), store()]
+    continuesFirstSession(recordVisit(NOON, s), session)
+    expect(continuesFirstSession(recordVisit(NOON + 60_000, s), store())).toBe(false)
+    expect(continuesFirstSession(recordVisit(NOON + DAY, s), session)).toBe(false)
+  })
+
+  it('does not take the first session up again when a returning player reloads', () => {
+    const [s, session] = [store(), store()]
+    continuesFirstSession(recordVisit(NOON, s), session)
+    continuesFirstSession(recordVisit(NOON + DAY, s), session)
+    expect(continuesFirstSession(recordVisit(NOON + DAY + 60_000, s), session)).toBe(false)
   })
 
   it('announces each play-time milestone once, when visible time passes it', () => {

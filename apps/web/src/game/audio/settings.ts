@@ -32,6 +32,14 @@ function load() {
 }
 
 export const useAudioSettings = create<Levels>(() => load())
+
+/** Turn all sound off or back on, keeping the volume levels. Returns whether it is on now. */
+export function toggleSound(): boolean {
+  const enabled = !useAudioSettings.getState().enabled
+  useAudioSettings.setState({ enabled })
+  return enabled
+}
+
 useAudioSettings.subscribe((levels) => {
   try {
     localStorage.setItem(key, JSON.stringify(levels))

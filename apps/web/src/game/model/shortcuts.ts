@@ -25,6 +25,7 @@ export type ShortcutAction =
   | { kind: 'brink' }
   | { kind: 'brush'; delta: 1 | -1 }
   | { kind: 'help' }
+  | { kind: 'mute' }
 
 const SPEEDS = { '1': 'normal', '2': 'fast2', '3': 'fast4', '4': 'fast10' } as const
 
@@ -44,12 +45,13 @@ export function shortcutFor(event: {
   if (key === '-') return { kind: 'brush', delta: -1 }
   if (key === '=' || key === '+') return { kind: 'brush', delta: 1 }
   if (key === '?') return { kind: 'help' }
+  if (key === 'm') return { kind: 'mute' }
   return null
 }
 
 /**
- * The shortcut a game key should run, or null. The key list is help, not a
- * sandbox tool, so `?` still opens and closes it when the sandbox controls are
+ * The shortcut a game key should run, or null. The key list and the sound are
+ * not sandbox tools, so `?` and `M` still answer when the sandbox controls are
  * off (a hosted world, or a desktop profile that changed while the list was
  * open); every other game key needs them.
  */
@@ -65,7 +67,7 @@ export function gameKeyAction(
 ): ShortcutAction | null {
   const action = shortcutFor(event)
   if (!action) return null
-  if (action.kind !== 'help' && !sandboxControlsEnabled) return null
+  if (action.kind !== 'help' && action.kind !== 'mute' && !sandboxControlsEnabled) return null
   return action
 }
 
@@ -127,6 +129,7 @@ export const SHORTCUT_HELP: ReadonlyArray<[string, string]> = [
   ['B', 'go to the next tribe on the brink'],
   ['[ ]', 'previous or next person'],
   ['- =', 'smaller or larger brush (zoom out or in while the map has focus)'],
+  ['M', 'turn the sound off or on'],
   ['?', 'show or hide this list'],
   ['H', 'hide the interface'],
   ['W A S D ← ↑ → ↓', 'move the map (while the map has focus)'],

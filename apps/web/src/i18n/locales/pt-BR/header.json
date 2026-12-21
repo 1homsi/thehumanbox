@@ -44,6 +44,11 @@
   "exitFullscreen": "sair da tela cheia",
   "enterFullscreenAria": "Entrar em tela cheia",
   "exitFullscreenAria": "Sair da tela cheia",
+  "mute": "silenciar",
+  "unmute": "ativar o som",
+  "muteBody": "Desliga ou liga todo o som do jogo e mantém seus níveis de volume. Tecla: M.",
+  "soundOff": "som desligado",
+  "soundOn": "som ligado",
   "save": {
     "loading": "carregando o salvamento local…",
     "retrying": "tentando o armazenamento local de novo…",

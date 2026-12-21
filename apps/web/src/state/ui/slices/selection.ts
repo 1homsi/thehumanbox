@@ -13,19 +13,19 @@ export interface SelectionSlice {
   followOrgId: string | null
   selectOrg: (id: string | null) => void
   followOrg: (id: string | null) => void
+  /** The random tour's own pick: selects and follows someone without ending the tour, as a player's pick does. */
+  tourTo: (id: string) => void
   /** The person whose name is being edited on their card, if any. */
   renamingOrgId: string | null
   startRename: (id: string) => void
   stopRename: () => void
 }
 
-export const createSelectionSlice: StateCreator<UIState, [], [], SelectionSlice> = (set, get) => ({
-  selectedOrgId: null,
-  followOrgId: null,
-  renamingOrgId: null,
-  startRename: (id) => set({ renamingOrgId: id, selectedOrgId: id }),
-  stopRename: () => set({ renamingOrgId: null }),
-  selectOrg: (id) => {
+export const createSelectionSlice: StateCreator<UIState, [], [], SelectionSlice> = (set, get) => {
+  const endTour = () => {
+    if (get().viewFlags.randomTour) get().setViewFlag('randomTour', false)
+  }
+  const select = (id: string | null) => {
     const prev = get().selectedOrgId
     if (id != null && id !== prev) {
       trackEvent('org_select', { org_id: id })
@@ -43,12 +43,34 @@ export const createSelectionSlice: StateCreator<UIState, [], [], SelectionSlice>
             renamingOrgId,
           },
     )
-  },
-  followOrg: (id) => {
+  }
+  const follow = (id: string | null) => {
     if (id != null && id !== get().followOrgId) {
       trackEvent('org_follow', { org_id: id })
     }
     tellFollowed(get().followOrgId, id)
     set({ followOrgId: id })
-  },
-})
+  }
+  return {
+    selectedOrgId: null,
+    followOrgId: null,
+    renamingOrgId: null,
+    startRename: (id) => {
+      endTour()
+      set({ renamingOrgId: id, selectedOrgId: id })
+    },
+    stopRename: () => set({ renamingOrgId: null }),
+    selectOrg: (id) => {
+      if (id != null) endTour()
+      select(id)
+    },
+    followOrg: (id) => {
+      if (id != null) endTour()
+      follow(id)
+    },
+    tourTo: (id) => {
+      select(id)
+      follow(id)
+    },
+  }
+}

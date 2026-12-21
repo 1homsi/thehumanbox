@@ -2,6 +2,7 @@ import { personName } from '../../shared/personName'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import clsx from 'clsx'
 import type { OrganismState, WorldState } from '../../shared/types'
+import { openPerson } from '../../state/open-person'
 import { useUIStore } from '../../state/store'
 import { lazyWithRetry as lazy } from '../../shared/lazyWithRetry'
 import { shownGeneration } from '../../game/model/generations'
@@ -159,11 +160,7 @@ export function RightPanel({ world, liveOrgs, deadOrgs, selectedOrg }: Props) {
                 {(showStarredOnly ? visibleDead : visibleDead.slice(-5)).map((org) => (
                   <div key={org.id} className="org-card dead">
                     <div className="org-header">
-                      <button
-                        type="button"
-                        className="person-card-name"
-                        onClick={() => useUIStore.getState().selectOrg(org.id)}
-                      >
+                      <button type="button" className="person-card-name" onClick={() => openPerson(org)}>
                         {personName(org)}
                       </button>
                       <span className="org-meta">

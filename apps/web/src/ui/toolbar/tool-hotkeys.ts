@@ -3,7 +3,7 @@ import type { SandboxTool } from '../../simulation/sandbox'
 /**
  * Keys that pick the first ten tools on the bar (the open group's). They sit in
  * the letter rows away from the keys the game already uses: WASD pan the
- * map, 1 to 4 set the speed, 0 fits the world, and P, B and H have their own jobs.
+ * map, 1 to 4 set the speed, 0 fits the world, and P, B, H and M have their own jobs.
  */
 export const TOOL_HOTKEYS = ['q', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'f', 'g'] as const
 

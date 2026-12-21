@@ -4,9 +4,21 @@ import { createRoot } from 'react-dom/client'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { OrgSearchModal } from './OrgSearchModal'
 import type { OrganismState } from '../../shared/types'
+import { useUIStore } from '../../state/store'
+import type { OrgDetail } from '../panels/OrgDetail'
+
+type DetailProps = Parameters<typeof OrgDetail>[0]
 
 // The person's detail pane has its own data hooks; the list and its controls are what is under test.
-vi.mock('../panels/OrgDetail', () => ({ OrgDetail: () => null }))
+vi.mock('../panels/OrgDetail', () => ({
+  OrgDetail: ({ org, following, onFollow }: Pick<DetailProps, 'org' | 'following' | 'onFollow'>) => (
+    <button
+      className="detail-follow"
+      aria-pressed={following}
+      onClick={() => onFollow(following ? null : org.id)}
+    />
+  ),
+}))
 
 beforeAll(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true))
 afterAll(() => vi.unstubAllGlobals())
@@ -113,6 +125,31 @@ describe('OrgSearchModal', () => {
     act(() => pick.click())
     expect(el('.org-search-pick').getAttribute('aria-pressed')).toBe('true')
     expect(el('.org-search-back')).not.toBeNull()
+  })
+
+  it('follows from the open person as the track button does, and shows who is followed', () => {
+    const onTrack = vi.fn()
+    const root = createRoot(document.createElement('div'))
+    roots.push(root)
+    useUIStore.setState({ followOrgId: null })
+    act(() =>
+      root.render(
+        <OrgSearchModal organisms={[organism('a'), organism('b')]} onTrack={onTrack} onClose={() => {}} />,
+      ),
+    )
+    act(() => el('.org-search-entry').click())
+    const follow = () => el('.detail-follow')
+    expect(follow().getAttribute('aria-pressed')).toBe('false')
+    act(() => follow().click())
+    expect(onTrack).toHaveBeenCalledWith('a')
+
+    act(() => useUIStore.setState({ followOrgId: 'b' }))
+    expect(follow().getAttribute('aria-pressed')).toBe('false')
+    act(() => useUIStore.setState({ followOrgId: 'a' }))
+    expect(follow().getAttribute('aria-pressed')).toBe('true')
+    act(() => follow().click())
+    expect(useUIStore.getState().followOrgId).toBeNull()
+    expect(onTrack).toHaveBeenCalledTimes(1)
   })
 
   it('reads each vitals bar as its word and share', () => {

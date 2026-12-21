@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { presets, defaults, levelsFrom } from './settings'
+import { presets, defaults, levelsFrom, toggleSound, useAudioSettings } from './settings'
 it('defaults to sound on, respects saved mute and bounds stored levels', () => {
   expect(levelsFrom(null)).toEqual(defaults)
   expect(levelsFrom(null).enabled).toBe(true)
@@ -11,6 +11,15 @@ it('defaults to sound on, respects saved mute and bounds stored levels', () => {
     effects: 0,
   })
   expect(levelsFrom({ enabled: true }).enabled).toBe(true)
+})
+it('mutes and unmutes without touching the volume levels', () => {
+  const levels = { enabled: true, master: 20, ambience: 0, effects: 90, music: 5 }
+  useAudioSettings.setState(levels)
+  expect(toggleSound()).toBe(false)
+  expect(useAudioSettings.getState()).toEqual({ ...levels, enabled: false })
+  expect(toggleSound()).toBe(true)
+  expect(useAudioSettings.getState()).toEqual(levels)
+  useAudioSettings.setState(defaults)
 })
 it('changes only the three channels', () => {
   for (const preset of Object.values(presets))

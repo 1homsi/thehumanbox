@@ -44,6 +44,11 @@
   "exitFullscreen": "quitter le plein écran",
   "enterFullscreenAria": "Passer en plein écran",
   "exitFullscreenAria": "Quitter le plein écran",
+  "mute": "couper le son",
+  "unmute": "rétablir le son",
+  "muteBody": "Coupe ou rétablit tous les sons du jeu en gardant vos réglages de volume. Touche : M.",
+  "soundOff": "son coupé",
+  "soundOn": "son rétabli",
   "save": {
     "loading": "chargement de la sauvegarde locale…",
     "retrying": "nouvelle tentative de stockage local…",

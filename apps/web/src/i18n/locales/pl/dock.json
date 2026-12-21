@@ -694,6 +694,7 @@
     "pan": "przesuń mapę (gdy mapa ma fokus)",
     "doubleClick": "przybliż w tym miejscu (z Shift oddal)",
     "doubleClickKeys": "dwuklik",
+    "mute": "wyłącz lub włącz dźwięk",
     "tools": "wybierz pierwsze dziesięć narzędzi na pasku"
   },
   "photo": {

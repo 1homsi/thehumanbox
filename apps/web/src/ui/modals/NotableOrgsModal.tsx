@@ -5,7 +5,7 @@ import { Modal, ModalHeader } from './Modal'
 import { PixelIcon, type SpriteName } from '../toolbar/ToolSprite'
 import type { OrganismState } from '../../shared/types'
 import { lineageColor } from '../../shared/constants'
-import { useUIStore } from '../../state/store'
+import { openPerson } from '../../state/open-person'
 import { shownGeneration } from '../../game/model/generations'
 import { durationWords } from '../../game/model/calendar'
 import { formatNumber, t, type MessageKey } from '../../i18n'
@@ -125,7 +125,6 @@ const CATEGORIES: Array<{
 
 export function NotableOrgsModal({ organisms, onClose }: Props) {
   const [activeCat, setActiveCat] = useState<Category>('oldest')
-  const selectOrg = useUIStore((s) => s.selectOrg)
   const [lensesRef, lensEdges] = useScrollEdges<HTMLDivElement>()
 
   const rows = useMemo(() => {
@@ -175,8 +174,8 @@ export function NotableOrgsModal({ organisms, onClose }: Props) {
                 <button
                   key={r.org.id}
                   onClick={() => {
-                    selectOrg(r.org.id)
                     onClose()
+                    openPerson(r.org)
                   }}
                   type="button"
                   className="notable-row"

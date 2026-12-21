@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { openPerson } from '../open-person'
 import { useUIStore } from './index'
 
 const initialSelection = {
@@ -43,6 +44,48 @@ describe('renaming a person', () => {
   it('opens the person drawer without opening the people list', () => {
     useUIStore.getState().startRename('a')
     expect(useUIStore.getState()).toMatchObject({ selectedOrgId: 'a', renamingOrgId: 'a', panelOpen: false })
+  })
+})
+
+describe('the random tour', () => {
+  const touring = () => useUIStore.getState().viewFlags.randomTour
+  const start = () => {
+    useUIStore.getState().setViewFlag('randomTour', true)
+    useUIStore.getState().tourTo('a')
+  }
+  afterEach(() => useUIStore.getState().setViewFlag('randomTour', false))
+
+  it('goes on through its own picks and when a person it showed is let go', () => {
+    start()
+    expect(useUIStore.getState()).toMatchObject({ selectedOrgId: 'a', followOrgId: 'a' })
+    useUIStore.getState().tourTo('b')
+    expect(useUIStore.getState()).toMatchObject({ selectedOrgId: 'b', followOrgId: 'b' })
+    useUIStore.getState().selectOrg(null)
+    useUIStore.getState().followOrg(null)
+    expect(touring()).toBe(true)
+  })
+
+  it('stops when the player picks someone, even the person it is showing', () => {
+    const state = useUIStore.getState
+    const picks = [
+      () => state().selectOrg('b'),
+      () => state().selectOrg('a'),
+      () => state().followOrg('b'),
+      () => state().startRename('a'),
+    ]
+    for (const pick of picks) {
+      start()
+      pick()
+      expect(touring()).toBe(false)
+    }
+  })
+
+  it('stops when the player opens the life story of someone who died', () => {
+    start()
+    openPerson({ id: 'd', alive: false, name: 'Dee' })
+    expect(useUIStore.getState().lifeOrg).toEqual({ id: 'd', name: 'Dee' })
+    expect(touring()).toBe(false)
+    useUIStore.getState().closeLife()
   })
 })
 

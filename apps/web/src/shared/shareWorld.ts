@@ -1,7 +1,7 @@
 import { pictureName } from './mapPicture'
 import { trackEvent } from './observability'
 import { buildShareCard, shareBlurb, shareCopyText, SHARE_TITLE, SHARE_URL } from './shareCard'
-import { showShareToast } from './shareToast'
+import { showShareFailure, showShareToast } from './shareToast'
 import type { WorldState } from './types'
 
 /** The way a share actually went out. */
@@ -42,18 +42,23 @@ export interface ShareHooks {
   copy?: (blob: Blob, text: string) => Promise<void>
   download?: (blob: Blob, filename: string) => void
   notify?: (text: string) => void
+  fail?: () => void
   track?: (name: string, props: Record<string, unknown>) => void
 }
 
 /**
  * Make a picture of the current world and share it (or copy it, or download it). Resolves the method
- * actually used, or null when there was no map to share. `share_card_clicked` goes out once, after the
- * method is settled, so a fallback is counted as what the player really got.
+ * actually used, or null when no picture could be made, which a toast says. `share_card_clicked` goes out once,
+ * after the method is settled, so a fallback is counted as what the player really got.
  */
 export async function shareWorldCard(world: WorldState, hooks: ShareHooks = {}): Promise<ShareMethod | null> {
   const build = hooks.buildCard ?? buildShareCard
-  const blob = await build(world)
-  if (!blob) return null
+  const blob = await build(world).catch(() => null)
+  if (!blob) {
+    const fail = hooks.fail ?? (() => showShareFailure('share'))
+    fail()
+    return null
+  }
 
   const file = new File([blob], pictureName(world.tick), { type: 'image/png' })
   const data: ShareData = {
@@ -110,23 +115,16 @@ function isAbort(error: unknown): boolean {
 }
 
 /**
- * Put the picture on the clipboard, and the words beside it where the browser takes both. A browser
- * that accepts only one clipboard item still gets the picture.
+ * Put the picture on the clipboard with the words as a second form of the same item: browsers refuse a
+ * write of several items. One that refuses the pair still gets the picture alone.
  */
 async function copyImage(blob: Blob, text: string): Promise<void> {
-  const image = new ClipboardItem({ 'image/png': blob })
   try {
     await navigator.clipboard.write([
-      image,
-      new ClipboardItem({ 'text/plain': new Blob([text], { type: 'text/plain' }) }),
+      new ClipboardItem({ 'image/png': blob, 'text/plain': new Blob([text], { type: 'text/plain' }) }),
     ])
   } catch {
-    await navigator.clipboard.write([image])
-    try {
-      await navigator.clipboard.writeText(text)
-    } catch {
-      // The picture is what was asked for; the toast still offers the words and link.
-    }
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
   }
 }
 
