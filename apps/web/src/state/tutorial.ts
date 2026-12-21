@@ -4,6 +4,17 @@ import { useOpeningGuide } from './opening-guide'
 import { readOwnWorldSeed, requestOwnWorldReset } from '../simulation/worldSource'
 
 const STEP_KEY = 'thb-tutorial-step-v1'
+const HANDOFF_KEY = 'thb-tutorial-handoff-v1'
+
+export function takeTutorialHandoff(): boolean {
+  try {
+    const pending = window.sessionStorage.getItem(HANDOFF_KEY) === '1'
+    window.sessionStorage.removeItem(HANDOFF_KEY)
+    return pending
+  } catch {
+    return false
+  }
+}
 
 export const TUTORIAL_SEED = '42'
 
@@ -73,5 +84,12 @@ export const useTutorial = create<TutorialState>((set, get) => ({
     writeStep(null)
     useOpeningGuide.getState().finish()
     if (!requestOwnWorldReset()) writeStep(step)
+    else if (completed) {
+      try {
+        window.sessionStorage.setItem(HANDOFF_KEY, '1')
+      } catch {
+        // A blocked hint must not prevent entering the new world.
+      }
+    }
   },
 }))

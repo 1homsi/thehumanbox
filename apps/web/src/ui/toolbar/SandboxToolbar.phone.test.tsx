@@ -61,6 +61,18 @@ afterEach(() => {
 })
 
 describe('the world dock on a phone', () => {
+  it('suggests speed once after the tutorial and identifies the people tools', () => {
+    window.sessionStorage.setItem('thb-tutorial-handoff-v1', '1')
+    render()
+    expect(container.querySelector('.dock-hint')?.textContent).toContain('Try 4×')
+    expect(
+      container.querySelector('[aria-description*="follow"]')?.getAttribute('aria-description'),
+    ).toContain('name · marry')
+    render({ runtimeSpeed: 4 })
+    render()
+    expect(container.querySelector('.dock-hint')?.textContent).toBe('')
+  })
+
   it('is a wide-screen bar without the sheet button when the screen is wide', () => {
     phone = false
     render()

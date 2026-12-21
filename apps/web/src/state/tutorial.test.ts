@@ -52,7 +52,7 @@ describe('tutorial', () => {
   })
 
   it('moves on only when the asked power is used, then hands off to a new world', async () => {
-    const { useTutorial, TUTORIAL_SEED, TUTORIAL_STEPS } = await load()
+    const { useTutorial, TUTORIAL_SEED, TUTORIAL_STEPS, takeTutorialHandoff } = await load()
     window.localStorage.setItem('thb-wasm-seed', TUTORIAL_SEED)
     useTutorial.setState({ step: 0 })
     useTutorial.getState().noteTool('inspire')
@@ -69,5 +69,7 @@ describe('tutorial', () => {
     )
     expect(window.localStorage.getItem('thb-tutorial-step-v1')).toBeNull()
     expect(window.localStorage.getItem('thb-opening-done-v1')).toBe('1')
+    expect(takeTutorialHandoff()).toBe(true)
+    expect(takeTutorialHandoff()).toBe(false)
   })
 })

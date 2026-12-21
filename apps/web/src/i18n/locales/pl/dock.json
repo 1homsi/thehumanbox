@@ -514,6 +514,7 @@
     "didNotWork": "tutaj nie zadziałało"
   },
   "time": {
+    "tryFaster": "Przy 4× zobaczysz, jak rośnie wioska.",
     "pause": "wstrzymaj",
     "resume": "wznów",
     "play": "wznów",

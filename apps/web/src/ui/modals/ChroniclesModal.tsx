@@ -137,15 +137,16 @@ function flyTo(world: ChronicleWorld, entry: ChronicleEntry): boolean {
 function Row({
   entry,
   world,
+  canGo,
   nerd,
   onGo,
 }: {
   entry: ChronicleEntry
   world?: ChronicleWorld
+  canGo: boolean
   nerd: boolean
   onGo: () => void
 }) {
-  const canGo = !!world && !!chronicleTarget(world, entry)
   const body = (
     <>
       <span className="chron-icon" aria-hidden="true">
@@ -243,10 +244,25 @@ function FirstDays({ world, onGo }: { world: ChronicleWorld; onGo: () => void })
   )
 }
 
-export function ChroniclesModal({ stories, headlines = [], world, onClose }: Props) {
+const NO_HEADLINES: HeadlineInfo[] = []
+
+export function ChroniclesModal({ stories, headlines = NO_HEADLINES, world, onClose }: Props) {
   useEffect(() => requestFreshFrame(), [])
   const nerd = useNerdStats()
   const chronicle = useMemo(() => readChronicle(stories, headlines), [stories, headlines])
+  // Index availability once per frame. Resolve coordinates only on click,
+  // since a moving person or a tribe's centroid can change every frame.
+  const canVisit = useMemo(() => {
+    const places = new Set(world?.settlements?.map((s) => s.name))
+    const tribes = new Set(Object.values(world?.lineage_names ?? {}))
+    const people = new Set<string>()
+    for (const o of world?.organisms ?? []) if (o.alive !== false) people.add(o.name)
+    return ({ place, actor }: ChronicleEntry) => {
+      if (place && places.has(place)) return true
+      const name = actor?.replace(/^the /i, '').trim()
+      return !!name && !!actor && (tribes.has(name) || people.has(actor))
+    }
+  }, [world?.settlements, world?.lineage_names, world?.organisms])
   const [picked, setTab] = useState<Tab | null>(null)
   const [filter, setFilter] = useState<ChronicleFilter>('all')
   const tab = picked ?? chroniclesDefaultTab(chronicle.lives.length, chronicle.history.length)
@@ -347,7 +363,14 @@ export function ChroniclesModal({ stories, headlines = [], world, onClose }: Pro
                   <h3 className="chron-date">{dayHeading(d.tick)}</h3>
                   <ul className="chron-list">
                     {d.entries.map((entry) => (
-                      <Row key={entry.key} entry={entry} world={world} nerd={nerd} onGo={onClose} />
+                      <Row
+                        key={entry.key}
+                        entry={entry}
+                        world={world}
+                        canGo={canVisit(entry)}
+                        nerd={nerd}
+                        onGo={onClose}
+                      />
                     ))}
                     {line && (
                       <li>

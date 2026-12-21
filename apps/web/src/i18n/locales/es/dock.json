@@ -514,6 +514,7 @@
     "didNotWork": "no funcionó aquí"
   },
   "time": {
+    "tryFaster": "Prueba 4× para ver crecer tu aldea.",
     "pause": "pausa",
     "resume": "reanudar",
     "play": "reproducir",

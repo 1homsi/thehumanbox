@@ -514,6 +514,7 @@
     "didNotWork": "hat hier nicht funktioniert"
   },
   "time": {
+    "tryFaster": "Sieh bei 4× zu, wie dein Dorf wächst.",
     "pause": "Pause",
     "resume": "fortsetzen",
     "play": "Start",

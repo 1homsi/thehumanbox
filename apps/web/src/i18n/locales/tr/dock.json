@@ -514,6 +514,7 @@
     "didNotWork": "burada işe yaramadı"
   },
   "time": {
+    "tryFaster": "Köyünün büyümesini 4× hızda izle.",
     "pause": "duraklat",
     "resume": "devam et",
     "play": "oynat",
