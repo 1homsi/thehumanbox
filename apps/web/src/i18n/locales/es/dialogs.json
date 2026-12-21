@@ -245,6 +245,36 @@
       "ended": "terminado",
       "ongoing": "en curso"
     },
+    "wars": {
+      "cause": {
+        "land": "Guerra por tierras",
+        "water": "Guerra por el agua",
+        "revenge": "Guerra de venganza",
+        "ambition": "Guerra por la gloria",
+        "faith": "Guerra de fe",
+        "independence": "Guerra de independencia",
+        "succession": "Guerra por el trono",
+        "unknown": "Guerra"
+      },
+      "ahead": "{side} lleva ventaja",
+      "even": "fuerzas igualadas",
+      "outcome": {
+        "peace": "ambos bandos hicieron las paces",
+        "border_change": "{winner} arrebató tierras a {loser}",
+        "held": "{winner} resistió",
+        "tribute": "{loser} paga tributo a {winner}",
+        "absorption": "{loser} quedó bajo el dominio de {winner}",
+        "independence": "{winner} conquistó su libertad"
+      },
+      "townsCeded": {
+        "one": "{count} ciudad cedida",
+        "other": "{count} ciudades cedidas"
+      },
+      "tilesCeded": {
+        "one": "{count} casilla de tierra cedida",
+        "other": "{count} casillas de tierra cedidas"
+      }
+    },
     "diplomacy": {
       "heading": "Diplomacia",
       "empty": "Aún no hay tratados",

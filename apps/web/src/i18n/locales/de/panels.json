@@ -297,6 +297,12 @@
     "wealth": "Vermögen {gap}",
     "onBrink": "am Abgrund: {line} von {peak}, {reason}",
     "atWar": "im Krieg mit {enemies}",
+    "unrest": {
+      "title": "Die Unruhe wächst, solange wenige den größten Teil des Reichtums besitzen und die meisten arm sind. Sie legt sich, wenn die Kluft kleiner wird.",
+      "restless": "Die Armen werden unruhig",
+      "protest": "Die Armen protestieren bei ihren Herrschern",
+      "brink": "Die Armen stehen kurz vor einem Aufstand"
+    },
     "makePeace": "Frieden schließen",
     "granary": "Kornspeicher: {count} Maß Getreide",
     "bakery": "Bäckerei: {count} Laibe",
@@ -492,6 +498,27 @@
       },
       "allied": "verbündet mit {names}",
       "rivals": "im Streit mit {names}",
+      "because": "{name} ({reasons})",
+      "reason": {
+        "trade": "Handel",
+        "gift": "Geschenke",
+        "relief": "Hilfe in der Not",
+        "marriage": "Eheschließungen",
+        "aid": "Beistand im Krieg",
+        "peace": "ein Friedensschluss",
+        "raid": "Überfälle",
+        "raids": {
+          "one": "{count} Überfall",
+          "other": "{count} Überfälle"
+        },
+        "battle": "Schlachten",
+        "betrayal": "ein Verrat",
+        "border": "ein Grenzstreit",
+        "land_taken": "Landraub",
+        "tribute": "Tribut",
+        "shared_faith": "gemeinsamer Glaube",
+        "festival": "ein gemeinsames Fest"
+      },
       "neutral": "neutral gegenüber {names}",
       "stanceNone": "Keine Nachbarn, die sie kennen",
       "next": "Als Nächstes: {step}",

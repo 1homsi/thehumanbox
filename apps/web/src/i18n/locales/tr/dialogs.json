@@ -245,6 +245,30 @@
       "ended": "bitti",
       "ongoing": "devam ediyor"
     },
+    "wars": {
+      "cause": {
+        "land": "Toprak savaşı",
+        "water": "Su savaşı",
+        "revenge": "İntikam savaşı",
+        "ambition": "Şan savaşı",
+        "faith": "İnanç savaşı",
+        "independence": "Bağımsızlık savaşı",
+        "succession": "Taht savaşı",
+        "unknown": "Savaş"
+      },
+      "ahead": "{side} önde",
+      "even": "güçler denk",
+      "outcome": {
+        "peace": "iki taraf barış yaptı",
+        "border_change": "{winner} toprak aldı, {loser} kaybetti",
+        "held": "{winner} yerini korudu",
+        "tribute": "{loser} haraç ödüyor, alan: {winner}",
+        "absorption": "{loser} artık {winner} yönetiminde",
+        "independence": "{winner} özgürlüğünü kazandı"
+      },
+      "townsCeded": "{count} kasaba bırakıldı",
+      "tilesCeded": "{count} kare toprak bırakıldı"
+    },
     "diplomacy": {
       "heading": "Diplomasi",
       "empty": "Henüz antlaşma yok",

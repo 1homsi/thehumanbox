@@ -297,6 +297,12 @@
     "wealth": "richesse {gap}",
     "onBrink": "au bord du gouffre : {line} sur {peak}, {reason}",
     "atWar": "en guerre avec {enemies}",
+    "unrest": {
+      "title": "La colère monte tant que quelques-uns détiennent l'essentiel des richesses et que la plupart sont pauvres. Elle retombe quand l'écart se réduit.",
+      "restless": "Les pauvres commencent à s'agiter",
+      "protest": "Les pauvres protestent auprès de leurs dirigeants",
+      "brink": "Les pauvres sont sur le point de se soulever"
+    },
     "makePeace": "faire la paix",
     "granary": "grenier : {count} mesures de grain",
     "bakery": "boulangerie : {count} pains",
@@ -492,6 +498,27 @@
       },
       "allied": "allié à {names}",
       "rivals": "en conflit avec {names}",
+      "because": "{name} ({reasons})",
+      "reason": {
+        "trade": "commerce",
+        "gift": "cadeaux",
+        "relief": "aide dans les temps durs",
+        "marriage": "mariages",
+        "aid": "aide à la guerre",
+        "peace": "une paix conclue",
+        "raid": "raids",
+        "raids": {
+          "one": "{count} raid",
+          "other": "{count} raids"
+        },
+        "battle": "batailles",
+        "betrayal": "une trahison",
+        "border": "une querelle de frontière",
+        "land_taken": "terres prises",
+        "tribute": "tribut",
+        "shared_faith": "une foi partagée",
+        "festival": "une fête partagée"
+      },
       "neutral": "neutre envers {names}",
       "stanceNone": "Aucun voisin connu",
       "next": "Sur le point d'essayer : {step}",

@@ -1,4 +1,4 @@
-import type { WorldState } from '../../shared/types'
+import type { RelationReason, WorldState } from '../../shared/types'
 import { enemiesOf } from '../render/battles'
 import type { TribeStatus } from './tribe-status'
 
@@ -101,10 +101,22 @@ export function workOf(world: WorldState, id: string): Work[] {
     .sort((a, b) => b.count - a.count || a.skill.localeCompare(b.skill))
 }
 
+export interface Neighbour {
+  name: string
+  /** What lies behind the friendship or the feud, the strongest first. Empty when nothing is remembered. */
+  reasons: RelationReason[]
+}
+
 export interface Stance {
-  allied: string[]
+  allied: Neighbour[]
   neutral: string[]
-  rivals: string[]
+  rivals: Neighbour[]
+}
+
+/** The memories behind how two tribes stand: the good ones for friends, the bad ones for rivals. */
+function reasonsBetween(world: WorldState, a: string, b: string, friends: boolean): RelationReason[] {
+  const pair = world.relation_reasons?.find((r) => (r.a === a && r.b === b) || (r.a === b && r.b === a))
+  return (pair?.reasons ?? []).filter((r) => (friends ? r.weight > 0 : r.weight < 0))
 }
 
 /** The tribes this one stands with, stands neutral to, or is at odds with, from the attitudes between them. */
@@ -114,13 +126,16 @@ export function stanceOf(world: WorldState, id: string): Stance {
   for (const r of world.tribal_relations ?? []) {
     const other = r.a === id ? r.b : r.b === id ? r.a : null
     if (other === null) continue
-    if (r.status === 'ally') out.allied.push(name(other))
-    else if (r.status === 'rivals') out.rivals.push(name(other))
+    if (r.status === 'ally')
+      out.allied.push({ name: name(other), reasons: reasonsBetween(world, id, other, true) })
+    else if (r.status === 'rivals')
+      out.rivals.push({ name: name(other), reasons: reasonsBetween(world, id, other, false) })
     else out.neutral.push(name(other))
   }
-  out.allied.sort()
+  const byName = (x: Neighbour, y: Neighbour) => (x.name < y.name ? -1 : x.name > y.name ? 1 : 0)
+  out.allied.sort(byName)
   out.neutral.sort()
-  out.rivals.sort()
+  out.rivals.sort(byName)
   return out
 }
 

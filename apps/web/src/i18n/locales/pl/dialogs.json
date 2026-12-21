@@ -257,6 +257,40 @@
       "ended": "zakończony",
       "ongoing": "trwa"
     },
+    "wars": {
+      "cause": {
+        "land": "Wojna o ziemię",
+        "water": "Wojna o wodę",
+        "revenge": "Wojna z zemsty",
+        "ambition": "Wojna o chwałę",
+        "faith": "Wojna o wiarę",
+        "independence": "Wojna o niepodległość",
+        "succession": "Wojna o tron",
+        "unknown": "Wojna"
+      },
+      "ahead": "przewaga: {side}",
+      "even": "siły wyrównane",
+      "outcome": {
+        "peace": "obie strony zawarły pokój",
+        "border_change": "ziemię zdobywa {winner}, traci {loser}",
+        "held": "{winner} utrzymuje swoje ziemie",
+        "tribute": "{loser} płaci trybut, odbiera go {winner}",
+        "absorption": "{loser} trafia pod władzę: {winner}",
+        "independence": "{winner} zdobywa wolność"
+      },
+      "townsCeded": {
+        "one": "oddano {count} miasto",
+        "few": "oddano {count} miasta",
+        "many": "oddano {count} miast",
+        "other": "oddano {count} miasta"
+      },
+      "tilesCeded": {
+        "one": "oddano {count} pole ziemi",
+        "few": "oddano {count} pola ziemi",
+        "many": "oddano {count} pól ziemi",
+        "other": "oddano {count} pola ziemi"
+      }
+    },
     "diplomacy": {
       "heading": "Dyplomacja",
       "empty": "Brak traktatów",

@@ -46,6 +46,58 @@ function worldWithRenamedLeader(): WorldState {
   } as unknown as WorldState
 }
 
+describe('CivilizationPanel wars', () => {
+  const names = { r: 'River', h: 'Hill', f: 'Ford' }
+  const rows = (wars: WorldState['wars']) => {
+    const world = { ...worldWithRenamedLeader(), lineage_names: names, wars }
+    const host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    act(() => root?.render(<CivilizationPanel world={world} onClose={() => {}} />))
+    return [...host.querySelectorAll('.civ-war')].map((row) => row.textContent ?? '')
+  }
+  const war = { id: 1, attacker: 'r', defender: 'h', allies: [], reason: 'water', started_tick: 0, score: 0 }
+
+  it('shows the cause, the sides and who is ahead while a war is fought', () => {
+    const [losing, even, unknown] = rows([
+      { ...war, allies: ['f'], score: -1 },
+      { ...war, id: 2 },
+      { ...war, id: 3, reason: 'not_known_yet', score: 2 },
+    ])
+    expect(losing).toContain('War over water')
+    expect(losing).toContain('River vs Hill, Ford')
+    expect(losing).toContain('Hill ahead')
+    expect(losing).toContain('ongoing')
+    expect(even).toContain('evenly matched')
+    expect(unknown).toContain('War')
+    expect(unknown).toContain('River ahead')
+  })
+
+  it('shows how a war ended and what was given up', () => {
+    const over = { ...war, ended_tick: 900, outcome: 'border_change', winner: 'r' }
+    const [taken, held, tribute, peace, odd] = rows([
+      { ...over, towns_ceded: 1, tiles_ceded: 40 },
+      { ...over, id: 2, winner: 'h', towns_ceded: 0, tiles_ceded: 0 },
+      { ...over, id: 3, outcome: 'tribute' },
+      { ...over, id: 4, outcome: 'peace', winner: null },
+      { ...over, id: 5, outcome: 'not_known_yet' },
+    ])
+    expect(taken).toContain('River took land from Hill')
+    expect(taken).toContain('1 town ceded')
+    expect(taken).toContain('40 tiles of land ceded')
+    expect(taken).not.toContain('ongoing')
+    expect(held).toContain('Hill held its ground')
+    expect(held).not.toContain('ceded')
+    expect(tribute).toContain('Hill pays tribute to River')
+    expect(peace).toContain('both sides made peace')
+    expect(odd).toContain('River won')
+  })
+
+  it('lists no wars for a world that does not send them', () => {
+    expect(rows(undefined)).toEqual([])
+  })
+})
+
 describe('CivilizationPanel calendar', () => {
   it('gives the day of the season the time tag shows, out of five, not a day of the year', () => {
     // Tick 3600 is the second day of the second season of year 1: the tag reads "Day 2 of 5".

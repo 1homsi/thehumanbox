@@ -1,7 +1,7 @@
 import { worldEra, supportedEra } from '../../shared/world-era'
 import { emblem } from '../../game/model/heraldry'
 import { useMemo, useState, type ReactNode } from 'react'
-import type { WorldState } from '../../shared/types'
+import type { WarInfo, WorldState } from '../../shared/types'
 import type { LineageStrategy } from '../../simulation/sandbox'
 import { askConfirm } from '../../shared/confirm'
 import { personName } from '../../shared/personName'
@@ -9,6 +9,7 @@ import { normalizeLineageEras } from '../../shared/lineageEras'
 import { eraWord } from '../../shared/era-words'
 import { governmentWord } from '../../shared/government-words'
 import { useSceneStore } from '../../state/scene'
+import { knownTribeName } from '../../state/worldStore'
 import { farmStage } from '../../game/model/farms'
 import { getBuildingState } from '../../game/model/building-state'
 import { currencyWord } from '../../game/model/currency'
@@ -105,6 +106,73 @@ function titled(name: string, title?: string) {
   if (title === 'queen') return t('dialogs.civ.nations.queen') + ' ' + name
   if (title === 'king') return t('dialogs.civ.nations.king') + ' ' + name
   return name
+}
+
+/** What a war came to, in one line. */
+function warResult(war: WarInfo, name: (lineage: string) => string): string {
+  if (war.outcome === 'peace') return t('dialogs.civ.wars.outcome.peace')
+  if (!war.winner) return t('dialogs.civ.conflicts.ended')
+  const winner = name(war.winner)
+  const loser = name(war.winner === war.attacker ? war.defender : war.attacker)
+  switch (war.outcome) {
+    case 'border_change':
+      return war.towns_ceded || war.tiles_ceded
+        ? t('dialogs.civ.wars.outcome.border_change', { winner, loser })
+        : t('dialogs.civ.wars.outcome.held', { winner })
+    case 'tribute':
+      return t('dialogs.civ.wars.outcome.tribute', { winner, loser })
+    case 'absorption':
+      return t('dialogs.civ.wars.outcome.absorption', { winner, loser })
+    case 'independence':
+      return t('dialogs.civ.wars.outcome.independence', { winner })
+    default:
+      return t('dialogs.civ.conflicts.won', { side: winner })
+  }
+}
+
+/** A war: what it is over, who fights whom, and who is ahead or how it ended. */
+function WarRow({ war, name }: { war: WarInfo; name: (lineage: string) => string }) {
+  const over = war.ended_tick !== undefined
+  const cause = `dialogs.civ.wars.cause.${war.reason}`
+  const ahead = war.score > 0 ? war.attacker : war.score < 0 ? war.defender : null
+  return (
+    <div className="civ-row civ-war">
+      <span className="civ-row-head">
+        {'\u{2694}\u{FE0F}'} {t(hasMessage(cause) ? (cause as MessageKey) : 'dialogs.civ.wars.cause.unknown')}
+      </span>
+      <span className="civ-row-sub">
+        {t('dialogs.civ.conflicts.versus', {
+          attackers: name(war.attacker),
+          defenders: [war.defender, ...war.allies].map(name).join(', '),
+        })}
+      </span>
+      {over ? (
+        <>
+          <span className="civ-row-tag">{warResult(war, name)}</span>
+          {!!war.towns_ceded && (
+            <span className="civ-row-tag">
+              {t('dialogs.civ.wars.townsCeded', { count: formatNumber(war.towns_ceded) })}
+            </span>
+          )}
+          {!!war.tiles_ceded && (
+            <span className="civ-row-tag">
+              {t('dialogs.civ.wars.tilesCeded', { count: formatNumber(war.tiles_ceded) })}
+            </span>
+          )}
+          <span className="civ-row-tag" title={eventDate(war.ended_tick!)}>
+            {oneLineDate(war.ended_tick!)}
+          </span>
+        </>
+      ) : (
+        <>
+          <span className="civ-row-tag">
+            {ahead ? t('dialogs.civ.wars.ahead', { side: name(ahead) }) : t('dialogs.civ.wars.even')}
+          </span>
+          <span className="civ-row-tag civ-nation-tie--war">{t('dialogs.civ.conflicts.ongoing')}</span>
+        </>
+      )}
+    </div>
+  )
 }
 
 function DivineMemory({ world, lineage }: { world: WorldState; lineage: string }) {
@@ -276,6 +344,7 @@ export function CivilizationPanel({ world, onClose, onGuide }: Props) {
   const artworks = world.artworks ?? []
   const headlines = world.headlines ?? []
   const battles = world.battles ?? []
+  const wars = world.wars ?? []
   const treaties = world.treaties ?? []
   const nations = world.nations ?? []
   const campaignHistory = world.lineage_strategy_history ?? []
@@ -400,7 +469,7 @@ export function CivilizationPanel({ world, onClose, onGuide }: Props) {
   const emptyNow: Record<LaterSection, boolean> = {
     governments: governments.length === 0,
     religions: religions.length === 0,
-    conflicts: battles.length === 0,
+    conflicts: battles.length === 0 && wars.length === 0,
     diplomacy: treaties.length === 0,
     nations: nations.length === 0,
     buildings: buildingRows.length === 0,
@@ -870,6 +939,9 @@ export function CivilizationPanel({ world, onClose, onGuide }: Props) {
 
           <CivSection id="conflicts" later={later}>
             <h3>{t('dialogs.civ.conflicts.heading')}</h3>
+            {wars.map((war) => (
+              <WarRow key={war.id} war={war} name={(l) => knownTribeName(lineageNames, l) ?? l.slice(0, 6)} />
+            ))}
             {battles.map((b) => {
               const atk = b.attackers.map(lineageById).join(', ')
               const def = b.defenders.map(lineageById).join(', ')

@@ -173,6 +173,13 @@ impl Relations {
         }
     }
 
+    /// Every tribe's memories of every other: holder, other, memories, in id order.
+    pub fn rows(&self) -> impl Iterator<Item = (&'static str, &'static str, &[Memory])> + '_ {
+        self.ledger
+            .iter()
+            .map(|((holder, other), memory)| (holder.as_str(), other.as_str(), memory.as_slice()))
+    }
+
     pub fn memories(&self, holder: &str, other: &str) -> &[Memory] {
         let (Some(holder), Some(other)) = (
             crate::intern::Sym::existing(holder),

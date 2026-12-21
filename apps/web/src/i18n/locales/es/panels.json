@@ -297,6 +297,12 @@
     "wealth": "riqueza {gap}",
     "onBrink": "al borde: {line} de {peak}, {reason}",
     "atWar": "en guerra con {enemies}",
+    "unrest": {
+      "title": "El malestar crece mientras unos pocos tienen casi toda la riqueza y la mayoría es pobre. Se calma cuando la brecha se reduce.",
+      "restless": "Los pobres empiezan a inquietarse",
+      "protest": "Los pobres protestan ante sus gobernantes",
+      "brink": "Los pobres están a punto de sublevarse"
+    },
     "makePeace": "hacer las paces",
     "granary": "granero: {count} medidas de grano",
     "bakery": "panadería: {count} hogazas",
@@ -492,6 +498,27 @@
       },
       "allied": "aliada con {names}",
       "rivals": "enfrentada con {names}",
+      "because": "{name} ({reasons})",
+      "reason": {
+        "trade": "comercio",
+        "gift": "regalos",
+        "relief": "ayuda en tiempos difíciles",
+        "marriage": "matrimonios",
+        "aid": "ayuda en la guerra",
+        "peace": "una paz firmada",
+        "raid": "incursiones",
+        "raids": {
+          "one": "{count} incursión",
+          "other": "{count} incursiones"
+        },
+        "battle": "batallas",
+        "betrayal": "una traición",
+        "border": "una disputa fronteriza",
+        "land_taken": "tierras arrebatadas",
+        "tribute": "tributo",
+        "shared_faith": "una fe compartida",
+        "festival": "una fiesta compartida"
+      },
       "neutral": "neutral hacia {names}",
       "stanceNone": "No conocen a ningún vecino",
       "next": "A punto de intentar: {step}",

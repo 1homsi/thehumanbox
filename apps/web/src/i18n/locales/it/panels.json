@@ -297,6 +297,12 @@
     "wealth": "ricchezza {gap}",
     "onBrink": "sull'orlo: {line} su {peak}, {reason}",
     "atWar": "in guerra con {enemies}",
+    "unrest": {
+      "title": "Il malcontento cresce finché pochi hanno gran parte della ricchezza e i più sono poveri. Si placa quando il divario si riduce.",
+      "restless": "I poveri cominciano ad agitarsi",
+      "protest": "I poveri protestano contro i loro governanti",
+      "brink": "I poveri sono sul punto di insorgere"
+    },
     "makePeace": "fai la pace",
     "granary": "granaio: {count} misure di grano",
     "bakery": "forno: {count} pani",
@@ -492,6 +498,27 @@
       },
       "allied": "alleata con {names}",
       "rivals": "in attrito con {names}",
+      "because": "{name} ({reasons})",
+      "reason": {
+        "trade": "commercio",
+        "gift": "doni",
+        "relief": "aiuto nei tempi duri",
+        "marriage": "matrimoni",
+        "aid": "aiuto in guerra",
+        "peace": "una pace conclusa",
+        "raid": "razzie",
+        "raids": {
+          "one": "{count} razzia",
+          "other": "{count} razzie"
+        },
+        "battle": "battaglie",
+        "betrayal": "un tradimento",
+        "border": "una lite di confine",
+        "land_taken": "terre sottratte",
+        "tribute": "tributo",
+        "shared_faith": "una fede condivisa",
+        "festival": "una festa condivisa"
+      },
       "neutral": "neutrale verso {names}",
       "stanceNone": "Nessun vicino conosciuto",
       "next": "Sta per provare: {step}",

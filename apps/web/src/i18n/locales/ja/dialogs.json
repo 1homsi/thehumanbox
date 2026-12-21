@@ -245,6 +245,30 @@
       "ended": "終了",
       "ongoing": "進行中"
     },
+    "wars": {
+      "cause": {
+        "land": "土地をめぐる戦争",
+        "water": "水をめぐる戦争",
+        "revenge": "復讐の戦争",
+        "ambition": "栄光を求める戦争",
+        "faith": "信仰をめぐる戦争",
+        "independence": "独立戦争",
+        "succession": "王座をめぐる戦争",
+        "unknown": "戦争"
+      },
+      "ahead": "{side}が優勢",
+      "even": "互角",
+      "outcome": {
+        "peace": "双方が和平を結んだ",
+        "border_change": "{winner}が{loser}から土地を奪った",
+        "held": "{winner}が守り抜いた",
+        "tribute": "{loser}が{winner}に貢納",
+        "absorption": "{loser}が{winner}の支配下に入った",
+        "independence": "{winner}が自由を勝ち取った"
+      },
+      "townsCeded": "町 {count} つを割譲",
+      "tilesCeded": "土地 {count} マスを割譲"
+    },
     "diplomacy": {
       "heading": "外交",
       "empty": "まだ条約はありません",

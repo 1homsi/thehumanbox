@@ -175,7 +175,32 @@ describe('stanceOf', () => {
         { a: 'b', b: 'c', attitude: 0.9, status: 'ally' },
       ] as never,
     })
-    expect(stanceOf(w, 'a')).toEqual({ allied: ['Birch'], neutral: ['x'], rivals: ['Cedar'] })
+    expect(stanceOf(w, 'a')).toEqual({
+      allied: [{ name: 'Birch', reasons: [] }],
+      neutral: ['x'],
+      rivals: [{ name: 'Cedar', reasons: [] }],
+    })
+  })
+
+  it('gives the good memories behind an alliance and the bad ones behind a feud', () => {
+    const trade = { kind: 'trade', weight: 0.3 }
+    const raid = { kind: 'raid', weight: -0.5, count: 2 }
+    const w = world({
+      tribal_relations: [
+        { a: 'a', b: 'b', attitude: 0.6, status: 'ally' },
+        { a: 'c', b: 'a', attitude: -0.7, status: 'rivals' },
+      ] as never,
+      relation_reasons: [
+        { a: 'a', b: 'b', reasons: [trade, { kind: 'border', weight: -0.1 }] },
+        { a: 'a', b: 'c', reasons: [raid, trade] },
+        { a: 'b', b: 'c', reasons: [{ kind: 'betrayal', weight: -0.4 }] },
+      ],
+    })
+    expect(stanceOf(w, 'a')).toEqual({
+      allied: [{ name: 'Birch', reasons: [trade] }],
+      neutral: [],
+      rivals: [{ name: 'Cedar', reasons: [raid] }],
+    })
   })
 })
 
@@ -224,7 +249,7 @@ describe('tribeReasoning', () => {
     )
     expect(r.pressing).toEqual({ need: 'water', short: 0.9 })
     expect(r.objective).toEqual({ kind: 'unguided' })
-    expect(r.stance.allied).toEqual(['Birch'])
+    expect(r.stance.allied).toEqual([{ name: 'Birch', reasons: [] }])
     expect(r.next).toEqual({ kind: 'need', need: 'water' })
   })
 })

@@ -568,7 +568,8 @@ impl Simulation {
             );
         }
         // Every full frame, the periodic ones too: these go with the people's own facts, which can name a
-        // faith founded, or a leader raised, since the client joined.
+        // faith founded, or a leader raised, since the client joined. Wars start and end between a client's
+        // deep snapshots.
         if include_all_entities {
             if let Some(obj) = payload.as_object_mut() {
                 let gov_json: Vec<serde_json::Value> = self
@@ -597,6 +598,9 @@ impl Simulation {
                     })
                     .collect();
                 obj.insert("religions".to_string(), serde_json::Value::Array(religions_json));
+                obj.insert("relation_reasons".to_string(), self.relation_reasons_json());
+                obj.insert("wars".to_string(), self.wars_json());
+                obj.insert("lineage_unrest".to_string(), self.unrest_json());
             }
         }
         if include_cold {
