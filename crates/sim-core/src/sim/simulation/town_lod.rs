@@ -220,7 +220,7 @@ impl Simulation {
             mix(x as u64);
             mix(y as u64);
         }
-        for outbreak in &self.outbreaks {
+        for outbreak in self.outbreaks.iter().filter(|o| o.ongoing(self.tick_count)) {
             mix(outbreak.epicenter[0] as u64);
             mix(outbreak.epicenter[1] as u64);
             mix(outbreak.affected_count as u64);
@@ -341,7 +341,12 @@ impl Simulation {
             .collect();
         hot.extend(self.focus_points.iter().map(|&(x, y, _)| (x, y)));
         hot.extend(self.flood_tiles.iter().map(|&(x, y, _)| (x, y)));
-        hot.extend(self.outbreaks.iter().map(|o| (o.epicenter[0], o.epicenter[1])));
+        hot.extend(
+            self.outbreaks
+                .iter()
+                .filter(|o| o.ongoing(self.tick_count))
+                .map(|o| (o.epicenter[0], o.epicenter[1])),
+        );
         let mut fires: Vec<(i32, i32)> = self
             .physics
             .fire_tiles()
@@ -1670,7 +1675,8 @@ mod tests {
             .calm_towns
             .as_ref()
             .is_some_and(|c| c.towns.contains(&town.id)));
-        sim.outbreaks.clear();
+        // Once the disease has run its course the town may rest, though the record stays.
+        sim.tick_count += u64::from(DiseaseKind::Plague.duration_ticks());
         sim.calm_towns = None;
         sim.refresh_calm_towns();
         assert!(sim
