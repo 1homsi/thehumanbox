@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { t } from '../../i18n'
 import type { WorldState } from '../../shared/types'
 import { trackEvent } from '../../shared/observability'
-import { visitInfo } from '../../shared/visits'
+import { firstSession } from '../../shared/visits'
 import { useOpeningGuide } from '../../state/opening-guide'
 import { useUIStore } from '../../state/store'
 import { useTutorial } from '../../state/tutorial'
@@ -41,7 +41,7 @@ interface Props {
   firstVisit?: boolean
 }
 
-export function FirstNudge({ world, firstVisit = visitInfo().firstVisit }: Props) {
+export function FirstNudge({ world, firstVisit = firstSession() }: Props) {
   const [eligible] = useState(() => firstVisit && !seen() && !openedHistory())
   const [opened, setOpened] = useState(false)
   const [shown, setShown] = useState(false)
@@ -52,7 +52,10 @@ export function FirstNudge({ world, firstVisit = visitInfo().firstVisit }: Props
   useEffect(() => {
     if (!eligible) return
     return useUIStore.subscribe(() => {
-      if (openedHistory()) setOpened(true)
+      if (!openedHistory()) return
+      // Kept, so a reload later in the first session does not point at a screen already found.
+      markSeen()
+      setOpened(true)
     })
   }, [eligible])
 

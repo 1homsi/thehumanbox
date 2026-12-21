@@ -113,6 +113,14 @@ function browserStore(): Store | null {
   }
 }
 
+function browserFirstSession(info: VisitInfo): boolean {
+  try {
+    return continuesFirstSession(info, window.sessionStorage)
+  } catch {
+    return info.firstVisit
+  }
+}
+
 /** This page load's visit, recorded on first call. With no storage it reads as a first visit. */
 export function visitInfo(): VisitInfo {
   if (current) return current
@@ -120,6 +128,7 @@ export function visitInfo(): VisitInfo {
   current = store
     ? recordVisit(Date.now(), store)
     : { firstVisit: true, daysSinceFirst: 0, daysSinceLast: null, hoursSinceLast: null, visitDays: 1 }
+  inFirstSession = browserFirstSession(current)
   if (store && typeof window !== 'undefined') {
     const seen = () => markSeen(Date.now(), store)
     // A page closed while already hidden was last on screen when it was hidden, which the visibility change below
@@ -132,6 +141,34 @@ export function visitInfo(): VisitInfo {
     })
   }
   return current
+}
+
+const FIRST_SESSION_KEY = 'thb-first-session-v1'
+/** A tab restored long after the first visit is a return, though it still has that visit's session storage. */
+const FIRST_SESSION_GAP_HOURS = 1
+
+/**
+ * Whether this page load still belongs to the player's first session. Starting or leaving the tutorial and changing
+ * the language reload the page, so the load after that is not a first visit though the player never left.
+ */
+export function continuesFirstSession(info: VisitInfo, session: Store): boolean {
+  try {
+    if (info.firstVisit) {
+      session.setItem(FIRST_SESSION_KEY, '1')
+      return true
+    }
+    return session.getItem(FIRST_SESSION_KEY) === '1' && (info.hoursSinceLast ?? 0) < FIRST_SESSION_GAP_HOURS
+  } catch {
+    return info.firstVisit
+  }
+}
+
+let inFirstSession = false
+
+/** This page load's answer to `continuesFirstSession`. */
+export function firstSession(): boolean {
+  visitInfo()
+  return inFirstSession
 }
 
 /** The visit as properties for every analytics event. */

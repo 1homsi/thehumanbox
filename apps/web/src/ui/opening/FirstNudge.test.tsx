@@ -123,6 +123,9 @@ describe('FirstNudge', () => {
       play(FIRST_NUDGE_AFTER_SECONDS * 2)
       expect(nudge()).toBeNull()
       act(() => roots.splice(0).forEach((root) => root.unmount()))
+      // ... nor after a reload later in the same session.
+      expect(data.get(FIRST_NUDGE_KEY)).toBe('1')
+      data.clear()
     }
     expect(track).not.toHaveBeenCalledWith('first_nudge_shown', expect.anything())
   })
