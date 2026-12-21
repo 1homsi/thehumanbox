@@ -3,6 +3,7 @@ import { useState, useMemo, useRef, useEffect } from 'react'
 import clsx from 'clsx'
 import type { OrganismState } from '../../shared/types'
 import { lineageColor, cbColor } from '../../shared/constants'
+import { useUIStore } from '../../state/store'
 import { OrgDetail } from '../panels/OrgDetail'
 import { Modal, ModalHeader } from './Modal'
 import { PixelIcon, type SpriteName } from '../toolbar/ToolSprite'
@@ -60,6 +61,7 @@ export function OrgSearchModal({ organisms, onTrack, onClose, lineageNames }: Pr
   const [aspirationF, setAspirationF] = useState<AspirationFilter>('all')
   const [sexF, setSexF] = useState<'all' | 'male' | 'female'>('all')
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const followOrgId = useUIStore((s) => s.followOrgId)
   const [tribeOpen, setTribeOpen] = useState(false)
   const tribeRef = useRef<HTMLDivElement>(null)
   const [filtersRef, filterEdges] = useScrollEdges<HTMLDivElement>()
@@ -399,8 +401,11 @@ export function OrgSearchModal({ organisms, onTrack, onClose, lineageNames }: Pr
               <OrgDetail
                 org={selectedOrg}
                 onClose={() => setSelectedId(null)}
-                onFollow={() => {}}
-                following={false}
+                onFollow={(id) => {
+                  if (id === null) useUIStore.getState().followOrg(null)
+                  else onTrack?.(id)
+                }}
+                following={followOrgId === selectedOrg.id}
                 lineageNames={lineageNames}
                 organisms={organisms}
                 onSelectOrg={(id) => setSelectedId(id)}
