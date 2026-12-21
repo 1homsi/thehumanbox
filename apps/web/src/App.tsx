@@ -80,6 +80,7 @@ import { reconcileFocus, reconcileViewerSelection } from './shared/viewerSelecti
 import { useUIStore } from './state/store'
 import { useIsPhoneSheetViewport } from './shared/hooks/useIsPhoneSheetViewport'
 import { useTribeFocusClosesDrawer } from './shared/hooks/useTribeFocusClosesDrawer'
+import { useFollowEndsAtDeath } from './shared/hooks/useFollowEndsAtDeath'
 import {
   hasOpenSheet as snapshotHasOpenSheet,
   shouldPauseForPhoneSheet,
@@ -818,6 +819,8 @@ function LiveApp() {
   // A focused tribe that dies out would leave every living person dimmed and no tribe card to leave it by.
   const focus = useUIStore((s) => s.focus)
   useEffect(() => {
+  useFollowEndsAtDeath(world)
+
     if (!world) return
     const reconciled = reconcileFocus(focus, world)
     if (reconciled !== focus) useUIStore.getState().setFocus(reconciled)
