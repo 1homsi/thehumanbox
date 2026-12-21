@@ -6,6 +6,7 @@
 use crate::hashing::FxHashMap;
 use crate::math::DetMath;
 use crate::sim::civ::eras::Era;
+use crate::sim::civ::government::LawKind;
 use crate::sim::cosmos::DAY_LENGTH;
 use crate::sim::simulation::Simulation;
 use crate::sim::tech::buildings::BuildingKind;
@@ -20,6 +21,8 @@ const BREATHLESS: f32 = 0.25;
 const SMOG_HARM: f32 = 0.03;
 /// Fertility a day at a source's heart costs the soil.
 const SMOG_SOURING: f32 = 0.004;
+/// Share of its smoke a building still gives off where the law protects the land.
+const PROTECTED_EMISSION: f32 = 0.6;
 /// Most smoke the trees around a source can drink in.
 const MAX_ABSORB: f32 = 0.7;
 
@@ -74,9 +77,14 @@ impl Simulation {
                 .owner_lineage
                 .as_deref()
                 .map_or(Era::Industrial, |l| self.era(l));
-            let raw = emission(b.kind, owner_era);
+            let mut raw = emission(b.kind, owner_era);
             if raw <= 0.0 {
                 continue;
+            }
+            if b.owner_lineage
+                .is_some_and(|l| self.has_law(&l, LawKind::EnvironmentalProtection))
+            {
+                raw *= PROTECTED_EMISSION;
             }
             let (fw, fh) = b.kind.footprint();
             let (x, y) = (b.x as f32 + fw as f32 / 2.0, b.y as f32 + fh as f32 / 2.0);
@@ -290,6 +298,28 @@ mod tests {
             sim.tick_smog();
         }
         assert!(wooded.smog_at(101.0, 101.0) < bare.smog_at(101.0, 101.0) * 0.5);
+    }
+
+    #[test]
+    fn a_tribe_that_protects_the_land_gives_off_less_smoke() {
+        use crate::sim::civ::government::{Government, GovernmentKind, Law};
+        let smoke = |protected: bool| {
+            let mut sim = factory_world(false);
+            sim.buildings[0].owner_lineage = Some("mill".into());
+            let mut government = Government::new("mill".into(), GovernmentKind::Federation, 0);
+            if protected {
+                government.laws.push(Law {
+                    kind: LawKind::EnvironmentalProtection,
+                    enacted_tick: 0,
+                });
+            }
+            sim.lineage_eras.insert("mill".into(), Era::Information);
+            sim.governments.insert("mill".into(), government);
+            sim.smog_sources().iter().map(|s| s.strength).sum::<f32>()
+        };
+        let (open, protected) = (smoke(false), smoke(true));
+        assert!(open > 0.0);
+        assert!((protected - open * PROTECTED_EMISSION).abs() < 1e-6);
     }
 
     #[test]

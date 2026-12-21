@@ -1,4 +1,5 @@
 use super::*;
+use crate::sim::civ::government::LawKind;
 
 /// The age at which old age takes a person. Everyone is born with a lifespan (`max_age`); a
 /// person who knows medicine lives a fifth longer, so a tribe that has learned it keeps its
@@ -11,7 +12,114 @@ pub(super) fn lifespan(org: &crate::organism::organism::Organism) -> u32 {
     }
 }
 
+/// Divides `bequest` equally among `heirs`, the first of them taking a coin more when it does not divide.
+/// Heirs whose share comes to nothing are left out.
+fn share_out(bequest: u32, heirs: &[usize]) -> Vec<(usize, u32)> {
+    let Some(each) = bequest.checked_div(heirs.len() as u32) else {
+        return Vec::new();
+    };
+    let over = bequest as usize % heirs.len();
+    heirs
+        .iter()
+        .enumerate()
+        .map(|(k, &i)| (i, each + u32::from(k < over)))
+        .filter(|&(_, share)| share > 0)
+        .collect()
+}
+
 impl Simulation {
+    /// Those a law of inheritance divides an estate among: the partner, then the children, eldest first.
+    fn lawful_heirs(&self, dead: usize) -> Vec<usize> {
+        let (id, partner) = (
+            self.organisms[dead].id,
+            self.organisms[dead].partner_id.as_deref(),
+        );
+        let mut heirs: Vec<(bool, u32, usize)> = self
+            .living()
+            .filter(|&(i, _)| i != dead)
+            .filter_map(|(i, o)| {
+                let wed = partner == Some(o.id.as_str());
+                let child = o.parent_id == id || o.father_id.as_deref() == Some(id.as_str());
+                (wed || child).then_some((!wed, u32::MAX - o.age, i))
+            })
+            .collect();
+        heirs.sort_unstable();
+        heirs.into_iter().map(|(_, _, i)| i).collect()
+    }
+
+    /// Passes on the wealth of someone who has died: divided among the family where a law of inheritance says
+    /// so, otherwise whole to the partner, the eldest child or the nearest of their people.
+    fn settle_estate(&mut self, idx: usize) {
+        let dead = &self.organisms[idx];
+        let bequest = dead.wealth;
+        if bequest > 0 {
+            let dead_id = dead.id;
+            let dead_name = dead.name.clone();
+            let dead_lid = dead.lineage_id;
+            let partner_id = dead.partner_id.clone();
+            let heirs = if self.has_law(&dead_lid, LawKind::Inheritance) {
+                self.lawful_heirs(idx)
+            } else {
+                Vec::new()
+            };
+            let shares = share_out(bequest, &heirs);
+            let heir_idx: Option<usize> = if shares.is_empty() {
+                let mut found: Option<usize> = None;
+                if let Some(pid) = partner_id.as_ref() {
+                    found = self.living().find(|(_, o)| &o.id == pid).map(|(i, _)| i);
+                }
+                if found.is_none() {
+                    let mut best: Option<(usize, u32)> = None;
+                    for (i, o) in self.living() {
+                        if o.parent_id != dead_id && o.father_id.as_deref() != Some(&dead_id) {
+                            continue;
+                        }
+                        if let Some((_, a)) = best {
+                            if o.age <= a {
+                                continue;
+                            }
+                        }
+                        best = Some((i, o.age));
+                    }
+                    found = best.map(|(i, _)| i);
+                }
+                if found.is_none() {
+                    let mut best: Option<(usize, i32)> = None;
+                    for (i, o) in self.living() {
+                        if o.lineage_id != dead_lid {
+                            continue;
+                        }
+                        let d = (o.x - self.organisms[idx].x).abs() as i32
+                            + (o.y - self.organisms[idx].y).abs() as i32;
+                        if let Some((_, bd)) = best {
+                            if d >= bd {
+                                continue;
+                            }
+                        }
+                        best = Some((i, d));
+                    }
+                    found = best.map(|(i, _)| i);
+                }
+                found
+            } else {
+                None
+            };
+            let shares = heir_idx.map_or(shares, |hi| vec![(hi, bequest)]);
+            for (hi, bequest) in shares {
+                self.organisms[hi].wealth = self.organisms[hi].wealth.saturating_add(bequest);
+                let heir_name = self.organisms[hi].name.clone();
+                push_event(
+                    &mut self.events,
+                    self.tick_count,
+                    "trade",
+                    &dead_name,
+                    &format!("{} inherited {} from {}", heir_name, bequest, dead_name),
+                );
+            }
+            self.organisms[idx].wealth = 0;
+        }
+    }
+
     /// Death: starvation, thirst, injury and old age, graves, grief for the dead, and the effects on the living.
     pub(super) fn org_mortality(&mut self, f: &mut OrgFrame<'_>) {
         let idx = f.idx;
@@ -209,71 +317,10 @@ impl Simulation {
             }
         }
 
-        if !self.organisms[idx].alive {
-            let dead = &self.organisms[idx];
-            let bequest = dead.wealth;
-            if bequest > 0 {
-                let dead_id = dead.id;
-                let dead_name = dead.name.clone();
-                let dead_lid = dead.lineage_id;
-                let partner_id = dead.partner_id.clone();
-                let heir_idx: Option<usize> = {
-                    let mut found: Option<usize> = None;
-                    if let Some(pid) = partner_id.as_ref() {
-                        found = self.living().find(|(_, o)| &o.id == pid).map(|(i, _)| i);
-                    }
-                    if found.is_none() {
-                        let mut best: Option<(usize, u32)> = None;
-                        for (i, o) in self.living() {
-                            if o.parent_id != dead_id && o.father_id.as_deref() != Some(&dead_id) {
-                                continue;
-                            }
-                            if let Some((_, a)) = best {
-                                if o.age <= a {
-                                    continue;
-                                }
-                            }
-                            best = Some((i, o.age));
-                        }
-                        found = best.map(|(i, _)| i);
-                    }
-                    if found.is_none() {
-                        let mut best: Option<(usize, i32)> = None;
-                        for (i, o) in self.living() {
-                            if o.lineage_id != dead_lid {
-                                continue;
-                            }
-                            let d = (o.x - self.organisms[idx].x).abs() as i32
-                                + (o.y - self.organisms[idx].y).abs() as i32;
-                            if let Some((_, bd)) = best {
-                                if d >= bd {
-                                    continue;
-                                }
-                            }
-                            best = Some((i, d));
-                        }
-                        found = best.map(|(i, _)| i);
-                    }
-                    found
-                };
-                if let Some(hi) = heir_idx {
-                    self.organisms[hi].wealth = self.organisms[hi].wealth.saturating_add(bequest);
-                    let heir_name = self.organisms[hi].name.clone();
-                    push_event(
-                        &mut self.events,
-                        self.tick_count,
-                        "trade",
-                        &dead_name,
-                        &format!("{} inherited {} from {}", heir_name, bequest, dead_name),
-                    );
-                }
-                self.organisms[idx].wealth = 0;
-            }
-        }
-
         // The home passes on once, when its owner dies. Every living person
         // reaches this point each tick, so the call is gated on the death.
         if !self.organisms[idx].alive {
+            self.settle_estate(idx);
             self.pass_family_home(idx);
         }
         if let Some((dx, dy, dlid)) = death_grief {
@@ -565,5 +612,59 @@ mod lifespan_tests {
             0,
             "a person with no lifespan never dies of age"
         );
+    }
+}
+
+#[cfg(test)]
+mod estate_tests {
+    use super::*;
+    use crate::sim::civ::government::{Government, GovernmentKind, Law};
+
+    /// What the widow, the two children and a neighbour hold after someone with `estate` coins dies.
+    fn settled(law: bool, estate: u32) -> [u32; 4] {
+        let mut sim = Simulation::new(8);
+        sim.organisms = ["dead", "widow", "eldest", "youngest", "neighbour"]
+            .iter()
+            .zip([3000, 2900, 1500, 1200, 2000])
+            .map(|(id, age)| {
+                let mut o = crate::organism::organism::Organism::new(
+                    *id,
+                    String::new(),
+                    0.0,
+                    0.0,
+                    0,
+                    String::new(),
+                    "clan",
+                    4000,
+                    Default::default(),
+                );
+                o.age = age;
+                o.wealth = 0;
+                o
+            })
+            .collect();
+        sim.organisms[0].wealth = estate;
+        sim.organisms[0].partner_id = Some("widow".into());
+        sim.organisms[2].parent_id = "dead".into();
+        sim.organisms[3].father_id = Some("dead".into());
+        let mut government = Government::new("clan".into(), GovernmentKind::Tribal, 0);
+        if law {
+            government.laws.push(Law {
+                kind: LawKind::Inheritance,
+                enacted_tick: 0,
+            });
+        }
+        sim.governments.insert("clan".into(), government);
+        sim.organisms[0].alive = false;
+        sim.settle_estate(0);
+        assert_eq!(sim.organisms[0].wealth, 0);
+        [1, 2, 3, 4].map(|i| sim.organisms[i].wealth)
+    }
+
+    #[test]
+    fn a_law_of_inheritance_divides_the_estate_among_the_family() {
+        assert_eq!(settled(false, 20), [20, 0, 0, 0]);
+        assert_eq!(settled(true, 20), [7, 7, 6, 0]);
+        assert_eq!(settled(true, 2), [1, 1, 0, 0]);
     }
 }

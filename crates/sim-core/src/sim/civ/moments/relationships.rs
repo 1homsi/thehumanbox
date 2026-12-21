@@ -329,6 +329,11 @@ pub(in crate::sim::civ) fn tick_reconciliations(sim: &mut Simulation) {
     }
 }
 
+/// Chance per check that a couple who no longer trust each other part.
+const PARTING: f32 = 0.05;
+/// The same where marriage is bound by law.
+const PARTING_MARRIED: f32 = 0.02;
+
 pub(in crate::sim::civ) fn tick_separations(sim: &mut Simulation) {
     use rand::RngExt;
     let tick = sim.tick_count;
@@ -361,10 +366,15 @@ pub(in crate::sim::civ) fn tick_separations(sim: &mut Simulation) {
         }
     }
     for (i, j, a_name, b_name) in strained {
-        if sim.rng.random::<f32>() >= 0.05 {
+        let lid = sim.organisms[i].lineage_id;
+        let chance = if sim.has_law(&lid, crate::sim::civ::government::LawKind::Marriage) {
+            PARTING_MARRIED
+        } else {
+            PARTING
+        };
+        if sim.rng.random::<f32>() >= chance {
             continue;
         }
-        let lid = sim.organisms[i].lineage_id;
         sim.organisms[i].partner_id = None;
         sim.organisms[j].partner_id = None;
         sim.organisms[i].comfort = (sim.organisms[i].comfort - 0.1).max(0.0);
@@ -666,5 +676,50 @@ pub(in crate::sim::civ) fn tick_teaching(sim: &mut Simulation) {
                 &format!("learned {} from an elder", name.replace('_', " ")),
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod separation_tests {
+    use super::*;
+    use crate::sim::civ::government::{Government, GovernmentKind, Law, LawKind};
+
+    #[test]
+    fn a_marriage_law_keeps_more_strained_couples_together() {
+        let parted = |law: bool| {
+            let mut sim = Simulation::new(12);
+            sim.organisms = (0..1200)
+                .map(|i| {
+                    let partner = format!("p{}", i ^ 1);
+                    let mut o = crate::organism::organism::Organism::new(
+                        format!("p{i}"),
+                        String::new(),
+                        0.0,
+                        0.0,
+                        0,
+                        String::new(),
+                        "clan",
+                        4000,
+                        Default::default(),
+                    );
+                    o.org_trust.insert(partner.clone(), -0.5);
+                    o.partner_id = Some(partner);
+                    o
+                })
+                .collect();
+            let mut government = Government::new("clan".into(), GovernmentKind::Chiefdom, 0);
+            if law {
+                government.laws.push(Law {
+                    kind: LawKind::Marriage,
+                    enacted_tick: 0,
+                });
+            }
+            sim.governments.insert("clan".into(), government);
+            tick_separations(&mut sim);
+            sim.organisms.iter().filter(|o| o.partner_id.is_none()).count() / 2
+        };
+        let (unbound, bound) = (parted(false), parted(true));
+        assert!(bound > 0, "a law does not make parting impossible");
+        assert!(bound * 3 < unbound * 2, "{bound} parted against {unbound}");
     }
 }

@@ -208,6 +208,7 @@ impl Simulation {
             || self.construction_shift.contains_key(&o.id)
             || o.routine.is_some_and(|r| r.workshop.is_some())
             || !matches!(o.age_stage(), AgeStage::Teen | AgeStage::Adult)
+            || self.barred_from_work(o)
         {
             return;
         }

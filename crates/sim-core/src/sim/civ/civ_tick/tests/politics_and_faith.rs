@@ -166,3 +166,48 @@ fn periodic_religion_recount_sets_extinct_faiths_to_zero() {
 
     assert_eq!(sim.religions[0].adherents, 0);
 }
+
+#[test]
+fn a_state_religion_draws_the_undecided_to_the_tribes_own_faith() {
+    let believers = |state: bool| {
+        let mut sim = Simulation::new(0xC1_0009);
+        sim.organisms = (0..300)
+            .map(|i| {
+                Organism::new(
+                    format!("p{i}"),
+                    String::new(),
+                    0.0,
+                    0.0,
+                    0,
+                    String::new(),
+                    "clan",
+                    4000,
+                    Traits::default(),
+                )
+            })
+            .collect();
+        sim.religions = vec![Religion {
+            id: "own".into(),
+            kind: ReligionKind::Animism,
+            name: "Own Way".into(),
+            founded_tick: 0,
+            founder_lineage: "clan".into(),
+            adherents: 0,
+            last_milestone: None,
+        }];
+        let mut government = Government::new("clan".into(), GovernmentKind::Monarchy, 0);
+        if state {
+            government.laws.push(Law {
+                kind: LawKind::Religion,
+                enacted_tick: 0,
+            });
+        }
+        sim.governments.insert("clan".into(), government);
+        for _ in 0..20 {
+            tick_religion_adherents(&mut sim);
+        }
+        sim.religions[0].adherents
+    };
+    let (free, state) = (believers(false), believers(true));
+    assert!(free > 0 && state > free, "{state} believers against {free}");
+}

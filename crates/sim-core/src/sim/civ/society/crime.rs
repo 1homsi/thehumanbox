@@ -5,10 +5,13 @@
 //! or theocracy fines the thief into its treasury and flogs them, and a
 //! republic, democracy, federation or corporation tries the thief and keeps the
 //! fine. A thief may kill the victim to get away; a killer who is seen is
-//! executed by a state, and in a tribe the goods are taken back. Every theft and
+//! executed by a state, and in a tribe the goods are taken back. The tribe's laws matter:
+//! one against theft makes thieves easier to catch, one against murder makes killings
+//! rarer and killers easier to catch, and property rights send half of the recovered goods back to
+//! their owner instead of the treasury. Every theft and
 //! killing is written into the chronicle and counted on the tribe card.
 
-use super::government::GovernmentKind;
+use super::government::{Government, GovernmentKind, LawKind};
 use super::inequality::lineage_inequality;
 use crate::organism::organism::Harm;
 use crate::sim::agents::age_stage::AgeStage;
@@ -29,6 +32,12 @@ const THEFT_FULL_GINI: f32 = 0.3;
 const THEFT_PER_DAY: f32 = 0.15;
 /// Chance that a theft ends with the victim killed.
 const MURDER_SHARE: f32 = 0.05;
+/// Added to the chance that a theft is seen where the law forbids theft: people watch for it.
+const THEFT_LAW_WATCH: f32 = 0.15;
+/// The same for a killing, where the law forbids murder: people look for the killer.
+const MURDER_LAW_HUNT: f32 = 0.2;
+/// Share of the killings that still happen where the law forbids murder.
+const MURDER_LAW_LEFT: f32 = 0.6;
 /// Chronicle headlines kept at most (as for unrest).
 const MAX_HEADLINES: usize = 80;
 
@@ -121,6 +130,25 @@ fn witnesses(sim: &Simulation, members: &[usize], thief: usize, victim: usize) -
         .min(1.)
 }
 
+/// Settles the two draws of a theft from the share of the act that bystanders `seen` and the tribe's laws.
+fn roll_theft(government: Option<&Government>, seen: f32, caught: f32, murder: f32) -> Roll {
+    let law = |kind| government.is_some_and(|g| g.has_law(kind));
+    let murder_law = law(LawKind::NoMurder);
+    let murder_left = if murder_law { MURDER_LAW_LEFT } else { 1.0 };
+    let murder = murder < MURDER_SHARE * (1. - seen) * murder_left;
+    let mut chance = caught_chance(government.map_or(GovernmentKind::Tribal, |g| g.kind));
+    if law(LawKind::NoTheft) {
+        chance += THEFT_LAW_WATCH;
+    }
+    if murder && murder_law {
+        chance += MURDER_LAW_HUNT;
+    }
+    Roll {
+        caught: caught < chance * (0.25 + 0.75 * seen),
+        murder,
+    }
+}
+
 fn verdict_for(kind: GovernmentKind, caught: bool) -> Verdict {
     if !caught {
         return Verdict::Unseen;
@@ -182,15 +210,8 @@ pub(crate) fn tick_crime(sim: &mut Simulation, tick: u64) {
             continue;
         };
         let seen = witnesses(sim, &members, thief, victim);
-        let kind = sim
-            .governments
-            .get(&lid)
-            .map(|g| g.kind)
-            .unwrap_or(GovernmentKind::Tribal);
-        let roll = Roll {
-            caught: sim.rng.random::<f32>() < caught_chance(kind) * (0.25 + 0.75 * seen),
-            murder: sim.rng.random::<f32>() < MURDER_SHARE * (1. - seen),
-        };
+        let (caught, murder) = (sim.rng.random::<f32>(), sim.rng.random::<f32>());
+        let roll = roll_theft(sim.governments.get(&lid), seen, caught, murder);
         settle_theft(sim, &lid, thief, victim, roll, tick);
     }
 }
@@ -235,8 +256,16 @@ fn settle_theft(sim: &mut Simulation, lid: &str, thief: usize, victim: usize, ro
         }
         Verdict::Fined | Verdict::Tried => {
             sim.organisms[thief].wealth = sim.organisms[thief].wealth.saturating_sub(stolen);
+            // Where property is protected by law half of the goods go back to their owner (or the owner's heirs).
+            let restored = if sim.has_law(lid, LawKind::PropertyRights) {
+                stolen.div_ceil(2)
+            } else {
+                0
+            };
+            sim.organisms[victim].wealth = sim.organisms[victim].wealth.saturating_add(restored);
+            let fine = stolen - restored;
             if let Some(government) = sim.governments.get_mut(lid) {
-                government.treasury += u64::from(stolen);
+                government.treasury += u64::from(fine);
             }
             if roll.murder {
                 executed = true;
@@ -247,7 +276,13 @@ fn settle_theft(sim: &mut Simulation, lid: &str, thief: usize, victim: usize, ro
                 }
             } else if verdict == Verdict::Fined {
                 sim.organisms[thief].health = (sim.organisms[thief].health - 0.2).max(0.05);
-                format!("caught, fined {stolen} into the treasury and flogged")
+                if restored > 0 {
+                    format!("caught, made to give back {restored}, fined {fine} and flogged")
+                } else {
+                    format!("caught, fined {stolen} into the treasury and flogged")
+                }
+            } else if restored > 0 {
+                format!("caught and tried, made to give back {restored} and fined {fine}")
             } else {
                 format!("caught and tried, the fine of {stolen} went to the treasury")
             }
@@ -480,6 +515,74 @@ mod tests {
         assert_eq!(sim.governments["realm"].treasury, 10);
         assert!(sim.organisms[1].health < before_health, "the thief is flogged");
         assert!(sim.organisms[1].health >= 0.05, "the flogging is never fatal");
+    }
+
+    fn enact(sim: &mut Simulation, lid: &str, kind: LawKind) {
+        let law = crate::sim::civ::government::Law {
+            kind,
+            enacted_tick: 0,
+        };
+        sim.governments.get_mut(lid).unwrap().laws.push(law);
+    }
+
+    #[test]
+    fn the_law_against_theft_catches_more_thieves() {
+        let mut sim = Simulation::new(4);
+        tribe(&mut sim, "clan", GovernmentKind::Tribal);
+        let caught = |sim: &Simulation| {
+            (0..100)
+                .filter(|&i| {
+                    roll_theft(sim.governments.get("clan"), 1.0, (i as f32 + 0.5) / 100.0, 0.99).caught
+                })
+                .count()
+        };
+        assert_eq!(caught(&sim), 40);
+        enact(&mut sim, "clan", LawKind::NoTheft);
+        assert_eq!(caught(&sim), 55);
+    }
+
+    #[test]
+    fn the_law_against_murder_spares_victims_and_finds_killers() {
+        let mut sim = Simulation::new(4);
+        tribe(&mut sim, "clan", GovernmentKind::Tribal);
+        let killings = |sim: &Simulation| {
+            (0..1000)
+                .filter(|&i| {
+                    roll_theft(sim.governments.get("clan"), 0.0, 0.99, (i as f32 + 0.5) / 1000.0).murder
+                })
+                .count()
+        };
+        let killers_caught = |sim: &Simulation| {
+            (0..100)
+                .filter(|&i| {
+                    roll_theft(sim.governments.get("clan"), 0.0, (i as f32 + 0.5) / 100.0, 0.0).caught
+                })
+                .count()
+        };
+        assert_eq!((killings(&sim), killers_caught(&sim)), (50, 10));
+        enact(&mut sim, "clan", LawKind::NoMurder);
+        assert_eq!((killings(&sim), killers_caught(&sim)), (30, 15));
+        assert!(
+            !roll_theft(sim.governments.get("clan"), 1.0, 0.5, 0.99).caught,
+            "a plain theft is no easier to see"
+        );
+    }
+
+    #[test]
+    fn property_rights_send_half_of_the_goods_back_to_their_owner() {
+        for kind in [GovernmentKind::Monarchy, GovernmentKind::Republic] {
+            let mut sim = Simulation::new(4);
+            tribe(&mut sim, "realm", kind);
+            enact(&mut sim, "realm", LawKind::PropertyRights);
+            let roll = Roll {
+                caught: true,
+                murder: false,
+            };
+            settle_theft(&mut sim, "realm", 1, 0, roll, 100);
+            assert_eq!(sim.organisms[0].wealth, 35);
+            assert_eq!(sim.organisms[1].wealth, 0);
+            assert_eq!(sim.governments["realm"].treasury, 5);
+        }
     }
 
     #[test]

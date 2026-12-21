@@ -163,6 +163,9 @@ pub(super) fn tick_religion_founding(sim: &mut Simulation) {
     }
 }
 
+/// How much more readily the undecided take up their tribe's own faith where it is the state religion.
+const STATE_RELIGION_PULL: f32 = 1.5;
+
 pub(super) fn tick_religion_adherents(sim: &mut Simulation) {
     if sim.religions.is_empty() {
         return;
@@ -189,6 +192,13 @@ pub(super) fn tick_religion_adherents(sim: &mut Simulation) {
         .max_by(|a, b| a.1.cmp(b.1).then_with(|| b.0.cmp(a.0)))
         .map(|(id, n)| (id.clone(), *n));
     let convert_chance = 0.005f32;
+    // A state religion draws the undecided to the tribe's own faith.
+    let state_faith: HashSet<&str> = sim
+        .governments
+        .iter()
+        .filter(|(_, g)| g.has_law(LawKind::Religion))
+        .map(|(lid, _)| lid.as_str())
+        .collect();
     for org in sim.organisms.iter_mut() {
         if !org.alive {
             continue;
@@ -197,7 +207,12 @@ pub(super) fn tick_religion_adherents(sim: &mut Simulation) {
             continue;
         }
         if let Some(rid) = religion_by_lineage.get(org.lineage_id.as_str()) {
-            if sim.rng.random::<f32>() < convert_chance * (0.4 + org.traits.social_tendency) {
+            let pull = if state_faith.contains(org.lineage_id.as_str()) {
+                STATE_RELIGION_PULL
+            } else {
+                1.0
+            };
+            if sim.rng.random::<f32>() < convert_chance * pull * (0.4 + org.traits.social_tendency) {
                 org.religion_id = Some(rid.clone());
                 org.piety = 0.20 + org.traits.social_tendency * 0.20;
                 *adherents_by_id.entry(rid.clone()).or_insert(0) += 1;

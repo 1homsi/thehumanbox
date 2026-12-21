@@ -11,6 +11,7 @@
 
 use super::age_stage::AgeStage;
 use super::family_outings::{chebyshev, spread};
+use crate::sim::civ::government::LawKind;
 use crate::sim::civ_tick::workshop_pull;
 use crate::sim::cosmos::DAY_LENGTH;
 use crate::sim::simulation::Simulation;
@@ -78,6 +79,12 @@ impl Simulation {
             .min_by_key(|&p| (chebyshev(p, home), p))
     }
 
+    /// Whether the law keeps this person out of work: a teen of a tribe that has banned child labour. They
+    /// keep a child's day instead, at the school when there is one.
+    pub(crate) fn barred_from_work(&self, o: &crate::organism::organism::Organism) -> bool {
+        o.age_stage() == AgeStage::Teen && self.has_law(&o.lineage_id, LawKind::ChildLabour)
+    }
+
     /// The centre of the nearest working workshop of `lineage` that pulls `trade`, within `WORK_REACH` of `home`.
     pub(super) fn workplace_for(&self, lineage: &str, trade: &str, home: (i32, i32)) -> Option<(i32, i32)> {
         let lineage = crate::intern::Sym::existing(lineage)?;
@@ -120,6 +127,7 @@ impl Simulation {
                     o.age_stage(),
                     AgeStage::Infant | AgeStage::Child | AgeStage::Elder
                 )
+                || self.barred_from_work(o)
             {
                 return;
             }
@@ -342,5 +350,40 @@ mod tests {
             .wander_target
             .expect("the smith walks home to eat");
         assert!(chebyshev(target, (100, 100)) <= HOME_REACH);
+    }
+
+    #[test]
+    fn a_child_labour_ban_sends_a_teen_to_school_instead_of_the_forge() {
+        use crate::sim::agents::routine::Group;
+        use crate::sim::civ::government::{Government, GovernmentKind, Law};
+        for banned in [false, true] {
+            let mut sim = smith_town();
+            for (id, kind, y) in [(1, BuildingKind::Forge, 100), (2, BuildingKind::School, 108)] {
+                let mut b = Building::new(id, kind, 110, y, Some("clan".into()), 0);
+                b.condition = 1.0;
+                sim.buildings.push(b);
+            }
+            let mut government = Government::new("clan".into(), GovernmentKind::Democracy, 0);
+            if banned {
+                government.laws.push(Law {
+                    kind: LawKind::ChildLabour,
+                    enacted_tick: 0,
+                });
+            }
+            sim.governments.insert("clan".into(), government);
+            sim.organisms[0].age = 1200;
+            assert_eq!(sim.organisms[0].age_stage(), AgeStage::Teen);
+            sim.tick_count = morning_tick(0);
+            sim.assign_working_day(0);
+            assert_eq!(sim.organisms[0].wander_target.is_none(), banned);
+            sim.organisms[0].routine = None;
+            sim.keep_routine(0);
+            let day = sim.organisms[0].routine.expect("a plan for the day");
+            assert_eq!(day.group == Group::Child, banned);
+            assert_eq!(day.school.is_some(), banned);
+            assert_eq!(day.workshop.is_none(), banned);
+            sim.organisms[0].age = 2000;
+            assert!(!sim.barred_from_work(&sim.organisms[0]), "grown people work on");
+        }
     }
 }

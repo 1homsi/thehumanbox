@@ -140,6 +140,45 @@ mod tests {
     }
 
     #[test]
+    fn a_tribe_raises_its_tax_once_in_a_fiscal_cycle() {
+        let mut sim = prepare_lineage(0x60_0008);
+        sim.governments.get_mut(LINEAGE).unwrap().laws.push(Law {
+            kind: LawKind::Taxation,
+            enacted_tick: 1,
+        });
+        sim.tick_count = 241;
+        assert!(run_action(&mut sim, 301) > 0.0);
+        let raised = sim.governments[LINEAGE].tax_rate;
+        sim.tick_count = 479;
+        assert_eq!(run_action(&mut sim, 301), 0.0);
+        assert_eq!(sim.governments[LINEAGE].tax_rate, raised);
+        sim.tick_count = 480;
+        assert!(run_action(&mut sim, 301) > 0.0);
+        assert!((sim.governments[LINEAGE].tax_rate - raised - 0.02).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_tax_raised_in_every_cycle_levels_off_and_falls_when_the_levies_stop() {
+        let mut sim = prepare_lineage(0x60_0009);
+        sim.governments.get_mut(LINEAGE).unwrap().laws.push(Law {
+            kind: LawKind::Taxation,
+            enacted_tick: 1,
+        });
+        for cycle in 1..=100u64 {
+            sim.tick_count = cycle * 240;
+            crate::sim::civ::economy_tick::tick_economy(&mut sim, cycle * 240);
+            run_action(&mut sim, 301);
+        }
+        let high = sim.governments[LINEAGE].tax_rate;
+        assert!((0.28..0.32).contains(&high), "levied to {high}");
+        for cycle in 101..=130u64 {
+            sim.tick_count = cycle * 240;
+            crate::sim::civ::economy_tick::tick_economy(&mut sim, cycle * 240);
+        }
+        assert!(sim.governments[LINEAGE].tax_rate < 0.12);
+    }
+
+    #[test]
     fn conscription_skips_children_and_elders_and_funds_a_trained_equipped_soldier() {
         let mut sim = prepare_lineage(0x60_0003);
         sim.lineage_eras.insert(LINEAGE.into(), Era::Industrial);

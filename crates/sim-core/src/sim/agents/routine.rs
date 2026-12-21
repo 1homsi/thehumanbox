@@ -259,7 +259,11 @@ impl Simulation {
     fn plan_routine(&self, idx: usize, day: u64) -> Routine {
         let o = &self.organisms[idx];
         let home = (o.home_x as i32, o.home_y as i32);
-        let group = group_of(o.age_stage());
+        let group = if self.barred_from_work(o) {
+            Group::Child
+        } else {
+            group_of(o.age_stage())
+        };
         let tribe = o.lineage_id;
         let lineage = tribe.as_str();
         let jitter = |salt: u64, range: i32| spread(idx, day, salt, range);

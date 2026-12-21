@@ -35,6 +35,8 @@ fn catch_chance(guards: &[(bool, i32, usize)]) -> f32 {
         .sum::<f32>()
         .min(0.95)
 }
+/// How much better the chance is where the law forbids theft: the guards watch the store.
+const THEFT_LAW_WATCH: f32 = 1.3;
 /// Fewest living people in a tribe for a theft to count.
 const MIN_PEOPLE: usize = 6;
 /// How far (in tiles) the thief runs from the granary.
@@ -144,7 +146,11 @@ impl Simulation {
                 .filter(|(_, d, _)| *d <= NEAR_GRANARY)
                 .collect();
             guards.sort_unstable_by_key(|&(civilian, distance, index)| (distance, civilian, index));
-            let caught = self.rng.random::<f32>() < catch_chance(&guards);
+            let mut chance = catch_chance(&guards);
+            if self.has_law(&lid, LawKind::NoTheft) {
+                chance = (chance * THEFT_LAW_WATCH).min(0.95);
+            }
+            let caught = self.rng.random::<f32>() < chance;
             let name = self
                 .lineage_names
                 .get(lid.as_str())
@@ -256,5 +262,37 @@ mod tests {
         assert_eq!(s.buildings[0].stock, 9);
         assert_eq!(s.organisms[0].inv_food, 2);
         assert!(!s.events.iter().any(|e| e.etype == "theft"));
+    }
+    #[test]
+    fn the_law_against_theft_guards_the_store_better() {
+        let caught = |law: bool| {
+            let mut s = pantry();
+            s.organisms[1].x = 101.;
+            let mut g = Government::new("oak".into(), GovernmentKind::Tribal, 1);
+            if law {
+                g.laws.push(Law {
+                    kind: LawKind::NoTheft,
+                    enacted_tick: 1,
+                });
+            }
+            s.governments.insert("oak".into(), g);
+            let mut caught = 0;
+            for t in 1..=8000 {
+                s.events.clear();
+                s.buildings[0].stock = 10;
+                for (i, o) in s.organisms.iter_mut().enumerate().take(2) {
+                    o.energy = if i == 0 { 0.2 } else { 0.8 };
+                    o.inv_food = 0;
+                    o.fear_level = 0.;
+                    o.journey = None;
+                    o.wander_target = None;
+                }
+                s.tick_store_thefts(t);
+                caught += usize::from(s.events.iter().any(|e| e.detail.contains("caught them")));
+            }
+            caught
+        };
+        let (free, law) = (caught(false), caught(true));
+        assert!(free > 0 && law * 10 > free * 11, "{law} caught against {free}");
     }
 }
