@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { openPerson } from '../open-person'
 import { useUIStore } from './index'
 
 const initialSelection = {
@@ -77,6 +78,14 @@ describe('the random tour', () => {
       pick()
       expect(touring()).toBe(false)
     }
+  })
+
+  it('stops when the player opens the life story of someone who died', () => {
+    start()
+    openPerson({ id: 'd', alive: false, name: 'Dee' })
+    expect(useUIStore.getState().lifeOrg).toEqual({ id: 'd', name: 'Dee' })
+    expect(touring()).toBe(false)
+    useUIStore.getState().closeLife()
   })
 })
 

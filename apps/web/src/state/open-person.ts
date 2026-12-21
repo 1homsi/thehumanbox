@@ -9,6 +9,11 @@ export function openPerson(person: {
   custom_name?: string | null
 }): void {
   const ui = useUIStore.getState()
-  if (person.alive) ui.selectOrg(person.id)
-  else ui.openLife(person.id, personName(person))
+  if (person.alive) {
+    ui.selectOrg(person.id)
+    return
+  }
+  // Selecting someone ends the random tour; so does opening a life story.
+  ui.setViewFlag('randomTour', false)
+  ui.openLife(person.id, personName(person))
 }
