@@ -14,6 +14,8 @@ export function ShareToast() {
   const [text, setText] = useState<string | null>(null)
   const [failed, setFailed] = useState<ShareFailure | null>(null)
   const [copied, setCopied] = useState(false)
+  /** Counts the notices, so one the same as the last still gets its full time. */
+  const [notice, setNotice] = useState(0)
 
   useEffect(() => {
     const onShow = (event: Event) => {
@@ -22,6 +24,7 @@ export function ShareToast() {
       setText(detail.text ?? null)
       setFailed(detail.failed ?? null)
       setCopied(false)
+      setNotice((n) => n + 1)
     }
     window.addEventListener(SHARE_TOAST_EVENT, onShow)
     return () => window.removeEventListener(SHARE_TOAST_EVENT, onShow)
@@ -34,7 +37,7 @@ export function ShareToast() {
       setFailed(null)
     }, HIDE_AFTER_MS)
     return () => window.clearTimeout(timer)
-  }, [text, failed])
+  }, [text, failed, notice])
 
   if (failed !== null) {
     return (
