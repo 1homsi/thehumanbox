@@ -324,6 +324,21 @@ describe('PeopleSprites', () => {
     expect(over.y[crownBase] - 1).toBe(Math.round(box.py - HUMAN_HEIGHT.adult - 2))
   })
 
+  it('marks the sick close up and on the selected person, not across a crowd', () => {
+    const sick = org('s', 10.3, 10.6, { diseases: [{ kind: 'cold', started_tick: 5 }] })
+    const drawn = (person: OrganismState, extra: object) => {
+      const { over, sprites } = setup()
+      sprites.rebuild(input([person], extra))
+      sprites.animate(1000, 1)
+      return over.count
+    }
+    const well = { ...sick, diseases: undefined }
+    const marks = (extra: object) => drawn(sick, extra) - drawn(well, extra)
+    expect(marks({ zoom: 1.5 })).toBe(0)
+    expect(marks({ zoom: 1.5, selectedId: 's' })).toBe(1)
+    expect(marks({ zoom: 3 })).toBe(1)
+  })
+
   it('draws a boat under a rider and an empty boat on the water', () => {
     const { body, sprites } = setup()
     const rider = org('r', 10, 10)

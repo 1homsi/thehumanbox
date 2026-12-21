@@ -111,6 +111,13 @@ fn direct_org_value_matches_the_serde_conversion() {
                     org.home_style_seed = 4;
                     org.zodiac = "owl".into();
                     org.birth_tick = 31;
+                    org.custom_name = Some("Mira".into());
+                    org.is_leader = true;
+                    org.religion_id = Some("rel1".into());
+                    org.piety = 0.456;
+                    org.literacy = 0.123;
+                    org.degrees = vec!["law".into(), "arts".into()];
+                    org.diseases = vec![("plague".into(), 40), ("cold".into(), 90)];
                     // Two long ids that share their first eight characters.
                     org.org_trust.insert("abcdefgh-one".into(), 0.9);
                     org.org_trust.insert("abcdefgh-two".into(), -0.7);
@@ -121,6 +128,8 @@ fn direct_org_value_matches_the_serde_conversion() {
                 1 => {
                     org.x = f32::NAN;
                     org.energy = f32::INFINITY;
+                    org.piety = f32::NAN;
+                    org.literacy = 0.004;
                     org.father_id = None;
                 }
                 _ => {}

@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import type { ReactNode } from 'react'
 import { kinLinks, type KinLink } from '../../../game/model/kin-links'
+import { isChief } from '../../../game/model/leadership'
 import { lifeStory } from '../../../game/model/life-story'
 import { familySentence } from '../../../game/model/family-lines'
 import { deathLine } from '../../../game/model/death'
@@ -8,6 +9,7 @@ import { doingNow, needLevel, standoutTraits, storyEvents } from '../../../game/
 import { lifeEntryText } from '../../../game/model/life-entry'
 import { formatNumber, formatPercent, t } from '../../../i18n'
 import type { OrganismState, OrgDetail } from '../../../shared/types'
+import { useWorldStore } from '../../../state/worldStore'
 import { PixelIcon, type SpriteName } from '../../toolbar/ToolSprite'
 import { Tooltip } from '../../toolbar/Tooltip'
 import { aspirationLabel, aspirationTip, moodLabel } from '../org-detail/icons'
@@ -219,7 +221,9 @@ export function StorySection({
   detail: OrgDetail | null
   nerd: boolean
 }) {
-  const lines = lifeStory(org, organisms ?? [], detail?.life_log ?? [])
+  const governments = useWorldStore((s) => s.world?.governments)
+  const person = { ...org, is_leader: isChief(org, governments) }
+  const lines = lifeStory(person, organisms ?? [], detail?.life_log ?? [])
   const family = familySentence(org, organisms ?? [])
   const events = storyEvents(detail?.life_log, nerd)
   return (

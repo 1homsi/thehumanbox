@@ -109,6 +109,44 @@ describe('OrgDetail', () => {
     expect(text).not.toContain('generation 0')
   })
 
+  it('shows a rename, a sickness and a faith as the frames report them, and drops them when they clear', () => {
+    useUIStore.setState({ nerdStats: true })
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = createRoot(host)
+    roots.push(root)
+    const show = (o: OrganismState) =>
+      act(() =>
+        root.render(
+          <OrgDetail
+            org={o}
+            onClose={() => {}}
+            onFollow={() => {}}
+            following={false}
+            religions={[{ id: 'rel1', name: 'The Living Way' }]}
+          />,
+        ),
+      )
+    show({
+      ...org('a'),
+      custom_name: 'Mira',
+      is_leader: true,
+      religion_id: 'rel1',
+      piety: 0.4,
+      diseases: [{ kind: 'plague', started_tick: 40 }],
+    })
+    expect(host.querySelector('.org-detail-name')?.textContent).toContain('Mira')
+    expect(host.querySelector('.person-chips')?.textContent).toContain('Chief')
+    expect(host.textContent).toContain('The Living Way')
+    expect(host.querySelector('.relation-tag.enemy')?.textContent).toContain('plague')
+
+    show({ ...org('a'), custom_name: 'Mira' })
+    expect(host.querySelector('.org-detail-name')?.textContent).toContain('Mira')
+    expect(host.querySelector('.person-chips')).toBeNull()
+    expect(host.textContent).not.toContain('The Living Way')
+    expect(host.querySelector('.relation-tag.enemy')).toBeNull()
+  })
+
   it('names a bond partner as the player named them', () => {
     useUIStore.setState({ nerdStats: true })
     const partner = { ...org('b'), name: 'B-GEN', custom_name: 'Bea' } as OrganismState

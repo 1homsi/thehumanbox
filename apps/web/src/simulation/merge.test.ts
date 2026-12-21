@@ -423,6 +423,72 @@ describe('mergeFrame null-clear identity stability', () => {
   })
 })
 
+describe('mergeFrame person facts', () => {
+  const FACTS = {
+    custom_name: 'Mira',
+    is_leader: true,
+    religion_id: 'rel1',
+    piety: 0.4,
+    literacy: 0.7,
+    degrees: ['law'],
+    diseases: [{ kind: 'plague', started_tick: 40 }],
+  }
+  const full = (rows: object[], frameId = 1) =>
+    baseFrame({
+      frame_id: frameId,
+      frame_kind: 'full',
+      organisms_complete: true,
+      organisms: rows as OrganismState[],
+    })
+  const delta = (hot: object) => baseFrame({ frame_id: 2, organisms_hot: hot as never })
+
+  it('takes a full row without facts as cleared, and keeps the cold fields it does not send', () => {
+    const caches = emptyCaches()
+    mergeFrame(full([{ id: 'a', name: 'Alia', x: 1, ...FACTS }]), caches)
+    expect(caches.organisms.get('a')).toMatchObject(FACTS)
+
+    // The server's periodic full: hot fields and facts only. The sickness is over, another leads.
+    mergeFrame(full([{ id: 'a', x: 2, custom_name: 'Mira', religion_id: 'rel2', piety: 0.2 }], 2), caches)
+    expect(caches.organisms.get('a')).toEqual({
+      id: 'a',
+      name: 'Alia',
+      x: 2,
+      custom_name: 'Mira',
+      religion_id: 'rel2',
+      piety: 0.2,
+    })
+  })
+
+  it('applies changed facts from a delta to that person only, clearing what it leaves out', () => {
+    const caches = emptyCaches()
+    mergeFrame(
+      full([
+        { id: 'a', name: 'Alia', ...FACTS },
+        { id: 'b', name: 'Bora', ...FACTS },
+        { id: 'c', name: 'Cato' },
+      ]),
+      caches,
+    )
+    const [b, c] = [caches.organisms.get('b'), caches.organisms.get('c')]
+    mergeFrame(delta({ ids: ['a', 'b', 'c'], facts: [[0, { custom_name: 'Ada' }]] }), caches)
+    expect(caches.organisms.get('a')).toEqual({ id: 'a', name: 'Alia', custom_name: 'Ada' })
+    expect(caches.organisms.get('b')).toBe(b)
+    expect(caches.organisms.get('c')).toBe(c)
+
+    mergeFrame(delta({ ids: ['c'], facts: [[0, { is_leader: true }]] }), caches)
+    expect(caches.organisms.get('c')).toEqual({ id: 'c', name: 'Cato', is_leader: true })
+  })
+
+  it('leaves facts alone when a delta has no facts column or an empty one', () => {
+    const caches = emptyCaches()
+    mergeFrame(full([{ id: 'a', name: 'Alia', ...FACTS }]), caches)
+    const before = caches.organisms.get('a')
+    mergeFrame(delta({ ids: ['a'] }), caches)
+    mergeFrame(delta({ ids: ['a'], facts: [] }), caches)
+    expect(caches.organisms.get('a')).toBe(before)
+  })
+})
+
 describe('mergeFrame trade network handling', () => {
   it('retains moving routes across sparse deltas and accepts authoritative empty arrays', () => {
     const caches = emptyCaches()
