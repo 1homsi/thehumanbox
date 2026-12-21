@@ -645,6 +645,14 @@
     },
     "dismiss": "Dismiss"
   },
+  "farewell": {
+    "title": "Farewell, {name}",
+    "age": "Died at age {age}",
+    "read": "Read their life",
+    "followChild": "Follow their child {name}",
+    "followPartner": "Follow their partner {name}",
+    "dismiss": "Dismiss"
+  },
   "world": {
     "now": {
       "title": "RIGHT NOW",

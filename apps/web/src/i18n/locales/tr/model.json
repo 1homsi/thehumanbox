@@ -309,10 +309,14 @@
     "childOfOne": "{parent}’ın çocuğu.",
     "trade": "{trade} mesleğine başladı.",
     "chief": "Kabileyi reis olarak yönetiyor.",
+    "chiefPast": "Kabileyi reis olarak yönetti.",
     "partnered": "{name} ile birlikte.",
     "hasPartner": "Bir eşi var.",
     "children": {
       "other": "{count} çocuğu var."
+    },
+    "childrenPast": {
+      "other": "{count} çocuğu oldu."
     },
     "event": "{text}.",
     "living": {

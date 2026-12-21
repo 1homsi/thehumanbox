@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { loadLocale } from '../../i18n'
-import { lifeStory, type StoryPerson } from './life-story'
+import { lifeStory, shortLifeStory, type StoryPerson } from './life-story'
 
 const base: StoryPerson = {
   id: 'me',
@@ -66,5 +66,49 @@ describe('lifeStory', () => {
       'Apprenticed to Mum and took up their trade.',
       'Living, 30 days old.',
     ])
+  })
+})
+
+describe('shortLifeStory', () => {
+  const dead: StoryPerson = {
+    ...base,
+    alive: false,
+    parent_id: 'mum',
+    specialty: 'healer',
+    children_count: 1,
+  }
+  const mum: StoryPerson = { ...base, id: 'mum', name: 'Mira' }
+
+  it('keeps the most telling lines, in story order, and leaves the death out', () => {
+    expect(shortLifeStory(dead, [mum])).toEqual(['Took up the trade of healer.', 'Parent of 1 child.'])
+    expect(shortLifeStory({ ...dead, is_leader: true }, [mum])).toEqual([
+      'Led the tribe as its chief.',
+      'Parent of 1 child.',
+    ])
+    expect(shortLifeStory({ ...base, alive: false }, [])).toEqual([])
+  })
+
+  it('names the trade in the language of the sentence', async () => {
+    await loadLocale('de')
+    try {
+      const person: StoryPerson = { ...base, alive: false, specialty: 'hunter' }
+      expect(shortLifeStory(person, [])).toEqual(['Hat den Beruf Jäger ergriffen.'])
+      expect(shortLifeStory({ ...person, specialty: 'star_gazer' }, [])[0]).toContain('star gazer')
+    } finally {
+      await loadLocale('en')
+    }
+  })
+
+  it('agrees the number of children with the language', async () => {
+    await loadLocale('ru')
+    try {
+      const line = (children_count: number) =>
+        shortLifeStory({ ...base, alive: false, children_count }, []).join()
+      expect(line(1)).toBe('Родитель 1 ребёнка.')
+      expect(line(3)).toBe('Родитель 3 детей.')
+      expect(line(21)).toBe('Родитель 21 ребёнка.')
+    } finally {
+      await loadLocale('en')
+    }
   })
 })

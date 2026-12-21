@@ -330,6 +330,7 @@
     "childOfOne": "Ребёнок {parent}.",
     "trade": "Занялся ремеслом: {trade}.",
     "chief": "Правит племенем как вождь.",
+    "chiefPast": "Правил племенем как вождь.",
     "partnered": "Состоял(а) в паре с {name}.",
     "hasPartner": "Есть партнёр.",
     "children": {
@@ -337,6 +338,12 @@
       "few": "Имеет {count} ребёнка.",
       "many": "Имеет {count} детей.",
       "other": "Имеет {count} детей."
+    },
+    "childrenPast": {
+      "one": "Родитель {count} ребёнка.",
+      "few": "Родитель {count} детей.",
+      "many": "Родитель {count} детей.",
+      "other": "Родитель {count} детей."
     },
     "event": "{text}.",
     "living": {

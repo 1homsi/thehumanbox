@@ -645,6 +645,14 @@
     },
     "dismiss": "Fechar"
   },
+  "farewell": {
+    "title": "Adeus, {name}",
+    "age": "Morreu aos {age}",
+    "read": "Ler a biografia",
+    "followChild": "Seguir filho/a {name}",
+    "followPartner": "Seguir parceiro/a {name}",
+    "dismiss": "Fechar"
+  },
   "world": {
     "now": {
       "title": "AGORA",

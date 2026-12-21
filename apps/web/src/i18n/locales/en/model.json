@@ -322,9 +322,14 @@
     "childOfOne": "Child of {parent}.",
     "trade": "Took up the trade of {trade}.",
     "chief": "Rules the tribe as its chief.",
+    "chiefPast": "Led the tribe as its chief.",
     "partnered": "Partnered with {name}.",
     "hasPartner": "Has a partner.",
     "children": {
+      "one": "Parent of {count} child.",
+      "other": "Parent of {count} children."
+    },
+    "childrenPast": {
       "one": "Parent of {count} child.",
       "other": "Parent of {count} children."
     },

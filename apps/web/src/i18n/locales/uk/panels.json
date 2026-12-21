@@ -679,6 +679,14 @@
     "more": "Ще племен без їжі: {count}",
     "dismiss": "Закрити"
   },
+  "farewell": {
+    "title": "Прощавай, {name}",
+    "age": "Помер у віці {age}",
+    "read": "Прочитати про життя",
+    "followChild": "Стежити за дитиною: {name}",
+    "followPartner": "Стежити за партнером: {name}",
+    "dismiss": "Закрити"
+  },
   "world": {
     "now": {
       "title": "ЗАРАЗ",

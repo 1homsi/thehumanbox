@@ -639,6 +639,14 @@
     "more": "{count} kabilenin daha yiyeceği az",
     "dismiss": "Kapat"
   },
+  "farewell": {
+    "title": "Elveda, {name}",
+    "age": "{age} yaşadı",
+    "read": "Hayatını oku",
+    "followChild": "{name} adlı çocuğunu izle",
+    "followPartner": "{name} adlı eşini izle",
+    "dismiss": "Kapat"
+  },
   "world": {
     "now": {
       "title": "ŞU ANDA",

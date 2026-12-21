@@ -629,6 +629,14 @@
     "more": "另有 {count} 个部落缺少食物",
     "dismiss": "关闭"
   },
+  "farewell": {
+    "title": "永别了，{name}",
+    "age": "享年 {age}",
+    "read": "查看生平",
+    "followChild": "跟随其子女{name}",
+    "followPartner": "跟随其伴侣{name}",
+    "dismiss": "关闭"
+  },
   "world": {
     "now": {
       "title": "此刻",

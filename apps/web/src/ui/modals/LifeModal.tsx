@@ -90,18 +90,21 @@ function EventRow({ ev }: { ev: LifeEvent }) {
 interface Props {
   orgId: string
   orgName: string
+  /** A life already read, shown as it was instead of being looked up again. */
+  known?: OrgLife | null
   onClose: () => void
 }
 
 import { discoveryWord, memoryKindWord } from '../sim-words'
 
-export function LifeModal({ orgId, orgName, onClose }: Props) {
+export function LifeModal({ orgId, orgName, known, onClose }: Props) {
   const { apiEnabled, loadLocalOrgLife } = useSimulationData()
-  const [life, setLife] = useState<OrgLife | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [life, setLife] = useState<OrgLife | null>(known ?? null)
+  const [loading, setLoading] = useState(!known)
   const [error, setError] = useState(false)
 
   useEffect(() => {
+    if (known) return
     setLoading(true)
     setError(false)
     setLife(null)
@@ -135,7 +138,7 @@ export function LifeModal({ orgId, orgName, onClose }: Props) {
       cancelled = true
       ctrl.abort()
     }
-  }, [apiEnabled, loadLocalOrgLife, orgId])
+  }, [apiEnabled, known, loadLocalOrgLife, orgId])
 
   const ageInDays = life ? Math.floor(life.age_ticks / DAY_LENGTH) : 0
 

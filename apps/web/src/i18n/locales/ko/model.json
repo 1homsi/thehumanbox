@@ -309,10 +309,14 @@
     "childOfOne": "{parent}의 자식.",
     "trade": "{trade} 일을 시작했다.",
     "chief": "족장으로서 부족을 다스린다.",
+    "chiefPast": "족장으로서 부족을 다스렸다.",
     "partnered": "{name}와 짝을 이뤘다.",
     "hasPartner": "배우자가 있다.",
     "children": {
       "other": "자녀 {count}명의 부모."
+    },
+    "childrenPast": {
+      "other": "자녀 {count}명을 두었다."
     },
     "event": "{text}.",
     "living": {
