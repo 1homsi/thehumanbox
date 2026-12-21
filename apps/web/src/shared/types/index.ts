@@ -667,6 +667,47 @@ export interface TribalRelation {
   status: 'ally' | 'neutral' | 'rivals'
 }
 
+/** One kind of memory behind how two tribes stand: a code to word, above 0 for goodwill and below for a grudge. */
+export interface RelationReason {
+  kind: string
+  weight: number
+  /** Times it happened, only for kinds the world tallies event by event. */
+  count?: number
+}
+
+/** The strongest living memories between two tribes. */
+export interface RelationReasons {
+  a: string
+  b: string
+  reasons: RelationReason[]
+}
+
+/** A war between two tribes, being fought or lately over. */
+export interface WarInfo {
+  id: number
+  attacker: string
+  defender: string
+  /** Tribes that joined on the defender's side. */
+  allies: string[]
+  reason: string
+  started_tick: number
+  /** Above 0 the attacker is ahead, below 0 the defender. */
+  score: number
+  /** Only once the war is over, with the fields below. */
+  ended_tick?: number
+  outcome?: string | null
+  /** Null when both sides made peace. */
+  winner?: string | null
+  towns_ceded?: number
+  tiles_ceded?: number
+}
+
+/** How near a tribe's poor are to rising up. */
+export interface TribeUnrest {
+  lineage_id: string
+  state: 'restless' | 'protest' | 'brink'
+}
+
 export interface WorldHistory {
   births: number
   /** Births and deaths in each calendar year from year 0 (see sim History). */
@@ -820,6 +861,10 @@ export interface WorldState {
   story_history: StoryEntry[]
   pop_history: [number, number][]
   tribal_relations: TribalRelation[]
+  /** Missing, with `wars` and `lineage_unrest`, from worlds and servers older than these. */
+  relation_reasons?: RelationReasons[]
+  wars?: WarInfo[]
+  lineage_unrest?: TribeUnrest[]
   lineage_sizes: { id: string; count: number }[]
   lineage_names?: Record<string, string>
   /** Most common vocabulary words by lineage, included in cold/full frames. */

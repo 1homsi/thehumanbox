@@ -77,6 +77,25 @@ function typeInto(input: HTMLInputElement, value: string) {
 }
 
 describe('TribeCard', () => {
+  it('says when the poor are stirring, and nothing when they are calm or the world does not tell', () => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = createRoot(host)
+    roots.push(root)
+    act(() => useUIStore.setState({ focus: 'lineage:a' }))
+    const show = (lineage_unrest?: WorldState['lineage_unrest']) =>
+      act(() => root.render(card({ ...world(['a', 'b']), lineage_unrest })))
+
+    show([{ lineage_id: 'a', state: 'protest' }])
+    expect(host.textContent).toContain(t('panels.tribe.unrest.protest'))
+    show([{ lineage_id: 'a', state: 'brink' }])
+    expect(host.textContent).toContain(t('panels.tribe.unrest.brink'))
+    show([{ lineage_id: 'b', state: 'brink' }])
+    expect(host.querySelector('.tribe-war')).toBeNull()
+    show(undefined)
+    expect(host.querySelector('.tribe-war')).toBeNull()
+  })
+
   it('closes on one press of the ×, without following the tribe', () => {
     const host = document.createElement('div')
     document.body.append(host)

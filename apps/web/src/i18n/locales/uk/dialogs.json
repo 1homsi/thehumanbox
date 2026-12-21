@@ -257,6 +257,40 @@
       "ended": "завершено",
       "ongoing": "триває"
     },
+    "wars": {
+      "cause": {
+        "land": "Війна за землю",
+        "water": "Війна за воду",
+        "revenge": "Війна з помсти",
+        "ambition": "Війна заради слави",
+        "faith": "Війна за віру",
+        "independence": "Війна за незалежність",
+        "succession": "Війна за престол",
+        "unknown": "Війна"
+      },
+      "ahead": "перевага: {side}",
+      "even": "сили рівні",
+      "outcome": {
+        "peace": "сторони уклали мир",
+        "border_change": "землю отримує {winner}, втрачає {loser}",
+        "held": "{winner} утримує свої землі",
+        "tribute": "{loser} платить данину, її отримує {winner}",
+        "absorption": "{loser} переходить під владу: {winner}",
+        "independence": "{winner} здобуває свободу"
+      },
+      "townsCeded": {
+        "one": "віддано {count} місто",
+        "few": "віддано {count} міста",
+        "many": "віддано {count} міст",
+        "other": "віддано {count} міста"
+      },
+      "tilesCeded": {
+        "one": "віддано {count} клітинку землі",
+        "few": "віддано {count} клітинки землі",
+        "many": "віддано {count} клітинок землі",
+        "other": "віддано {count} клітинки землі"
+      }
+    },
     "diplomacy": {
       "heading": "Дипломатія",
       "empty": "Договорів ще немає",

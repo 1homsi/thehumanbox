@@ -257,6 +257,40 @@
       "ended": "завершён",
       "ongoing": "продолжается"
     },
+    "wars": {
+      "cause": {
+        "land": "Война за землю",
+        "water": "Война за воду",
+        "revenge": "Война из мести",
+        "ambition": "Война ради славы",
+        "faith": "Война за веру",
+        "independence": "Война за независимость",
+        "succession": "Война за престол",
+        "unknown": "Война"
+      },
+      "ahead": "перевес: {side}",
+      "even": "силы равны",
+      "outcome": {
+        "peace": "стороны заключили мир",
+        "border_change": "землю получает {winner}, теряет {loser}",
+        "held": "{winner} удерживает свои земли",
+        "tribute": "{loser} платит дань, её получает {winner}",
+        "absorption": "{loser} переходит под власть: {winner}",
+        "independence": "{winner} обретает свободу"
+      },
+      "townsCeded": {
+        "one": "уступлен {count} город",
+        "few": "уступлено {count} города",
+        "many": "уступлено {count} городов",
+        "other": "уступлено {count} города"
+      },
+      "tilesCeded": {
+        "one": "уступлена {count} клетка земли",
+        "few": "уступлено {count} клетки земли",
+        "many": "уступлено {count} клеток земли",
+        "other": "уступлено {count} клетки земли"
+      }
+    },
     "diplomacy": {
       "heading": "Дипломатия",
       "empty": "Договоров пока нет",

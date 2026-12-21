@@ -297,6 +297,12 @@
     "wealth": "wealth {gap}",
     "onBrink": "on the brink: {line} of {peak}, {reason}",
     "atWar": "at war with {enemies}",
+    "unrest": {
+      "title": "Unrest grows while a few hold most of the wealth and most people are poor. It settles as the gap closes.",
+      "restless": "The poor are growing restless",
+      "protest": "The poor are protesting to their rulers",
+      "brink": "The poor are close to rising up"
+    },
     "makePeace": "make peace",
     "granary": {
       "one": "granary: {count} measure of grain",
@@ -495,6 +501,27 @@
       },
       "allied": "allied with {names}",
       "rivals": "at odds with {names}",
+      "because": "{name} ({reasons})",
+      "reason": {
+        "trade": "trade",
+        "gift": "gifts",
+        "relief": "help in hard times",
+        "marriage": "marriages",
+        "aid": "help in war",
+        "peace": "peace made",
+        "raid": "raids",
+        "raids": {
+          "one": "{count} raid",
+          "other": "{count} raids"
+        },
+        "battle": "battles",
+        "betrayal": "a betrayal",
+        "border": "a border quarrel",
+        "land_taken": "land taken",
+        "tribute": "tribute",
+        "shared_faith": "a shared faith",
+        "festival": "a shared festival"
+      },
       "neutral": "neutral toward {names}",
       "stanceNone": "No neighbours they know of",
       "next": "About to try: {step}",

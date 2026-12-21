@@ -5,7 +5,7 @@ import { useUIStore } from '../../state/store'
 import { trackEvent } from '../../shared/observability'
 import { popHistory, tribeSeries } from '../../state/worldStore'
 import { sparklinePoints, trend } from '../../game/model/pop-history'
-import type { PrayerInfo, WorldState } from '../../shared/types'
+import type { PrayerInfo, TribeUnrest, WorldState } from '../../shared/types'
 import { lineageColor } from '../../shared/constants'
 import { PRAYER_KINDS, prayerPleaText } from '../../game/model/prayers'
 import { lossLine, PERIL_HELP, perilOf, remainingLine, tribeHome } from '../../game/model/tribe-peril'
@@ -281,6 +281,12 @@ function guideText(line: GuideLine): string {
   }
 }
 
+const UNREST_KEYS: Record<TribeUnrest['state'], MessageKey> = {
+  restless: 'panels.tribe.unrest.restless',
+  protest: 'panels.tribe.unrest.protest',
+  brink: 'panels.tribe.unrest.brink',
+}
+
 const TRADE_KEYS: Record<string, MessageKey> = {
   woodcutting: 'panels.tribe.history.crafts.woodcutting',
   quarrying: 'panels.tribe.history.crafts.quarrying',
@@ -337,6 +343,8 @@ export function TribeCard({ world, onAnswer, onTool, onRename, onTeach }: Props)
   )
   const relations = relationsLine(relationsOf(world, status.id))
   const leadership = leadershipOf(world, status.id)
+  const unrest = world.lineage_unrest?.find((u) => u.lineage_id === status.id)?.state
+  const unrestKey = unrest && UNREST_KEYS[unrest]
   const festival = festivalLabel(world.festivals, status.id)
   const peril = perilOf(world, status.id)
   const losses = lossLine(world.tribe_losses?.[status.id])
@@ -449,6 +457,11 @@ export function TribeCard({ world, onAnswer, onTool, onRename, onTeach }: Props)
           >
             {t('panels.tribe.makePeace')}
           </button>
+        </div>
+      )}
+      {unrestKey && (
+        <div className="tribe-peril tribe-war" role="status" title={t('panels.tribe.unrest.title')}>
+          <span>{t(unrestKey)}</span>
         </div>
       )}
       {helpNote && (

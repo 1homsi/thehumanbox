@@ -316,6 +316,12 @@
     "wealth": "bogactwo {gap}",
     "onBrink": "na krawędzi: {line} z {peak}, {reason}",
     "atWar": "w stanie wojny z: {enemies}",
+    "unrest": {
+      "title": "Niepokój rośnie, gdy nieliczni mają większość bogactwa, a większość ludzi jest biedna. Opada, gdy ta przepaść maleje.",
+      "restless": "Biedni zaczynają się burzyć",
+      "protest": "Biedni protestują przeciw rządzącym",
+      "brink": "Biedni są o krok od powstania"
+    },
     "makePeace": "zawrzyj pokój",
     "granary": "spichlerz: {count} miar zboża",
     "bakery": "piekarnia: {count} bochenków",
@@ -518,6 +524,29 @@
       },
       "allied": "sprzymierzone z {names}",
       "rivals": "w sporze z {names}",
+      "because": "{name} ({reasons})",
+      "reason": {
+        "trade": "handel",
+        "gift": "dary",
+        "relief": "pomoc w ciężkich czasach",
+        "marriage": "małżeństwa",
+        "aid": "pomoc na wojnie",
+        "peace": "zawarty pokój",
+        "raid": "najazdy",
+        "raids": {
+          "one": "{count} najazd",
+          "few": "{count} najazdy",
+          "many": "{count} najazdów",
+          "other": "{count} najazdu"
+        },
+        "battle": "bitwy",
+        "betrayal": "zdrada",
+        "border": "spór o granicę",
+        "land_taken": "zabrana ziemia",
+        "tribute": "trybut",
+        "shared_faith": "wspólna wiara",
+        "festival": "wspólne święto"
+      },
       "neutral": "neutralne wobec {names}",
       "stanceNone": "Nie znają żadnych sąsiadów",
       "next": "Zamierzają spróbować: {step}",

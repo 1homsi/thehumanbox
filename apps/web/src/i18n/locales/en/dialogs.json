@@ -251,6 +251,36 @@
       "ended": "ended",
       "ongoing": "ongoing"
     },
+    "wars": {
+      "cause": {
+        "land": "War over land",
+        "water": "War over water",
+        "revenge": "War of revenge",
+        "ambition": "War for glory",
+        "faith": "War over faith",
+        "independence": "War of independence",
+        "succession": "War for the throne",
+        "unknown": "War"
+      },
+      "ahead": "{side} ahead",
+      "even": "evenly matched",
+      "outcome": {
+        "peace": "both sides made peace",
+        "border_change": "{winner} took land from {loser}",
+        "held": "{winner} held its ground",
+        "tribute": "{loser} pays tribute to {winner}",
+        "absorption": "{loser} came under the rule of {winner}",
+        "independence": "{winner} won its freedom"
+      },
+      "townsCeded": {
+        "one": "{count} town ceded",
+        "other": "{count} towns ceded"
+      },
+      "tilesCeded": {
+        "one": "{count} tile of land ceded",
+        "other": "{count} tiles of land ceded"
+      }
+    },
     "diplomacy": {
       "heading": "Diplomacy",
       "empty": "No treaties yet",

@@ -13,6 +13,8 @@ use crate::sim::simulation::Simulation;
 pub const UNREST_PER_DAY: f32 = 0.2;
 /// Unrest at which the poor rise up.
 pub const UNREST_THRESHOLD: f32 = 1.0;
+/// Unrest at which the poor petition their government.
+pub const PETITION_AT: f32 = 0.5;
 /// Unrest a tribe calms by each day it is not stark and mostly poor.
 const UNREST_CALM_PER_DAY: f32 = 0.1;
 /// Share of people who must be poor for the poor to rise.
@@ -58,7 +60,7 @@ pub(crate) fn tick_unrest(sim: &mut Simulation, tick: u64) {
         let u = sim.lineage_unrest.entry(lid.clone()).or_insert(0.0);
         let before = *u;
         *u += UNREST_PER_DAY;
-        if before < 0.5 && *u >= 0.5 {
+        if before < PETITION_AT && *u >= PETITION_AT {
             petition(sim, &lid, &poor, tick);
             continue;
         }

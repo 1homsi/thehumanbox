@@ -245,6 +245,30 @@
       "ended": "종료",
       "ongoing": "진행 중"
     },
+    "wars": {
+      "cause": {
+        "land": "땅을 둘러싼 전쟁",
+        "water": "물을 둘러싼 전쟁",
+        "revenge": "복수 전쟁",
+        "ambition": "영광을 위한 전쟁",
+        "faith": "신앙 전쟁",
+        "independence": "독립 전쟁",
+        "succession": "왕위를 둘러싼 전쟁",
+        "unknown": "전쟁"
+      },
+      "ahead": "{side} 우세",
+      "even": "팽팽함",
+      "outcome": {
+        "peace": "양측이 평화를 맺음",
+        "border_change": "{winner}이(가) {loser}의 땅을 빼앗음",
+        "held": "{winner}이(가) 버텨 냄",
+        "tribute": "{loser}이(가) {winner}에 조공을 바침",
+        "absorption": "{loser}이(가) {winner}의 지배를 받게 됨",
+        "independence": "{winner}이(가) 자유를 쟁취함"
+      },
+      "townsCeded": "마을 {count}개 할양",
+      "tilesCeded": "땅 {count}타일 할양"
+    },
     "diplomacy": {
       "heading": "외교",
       "empty": "아직 조약이 없습니다",

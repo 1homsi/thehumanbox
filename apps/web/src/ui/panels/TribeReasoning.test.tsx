@@ -60,6 +60,43 @@ describe('TribeReasoning', () => {
     expect(text).toContain(t('panels.tribe.why.next', { step: t('panels.tribe.why.step.water') }))
   })
 
+  it('tells what lies behind an alliance and a feud, passing over a kind it has no words for', () => {
+    const host = render(
+      {
+        tick: 10,
+        organisms: [],
+        lineage_names: { a: 'Ash', b: 'Bren', c: 'Cedar' },
+        tribal_relations: [
+          { a: 'a', b: 'b', attitude: -0.8, status: 'rivals' },
+          { a: 'a', b: 'c', attitude: 0.8, status: 'ally' },
+        ],
+        relation_reasons: [
+          {
+            a: 'a',
+            b: 'b',
+            reasons: [
+              { kind: 'raid', weight: -0.6, count: 3 },
+              { kind: 'betrayal', weight: -0.4 },
+            ],
+          },
+          {
+            a: 'a',
+            b: 'c',
+            reasons: [
+              { kind: 'marriage', weight: 0.3 },
+              { kind: 'not_known_yet', weight: 0.2 },
+            ],
+          },
+        ],
+        tribe_work: {},
+        lineage_strategies: {},
+      } as unknown as WorldState,
+      status(),
+    )
+    expect(host.textContent).toContain('at odds with Bren (3 raids, a betrayal)')
+    expect(host.textContent).toContain('allied with Cedar (marriages)')
+  })
+
   it('reports a guided campaign and an idle, quiet tribe when nothing presses', () => {
     const host = render(
       {

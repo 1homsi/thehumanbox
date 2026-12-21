@@ -245,6 +245,30 @@
       "ended": "已结束",
       "ongoing": "进行中"
     },
+    "wars": {
+      "cause": {
+        "land": "土地之战",
+        "water": "水源之战",
+        "revenge": "复仇之战",
+        "ambition": "荣耀之战",
+        "faith": "信仰之战",
+        "independence": "独立战争",
+        "succession": "王位之战",
+        "unknown": "战争"
+      },
+      "ahead": "{side}占上风",
+      "even": "势均力敌",
+      "outcome": {
+        "peace": "双方议和",
+        "border_change": "{winner}夺取了{loser}的土地",
+        "held": "{winner}守住了阵地",
+        "tribute": "{loser}向{winner}进贡",
+        "absorption": "{loser}归于{winner}统治",
+        "independence": "{winner}赢得了自由"
+      },
+      "townsCeded": "割让 {count} 座城镇",
+      "tilesCeded": "割让 {count} 格土地"
+    },
     "diplomacy": {
       "heading": "外交",
       "empty": "暂无条约",

@@ -245,6 +245,36 @@
       "ended": "beendet",
       "ongoing": "laufend"
     },
+    "wars": {
+      "cause": {
+        "land": "Krieg um Land",
+        "water": "Krieg um Wasser",
+        "revenge": "Rachekrieg",
+        "ambition": "Krieg um Ruhm",
+        "faith": "Glaubenskrieg",
+        "independence": "Unabhängigkeitskrieg",
+        "succession": "Krieg um den Thron",
+        "unknown": "Krieg"
+      },
+      "ahead": "{side} im Vorteil",
+      "even": "ausgeglichen",
+      "outcome": {
+        "peace": "beide Seiten schlossen Frieden",
+        "border_change": "{winner} nahm Land von {loser}",
+        "held": "{winner} hielt stand",
+        "tribute": "{loser} zahlt Tribut an {winner}",
+        "absorption": "{loser} kam unter die Herrschaft von {winner}",
+        "independence": "{winner} errang die Freiheit"
+      },
+      "townsCeded": {
+        "one": "{count} Stadt abgetreten",
+        "other": "{count} Städte abgetreten"
+      },
+      "tilesCeded": {
+        "one": "{count} Kachel Land abgetreten",
+        "other": "{count} Kacheln Land abgetreten"
+      }
+    },
     "diplomacy": {
       "heading": "Diplomatie",
       "empty": "Noch keine Verträge",

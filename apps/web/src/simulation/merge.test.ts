@@ -724,3 +724,29 @@ it('retains actual market and food readings only until replaced', () => {
   expect(reset.labor).toEqual({})
   expect(reset.lineage_food_stores).toEqual([])
 })
+
+describe('mergeFrame wars, grudges and unrest', () => {
+  it('keeps them across deltas and takes a full frame that empties them', () => {
+    const caches = emptyCaches()
+    const war = { id: 1, attacker: 'a', defender: 'b', allies: [], reason: 'land', started_tick: 0, score: 0 }
+    const reasons = [{ a: 'a', b: 'b', reasons: [{ kind: 'raid', weight: -0.5, count: 2 }] }]
+    const unrest = [{ lineage_id: 'a', state: 'brink' as const }]
+    const full = { frame_kind: 'full' as const, organisms_complete: true }
+    const step = (over: Partial<IncomingWorldFrame>) =>
+      (caches.prevWorld = mergeFrame(baseFrame(over), caches).next)
+
+    // A server from before these existed.
+    expect(step(full).wars).toBeUndefined()
+    step({ ...full, frame_id: 2, wars: [war], relation_reasons: reasons, lineage_unrest: unrest })
+    expect(step({ frame_id: 3 })).toMatchObject({
+      wars: [war],
+      relation_reasons: reasons,
+      lineage_unrest: unrest,
+    })
+    expect(step({ ...full, frame_id: 4, wars: [], relation_reasons: [], lineage_unrest: [] })).toMatchObject({
+      wars: [],
+      relation_reasons: [],
+      lineage_unrest: [],
+    })
+  })
+})

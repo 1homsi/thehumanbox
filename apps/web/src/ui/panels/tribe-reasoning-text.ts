@@ -1,6 +1,8 @@
 /** The sentences a tribe's reasoning is told in: on its card, and in the first game's opening. */
-import { formatNumber, t, type MessageKey } from '../../i18n'
+import { formatNumber, hasMessage, t, type MessageKey } from '../../i18n'
+import type { RelationReason } from '../../shared/types'
 import {
+  type Neighbour,
   type TribeReasoning as TribeReasoningResult,
   type NextStep,
   type Objective,
@@ -47,10 +49,25 @@ export function workLine(work: Work[]): string {
   return t('panels.tribe.why.doing', { list })
 }
 
+/** What two tribes remember of each other, or null for a kind this version has no words for. */
+function reasonWord({ kind, count }: RelationReason): string | null {
+  if (kind === 'raid' && count) return t('panels.tribe.why.reason.raids', { count: formatNumber(count) })
+  const key = `panels.tribe.why.reason.${kind}`
+  return hasMessage(key) ? t(key as MessageKey) : null
+}
+
+/** A neighbour with what lies behind the friendship or the feud, e.g. "Bren (2 raids, a betrayal)". */
+function neighbourText({ name, reasons }: Neighbour): string {
+  const words = reasons.map(reasonWord).filter((word) => word !== null)
+  return words.length ? t('panels.tribe.why.because', { name, reasons: words.join(', ') }) : name
+}
+
 export function stanceLine(s: Stance): string {
   const parts: string[] = []
-  if (s.allied.length) parts.push(t('panels.tribe.why.allied', { names: s.allied.join(', ') }))
-  if (s.rivals.length) parts.push(t('panels.tribe.why.rivals', { names: s.rivals.join(', ') }))
+  if (s.allied.length)
+    parts.push(t('panels.tribe.why.allied', { names: s.allied.map(neighbourText).join(', ') }))
+  if (s.rivals.length)
+    parts.push(t('panels.tribe.why.rivals', { names: s.rivals.map(neighbourText).join(', ') }))
   if (s.neutral.length) parts.push(t('panels.tribe.why.neutral', { names: s.neutral.join(', ') }))
   return parts.length ? parts.join(' · ') : t('panels.tribe.why.stanceNone')
 }

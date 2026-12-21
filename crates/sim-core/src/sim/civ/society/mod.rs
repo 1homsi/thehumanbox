@@ -19,6 +19,7 @@ pub mod relations;
 pub mod relief;
 pub mod rulers;
 pub mod settlements;
+pub mod standing_json;
 pub mod store_thefts;
 pub mod supply;
 pub mod town_roles;
