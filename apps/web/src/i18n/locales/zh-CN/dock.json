@@ -514,6 +514,7 @@
     "didNotWork": "在这里没有起作用"
   },
   "time": {
+    "tryFaster": "试试用 4 倍速看村庄发展。",
     "pause": "暂停",
     "resume": "继续",
     "play": "开始",

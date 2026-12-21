@@ -45,6 +45,23 @@ const tab = (label: string) =>
   )!
 
 describe('ChroniclesModal dates', () => {
+  it('indexes residents once instead of scanning the population for each Lives row', () => {
+    const scan = vi.spyOn(world.organisms, 'find')
+    try {
+      renderChronicles(
+        [],
+        Array.from({ length: 150 }, (_, i) => ({
+          tick: i + 1,
+          text: `Resident${i} became an elder among the people`,
+        })),
+      )
+      expect(document.querySelectorAll('.chron-row').length).toBe(150)
+      expect(scan).not.toHaveBeenCalled()
+    } finally {
+      scan.mockRestore()
+    }
+  })
+
   it('heads each day once, counting from day 1 like the calendar tag', () => {
     renderChronicles(
       [],

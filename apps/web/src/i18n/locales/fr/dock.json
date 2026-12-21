@@ -514,6 +514,7 @@
     "didNotWork": "n'a pas fonctionné ici"
   },
   "time": {
+    "tryFaster": "À 4×, regarde ton village grandir.",
     "pause": "pause",
     "resume": "reprendre",
     "play": "lecture",

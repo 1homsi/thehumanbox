@@ -514,6 +514,7 @@
     "didNotWork": "qui non ha funzionato"
   },
   "time": {
+    "tryFaster": "A 4× vedrai crescere il villaggio.",
     "pause": "pausa",
     "resume": "riprendi",
     "play": "riproduci",

@@ -514,6 +514,7 @@
     "didNotWork": "did not work here"
   },
   "time": {
+    "tryFaster": "Try 4× to watch your village grow.",
     "pause": "pause",
     "resume": "resume",
     "play": "play",

@@ -49,6 +49,7 @@ import {
 import { hotkeysFor, toolForHotkey } from './tool-hotkeys'
 import { typingTarget } from '../../game/model/shortcuts'
 import { formatNumber, t } from '../../i18n'
+import { takeTutorialHandoff } from '../../state/tutorial'
 import { openingHides, useOpeningGuide } from '../../state/opening-guide'
 import { DOCK_TAB_STORAGE_KEY } from '../../shared/empty-world'
 import { useIsPhoneSheetViewport } from '../../shared/hooks/useIsPhoneSheetViewport'
@@ -368,6 +369,19 @@ export function SandboxToolbar({
   const [savedTabId, setTabId] = useState(readInitialTab)
   const tabId = DOCK_TABS.some((tab) => tab.id === savedTabId) ? savedTabId : DOCK_TABS[0].id
   const locked = useOpeningGuide((st) => openingHides(st.beat, 'powers'))
+  const [speedHint, setSpeedHint] = useState(false)
+  useEffect(() => {
+    if (!locked && takeTutorialHandoff()) setSpeedHint(true)
+  }, [locked])
+  useEffect(() => {
+    if (!speedHint) return
+    if (runtimeSpeed !== 1 || armedToolId || status) {
+      setSpeedHint(false)
+      return
+    }
+    const timer = window.setTimeout(() => setSpeedHint(false), 12000)
+    return () => window.clearTimeout(timer)
+  }, [speedHint, runtimeSpeed, armedToolId, status])
   const suggested = useOpeningGuide((st) => st.suggested)
   const [remembered, setRemembered] = useState(readRememberedGroups)
   // The group the opening opened to show the tool it suggests: shown, never remembered, until the player picks a
@@ -446,6 +460,7 @@ export function SandboxToolbar({
     setShownGroup(place)
   }, [suggested])
   const selectTab = (id: string) => {
+    setSpeedHint(false)
     setTabId(id)
     openGroup(id, resolveGroup(id, remembered[id]))
     try {
@@ -666,6 +681,7 @@ export function SandboxToolbar({
     </div>
   )
   const openTab = DOCK_TABS.find((tab) => tab.id === tabId)
+  const peopleTip = `${t('dock.peopleGroup')}: ${t('dock.tools.follow')} · ${t('dock.tools.name')} · ${t('dock.tools.marry')}`
   return (
     <section
       className={clsx('sandbox-bar', suggesting && 'suggesting', phone && 'phone', sheetOpen && 'sheet-open')}
@@ -685,7 +701,7 @@ export function SandboxToolbar({
         </div>
       )}
       <div className="dock-hint" role="status" aria-live="polite">
-        {status && <span>{status}</span>}
+        {status ? <span>{status}</span> : speedHint && <span>{t('dock.time.tryFaster')}</span>}
       </div>
 
       <div className="dock-sheet" id="dock-sheet">
@@ -697,7 +713,7 @@ export function SandboxToolbar({
                 tip={
                   <TipCard
                     title={t(tab.label)}
-                    body={t(tab.tip)}
+                    body={tab.groups.includes('life') ? `${t(tab.tip)}. ${peopleTip}` : t(tab.tip)}
                     how={tabEngaged(tab.id) ? t('dock.how.engaged') : undefined}
                   />
                 }
@@ -706,6 +722,7 @@ export function SandboxToolbar({
                   type="button"
                   className={clsx('dock-tab', tab.id === tabId && 'active', tabEngaged(tab.id) && 'engaged')}
                   aria-pressed={tab.id === tabId}
+                  aria-description={tab.groups.includes('life') ? peopleTip : t(tab.tip)}
                   onClick={() => selectTab(tab.id)}
                 >
                   <ToolSprite icon={tab.icon} size={24} />
