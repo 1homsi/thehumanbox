@@ -121,7 +121,7 @@ fn relief(sim: &mut Simulation) -> u64 {
     sim.caravans.clear();
     for o in &mut sim.organisms {
         (o.inv_food, o.energy) = if o.lineage_id == "hill" {
-            (0, 0.3)
+            (0, 0.1)
         } else {
             (9, 0.9)
         };

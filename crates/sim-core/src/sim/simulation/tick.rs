@@ -481,6 +481,9 @@ impl Simulation {
             self.organism_columns.sync_from(&self.organisms);
             let before = SpatialIndex::build_columns(&self.organism_columns, 10);
             self.carry_walks(stride - 1, &before);
+            // Asked when everyone has just looked for food: at the end of the call a third of them are
+            // hungry with an empty pack, and only between two meals.
+            self.tick_relief();
         }
         self.organism_columns.sync_from(&self.organisms);
         let spatial = SpatialIndex::build_columns(&self.organism_columns, 10);
@@ -741,7 +744,9 @@ impl Simulation {
         self.tick_game_wariness();
         self.tick_war_weariness();
         self.tick_relations();
-        self.tick_relief();
+        if stride == 1 {
+            self.tick_relief();
+        }
         self.tick_supply();
         self.tick_land_memory();
         self.tick_migrations();

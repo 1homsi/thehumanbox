@@ -2,6 +2,66 @@ use super::*;
 use crate::organism::people_index::PeopleIndex;
 
 impl Simulation {
+    /// A round (to a snare, a weir or the granary) is walked a step a turn and kept nowhere, so between two
+    /// raced turns it would be forgotten: walk it to its end here.
+    pub(super) fn finish_round(&mut self, idx: usize, choice: &mut Choice) {
+        const LONGEST: usize = 24;
+        let night = self.is_night();
+        for _ in 0..LONGEST {
+            let next = match choice.origin {
+                "snare" => self.snare_round(idx, night),
+                "weir" => self.weir_round(idx, night),
+                "winter_ration" => self.winter_ration_step(idx).map(|(_, action)| action),
+                _ => return,
+            };
+            let Some(next) = next else {
+                return;
+            };
+            choice.action = next;
+            let Some(&(dx, dy)) = DIRECTIONS.get(next) else {
+                return;
+            };
+            let o = &mut self.organisms[idx];
+            o.x += dx as f32;
+            o.y += dy as f32;
+            choice.at = (o.x as i32, o.y as i32);
+        }
+    }
+
+    fn snare_round(&self, idx: usize, night: bool) -> Option<usize> {
+        let org = &self.organisms[idx];
+        let site = crate::sim::actions::exploration::check_trap::due(org, self.tick_count)?;
+        let (x, y) = (org.x as i32, org.y as i32);
+        let distance = x.abs_diff(site.0) + y.abs_diff(site.1);
+        if distance > 8
+            || night
+            || self.weather.kind >= 2
+            || org.intent.is_some()
+            || org.journey.is_some()
+            || org.work.is_some()
+            || org.water_ticks != 0
+            || org.directive_until > self.tick_count
+            || org.energy <= 0.5
+            || org.hydration <= 0.5
+            || org.health <= 0.6
+            || org.fear_level >= 0.4
+            || !self.is_good_land_target(site.0, site.1)
+            || !dry_line(&self.grid, (org.x, org.y), (site.0 as f32, site.1 as f32))
+        {
+            return None;
+        }
+        if distance <= 1 {
+            return Some(123);
+        }
+        let action = org.toward_preview(site, &self.grid);
+        let &(dx, dy) = DIRECTIONS.get(action)?;
+        let (x, y) = (x + dx, y + dy);
+        (x.abs_diff(site.0) + y.abs_diff(site.1) < distance
+            && dry_tile(&self.grid, x, y)
+            && self.grid.hazard_at(x, y) < 0.45)
+            .then_some(action)
+    }
+
     fn weir_round(&self, idx: usize, night: bool) -> Option<usize> {
         use crate::organism::organism::Carried;
         use crate::sim::config::DAY_LENGTH;
@@ -72,6 +132,20 @@ impl Simulation {
     }
 }
 
+#[cfg(test)]
+pub(super) fn choice_of(origin: &'static str, action: usize) -> Choice {
+    Choice {
+        action,
+        thought: None,
+        origin,
+        at: (0, 0),
+        rng: choice_rng(1, 0),
+        flight: None,
+        plan: None,
+        mind: crate::organism::mind::IntentOp::Keep,
+    }
+}
+
 #[test]
 fn weir_round_reaches_a_dry_bank_and_respects_interruptions() {
     let mut s = Simulation::new(81);
@@ -107,6 +181,19 @@ fn weir_round_reaches_a_dry_bank_and_respects_interruptions() {
     s.grid.set(100, 101, Tile::Water);
     assert_eq!(s.weir_round(0, false), None);
     s.grid.set(100, 101, Tile::Grass);
+    let mut raced = choice_of("weir", s.weir_round(0, false).unwrap());
+    s.finish_round(0, &mut raced);
+    assert_eq!((raced.action, raced.at), (2183, (102, 101)));
+    (s.organisms[0].x, s.organisms[0].y) = (100., 100.);
+    s.organisms[0].snare = Some(((100, 101), 0, 0));
+    assert_eq!(s.snare_round(0, false), Some(123));
+    s.organisms[0].snare = Some(((103, 100), 0, 0));
+    s.grid.set(102, 100, Tile::Grass);
+    let mut raced = choice_of("snare", s.snare_round(0, false).unwrap());
+    s.finish_round(0, &mut raced);
+    assert_eq!((raced.action, raced.at), (123, (102, 100)));
+    s.grid.set(102, 100, Tile::Fire);
+    (s.organisms[0].x, s.organisms[0].y) = (100., 100.);
     for expected in [(0, 1), (1, 0), (1, 0)] {
         let step = DIRECTIONS[s.weir_round(0, false).unwrap()];
         assert_eq!(step, expected);
@@ -315,40 +402,14 @@ impl Simulation {
         let (oa_ix, oa_iy) = (org.x as i32, org.y as i32);
         // Short daylight inspection after escape reflexes, never instead of
         // an existing commitment. Leave distant snares until the owner returns.
-        if let Some(site) = crate::sim::actions::exploration::check_trap::due(org, self.tick_count) {
-            let distance = oa_ix.abs_diff(site.0) + oa_iy.abs_diff(site.1);
-            if distance <= 8
-                && !s.night
-                && self.weather.kind < 2
-                && org.intent.is_none()
-                && org.journey.is_none()
-                && org.work.is_none()
-                && org.water_ticks == 0
-                && org.directive_until <= self.tick_count
-                && org.energy > 0.5
-                && org.hydration > 0.5
-                && org.health > 0.6
-                && org.fear_level < 0.4
-                && self.is_good_land_target(site.0, site.1)
-                && dry_line(&self.grid, (ox, oy), (site.0 as f32, site.1 as f32))
-            {
-                let action = org.toward_preview(site, &self.grid);
-                let safe_step = DIRECTIONS.get(action).is_some_and(|&(dx, dy)| {
-                    let (x, y) = (oa_ix + dx, oa_iy + dy);
-                    x.abs_diff(site.0) + y.abs_diff(site.1) < distance
-                        && dry_tile(&self.grid, x, y)
-                        && self.grid.hazard_at(x, y) < 0.45
-                });
-                if distance <= 1 || safe_step {
-                    return (
-                        if distance <= 1 { 123 } else { action },
-                        Some("checking the traps".into()),
-                        "snare",
-                        None,
-                        crate::organism::mind::IntentOp::Keep,
-                    );
-                }
-            }
+        if let Some(action) = self.snare_round(idx, s.night) {
+            return (
+                action,
+                Some("checking the traps".into()),
+                "snare",
+                None,
+                crate::organism::mind::IntentOp::Keep,
+            );
         }
         if org.fishing_weir.is_some() {
             if let Some(action) = self.weir_round(idx, s.night) {

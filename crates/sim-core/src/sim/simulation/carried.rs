@@ -13,6 +13,8 @@ pub(super) enum Want {
     Food,
     Water,
     Catch,
+    /// Dry ground, for someone in the water.
+    Land,
 }
 
 struct Scratch {
@@ -37,6 +39,11 @@ fn passable(grid: &WorldGrid, x: i32, y: i32) -> bool {
     }
     let tile = grid.get(x, y);
     tile.walkable() && tile != Tile::Fire && !(grid.is_wet(tile, x, y) && grid.depth_at(x, y) > FORDABLE)
+}
+
+fn swimmable(grid: &WorldGrid, x: i32, y: i32) -> bool {
+    let tile = grid.get(x, y);
+    WorldGrid::in_bounds(x, y) && tile.walkable() && tile != Tile::Fire
 }
 
 pub(super) struct Way {
@@ -80,7 +87,12 @@ pub(super) fn way_to_nearest(
             if left < nearest.0 {
                 nearest = (left, (x, y));
             }
-            if want != Want::Water && grid.get(x, y) == Tile::Food {
+            let tile = grid.get(x, y);
+            if match want {
+                Want::Water => false,
+                Want::Land => !grid.is_wet(tile, x, y),
+                Want::Food | Want::Catch => tile == Tile::Food,
+            } {
                 found = Some((x, y));
                 break;
             }
@@ -90,12 +102,17 @@ pub(super) fn way_to_nearest(
                 if (dx, dy) == (0, 0) || (nx - start.0).abs() > radius || (ny - start.1).abs() > radius {
                     continue;
                 }
-                if want != Want::Food && grid.get(nx, ny) == Tile::Water {
+                if matches!(want, Want::Water | Want::Catch) && grid.get(nx, ny) == Tile::Water {
                     beside_water = true;
                     break;
                 }
                 let at = index(nx, ny);
-                if scratch.seen[at] == stamp || !passable(grid, nx, ny) {
+                let open = if want == Want::Land {
+                    swimmable(grid, nx, ny)
+                } else {
+                    passable(grid, nx, ny)
+                };
+                if scratch.seen[at] == stamp || !open {
                     continue;
                 }
                 scratch.seen[at] = stamp;

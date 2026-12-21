@@ -8,6 +8,9 @@ use crate::sim::spatial::SpatialIndex;
 use crate::world::grid::{HEIGHT, WIDTH};
 use crate::world::tiles::Tile;
 
+/// Stretches an explorer's period while racing, so as many set out as at normal speed.
+const RACING_EXPLORERS: u64 = 32;
+
 /// Kin standing within 8 tiles, summed in index order, and how many of the lineage are alive.
 /// The wander pass reads this instead of scanning again; a tribe that splits recomputes it for the
 /// people after the founder.
@@ -168,6 +171,8 @@ impl Simulation {
                 .max((journey.target.1 - org.y as i32).abs());
             let arrived = distance <= 2;
             let expired = self.tick_count >= journey.expires_at;
+            // Someone racing arrived at some point since their last turn.
+            let late = self.tick_count >= journey.expires_at + self.turn_every() - 1;
             let invalid = !self.grid.get(journey.target.0, journey.target.1).walkable();
             if arrived || expired || invalid {
                 let org = &mut self.organisms[idx];
@@ -183,10 +188,10 @@ impl Simulation {
                         format!("arrived after {}", journey.description),
                     );
                     org.think("looking around a new place", self.tick_count);
-                    if let Some(hosts) = journey.wedding.filter(|_| !expired && !invalid) {
+                    if let Some(hosts) = journey.wedding.filter(|_| !late && !invalid) {
                         self.arrive_at_wedding(idx, &hosts);
                     }
-                    if journey.description == "walking with the mourners" && !invalid && !expired {
+                    if journey.description == "walking with the mourners" && !invalid && !late {
                         self.pay_respects(idx);
                     }
                 } else {
@@ -349,6 +354,13 @@ impl Simulation {
         } else {
             base_period
         };
+        // At normal speed few of a person's explorer ticks meet one of their full turns.
+        let period = period
+            * if crate::sim::beat::racing() {
+                RACING_EXPLORERS
+            } else {
+                1
+            };
         if !crate::sim::beat::lands_in_turn(self.tick_count, period, hash) {
             return;
         }
@@ -572,5 +584,27 @@ mod travel_rations {
         s.set_out_to_explore(0, (180, 100));
         assert!(s.organisms[0].journey.is_some());
         assert_eq!(s.organisms[0].inv_food, 0);
+    }
+
+    #[test]
+    fn a_raced_world_does_not_send_everyone_exploring_every_turn() {
+        let mut s = Simulation::new(42);
+        s.stride = 256;
+        crate::sim::beat::set_span(256);
+        let mut set_out = 0;
+        for turn in 1..=128u64 {
+            s.tick_count = turn * s.turn_every();
+            for i in 0..8 {
+                let o = &mut s.organisms[i];
+                (o.age, o.max_age, o.energy, o.hydration) = (2500, 6000, 0.9, 0.9);
+                (o.traits.curiosity, o.fear_level, o.settled_until) = (0.8, 0., 0);
+                (o.journey, o.wander_target, o.inv_food) = (None, None, 9);
+                s.validate_or_assign_wander_target(i, None, None);
+                let trip = s.organisms[i].journey.as_ref();
+                set_out += u32::from(trip.is_some_and(|j| j.description == "exploring distant land"));
+            }
+        }
+        crate::sim::beat::set_span(1);
+        assert!((30..=200).contains(&set_out), "{set_out} trips in 1024 turns");
     }
 }

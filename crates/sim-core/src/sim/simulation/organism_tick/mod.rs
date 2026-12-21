@@ -1197,6 +1197,9 @@ impl Simulation {
             self.apply_mind(f.idx, choice.mind, dormant);
         }
         if !f_holds {
+            if self.stride > 1 {
+                self.finish_round(f.idx, &mut choice);
+            }
             self.org_apply_choice(&mut f, choice);
             self.org_act(&mut f);
             // Breaking ice and filling a canteen is one visit. Open water

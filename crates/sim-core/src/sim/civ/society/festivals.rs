@@ -56,8 +56,9 @@ impl Simulation {
         } else {
             0
         };
-        let opening = crate::sim::beat::ticks(now, FESTIVAL_STEP, 0)
-            .any(|at| (window..window + FESTIVAL_STEP * 2).contains(&(at % SEASON_LENGTH)));
+        // A raced call opens it if the window passed at any point inside the call.
+        let closes = window + FESTIVAL_STEP * 2 + crate::sim::beat::span() - 1;
+        let opening = (window..closes).contains(&(now % SEASON_LENGTH));
         if opening {
             let mut tribes: Vec<(String, usize)> = {
                 let mut counts: std::collections::BTreeMap<String, usize> = Default::default();
@@ -177,7 +178,8 @@ impl Simulation {
                 }
             }
             // A single shared sitting after travelers have had time to arrive.
-            if (FESTIVAL_STEP..2 * FESTIVAL_STEP).contains(&now.saturating_sub(start)) {
+            let sitting = FESTIVAL_STEP..FESTIVAL_STEP + FESTIVAL_STEP.max(crate::sim::beat::span());
+            if sitting.contains(&now.saturating_sub(start)) {
                 self.festival_supper(&lineage, c, &guests);
             }
         }
@@ -399,5 +401,29 @@ mod tests {
         assert_eq!(f["name"], "Harvest Feast");
         assert_eq!(f["x"], 100);
         assert_eq!(f["lineage_id"], "clan");
+    }
+
+    #[test]
+    fn every_festival_serves_one_supper_at_any_stride() {
+        for stride in [FESTIVAL_STEP, 256] {
+            for start in [0, 60, 119] {
+                let mut s = world(10);
+                crate::sim::beat::set_span(if stride == FESTIVAL_STEP { 1 } else { stride });
+                s.organisms[1].energy = 0.1;
+                s.tick_count = SEASON_LENGTH + HARVEST_FEAST_AT + start;
+                s.tick_festivals();
+                while !s.festivals.is_empty() {
+                    s.tick_count += stride;
+                    s.organisms[1].energy = 0.1;
+                    s.tick_festivals();
+                }
+                crate::sim::beat::set_span(1);
+                assert_eq!(
+                    village_stores::stock_of(&s, "clan"),
+                    11,
+                    "stride {stride}, start {start}"
+                );
+            }
+        }
     }
 }
