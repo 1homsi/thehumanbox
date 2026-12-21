@@ -19,6 +19,8 @@ export interface ModalsSlice {
   showNotable: boolean
   showDesktopSettings: boolean
   convoOrgId: string | null
+  /** The person whose life story is open on its own, away from their card. */
+  lifeOrg: { id: string; name: string } | null
 
   openLanguages: () => void
   closeLanguages: () => void
@@ -47,6 +49,8 @@ export interface ModalsSlice {
   closeDesktopSettings: () => void
   openConvo: (id: string) => void
   closeConvo: () => void
+  openLife: (id: string, name: string) => void
+  closeLife: () => void
   closeAllModals: () => void
 }
 
@@ -66,6 +70,7 @@ export const createModalsSlice: StateCreator<UIState, [], [], ModalsSlice> = (se
   showNotable: false,
   showDesktopSettings: false,
   convoOrgId: null,
+  lifeOrg: null,
 
   openLanguages: () => {
     trackEvent('modal_open', { modal: 'languages' })
@@ -136,6 +141,11 @@ export const createModalsSlice: StateCreator<UIState, [], [], ModalsSlice> = (se
     set({ convoOrgId: id })
   },
   closeConvo: () => set({ convoOrgId: null }),
+  openLife: (id, name) => {
+    trackEvent('modal_open', { modal: 'life', org_id: id })
+    set({ lifeOrg: { id, name } })
+  },
+  closeLife: () => set({ lifeOrg: null }),
   closeAllModals: () =>
     set({
       showLanguages: false,
@@ -153,5 +163,6 @@ export const createModalsSlice: StateCreator<UIState, [], [], ModalsSlice> = (se
       showNotable: false,
       showDesktopSettings: false,
       convoOrgId: null,
+      lifeOrg: null,
     }),
 })

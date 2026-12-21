@@ -134,6 +134,28 @@ describe('RightPanel', () => {
     expect(card).toContain('yrs')
   })
 
+  it('opens the life story of a dead person, by the name the player gave them, instead of selecting them', () => {
+    useUIStore.setState({ panelOpen: true })
+    const dead = { ...person(0), alive: false, custom_name: 'Old Tom' }
+    const host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    act(() =>
+      root?.render(
+        <RightPanel
+          world={{ organisms: [dead], lineage_names: {} } as unknown as WorldState}
+          liveOrgs={[]}
+          deadOrgs={[dead]}
+          selectedOrg={null}
+        />,
+      ),
+    )
+    act(() => host.querySelector<HTMLButtonElement>('.org-card.dead .person-card-name')!.click())
+    expect(useUIStore.getState().lifeOrg).toEqual({ id: 'p0', name: 'Old Tom' })
+    expect(useUIStore.getState().selectedOrgId).toBeNull()
+    useUIStore.getState().closeLife()
+  })
+
   it('names the starred filter and says whether it is on', async () => {
     useUIStore.setState({ panelOpen: true, starredOrgIds: ['p0'], showStarredOnly: false })
     const { host, draw } = await renderPanel([person(0), person(1)])

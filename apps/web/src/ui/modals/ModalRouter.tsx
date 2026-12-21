@@ -18,6 +18,7 @@ const StatsModal = lazy(() => import('./StatsModal').then((m) => ({ default: m.S
 const ConversationsModal = lazy(() =>
   import('./ConversationsModal').then((m) => ({ default: m.ConversationsModal })),
 )
+const LifeModal = lazy(() => import('./LifeModal').then((m) => ({ default: m.LifeModal })))
 const AboutModal = lazy(() => import('./AboutModal').then((m) => ({ default: m.AboutModal })))
 const AllLineagesModal = lazy(() =>
   import('./AllLineagesModal').then((m) => ({ default: m.AllLineagesModal })),
@@ -58,6 +59,7 @@ export function ModalRouter({ world, lineages, onGuide }: Props) {
   const showNotable = useUIStore((s) => s.showNotable)
   const showDesktopSettings = useUIStore((s) => s.showDesktopSettings)
   const convoOrgId = useUIStore((s) => s.convoOrgId)
+  const lifeOrg = useUIStore((s) => s.lifeOrg)
 
   const closeLanguages = useUIStore((s) => s.closeLanguages)
   const closeChronicles = useUIStore((s) => s.closeChronicles)
@@ -69,6 +71,7 @@ export function ModalRouter({ world, lineages, onGuide }: Props) {
   const closeNotable = useUIStore((s) => s.closeNotable)
   const closeDesktopSettings = useUIStore((s) => s.closeDesktopSettings)
   const closeConvo = useUIStore((s) => s.closeConvo)
+  const closeLife = useUIStore((s) => s.closeLife)
   const followOrg = useUIStore((s) => s.followOrg)
 
   return (
@@ -125,6 +128,7 @@ export function ModalRouter({ world, lineages, onGuide }: Props) {
               />
             ) : null
           })()}
+        {lifeOrg && <LifeModal orgId={lifeOrg.id} orgName={lifeOrg.name} onClose={closeLife} />}
         {showStats && <StatsModal world={world} onClose={closeStats} onGuide={onGuide} />}
         {showAbout && <AboutModal onClose={closeAbout} />}
         {showNotable && <NotableOrgsModal organisms={world.organisms} onClose={closeNotable} />}
