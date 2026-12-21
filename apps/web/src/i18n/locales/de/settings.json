@@ -111,7 +111,44 @@
     "restoreConfirm": "Wiederherstellen",
     "deleteTitle": "Diesen Stand löschen?",
     "deleteBody": "Die Wiederherstellung von {when} wird endgültig gelöscht.",
-    "deleteConfirm": "Löschen"
+    "deleteConfirm": "Löschen",
+    "importSave": "Welt importieren…",
+    "importChecking": "{name} wird geprüft…",
+    "importTitle": "Diese Welt importieren?",
+    "importBody": "Deine aktuelle Welt wird zuerst gespeichert und in den Wiederherstellungsständen aufbewahrt. Danach lädt das Spiel mit der importierten Welt neu.",
+    "importConfirm": "Importieren",
+    "importSwitching": "Deine aktuelle Welt wird gespeichert, dann wird gewechselt…",
+    "importUnchanged": "Deine aktuelle Welt wurde nicht verändert.",
+    "importError": {
+      "tooBig": "Diese Datei ist zu groß: Eine Welt darf höchstens {mb} MiB haben.",
+      "notWorld": "Diese Datei ist keine Welt aus The Human Box.",
+      "damaged": "Diese Datei ist beschädigt oder unvollständig. Exportiere die Welt noch einmal.",
+      "newer": "Diese Welt stammt aus einer neueren Version des Spiels. Lade die Seite neu, um zu aktualisieren, und versuche es dann noch einmal.",
+      "refused": "Das Spiel konnte die Welt in dieser Datei nicht öffnen.",
+      "unreadable": "Der Browser konnte diese Datei nicht lesen.",
+      "engine": "Die Datei konnte nicht geprüft werden. Lade die Seite neu und versuche es noch einmal.",
+      "checkpoint": "Deine aktuelle Welt konnte nicht vorher gespeichert werden, daher wurde der Import abgebrochen.",
+      "quota": "In diesem Browser ist kein Platz für eine weitere Welt. Lösche einige Wiederherstellungsstände und versuche es noch einmal.",
+      "storage": "Der Browser konnte die importierte Welt nicht speichern.",
+      "unavailable": "Deine aktuelle Welt wird gerade nicht gespeichert und kann deshalb nicht sicher ersetzt werden. Vielleicht ist sie in einem anderen Tab geöffnet."
+    },
+    "protected": "Geschützt: Der Browser löscht deine Welten nicht von sich aus, um Platz zu schaffen.",
+    "notProtected": "Nicht geschützt: Der Browser kann deine Welten löschen, wenn der Speicher knapp wird. Exportiere einen Speicherstand als Sicherung.",
+    "protectionUnknown": "Dieser Browser verrät nicht, ob er deine Welten schützt. Exportiere einen Speicherstand als Sicherung.",
+    "recoveryTotal": {
+      "one": "{count} Stand, insgesamt {size} MiB",
+      "other": "{count} Stände, insgesamt {size} MiB"
+    },
+    "recoveryShowAll": "Alle anzeigen ({count})",
+    "recoveryShowFewer": "Weniger anzeigen",
+    "deleteAll": "Alle löschen…",
+    "deleteAllTitle": "Alle Wiederherstellungsstände löschen?",
+    "deleteAllBody": {
+      "one": "{count} Wiederherstellungsstand wird endgültig gelöscht. Deine aktuelle Welt bleibt.",
+      "other": "{count} Wiederherstellungsstände werden endgültig gelöscht. Deine aktuelle Welt bleibt."
+    },
+    "deleteAllConfirm": "Alle löschen",
+    "allDeleted": "Alle Wiederherstellungsstände gelöscht"
   },
   "desktop": {
     "yourWorld": "Deine Welt",

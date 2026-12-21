@@ -111,7 +111,48 @@
     "restoreConfirm": "przywróć",
     "deleteTitle": "Usunąć ten zapis?",
     "deleteBody": "Kopia awaryjna ({when}) zostanie usunięta na zawsze.",
-    "deleteConfirm": "usuń"
+    "deleteConfirm": "usuń",
+    "importSave": "importuj świat…",
+    "importChecking": "sprawdzanie pliku {name}…",
+    "importTitle": "Zaimportować ten świat?",
+    "importBody": "Twój bieżący świat zostanie najpierw zapisany i zachowany w zapisach awaryjnych. Potem gra wczyta się ponownie z zaimportowanym światem.",
+    "importConfirm": "importuj",
+    "importSwitching": "zapisywanie bieżącego świata przed zmianą…",
+    "importUnchanged": "Twój bieżący świat się nie zmienił.",
+    "importError": {
+      "tooBig": "Ten plik jest za duży: świat może mieć najwyżej {mb} MiB.",
+      "notWorld": "Ten plik nie jest światem z The Human Box.",
+      "damaged": "Ten plik jest uszkodzony lub niekompletny. Spróbuj wyeksportować świat jeszcze raz.",
+      "newer": "Ten świat pochodzi z nowszej wersji gry. Odśwież stronę, aby zaktualizować grę, i spróbuj ponownie.",
+      "refused": "Gra nie mogła otworzyć świata z tego pliku.",
+      "unreadable": "Przeglądarka nie mogła odczytać tego pliku.",
+      "engine": "Nie udało się sprawdzić pliku. Odśwież stronę i spróbuj ponownie.",
+      "checkpoint": "Nie udało się najpierw zapisać bieżącego świata, więc import przerwano.",
+      "quota": "W tej przeglądarce nie ma już miejsca na kolejny świat. Usuń kilka zapisów awaryjnych i spróbuj ponownie.",
+      "storage": "Przeglądarka nie mogła zapisać zaimportowanego świata.",
+      "unavailable": "Twój bieżący świat nie jest teraz zapisywany, więc nie można go bezpiecznie zastąpić. Być może jest otwarty w innej karcie."
+    },
+    "protected": "Chronione: przeglądarka nie usunie sama Twoich światów, aby zwolnić miejsce.",
+    "notProtected": "Bez ochrony: przeglądarka może usunąć Twoje światy, gdy zabraknie miejsca. Wyeksportuj zapis jako kopię zapasową.",
+    "protectionUnknown": "Ta przeglądarka nie podaje, czy chroni Twoje światy. Wyeksportuj zapis jako kopię zapasową.",
+    "recoveryTotal": {
+      "one": "{count} zapis, łącznie {size} MiB",
+      "few": "{count} zapisy, łącznie {size} MiB",
+      "many": "{count} zapisów, łącznie {size} MiB",
+      "other": "{count} zapisu, łącznie {size} MiB"
+    },
+    "recoveryShowAll": "pokaż wszystkie ({count})",
+    "recoveryShowFewer": "pokaż mniej",
+    "deleteAll": "usuń wszystkie…",
+    "deleteAllTitle": "Usunąć wszystkie zapisy awaryjne?",
+    "deleteAllBody": {
+      "one": "{count} zapis awaryjny zostanie usunięty na zawsze. Bieżący świat pozostanie.",
+      "few": "{count} zapisy awaryjne zostaną usunięte na zawsze. Bieżący świat pozostanie.",
+      "many": "{count} zapisów awaryjnych zostanie usuniętych na zawsze. Bieżący świat pozostanie.",
+      "other": "{count} zapisu awaryjnego zostanie usunięte na zawsze. Bieżący świat pozostanie."
+    },
+    "deleteAllConfirm": "usuń wszystkie",
+    "allDeleted": "usunięto wszystkie zapisy awaryjne"
   },
   "desktop": {
     "yourWorld": "Twój świat",

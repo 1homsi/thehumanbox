@@ -111,7 +111,44 @@
     "restoreConfirm": "ripristina",
     "deleteTitle": "Eliminare questo salvataggio?",
     "deleteBody": "Il ripristino di {when} verrà eliminato definitivamente.",
-    "deleteConfirm": "elimina"
+    "deleteConfirm": "elimina",
+    "importSave": "importa un mondo…",
+    "importChecking": "controllo di {name}…",
+    "importTitle": "Importare questo mondo?",
+    "importBody": "Il mondo attuale viene prima salvato e conservato nei salvataggi di ripristino. Poi il gioco si ricarica con il mondo importato.",
+    "importConfirm": "importa",
+    "importSwitching": "salvataggio del mondo attuale prima del cambio…",
+    "importUnchanged": "Il mondo attuale non è stato modificato.",
+    "importError": {
+      "tooBig": "Questo file è troppo grande: un mondo può occupare al massimo {mb} MiB.",
+      "notWorld": "Questo file non è un mondo di The Human Box.",
+      "damaged": "Questo file è danneggiato o incompleto. Prova a esportare di nuovo il mondo.",
+      "newer": "Questo mondo proviene da una versione più recente del gioco. Ricarica la pagina per aggiornare, poi riprova.",
+      "refused": "Il gioco non è riuscito ad aprire il mondo in questo file.",
+      "unreadable": "Il browser non è riuscito a leggere questo file.",
+      "engine": "Non è stato possibile controllare il file. Ricarica la pagina e riprova.",
+      "checkpoint": "Non è stato possibile salvare prima il mondo attuale, quindi l'importazione è stata interrotta.",
+      "quota": "In questo browser non c'è più spazio per un altro mondo. Elimina alcuni salvataggi di ripristino e riprova.",
+      "storage": "Il browser non è riuscito a salvare il mondo importato.",
+      "unavailable": "Il mondo attuale in questo momento non viene salvato, quindi non può essere sostituito in sicurezza. Forse è aperto in un'altra scheda."
+    },
+    "protected": "Protetto: il browser non cancellerà i tuoi mondi di sua iniziativa per liberare spazio.",
+    "notProtected": "Non protetto: il browser può cancellare i tuoi mondi se lo spazio scarseggia. Esporta un salvataggio come copia di sicurezza.",
+    "protectionUnknown": "Questo browser non dice se protegge i tuoi mondi. Esporta un salvataggio come copia di sicurezza.",
+    "recoveryTotal": {
+      "one": "{count} salvataggio, {size} MiB in totale",
+      "other": "{count} salvataggi, {size} MiB in totale"
+    },
+    "recoveryShowAll": "mostra tutti ({count})",
+    "recoveryShowFewer": "mostra meno",
+    "deleteAll": "elimina tutti…",
+    "deleteAllTitle": "Eliminare tutti i salvataggi di ripristino?",
+    "deleteAllBody": {
+      "one": "{count} salvataggio di ripristino verrà eliminato definitivamente. Il mondo attuale resta.",
+      "other": "{count} salvataggi di ripristino verranno eliminati definitivamente. Il mondo attuale resta."
+    },
+    "deleteAllConfirm": "elimina tutti",
+    "allDeleted": "tutti i salvataggi di ripristino eliminati"
   },
   "desktop": {
     "yourWorld": "Il tuo mondo",

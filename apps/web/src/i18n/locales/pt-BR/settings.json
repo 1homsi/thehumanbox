@@ -111,7 +111,44 @@
     "restoreConfirm": "restaurar",
     "deleteTitle": "Excluir este salvamento?",
     "deleteBody": "A recuperação de {when} será excluída definitivamente.",
-    "deleteConfirm": "excluir"
+    "deleteConfirm": "excluir",
+    "importSave": "importar um mundo…",
+    "importChecking": "verificando {name}…",
+    "importTitle": "Importar este mundo?",
+    "importBody": "Seu mundo atual é salvo primeiro e fica nos salvamentos de recuperação. Depois, o jogo recarrega com o mundo importado.",
+    "importConfirm": "importar",
+    "importSwitching": "salvando seu mundo atual antes de trocar…",
+    "importUnchanged": "Seu mundo atual não foi alterado.",
+    "importError": {
+      "tooBig": "Este arquivo é grande demais: um mundo pode ter no máximo {mb} MiB.",
+      "notWorld": "Este arquivo não é um mundo do The Human Box.",
+      "damaged": "Este arquivo está danificado ou incompleto. Tente exportar o mundo de novo.",
+      "newer": "Este mundo vem de uma versão mais nova do jogo. Recarregue a página para atualizar e tente de novo.",
+      "refused": "O jogo não conseguiu abrir o mundo deste arquivo.",
+      "unreadable": "O navegador não conseguiu ler este arquivo.",
+      "engine": "Não foi possível verificar o arquivo. Recarregue a página e tente de novo.",
+      "checkpoint": "Não foi possível salvar seu mundo atual antes, então a importação foi interrompida.",
+      "quota": "Este navegador não tem mais espaço para outro mundo. Exclua alguns salvamentos de recuperação e tente de novo.",
+      "storage": "O navegador não conseguiu salvar o mundo importado.",
+      "unavailable": "Seu mundo atual não está sendo salvo agora, então não pode ser substituído com segurança. Talvez ele esteja aberto em outra aba."
+    },
+    "protected": "Protegido: o navegador não vai apagar seus mundos por conta própria para liberar espaço.",
+    "notProtected": "Não protegido: o navegador pode apagar seus mundos se faltar espaço. Exporte um salvamento como cópia de segurança.",
+    "protectionUnknown": "Este navegador não informa se protege seus mundos. Exporte um salvamento como cópia de segurança.",
+    "recoveryTotal": {
+      "one": "{count} salvamento, {size} MiB no total",
+      "other": "{count} salvamentos, {size} MiB no total"
+    },
+    "recoveryShowAll": "mostrar todos ({count})",
+    "recoveryShowFewer": "mostrar menos",
+    "deleteAll": "excluir todos…",
+    "deleteAllTitle": "Excluir todos os salvamentos de recuperação?",
+    "deleteAllBody": {
+      "one": "{count} salvamento de recuperação será excluído definitivamente. Seu mundo atual continua.",
+      "other": "{count} salvamentos de recuperação serão excluídos definitivamente. Seu mundo atual continua."
+    },
+    "deleteAllConfirm": "excluir todos",
+    "allDeleted": "todos os salvamentos de recuperação foram excluídos"
   },
   "desktop": {
     "yourWorld": "Seu mundo",

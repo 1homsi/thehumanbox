@@ -17,9 +17,11 @@ import { logger } from '../shared/logger'
 import { showNotice } from '../shared/confirm'
 import { judgeHandshake, type HandshakeVerdict } from './wire-protocol'
 import {
+  type LocalWorldImportDetail,
   type LocalWorldReloadDetail,
   type WorldSource,
   LOCAL_WORLD_CHECKPOINT_EVENT,
+  LOCAL_WORLD_IMPORT_EVENT,
   LOCAL_WORLD_RELOAD_EVENT,
   OWN_WORLD_ID,
   clearOwnWorldRecoveryRequest,
@@ -45,6 +47,8 @@ import { localSaveWorkerRequest } from './wasmPersistence'
 import { FrameSequence } from './frameSequence'
 import { readStartup, reportWorldStartup } from './startup-timing'
 import { workerErrorText } from './worker-errors'
+import { askToKeepSaves } from './storageProtection'
+import type { ImportSwitchFailure } from './worldImport'
 import { recoverFromStaleEngine } from '../shared/staleBuild'
 import { captureException, trackEvent } from '../shared/observability'
 import {
@@ -393,6 +397,12 @@ export function useSimulation(source: WorldSource = 'native'): {
       let announced = false
       let workerFailed = false
       let worldReady = false
+      let readyAt = Infinity
+      let importResolve: LocalWorldImportDetail['resolve'] | null = null
+      const finishImport = (failure: ImportSwitchFailure | null) => {
+        importResolve?.(failure)
+        importResolve = null
+      }
       let failureReported = false
       const reportWorkerFailure = (message: string, code: string, phase?: string, operation?: string) => {
         if (failureReported) return
@@ -441,6 +451,7 @@ export function useSimulation(source: WorldSource = 'native'): {
           detail?: string
           phase?: string
           operation?: string
+          failure?: ImportSwitchFailure | null
         }
         if (m.type === 'frame' && (typeof m.frame === 'string' || m.frame instanceof Uint8Array)) {
           if (!announced) {
@@ -451,6 +462,7 @@ export function useSimulation(source: WorldSource = 'native'): {
         } else if (m.type === 'ready' || m.type === 'storage_ready') {
           if (m.type === 'ready') {
             worldReady = true
+            readyAt = performance.now()
             if (m.paused === true) setRuntimeState((current) => ({ ...current, paused: true }))
             setStartMode(readWorldStartMode(m.startMode))
             const startup = readStartup(m.startup)
@@ -506,6 +518,9 @@ export function useSimulation(source: WorldSource = 'native'): {
           setLocalSaveStatus({ phase: 'saving', tick: m.tick ?? 0 })
         } else if (m.type === 'saved') {
           setLocalSaveStatus({ phase: 'saved', tick: m.tick ?? 0, savedAt: m.savedAt ?? Date.now() })
+          void askToKeepSaves(performance.now() - readyAt)
+        } else if (m.type === 'import_result') {
+          finishImport(m.ok === true ? null : (m.failure ?? 'storage'))
         } else if (
           (m.type === 'command_result' ||
             m.type === 'save_result' ||
@@ -562,6 +577,7 @@ export function useSimulation(source: WorldSource = 'native'): {
       worker.onerror = (e: ErrorEvent) => {
         if (destroyed) return
         workerFailed = true
+        finishImport('unavailable')
         setConnected(false)
         logger.warn('wasm', 'worker error:', e.message)
         reportWorkerFailure(
@@ -682,6 +698,22 @@ export function useSimulation(source: WorldSource = 'native'): {
       }
       window.addEventListener(LOCAL_WORLD_CHECKPOINT_EVENT, onCheckpointRequest)
       window.addEventListener(LOCAL_WORLD_RELOAD_EVENT, onSafeReloadRequest)
+      const onImportRequest = (event: Event) => {
+        const { world: imported, resolve } = (event as CustomEvent<LocalWorldImportDetail>).detail
+        event.preventDefault()
+        if (workerFailed || importResolve) {
+          resolve('unavailable')
+          return
+        }
+        // No timeout: the worker always answers, and giving up early could leave its swap unnoticed.
+        importResolve = resolve
+        worker.postMessage({
+          type: 'import_world',
+          requestId: nextWorkerRequestRef.current++,
+          world: imported,
+        })
+      }
+      window.addEventListener(LOCAL_WORLD_IMPORT_EVENT, onImportRequest)
       const onCapacity = (event: Event) =>
         worker.postMessage({ type: 'population_limit', limit: (event as CustomEvent<number>).detail })
       window.addEventListener(capacityEvent, onCapacity)
@@ -710,6 +742,8 @@ export function useSimulation(source: WorldSource = 'native'): {
         window.removeEventListener('pagehide', onPageHide)
         window.removeEventListener(LOCAL_WORLD_CHECKPOINT_EVENT, onCheckpointRequest)
         window.removeEventListener(LOCAL_WORLD_RELOAD_EVENT, onSafeReloadRequest)
+        window.removeEventListener(LOCAL_WORLD_IMPORT_EVENT, onImportRequest)
+        finishImport('unavailable')
         window.removeEventListener(capacityEvent, onCapacity)
         stopFreshFrameRequests()
         if (rafPending.current !== null) {

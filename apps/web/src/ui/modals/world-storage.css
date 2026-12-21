@@ -1,0 +1,69 @@
+.world-storage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.world-storage + .world-storage,
+.world-storage-kept + .world-storage {
+  margin-top: 14px;
+}
+.world-storage-title {
+  margin: 0;
+  color: var(--px-text);
+  font-size: 12px;
+}
+.world-storage-message {
+  color: var(--px-text);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.world-storage-message:not(:empty) {
+  margin-top: 10px;
+}
+.world-storage-message.error {
+  color: #ff9b8a;
+}
+.world-storage-kept {
+  margin-bottom: 0;
+  color: var(--px-gold-text);
+}
+.world-storage-kept.yes {
+  color: #8fd06a;
+}
+.world-storage-list {
+  margin: 4px 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.world-storage-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--px-groove);
+}
+.world-storage-row-text {
+  flex: 1;
+  min-width: 160px;
+  color: var(--px-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.world-storage-row-text strong {
+  display: block;
+  color: var(--px-text);
+  font-size: 12px;
+}
+@media (max-width: 600px) {
+  .world-storage-row-text {
+    flex-basis: 100%;
+  }
+}
+@media (pointer: coarse) {
+  .world-storage button.lang-btn {
+    min-height: 44px;
+  }
+}

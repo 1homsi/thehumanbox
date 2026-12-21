@@ -37,6 +37,19 @@ export interface SimEngine {
   fallback: SingleThreadReason | null
 }
 
+/** Start the single-thread build: the SIMD module, or the scalar one where SIMD does not validate. */
+export async function startSingleEngine(): Promise<{ Sim: SimClass; threads: number }> {
+  // The SIMD module and the scalar module tick the same world. A browser that cannot
+  // validate WASM SIMD never instantiates the SIMD bytes.
+  if (wasmSimdSupported()) {
+    await initEngineAsset(wasmUrl, (url) => init({ module_or_path: url }))
+    return { Sim, threads: 1 }
+  }
+  logger.warn('wasm', 'wasm SIMD unavailable; using the scalar engine')
+  await initEngineAsset(scalarWasmUrl, (url) => initScalar({ module_or_path: url }))
+  return { Sim: ScalarSim as SimClass, threads: 1 }
+}
+
 /**
  * Start the engine this worker can run. A cross-origin isolated page gets the threaded build on a pool of
  * workers. If that fails, or is still starting after THREADS_HEAD_START_MS, the single-thread build starts beside
@@ -44,19 +57,8 @@ export interface SimEngine {
  * Both builds give the same world for a seed, so a save loads in either.
  */
 export async function startSimEngine({ touch = false }: { touch?: boolean } = {}): Promise<SimEngine> {
-  const startSingle = async () => {
-    // The SIMD module and the scalar module tick the same world. A browser that cannot
-    // validate WASM SIMD never instantiates the SIMD bytes.
-    if (wasmSimdSupported()) {
-      await initEngineAsset(wasmUrl, (url) => init({ module_or_path: url }))
-      return { Sim, threads: 1 }
-    }
-    logger.warn('wasm', 'wasm SIMD unavailable; using the scalar engine')
-    await initEngineAsset(scalarWasmUrl, (url) => initScalar({ module_or_path: url }))
-    return { Sim: ScalarSim as SimClass, threads: 1 }
-  }
-  if (!wantsThreads(self)) return { ...(await startSingle()), fallback: 'not_isolated' }
-  if (mobileWebKit(navigator.userAgent, touch)) return { ...(await startSingle()), fallback: 'webkit' }
+  if (!wantsThreads(self)) return { ...(await startSingleEngine()), fallback: 'not_isolated' }
+  if (mobileWebKit(navigator.userAgent, touch)) return { ...(await startSingleEngine()), fallback: 'webkit' }
 
   const webkit = webkitEngine(navigator.userAgent)
   const cores = threadCount(navigator.hardwareConcurrency)
@@ -70,7 +72,7 @@ export async function startSimEngine({ touch = false }: { touch?: boolean } = {}
     return { Sim: ThreadedSim as SimClass, threads }
   })()
   threaded.catch((error: unknown) => logger.warn('wasm', 'threaded sim unavailable:', error))
-  const { engine, fallback } = await raceEngines(threaded, startSingle, THREADS_HEAD_START_MS)
+  const { engine, fallback } = await raceEngines(threaded, startSingleEngine, THREADS_HEAD_START_MS)
   if (fallback) logger.warn('wasm', `using one thread (${fallback})`)
   return { ...engine, fallback }
 }

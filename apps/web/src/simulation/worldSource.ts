@@ -2,6 +2,8 @@ import { t } from '../i18n'
 import { showNotice } from '../shared/confirm'
 import { forgetSavedCameraForReload } from '../game/model/saved-camera'
 import { openEmptyWorldTab } from '../shared/empty-world'
+import type { ImportSwitchFailure } from './worldImport'
+import type { SavedWorld } from './wasmDb'
 
 export type WorldSource = 'native' | 'wasm'
 export type PlayerWorldKind = 'local'
@@ -15,6 +17,7 @@ const EMPTY_KEY = 'thb-wasm-reset-empty'
 const HEAD_START_KEY = 'thb-wasm-reset-head-start'
 export const LOCAL_WORLD_CHECKPOINT_EVENT = 'thb:local-world-checkpoint'
 export const LOCAL_WORLD_RELOAD_EVENT = 'thb:local-world-safe-reload'
+export const LOCAL_WORLD_IMPORT_EVENT = 'thb:local-world-import'
 export const OWN_WORLD_ID = 'browser-own'
 
 type LocalWorldReloadOperation = 'reload' | 'reset' | 'recovery'
@@ -303,6 +306,33 @@ export function requestOwnWorldCheckpoint(): Promise<boolean> {
     })
     if (window.dispatchEvent(event)) finish(false)
   })
+}
+
+export interface LocalWorldImportDetail {
+  world: SavedWorld
+  resolve: (failure: ImportSwitchFailure | null) => void
+}
+
+/**
+ * Replaces this browser's world with an imported one and reloads into it. The running world is kept in recovery
+ * saves. Resolves with the reason when nothing was changed.
+ */
+export async function requestOwnWorldImport(world: SavedWorld): Promise<ImportSwitchFailure | null> {
+  const failure = await new Promise<ImportSwitchFailure | null>((resolve) => {
+    const event = new CustomEvent<LocalWorldImportDetail>(LOCAL_WORLD_IMPORT_EVENT, {
+      cancelable: true,
+      detail: { world, resolve },
+    })
+    if (window.dispatchEvent(event)) resolve('unavailable')
+  })
+  if (failure) return failure
+  // The import is the active save now: a reset or restore still asked for would replace it.
+  clearOwnWorldResetRequest()
+  clearOwnWorldRecoveryRequest()
+  forgetSavedCameraForReload(true)
+  setOwnWorldSeed(world.seed)
+  window.location.reload()
+  return null
 }
 
 export function getOwnWorldRecoveryRequest(): string | null {
