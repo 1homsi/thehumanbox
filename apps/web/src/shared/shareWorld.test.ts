@@ -182,14 +182,43 @@ describe('sharing a world card', () => {
     expect(trackEvent).toHaveBeenCalledWith('share_card_clicked', { method: 'native_share' })
   })
 
-  it('sends nothing when there is no map to make a card from', async () => {
-    const method = await shareWorldCard(world, {
-      buildCard: async () => null,
-      canShare: () => true,
-      canCopy: () => true,
-      share: vi.fn(),
-      copy: vi.fn(),
-      download: vi.fn(),
+  it('says so and counts nothing when there is no map to make a card from', async () => {
+    const fail = vi.fn()
+    const build = vi.fn<() => Promise<Blob | null>>().mockResolvedValueOnce(null)
+    build.mockRejectedValueOnce(new Error('canvas lost'))
+    expect(await shareWorldCard(world, { buildCard: build, fail })).toBeNull()
+    expect(await shareWorldCard(world, { buildCard: build, fail })).toBeNull()
+    expect(fail).toHaveBeenCalledTimes(2)
+    expect(trackEvent).not.toHaveBeenCalled()
+  })
+})
+
+describe('the clipboard', () => {
+  class FakeItem {
+    data: Record<string, Blob>
+    constructor(data: Record<string, Blob>) {
+      this.data = data
+    }
+  }
+  const writeText = vi.fn(async () => {})
+  const copy = async (write: (items: FakeItem[]) => Promise<void>) => {
+    vi.stubGlobal('ClipboardItem', FakeItem)
+    vi.stubGlobal('navigator', { clipboard: { write, writeText } })
+    try {
+      return await shareWorldCard(world, {
+        buildCard: async () => blob,
+        canShare: () => false,
+        download: vi.fn(),
+        notify: vi.fn(),
+      })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  }
+
+  it('takes the picture and the words as one item, as browsers refuse several', async () => {
+    const write = vi.fn(async (items: FakeItem[]) => {
+      if (items.length > 1) throw new DOMException('one item only', 'NotAllowedError')
     })
 
     expect(method).toBeNull()

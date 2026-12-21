@@ -110,23 +110,16 @@ function isAbort(error: unknown): boolean {
 }
 
 /**
- * Put the picture on the clipboard, and the words beside it where the browser takes both. A browser
- * that accepts only one clipboard item still gets the picture.
+ * Put the picture on the clipboard with the words as a second form of the same item: browsers refuse a
+ * write of several items. One that refuses the pair still gets the picture alone.
  */
 async function copyImage(blob: Blob, text: string): Promise<void> {
-  const image = new ClipboardItem({ 'image/png': blob })
   try {
     await navigator.clipboard.write([
-      image,
-      new ClipboardItem({ 'text/plain': new Blob([text], { type: 'text/plain' }) }),
+      new ClipboardItem({ 'image/png': blob, 'text/plain': new Blob([text], { type: 'text/plain' }) }),
     ])
   } catch {
-    await navigator.clipboard.write([image])
-    try {
-      await navigator.clipboard.writeText(text)
-    } catch {
-      // The picture is what was asked for; the toast still offers the words and link.
-    }
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
   }
 }
 
