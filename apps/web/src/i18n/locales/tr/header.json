@@ -41,6 +41,11 @@
   "exitFullscreen": "tam ekrandan çık",
   "enterFullscreenAria": "Tam ekrana geç",
   "exitFullscreenAria": "Tam ekrandan çık",
+  "mute": "sesi kapat",
+  "unmute": "sesi aç",
+  "muteBody": "Ses düzeylerini koruyarak oyunun tüm sesini kapatır ya da açar. Tuş: M.",
+  "soundOff": "ses kapalı",
+  "soundOn": "ses açık",
   "save": {
     "loading": "yerel kayıt yükleniyor…",
     "retrying": "yerel depolama yeniden deneniyor…",

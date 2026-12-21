@@ -44,6 +44,11 @@
   "exitFullscreen": "Vollbild beenden",
   "enterFullscreenAria": "Vollbild aktivieren",
   "exitFullscreenAria": "Vollbild beenden",
+  "mute": "Ton ausschalten",
+  "unmute": "Ton einschalten",
+  "muteBody": "Schaltet den gesamten Spielton aus oder ein; deine Lautstärken bleiben erhalten. Taste: M.",
+  "soundOff": "Ton aus",
+  "soundOn": "Ton an",
   "save": {
     "loading": "lade lokalen Spielstand…",
     "retrying": "versuche den lokalen Speicher erneut…",

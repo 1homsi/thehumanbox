@@ -693,6 +693,7 @@
     "pan": "Karte bewegen (wenn die Karte den Fokus hat)",
     "doubleClick": "an diese Stelle heranzoomen (mit Umschalt herauszoomen)",
     "doubleClickKeys": "Doppelklick",
+    "mute": "Ton aus- oder einschalten",
     "tools": "die ersten zehn Werkzeuge der Leiste auswählen"
   },
   "photo": {

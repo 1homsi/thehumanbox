@@ -62,6 +62,7 @@ import {
   viewKeyAction,
 } from './game/model/shortcuts'
 import { tribeHome } from './game/model/tribe-peril'
+import { toggleSound } from './game/audio/settings'
 import { placementPulse } from './shared/haptics'
 import { useCameraFocus } from './state/camera-focus'
 import type { PrayerInfo } from './shared/types'
@@ -79,8 +80,8 @@ import { YEAR_TICKS } from './game/model/calendar'
 import { reconcileFocus, reconcileViewerSelection } from './shared/viewerSelection'
 import { useUIStore } from './state/store'
 import { useIsPhoneSheetViewport } from './shared/hooks/useIsPhoneSheetViewport'
-import { useTribeFocusClosesDrawer } from './shared/hooks/useTribeFocusClosesDrawer'
 import { useFollowEndsAtDeath } from './shared/hooks/useFollowEndsAtDeath'
+import { useTribeFocusClosesDrawer } from './shared/hooks/useTribeFocusClosesDrawer'
 import {
   hasOpenSheet as snapshotHasOpenSheet,
   shouldPauseForPhoneSheet,
@@ -693,7 +694,7 @@ function LiveApp() {
     return () => document.removeEventListener('keydown', onKey)
   }, [world, selectedOrgId])
 
-  // Game keys: speeds, the next prayer, the next tribe on the brink.
+  // Game keys: speeds, sound, the next prayer, the next tribe on the brink.
   const brinkIndex = useRef(0)
   useEffect(() => {
     const onGameKey = (event: KeyboardEvent) => {
@@ -709,6 +710,8 @@ function LiveApp() {
         adjustArmed(action.delta)
       } else if (action.kind === 'help') {
         setHotkeysOpen((open) => !open)
+      } else if (action.kind === 'mute') {
+        setTemporarySandboxStatus(toggleSound() ? t('header.soundOn') : t('header.soundOff'))
       } else if (action.kind === 'prayer') {
         const prayers = world?.prayers ?? []
         const first = prayerRows(prayers, world?.tick ?? 0)[0]
@@ -816,11 +819,11 @@ function LiveApp() {
     }
   }, [world, selectedOrgId])
 
+  useFollowEndsAtDeath(world)
+
   // A focused tribe that dies out would leave every living person dimmed and no tribe card to leave it by.
   const focus = useUIStore((s) => s.focus)
   useEffect(() => {
-  useFollowEndsAtDeath(world)
-
     if (!world) return
     const reconciled = reconcileFocus(focus, world)
     if (reconciled !== focus) useUIStore.getState().setFocus(reconciled)

@@ -9,6 +9,7 @@ import { PhoneMenu } from './PhoneMenu'
 import { ToolSprite } from './ToolSprite'
 import { getDesktop } from '../../shared/desktop'
 import { canUseFullscreen, toggleElementFullscreen } from '../../shared/fullscreen'
+import { toggleSound, useAudioSettings } from '../../game/audio/settings'
 import { trackEvent } from '../../shared/observability'
 import { afterPromptProps } from '../toasts/starPromptSession'
 import { PrayerChip } from '../panels/PrayerChip'
@@ -62,6 +63,7 @@ export function AppHeader({
   const openChronicles = useUIStore((s) => s.openChronicles)
   const openSettings = useUIStore((s) => s.openDesktopSettings)
   const setFullscreen = useUIStore((s) => s.setFullscreen)
+  const soundOn = useAudioSettings((s) => s.enabled)
 
   const moreRef = useRef<HTMLDivElement>(null)
   const livePopulation = headerPopulation(world, livePeople)
@@ -298,6 +300,17 @@ export function AppHeader({
             >
               <ToolSprite icon="👥" size={20} />
               <span className="btn-label">{t('header.people')}</span>
+            </button>
+          </Tooltip>
+          <Tooltip tip={tip(soundOn ? t('header.mute') : t('header.unmute'), t('header.muteBody'))}>
+            <button
+              type="button"
+              className="hdr-btn"
+              onClick={toggleSound}
+              aria-label={soundOn ? t('header.mute') : t('header.unmute')}
+              aria-keyshortcuts="M"
+            >
+              <ToolSprite icon={soundOn ? '🔊' : '🔇'} size={20} />
             </button>
           </Tooltip>
           {fullscreenAvailable && (

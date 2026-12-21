@@ -693,6 +693,7 @@
     "pan": "move the map (while the map has focus)",
     "doubleClick": "zoom in on that spot (with Shift, zoom out)",
     "doubleClickKeys": "double-click",
+    "mute": "turn the sound off or on",
     "tools": "pick the first ten tools on the bar"
   },
   "photo": {

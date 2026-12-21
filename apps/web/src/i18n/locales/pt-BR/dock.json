@@ -693,6 +693,7 @@
     "pan": "mover o mapa (com o mapa em foco)",
     "doubleClick": "aproximar naquele ponto (com Shift, afastar)",
     "doubleClickKeys": "clique duplo",
+    "mute": "desligar ou ligar o som",
     "tools": "escolher as dez primeiras ferramentas da barra"
   },
   "photo": {

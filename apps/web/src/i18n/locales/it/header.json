@@ -44,6 +44,11 @@
   "exitFullscreen": "esci da schermo intero",
   "enterFullscreenAria": "Passa a schermo intero",
   "exitFullscreenAria": "Esci da schermo intero",
+  "mute": "disattiva l'audio",
+  "unmute": "riattiva l'audio",
+  "muteBody": "Spegne o riaccende tutti i suoni del gioco e conserva i livelli di volume. Tasto: M.",
+  "soundOff": "audio disattivato",
+  "soundOn": "audio attivato",
   "save": {
     "loading": "caricamento del salvataggio locale…",
     "retrying": "nuovo tentativo sullo spazio locale…",

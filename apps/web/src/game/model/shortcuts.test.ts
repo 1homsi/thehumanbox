@@ -94,6 +94,12 @@ describe('gameKeyAction', () => {
     expect(gameKeyAction({ key: '?' }, false)).toEqual({ kind: 'help' })
   })
 
+  it('answers M with or without the sandbox controls, but not with a modifier', () => {
+    expect(gameKeyAction({ key: 'm' }, true)).toEqual({ kind: 'mute' })
+    expect(gameKeyAction({ key: 'M' }, false)).toEqual({ kind: 'mute' })
+    expect(gameKeyAction({ key: 'm', metaKey: true }, false)).toBeNull()
+  })
+
   it('gives every other game key to the sandbox controls only', () => {
     expect(gameKeyAction({ key: 'p' }, true)).toEqual({ kind: 'prayer' })
     expect(gameKeyAction({ key: '2' }, false)).toBeNull()

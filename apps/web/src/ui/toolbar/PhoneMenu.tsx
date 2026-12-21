@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { toggleSound, useAudioSettings } from '../../game/audio/settings'
 import { canUseFullscreen } from '../../shared/fullscreen'
 import { REPO_URL } from '../../shared/links'
 import { trackEvent } from '../../shared/observability'
@@ -47,6 +48,7 @@ export function PhoneMenu({ chronicleCount, isFullscreen, onToggleFullscreen, wo
     trackEvent('star_link_clicked', { source: 'phone_menu', ...afterPromptProps() })
     window.open(REPO_URL, '_blank', 'noopener,noreferrer')
   }
+  const soundOn = useAudioSettings((s) => s.enabled)
   const canFullscreen = canUseFullscreen()
   const stars = useGithubStars()
 
@@ -126,6 +128,7 @@ export function PhoneMenu({ chronicleCount, isFullscreen, onToggleFullscreen, wo
             )}
             {row('◧', t('dock.phone.worldPanel'), toggleLeft, null, leftOpen)}
             {row('◨', t('dock.phone.peoplePanel'), togglePanel, null, panelOpen)}
+            {row(soundOn ? '🔊' : '🔇', soundOn ? t('header.mute') : t('header.unmute'), toggleSound)}
             {row('⚙️', t('dock.phone.settings'), openSettings)}
             {row('🌼', t('dock.phone.about'), openAbout)}
             {row(

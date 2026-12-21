@@ -50,6 +50,7 @@ describe('PhoneMenu', () => {
       'chronicles',
       'world panel',
       'people panel',
+      'mute sound',
       'settings',
       'about',
     ]) {

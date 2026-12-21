@@ -44,6 +44,11 @@
   "exitFullscreen": "salir de pantalla completa",
   "enterFullscreenAria": "Entrar en pantalla completa",
   "exitFullscreenAria": "Salir de pantalla completa",
+  "mute": "silenciar",
+  "unmute": "activar el sonido",
+  "muteBody": "Apaga o enciende todo el sonido del juego y conserva tus niveles de volumen. Tecla: M.",
+  "soundOff": "sonido desactivado",
+  "soundOn": "sonido activado",
   "save": {
     "loading": "cargando el guardado local…",
     "retrying": "reintentando el almacenamiento local…",
