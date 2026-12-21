@@ -46,6 +46,40 @@ describe('renaming a person', () => {
   })
 })
 
+describe('the random tour', () => {
+  const touring = () => useUIStore.getState().viewFlags.randomTour
+  const start = () => {
+    useUIStore.getState().setViewFlag('randomTour', true)
+    useUIStore.getState().tourTo('a')
+  }
+  afterEach(() => useUIStore.getState().setViewFlag('randomTour', false))
+
+  it('goes on through its own picks and when a person it showed is let go', () => {
+    start()
+    expect(useUIStore.getState()).toMatchObject({ selectedOrgId: 'a', followOrgId: 'a' })
+    useUIStore.getState().tourTo('b')
+    expect(useUIStore.getState()).toMatchObject({ selectedOrgId: 'b', followOrgId: 'b' })
+    useUIStore.getState().selectOrg(null)
+    useUIStore.getState().followOrg(null)
+    expect(touring()).toBe(true)
+  })
+
+  it('stops when the player picks someone, even the person it is showing', () => {
+    const state = useUIStore.getState
+    const picks = [
+      () => state().selectOrg('b'),
+      () => state().selectOrg('a'),
+      () => state().followOrg('b'),
+      () => state().startRename('a'),
+    ]
+    for (const pick of picks) {
+      start()
+      pick()
+      expect(touring()).toBe(false)
+    }
+  })
+})
+
 describe('world-first panels', () => {
   it('opens a person in their own drawer, leaving the people list as it was', () => {
     useUIStore.setState(initialSelection)

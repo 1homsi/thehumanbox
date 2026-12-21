@@ -937,8 +937,7 @@ function LiveApp() {
       const pool = liveOrgsRef.current
       if (pool.length === 0) return
       const pick = pool[Math.floor(Math.random() * pool.length)]
-      useUIStore.getState().selectOrg(pick.id)
-      useUIStore.getState().followOrg(pick.id)
+      useUIStore.getState().tourTo(pick.id)
     }
     tick()
     const id = window.setInterval(tick, 8000)
