@@ -2,9 +2,16 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { saveMapPicture } from '../../shared/mapPicture'
+import { SHARE_TOAST_EVENT } from '../../shared/shareToast'
 import { useUIStore } from '../../state/store'
 import { MoreDropdown } from './MoreDropdown'
 import { worldActionForKey, type WorldActions, type WorldSave } from './world-actions'
+
+vi.mock('../../shared/mapPicture', async (original) => ({
+  ...(await original<typeof import('../../shared/mapPicture')>()),
+  saveMapPicture: vi.fn(),
+}))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -79,6 +86,36 @@ describe('the ⋯ menu', () => {
     expect(container.querySelector('.more-dropdown')?.firstElementChild?.className).toBe(
       'more-dropdown-section',
     )
+  })
+})
+
+describe('saving a picture of the map', () => {
+  const click = async () => {
+    render()
+    const picture = [...container.querySelectorAll<HTMLButtonElement>('.lang-btn')].find((b) =>
+      b.textContent?.includes('picture'),
+    )
+    await act(async () => picture!.click())
+  }
+
+  it('says so when it could not be saved, and nothing when it was', async () => {
+    const failed = vi.fn()
+    window.addEventListener(SHARE_TOAST_EVENT, failed)
+    try {
+      vi.mocked(saveMapPicture).mockResolvedValueOnce(true)
+      await click()
+      expect(failed).not.toHaveBeenCalled()
+      vi.mocked(saveMapPicture).mockResolvedValueOnce(false)
+      await click()
+      vi.mocked(saveMapPicture).mockRejectedValueOnce(new Error('no canvas'))
+      await click()
+      expect(failed.mock.calls.map(([event]) => (event as CustomEvent).detail)).toEqual([
+        { failed: 'picture' },
+        { failed: 'picture' },
+      ])
+    } finally {
+      window.removeEventListener(SHARE_TOAST_EVENT, failed)
+    }
   })
 })
 

@@ -166,6 +166,7 @@ describe('sharing a world card', () => {
   it('counts a cancelled system sheet as the native share it was', async () => {
     const share = vi.fn().mockRejectedValue(new DOMException('cancelled', 'AbortError'))
     const copy = vi.fn()
+    const fail = vi.fn()
 
     const method = await shareWorldCard(world, {
       buildCard: async () => blob,
@@ -173,11 +174,13 @@ describe('sharing a world card', () => {
       canCopy: () => true,
       share,
       copy,
+      fail,
       download: vi.fn(),
     })
 
     expect(method).toBe('native_share')
     expect(copy).not.toHaveBeenCalled()
+    expect(fail).not.toHaveBeenCalled()
     expect(trackEvent).toHaveBeenCalledTimes(1)
     expect(trackEvent).toHaveBeenCalledWith('share_card_clicked', { method: 'native_share' })
   })
@@ -220,8 +223,18 @@ describe('the clipboard', () => {
     const write = vi.fn(async (items: FakeItem[]) => {
       if (items.length > 1) throw new DOMException('one item only', 'NotAllowedError')
     })
+    expect(await copy(write)).toBe('copy')
+    expect(write).toHaveBeenCalledTimes(1)
+    expect(Object.keys(write.mock.calls[0]![0][0]!.data)).toEqual(['image/png', 'text/plain'])
+    expect(await write.mock.calls[0]![0][0]!.data['text/plain']!.text()).toContain(SHARE_URL)
+  })
 
-    expect(method).toBeNull()
-    expect(trackEvent).not.toHaveBeenCalled()
+  it('keeps the picture when the pair is refused, and never writes the words over it', async () => {
+    const write = vi.fn(async (items: FakeItem[]) => {
+      if ('text/plain' in items[0]!.data) throw new DOMException('no text', 'NotAllowedError')
+    })
+    expect(await copy(write)).toBe('copy')
+    expect(write.mock.calls.at(-1)![0][0]!.data).toEqual({ 'image/png': blob })
+    expect(writeText).not.toHaveBeenCalled()
   })
 })

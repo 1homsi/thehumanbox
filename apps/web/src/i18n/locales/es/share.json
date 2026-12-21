@@ -7,6 +7,9 @@
   "toastSub": "La imagen está en tu portapapeles. Las palabras y el enlace están listos abajo.",
   "copyText": "Copiar texto",
   "copied": "Copiado",
+  "failedTitle": "No se pudo compartir el mundo",
+  "pictureFailedTitle": "No se pudo guardar la imagen",
+  "failedSub": "Si estás dentro de un edificio, vuelve al mapa e inténtalo de nuevo.",
   "card": {
     "year": "Año {year}",
     "play": "juega en {url}",

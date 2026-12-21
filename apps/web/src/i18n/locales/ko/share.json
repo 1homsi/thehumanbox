@@ -7,6 +7,9 @@
   "toastSub": "그림이 클립보드에 있습니다. 말과 링크는 아래에 있습니다.",
   "copyText": "텍스트 복사",
   "copied": "복사됨",
+  "failedTitle": "세계를 공유하지 못했습니다",
+  "pictureFailedTitle": "사진을 저장하지 못했습니다",
+  "failedSub": "건물 안에 있다면 지도로 돌아간 뒤 다시 시도하세요.",
   "card": {
     "year": "{year}년",
     "play": "{url}에서 플레이",

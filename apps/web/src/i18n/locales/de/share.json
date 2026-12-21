@@ -7,6 +7,9 @@
   "toastSub": "Das Bild liegt in deiner Zwischenablage. Die Worte und der Link stehen unten bereit.",
   "copyText": "Text kopieren",
   "copied": "Kopiert",
+  "failedTitle": "Die Welt konnte nicht geteilt werden",
+  "pictureFailedTitle": "Das Bild konnte nicht gespeichert werden",
+  "failedSub": "Falls du in einem Gebäude bist, geh zurück zur Karte und versuche es noch einmal.",
   "card": {
     "year": "Jahr {year}",
     "play": "spielen auf {url}",

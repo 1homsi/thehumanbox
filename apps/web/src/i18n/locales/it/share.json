@@ -7,6 +7,9 @@
   "toastSub": "L'immagine è negli appunti. Le parole e il link sono pronti qui sotto.",
   "copyText": "Copia testo",
   "copied": "Copiato",
+  "failedTitle": "Impossibile condividere il mondo",
+  "pictureFailedTitle": "Impossibile salvare l'immagine",
+  "failedSub": "Se sei dentro un edificio, torna alla mappa e riprova.",
   "card": {
     "year": "Anno {year}",
     "play": "gioca su {url}",

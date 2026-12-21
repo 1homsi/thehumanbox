@@ -243,6 +243,10 @@
 }
 
 /* ── Share card copied ────────────────────────────────────────────────── */
+/* Clear of the ×, which a longer title would run under. */
+.share-toast .desktop-toast-title {
+  padding-right: 28px;
+}
 .share-toast-text {
   max-height: 56px;
   overflow-y: auto;
