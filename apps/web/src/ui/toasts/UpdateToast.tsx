@@ -44,7 +44,7 @@ export function UpdateToast() {
           {stale ? t('dialogs.toast.staleBuildSub') : t('dialogs.toast.newVersionSub')}
         </div>
       </div>
-      <button type="button" className="update-toast__cta" onClick={reload} disabled={reloading} autoFocus>
+      <button type="button" className="update-toast__cta" onClick={reload} disabled={reloading}>
         {reloading ? t('dialogs.toast.refreshing') : t('dialogs.toast.refresh')}
       </button>
       <button
