@@ -5,6 +5,22 @@ import { PATH_TRAIL_HOT } from '../shared/types'
 
 export type ParseError = { kind: 'json'; message: string } | { kind: 'schema'; issues: string[] }
 
+/**
+ * What changes about a person now and then. A full frame's row and a delta's `facts` entry both carry
+ * the complete set and leave defaults out, so a key they lack has been cleared (see `OrgFacts` in the sim).
+ */
+export const PERSON_FACTS = [
+  'custom_name',
+  'degrees',
+  'diseases',
+  'is_leader',
+  'literacy',
+  'piety',
+  'religion_id',
+] as const satisfies ReadonlyArray<keyof OrganismState>
+
+export type PersonFacts = Partial<Pick<OrganismState, (typeof PERSON_FACTS)[number]>>
+
 export interface OrgsHotSoa {
   ids: string[]
   xs: number[]
@@ -38,6 +54,9 @@ export interface OrgsHotSoa {
   // Legacy server can still send dense `(string | null)[]`.
   partner_ids: Array<[number, string]> | (string | null)[]
   attracted_tos: Array<[number, string]> | (string | null)[]
+  // Sparse: [index, all of that person's facts]. Only people whose facts
+  // changed since the last delta; absent → unchanged.
+  facts?: Array<[number, PersonFacts]>
 }
 
 export type IncomingWorldFrame = Pick<
@@ -250,6 +269,8 @@ export function forEachOrgSoa(soa: OrgsHotSoa, visit: (org: ExpandedOrgDelta) =>
     for (let i = 0; i < n; i++) attractedAt[i] = dense[i] ?? null
   }
 
+  const factsAt = new Map(soa.facts)
+
   // Each numeric SoA field is also optional now - the server omits
   // any array whose values didn't change this frame. Capture
   // presence flags up front so the hot loop can branch cheaply on
@@ -295,6 +316,7 @@ export function forEachOrgSoa(soa: OrgsHotSoa, visit: (org: ExpandedOrgDelta) =>
     age: undefined,
     thought: undefined,
   }
+  const entryFacts = entry as Record<string, unknown>
   for (let i = 0; i < n; i++) {
     entry.id = soa.ids[i]
     entry.x = entry.y = entry.vx = entry.vy = undefined
@@ -331,6 +353,8 @@ export function forEachOrgSoa(soa: OrgsHotSoa, visit: (org: ExpandedOrgDelta) =>
     if (hasAges) entry.age = soa.ages![i]
     // `thought` is sparse - only assign when this org had a change.
     if (thoughtAt[i] !== undefined) entry.thought = thoughtAt[i]
+    const facts = factsAt.get(i)
+    for (const key of PERSON_FACTS) entryFacts[key] = facts && (facts[key] ?? null)
     visit(entry)
   }
 }

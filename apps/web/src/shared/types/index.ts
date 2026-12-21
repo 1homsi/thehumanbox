@@ -66,6 +66,7 @@ export interface OrganismState extends ExtendedEmotions {
   home_y: number
   discoveries: string[]
   is_elder: boolean
+  /** Rules their tribe, alone or on its council (see `isChief`). */
   is_leader?: boolean
   tools?: Record<string, number>
   loneliness?: number

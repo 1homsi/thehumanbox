@@ -8,6 +8,7 @@ import { WithQueryClient } from '../../shared/query'
 import { useNerdStats, useUIStore } from '../../state/store'
 import { useWorldStore } from '../../state/worldStore'
 import { personTitles } from '../../game/model/titles'
+import { isChief } from '../../game/model/leadership'
 import { shownGeneration } from '../../game/model/generations'
 import { ageWords, tribeName } from '../../game/model/person-words'
 import { hasBuiltHome } from '../../game/scenes'
@@ -198,9 +199,11 @@ function OrgDetailBody({
   const [showLife, setShowLife] = useState(false)
   const nerd = useNerdStats()
   const renaming = useUIStore((s) => s.renamingOrgId === org.id)
+  const governments = useWorldStore((s) => s.world?.governments)
   if (!org.traits || !org.name || !org.lineage_id) return null
   const color = lineageColor(org.lineage_id)
   const name = personName(org)
+  const titles = personTitles({ ...org, is_leader: isChief(org, governments) })
 
   return (
     <>
@@ -224,9 +227,9 @@ function OrgDetailBody({
               <span>{tribeName(org.lineage_id, lineageNames)}</span>
               <span className="person-card-age">{ageWords(org)}</span>
             </div>
-            {personTitles(org).length > 0 && (
+            {titles.length > 0 && (
               <div className="person-chips">
-                {personTitles(org).map((title) => (
+                {titles.map((title) => (
                   <span key={title} className="person-trait dream">
                     {title}
                   </span>

@@ -51,6 +51,7 @@ impl Organism {
             pregnant: self.pregnant,
             partner_id: self.partner_id.clone(),
             attracted_to: self.attracted_to.clone(),
+            facts: self.facts(),
 
             attitudes: if include_cold {
                 Some(
@@ -231,11 +232,6 @@ impl Organism {
             } else {
                 None
             },
-            custom_name: if include_cold {
-                self.custom_name.clone()
-            } else {
-                None
-            },
             lineage_id: if include_cold {
                 Some(self.lineage_id.to_string())
             } else {
@@ -378,6 +374,29 @@ impl Organism {
         put("pregnant", Value::Bool(self.pregnant));
         put("partner_id", optional(&self.partner_id));
         put("attracted_to", optional(&self.attracted_to));
+        let facts = self.facts();
+        if let Some(name) = facts.custom_name {
+            put("custom_name", Value::String(name));
+        }
+        if let Some(degrees) = facts.degrees {
+            put("degrees", Value::from(degrees));
+        }
+        if let Some(diseases) = facts.diseases {
+            let sick = |d: DiseaseJson| serde_json::json!({ "kind": d.kind, "started_tick": d.started_tick });
+            put("diseases", Value::Array(diseases.into_iter().map(sick).collect()));
+        }
+        if let Some(leader) = facts.is_leader {
+            put("is_leader", Value::Bool(leader));
+        }
+        if let Some(literacy) = facts.literacy {
+            put("literacy", Value::from(literacy));
+        }
+        if let Some(piety) = facts.piety {
+            put("piety", Value::from(piety));
+        }
+        if let Some(religion) = facts.religion_id {
+            put("religion_id", Value::String(religion));
+        }
 
         if include_cold {
             put(
@@ -553,6 +572,53 @@ impl Organism {
             }
         }
         Value::Object(f.into_iter().collect())
+    }
+
+    /// The slow-changing facts every full frame row carries (see [`OrgFacts`]).
+    pub(super) fn facts(&self) -> OrgFacts {
+        // Whole percents; a share that rounds to nothing is left out like any other default.
+        let share = |v: f32| {
+            let rounded = (f64::from(v) * 100.0).round() / 100.0;
+            (rounded.is_finite() && rounded != 0.0).then_some(rounded)
+        };
+        OrgFacts {
+            custom_name: self.custom_name.clone(),
+            degrees: (!self.degrees.is_empty()).then(|| self.degrees.clone()),
+            diseases: (!self.diseases.is_empty()).then(|| {
+                self.diseases
+                    .iter()
+                    .map(|(kind, started_tick)| DiseaseJson {
+                        kind: kind.clone(),
+                        started_tick: *started_tick,
+                    })
+                    .collect()
+            }),
+            is_leader: self.is_leader.then_some(true),
+            literacy: share(self.literacy),
+            piety: share(self.piety),
+            religion_id: self.religion_id.clone(),
+        }
+    }
+
+    /// Stands for the facts a delta reports as they change: 0 for someone with none of them. Literacy
+    /// and piety creep a little at a time, so on their own they wait for the next full frame.
+    fn facts_mark(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        if !self.is_leader
+            && self.custom_name.is_none()
+            && self.religion_id.is_none()
+            && self.degrees.is_empty()
+            && self.diseases.is_empty()
+        {
+            return 0;
+        }
+        let mut hasher = crate::hashing::FxHasher::default();
+        self.is_leader.hash(&mut hasher);
+        self.custom_name.hash(&mut hasher);
+        self.religion_id.hash(&mut hasher);
+        self.degrees.hash(&mut hasher);
+        self.diseases.hash(&mut hasher);
+        hasher.finish().max(1)
     }
 
     pub fn to_detail_json(&self) -> OrgDetailJson {
@@ -760,6 +826,35 @@ pub struct OrgLifeJson {
     pub aspiration: Option<String>,
 }
 
+/// Facts about a person that change now and then: a name the player gave, an office, a faith,
+/// schooling, sickness. Always the complete set: a field left out is at its default (nobody's leader,
+/// no faith, well again), so the client clears what a row does not list. Declared in alphabetical
+/// order, the key order of a frame's maps.
+#[derive(Serialize)]
+pub struct OrgFacts {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub custom_name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub degrees: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub diseases: Option<Vec<DiseaseJson>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub is_leader: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub literacy: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub piety: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub religion_id: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct DiseaseJson {
+    /// A `DiseaseKind` name; the client words it.
+    pub kind: String,
+    pub started_tick: u64,
+}
+
 /// Hot Structure-of-Arrays payload for delta (viewport) frames.
 ///
 /// Ages and other slow-moving cold fields are *not* included here -
@@ -791,6 +886,9 @@ pub struct OrgsHotSoa {
     pub carrying_types: Vec<u8>,
     pub carryings: Vec<u8>,
     pub energies: Vec<u8>,
+    /// Sparse: (index into ids, all of that person's facts). Only people whose facts changed since
+    /// the last delta; absent → unchanged. Full frames carry everyone's.
+    pub facts: Vec<(u32, OrgFacts)>,
     pub fear_levels: Vec<u8>,
     pub healths: Vec<u8>,
     pub hydrations: Vec<u8>,
@@ -837,6 +935,7 @@ impl OrgsHotSoa {
             healths: Vec::with_capacity(n),
             // Sparse fields start empty - only allocate slots actually used.
             thoughts: Vec::with_capacity(n / 4),
+            facts: Vec::new(),
             infections: Vec::with_capacity(n),
             fear_levels: Vec::with_capacity(n),
             carryings: Vec::with_capacity(n),
@@ -889,6 +988,11 @@ impl OrgsHotSoa {
             self.thoughts.push((idx, o.thought.clone()));
             o.thought_dirty = false;
         }
+        let mark = o.facts_mark();
+        if mark != o.sent_facts {
+            self.facts.push((idx, o.facts()));
+            o.sent_facts = mark;
+        }
         self.infections.push(q_pct(o.infection));
         self.fear_levels.push(q_pct(o.fear_level));
         self.carryings.push(o.carrying.min(255) as u8);
@@ -935,6 +1039,8 @@ pub struct OrgJson {
     pub pregnant: bool,
     pub partner_id: Option<String>,
     pub attracted_to: Option<String>,
+    #[serde(flatten)]
+    pub facts: OrgFacts,
 
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub memory_count: Option<MemoryCount>,
@@ -997,8 +1103,6 @@ pub struct OrgJson {
     pub father_id: Option<Option<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub surname: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub custom_name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lineage_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

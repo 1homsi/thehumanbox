@@ -53,6 +53,8 @@ pub struct Organism {
     /// over the wire when it changed. Initialised to `true` so a
     /// freshly-spawned org's first thought reaches the client.
     pub thought_dirty: bool,
+    /// The facts the last delta frame reported for this person (see `facts_mark`). Not saved.
+    pub sent_facts: u64,
     pub generation: u32,
     pub parent_id: String,
     pub father_id: Option<String>,
@@ -268,6 +270,7 @@ impl Organism {
             alive: true,
             thought: "observing".to_string(),
             thought_dirty: true,
+            sent_facts: 0,
             generation,
             parent_id,
             father_id: None,

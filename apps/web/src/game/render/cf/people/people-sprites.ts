@@ -678,7 +678,8 @@ export class PeopleSprites {
           }
         }
       }
-      if (standard && org.diseases && org.diseases.length > 0)
+      // Close up or on the selected person, like the sick badge above: a cold going round marks a crowd.
+      if (full && org.diseases && org.diseases.length > 0)
         this.glyph(j, fa, SICK_EMOJI, -bodyR - 1, -bodyR * 0.4, 8)
       if (full && org.tools) {
         const tool = pickToolEmoji(org.tools)

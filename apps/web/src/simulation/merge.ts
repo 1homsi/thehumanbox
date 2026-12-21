@@ -1,5 +1,5 @@
 import type { WorldState, GridState, OrganismState, AnimalState } from '../shared/types'
-import { type IncomingWorldFrame, applyGridWire, forEachOrgSoa, EMPTY_HISTORY } from './wire'
+import { type IncomingWorldFrame, applyGridWire, forEachOrgSoa, EMPTY_HISTORY, PERSON_FACTS } from './wire'
 
 function mergeDefined<T extends object>(target: T, src: Partial<T>): T {
   let changed = false
@@ -34,6 +34,20 @@ function mergeDefined<T extends object>(target: T, src: Partial<T>): T {
     else out[k] = v
   }
   return out as T
+}
+
+/**
+ * Merges a full frame's row. It lists only the facts that are not at their default, so one we hold and
+ * the row lacks was cleared: a leader replaced, a sickness over. Other missing keys are merely unsent.
+ */
+function mergeFullRow(cached: OrganismState, row: OrganismState): OrganismState {
+  const held = cached as unknown as Record<string, unknown>
+  const sent = row as unknown as Record<string, unknown>
+  let cleared: Record<string, null> | undefined
+  for (const key of PERSON_FACTS) {
+    if (sent[key] === undefined && held[key] !== undefined) (cleared ??= {})[key] = null
+  }
+  return mergeDefined(cached, cleared ? ({ ...row, ...cleared } as Partial<OrganismState>) : row)
 }
 
 function shallowEqRecord<V>(a: Record<string, V> | undefined, b: Record<string, V> | undefined): boolean {
@@ -93,7 +107,7 @@ export function mergeFrame(parsed: IncomingWorldFrame, caches: MergeCaches): Mer
     const next = new Map<string, OrganismState>()
     for (const org of fullFrameOrgs) {
       const existing = caches.organisms.get(org.id)
-      next.set(org.id, existing ? mergeDefined(existing, org) : org)
+      next.set(org.id, existing ? mergeFullRow(existing, org) : org)
     }
     caches.organisms = next
   } else {
@@ -113,7 +127,7 @@ export function mergeFrame(parsed: IncomingWorldFrame, caches: MergeCaches): Mer
     // frame in the same parsed payload (very rare, but legal).
     for (const org of fullFrameOrgs) {
       const existing = caches.organisms.get(org.id)
-      caches.organisms.set(org.id, existing ? mergeDefined(existing, org) : org)
+      caches.organisms.set(org.id, existing ? mergeFullRow(existing, org) : org)
     }
   }
 

@@ -911,3 +911,91 @@ fn full_payload_carries_ruins_by_stage_and_refugees_on_the_road() {
     assert_eq!(migration["people"].as_u64(), Some(1));
     assert_eq!(migration["path"], serde_json::json!([10, 10, 11, 10, 12, 10]));
 }
+
+/// The facts of one person in an incremental frame, if it reports any.
+fn delta_facts(frame: &serde_json::Value, id: &str) -> Option<serde_json::Value> {
+    let hot = &frame["organisms_hot"];
+    let at = hot["ids"].as_array().unwrap().iter().position(|v| v == id)?;
+    hot["facts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row[0] == serde_json::json!(at))
+        .map(|row| row[1].clone())
+}
+
+/// A rename, a crowning, a sickness or a conversion rides the next delta once, as the person's whole
+/// set of facts, so a recovery or a fall from office is told by what is missing.
+#[test]
+fn a_delta_reports_a_persons_facts_when_they_change_and_only_then() {
+    let mut sim = Simulation::new(7);
+    sim.tick_count = 5;
+    for o in sim.organisms.iter_mut() {
+        o.is_leader = false;
+        o.diseases.clear();
+        o.religion_id = None;
+        o.degrees.clear();
+    }
+    sim.state_json_incremental();
+    let id = sim.organisms.iter().find(|o| o.alive).unwrap().id;
+    let person = |sim: &mut Simulation| sim.organisms.iter().position(|o| o.id == id).unwrap();
+    assert_eq!(delta_facts(&sim.state_json_incremental(), id.as_str()), None);
+
+    let i = person(&mut sim);
+    let body = format!(r#"{{"cmd":"rename_person","id":"{id}","name":"Mira"}}"#);
+    assert!(sim.apply_command_json(&body));
+    sim.organisms[i].is_leader = true;
+    sim.organisms[i].piety = 0.304;
+    sim.organisms[i].diseases.push(("plague".into(), 3));
+    // The deep full a joiner is handed is not on the stream: the delta still reports the change.
+    sim.state_json();
+    let facts = delta_facts(&sim.state_json_incremental(), id.as_str()).expect("reported");
+    assert_eq!(
+        facts,
+        serde_json::json!({
+            "custom_name": "Mira",
+            "diseases": [{ "kind": "plague", "started_tick": 3 }],
+            "is_leader": true,
+            "piety": 0.3,
+        })
+    );
+    assert_eq!(delta_facts(&sim.state_json_incremental(), id.as_str()), None);
+
+    sim.organisms[i].is_leader = false;
+    sim.organisms[i].diseases.clear();
+    let facts = delta_facts(&sim.state_json_incremental(), id.as_str()).expect("reported");
+    assert_eq!(facts, serde_json::json!({ "custom_name": "Mira", "piety": 0.3 }));
+
+    // Back to nothing at all is a change too.
+    sim.organisms[i].custom_name = None;
+    sim.organisms[i].piety = 0.0;
+    let facts = delta_facts(&sim.state_json_incremental(), id.as_str()).expect("reported");
+    assert_eq!(facts, serde_json::json!({}));
+    assert_eq!(delta_facts(&sim.state_json_incremental(), id.as_str()), None);
+}
+
+/// The server's stream only ever repeats the shallow full frame, so the facts (and the faiths and
+/// governments they go with) have to be on it and not just on the deep one.
+#[test]
+fn every_full_frame_carries_the_facts_and_what_they_refer_to() {
+    let mut sim = Simulation::new(7);
+    let id = sim.organisms.iter().find(|o| o.alive).unwrap().id;
+    let person = sim.organisms.iter_mut().find(|o| o.id == id).unwrap();
+    person.custom_name = Some("Mira".into());
+    person.religion_id = Some("rel1".into());
+    person.degrees = vec!["law".into()];
+    person.literacy = 0.71;
+    for frame in [sim.state_json_periodic_full(), sim.state_json()] {
+        let rows = frame["organisms"].as_array().unwrap();
+        let row = rows.iter().find(|o| o["id"] == id.as_str()).unwrap();
+        assert_eq!(row["custom_name"], "Mira");
+        assert_eq!(row["religion_id"], "rel1");
+        assert_eq!(row["degrees"], serde_json::json!(["law"]));
+        assert_eq!(row["literacy"], 0.71);
+        for absent in ["is_leader", "piety", "diseases"] {
+            assert!(row.get(absent).is_none(), "{absent} is at its default");
+        }
+        assert!(frame["religions"].is_array());
+        assert!(frame["governments"].is_array());
+    }
+}

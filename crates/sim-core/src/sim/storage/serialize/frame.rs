@@ -567,6 +567,38 @@ impl Simulation {
                 serde_json::to_value(&self.specialties).unwrap_or_default(),
             );
         }
+        // Every full frame, the periodic ones too: these go with the people's own facts, which can name a
+        // faith founded, or a leader raised, since the client joined.
+        if include_all_entities {
+            if let Some(obj) = payload.as_object_mut() {
+                let gov_json: Vec<serde_json::Value> = self
+                    .governments
+                    .values()
+                    .map(|g| {
+                        json!({
+                            "lineage_id": g.lineage_id,
+                            "kind": g.kind.name(),
+                            "leader_id": g.leader_id,
+                            "treasury": g.treasury,
+                            "tax_rate": g.tax_rate,
+                            "laws": g.laws.iter().map(|l| l.kind.name()).collect::<Vec<_>>(),
+                        })
+                    })
+                    .collect();
+                obj.insert("governments".to_string(), serde_json::Value::Array(gov_json));
+                let religions_json: Vec<serde_json::Value> = self
+                    .religions
+                    .iter()
+                    .map(|r| {
+                        json!({
+                            "id": r.id, "kind": r.kind.name(), "name": r.name,
+                            "founder_lineage": r.founder_lineage, "adherents": r.adherents,
+                        })
+                    })
+                    .collect();
+                obj.insert("religions".to_string(), serde_json::Value::Array(religions_json));
+            }
+        }
         if include_cold {
             if let Some(obj) = payload.as_object_mut() {
                 obj.insert(
@@ -917,34 +949,6 @@ impl Simulation {
                     })
                     .collect();
                 obj.insert("net_edges".to_string(), serde_json::Value::Array(edges_json));
-
-                let gov_json: Vec<serde_json::Value> = self
-                    .governments
-                    .values()
-                    .map(|g| {
-                        json!({
-                            "lineage_id": g.lineage_id,
-                            "kind": g.kind.name(),
-                            "leader_id": g.leader_id,
-                            "treasury": g.treasury,
-                            "tax_rate": g.tax_rate,
-                            "laws": g.laws.iter().map(|l| l.kind.name()).collect::<Vec<_>>(),
-                        })
-                    })
-                    .collect();
-                obj.insert("governments".to_string(), serde_json::Value::Array(gov_json));
-
-                let religions_json: Vec<serde_json::Value> = self
-                    .religions
-                    .iter()
-                    .map(|r| {
-                        json!({
-                            "id": r.id, "kind": r.kind.name(), "name": r.name,
-                            "founder_lineage": r.founder_lineage, "adherents": r.adherents,
-                        })
-                    })
-                    .collect();
-                obj.insert("religions".to_string(), serde_json::Value::Array(religions_json));
 
                 let books_json: Vec<serde_json::Value> = self
                     .books
