@@ -317,13 +317,18 @@
   "life": {
     "childOfBoth": "Kind von {mother} und {father}.",
     "childOfOne": "Kind von {parent}.",
-    "trade": "Hat das Handwerk {trade} erlernt.",
+    "trade": "Hat den Beruf {trade} ergriffen.",
     "chief": "Herrscht als Häuptling über den Stamm.",
+    "chiefPast": "Führte den Stamm als Häuptling.",
     "partnered": "Lebt mit {name} zusammen.",
     "hasPartner": "Hat einen Partner.",
     "children": {
       "one": "Hat {count} Kind.",
       "other": "Hat {count} Kinder."
+    },
+    "childrenPast": {
+      "one": "Hatte {count} Kind.",
+      "other": "Hatte {count} Kinder."
     },
     "event": "{text}.",
     "living": {

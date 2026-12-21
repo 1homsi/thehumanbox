@@ -645,6 +645,14 @@
     },
     "dismiss": "Cerrar"
   },
+  "farewell": {
+    "title": "Adiós, {name}",
+    "age": "Murió a la edad de {age}",
+    "read": "Leer su vida",
+    "followChild": "Seguir a su hijo/a {name}",
+    "followPartner": "Seguir a su pareja {name}",
+    "dismiss": "Cerrar"
+  },
   "world": {
     "now": {
       "title": "AHORA MISMO",

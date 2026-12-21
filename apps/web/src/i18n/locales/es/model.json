@@ -319,11 +319,16 @@
     "childOfOne": "Hijo/a de {parent}.",
     "trade": "Se dedicó al oficio de {trade}.",
     "chief": "Gobierna la tribu como jefe.",
+    "chiefPast": "Gobernó la tribu como jefe.",
     "partnered": "En pareja con {name}.",
     "hasPartner": "Tiene pareja.",
     "children": {
       "one": "Tiene {count} hijo.",
       "other": "Tiene {count} hijos."
+    },
+    "childrenPast": {
+      "one": "Tuvo {count} hijo.",
+      "other": "Tuvo {count} hijos."
     },
     "event": "{text}.",
     "living": {

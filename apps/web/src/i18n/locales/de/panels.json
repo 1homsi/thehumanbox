@@ -648,6 +648,14 @@
     },
     "dismiss": "Schließen"
   },
+  "farewell": {
+    "title": "Leb wohl, {name}",
+    "age": "Gestorben im Alter von {age}",
+    "read": "Lebensgeschichte lesen",
+    "followChild": "Kind {name} folgen",
+    "followPartner": "Partner {name} folgen",
+    "dismiss": "Schließen"
+  },
   "world": {
     "now": {
       "title": "GERADE JETZT",

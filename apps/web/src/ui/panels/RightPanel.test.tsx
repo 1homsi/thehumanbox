@@ -198,6 +198,19 @@ describe('RightPanel', () => {
     useUIStore.setState({ starredOrgIds: [], showStarredOnly: false })
   })
 
+  it('calls a starred person who is long gone by name', async () => {
+    useUIStore.setState({
+      panelOpen: true,
+      starredOrgIds: ['gone1234567'],
+      starredNames: { gone1234567: 'Mira' },
+      showStarredOnly: true,
+    })
+    const { host } = await renderPanel([person(0)])
+    expect(host.querySelector('.org-card.dead .org-name')?.textContent).toBe('Mira')
+    expect(host.querySelector('.unstar-dead-btn')?.getAttribute('aria-label')).toBe('Unstar Mira')
+    useUIStore.setState({ starredOrgIds: [], starredNames: {}, showStarredOnly: false })
+  })
+
   it('draws a short page of cards and adds more as the list scrolls', async () => {
     useUIStore.setState({ panelOpen: true })
     const people = Array.from({ length: 600 }, (_, i) => person(i))

@@ -309,10 +309,14 @@
     "childOfOne": "{parent}的孩子。",
     "trade": "投身于{trade}这一行。",
     "chief": "作为首领统治部族。",
+    "chiefPast": "曾作为首领统治部族。",
     "partnered": "与{name}结为伴侣。",
     "hasPartner": "有伴侣。",
     "children": {
       "other": "育有 {count} 个子女。"
+    },
+    "childrenPast": {
+      "other": "生前育有 {count} 个子女。"
     },
     "event": "{text}。",
     "living": {

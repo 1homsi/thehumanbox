@@ -71,6 +71,8 @@ import { StarToast } from './ui/toasts/StarToast'
 import { ShareToast } from './ui/toasts/ShareToast'
 import { WordSplitToast } from './ui/toasts/WordSplitToast'
 import { FamineWarningToast } from './ui/toasts/FamineWarningToast'
+import { Farewells } from './ui/toasts/Farewells'
+import { noteTourPick } from './state/tour-pick'
 import { CommandPalette } from './ui/toolbar/CommandPalette'
 import { HeadlineTicker } from './ui/panels/HeadlineTicker'
 import { countToolApply, setWorldSummary, trackEvent } from './shared/observability'
@@ -943,6 +945,7 @@ function LiveApp() {
       const pool = liveOrgsRef.current
       if (pool.length === 0) return
       const pick = pool[Math.floor(Math.random() * pool.length)]
+      noteTourPick(pick.id)
       useUIStore.getState().tourTo(pick.id)
     }
     tick()
@@ -984,6 +987,7 @@ function LiveApp() {
         <ShareToast />
         <WordSplitToast world={world ?? null} />
         <FamineWarningToast world={world ?? null} />
+        <Farewells speed={runtimeState.speed} />
         <CommandPalette />
         <PhotoModeExit />
         <ConfirmHost />

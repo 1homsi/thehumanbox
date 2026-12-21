@@ -629,6 +629,14 @@
     "more": "다른 부족 {count}곳도 식량이 부족합니다",
     "dismiss": "닫기"
   },
+  "farewell": {
+    "title": "잘 가요, {name}",
+    "age": "{age}의 생을 마쳤다",
+    "read": "일생 읽기",
+    "followChild": "자식 {name} 따라가기",
+    "followPartner": "배우자 {name} 따라가기",
+    "dismiss": "닫기"
+  },
   "world": {
     "now": {
       "title": "지금 세계는",

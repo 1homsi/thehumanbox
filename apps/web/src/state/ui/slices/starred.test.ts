@@ -61,4 +61,28 @@ describe('starred people are kept per world', () => {
     expect(store.getState().starredOrgIds).toEqual(['ada'])
     expect(stored()).toEqual({ world: 'A', ids: ['ada'] })
   })
+
+  it('reads a save from before names were kept, and adds each name once it is known', async () => {
+    const store = await freshStore({ world: 'A', ids: ['ada', 'bo'] })
+    expect(store.getState().starredNames).toEqual({})
+    store.getState().rememberStarredNames([
+      { id: 'ada', name: 'Ada' },
+      { id: 'stranger', name: 'Not starred' },
+    ])
+    expect(stored()).toEqual({ world: 'A', ids: ['ada', 'bo'], names: { ada: 'Ada' } })
+  })
+
+  it('keeps names across a reload, and drops one with its star', async () => {
+    const store = await freshStore({ world: 'A', ids: ['ada', 'bo'], names: { ada: 'Ada', bo: 7, x: 'X' } })
+    expect(store.getState().starredNames).toEqual({ ada: 'Ada' })
+    store.getState().toggleStar('ada')
+    expect(stored()).toEqual({ world: 'A', ids: ['bo'] })
+  })
+
+  it('forgets the names with the stars when a different world starts', async () => {
+    const store = await freshStore({ world: 'A', ids: ['ada'], names: { ada: 'Ada' } })
+    store.getState().bindStarredWorld('B')
+    expect(store.getState().starredNames).toEqual({})
+    expect(stored()).toEqual({ world: 'B', ids: [] })
+  })
 })

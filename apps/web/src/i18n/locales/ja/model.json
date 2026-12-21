@@ -309,10 +309,14 @@
     "childOfOne": "{parent}の子。",
     "trade": "{trade}の仕事に就いた。",
     "chief": "首長として部族を治めている。",
+    "chiefPast": "首長として部族を治めた。",
     "partnered": "{name}と連れ添った。",
     "hasPartner": "伴侶がいる。",
     "children": {
       "other": "{count}人の子の親。"
+    },
+    "childrenPast": {
+      "other": "{count}人の子をもうけた。"
     },
     "event": "{text}。",
     "living": {

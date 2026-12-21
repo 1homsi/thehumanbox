@@ -1,0 +1,77 @@
+.farewell-card {
+  color: var(--px-text);
+}
+.farewell-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 24px;
+}
+.farewell-portrait {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  background: var(--px-inset);
+  border: 2px solid var(--px-ink);
+  box-shadow: var(--px-sunken-shadow);
+}
+.farewell-who {
+  min-width: 0;
+}
+.farewell-card .desktop-toast-title {
+  margin-bottom: 2px;
+  letter-spacing: 0.05em;
+  overflow-wrap: anywhere;
+}
+.farewell-end {
+  color: var(--px-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.farewell-story {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.farewell-actions {
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.farewell-actions button {
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+}
+/* The prayer hint shares this corner and steps aside within a second; never show the two together. */
+body:has(.farewell-card) .prayer-hint {
+  visibility: hidden;
+}
+@media (min-width: 768px) {
+  /* Beside the open world panel, which is 288px wide. */
+  body:has(.panel-left.open) .farewell-card {
+    left: calc(304px + var(--safe-left));
+  }
+}
+@media (max-width: 600px) {
+  .farewell-card {
+    /* Leaves the map's zoom buttons free. */
+    right: calc(66px + var(--safe-right));
+    padding: 10px 12px;
+  }
+}
+@media (pointer: coarse) {
+  .farewell-card button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .farewell-head {
+    padding-right: 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .farewell-card {
+    animation: none;
+  }
+}

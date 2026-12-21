@@ -684,6 +684,14 @@
     },
     "dismiss": "Zamknij"
   },
+  "farewell": {
+    "title": "Żegnaj, {name}",
+    "age": "Zmarł w wieku {age}",
+    "read": "Przeczytaj życiorys",
+    "followChild": "Śledź dziecko: {name}",
+    "followPartner": "Śledź partnera: {name}",
+    "dismiss": "Zamknij"
+  },
   "world": {
     "now": {
       "title": "TERAZ",

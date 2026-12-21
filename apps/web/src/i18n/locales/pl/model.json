@@ -330,6 +330,7 @@
     "childOfOne": "Dziecko {parent}.",
     "trade": "Zajął się zawodem: {trade}.",
     "chief": "Rządzi plemieniem jako wódz.",
+    "chiefPast": "Rządził plemieniem jako wódz.",
     "partnered": "Związany/a z {name}.",
     "hasPartner": "Ma partnera.",
     "children": {
@@ -337,6 +338,12 @@
       "few": "Ma {count} dzieci.",
       "many": "Ma {count} dzieci.",
       "other": "Ma {count} dzieci."
+    },
+    "childrenPast": {
+      "one": "Miał {count} dziecko.",
+      "few": "Miał {count} dzieci.",
+      "many": "Miał {count} dzieci.",
+      "other": "Miał {count} dzieci."
     },
     "event": "{text}.",
     "living": {

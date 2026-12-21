@@ -629,6 +629,14 @@
     "more": "ほかに{count}の部族が食料不足です",
     "dismiss": "閉じる"
   },
+  "farewell": {
+    "title": "さようなら、{name}",
+    "age": "{age}の生涯",
+    "read": "生涯を読む",
+    "followChild": "子の{name}を追う",
+    "followPartner": "伴侶の{name}を追う",
+    "dismiss": "閉じる"
+  },
   "world": {
     "now": {
       "title": "いまの世界",

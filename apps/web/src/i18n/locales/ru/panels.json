@@ -679,6 +679,14 @@
     "more": "Ещё племён без еды: {count}",
     "dismiss": "Закрыть"
   },
+  "farewell": {
+    "title": "Прощай, {name}",
+    "age": "Умер в возрасте {age}",
+    "read": "Прочитать о жизни",
+    "followChild": "Следить за ребёнком: {name}",
+    "followPartner": "Следить за партнёром: {name}",
+    "dismiss": "Закрыть"
+  },
   "world": {
     "now": {
       "title": "СЕЙЧАС",

@@ -77,6 +77,7 @@ export function RightPanel({ world, liveOrgs, deadOrgs, selectedOrg }: Props) {
   const throttledDead = useThrottledValue(deadOrgs, panelOpen)
   const togglePanel = useUIStore((s) => s.togglePanel)
   const starredOrgIds = useUIStore((s) => s.starredOrgIds)
+  const starredNames = useUIStore((s) => s.starredNames)
   const showStarredOnly = useUIStore((s) => s.showStarredOnly)
   const toggleShowStarred = useUIStore((s) => s.toggleShowStarredOnly)
   const [visibleLimit, setVisibleLimit] = useState(PEOPLE_PAGE_SIZE)
@@ -193,14 +194,16 @@ export function RightPanel({ world, liveOrgs, deadOrgs, selectedOrg }: Props) {
                 {starredGone.map((id) => (
                   <div key={id} className="org-card dead">
                     <div className="org-header">
-                      <span className="org-name">{id.slice(0, 8)}</span>
+                      <span className="org-name">{starredNames[id] ?? id.slice(0, 8)}</span>
                       <span className="org-meta">{t('panels.right.vanished')}</span>
                       <button
                         type="button"
                         className="unstar-dead-btn"
                         onClick={() => useUIStore.getState().toggleStar(id)}
                         title={t('panels.right.unstar')}
-                        aria-label={t('panels.right.unstarName', { name: id.slice(0, 8) })}
+                        aria-label={t('panels.right.unstarName', {
+                          name: starredNames[id] ?? id.slice(0, 8),
+                        })}
                       >
                         ★
                       </button>
