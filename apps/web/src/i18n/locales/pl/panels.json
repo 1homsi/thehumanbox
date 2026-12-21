@@ -26,6 +26,9 @@
       "forsaken": "czują się opuszczeni przez bogów",
       "loss": "ciąża się skończyła, gdy matka nie mogła jej dłużej donosić",
       "service": "kapłan prowadzi cotygodniowe nabożeństwo w świątyni",
+      "assemblyAid": "zgromadzenie przyznało doraźną pomoc żywnościową",
+      "assemblyPetition": "mieszkańcy poprosili przywódcę o pomoc żywnościową",
+      "assemblyQuestions": "przywódca odpowiadał na pytania na placu",
       "speech": "przywódca wygłasza przemowę na placu"
     },
     "goThere": "Przejdź tam"

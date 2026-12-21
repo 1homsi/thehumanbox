@@ -83,15 +83,20 @@ pub(super) fn apply_repairs(sim: &mut Simulation, exposed: &HashSet<usize>) {
         let distance = (worker.x - worker.x.clamp(x as f32, x as f32 + f32::from(width) - 1.0)).abs()
             + (worker.y - worker.y.clamp(y as f32, y as f32 + f32::from(height) - 1.0)).abs();
         if distance > 3.0 {
-            let target = [
-                (x - 1, y),
-                (x, y - 1),
-                (x + i32::from(width), y),
-                (x, y + i32::from(height)),
-            ]
-            .into_iter()
-            .filter(|&(tx, ty)| sim.grid.get(tx, ty).walkable())
-            .min_by_key(|&(tx, ty)| ((worker.x - tx as f32).abs() + (worker.y - ty as f32).abs()) as i32);
+            // Check the whole perimeter: a blocked corner needn't close
+            // the entire frontage of a factory or airport.
+            let right = x + i32::from(width);
+            let bottom = y + i32::from(height);
+            let target = (y..bottom)
+                .flat_map(|ty| [(x - 1, ty), (right, ty)])
+                .chain((x..right).flat_map(|tx| [(tx, y - 1), (tx, bottom)]))
+                .filter(|&(tx, ty)| {
+                    let tile = sim.grid.get(tx, ty);
+                    tile.walkable()
+                        && !matches!(tile, Tile::Fire | Tile::Water | Tile::Flooded)
+                        && sim.grid.hazard_at(tx, ty) < 0.45
+                })
+                .min_by_key(|&(tx, ty)| (worker.x as i32).abs_diff(tx) + (worker.y as i32).abs_diff(ty));
             if let Some(target) = target {
                 assigned_workers.insert(worker_index);
                 let worker = &mut sim.organisms[worker_index];

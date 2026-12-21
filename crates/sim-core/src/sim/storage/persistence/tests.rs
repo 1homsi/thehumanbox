@@ -1,6 +1,19 @@
 use super::*;
 
 #[test]
+fn guardian_survives_a_save_without_changing_ancestry() {
+    let saved: organism::OrgSave = serde_json::from_str("{}").unwrap();
+    let mut child = organism::org_from_save(saved, 0);
+    assert!(child.guardian_id.is_none());
+    child.guardian_id = Some("guardian".into());
+    child.parent_id = "parent".into();
+    let encoded = serde_json::to_string(&organism::org_to_save(&child)).unwrap();
+    let restored = organism::org_from_save(serde_json::from_str(&encoded).unwrap(), 0);
+    assert_eq!(restored.guardian_id.as_deref(), Some("guardian"));
+    assert_eq!(restored.parent_id, "parent");
+}
+
+#[test]
 fn learning_trace_round_trips_and_old_saves_default_to_empty() {
     let mut saved: organism::OrgSave = serde_json::from_str("{}").unwrap();
     assert!(saved.learning_trace.is_empty());
@@ -520,6 +533,116 @@ fn valid_saved_counter_is_never_moved_backwards() {
 }
 
 #[test]
+fn fleece_regrows_on_the_sheep_and_weaving_spends_wool_once() {
+    use crate::sim::{actions::try_apply, config::SEASON_LENGTH, spatial::SpatialIndex};
+    let mut s = Simulation::new(81);
+    s.tick_count = 300;
+    s.weather.kind = 0;
+    let o = &mut s.organisms[0];
+    o.x = 100.;
+    o.y = 100.;
+    o.energy = 0.8;
+    o.inv_wood = 2;
+    o.age = o.max_age / 2;
+    o.tools.clear();
+    let owner = o.lineage_id.to_string();
+    let mut sheep = Animal::new(1, 101., 100., AnimalKind::Sheep);
+    sheep.keeper = Some(owner.clone());
+    sheep.pen = Some((101, 100));
+    s.animals = vec![sheep];
+    let act = |s: &mut Simulation, id| {
+        let spatial = SpatialIndex::build(&s.organisms, 10);
+        try_apply(s, 0, id, 100, 100, &spatial).unwrap_or_default()
+    };
+    s.animals[0].born_tick = 200;
+    assert_eq!(act(&mut s, 359), 0.);
+    s.animals[0].born_tick = 0;
+    s.animals[0].keeper = Some("other".into());
+    assert_eq!(act(&mut s, 359), 0.);
+    s.animals[0].keeper = Some(owner);
+    s.animals[0].x = 104.;
+    assert_eq!(act(&mut s, 359), 0.);
+    s.animals[0].x = 101.;
+    assert!(act(&mut s, 359) > 0.);
+    assert_eq!(act(&mut s, 359), 0.);
+    let bytes = serde_json::to_vec(&s.to_save_state()).unwrap();
+    let mut s = Simulation::from_save(81, serde_json::from_slice(&bytes).unwrap());
+    assert_eq!(s.animals[0].fleece_ready_tick, 300 + 4 * SEASON_LENGTH);
+    assert_eq!(act(&mut s, 359), 0.);
+    assert!(act(&mut s, 164) > 0.);
+    assert_eq!(s.organisms[0].inv_wood, 0);
+    assert_eq!(s.organisms[0].tools["wool"], 1);
+    assert!(act(&mut s, 164) > 0.);
+    assert_eq!(act(&mut s, 164), 0.);
+    assert_eq!(s.organisms[0].tools["cloth"], 1);
+    assert!(!s.organisms[0].has_tool("wool"));
+    s.tick_count = 6 * SEASON_LENGTH + 300;
+    assert_eq!(act(&mut s, 359), 0.);
+    s.tick_count = 7 * SEASON_LENGTH + 300;
+    assert!(act(&mut s, 359) > 0.);
+    assert!(s.animals[0].alive);
+}
+
+#[test]
+fn a_fishing_weir_survives_reload_and_only_lands_local_adult_fish() {
+    use crate::sim::{actions::try_apply, config::DAY_LENGTH, spatial::SpatialIndex};
+    use crate::world::{grid::WorldGrid, tiles::Tile};
+    let mut s = Simulation::new(81);
+    s.tick_count = 60;
+    s.weather.kind = 0;
+    let o = &mut s.organisms[0];
+    o.x = 100.;
+    o.y = 100.;
+    o.age = o.max_age / 2;
+    o.inv_wood = 2;
+    o.inv_food = 0;
+    for x in 98..=102 {
+        for y in 98..=102 {
+            s.grid.set(x, y, Tile::Grass);
+        }
+    }
+    s.grid.set(101, 100, Tile::Water);
+    let channel = WorldGrid::idx(101, 100);
+    s.grid.depth[channel] = 0.8;
+    let act = |s: &mut Simulation, id| {
+        let spatial = SpatialIndex::build(&s.organisms, 10);
+        try_apply(s, 0, id, 100, 100, &spatial).unwrap_or_default()
+    };
+    assert!(act(&mut s, 2206) > 0.);
+    assert_eq!(act(&mut s, 2206), 0.);
+    assert_eq!(act(&mut s, 2183), 0.);
+    assert_eq!(s.organisms[0].inv_wood, 1);
+    s.grid.depth[channel] = 0.1;
+    assert!(act(&mut s, 2183) > 0.);
+    assert_eq!(s.organisms[0].inv_wood, 0);
+    assert!(!s.organisms[0].has_tool("fish_basket"));
+    s.animals = vec![
+        Animal::new(1, 101., 100., AnimalKind::Fish),
+        Animal::new(2, 102., 100., AnimalKind::Fish),
+    ];
+    s.animals[0].born_tick = 50;
+    s.tick_count += DAY_LENGTH / 4;
+    assert_eq!(act(&mut s, 2183), 0.);
+    let bytes = serde_json::to_vec(&s.to_save_state()).unwrap();
+    let mut s = Simulation::from_save(81, serde_json::from_slice(&bytes).unwrap());
+    assert_eq!(s.organisms[0].fishing_weir, Some((101, 100, 60, 210)));
+    s.animals[0].born_tick = 0;
+    assert_eq!(act(&mut s, 2183), 0.);
+    assert!(s.animals.iter().all(|a| a.alive));
+    s.tick_count += DAY_LENGTH / 4;
+    s.organisms[0].inv_food = s.organisms[0].carry_max() as u8;
+    assert_eq!(act(&mut s, 28), 0.);
+    assert!(s.animals[0].alive);
+    s.organisms[0].inv_food = 0;
+    assert!(act(&mut s, 28) > 0.);
+    assert!(!s.animals[0].alive && s.animals[1].alive);
+    assert_eq!(s.organisms[0].inv_food, 1);
+    s.tick_count = 60 + 3 * DAY_LENGTH;
+    assert_eq!(act(&mut s, 2183), 0.);
+    assert!(s.organisms[0].fishing_weir.is_none());
+}
+
+#[test]
 fn every_animal_kind_survives_a_save() {
     for kind in AnimalKind::ALL {
         let a = Animal::new(1, 10.0, 10.0, kind);
@@ -529,6 +652,177 @@ fn every_animal_kind_survives_a_save() {
             kind.name()
         );
     }
+}
+
+#[test]
+fn a_snare_survives_a_save_and_older_worlds_have_none() {
+    let mut sim = Simulation::new(81);
+    let snare = Some(((10, 20), 15, 200));
+    sim.organisms[0].snare = snare;
+    let mut data = serde_json::to_value(sim.to_save_state()).unwrap();
+    let loaded = Simulation::from_save(81, serde_json::from_value(data.clone()).unwrap());
+    assert_eq!(loaded.organisms[0].snare, snare);
+    data["organisms"][0].as_object_mut().unwrap().remove("snare");
+    let old = Simulation::from_save(81, serde_json::from_value(data).unwrap());
+    assert!(old.organisms[0].snare.is_none());
+}
+
+#[test]
+fn family_game_clock_survives_a_save_and_defaults_to_unplayed() {
+    let mut sim = Simulation::new(42);
+    sim.tick_count = 50;
+    sim.organisms[0].last_family_game = Some(0);
+    let mut data = serde_json::to_value(sim.to_save_state()).unwrap();
+    let loaded = Simulation::from_save(42, serde_json::from_value(data.clone()).unwrap());
+    assert_eq!(loaded.organisms[0].last_family_game, Some(0));
+    data["organisms"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("last_family_game");
+    let older = Simulation::from_save(42, serde_json::from_value(data).unwrap());
+    assert_eq!(older.organisms[0].last_family_game, None);
+}
+
+#[test]
+fn washing_survives_a_save_and_defaults_to_none_in_old_worlds() {
+    let mut sim = Simulation::new(81);
+    sim.tick_count = 110;
+    sim.organisms[0].washed = Some((100, 175));
+    let mut data = serde_json::to_value(sim.to_save_state()).unwrap();
+    let loaded = Simulation::from_save(81, serde_json::from_value(data.clone()).unwrap());
+    assert_eq!(loaded.organisms[0].washed, Some((100, 175)));
+    data["organisms"][0].as_object_mut().unwrap().remove("washed");
+    let older = Simulation::from_save(81, serde_json::from_value(data).unwrap());
+    assert_eq!(older.organisms[0].washed, None);
+}
+
+#[test]
+fn tracking_lesson_day_survives_reload_and_is_optional_in_older_worlds() {
+    let mut sim = Simulation::new(81);
+    sim.organisms[0].tracking_lesson_day = Some(0);
+    let mut data = serde_json::to_value(sim.to_save_state()).unwrap();
+    let loaded = Simulation::from_save(81, serde_json::from_value(data.clone()).unwrap());
+    assert_eq!(loaded.organisms[0].tracking_lesson_day, Some(0));
+    data["organisms"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("tracking_lesson_day");
+    let old = Simulation::from_save(81, serde_json::from_value(data).unwrap());
+    assert_eq!(old.organisms[0].tracking_lesson_day, None);
+}
+
+#[test]
+fn winter_circle_attendance_survives_reload_and_defaults_to_none() {
+    let mut s = Simulation::new(81);
+    s.organisms[0].winter_circle_day = Some(12);
+    let data = serde_json::to_value(s.to_save_state()).unwrap();
+    assert!(data["organisms"][1].get("winter_circle_day").is_none());
+    let loaded = Simulation::from_save(81, serde_json::from_value(data).unwrap());
+    assert_eq!(loaded.organisms[0].winter_circle_day, Some(12));
+    assert_eq!(loaded.organisms[1].winter_circle_day, None);
+}
+
+#[test]
+fn household_grain_survives_reload_and_only_feeds_residents_at_home() {
+    use crate::sim::{
+        actions::{agriculture::store_grain::take_home_meal, try_apply},
+        buildings::{Building, BuildingKind},
+        era::Era,
+        spatial::SpatialIndex,
+    };
+    let mut s = Simulation::new(81);
+    s.buildings.clear();
+    let owner = s.organisms[0].lineage_id;
+    s.lineage_eras.insert(owner, Era::Bronze);
+    for o in &mut s.organisms[..2] {
+        o.x = 100.;
+        o.y = 100.;
+        o.home_x = 100.;
+        o.home_y = 100.;
+        o.lineage_id = owner;
+        o.age = o.max_age / 2;
+        o.energy = 0.8;
+        o.hydration = 0.8;
+        o.inv_food = 0;
+    }
+    let mut hut = Building::new(8, BuildingKind::Hut, 101, 100, Some(owner.to_string()), 0);
+    hut.condition = 1.;
+    s.buildings.push(hut);
+    s.organisms[0].specialty = Some("farmer".into());
+    s.organisms[0].discover("agriculture");
+    s.organisms[0].inv_food = 9;
+    let spatial = SpatialIndex::build(&s.organisms, 10);
+    let store = |s: &mut Simulation| try_apply(s, 0, 343, 100, 100, &spatial).unwrap_or_default();
+    assert!(store(&mut s) > 0.);
+    assert_eq!(store(&mut s), 0.);
+    assert_eq!(s.organisms[0].inv_food, 3);
+    let bytes = serde_json::to_vec(&s.to_save_state()).unwrap();
+    let mut s = Simulation::from_save(81, serde_json::from_slice(&bytes).unwrap());
+    assert_eq!(s.buildings[0].stock, 6);
+    s.organisms[1].energy = 0.2;
+    s.organisms[1].x = 90.;
+    take_home_meal(&mut s, 1);
+    s.organisms[1].x = 100.;
+    s.organisms[1].home_x = 90.;
+    take_home_meal(&mut s, 1);
+    s.organisms[1].home_x = 100.;
+    s.buildings[0].damage = 1.;
+    take_home_meal(&mut s, 1);
+    s.buildings[0].damage = 0.;
+    assert_eq!(s.buildings[0].stock, 6);
+    take_home_meal(&mut s, 1);
+    take_home_meal(&mut s, 1);
+    assert_eq!(s.organisms[1].inv_food, 1);
+    assert_eq!(s.buildings[0].stock, 5);
+    assert_eq!(s.organisms[1].energy, 0.2);
+}
+
+#[test]
+fn a_childs_coat_and_fitting_limit_survive_reload() {
+    use crate::sim::{
+        actions::{crafting::clothing::COAT, try_apply},
+        spatial::SpatialIndex,
+    };
+    let mut s = Simulation::new(81);
+    s.organisms.truncate(3);
+    let owner = s.organisms[0].lineage_id;
+    for o in &mut s.organisms {
+        o.x = 100.;
+        o.y = 100.;
+        o.max_age = 10000;
+        o.age = 100;
+        o.energy = 0.8;
+        o.lineage_id = owner;
+        o.tools.clear();
+    }
+    s.organisms[0].age = 4000;
+    s.organisms[2].age = 1000;
+    s.organisms[2].lineage_id = "other".into();
+    s.organisms[2].parent_id = s.organisms[0].id.to_string();
+    let fit = |s: &mut Simulation| {
+        let spatial = SpatialIndex::build(&s.organisms, 10);
+        try_apply(s, 0, 56, 100, 100, &spatial).unwrap_or_default()
+    };
+    assert_eq!(fit(&mut s), 0.);
+    s.organisms[0].give_tool("leather");
+    s.organisms[0].give_tool("cloth");
+    assert!(fit(&mut s) > 0.);
+    assert!(s.organisms[2].has_tool(COAT));
+    assert!(!s.organisms[1].has_tool(COAT));
+    assert!(!s.organisms[0].has_tool("leather"));
+    let data = serde_json::to_vec(&s.to_save_state()).unwrap();
+    let mut s = Simulation::from_save(81, serde_json::from_slice(&data).unwrap());
+    assert!(s.organisms[2].has_tool(COAT));
+    assert_eq!(fit(&mut s), 0.);
+    s.tick_count += 1;
+    s.organisms[1].x = 103.;
+    assert!(fit(&mut s) > 0.);
+    assert!(s.organisms[0].has_tool(COAT));
+    assert!(!s.organisms[0].has_tool("cloth"));
+    s.tick_count += 1;
+    s.organisms[0].give_tool("cloth");
+    assert_eq!(fit(&mut s), 0.);
+    assert!(s.organisms[0].has_tool("cloth"));
 }
 
 #[test]

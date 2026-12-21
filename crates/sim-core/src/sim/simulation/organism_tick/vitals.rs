@@ -129,6 +129,13 @@ impl Simulation {
             }
         }
 
+        if self.organisms[idx].energy < 0.28
+            && self.season() == "scarcity"
+            && super::due(self.tick_count, f.dt, 15, idx as u64)
+        {
+            self.ask_for_winter_meal(idx, spatial, spatial_buf);
+        }
+
         if !dormant {
             let climate = self.climate(night);
             drain_and_eat(
@@ -209,11 +216,7 @@ impl Simulation {
 
         if night && crate::sim::simulation::town_lod::due(self.tick_count, f.dt, 17, idx as u64) {
             let (sx, sy) = (self.organisms[idx].x as i32, self.organisms[idx].y as i32);
-            let near_fire = (-2i32..=2).any(|ddx| {
-                (-2i32..=2)
-                    .any(|ddy| matches!(self.grid.get(sx + ddx, sy + ddy), Tile::Campfire | Tile::Fire))
-            });
-            if near_fire {
+            if safe_campfire(&self.grid, sx, sy, 2) {
                 let (fx, fy) = (self.organisms[idx].x, self.organisms[idx].y);
                 let lid = &self.organisms[idx].lineage_id;
                 ordered_nearby_filtered(&self.organisms, spatial, fx, fy, 4, spatial_buf, |i, o| {
@@ -222,6 +225,7 @@ impl Simulation {
                         && o.age < 1800
                         && (o.x - fx).abs() + (o.y - fy).abs() < 3.5
                         && o.lineage_id == *lid
+                        && safe_campfire(&self.grid, o.x as i32, o.y as i32, 2)
                 });
                 let listener = spatial_buf
                     .iter()
@@ -287,8 +291,11 @@ impl Simulation {
                 i != idx
                     && o.alive
                     && o.energy < 0.30
+                    && o.inv_food == 0
+                    && o.tools.get("winter_provisions").copied().unwrap_or_default() == 0
                     && (o.x - sx).abs() + (o.y - sy).abs() < 2.5
-                    && o.lineage_id == *lid
+                    && (o.lineage_id == *lid
+                        || crate::sim::agents::lessons::close_kin(&self.organisms[idx], o))
             });
             let recipient = spatial_buf
                 .iter()
@@ -300,8 +307,18 @@ impl Simulation {
                 })
                 .map(|(i, _)| i);
             if let Some(ri) = recipient {
-                self.organisms[idx].energy = (self.organisms[idx].energy - 0.10).max(0.40);
-                self.organisms[ri].energy = (self.organisms[ri].energy + 0.16).min(1.0);
+                // Use one spare meal before splitting a serving. A shared
+                // serving costs exactly what reaches the other person.
+                let donor = &mut self.organisms[idx];
+                let portion = if donor.inv_food >= 3 {
+                    donor.inv_food -= 1;
+                    0.30
+                } else {
+                    donor.energy -= 0.16;
+                    0.16
+                };
+                donor.last_fed_kin = self.tick_count;
+                self.organisms[ri].energy += portion;
                 let recipient_id = self.organisms[ri].id;
                 let donor_id = self.organisms[idx].id;
                 let donor_name = self.organisms[idx].name.clone();
@@ -377,7 +394,7 @@ impl Simulation {
             let (sx, sy) = (self.organisms[idx].x, self.organisms[idx].y);
             spatial.query_into(sx as i32, sy as i32, 2, spatial_buf);
             let organisms = &self.organisms;
-            let caught = caught_infection(&organisms[idx], idx, spatial_buf, |i| {
+            let caught = caught_infection(&organisms[idx], idx, self.tick_count, spatial_buf, |i| {
                 let o = &organisms[i];
                 (o.x, o.y, o.infection, o.alive)
             });
@@ -424,21 +441,26 @@ impl Climate {
 }
 
 pub(super) fn shelter_strength(grid: &WorldGrid, cx: i32, cy: i32) -> f32 {
+    // Use the best cover in reach. A hearth beside a house must never
+    // displace its roof just because the hearth is farther west.
     let mut s = 0.0f32;
     for ddx in -3i32..=3 {
         for ddy in -3i32..=3 {
             let nx = cx + ddx;
             let ny = cy + ddy;
             let t = grid.get(nx, ny);
-            if t == Tile::Campfire {
-                return 0.55;
-            }
-            if t == Tile::Hut {
-                return 0.90;
-            }
+            s = match t {
+                Tile::Campfire => s.max(0.55),
+                Tile::Hut => s.max(0.90),
+                Tile::Fire => continue,
+                _ => s,
+            };
             let st = grid.structure_at(nx, ny);
             if st >= 0.35 {
                 s = s.max(st);
+                if s >= 1.0 {
+                    return 1.0;
+                }
             }
         }
     }
@@ -485,6 +507,21 @@ pub(super) fn drain_and_eat(o: &mut Organism, water_near: bool, climate: &Climat
     }
 }
 
+/// A dry coat reduces only the cold component of energy loss. It supplies
+/// neither calories nor protection against heat or dehydration.
+fn thermal_stress(o: &Organism, temp: f32) -> f32 {
+    if temp < 10.0 {
+        let cold = (10.0 - temp) / 40.0;
+        if o.water_ticks == 0 && o.has_tool(crate::sim::actions::crafting::clothing::COAT) {
+            cold * 0.65
+        } else {
+            cold
+        }
+    } else {
+        ((temp - 30.0) / 70.0).max(0.)
+    }
+}
+
 pub(super) fn weather_and_sickness(
     o: &mut Organism,
     grid: &WorldGrid,
@@ -503,11 +540,7 @@ pub(super) fn weather_and_sickness(
     }
     let temp = grid.temp_at(cx, cy) + climate.season_temp;
     if !(10.0..=30.0).contains(&temp) {
-        let stress = if temp < 10.0 {
-            (10.0 - temp) / 40.0
-        } else {
-            (temp - 30.0) / 70.0
-        };
+        let stress = thermal_stress(o, temp);
         let drain = stress * 0.003 * (1.1 - o.traits.resilience * 0.2) * (1.0 - shelter * 0.60);
         o.energy = (o.energy - drain).max(0.0);
         if temp > 40.0 {
@@ -556,7 +589,21 @@ pub(super) fn ritual_comfort(o: &mut Organism, grid: &WorldGrid, night: bool) {
 }
 
 pub(super) fn campfire_near(grid: &WorldGrid, cx: i32, cy: i32) -> bool {
-    (-3i32..=3).any(|ddx| (-3i32..=3).any(|ddy| grid.get(cx + ddx, cy + ddy) == Tile::Campfire))
+    safe_campfire(grid, cx, cy, 3)
+}
+
+fn safe_campfire(grid: &WorldGrid, cx: i32, cy: i32, radius: i32) -> bool {
+    let mut found = false;
+    for x in cx - radius..=cx + radius {
+        for y in cy - radius..=cy + radius {
+            match grid.get(x, y) {
+                Tile::Fire => return false,
+                Tile::Campfire => found = true,
+                _ => {}
+            }
+        }
+    }
+    found
 }
 
 pub(super) fn ritual_warmth(o: &mut Organism, near_fire: bool) {
@@ -569,11 +616,17 @@ pub(super) fn ritual_warmth(o: &mut Organism, near_fire: bool) {
 pub(super) fn caught_infection(
     o: &Organism,
     idx: usize,
+    tick: u64,
     candidates: &[usize],
     neighbour: impl Fn(usize) -> (f32, f32, f32, bool),
 ) -> f32 {
     let (sx, sy) = (o.x, o.y);
     let res = o.traits.resilience;
+    let exposure = if o.washed.is_some_and(|(start, end)| (start..end).contains(&tick)) {
+        0.75
+    } else {
+        1.0
+    };
     let mut infection = o.infection;
     for &i in candidates {
         if i == idx {
@@ -583,7 +636,7 @@ pub(super) fn caught_infection(
         if !(alive && other_inf >= 0.15 && (x - sx).abs() + (y - sy).abs() <= 2.0) {
             continue;
         }
-        infection = (infection + 0.015 * other_inf * (1.0 - res * 0.8)).min(1.0);
+        infection = (infection + 0.015 * other_inf * (1.0 - res * 0.8) * exposure).min(1.0);
     }
     infection
 }
@@ -665,11 +718,7 @@ pub(super) fn upkeep_chunk(
     }
     let temp = grid.temp_at(cx, cy) + climate.season_temp;
     if !(10.0..=30.0).contains(&temp) {
-        let stress = if temp < 10.0 {
-            (10.0 - temp) / 40.0
-        } else {
-            (temp - 30.0) / 70.0
-        };
+        let stress = thermal_stress(o, temp);
         let drain = k * stress * 0.003 * (1.1 - o.traits.resilience * 0.2) * (1.0 - shelter * 0.60);
         o.energy = (o.energy - drain).max(0.0);
         if temp > 40.0 {
@@ -885,11 +934,7 @@ fn passive_rates(
     }
     let temp = grid.temp_at(cx, cy) + climate.season_temp;
     if !(10.0..=30.0).contains(&temp) {
-        let stress = if temp < 10.0 {
-            (10.0 - temp) / 40.0
-        } else {
-            (temp - 30.0) / 70.0
-        };
+        let stress = thermal_stress(o, temp);
         let drain = stress * 0.003 * (1.1 - o.traits.resilience * 0.2) * (1.0 - shelter * 0.60);
         energy -= drain;
         if temp > 40.0 {
@@ -903,6 +948,137 @@ fn passive_rates(
 mod closed_form {
     use super::*;
     use crate::organism::traits::Traits;
+
+    #[test]
+    fn winter_cover_is_independent_of_hearth_direction_and_does_not_stack() {
+        let mut grid = WorldGrid::new(1);
+        for x in 37..=43 {
+            for y in 37..=43 {
+                grid.set(x, y, Tile::Grass);
+                *grid.structure_at_mut(x, y) = 0.;
+            }
+        }
+        let after_night = |cover| {
+            let mut o = Organism::new(
+                "winter",
+                "Winter".into(),
+                40.,
+                40.,
+                1,
+                String::new(),
+                "clan",
+                20000,
+                Traits::default(),
+            );
+            o.age = 2000;
+            o.energy = 0.7;
+            o.hydration = 0.9;
+            let climate = Climate {
+                night: true,
+                heat_thirst: 1.,
+                heat_tire: 1.,
+                hunger: 1.,
+                season_temp: -45.,
+                tick: 8000,
+            };
+            for _ in 0..32 {
+                shelter_comfort(&mut o, cover, || 0.5);
+                drain_and_eat(&mut o, false, &climate, cover);
+                weather_and_sickness(&mut o, &grid, &climate, 40, 40, cover);
+            }
+            o.energy
+        };
+        assert!(after_night(0.90) > after_night(0.55));
+        assert_eq!(shelter_strength(&grid, 40, 40), 0.);
+        for side in [-1, 1] {
+            grid.set(40 + side, 40, Tile::Campfire);
+            assert_eq!(shelter_strength(&grid, 40, 40), 0.55);
+            grid.set(40 - side, 40, Tile::Hut);
+            assert_eq!(shelter_strength(&grid, 40, 40), 0.90);
+            grid.set(40 + side, 40, Tile::Grass);
+            grid.set(40 - side, 40, Tile::Grass);
+        }
+        grid.set(39, 40, Tile::Campfire);
+        grid.add_structure(41, 40, 0.95);
+        assert_eq!(shelter_strength(&grid, 40, 40), 0.95);
+        grid.set(41, 40, Tile::Fire);
+        assert_eq!(shelter_strength(&grid, 40, 40), 0.55);
+    }
+
+    #[test]
+    fn fireside_stories_and_rituals_pause_when_wildfire_reaches_the_circle() {
+        let mut grid = WorldGrid::new(1);
+        for x in 37..=43 {
+            for y in 37..=43 {
+                grid.set(x, y, Tile::Grass);
+            }
+        }
+        grid.set(38, 40, Tile::Fire);
+        assert!(!safe_campfire(&grid, 40, 40, 2));
+        grid.set(38, 40, Tile::Campfire);
+        assert!(safe_campfire(&grid, 40, 40, 2));
+        assert!(!safe_campfire(&grid, 41, 40, 2));
+        assert!(campfire_near(&grid, 40, 40));
+        grid.set(42, 40, Tile::Fire);
+        assert!(!safe_campfire(&grid, 40, 40, 2));
+        assert!(!campfire_near(&grid, 40, 40));
+    }
+
+    #[test]
+    fn a_dry_coat_reduces_cold_loss_at_every_speed() {
+        use crate::sim::actions::crafting::clothing::COAT;
+        let grid = WorldGrid::new(1);
+        let body = || {
+            let mut o = Organism::new(
+                "coat",
+                "Coat".into(),
+                40.,
+                40.,
+                1,
+                String::new(),
+                "clan",
+                20000,
+                Traits::default(),
+            );
+            o.energy = 0.95;
+            o.hydration = 0.95;
+            o.health = 0.9;
+            o.age = 2000;
+            o
+        };
+        let climate = Climate {
+            night: false,
+            heat_tire: 1.,
+            heat_thirst: 1.,
+            hunger: 1.,
+            season_temp: -10. - grid.temp_at(40, 40),
+            tick: 8000,
+        };
+        let (mut bare, mut slow, mut chunk, mut fast) = (body(), body(), body(), body());
+        for o in [&mut slow, &mut chunk, &mut fast] {
+            o.give_tool(COAT);
+        }
+        assert_eq!(thermal_stress(&bare, 45.), thermal_stress(&slow, 45.));
+        slow.water_ticks = 1;
+        assert_eq!(thermal_stress(&bare, -10.), thermal_stress(&slow, -10.));
+        slow.water_ticks = 0;
+        for o in [&mut bare, &mut slow] {
+            for tick in 7993..=8000 {
+                let step = climate.at(tick);
+                drain_and_eat(o, false, &step, 0.);
+                weather_and_sickness(o, &grid, &step, 40, 40, 0.);
+            }
+        }
+        upkeep_chunk(
+            &mut chunk, 8, 8000, 0., false, false, false, &climate, &grid, 40, 40, 0.5,
+        );
+        assert!(integrate_closed(
+            &mut fast, 8, 8000, 0., false, false, false, &climate, &grid, 40, 40
+        ));
+        assert!(bare.energy < slow.energy && slow.energy < 0.95);
+        assert!((chunk.energy - slow.energy).abs() < 1e-5);
+        assert!((fast.energy - slow.energy).abs() < 1e-5);
+    }
 
     #[test]
     fn a_hungry_body_in_eight_tick_chunks_stays_close_to_single_ticks() {

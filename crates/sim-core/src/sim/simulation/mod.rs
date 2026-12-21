@@ -201,8 +201,8 @@ pub struct Simulation {
     pub(crate) turn_dt: u64,
     pub lod: bool,
     pub(crate) followed: Option<String>,
-    /// Where each tribe's children go to school this hour (runtime; empty outside school hours).
-    pub(crate) school_places: std::collections::BTreeMap<String, (i32, i32)>,
+    /// Local campuses by owner during school hours. Rebuilt after loading.
+    pub(crate) school_places: std::collections::BTreeMap<crate::intern::Sym, Vec<(i32, i32)>>,
     /// The recently dead, newest last: who died and when (runtime).
     pub(crate) fallen: VecDeque<(String, u64)>,
     /// When each tribe last had someone raised from the dead (runtime).
@@ -213,8 +213,6 @@ pub struct Simulation {
     pub(crate) grave_queue: Vec<(String, f32, f32)>,
     /// Where each tribe's cemetery lies (runtime; found again after a load).
     pub(crate) cemeteries: HashMap<String, (i32, i32)>,
-    /// Orphans already taken in, so each is told of once (runtime).
-    pub(crate) orphans_cared: HashSet<String>,
     /// Each tribe's recent deaths and their causes, newest last (runtime).
     pub(crate) recent_deaths: HashMap<String, VecDeque<(u64, &'static str)>>,
     /// When each faith lost its last follower (runtime).
@@ -436,7 +434,6 @@ impl Simulation {
             teach_cooldown: HashMap::default(),
             grave_queue: Vec::new(),
             cemeteries: HashMap::default(),
-            orphans_cared: HashSet::default(),
             recent_deaths: HashMap::default(),
             faith_empty_since: HashMap::default(),
             headlines: VecDeque::new(),

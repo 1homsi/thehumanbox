@@ -51,16 +51,33 @@ pub(crate) fn crop_for_plot(sim: &Simulation, idx: usize, x: i32, y: i32, water_
         .iter()
         .copied()
         .filter(|crop| era >= crop.era_introduced())
+        .filter(|&crop| water_near || crop != CropKind::Rice)
         .collect::<Vec<_>>();
     if unlocked.is_empty() {
         return CropKind::Wheat;
     }
 
-    if let Some(previous) = farm_index_at(sim, x, y)
+    let previous = farm_index_at(sim, x, y)
         .and_then(|farm_idx| sim.farms.get(farm_idx))
         .filter(|farm| farm.harvested)
-        .map(|farm| farm.crop)
+        .map(|farm| farm.crop);
+    // Dryland barley tolerates a bad season. A legume break restores
+    // depleted ground and avoids a permanent barley monoculture.
+    if unlocked.contains(&CropKind::Beans)
+        && previous != Some(CropKind::Beans)
+        && (sim.grid.fertility_at(x, y) < 0.4
+            || (!water_near && sim.drought.active && previous == Some(CropKind::Barley)))
     {
+        return CropKind::Beans;
+    }
+    if sim.drought.active
+        && !water_near
+        && unlocked.contains(&CropKind::Barley)
+        && previous != Some(CropKind::Barley)
+    {
+        return CropKind::Barley;
+    }
+    if let Some(previous) = previous {
         let previous_idx = unlocked.iter().position(|crop| *crop == previous).unwrap_or(0);
         return unlocked[(previous_idx + 1) % unlocked.len()];
     }
@@ -181,7 +198,7 @@ pub(crate) fn can_harvest_crop(sim: &Simulation, idx: usize, x: i32, y: i32) -> 
     };
     farm_index_at(sim, x, y).is_some_and(|farm_idx| {
         let farm = &sim.farms[farm_idx];
-        farm.owner_lineage == org.lineage_id && farm.is_mature(sim.tick_count)
+        farm.owner_lineage == org.lineage_id && !farm.withered && farm.is_mature(sim.tick_count)
     })
 }
 
@@ -270,6 +287,8 @@ pub(crate) fn plant_crop(
         farm.crop = crop;
         farm.planted_tick = tick;
         farm.ready_tick = ready_tick;
+        farm.season_timed = false;
+        farm.withered = false;
         farm.harvested = false;
         farm.prepared = false;
         Some(farm.id)
@@ -346,13 +365,21 @@ pub(crate) fn harvest_crop(sim: &mut Simulation, idx: usize, x: i32, y: i32) -> 
     let farm = &sim.farms[farm_idx];
     let result = HarvestResult {
         yield_units,
-        soil_depletion: farm.soil_depletion(era, fertility),
+        soil_depletion: if farm.crop == CropKind::Beans {
+            // Residue returned to the field offsets depletion after harvest.
+            farm.soil_depletion(era, fertility) * 0.25
+        } else {
+            farm.soil_depletion(era, fertility)
+        },
     };
     let farm = &mut sim.farms[farm_idx];
     farm.harvested = true;
     farm.prepared = false;
     sim.organisms[idx].inv_food = sim.organisms[idx].inv_food.saturating_add(result.yield_units);
     sim.grid.reduce_fertility(x, y, result.soil_depletion);
+    if farm.crop == CropKind::Beans && fertility < sim.grid.biome_at(x, y).base_fertility() {
+        sim.grid.restore_fertility(x, y, 0.04);
+    }
     Some(result)
 }
 
@@ -376,6 +403,25 @@ mod tests {
         sim.grid.biome[WorldGrid::idx(x, y)] = Biome::Grassland as u8;
         sim.grid.fertility[WorldGrid::idx(x, y)] = 0.8;
         (sim, idx, x, y)
+    }
+
+    #[test]
+    fn dry_farms_avoid_rice_and_rebuild_depleted_soil_with_beans() {
+        let (mut s, i, x, y) = farm_sim();
+        for dx in 0..16 {
+            assert_ne!(crop_for_plot(&s, i, x + dx, y, false), CropKind::Rice);
+        }
+        s.drought.active = true;
+        assert_eq!(crop_for_plot(&s, i, x, y, false), CropKind::Barley);
+        s.lineage_eras.insert(s.organisms[i].lineage_id, Era::Iron);
+        s.grid.fertility[WorldGrid::idx(x, y)] = 0.3;
+        assert_eq!(crop_for_plot(&s, i, x, y, false), CropKind::Beans);
+        plant_crop(&mut s, i, x, y, CropKind::Beans, false).unwrap();
+        s.tick_count = s.farms[0].ready_tick;
+        let before = s.grid.fertility_at(x, y);
+        harvest_crop(&mut s, i, x, y).unwrap();
+        assert!(s.grid.fertility_at(x, y) > before);
+        assert_eq!(crop_for_plot(&s, i, x, y, false), CropKind::Barley);
     }
 
     #[test]

@@ -374,6 +374,10 @@ impl Simulation {
                     && o.alive
                     && o.lineage_id == old_lid
                     && o.age >= 700
+                    && !matches!(
+                        o.age_stage(),
+                        crate::sim::age_stage::AgeStage::Infant | crate::sim::age_stage::AgeStage::Child
+                    )
                     && (o.x - fx).det_hypot(o.y - fy) <= 10.0
             })
             .map(|(i, o)| {

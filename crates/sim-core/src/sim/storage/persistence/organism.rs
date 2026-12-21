@@ -39,6 +39,8 @@ pub(crate) struct OrgSave {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(super) remember_speech: bool,
     pub(super) last_story_tick: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) bedtime_day: Option<u64>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) life_log_legacy: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -52,6 +54,14 @@ pub(crate) struct OrgSave {
     pub(super) home_style_seed: u32,
     #[serde(default)]
     pub(super) last_experiment_tick: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) tracking_lesson_day: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) winter_circle_day: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) last_coat_tick: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) fishing_weir: Option<(i32, i32, u64, u64)>,
     pub(super) partner_id: Option<String>,
     pub(super) children_count: u32,
     pub(super) sex: String,
@@ -90,6 +100,8 @@ pub(crate) struct OrgSave {
     pub(super) aspiration: String,
     #[serde(default)]
     pub(super) orphaned_tick: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) guardian_id: Option<String>,
     #[serde(default)]
     pub(super) sleep_debt: f32,
     #[serde(default)]
@@ -100,8 +112,14 @@ pub(crate) struct OrgSave {
     pub(super) journey: Option<crate::organism::organism::Journey>,
     #[serde(default)]
     pub(super) last_groomed: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) last_family_game: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) washed: Option<(u64, u64)>,
     #[serde(default)]
     pub(super) last_fed_kin: u64,
+    #[serde(default)]
+    pub(super) last_received_care: u64,
     #[serde(default)]
     pub(super) last_ancestral_thought: u64,
     // ── Inventory (previously dropped) ────────────────────────────────
@@ -180,6 +198,8 @@ pub(crate) struct OrgSave {
     pub(super) degrees: Vec<String>,
     #[serde(default)]
     pub(super) tools: std::collections::BTreeMap<String, u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) snare: Option<((i32, i32), u64, u64)>,
     #[serde(default)]
     pub(super) goods: std::collections::BTreeMap<String, u8>,
     #[serde(default)]
@@ -221,6 +241,10 @@ pub(crate) struct AnimalSave {
     pub(super) bonded_org: Option<String>,
     #[serde(default, skip_serializing_if = "is_zero_tick")]
     pub(super) born_tick: u64,
+    #[serde(default, skip_serializing_if = "is_zero_tick")]
+    pub(super) fleece_ready_tick: u64,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(super) milk_collected: bool,
     /// Livestock: the keeping tribe and its pen (old saves have neither: the animal is wild).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) keeper: Option<String>,
@@ -295,6 +319,7 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         },
         remember_speech: o.remember_speech,
         last_story_tick: o.last_story_tick,
+        bedtime_day: o.bedtime_day,
         life_log_legacy: Vec::new(),
         life_log: o.life_log.iter().cloned().collect(),
         discoveries: o.discoveries.iter().cloned().collect(),
@@ -303,6 +328,10 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         home_furniture: o.home_furniture.clone(),
         home_style_seed: o.home_style_seed,
         last_experiment_tick: o.last_experiment_tick,
+        tracking_lesson_day: o.tracking_lesson_day,
+        winter_circle_day: o.winter_circle_day,
+        last_coat_tick: o.last_coat_tick,
+        fishing_weir: o.fishing_weir,
         partner_id: o.partner_id.clone(),
         children_count: o.children_count,
         sex: o.sex.as_str().to_string(),
@@ -330,12 +359,16 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         joy_ticks: o.joy_ticks,
         aspiration: o.aspiration.clone(),
         orphaned_tick: o.orphaned_tick,
+        guardian_id: o.guardian_id.clone(),
         sleep_debt: o.sleep_debt,
         directive: o.directive.clone(),
         directive_until: o.directive_until,
         journey: o.journey.clone(),
         last_groomed: o.last_groomed,
+        last_family_game: o.last_family_game,
+        washed: o.washed,
         last_fed_kin: o.last_fed_kin,
+        last_received_care: o.last_received_care,
         last_ancestral_thought: o.last_ancestral_thought,
         inv_water: o.inv_water,
         inv_food: o.inv_food,
@@ -378,6 +411,7 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         religion_id: o.religion_id.clone(),
         degrees: o.degrees.clone(),
         tools: o.tools.clone(),
+        snare: o.snare,
         goods: o.goods.clone(),
         diseases: o.diseases.clone(),
         disease_immunity: o.disease_immunity.clone(),
@@ -431,6 +465,7 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
     o.carrying = s.carrying;
     o.carrying_type = s.carrying_type;
     o.last_story_tick = s.last_story_tick;
+    o.bedtime_day = s.bedtime_day;
     // Prefer the structured LifeEvent log; fall back to legacy string
     // log only if no structured entries exist (handles pre-LifeEvent
     // saves without losing the history).
@@ -456,6 +491,10 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
     o.home_furniture = s.home_furniture;
     o.home_style_seed = s.home_style_seed;
     o.last_experiment_tick = s.last_experiment_tick;
+    o.tracking_lesson_day = s.tracking_lesson_day;
+    o.winter_circle_day = s.winter_circle_day;
+    o.last_coat_tick = s.last_coat_tick;
+    o.fishing_weir = s.fishing_weir;
     o.partner_id = s.partner_id;
     o.children_count = s.children_count;
     o.sex = crate::organism::organism::Sex::from_str(&s.sex);
@@ -479,12 +518,17 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
     o.joy_ticks = s.joy_ticks;
     o.aspiration = s.aspiration;
     o.orphaned_tick = s.orphaned_tick;
+    o.guardian_id = s.guardian_id;
+    o.snare = s.snare;
     o.sleep_debt = s.sleep_debt;
     o.directive = s.directive;
     o.directive_until = s.directive_until;
     o.journey = s.journey;
     o.last_groomed = s.last_groomed;
+    o.last_family_game = s.last_family_game;
+    o.washed = s.washed;
     o.last_fed_kin = s.last_fed_kin;
+    o.last_received_care = s.last_received_care;
     o.last_ancestral_thought = s.last_ancestral_thought;
     o.inv_water = s.inv_water;
     o.inv_food = s.inv_food;
@@ -643,6 +687,8 @@ pub(super) fn animal_to_save(a: &Animal) -> AnimalSave {
         name: a.name.clone(),
         bonded_org: a.bonded_org.clone(),
         born_tick: a.born_tick,
+        fleece_ready_tick: a.fleece_ready_tick,
+        milk_collected: a.milk_collected,
         keeper: a.keeper.clone(),
         pen: a.pen,
         summoned: a.summoned,
@@ -658,6 +704,8 @@ pub(super) fn animal_from_save(s: AnimalSave) -> Animal {
     a.name = s.name;
     a.bonded_org = s.bonded_org;
     a.born_tick = s.born_tick;
+    a.fleece_ready_tick = s.fleece_ready_tick;
+    a.milk_collected = s.milk_collected;
     a.keeper = s.keeper;
     a.pen = s.pen;
     a.summoned = s.summoned;

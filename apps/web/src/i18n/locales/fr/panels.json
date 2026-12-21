@@ -26,6 +26,9 @@
       "forsaken": "se sentent abandonnés par les dieux",
       "loss": "la grossesse a pris fin quand la mère n'a plus pu la porter",
       "service": "le prêtre célèbre l'office hebdomadaire au temple",
+      "assemblyAid": "l’assemblée a accordé une aide alimentaire d’urgence",
+      "assemblyPetition": "les habitants ont demandé une aide alimentaire au chef",
+      "assemblyQuestions": "le chef a répondu aux questions sur la place",
       "speech": "le chef prononce un discours sur la place"
     },
     "goThere": "Y aller"

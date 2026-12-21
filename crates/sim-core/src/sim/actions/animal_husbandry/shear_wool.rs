@@ -1,12 +1,44 @@
 use super::super::ctx::ActionCtx;
+use crate::organism::animal::{AnimalKind, HUNGRY_ENERGY};
+use crate::sim::config::SEASON_LENGTH;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    let o = ctx.org_mut();
-    o.comfort = (o.comfort + 0.03).min(1.0);
-    o.joy_ticks = (o.joy_ticks + 5).min(1200);
-    let cur = o.tools.get("shear wool").copied().unwrap_or(0);
-    o.tools.insert("shear wool".to_string(), (cur + 1).min(12));
-    ctx.think("shear wool");
-    ctx.event("life", "shear wool");
+    let o = ctx.org();
+    if !matches!(ctx.sim.season(), "recovery" | "abundance")
+        || ctx.is_night()
+        || ctx.sim.weather.kind != 0
+        || o.mounted_vehicle.is_some()
+        || o.water_ticks > 0
+        || o.energy < 0.35
+        || ctx.good("wool") >= 8
+    {
+        return 0.;
+    }
+    let sheep = ctx
+        .sim
+        .animals
+        .iter()
+        .enumerate()
+        .filter(|(_, a)| {
+            a.kind == AnimalKind::Sheep
+                && a.alive
+                && !a.away
+                && !a.sleeping
+                && a.keeper.as_deref() == Some(o.lineage_id.as_str())
+                && !a.is_young(ctx.tick)
+                && a.energy > HUNGRY_ENERGY
+                && a.fleece_ready_tick <= ctx.tick
+                && (a.x - o.x).abs().max((a.y - o.y).abs()) <= 1.
+        })
+        .min_by_key(|(_, a)| a.id)
+        .map(|(i, _)| i);
+    let Some(i) = sheep else {
+        return 0.;
+    };
+    // Regrowth follows the sheep through changes of keeper and save/reload.
+    ctx.sim.animals[i].fleece_ready_tick = ctx.tick.saturating_add(4 * SEASON_LENGTH);
+    ctx.add_good("wool", 1);
+    ctx.think("shearing wool for weaving");
+    ctx.discover("shearing", "gathered a fleece from the flock");
     0.008
 }

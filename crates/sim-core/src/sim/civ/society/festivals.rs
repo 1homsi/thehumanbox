@@ -124,18 +124,21 @@ impl Simulation {
             }
         }
 
-        // Everyone near a festival is drawn to it and cheered by it.
-        let active: Vec<(String, [i32; 2])> = self
+        let active: Vec<_> = self
             .festivals
             .iter()
-            .map(|f| (f.lineage_id.clone(), f.center))
+            .map(|f| (f.lineage_id.clone(), f.center, f.id, f.start_tick))
             .collect();
-        for (lineage, c) in active {
+        for (lineage, c, id, start) in active {
+            let mut guests = Vec::new();
             let (cx, cy) = (c[0] as f32, c[1] as f32);
             let shared = self.nation_of(&lineage).is_some_and(|n| n.ruler == lineage);
             for i in 0..self.organisms.len() {
                 let o = &self.organisms[i];
                 if !o.alive
+                    || o.infection > 0.35
+                    || o.health < 0.4
+                    || o.water_ticks > 0
                     || (o.lineage_id != lineage && !(shared && self.same_side(&o.lineage_id, &lineage)))
                 {
                     continue;
@@ -147,16 +150,93 @@ impl Simulation {
                 let o = &mut self.organisms[i];
                 // Only the well fed and watered leave their work for a feast.
                 let fit = o.energy > 0.6 && o.hydration > 0.6 && o.health > 0.5;
-                if dist > 6.0 && fit && o.journey.is_none() && (o.age % 5) < 2 {
+                let interest = 0.15 + o.traits.social_tendency * 0.45 + o.loneliness * 0.35 + o.piety * 0.15;
+                let draw = o.id.as_str().bytes().fold(u64::from(id), |h, b| {
+                    (h ^ u64::from(b)).wrapping_mul(1099511628211)
+                });
+                if dist > 8.0
+                    && fit
+                    && o.journey.is_none()
+                    && o.work.is_none()
+                    && o.intent.is_none()
+                    && o.mounted_vehicle.is_none()
+                    && o.wander_target.is_none()
+                    && o.fear_level < 0.5
+                    && o.age_stage().can_teach()
+                    && ((draw % 1000) as f32) < interest * 1000.
+                {
                     o.begin_journey((c[0], c[1]), "going to the festival", now);
                 }
                 if dist <= 8.0 {
+                    guests.push(i);
                     o.joy_ticks = (o.joy_ticks + JOY).min(1200);
                     o.loneliness = (o.loneliness - LONELINESS_RELIEF).max(0.0);
                     o.fear_level = (o.fear_level - FEAR_RELIEF).max(0.0);
                     o.think("at the festival", now);
                 }
             }
+            // A single shared sitting after travelers have had time to arrive.
+            if (FESTIVAL_STEP..2 * FESTIVAL_STEP).contains(&now.saturating_sub(start)) {
+                self.festival_supper(&lineage, c, &guests);
+            }
+        }
+    }
+
+    fn festival_supper(&mut self, lineage: &str, c: [i32; 2], guests: &[usize]) {
+        use crate::sim::buildings::BuildingKind;
+        let mut queue: Vec<_> = guests
+            .iter()
+            .copied()
+            .filter(|&i| {
+                let o = &self.organisms[i];
+                o.energy < 0.55
+                    && o.inv_food == 0
+                    && o.tools.get("winter_provisions").copied().unwrap_or(0) == 0
+            })
+            .collect();
+        queue.sort_by_key(|&i| {
+            (
+                (self.organisms[i].energy * 20.) as u32,
+                self.organisms[i].age_stage().can_teach(),
+                i,
+            )
+        });
+        if queue.is_empty() {
+            return;
+        }
+        let mut donors: Vec<_> = guests
+            .iter()
+            .copied()
+            .filter(|&i| {
+                let o = &self.organisms[i];
+                o.inv_food >= 3 && o.energy >= 0.7 && o.age_stage().can_teach()
+            })
+            .collect();
+        donors.sort_by_key(|&i| (self.organisms[i].inv_food, std::cmp::Reverse(i)));
+        let mut stores = self.buildings.iter_mut().filter(|b| {
+            b.is_operational()
+                && matches!(b.kind, BuildingKind::Granary | BuildingKind::Warehouse)
+                && b.owner_lineage.as_deref() == Some(lineage)
+                && (b.x - c[0]).abs().max((b.y - c[1]).abs()) <= 12
+        });
+        let mut store = stores.next();
+        for i in queue {
+            if let Some(j) = donors.pop() {
+                self.organisms[j].inv_food -= 1;
+                let id = self.organisms[j].id.to_string();
+                let trust = self.organisms[i].org_trust.entry(id).or_default();
+                *trust = (*trust + 0.06).min(1.);
+            } else {
+                while store.as_ref().is_some_and(|b| b.stock <= GOOD_HARVEST_STOCK / 2) {
+                    store = stores.next();
+                }
+                let Some(b) = store.as_mut() else {
+                    break;
+                };
+                b.stock -= 1;
+            }
+            self.organisms[i].energy += 0.3;
+            self.organisms[i].think("sharing the festival meal", self.tick_count);
         }
     }
 }
@@ -220,6 +300,43 @@ mod tests {
         sim.tick_count += FESTIVAL_STEP;
         sim.tick_festivals();
         assert_eq!(sim.festivals.len(), 1);
+    }
+
+    #[test]
+    fn guests_bring_food_before_the_village_opens_its_reserve() {
+        let mut s = world(10);
+        s.organisms[0].inv_food = 3;
+        s.organisms[1].energy = 0.35;
+        s.organisms[2].energy = 0.1;
+        s.organisms[3].energy = 0.1;
+        s.organisms[3].x = 130.;
+        s.tick_count = SEASON_LENGTH + HARVEST_FEAST_AT + 60;
+        s.tick_festivals();
+        assert_eq!(s.organisms[0].inv_food, 3);
+        s.tick_count += FESTIVAL_STEP;
+        s.tick_festivals();
+        assert_eq!(s.organisms[0].inv_food, 2);
+        assert_eq!(s.organisms[2].org_trust["p0"], 0.06);
+        assert_eq!(s.organisms[3].energy, 0.1);
+        assert_eq!(village_stores::stock_of(&s, "clan"), 11);
+        s.tick_count += FESTIVAL_STEP;
+        s.tick_festivals();
+        assert_eq!(village_stores::stock_of(&s, "clan"), 11);
+    }
+
+    #[test]
+    fn midwinter_preserves_seed_grain_and_sick_people_rest() {
+        let mut s = world(10);
+        s.buildings.last_mut().unwrap().stock = 5;
+        s.organisms[0].energy = 0.2;
+        s.organisms[1].infection = 0.7;
+        s.tick_count = 2 * SEASON_LENGTH + 60;
+        s.tick_festivals();
+        s.tick_count += FESTIVAL_STEP;
+        s.tick_festivals();
+        assert_eq!(s.organisms[1].joy_ticks, 0);
+        assert_eq!(s.organisms[0].energy, 0.2);
+        assert_eq!(village_stores::stock_of(&s, "clan"), 5);
     }
 
     #[test]

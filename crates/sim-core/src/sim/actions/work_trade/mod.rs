@@ -31,7 +31,6 @@ pub mod quench_steel_for_pay;
 pub mod rake_hay_for_pay;
 pub mod reap_for_pay;
 pub mod roll_barrel;
-pub mod shear_sheep;
 pub mod shovel_coal;
 pub mod sow_for_pay;
 pub mod spin_for_pay;
@@ -83,7 +82,7 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         1707 => pick_olives_for_pay::apply(ctx),
         1708 => press_grapes::apply(ctx),
         1709 => press_olives::apply(ctx),
-        1710 => shear_sheep::apply(ctx),
+        1710 => super::animal_husbandry::shear_wool::apply(ctx),
         1711 => card_for_pay::apply(ctx),
         1712 => spin_for_pay::apply(ctx),
         1713 => weave_for_pay::apply(ctx),

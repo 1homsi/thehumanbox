@@ -437,7 +437,10 @@
       "competing": "与{name}争夺同一个人",
       "movedInWith": "搬去与{name}同住",
       "movedInWithMe": "{name}搬来与我同住",
+      "weeklyService": "在每周的礼拜中坐在{name}身旁",
       "fedByChild": "由我的孩子{name}供养",
+      "broughtWater": "{name}给我送来了水",
+      "sharedFood": "{name}和我分享了食物",
       "partedWays": "与{name}分道扬镳"
     },
     "category": {
@@ -458,6 +461,8 @@
       "elder": "长者",
       "event": "事件",
       "farewell": "告别",
+      "family": "家庭",
+      "gift": "礼物",
       "friendship": "友谊",
       "graduated": "毕业",
       "hardship": "苦难",

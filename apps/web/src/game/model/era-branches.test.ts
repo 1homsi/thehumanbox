@@ -5,9 +5,21 @@ import { ERA_INDEX_TIER, ERA_ORDER } from './era-tier'
 describe('branch eras', () => {
   it('adds 320 branch eras with names of their own', () => {
     expect(ERA_BRANCHES).toHaveLength(320)
-    expect(LOOK_COUNT).toBe(401)
+    expect(LOOK_COUNT).toBe(551)
     const names = new Set([...ERA_ORDER, ...ERA_BRANCHES.map((b) => b.name)])
     expect(names.size).toBe(368)
+  })
+
+  it('appends intermediate looks after every existing sprite slot', () => {
+    expect(['Bloom', 'Confluence', 'Starweave'].map(lookOfName)).toEqual([45, 46, 47])
+    expect(lookOfName('dune_wanderers')).toBe(48)
+    expect(lookOfName('the_same_mistakes')).toBe(349)
+    expect(lookOfName('captive_suns')).toBe(367)
+    expect(lookOfName('Cultivation')).toBe(368)
+    expect(lookOfName('Mission Control')).toBe(410)
+    expect(lookOfName('relay_stations')).toBe(411)
+    expect(lookOfName('cloud-habitats')).toBe(450)
+    expect(lookOfName('generation_ship')).not.toBe(lookOfName('Generation Ships'))
   })
 
   it('gives every step at least six branches', () => {

@@ -117,6 +117,42 @@ thread_local! {
     };
 }
 
+/// Only step away if the nearest healthy relative will be further away.
+/// Walking away from the average position can lead straight to a child.
+fn distancing_step(grid: &WorldGrid, o: &Organism, kin: &[(f32, f32)]) -> Option<usize> {
+    if kin.is_empty() {
+        return None;
+    }
+    let separation = |x: f32, y: f32| {
+        kin.iter()
+            .map(|&(a, b)| (a - x).abs() + (b - y).abs())
+            .fold(f32::INFINITY, f32::min)
+    };
+    let mut best = separation(o.x, o.y);
+    let mut step = None;
+    for (action, &(dx, dy)) in super::organism::DIRECTIONS.iter().enumerate() {
+        if dx.abs() + dy.abs() != 1 {
+            continue;
+        }
+        let (x, y) = (o.x as i32 + dx, o.y as i32 + dy);
+        let tile = grid.get(x, y);
+        if !tile.walkable()
+            || tile == Tile::Fire
+            || grid.is_wet(tile, x, y)
+            || grid.hazard_at(x, y) >= 0.45
+            || o.danger_memory.get(&(x, y)).is_some_and(|&v| v >= 0.45)
+        {
+            continue;
+        }
+        let distance = separation(o.x + dx as f32, o.y + dy as f32);
+        if distance > best {
+            step = Some(action);
+            best = distance;
+        }
+    }
+    step
+}
+
 impl Organism {
     #[allow(clippy::too_many_arguments)]
     pub fn choose_action(
@@ -364,7 +400,8 @@ impl Organism {
             return (rng.random_range(0..8), thought);
         }
 
-        if self.infection > 0.30 {
+        // Resume distancing once the food and water searches below are satisfied.
+        if self.infection > 0.30 && !hungry && self.hydration >= 0.38 {
             let healthy_kin_nearby: Vec<(f32, f32)> = nearby_people()
                 .filter(|o| {
                     !std::ptr::eq(*o, self)
@@ -375,16 +412,9 @@ impl Organism {
                 .filter(|o| (o.x - self.x).abs() + (o.y - self.y).abs() <= 4.0)
                 .map(|o| (o.x, o.y))
                 .collect();
-            if !healthy_kin_nearby.is_empty() {
+            if let Some(action) = distancing_step(grid, self, &healthy_kin_nearby) {
                 set_thought!("isolating (sick)");
-                let cx =
-                    healthy_kin_nearby.iter().map(|p| p.0).sum::<f32>() / healthy_kin_nearby.len() as f32;
-                let cy =
-                    healthy_kin_nearby.iter().map(|p| p.1).sum::<f32>() / healthy_kin_nearby.len() as f32;
-                let dx = self.x - cx;
-                let dy = self.y - cy;
-                let target = (ix + (dx * 4.0).round() as i32, iy + (dy * 4.0).round() as i32);
-                return (self.toward(target, grid), thought);
+                return (action, thought);
             }
         }
 
@@ -572,19 +602,52 @@ impl Organism {
                 set_thought!("moving to food");
                 return (action, thought);
             }
-            let urgency = (0.42 - self.energy) / 0.42;
-            if let Some(action) = Self::best_remembered_with_danger(
-                &self.food_memory,
-                self.x,
-                self.y,
-                &self.danger_memory,
-                urgency,
-            )
-            .filter(|&t| open(t))
-            .and_then(step_dry)
+            // When nearly exhausted, try a nearby root patch before pursuing
+            // hearsay or an old trail. Digging still has to succeed normally.
+            if self.energy < 0.12
+                && self.inv_food == 0
+                && !self.has_tool("winter_provisions")
+                && on_land
+                && self.mounted_vehicle.is_none()
             {
-                set_thought!("moving to known food");
-                return (action, thought);
+                let safe_grass = |x, y| {
+                    grid.get(x, y) == Tile::Grass
+                        && !grid.is_wet(Tile::Grass, x, y)
+                        && grid.hazard_at(x, y) < 0.45
+                        && self.danger_memory.get(&(x, y)).copied().unwrap_or_default() < 0.45
+                };
+                if safe_grass(ix, iy) {
+                    set_thought!("digging for roots");
+                    return (32, thought);
+                }
+                // A single cardinal step cannot cut across a blocked corner.
+                if let Some(dir) = crate::organism::organism::DIRECTIONS
+                    .iter()
+                    .position(|&(dx, dy)| {
+                        dx.abs() + dy.abs() == 1 && open((ix + dx, iy + dy)) && safe_grass(ix + dx, iy + dy)
+                    })
+                {
+                    set_thought!("looking for roots");
+                    return (dir, thought);
+                }
+            }
+            let urgency = (0.42 - self.energy) / 0.42;
+            // Each rejected crossing is excluded by `open` on the next try.
+            for _ in 0..3 {
+                let Some(site) = Self::best_remembered_where(
+                    &self.food_memory,
+                    self.x,
+                    self.y,
+                    &self.danger_memory,
+                    urgency,
+                    open,
+                ) else {
+                    break;
+                };
+                if let Some(action) = step_dry(site) {
+                    set_thought!("moving to known food");
+                    return (action, thought);
+                }
             }
             let kin_eating = nearby_people()
                 .filter(|o| {
@@ -600,13 +663,21 @@ impl Organism {
                 set_thought!("following kin to food");
                 return (action, thought);
             }
-            if let Some(action) = self
-                .find_trail_target(grid, TrailKind::Food, 12)
-                .filter(|&t| open(t))
-                .and_then(step_dry)
-            {
-                set_thought!("following food trail");
-                return (action, thought);
+            // Eating leaves a strong trail on the emptied patch. Visible food
+            // was checked above: only investigate clues beyond that search.
+            // Reject before ranking so a spent trail cannot mask a useful one.
+            for _ in 0..3 {
+                let Some(site) = self.find_trail_target_where(grid, TrailKind::Food, 12, |t| {
+                    (t.0 - ix).abs() + (t.1 - iy).abs() > scan_r
+                        && open(t)
+                        && self.danger_memory.get(&t).copied().unwrap_or_default() < 0.45
+                }) else {
+                    break;
+                };
+                if let Some(action) = step_dry(site) {
+                    set_thought!("following food trail");
+                    return (action, thought);
+                }
             }
             // Nothing within reach on dry land: what lay across the water is
             // set aside for a while, so they stop turning back toward it.
@@ -686,6 +757,54 @@ impl Organism {
 
         let dusk_in = ticks_until_night(tick);
         let (home_tx, home_ty) = (self.home_x as i32, self.home_y as i32);
+        // Even a straight diagonal walk cannot get home before nightfall.
+        // Unprovisioned winter travelers look for cover before committing.
+        if free
+            && !night
+            && needs_easy
+            && !journeying
+            && !fire_dangerous
+            && dusk_in <= 60
+            && ix.abs_diff(home_tx).max(iy.abs_diff(home_ty)) as u64 > dusk_in
+            && dist_home >= NIGHT_HOME_REACH
+            && self.inv_food == 0
+            && !self.has_tool("winter_provisions")
+            && crate::sim::agents::routine::season_of(tick) == 2
+        {
+            let radius = dusk_in.min(16) as i32;
+            if let Some(site) = self.find_shelter_where(grid, buildings, radius, |(x, y)| {
+                !self.route.borrow().recently_blocked((x, y))
+                    && self.danger_memory.get(&(x, y)).copied().unwrap_or_default() < 0.45
+                    && grid.hazard_at(x, y) < 0.45
+                    && !grid.is_wet(grid.get(x, y), x, y)
+                    && !(-1..=1).any(|dx| (-1..=1).any(|dy| grid.get(x + dx, y + dy) == Tile::Fire))
+            }) {
+                if ix.abs_diff(site.0).max(iy.abs_diff(site.1)) <= 1 {
+                    *mind = IntentOp::Set(
+                        Intent::new(
+                            Purpose::Shelter,
+                            (ix, iy),
+                            site,
+                            1,
+                            Some(17),
+                            "resting under cover before dark",
+                            tick,
+                        )
+                        .staying(dusk_in + ticks_until_dawn(tick + dusk_in)),
+                    );
+                    set_thought!("resting under cover before dark");
+                    return (17, thought);
+                }
+                stay!(
+                    Purpose::Shelter,
+                    site,
+                    1,
+                    17,
+                    "taking shelter before dark",
+                    dusk_in + ticks_until_dawn(tick + dusk_in)
+                );
+            }
+        }
         if free
             && !night
             && needs_easy
@@ -816,15 +935,16 @@ impl Organism {
                     && self.energy < 0.75
                     && self.nearest_visible(grid, Tile::Food, 8).is_none()
                 {
-                    let known = Self::best_remembered_with_danger(
+                    let known = Self::best_remembered_where(
                         &self.food_memory,
                         self.x,
                         self.y,
                         &self.danger_memory,
                         0.3,
-                    )
-                    .filter(|&t| away(t) <= KNOWN_SOURCE_REACH && in_time(hungry_in, t));
-                    if let Some(t) = known.filter(|&t| !self.route.borrow().recently_blocked(t)) {
+                        |t| away(t) <= KNOWN_SOURCE_REACH && !self.route.borrow().recently_blocked(t),
+                    );
+                    // A nearby source that can wait should not trigger a longer trip.
+                    if let Some(t) = known.filter(|&t| in_time(hungry_in, t)) {
                         go!(Purpose::Food, t, 0, Some(8), "setting off for food in good time");
                     }
                 }
@@ -974,6 +1094,14 @@ impl Organism {
                 } else {
                     set_thought!("going home for the night");
                     return (self.toward((hx, hy), grid), thought);
+                }
+            }
+            if at_home && free && ns && self.sleep_debt <= 0.35 && weather_kind < 2 {
+                use crate::sim::actions::family::tell_bedtime_story::{can_listen, can_tell};
+                let day = tick / DAY;
+                if can_tell(self, day) && nearby_people().any(|child| can_listen(self, child, day)) {
+                    set_thought!("telling a bedtime story");
+                    return (264, thought);
                 }
             }
             if at_home && self.sleep_debt > 0.08 && self.energy > 0.25 && rng.random::<f32>() < 0.65 {
@@ -1354,29 +1482,32 @@ impl Organism {
                 })
                 .count();
 
-            let fire_adj = matches!(tile, Tile::Campfire | Tile::Fire)
-                || self.nearest_visible(grid, Tile::Campfire, 2).is_some()
-                || self.nearest_visible(grid, Tile::Fire, 2).is_some();
+            let fire_adj = self.inv_water > 0 && crate::sim::actions::cooking::safe_hearth(grid, ix, iy);
 
-            if self.infection > 0.20 && self.inv_water > 0 && fire_adj && rng.random::<f32>() < 0.18 {
+            if self.hydration <= 0.82 && fire_adj && rng.random::<f32>() < 0.18 {
                 set_thought!("boiling water clean");
                 return (141, thought);
             }
 
-            if self.inv_food >= 2
-                && (self.x - self.home_x).abs() + (self.y - self.home_y).abs() < 8.0
+            if crate::sim::actions::cooking::stockpile_food::destination(self, buildings).is_some()
                 && rng.random::<f32>() < 0.06
             {
-                set_thought!("caching food");
+                set_thought!("putting spare food in the granary");
                 return (146, thought);
             }
 
-            if self.inv_food > 0 && kin_nearby_n >= 2 && self.energy > 0.7 && rng.random::<f32>() < 0.08 {
+            if self.energy > 0.7
+                && crate::sim::actions::cooking::share_meal::can_host(self, tick)
+                && nearby_people().any(|o| crate::sim::actions::cooking::share_meal::guest(self, o))
+                && rng.random::<f32>() < 0.08
+            {
                 set_thought!("sharing a meal");
                 return (147, thought);
             }
 
-            if self.inv_water > 0
+            if self.inv_water > 1
+                && self.has_tool("dried_herbs")
+                && self.hydration <= 0.82
                 && fire_adj
                 && self.energy > 0.55
                 && self.boredom > 0.40
@@ -1436,14 +1567,12 @@ impl Organism {
                 return (223, thought);
             }
 
-            let kid_kin = nearby_people().any(|o| {
-                !std::ptr::eq(o, self)
-                    && o.alive
-                    && o.age < 500
-                    && (o.x - self.x).abs() + (o.y - self.y).abs() <= 4.0
-                    && o.lineage_id == self.lineage_id
-            });
-            if kid_kin && self.energy > 0.5 && rng.random::<f32>() < 0.06 {
+            if self.energy > 0.5
+                && nearby_people().any(|o| {
+                    crate::sim::actions::self_care::play_with_kids::playmate(self, o, tick).is_some()
+                })
+                && rng.random::<f32>() < 0.06
+            {
                 set_thought!("playing with the kids");
                 return (224, thought);
             }

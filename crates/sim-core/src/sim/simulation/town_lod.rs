@@ -763,7 +763,7 @@ impl Simulation {
             let target = match (purpose, activity, o.work) {
                 (Some(intent), _, _) => Some(intent.target),
                 (None, Activity::Work, Some(plan)) => Some(plan.spot),
-                _ => o.post(activity).map(|(place, _)| place),
+                _ => self.routine_post(i, activity).map(|(place, _)| place),
             };
             let Some(target) = target else {
                 continue;
@@ -924,7 +924,7 @@ impl Simulation {
         let activity = r.activity_at(phase);
         match (activity, o.work) {
             (Activity::Work, Some(plan)) => Some(plan.spot),
-            _ => r.place_of(activity),
+            _ => self.routine_post(idx, activity).map(|(place, _)| place),
         }
     }
 
@@ -1041,7 +1041,9 @@ impl Simulation {
                         let activity = r.activity_at(phase);
                         match o.work {
                             Some(plan) if activity == Activity::Work => Some((plan.spot, 0, false)),
-                            _ => o.post(activity).map(|(place, reach)| (place, reach, false)),
+                            _ => self
+                                .routine_post(idx, activity)
+                                .map(|(place, reach)| (place, reach, false)),
                         }
                     }),
                 },
@@ -1115,13 +1117,30 @@ impl Simulation {
             .copied()
             .filter(|&i| {
                 let kin = &self.organisms[i];
-                i != idx && kin.alive && kin.lineage_id == lineage && kin.inv_food >= KIN_SPARE
+                i != idx
+                    && kin.alive
+                    && kin.inv_food >= KIN_SPARE
+                    && kin.energy >= 0.35
+                    && (kin.lineage_id == lineage || crate::sim::agents::lessons::close_kin(o, kin))
+                    && (kin.x - o.x).abs().max((kin.y - o.y).abs()) <= KIN_REACH as f32
             })
-            .max_by_key(|&i| (self.organisms[i].inv_food, std::cmp::Reverse(i)));
+            .max_by_key(|&i| {
+                let kin = &self.organisms[i];
+                (
+                    crate::sim::agents::lessons::close_kin(o, kin),
+                    kin.inv_food,
+                    std::cmp::Reverse(i),
+                )
+            });
         let Some(giver) = giver else {
             return false;
         };
-        let meals = (self.organisms[giver].inv_food - KIN_KEEPS).min(KIN_MEALS);
+        let meals = (self.organisms[giver].inv_food - KIN_KEEPS)
+            .min(KIN_MEALS)
+            .min(o.room_for(crate::organism::organism::Carried::Food) as u8);
+        if meals == 0 {
+            return false;
+        }
         self.organisms[giver].inv_food -= meals;
         let tick = self.tick_count;
         let o = &mut self.organisms[idx];
@@ -1343,6 +1362,29 @@ mod tests {
             sim.organisms[idx].work.as_mut().expect("a work plan").skill = skill;
             assert_eq!(sim.calm_town_of_each()[idx], None, "{skill:?}");
         }
+    }
+
+    #[test]
+    fn fast_meals_reach_family_across_lineages_without_overfilling() {
+        let mut s = Simulation::new(813);
+        s.organisms.truncate(3);
+        for (i, o) in s.organisms.iter_mut().enumerate() {
+            o.x = 100. + i as f32;
+            o.y = 100.;
+            o.lineage_id = "oak".into();
+            o.energy = 0.9;
+            o.inv_food = 10;
+        }
+        s.organisms[1].lineage_id = "elm".into();
+        s.organisms[0].parent_id = s.organisms[1].id.to_string();
+        let capacity = s.organisms[0].carry_max() as u8;
+        s.organisms[0].inv_food = capacity - 1;
+        let spatial = SpatialIndex::build(&s.organisms, 10);
+        assert!(s.meal_from_kin(0, &spatial, &mut Vec::new()));
+        assert_eq!(s.organisms[0].inv_food, capacity);
+        assert_eq!(s.organisms[1].inv_food, 9);
+        assert_eq!(s.organisms[2].inv_food, 10);
+        assert!(!s.meal_from_kin(0, &spatial, &mut Vec::new()));
     }
 
     #[test]
@@ -1600,6 +1642,7 @@ mod tests {
         {
             let o = &mut sim.organisms[idx];
             o.journey = Some(Journey {
+                wedding: None,
                 target: (x + east * 24, y),
                 description: "walking".to_string(),
                 expires_at: sim.tick_count + 800,

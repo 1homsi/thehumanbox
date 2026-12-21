@@ -33,6 +33,10 @@ pub struct ConversationEntry {
 
 #[derive(Clone, Debug, Serialize, serde::Deserialize)]
 pub struct Journey {
+    /// Both invitations and ordinary trips survive a save. Never infer hosts
+    /// from display text, which can change or contain duplicate names.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wedding: Option<[String; 2]>,
     pub target: (i32, i32),
     pub description: String,
     pub expires_at: u64,

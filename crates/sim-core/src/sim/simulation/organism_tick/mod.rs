@@ -6,6 +6,7 @@ mod ageing;
 mod bonds;
 mod decide;
 mod observe;
+mod ration_trip;
 pub(super) use decide::Choice;
 use observe::SenseLook;
 
@@ -17,6 +18,7 @@ mod routines;
 mod setup;
 mod threats;
 mod vitals;
+mod winter_help;
 
 /// What a person sensed at the start of their turn (setup and threats), carried to the choosing, which runs
 /// for everyone at once, and back into their turn.
@@ -209,6 +211,11 @@ const UPKEEP_CHUNK: u64 = 8;
 const CARRIED_WORK: [usize; 9] = [14, 27, 28, 29, 32, 34, 35, 121, 338];
 const DRINK: usize = 9;
 const SWIM_ACROSS: usize = 211;
+const FORD_RIVER: usize = 212;
+const HERD_ANIMALS: usize = 120;
+const DEEP_REST: usize = 108;
+const NAP: usize = 221;
+const WEIR: usize = 2183;
 const RACING_DRINKS: u64 = 32;
 
 fn drinks_spared(stride: u64, action: usize, repeats: u64) -> u64 {
@@ -693,7 +700,7 @@ impl Simulation {
                 let spread = if spatial_buf.is_empty() {
                     0.0
                 } else {
-                    vitals::caught_infection(o, i, spatial_buf, |j| neighbours[j]) - o.infection
+                    vitals::caught_infection(o, i, tick, spatial_buf, |j| neighbours[j]) - o.infection
                 };
                 let closed = spread == 0.0
                     && vitals::integrate_closed(
@@ -730,11 +737,12 @@ impl Simulation {
                             upkeep_roll(at, i),
                         );
                         if !spatial_buf.is_empty() {
-                            for _ in 0..ticks {
+                            for back in (0..ticks).rev() {
                                 if o.infection >= 0.8 {
                                     break;
                                 }
-                                let caught = vitals::caught_infection(o, i, spatial_buf, |j| neighbours[j]);
+                                let caught =
+                                    vitals::caught_infection(o, i, at - back, spatial_buf, |j| neighbours[j]);
                                 fell_sick |= vitals::set_infection(o, caught);
                             }
                         }
@@ -750,7 +758,7 @@ impl Simulation {
                             vitals::ritual_warmth(o, fire_near);
                         }
                         if o.infection < 0.8 {
-                            let caught = vitals::caught_infection(o, i, spatial_buf, |j| neighbours[j]);
+                            let caught = vitals::caught_infection(o, i, at, spatial_buf, |j| neighbours[j]);
                             fell_sick |= vitals::set_infection(o, caught);
                         }
                         ageing::body_ageing(o, tile == Tile::Fire, at);
@@ -1191,15 +1199,31 @@ impl Simulation {
         if !f_holds {
             self.org_apply_choice(&mut f, choice);
             self.org_act(&mut f);
-            let repeats = if !dormant && self.stride > 1 && CARRIED_WORK.contains(&f.action) {
+            // Breaking ice and filling a canteen is one visit. Open water
+            // retains the existing repeated-drink and infection accounting.
+            let ice_visit = f.action == DRINK && {
+                let o = &self.organisms[f.idx];
+                let (x, y) = (o.x as i32, o.y as i32);
+                self.grid.get(x, y) != Tile::Water
+                    && self.grid.water_beside(x, y).is_none()
+                    && self.grid.ice_beside(x, y).is_some()
+            };
+            let repeats = if ice_visit {
+                1
+            } else if !dormant && self.stride > 1 && CARRIED_WORK.contains(&f.action) {
                 self.turn_every()
             } else {
                 f.dt
             };
             let spared = drinks_spared(self.stride, f.action, repeats);
-            // A crossing is a single attempt. Recheck the shore and stamina
-            // on the next decision instead of paying for the same swim again.
-            if f.action >= 8 && f.action != SWIM_ACROSS {
+            // Crossings and sleep are single decisions. Recheck the person's
+            // surroundings before another crossing or rest period.
+            if f.action >= 8
+                && !matches!(
+                    f.action,
+                    SWIM_ACROSS | FORD_RIVER | HERD_ANIMALS | DEEP_REST | NAP | WEIR
+                )
+            {
                 for _ in 1..repeats - spared {
                     self.org_act(&mut f);
                 }
@@ -1222,6 +1246,12 @@ impl Simulation {
         }
         if !dormant && self.stride > 1 {
             f.dt = self.turn_every();
+        }
+        if self.organisms[f.idx].energy < 0.28
+            && (self.organisms[f.idx].energy < 0.12
+                || crate::sim::simulation::town_lod::due(self.tick_count, f.dt, 60, f.idx as u64))
+        {
+            crate::sim::civ::land::village_stores::emergency_pickup(self, f.idx);
         }
         self.org_vitals(&mut f);
         if dormant {
@@ -1377,6 +1407,20 @@ mod mind_tests {
     use crate::world::tiles::Tile;
 
     #[test]
+    fn washing_only_reduces_new_exposure_during_the_wash_window() {
+        let mut sim = Simulation::new(42);
+        let o = &mut sim.organisms[0];
+        o.infection = 0.3;
+        o.washed = Some((100, 175));
+        let exposed = |at| vitals::caught_infection(o, 0, at, &[1], |_| (o.x, o.y, 0.8, true));
+        let baseline = exposed(99) - o.infection;
+        assert!(baseline > 0.);
+        assert!((exposed(100) - o.infection - baseline * 0.75).abs() < 1e-6);
+        assert_eq!(exposed(174), exposed(100));
+        assert_eq!(exposed(175), exposed(99));
+    }
+
+    #[test]
     fn a_dormant_person_keeps_walking_to_their_goal_and_wakes_when_an_errand_is_done() {
         use crate::organism::mind::{Intent, IntentOp, Purpose};
         let mut sim = Simulation::new(5);
@@ -1456,6 +1500,7 @@ mod mind_tests {
                 o.health = 1.0;
                 o.inv_stone = 0;
                 o.intent = None;
+                o.wander_target = Some((109, 100));
             }
             let spatial = SpatialIndex::build(&sim.organisms, 10);
             let animal_spatial = SpatialIndex::build_animals(&sim.animals, 10);
@@ -1506,6 +1551,10 @@ mod mind_tests {
         assert_eq!(sim.organisms[idx].inv_food, 0);
 
         sim.grid.set(106, 100, Tile::Water);
+        sim.grid.depth[WorldGrid::idx(106, 100)] = 0.1;
+        sim.organisms[idx].age = sim.organisms[idx].max_age / 2;
+        sim.organisms[idx].infection = 0.;
+        sim.organisms[idx].journey = None;
         perform(&mut sim, SWIM_ACROSS, 1, 0.9, 1);
         let after_swim = sim.organisms[idx].energy;
         assert!(
@@ -1519,6 +1568,36 @@ mod mind_tests {
         );
         assert_eq!(sim.organisms[idx].inv_food, 1);
         assert_eq!(sim.organisms[idx].energy, after_swim);
+        assert_eq!(sim.organisms[idx].x, 107.);
+        perform(&mut sim, FORD_RIVER, 64, 0.9, 1);
+        assert_eq!(sim.organisms[idx].x, 107.);
+        assert!((0.88..0.89).contains(&sim.organisms[idx].energy));
+
+        sim.grid.set(106, 100, Tile::Hut);
+        for (action, relief) in [(NAP, 0.15), (DEEP_REST, 0.20)] {
+            sim.organisms[idx].fear_level = 0.;
+            sim.organisms[idx].sleep_debt = 0.9;
+            perform(&mut sim, action, 64, 0.6, 1);
+            assert!((sim.organisms[idx].sleep_debt - (0.9 - relief)).abs() < 1e-5);
+            assert_eq!(sim.organisms[idx].inv_food, 1);
+        }
+
+        sim.grid.set(106, 100, Tile::Ice);
+        sim.water_use.clear();
+        sim.organisms[idx].inv_water = 0;
+        let capacity = sim.organisms[idx].carry_max().min(255) as u8;
+        perform(&mut sim, DRINK, 64, 0.9, 1);
+        assert_eq!(sim.organisms[idx].inv_water, capacity.min(4));
+        assert_eq!(sim.water_use.get(&(106, 100)), Some(&1));
+        assert_eq!(sim.grid.get(106, 100), Tile::Ice);
+        sim.organisms[idx].inv_water = capacity - 1;
+        perform(&mut sim, DRINK, 1, 0.9, 1);
+        assert_eq!(sim.organisms[idx].inv_water, capacity);
+        assert_eq!(sim.water_use.get(&(106, 100)), Some(&2));
+        sim.grid.set(105, 101, Tile::Water);
+        perform(&mut sim, DRINK, 1, 0.9, 1);
+        assert_eq!(sim.water_use.get(&(105, 101)), Some(&1));
+        assert_eq!(sim.water_use.get(&(106, 100)), Some(&2));
     }
 
     #[test]

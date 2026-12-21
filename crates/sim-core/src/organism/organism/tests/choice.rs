@@ -919,6 +919,230 @@ fn hungry_with_nothing_known(tile_here: Tile, grass_at: Option<(i32, i32)>) -> (
 }
 
 #[test]
+fn an_exhausted_forager_stops_chasing_distant_memories_for_local_roots() {
+    let mut grid = WorldGrid::new(4);
+    for x in 30..=70 {
+        for y in 30..=70 {
+            grid.set(x, y, Tile::Sand);
+        }
+    }
+    let mut o = Organism::new(
+        "forager",
+        "Ada".into(),
+        50.,
+        50.,
+        0,
+        String::new(),
+        "oak",
+        5000,
+        Traits::default(),
+    );
+    o.energy = 0.09;
+    o.hydration = 0.85;
+    o.food_memory.insert((90, 50), 1.);
+    let choose = |o: &Organism, g: &WorldGrid| {
+        o.choose_action(
+            g,
+            &BuildingList::new(),
+            100,
+            0.,
+            &[],
+            false,
+            0,
+            &mut StdRng::seed_from_u64(11),
+            false,
+            "state",
+            &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 32],
+        )
+    };
+    grid.set(49, 50, Tile::Grass);
+    let (dir, thought) = choose(&o, &grid);
+    assert_eq!(thought.as_deref(), Some("looking for roots"));
+    assert_eq!(crate::organism::organism::DIRECTIONS[dir], (-1, 0));
+    o.danger_memory.insert((49, 50), 0.9);
+    assert_ne!(choose(&o, &grid).1.as_deref(), Some("looking for roots"));
+    o.danger_memory.clear();
+    grid.set(50, 50, Tile::Grass);
+    assert_eq!(choose(&o, &grid).0, 32);
+    o.energy = 0.3;
+    assert_eq!(choose(&o, &grid).1.as_deref(), Some("moving to known food"));
+    o.energy = 0.09;
+    o.give_tool("winter_provisions");
+    assert_eq!(choose(&o, &grid).1.as_deref(), Some("moving to known food"));
+    o.tools.clear();
+    grid.set(52, 50, Tile::Food);
+    assert_eq!(choose(&o, &grid).1.as_deref(), Some("moving to food"));
+    o.hydration = 0.1;
+    grid.set(50, 51, Tile::Water);
+    assert_eq!(choose(&o, &grid).0, 9);
+}
+
+#[test]
+fn sick_residents_seek_food_and_water_before_resuming_isolation() {
+    let mut grid = WorldGrid::new(4);
+    for x in 30..=70 {
+        for y in 30..=70 {
+            grid.set(x, y, Tile::Grass);
+        }
+    }
+    let person = |id: &str, x| {
+        Organism::new(
+            id,
+            id.into(),
+            x,
+            50.,
+            0,
+            String::new(),
+            "oak",
+            5000,
+            Traits::default(),
+        )
+    };
+    let mut patient = person("Ada", 50.);
+    patient.infection = 0.6;
+    patient.energy = 0.12;
+    patient.hydration = 0.8;
+    let family = [person("Bo", 49.), person("Cy", 51.)];
+    let choose = |o: &Organism, g: &WorldGrid| {
+        o.choose_action(
+            g,
+            &BuildingList::new(),
+            100,
+            0.,
+            &family,
+            false,
+            0,
+            &mut StdRng::seed_from_u64(17),
+            false,
+            "state",
+            &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 32],
+        )
+    };
+    assert_eq!(choose(&patient, &grid).0, 32);
+    grid.set(52, 50, Tile::Food);
+    assert_eq!(choose(&patient, &grid).1.as_deref(), Some("moving to food"));
+    patient.energy = 0.8;
+    patient.hydration = 0.1;
+    grid.set(50, 49, Tile::Water);
+    assert_eq!(choose(&patient, &grid).0, 9);
+    patient.hydration = 0.8;
+    let (dir, thought) = choose(&patient, &grid);
+    assert_eq!(thought.as_deref(), Some("isolating (sick)"));
+    assert_eq!(crate::organism::organism::DIRECTIONS[dir], (0, 1));
+    patient.danger_memory.insert((50, 51), 0.9);
+    assert_ne!(choose(&patient, &grid).1.as_deref(), Some("isolating (sick)"));
+    patient.danger_memory.clear();
+    grid.set(50, 51, Tile::Fire);
+    assert_ne!(choose(&patient, &grid).1.as_deref(), Some("isolating (sick)"));
+}
+
+#[test]
+fn hungry_foragers_pass_over_spent_trails_without_erasing_other_peoples_clues() {
+    use crate::world::grid::TrailKind;
+    let mut grid = WorldGrid::new(4);
+    for x in 30..=70 {
+        for y in 30..=70 {
+            grid.set(x, y, Tile::Grass);
+        }
+    }
+    let mut o = Organism::new(
+        "a",
+        "Ada".into(),
+        50.,
+        50.,
+        0,
+        String::new(),
+        "oak",
+        5000,
+        Traits::default(),
+    );
+    o.energy = 0.3;
+    o.hydration = 0.9;
+    let choose = |o: &Organism, g: &WorldGrid| {
+        o.choose_action(
+            g,
+            &BuildingList::new(),
+            100,
+            0.,
+            &[],
+            false,
+            0,
+            &mut StdRng::seed_from_u64(11),
+            false,
+            "state",
+            &[0, 1, 2, 3, 4, 5, 6, 7, 8, 32],
+        )
+    };
+    grid.leave_trail(50, 50, TrailKind::Food, 2.);
+    grid.leave_trail(51, 50, TrailKind::Food, 2.);
+    assert_eq!(choose(&o, &grid).0, 32);
+    assert_eq!(grid.trail_at(50, 50, TrailKind::Food), 2.);
+    grid.leave_trail(60, 50, TrailKind::Food, 1.);
+    grid.leave_trail(39, 50, TrailKind::Food, 1.5);
+    o.danger_memory.insert((39, 50), 0.9);
+    let (dir, thought) = choose(&o, &grid);
+    assert_eq!(thought.as_deref(), Some("following food trail"));
+    assert_eq!(crate::organism::organism::DIRECTIONS[dir].0, 1);
+    o.route.borrow_mut().mark_blocked((60, 50));
+    assert_eq!(choose(&o, &grid).0, 32);
+    grid.set(51, 50, Tile::Food);
+    assert_eq!(choose(&o, &grid).1.as_deref(), Some("moving to food"));
+}
+
+#[test]
+fn a_blocked_food_memory_does_not_hide_the_next_safe_patch() {
+    let mut grid = WorldGrid::new(4);
+    for x in 30..=70 {
+        for y in 30..=70 {
+            grid.set(x, y, Tile::Grass);
+        }
+    }
+    let mut o = Organism::new(
+        "forager",
+        "Ada".into(),
+        50.,
+        50.,
+        0,
+        String::new(),
+        "oak",
+        5000,
+        Traits::default(),
+    );
+    o.energy = 0.3;
+    o.hydration = 0.9;
+    let choose = |o: &Organism| {
+        o.choose_action(
+            &grid,
+            &BuildingList::new(),
+            100,
+            0.,
+            &[],
+            false,
+            0,
+            &mut StdRng::seed_from_u64(11),
+            false,
+            "state",
+            &[0, 1, 2, 3, 4, 5, 6, 7, 8, 32],
+        )
+    };
+    o.food_memory.insert((38, 50), 1.);
+    o.food_memory.insert((63, 50), 0.6);
+    o.route.borrow_mut().mark_blocked((38, 50));
+    let (dir, thought) = choose(&o);
+    assert_eq!(thought.as_deref(), Some("moving to known food"));
+    assert_eq!(crate::organism::organism::DIRECTIONS[dir].0, 1);
+    o.danger_memory.insert((63, 50), 0.9);
+    assert_eq!(choose(&o).0, 32);
+    assert_eq!(o.food_memory.len(), 2);
+    for _ in 0..60 {
+        o.route.borrow_mut().decay_blocked();
+    }
+    let (dir, thought) = choose(&o);
+    assert_eq!(thought.as_deref(), Some("moving to known food"));
+    assert_eq!(crate::organism::organism::DIRECTIONS[dir].0, -1);
+}
+
+#[test]
 fn someone_hungry_with_no_food_known_digs_for_roots_in_the_grass() {
     let (action, thought) = hungry_with_nothing_known(Tile::Grass, None);
     assert_eq!(action, 32);
@@ -1236,6 +1460,38 @@ fn far_water_is_set_off_for_while_there_is_still_time_to_reach_it() {
     near.hydration = 0.7;
     let (_, thought, _) = think(&near, &grid, &mut rng, 100);
     assert_ne!(thought.as_deref(), Some("setting off for water in good time"));
+}
+
+#[test]
+fn winter_traveler_without_a_meal_takes_nearby_cover_before_dark() {
+    use crate::organism::mind::{IntentOp, Purpose};
+    let (mut org, mut grid, mut rng) = thinker(Some(((96, 50), Tile::Campfire)));
+    org.x = 90.;
+    org.inv_food = 0;
+    org.tools.clear();
+    let late = 2 * crate::sim::config::SEASON_LENGTH + 400;
+    org.x = 95.;
+    let (action, _, mind) = think(&org, &grid, &mut rng, late);
+    assert_eq!(action, 17);
+    assert!(matches!(mind,IntentOp::Set(i) if i.stays && i.target==(96,50)));
+    org.x = 90.;
+    let (_, _, mind) = think(&org, &grid, &mut rng, late);
+    assert!(matches!(mind,IntentOp::Set(i) if i.purpose==Purpose::Shelter && i.stays && i.target==(96,50)));
+    org.inv_food = 1;
+    assert_eq!(
+        think(&org, &grid, &mut rng, late).1.as_deref(),
+        Some("heading home before dark")
+    );
+    org.inv_food = 0;
+    org.route.borrow_mut().mark_blocked((96, 50));
+    grid.set(90, 58, Tile::Hut);
+    let (_, _, mind) = think(&org, &grid, &mut rng, late);
+    assert!(matches!(mind,IntentOp::Set(i) if i.purpose==Purpose::Shelter && i.target==(90,58)));
+    grid.set(90, 57, Tile::Fire);
+    assert_eq!(
+        think(&org, &grid, &mut rng, late).1.as_deref(),
+        Some("heading home before dark")
+    );
 }
 
 #[test]

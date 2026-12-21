@@ -455,7 +455,10 @@
       "competing": "competing with {name} for the same person",
       "movedInWith": "moved in with {name}",
       "movedInWithMe": "{name} moved in with me",
+      "weeklyService": "sat with {name} at the weekly service",
       "fedByChild": "fed by my child {name}",
+      "broughtWater": "{name} brought me water",
+      "sharedFood": "{name} shared food with me",
       "partedWays": "parted ways with {name}"
     },
     "category": {
@@ -476,6 +479,8 @@
       "elder": "elder",
       "event": "event",
       "farewell": "farewell",
+      "family": "family",
+      "gift": "gift",
       "friendship": "friendship",
       "graduated": "graduation",
       "hardship": "hardship",

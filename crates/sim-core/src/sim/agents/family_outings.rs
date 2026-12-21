@@ -1,6 +1,6 @@
 //! What families do with their idle time.
 //!
-//! A child keeps close to its mother (or father). When neither is alive it
+//! A child keeps close to the nearest available parent. When neither is available it
 //! keeps close to the family home. Near that anchor, a child plays with a
 //! child of the same lineage who is also close by, so small groups form
 //! around the homes. An elder sits beside the campfire at night, and the
@@ -53,6 +53,8 @@ impl Simulation {
         {
             let o = &self.organisms[idx];
             if !o.alive
+                || (o.age_stage() == AgeStage::Child
+                    && super::routine::lunch_break(self.tick_count % crate::sim::cosmos::DAY_LENGTH))
                 || o.journey.is_some()
                 || o.intent.is_some()
                 || o.wander_target.is_some()
@@ -171,7 +173,7 @@ impl Simulation {
         }
     }
 
-    /// The living mother, or else the father, if either is alive.
+    /// Do not send a child after a parent leaving on an expedition.
     fn living_guardian(
         &self,
         idx: usize,
@@ -182,11 +184,22 @@ impl Simulation {
             .into_iter()
             .flatten()
             .filter(|id| !id.is_empty())
-            .find_map(|id| {
-                org_idx_by_id
-                    .get(id)
-                    .copied()
-                    .filter(|&g| g != idx && self.organisms[g].alive)
+            .filter_map(|id| org_idx_by_id.get(id).copied())
+            .filter(|&g| {
+                let parent = &self.organisms[g];
+                g != idx
+                    && parent.alive
+                    && parent.journey.is_none()
+                    && parent.water_ticks == 0
+                    && parent.mounted_vehicle.is_none()
+                    && !o
+                        .route
+                        .borrow()
+                        .recently_blocked((parent.x as i32, parent.y as i32))
+            })
+            .min_by_key(|&g| {
+                let parent = &self.organisms[g];
+                chebyshev((o.x as i32, o.y as i32), (parent.x as i32, parent.y as i32))
             })
     }
 
@@ -201,9 +214,10 @@ impl Simulation {
         let tick = self.tick_count;
         let here = (self.organisms[idx].x as i32, self.organisms[idx].y as i32);
         // In school hours a child's anchor is the school of its tribe (see `working_day`), not its mother.
-        let lid = self.organisms[idx].lineage_id;
-        let school = if may_play {
-            self.school_places.get(lid.as_str()).copied()
+        let pupil = &self.organisms[idx];
+        let lid = pupil.lineage_id;
+        let school = if may_play && pupil.infection < 0.4 && pupil.energy >= 0.4 && pupil.hydration >= 0.4 {
+            self.local_school(idx)
         } else {
             None
         };
@@ -220,8 +234,26 @@ impl Simulation {
                 anchor.0 + spread(idx, tick, 1, 1),
                 anchor.1 + spread(idx, tick, 2, 1),
             );
-            if self.set_outing_target(idx, target) && school.is_some() {
-                self.organisms[idx].think("going to school", tick);
+            if school.is_some() {
+                if self.set_outing_target(idx, target) {
+                    self.organisms[idx].think("going to school", tick);
+                }
+                return;
+            }
+            // A single random offset can land in water or inside a wall.
+            // Try the rest of the doorstep before abandoning the reunion.
+            let nearby = (-1..=1).flat_map(|dx| (-1..=1).map(move |dy| (anchor.0 + dx, anchor.1 + dy)));
+            for site in std::iter::once(target).chain(nearby) {
+                let tile = self.grid.get(site.0, site.1);
+                if !tile.walkable() || tile == Tile::Ice || self.grid.is_wet(tile, site.0, site.1) {
+                    continue;
+                }
+                if self.set_outing_target(idx, site) {
+                    if chebyshev(here, anchor) <= KEEP_CLOSE + 2 {
+                        self.start_social_walk(idx, "returning to family");
+                    }
+                    break;
+                }
             }
             return;
         }
@@ -462,6 +494,29 @@ mod tests {
     /// A tick that is in the same cadence slot as `idx` for `modulus`, near `base`.
     fn cadence_tick(base: u64, modulus: u64, idx: usize) -> u64 {
         base - base % modulus + idx as u64 % modulus
+    }
+
+    #[test]
+    fn a_child_rejoins_the_nearer_parent_instead_of_chasing_an_expedition() {
+        let mut sim = open_ground();
+        place(&mut sim, 0, 118., 100.);
+        place(&mut sim, 1, 100., 100.);
+        place(&mut sim, 2, 106., 100.);
+        make_child(&mut sim, 1, 0);
+        sim.organisms[1].father_id = Some(sim.organisms[2].id.to_string());
+        sim.organisms[0].begin_journey((230, 100), "seeking open land", 5000);
+        sim.tick_count = 5000;
+        let spatial = SpatialIndex::build(&sim.organisms, 10);
+        let ids = index_of(&sim);
+        sim.assign_family_outing(1, &spatial, &ids);
+        let target = sim.organisms[1].intent.expect("finish the last few steps").target;
+        assert!(chebyshev(target, (106, 100)) <= 1);
+        assert!(sim.organisms[1].wander_target.is_none());
+        sim.organisms[1].intent = None;
+        sim.organisms[1].home_x = 102.;
+        sim.organisms[2].alive = false;
+        sim.assign_family_outing(1, &spatial, &ids);
+        assert!(sim.organisms[1].wander_target.is_none());
     }
 
     #[test]

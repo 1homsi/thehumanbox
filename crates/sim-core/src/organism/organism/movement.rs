@@ -19,6 +19,7 @@ impl Organism {
             .max((target.1 - self.y as i32).abs()) as u64;
         self.wander_target = Some(target);
         self.journey = Some(Journey {
+            wedding: None,
             target,
             description: description.to_string(),
             // Long trips need room: at the old 800-tick cap most distant
@@ -335,13 +336,23 @@ impl Organism {
         kind: TrailKind,
         radius: i32,
     ) -> Option<(i32, i32)> {
+        self.find_trail_target_where(grid, kind, radius, |_| true)
+    }
+
+    pub(crate) fn find_trail_target_where(
+        &self,
+        grid: &WorldGrid,
+        kind: TrailKind,
+        radius: i32,
+        keep: impl Fn((i32, i32)) -> bool,
+    ) -> Option<(i32, i32)> {
         let (ix, iy) = (self.x as i32, self.y as i32);
         let mut best_val = 0.35f32;
         let mut best_loc = None;
         for dx in -radius..=radius {
             for dy in -radius..=radius {
                 let v = grid.trail_at(ix + dx, iy + dy, kind);
-                if v > best_val {
+                if v > best_val && keep((ix + dx, iy + dy)) {
                     best_val = v;
                     best_loc = Some((ix + dx, iy + dy));
                 }

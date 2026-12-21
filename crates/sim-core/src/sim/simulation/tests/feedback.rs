@@ -3,6 +3,34 @@
 use super::*;
 
 #[test]
+fn salted_food_is_eaten_once_after_fresh_meals_run_out() {
+    let mut sim = Simulation::new(81);
+    let o = &mut sim.organisms[0];
+    o.x = 100.;
+    o.y = 100.;
+    o.energy = 0.8;
+    o.hydration = 0.9;
+    o.inv_food = 3;
+    o.add_land_good("salt", 1);
+    for x in 99..=101 {
+        for y in 99..=101 {
+            sim.grid.set(x, y, Tile::Grass);
+        }
+    }
+    let spatial = crate::sim::spatial::SpatialIndex::build(&sim.organisms, 10);
+    assert!(crate::sim::actions::try_apply(&mut sim, 0, 145, 100, 100, &spatial).unwrap() > 0.);
+    let o = &mut sim.organisms[0];
+    for remaining in [2, 1, 0] {
+        o.energy = 0.1;
+        assert!(super::super::helpers::use_needed_reserves(o, 1).0);
+        assert!((o.energy - 0.4).abs() < 1e-6);
+        assert_eq!(o.has_tool("winter_provisions"), remaining > 0);
+    }
+    o.energy = 0.1;
+    assert!(!super::super::helpers::use_needed_reserves(o, 1).0);
+}
+
+#[test]
 fn movement_feedback_penalizes_blocked_detour() {
     let mut grid = WorldGrid::new(105);
     for x in 8..=12 {
@@ -211,6 +239,30 @@ fn local_resource_verification_decays_stale_food_memory_nearby() {
             .unwrap_or(0.0)
             < 0.8
     );
+}
+
+#[test]
+fn a_frozen_source_stays_in_memory_until_the_pond_disappears() {
+    let mut sim = Simulation::new(110);
+    for x in 9..=11 {
+        for y in 9..=11 {
+            sim.grid.set(x, y, Tile::Grass);
+        }
+    }
+    let o = &mut sim.organisms[0];
+    o.water_memory.insert((11, 10), 0.8);
+    sim.grid.set(11, 10, Tile::Ice);
+    verify_local_resource_memory(o, &sim.grid, 10, 10);
+    assert_eq!(o.water_memory[&(11, 10)], 0.8);
+    verify_local_resource_memory(o, &sim.grid, 11, 10);
+    let frozen = o.water_memory[&(11, 10)];
+    assert!(frozen > 0.8);
+    sim.grid.set(11, 10, Tile::Water);
+    verify_local_resource_memory(o, &sim.grid, 10, 10);
+    assert_eq!(o.water_memory[&(11, 10)], frozen);
+    sim.grid.set(11, 10, Tile::Sand);
+    verify_local_resource_memory(o, &sim.grid, 10, 10);
+    assert!(o.water_memory[&(11, 10)] < frozen);
 }
 
 #[test]

@@ -461,7 +461,10 @@
       "competing": "соперничает за одного и того же человека: {name}",
       "movedInWith": "переехал жить: {name}",
       "movedInWithMe": "{name} переехал ко мне",
+      "weeklyService": "рядом с {name} на еженедельной службе",
       "fedByChild": "меня кормит мой ребёнок {name}",
+      "broughtWater": "вода от {name}",
+      "sharedFood": "еда от {name}",
       "partedWays": "расстался: {name}"
     },
     "category": {
@@ -482,6 +485,8 @@
       "elder": "старейшина",
       "event": "событие",
       "farewell": "прощание",
+      "family": "семья",
+      "gift": "подарок",
       "friendship": "дружба",
       "graduated": "выпуск",
       "hardship": "лишения",

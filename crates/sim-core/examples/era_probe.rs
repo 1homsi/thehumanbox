@@ -18,6 +18,53 @@ fn main() {
                 break;
             };
             if sim.tick_count.is_multiple_of(12_000) {
+                if era >= Era::Modern {
+                    let people = sim.organisms.iter().filter(|o| o.alive && o.lineage_id == owner);
+                    let literacy = people.clone().map(|o| o.literacy).sum::<f32>()
+                        / people.clone().count().max(1) as f32;
+                    let specialists = people
+                        .clone()
+                        .filter(|o| {
+                            matches!(
+                                o.specialty.as_deref(),
+                                Some(
+                                    "scholar"
+                                        | "teacher"
+                                        | "scribe"
+                                        | "engineer"
+                                        | "programmer"
+                                        | "smith"
+                                        | "builder"
+                                        | "healer"
+                                        | "doctor"
+                                )
+                            )
+                        })
+                        .count();
+                    let sites = sim
+                        .buildings
+                        .iter()
+                        .filter(|b| b.owner_lineage == Some(owner) && b.is_operational())
+                        .map(|b| b.kind.name())
+                        .filter(|k| {
+                            matches!(
+                                *k,
+                                "school" | "university" | "observatory" | "research_lab" | "datacenter"
+                            )
+                        })
+                        .collect::<Vec<_>>();
+                    let missing = ["computer", "telephone", "rocketry", "satellite", "spaceflight"]
+                        .into_iter()
+                        .filter(|k| !people.clone().any(|o| o.discoveries.contains(*k)))
+                        .collect::<Vec<_>>();
+                    println!("research day={} owner={owner} literacy={literacy:.4} specialists={specialists} sites={sites:?} missing={missing:?}", sim.tick_count / 600);
+                    let frame = sim.state_json();
+                    if let Some(rows) = frame["lineage_era_progress"].as_array() {
+                        for row in rows.iter().filter(|r| r["lineage_id"] == owner.as_str()) {
+                            println!("progress={row}");
+                        }
+                    }
+                }
                 let alive = sim.organisms.iter().filter(|o| o.alive).count();
                 let plots = sim.buildings.iter().filter(|b| !b.decorative).count();
                 let residents = sim

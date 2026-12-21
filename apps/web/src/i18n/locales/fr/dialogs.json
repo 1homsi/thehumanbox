@@ -443,7 +443,10 @@
       "competing": "rivalise avec {name} pour la même personne",
       "movedInWith": "a emménagé chez {name}",
       "movedInWithMe": "{name} a emménagé chez moi",
+      "weeklyService": "aux côtés de {name} pendant l’office hebdomadaire",
       "fedByChild": "nourri par mon enfant {name}",
+      "broughtWater": "{name} m’a apporté de l’eau",
+      "sharedFood": "{name} a partagé son repas avec moi",
       "partedWays": "s'est séparé de {name}"
     },
     "category": {
@@ -464,6 +467,8 @@
       "elder": "ancien",
       "event": "événement",
       "farewell": "adieu",
+      "family": "famille",
+      "gift": "cadeau",
       "friendship": "amitié",
       "graduated": "diplôme",
       "hardship": "épreuve",

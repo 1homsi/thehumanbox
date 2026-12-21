@@ -2,36 +2,45 @@ use super::*;
 
 pub const FOOD_RECIPIENT_ENERGY: f32 = 0.30;
 
-/// Orphaned minors first, then the giver's kin, then the hungriest.
+fn parents(o: &Organism) -> impl Iterator<Item = &str> {
+    std::iter::once(o.parent_id.as_str())
+        .chain(o.father_id.as_deref())
+        .filter(|id| !id.is_empty() && *id != "genesis")
+}
+
+/// A household bond survives a change of lineage. Unknown parents are
+/// missing information, never evidence of siblinghood.
+fn close_family(me: &Organism, other: &Organism) -> bool {
+    let id = other.id.as_str();
+    let mine = me.id.as_str();
+    (me.partner_id.as_deref() == Some(id) && other.partner_id.as_deref() == Some(mine))
+        || parents(me).any(|p| p == id || parents(other).any(|q| q == p))
+        || parents(other).any(|p| p == mine)
+}
+
+fn need(o: &Organism, me: &Organism, tick: u64) -> (bool, bool, bool, bool) {
+    use crate::sim::age_stage::AgeStage;
+    let orphan = o.orphaned_tick > 0
+        && (o.orphaned_tick..o.orphaned_tick.saturating_add(600)).contains(&tick)
+        && matches!(o.age_stage(), AgeStage::Infant | AgeStage::Child | AgeStage::Teen);
+    let stocked = o.inv_food > 0 || o.tools.get("winter_provisions").is_some_and(|&n| n > 0);
+    (stocked, o.energy >= 0.12, !orphan, !close_family(me, o))
+}
+
+/// Protect people facing immediate starvation before ordinary kin preference.
 pub(super) fn food_recipient_order(
     a: &Organism,
     b: &Organism,
     me: &Organism,
     tick: u64,
 ) -> std::cmp::Ordering {
-    let a_recent_orphan = a.orphaned_tick > 0 && tick.saturating_sub(a.orphaned_tick) < 600;
-    let b_recent_orphan = b.orphaned_tick > 0 && tick.saturating_sub(b.orphaned_tick) < 600;
-    let a_kin =
-        a.parent_id == me.parent_id || a.parent_id == me.id || a.father_id.as_deref() == Some(me.id.as_str());
-    let b_kin =
-        b.parent_id == me.parent_id || b.parent_id == me.id || b.father_id.as_deref() == Some(me.id.as_str());
-    match (a_recent_orphan, b_recent_orphan) {
-        (true, false) => std::cmp::Ordering::Less,
-        (false, true) => std::cmp::Ordering::Greater,
-        _ => match (a_kin, b_kin) {
-            (true, false) => std::cmp::Ordering::Less,
-            (false, true) => std::cmp::Ordering::Greater,
-            _ => a
-                .energy
-                .partial_cmp(&b.energy)
-                .unwrap_or(std::cmp::Ordering::Equal),
-        },
-    }
+    need(a, me, tick)
+        .cmp(&need(b, me, tick))
+        .then_with(|| a.energy.total_cmp(&b.energy))
 }
 
 /// The hungry neighbour `org_idx` would feed, if any: kin, named friends and
-/// strongly trusted people within reach; orphaned minors first, then the
-/// giver's kin, then the hungriest, ties going to the lowest population index.
+/// strongly trusted people within reach, ties going to the lowest population index.
 /// `candidates` is scratch space for the spatial query.
 pub fn pick_food_recipient(
     org_idx: usize,
@@ -52,6 +61,7 @@ pub fn pick_food_recipient(
             && o.alive
             && o.energy < FOOD_RECIPIENT_ENERGY
             && (o.lineage_id == me.lineage_id
+                || close_family(me, o)
                 || me.friends.contains_key(o.id.as_str())
                 || me.org_trust.get(o.id.as_str()).is_some_and(|&v| v >= 0.55))
             && (o.x - ox).abs() + (o.y - oy).abs() <= 6.0
@@ -84,43 +94,18 @@ pub(super) fn pick_food_recipient_reference(
         .map(|(k, _)| k.clone())
         .collect();
 
-    // Share with hungry kin OR hungry named friends / strong-trust orgs.
-    // Recently-orphaned minors get prioritised by sorting them ahead
-    // of all other candidates (they need adoption-tier care, not just
-    // food).
-    let my_parent_id = organisms[org_idx].parent_id.clone();
-    let my_id = organisms[org_idx].id;
+    let me = &organisms[org_idx];
     spatial
         .ordered_nearby(organisms, ox, oy, 6)
         .filter(|(i, o)| *i != org_idx && o.alive && o.energy < 0.30)
         .filter(|(_, o)| {
             o.lineage_id == org_lineage
+                || close_family(me, o)
                 || friend_ids.contains(o.id.as_str())
                 || high_trust.contains(o.id.as_str())
         })
         .filter(|(_, o)| (o.x - ox).abs() + (o.y - oy).abs() <= 6.0)
-        .min_by(|(_, a), (_, b)| {
-            let a_recent_orphan = a.orphaned_tick > 0 && tick.saturating_sub(a.orphaned_tick) < 600;
-            let b_recent_orphan = b.orphaned_tick > 0 && tick.saturating_sub(b.orphaned_tick) < 600;
-            let a_kin = a.parent_id == my_parent_id
-                || a.parent_id == my_id
-                || a.father_id.as_deref() == Some(my_id.as_str());
-            let b_kin = b.parent_id == my_parent_id
-                || b.parent_id == my_id
-                || b.father_id.as_deref() == Some(my_id.as_str());
-            match (a_recent_orphan, b_recent_orphan) {
-                (true, false) => std::cmp::Ordering::Less,
-                (false, true) => std::cmp::Ordering::Greater,
-                _ => match (a_kin, b_kin) {
-                    (true, false) => std::cmp::Ordering::Less,
-                    (false, true) => std::cmp::Ordering::Greater,
-                    _ => a
-                        .energy
-                        .partial_cmp(&b.energy)
-                        .unwrap_or(std::cmp::Ordering::Equal),
-                },
-            }
-        })
+        .min_by_key(|(i, o)| (need(o, me, tick), o.energy.to_bits(), *i))
         .map(|(i, _)| i)
 }
 
@@ -142,9 +127,18 @@ pub fn share_food(
     };
 
     let target_name = organisms[ti].name.clone();
-    let share = 0.09f32;
-
-    organisms[org_idx].energy = (organisms[org_idx].energy - share).max(0.0);
+    let donor = &mut organisms[org_idx];
+    if !donor.alive || donor.energy < 0.55 {
+        return 0.;
+    }
+    let share = if donor.inv_food >= 2 {
+        donor.inv_food -= 1;
+        0.3
+    } else {
+        let amount = 0.09f32.min(donor.energy - 0.5);
+        donor.energy -= amount;
+        amount
+    };
     organisms[ti].energy = (organisms[ti].energy + share).min(1.0);
     organisms[org_idx].last_fed_kin = tick;
 
@@ -175,6 +169,7 @@ pub fn share_food(
         &format!("sharing food with {}", crate::text::prefix_chars(&target_name, 4)),
         tick,
     );
+    let family = close_family(&organisms[org_idx], &organisms[ti]);
     let rivalry = crate::sim::agents::relations::RIVAL_TRUST;
     if before <= rivalry && received_trust > rivalry {
         organisms[ti].log_life_rel(
@@ -187,10 +182,17 @@ pub fn share_food(
         organisms[ti].think("perhaps we can put this behind us", tick);
         organisms[ti].gratitude = (organisms[ti].gratitude + 0.12).min(1.);
     } else {
-        organisms[ti].think("received food from kin", tick);
+        organisms[ti].think(
+            if family {
+                "received food from kin"
+            } else {
+                "received a shared meal"
+            },
+            tick,
+        );
     }
     share_family_lesson(organisms, org_idx, ti, tick, events);
-    organisms[ti].log_event(format!("fed by kin {}", crate::text::prefix_chars(&org_name, 4)));
+    organisms[ti].log_event(format!("fed by {}", crate::text::prefix_chars(&org_name, 4)));
 
     push_event(
         events,

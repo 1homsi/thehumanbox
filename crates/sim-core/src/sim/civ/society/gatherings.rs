@@ -21,6 +21,8 @@ const PLACE_REACH: i32 = 20;
 const FIRE_REACH: i32 = 12;
 /// People this close to the gathering place are in the crowd.
 const CROWD: i32 = 6;
+/// People can hear a conversation within two tiles of their seat.
+const CONVERSATION: i32 = 2;
 pub(crate) const CLOSE_AFTER: u8 = 3;
 /// People farther than this from the gathering place do not walk to it.
 const CALL_REACH: i32 = 14;
@@ -430,7 +432,114 @@ impl Simulation {
         }
     }
 
-    /// Runs each evening: the tribe gathers, and those in the crowd feel the company.
+    /// Seat people in small groups. Local buckets bound the search in a
+    /// crowded capital, and the same guest cannot join two conversations.
+    fn evening_conversations(&mut self, places: &BTreeMap<String, (i32, i32)>, introductions: bool) {
+        use crate::sim::agents::relations::RIVAL_TRUST;
+        let mut tables = BTreeMap::new();
+        for (i, o) in self.organisms.iter().enumerate() {
+            if !o.alive
+                || o.infection >= 0.4
+                || o.fear_level > 0.55
+                || o.water_ticks > 0
+                || o.shift.is_some()
+                || o.work.is_some()
+                || o.energy < 0.3
+                || o.hydration < 0.3
+                || o.journey.is_some()
+                || o.age_stage() == AgeStage::Infant
+            {
+                continue;
+            }
+            let Some(&center) = places.get(o.lineage_id.as_str()) else {
+                continue;
+            };
+            let at = (o.x as i32, o.y as i32);
+            if chebyshev(center, at) > CROWD {
+                continue;
+            }
+            let place = (o.lineage_id, at.0 / 4, at.1 / 4);
+            tables.entry(place).or_insert_with(Vec::new).push(i);
+        }
+        let tick = self.tick_count;
+        for guests in tables.values_mut() {
+            // Start with mourners, then isolated guests. Rotate ties as the
+            // evening goes on so a lone guest at an odd table gets a turn.
+            guests.sort_by_key(|&i| {
+                let o = &self.organisms[i];
+                (
+                    o.grief_ticks == 0,
+                    o.loneliness < 0.6,
+                    (i as u64 + tick / 15) % 13,
+                    i,
+                )
+            });
+            guests.reverse();
+            while guests.len() >= 2 {
+                let i = guests.pop().unwrap();
+                let me = &self.organisms[i];
+                let partner = guests
+                    .iter()
+                    .rev()
+                    .take(12)
+                    .enumerate()
+                    .filter_map(|(slot, &j)| {
+                        let other = &self.organisms[j];
+                        if me
+                            .org_trust
+                            .get(other.id.as_str())
+                            .is_some_and(|&v| v <= RIVAL_TRUST)
+                            || other
+                                .org_trust
+                                .get(me.id.as_str())
+                                .is_some_and(|&v| v <= RIVAL_TRUST)
+                        {
+                            return None;
+                        }
+                        let familiar = me.partner_id.as_deref() == Some(other.id.as_str())
+                            || me.friends.contains_key(other.id.as_str())
+                            || other.friends.contains_key(me.id.as_str());
+                        let d = chebyshev((me.x as i32, me.y as i32), (other.x as i32, other.y as i32));
+                        Some((!familiar, d, slot))
+                    })
+                    .min();
+                let Some((strangers, _, slot)) = partner else {
+                    continue;
+                };
+                let j = guests.swap_remove(guests.len() - 1 - slot);
+                for (who, peer) in [(i, j), (j, i)] {
+                    let friend = &self.organisms[peer];
+                    let id = friend.id;
+                    let mourning = friend.grief_ticks > 0;
+                    let name = introductions.then(|| friend.name.clone());
+                    let guest = &mut self.organisms[who];
+                    guest.joy_ticks = guest.joy_ticks.saturating_add(45).min(1200);
+                    guest.loneliness = (guest.loneliness - if strangers { 0.03 } else { 0.05 }).max(0.);
+                    guest.grief_ticks = guest.grief_ticks.saturating_sub(if strangers { 2 } else { 6 });
+                    if let Some(name) = name {
+                        let trust = guest.org_trust.entry(id.to_string()).or_default();
+                        *trust = (*trust + 0.06).min(1.);
+                        if *trust >= 0.55 {
+                            guest.add_friend(id.as_str(), &name, tick);
+                        }
+                        if guest.intent.is_none() && guest.shift.is_none() {
+                            guest.think(
+                                if mourning {
+                                    "keeping a mourner company"
+                                } else if strangers {
+                                    "getting to know a neighbor"
+                                } else {
+                                    "catching up with a friend"
+                                },
+                                tick,
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     pub(crate) fn tick_evening_gatherings(&mut self) {
         let tick = self.tick_count;
         let phase = tick % DAY_LENGTH;
@@ -467,11 +576,31 @@ impl Simulation {
             return;
         }
         let places = std::mem::take(&mut self.evening_places);
+        if (phase - dusk).is_multiple_of(15) {
+            self.evening_conversations(&places, phase == dusk + EVENING_TICKS / 2);
+        }
 
+        // Index occupied seats once. Families sharing a venue can mingle,
+        // and a large crowd still gives each person just one social benefit.
+        let mut seats = crate::hashing::FxHashMap::default();
+        for o in &self.organisms {
+            if !o.alive || o.water_ticks > 0 || o.mounted_vehicle.is_some() {
+                continue;
+            }
+            let Some(&center) = places.get(o.lineage_id.as_str()) else {
+                continue;
+            };
+            let here = (o.x as i32, o.y as i32);
+            if chebyshev(here, center) <= CROWD && self.grid.get(here.0, here.1) != Tile::Fire {
+                *seats.entry((center, here)).or_insert(0usize) += 1;
+            }
+        }
         let day = tick / DAY_LENGTH;
+        let scarce = self.season() == "scarcity";
+        let remaining = dusk + EVENING_TICKS - phase;
         for idx in 0..self.organisms.len() {
             let o = &self.organisms[idx];
-            if !o.alive {
+            if !o.alive || o.water_ticks > 0 || o.mounted_vehicle.is_some() {
                 continue;
             }
             let Some(&center) = places.get(o.lineage_id.as_str()) else {
@@ -479,28 +608,59 @@ impl Simulation {
             };
             let here = (o.x as i32, o.y as i32);
             if chebyshev(here, center) <= CROWD {
+                if self.grid.get(here.0, here.1) == Tile::Fire {
+                    continue;
+                }
+                let company = (-CONVERSATION..=CONVERSATION).any(|dx| {
+                    (-CONVERSATION..=CONVERSATION).any(|dy| {
+                        let seat = (here.0 + dx, here.1 + dy);
+                        seats
+                            .get(&(center, seat))
+                            .is_some_and(|&n| n > usize::from(seat == here))
+                    })
+                });
+                if !company {
+                    continue;
+                }
                 let o = &mut self.organisms[idx];
-                o.joy_ticks = (o.joy_ticks + 3).min(1200);
-                o.loneliness = (o.loneliness - 0.002).max(0.0);
                 o.comfort = (o.comfort + 0.001).min(1.0);
                 continue;
             }
             let fit = o.energy > 0.6 && o.hydration > 0.5 && o.health > 0.5;
-            let free = o.journey.is_none() && o.wander_target.is_none();
+            let free = o.journey.is_none()
+                && o.wander_target.is_none()
+                && o.work.is_none()
+                && o.shift.is_none()
+                && o.water_ticks == 0
+                && o.mounted_vehicle.is_none()
+                && o.nursing_until <= tick;
             let grown = AgeStage::from_age(o.age, o.max_age) != AgeStage::Infant
                 && AgeStage::from_age(o.age, o.max_age) != AgeStage::Child;
             if !fit || !free || !grown || chebyshev(here, center) > CALL_REACH {
                 continue;
             }
-            // Half the tribe goes out on a given evening; the rest stay at their own fires.
-            if !(day + idx as u64).is_multiple_of(2) {
+            if o.intent.is_some() || o.infection >= 0.4 || o.fear_level > 0.55 {
+                continue;
+            }
+            if scarce && o.inv_food == 0 && !o.tools.get("winter_provisions").is_some_and(|&n| n > 0) {
+                continue;
+            }
+            let interest = o.traits.social_tendency * 0.55
+                + o.loneliness * 0.45
+                + if o.grief_ticks > 0 { 0.25 } else { 0. };
+            let draw =
+                o.id.as_str()
+                    .bytes()
+                    .fold(day, |v, c| v.wrapping_mul(131).wrapping_add(u64::from(c)));
+            if (draw % 1000) as f32 >= interest * 1000. {
                 continue;
             }
             let target = (
                 center.0 + spread(idx, tick, 3, 3),
                 center.1 + spread(idx, tick, 4, 3),
             );
-            if self.set_outing_target(idx, target) {
+            // Budget a tick per tile and leave time for one conversation.
+            if remaining >= chebyshev(here, target) as u64 + 15 && self.set_outing_target(idx, target) {
                 self.organisms[idx].think("heading to the gathering", tick);
             }
         }
@@ -544,6 +704,38 @@ mod tests {
     /// The first tick of an evening, on day three.
     fn dusk_tick() -> u64 {
         3 * DAY_LENGTH + DAY_LENGTH * 7 / 10
+    }
+
+    #[test]
+    fn winter_guests_need_a_packed_meal_and_time_to_arrive() {
+        let mut s = tribe();
+        s.buildings.clear();
+        s.tick_count = 10 * DAY_LENGTH + DAY_LENGTH * 7 / 10;
+        assert_eq!(s.season(), "scarcity");
+        for o in &mut s.organisms {
+            o.x = 96.;
+            o.y = 100.;
+            o.inv_food = 0;
+            o.tools.clear();
+            o.traits.social_tendency = 1.;
+            o.loneliness = 1.;
+            o.intent = None;
+            o.infection = 0.;
+            o.fear_level = 0.;
+        }
+        s.organisms[1].inv_food = 1;
+        s.organisms[2].tools.insert("winter_provisions".into(), 1);
+        s.organisms[3].inv_food = 1;
+        s.organisms[3].nursing_until = s.tick_count + 100;
+        s.tick_evening_gatherings();
+        assert!(s.organisms[0].wander_target.is_none());
+        assert!(s.organisms[1].wander_target.is_some());
+        assert!(s.organisms[2].wander_target.is_some());
+        assert!(s.organisms[3].wander_target.is_none());
+        s.organisms[1].wander_target = None;
+        s.tick_count += EVENING_TICKS - 1;
+        s.tick_evening_gatherings();
+        assert!(s.organisms[1].wander_target.is_none());
     }
 
     #[test]
@@ -640,17 +832,26 @@ mod tests {
     }
 
     #[test]
-    fn half_the_fed_and_free_walk_to_the_fire_at_dusk() {
+    fn lonely_and_sociable_people_seek_company_while_the_sick_rest() {
         let mut sim = tribe();
         for o in sim.organisms.iter_mut() {
             o.x = 94.0;
             o.y = 100.0;
         }
-        // On day three the odd-indexed people go out, so two of the four walk.
+        for o in sim.organisms.iter_mut() {
+            o.traits.social_tendency = 0.;
+            o.loneliness = 0.;
+        }
+        for i in [0, 1] {
+            sim.organisms[i].traits.social_tendency = 1.;
+            sim.organisms[i].loneliness = 1.;
+        }
+        sim.organisms[1].infection = 0.6;
         sim.tick_count = dusk_tick();
         sim.tick_evening_gatherings();
         let walking = sim.organisms.iter().filter(|o| o.wander_target.is_some()).count();
-        assert!(walking > 0 && walking < 4, "walking: {walking}");
+        assert_eq!(walking, 1);
+        assert!(sim.organisms[0].wander_target.is_some());
         for o in sim.organisms.iter().filter(|o| o.wander_target.is_some()) {
             let t = o.wander_target.unwrap();
             assert!(chebyshev(t, (106, 100)) <= 3, "target {t:?} is not at the fire");
@@ -660,6 +861,8 @@ mod tests {
     #[test]
     fn the_crowd_at_the_fire_feels_the_company() {
         let mut sim = tribe();
+        sim.organisms[1].x = 107.;
+        sim.organisms[1].y = 100.;
         sim.organisms[0].x = 106.0;
         sim.organisms[0].y = 100.0;
         sim.organisms[0].loneliness = 0.5;
@@ -668,6 +871,87 @@ mod tests {
         sim.tick_evening_gatherings();
         assert!(sim.organisms[0].joy_ticks > joy_before);
         assert!(sim.organisms[0].loneliness < 0.5);
+    }
+
+    #[test]
+    fn solitude_and_rivalry_cannot_be_mistaken_for_company() {
+        let mut sim = tribe_of(2);
+        sim.organisms[0].x = 106.;
+        sim.organisms[0].y = 100.;
+        sim.organisms[0].loneliness = 0.7;
+        sim.organisms[1].x = 115.;
+        sim.organisms[1].y = 100.;
+        sim.tick_count = dusk_tick();
+        sim.tick_evening_gatherings();
+        assert_eq!(sim.organisms[0].loneliness, 0.7);
+        sim.organisms[1].x = 106.;
+        let id = sim.organisms[0].id.to_string();
+        sim.organisms[1].org_trust.insert(id, -0.9);
+        sim.tick_count += 15;
+        sim.tick_evening_gatherings();
+        assert_eq!(sim.organisms[0].loneliness, 0.7);
+    }
+
+    #[test]
+    fn regulars_form_friendships_and_comfort_one_another() {
+        let mut sim = tribe_of(2);
+        for o in sim.organisms.iter_mut() {
+            o.x = 106.;
+            o.y = 100.;
+        }
+        let id = sim.organisms[1].id.to_string();
+        sim.organisms[0].org_trust.insert(id.clone(), 0.51);
+        sim.organisms[1].grief_ticks = 60;
+        sim.tick_count = dusk_tick();
+        sim.tick_evening_gatherings();
+        assert!(!sim.organisms[0].friends.contains_key(&id));
+        sim.tick_count += EVENING_TICKS / 2;
+        sim.tick_evening_gatherings();
+        assert!(sim.organisms[0].friends.contains_key(&id));
+        assert!(sim.organisms[1].grief_ticks < 60);
+    }
+
+    #[test]
+    fn company_requires_a_present_neighbor_and_ends_when_they_leave() {
+        let mut sim = tribe();
+        for o in &mut sim.organisms {
+            o.x = 106.;
+            o.y = 100.;
+            o.loneliness = 0.5;
+            o.joy_ticks = 0;
+            o.comfort = 0.;
+        }
+        sim.organisms[1].alive = false;
+        sim.organisms[2].x = 112.;
+        sim.organisms[3].water_ticks = 3;
+        sim.tick_count = dusk_tick();
+        sim.tick_evening_gatherings();
+        assert_eq!(sim.organisms[0].loneliness, 0.5);
+        assert_eq!(sim.organisms[0].joy_ticks, 0);
+        sim.organisms[2].x = 108.;
+        sim.tick_count += 1;
+        sim.tick_evening_gatherings();
+        // Company adds comfort each tick. Joy requires a conversation
+        // on the separate 15-tick schedule.
+        assert_eq!(sim.organisms[0].comfort, 0.001);
+        assert_eq!(sim.organisms[2].comfort, 0.001);
+        assert_eq!(sim.organisms[3].comfort, 0.);
+        assert_eq!(sim.organisms[0].joy_ticks, 0);
+        sim.organisms[2].x = 115.;
+        sim.tick_count += 1;
+        sim.tick_evening_gatherings();
+        assert_eq!(sim.organisms[0].comfort, 0.001);
+        // Another family can join at the very same spot. More people do
+        // not multiply the per-tick benefit.
+        sim.organisms[2].lineage_id = "visitors".into();
+        sim.evening_places.insert("visitors".into(), (106, 100));
+        sim.organisms[2].x = 106.;
+        sim.organisms[3].water_ticks = 0;
+        sim.tick_count += 1;
+        sim.tick_evening_gatherings();
+        assert_eq!(sim.organisms[0].comfort, 0.002);
+        assert_eq!(sim.organisms[2].comfort, 0.002);
+        assert_eq!(sim.organisms[3].comfort, 0.001);
     }
 
     #[test]

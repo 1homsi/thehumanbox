@@ -92,6 +92,7 @@ pub struct Organism {
     /// child's word history can still read what they said.
     pub remember_speech: bool,
     pub last_story_tick: u64,
+    pub bedtime_day: Option<u64>,
     pub life_log: VecDeque<LifeEvent>,
     pub discoveries: Discoveries,
 
@@ -102,6 +103,11 @@ pub struct Organism {
 
     pub is_elder: bool,
     pub last_experiment_tick: u64,
+    pub tracking_lesson_day: Option<u64>,
+    pub winter_circle_day: Option<u64>,
+    pub last_coat_tick: Option<u64>,
+    /// Water tile, placement tick and last inspection tick.
+    pub fishing_weir: Option<(i32, i32, u64, u64)>,
 
     pub directive: String,
     pub directive_until: u64,
@@ -131,6 +137,7 @@ pub struct Organism {
     /// matched a death event). Used by kin in the social tick to bias
     /// share_food / groom toward newly-orphaned minors. 0 = never.
     pub orphaned_tick: u64,
+    pub guardian_id: Option<String>,
     pub sleep_debt: f32,
     pub water_ticks: u32,
     /// What last hurt this person, and when: a death is told by its true
@@ -154,7 +161,11 @@ pub struct Organism {
     /// Remembered route around obstacles; runtime only, never saved.
     pub route: super::navigation::RouteCell,
     pub last_groomed: u64,
+    pub last_family_game: Option<u64>,
+    /// Start and exclusive end of protection from a recent wash.
+    pub washed: Option<(u64, u64)>,
     pub last_fed_kin: u64,
+    pub last_received_care: u64,
     pub last_ancestral_thought: u64,
 
     pub partner_id: Option<String>,
@@ -172,6 +183,8 @@ pub struct Organism {
     pub inv_water: u8,
     pub inv_food: u8,
     pub inv_wood: u8,
+    /// One personal snare: site, placement tick, last inspection tick.
+    pub snare: Option<((i32, i32), u64, u64)>,
     pub inv_stone: u8,
 
     pub nursing_until: u64,
@@ -224,6 +237,10 @@ pub struct Organism {
 }
 
 impl Organism {
+    pub fn received_care_since(&self, tick: u64) -> bool {
+        self.last_received_care > tick
+    }
+
     pub fn new(
         id: impl Into<crate::intern::Sym>,
         name: String,
@@ -275,6 +292,7 @@ impl Organism {
             vocabulary: Vocabulary::from_hashmap(&crate::hashing::FxHashMap::default()),
             remember_speech: false,
             last_story_tick: 0,
+            bedtime_day: None,
             life_log: VecDeque::new(),
             discoveries: Discoveries::new(),
             home_x: x,
@@ -283,6 +301,10 @@ impl Organism {
             home_style_seed: 0,
             is_elder: false,
             last_experiment_tick: 0,
+            tracking_lesson_day: None,
+            winter_circle_day: None,
+            last_coat_tick: None,
+            fishing_weir: None,
             directive: String::new(),
             directive_until: 0,
             loneliness: 0.0,
@@ -302,6 +324,7 @@ impl Organism {
             joy_ticks: 0,
             aspiration: String::new(),
             orphaned_tick: 0,
+            guardian_id: None,
             sleep_debt: 0.0,
             water_ticks: 0,
             last_harm: None,
@@ -320,7 +343,10 @@ impl Organism {
             work_sought: 0,
             route: Default::default(),
             last_groomed: 0,
+            last_family_game: None,
+            washed: None,
             last_fed_kin: 0,
+            last_received_care: 0,
             last_ancestral_thought: 0,
             partner_id: None,
             children_count: 0,
@@ -334,6 +360,7 @@ impl Organism {
             inv_water: 0,
             inv_food: 0,
             inv_wood: 0,
+            snare: None,
             inv_stone: 0,
             nursing_until: 0,
             fetch_stone_until: 0,

@@ -26,6 +26,9 @@
       "forsaken": "觉得被众神抛弃了",
       "loss": "母亲再也无法承受，妊娠终止了",
       "service": "祭司在神庙主持每周的礼拜",
+      "assemblyAid": "大会批准了紧急粮食援助",
+      "assemblyPetition": "居民向首领请求粮食援助",
+      "assemblyQuestions": "首领在广场上回答了提问",
       "speech": "首领在广场上发表演讲"
     },
     "goThere": "前往此处"

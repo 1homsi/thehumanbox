@@ -416,6 +416,9 @@ pub struct Animal {
     /// Tick the animal was born, when it came from a parent (0 for animals
     /// placed by the world or by a god power, which count as grown).
     pub born_tick: u64,
+    pub fleece_ready_tick: u64,
+    /// One portion of the next village collection has already been taken.
+    pub milk_collected: bool,
     /// The tribe (lineage) that keeps this animal as livestock. A kept animal
     /// grazes on the pasture round its pen and is no longer wild.
     pub keeper: Option<String>,
@@ -460,6 +463,8 @@ impl Animal {
             away: false,
             wary: 0.0,
             born_tick: 0,
+            fleece_ready_tick: 0,
+            milk_collected: false,
             keeper: None,
             pen: None,
             summoned: false,

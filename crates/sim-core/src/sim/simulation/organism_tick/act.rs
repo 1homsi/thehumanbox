@@ -112,7 +112,9 @@ impl Simulation {
             }
         } else if action == 8 {
             let (cx, cy) = (self.organisms[idx].x as i32, self.organisms[idx].y as i32);
-            if self.eat_food_here(idx, spatial) {
+            if f.decision_origin == "winter_ration" {
+                action_succeeded = self.collect_winter_ration(idx);
+            } else if self.eat_food_here(idx, spatial) {
                 action_succeeded = true;
             } else {
                 for dx in -1i32..=1 {
@@ -138,10 +140,20 @@ impl Simulation {
                 .flatten();
             if let Some((ix2, iy2)) = ice {
                 action_succeeded = true;
-                self.organisms[idx].hydration = 1.0;
-                let ms = self.organisms[idx].traits.memory_strength;
-                Organism::remember(&mut self.organisms[idx].water_memory, ix2, iy2, 1.0, ms);
-                self.organisms[idx].think("broke the ice to drink", self.tick_count);
+                *self.water_use.entry((ix2, iy2)).or_default() += 1;
+                let o = &mut self.organisms[idx];
+                o.hydration = 1.0;
+                let fill = o.room_for(crate::organism::organism::Carried::Water).min(4) as u8;
+                o.inv_water = o.inv_water.saturating_add(fill);
+                Organism::remember(&mut o.water_memory, ix2, iy2, 1.0, o.traits.memory_strength);
+                o.think(
+                    if fill > 0 {
+                        "filling up through the ice"
+                    } else {
+                        "broke the ice to drink"
+                    },
+                    self.tick_count,
+                );
             } else if self.grid.get(cx, cy) == Tile::Water {
                 action_succeeded = true;
                 *self.water_use.entry((cx, cy)).or_insert(0) += 1;

@@ -18,6 +18,136 @@ fn test_org(id: &str, name: &str, lineage: &str, x: f32, y: f32) -> Organism {
 }
 
 #[test]
+fn family_meals_follow_children_across_lineages_and_keep_orphan_priority() {
+    let mut people = vec![
+        test_org("giver", "Ada", "oak", 10., 10.),
+        test_org("neighbor", "Bo", "oak", 11., 10.),
+        test_org("child", "Cy", "elm", 12., 10.),
+    ];
+    people[0].energy = 0.95;
+    people[1].energy = 0.12;
+    people[2].energy = 0.22;
+    people[2].parent_id = "other".into();
+    people[2].father_id = Some("giver".into());
+    let index = SpatialIndex::build(&people, 10);
+    let pick = |p: &[Organism]| pick_food_recipient(0, p, &index, 900, &mut Vec::new());
+    people[1].orphaned_tick = 850;
+    assert_eq!(pick(&people), Some(1));
+    people[1].orphaned_tick = 200;
+    assert_eq!(pick(&people), Some(2));
+    assert!(
+        share_food(
+            0,
+            &mut people,
+            &index,
+            900,
+            &mut Default::default(),
+            &mut Vec::new()
+        ) > 0.
+    );
+    assert_eq!(people[1].energy, 0.12);
+    assert!((people[2].energy - 0.31).abs() < 1e-6);
+    assert!((people[0].energy - 0.86).abs() < 1e-6);
+    assert!(people[2].org_trust["giver"] > 0.);
+    assert_eq!(pick(&people), Some(1));
+}
+
+#[test]
+fn family_meals_require_known_parents_or_a_current_mutual_partnership() {
+    let mut people = vec![
+        test_org("a", "Ada", "oak", 10., 10.),
+        test_org("b", "Bo", "elm", 11., 10.),
+    ];
+    people[1].energy = 0.1;
+    let index = SpatialIndex::build(&people, 10);
+    let pick = |p: &[Organism]| pick_food_recipient(0, p, &index, 900, &mut Vec::new());
+    assert_eq!(pick(&people), None);
+    people[0].partner_id = Some("b".into());
+    assert_eq!(pick(&people), None);
+    people[1].partner_id = Some("a".into());
+    assert_eq!(pick(&people), Some(1));
+    people[0].partner_id = None;
+    people[0].father_id = Some("dad".into());
+    people[1].father_id = Some("dad".into());
+    assert_eq!(pick(&people), Some(1));
+    people[1].father_id = None;
+    people[0].parent_id = "b".into();
+    assert_eq!(pick(&people), Some(1));
+    people[1].x = 17.;
+    assert_eq!(pick(&people), None);
+}
+
+#[test]
+fn food_calls_prefer_visible_patches_and_listeners_check_directions() {
+    use crate::world::grid::WorldGrid;
+    let mut grid = WorldGrid::new(81);
+    for x in 90..=120 {
+        for y in 95..=105 {
+            grid.set(x, y, Tile::Grass);
+        }
+    }
+    let mut people = vec![
+        test_org("a", "Ada", "oak", 100., 100.),
+        test_org("b", "Bo", "oak", 110., 100.),
+    ];
+    people[0].food_memory.insert((101, 100), 1.);
+    people[0].food_memory.insert((111, 100), 0.9);
+    let index = SpatialIndex::build(&people, 10);
+    let call = |p: &mut [Organism], grid: &WorldGrid, tick| {
+        signal_food(
+            0,
+            p,
+            &index,
+            grid,
+            tick,
+            &mut Default::default(),
+            &mut StdRng::seed_from_u64(7),
+        );
+    };
+    call(&mut people, &grid, 100);
+    assert!(people[1].food_memory.is_empty());
+    grid.set(102, 100, Tile::Food);
+    call(&mut people, &grid, 120);
+    assert!(people[1].food_memory[&(102, 100)] > 0.);
+    assert_eq!(people[1].food_memory.len(), 1);
+    people[1].food_memory.clear();
+    call(&mut people, &grid, 500);
+    assert!(!people[1].food_memory.contains_key(&(102, 100)));
+}
+
+#[test]
+fn repeated_food_calls_preserve_firsthand_knowledge_and_danger_warnings() {
+    let mut grid = crate::world::grid::WorldGrid::new(81);
+    for x in 95..=105 {
+        for y in 95..=105 {
+            grid.set(x, y, Tile::Grass);
+        }
+    }
+    let mut people = vec![
+        test_org("a", "Ada", "oak", 100., 100.),
+        test_org("b", "Bo", "oak", 101., 100.),
+    ];
+    let site = (130, 100);
+    people[0].food_memory.insert(site, 0.95);
+    let index = SpatialIndex::build(&people, 10);
+    let mut rng = StdRng::seed_from_u64(9);
+    let mut call = |p: &mut [Organism]| {
+        signal_food(0, p, &index, &grid, 100, &mut Default::default(), &mut rng);
+    };
+    people[1].danger_memory.insert(site, 0.9);
+    call(&mut people);
+    assert!(people[1].food_memory.is_empty());
+    people[1].danger_memory.clear();
+    for _ in 0..30 {
+        call(&mut people);
+    }
+    assert!((0.001..=0.30).contains(&people[1].food_memory[&site]));
+    people[1].food_memory.insert(site, 0.85);
+    call(&mut people);
+    assert_eq!(people[1].food_memory[&site], 0.85);
+}
+
+#[test]
 fn social_knowledge_share_spreads_memories_to_trusted_friend() {
     let mut rng = StdRng::seed_from_u64(0);
     let mut organisms = vec![
@@ -201,7 +331,7 @@ fn crowd(seed: u64, n: usize) -> Vec<Organism> {
 }
 
 #[test]
-fn food_recipient_matches_the_original_selection() {
+fn food_recipient_matches_the_ordered_neighborhood_scan() {
     let mut picked = 0;
     for seed in 1..=40u64 {
         let organisms = crowd(seed, 70);
@@ -217,6 +347,52 @@ fn food_recipient_matches_the_original_selection() {
         }
     }
     assert!(picked > 1_000, "the crowds rarely had anyone to feed: {picked}");
+}
+
+#[test]
+fn founders_are_not_siblings_and_family_survives_migration() {
+    let mut people = vec![
+        test_org("a", "Ada", "oak", 10., 10.),
+        test_org("b", "Bo", "oak", 11., 10.),
+        test_org("c", "Cy", "elm", 12., 10.),
+    ];
+    people[0].parent_id = "genesis".into();
+    people[1].parent_id = "genesis".into();
+    people[2].father_id = Some("a".into());
+    people[1].energy = 0.17;
+    people[2].energy = 0.25;
+    let spatial = SpatialIndex::build(&people, 10);
+    let pick = |p: &[Organism]| pick_food_recipient(0, p, &spatial, 600, &mut Vec::new());
+    assert_eq!(pick(&people), Some(2));
+    people[1].energy = 0.05;
+    assert_eq!(pick(&people), Some(1));
+    people[1].tools.insert("winter_provisions".into(), 1);
+    assert_eq!(pick(&people), Some(2));
+}
+
+#[test]
+fn sharing_spends_spare_meals_before_energy_and_keeps_the_last_ration() {
+    let mut p = vec![
+        test_org("a", "Ada", "oak", 10., 10.),
+        test_org("b", "Bo", "oak", 11., 10.),
+    ];
+    p[0].inv_food = 2;
+    p[0].energy = 0.9;
+    p[1].energy = 0.1;
+    let spatial = SpatialIndex::build(&p, 10);
+    let give =
+        |p: &mut [Organism], tick| share_food(0, p, &spatial, tick, &mut Default::default(), &mut vec![]);
+    assert!(give(&mut p, 200) > 0.);
+    assert_eq!(p[0].inv_food, 1);
+    assert_eq!(p[0].energy, 0.9);
+    assert!((p[1].energy - 0.4).abs() < 1e-5);
+    p[1].energy = 0.1;
+    assert!(give(&mut p, 400) > 0.);
+    assert_eq!(p[0].inv_food, 1);
+    assert!((p[0].energy + p[1].energy - 1.).abs() < 1e-5);
+    p[0].energy = 0.2;
+    assert_eq!(give(&mut p, 600), 0.);
+    assert_eq!(p[0].last_fed_kin, 400);
 }
 
 #[test]

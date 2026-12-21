@@ -96,6 +96,10 @@ fn within(h: u64, range: i32) -> i32 {
 }
 
 const WORKDAY: (u64, u64, u64, u64) = (60, 270, 330, 420);
+pub(crate) const SCHOOL_START: u64 = WORKDAY.0;
+pub(crate) fn lunch_break(phase: u64) -> bool {
+    (WORKDAY.1..WORKDAY.2).contains(&phase)
+}
 
 const EVENING: (u64, u64) = (420, 510);
 
@@ -119,6 +123,7 @@ impl Routine {
             },
             Group::Child => match phase {
                 p if p < start => Activity::Sleep,
+                p if lunch_break(p) => Activity::Meal,
                 p if p < 360 && self.school.is_some() => Activity::School,
                 p if p < EVENING.0 => Activity::Play,
                 p if p < 480 => evening,
@@ -172,6 +177,24 @@ impl crate::organism::organism::Organism {
 
     pub fn post(&self, activity: Activity) -> Option<((i32, i32), i32)> {
         let r = self.routine.as_ref()?;
+        if r.group == Group::Child && matches!(activity, Activity::Gather | Activity::Festival) {
+            let here = (self.x as i32, self.y as i32);
+            let festival = r.festival.filter(|_| activity == Activity::Festival);
+            let local = [festival, r.gather, r.centre].into_iter().flatten().find(|&p| {
+                chebyshev(r.home, p) <= PLAYGROUND_REACH
+                    && chebyshev(here, p) <= PLAYGROUND_REACH
+                    && !self.route.borrow().recently_blocked(p)
+            });
+            return Some(local.map_or((r.home, AT_PLACE), |p| (p, IN_CROWD)));
+        }
+        if activity == Activity::Work
+            && r.season == WINTER
+            && self.work.is_none()
+            && r.workshop
+                .is_some_and(|p| !super::working_day::winter_commute(self, p))
+        {
+            return None;
+        }
         if self.has_no_work(activity) {
             let ground = [r.centre, r.gather]
                 .into_iter()
@@ -277,7 +300,7 @@ impl Simulation {
             .copied()
             .map(|p| around(p, 15, IN_CROWD));
         let school = match group {
-            Group::Child => self.school_for(lineage),
+            Group::Child => self.school_for(lineage, home),
             _ => None,
         };
         let festival = self
@@ -356,9 +379,7 @@ impl Simulation {
             .filter(|&p| chebyshev(p, home) <= WORK_REACH && self.is_good_land_target(p.0, p.1))
     }
 
-    fn school_for(&self, lineage: &str) -> Option<(i32, i32)> {
-        let h = self.lineage_homes.get(lineage)?;
-        let home = (h[0], h[1]);
+    fn school_for(&self, lineage: &str, home: (i32, i32)) -> Option<(i32, i32)> {
         self.buildings
             .iter()
             .filter(|b| {
@@ -371,7 +392,7 @@ impl Simulation {
                 let (fw, fh) = b.kind.footprint();
                 (b.x + fw as i32 / 2, b.y + fh as i32 / 2)
             })
-            .filter(|&p| chebyshev(p, home) <= 24)
+            .filter(|&p| chebyshev(p, home) <= super::working_day::SCHOOL_REACH)
             .min_by_key(|&p| (chebyshev(p, home), p))
     }
 
@@ -394,19 +415,32 @@ impl Simulation {
             });
         }
         if o.hydration < FETCH_WATER {
+            use crate::world::tiles::Tile;
             let urgency = (FETCH_WATER - o.hydration) / FETCH_WATER;
-            let water = crate::organism::organism::Organism::best_remembered_with_danger(
-                &o.water_memory,
-                o.x,
-                o.y,
-                &o.danger_memory,
-                urgency,
-            )
-            .filter(|&t| ((t.0 - here.0).abs() + (t.1 - here.1).abs()) as f32 <= WATER_WALK)
-            .filter(|&t| !o.route.borrow().recently_blocked(t))
-            .or_else(|| o.nearest_visible(&self.grid, crate::world::tiles::Tile::Water, WATER_LOOK))
-            .or_else(|| o.routine.and_then(|r| r.water))
-            .filter(|&t| !o.route.borrow().recently_blocked(t));
+            let distance = |(x, y): (i32, i32)| (x - here.0).abs() + (y - here.1).abs();
+            let available = |t: (i32, i32)| {
+                !o.route.borrow().recently_blocked(t)
+                    && o.danger_memory.get(&t).copied().unwrap_or_default() < 0.45
+            };
+            // Check both liquid and frozen sources before relying on memory.
+            // A visible dry pond has already failed this search.
+            let visible = [Tile::Water, Tile::Ice]
+                .into_iter()
+                .filter_map(|tile| o.nearest_visible_where(&self.grid, tile, WATER_LOOK, available))
+                .min_by_key(|&t| distance(t));
+            let in_range = |t| distance(t) > WATER_LOOK && distance(t) as f32 <= WATER_WALK && available(t);
+            let water = visible
+                .or_else(|| {
+                    crate::organism::organism::Organism::best_remembered_with_danger(
+                        &o.water_memory,
+                        o.x,
+                        o.y,
+                        &o.danger_memory,
+                        urgency,
+                    )
+                    .filter(|&t| in_range(t))
+                })
+                .or_else(|| o.routine.and_then(|r| r.water).filter(|&t| in_range(t)));
             if let Some(t) = water {
                 let step = self.dry_step(o, t);
                 if step.is_none() {
@@ -444,14 +478,15 @@ impl Simulation {
         let close = |p: (i32, i32)| chebyshev(here, p) <= PLAYGROUND_REACH;
         let (ground, lasts, range, own, thought) = match (r.group, r.activity_at(phase)) {
             (Group::Child, Activity::Play) => {
+                // A lost child should resume the walk home, not start a new
+                // game around a moving point of reference.
+                if !close(r.home) {
+                    return None;
+                }
                 let ground = [r.centre, r.gather, Some(r.play), Some(r.home)]
                     .into_iter()
                     .flatten()
-                    .find(|&p| close(p))
-                    .unwrap_or((
-                        here.0 - here.0.rem_euclid(8) + 4,
-                        here.1 - here.1.rem_euclid(8) + 4,
-                    ));
+                    .find(|&p| close(p) && chebyshev(p, r.home) + GAME_GROUND <= PLAYGROUND_REACH)?;
                 let game = mix(ground.0 as u64, ground.1 as u64, tick / (GAME_LASTS * 20));
                 (ground, GAME_LASTS, GAME_GROUND, 0, GAMES[(game % 4) as usize])
             }
@@ -526,6 +561,12 @@ impl Simulation {
         }
     }
 
+    /// Both ordinary and accelerated walks must recheck a cached school plan.
+    pub(crate) fn routine_post(&self, idx: usize, activity: Activity) -> Option<((i32, i32), i32)> {
+        let post = self.organisms[idx].post(activity)?;
+        (activity != Activity::School || self.local_school(idx) == Some(post.0)).then_some(post)
+    }
+
     pub(crate) fn routine_step(&self, idx: usize) -> Option<RoutineStep> {
         let o = &self.organisms[idx];
         let r = o.routine.as_ref()?;
@@ -586,7 +627,21 @@ impl Simulation {
                 }
             }
         }
-        let (place, reach) = o.post(activity)?;
+        let (place, reach) = self.routine_post(idx, activity)?;
+        let thought = if r.group == Group::Child && matches!(activity, Activity::Festival | Activity::Gather)
+        {
+            fresh.then(|| {
+                if place == r.home {
+                    "heading home for the evening"
+                } else if Some(place) == r.festival {
+                    setting_out(Activity::Festival)
+                } else {
+                    setting_out(Activity::Gather)
+                }
+            })
+        } else {
+            thought
+        };
         if !o.route.borrow_mut().settles(place, chebyshev(here, place), reach) {
             if o.route.borrow().recently_blocked(place) {
                 return None;
@@ -661,6 +716,19 @@ mod tests {
         assert_eq!(r.activity_at(300), Activity::Meal);
         assert_eq!(r.place_of(Activity::Meal), None);
         assert_eq!(r.activity_at(400), Activity::Work);
+        let mut child = routine(Group::Child, WINTER);
+        for school in [None, Some((14, 14))] {
+            child.school = school;
+            let usual = if school.is_some() {
+                Activity::School
+            } else {
+                Activity::Play
+            };
+            assert_eq!(child.activity_at(269), usual);
+            assert_eq!(child.activity_at(270), Activity::Meal);
+            assert_eq!(child.activity_at(329), Activity::Meal);
+            assert_eq!(child.activity_at(330), usual);
+        }
     }
 
     #[test]
@@ -729,6 +797,102 @@ mod tests {
             water: None,
         });
         sim
+    }
+
+    #[test]
+    fn a_child_attends_the_local_school_and_stops_when_it_closes() {
+        use crate::sim::buildings::{Building, BuildingKind};
+        let mut sim = village(Group::Child);
+        let o = &mut sim.organisms[0];
+        o.age = 400;
+        o.max_age = 4000;
+        o.home_x = 100.;
+        o.home_y = 100.;
+        let lid = o.lineage_id;
+        sim.lineage_homes.insert(lid.to_string(), [180, 100, 1]);
+        for (id, x) in [(1, 180), (2, 110)] {
+            let mut b = Building::new(id, BuildingKind::School, x, 100, Some(lid.to_string()), 0);
+            b.condition = 1.;
+            sim.buildings.push(b);
+        }
+        sim.tick_school_places();
+        let plan = sim.plan_routine(0, 5);
+        assert!(plan.school.is_some_and(|p| chebyshev(p, (110, 100)) <= 3));
+        sim.organisms[0].routine = Some(plan);
+        assert!(sim.routine_step(0).is_some_and(|s| s.action < 8));
+        assert_eq!(sim.local_school(0), plan.school);
+        sim.organisms[0].x = 70.;
+        assert_eq!(sim.local_school(0), None);
+        assert!(sim.routine_step(0).is_none());
+        sim.organisms[0].x = 100.;
+        sim.buildings[1].damage = 0.8;
+        sim.tick_school_places();
+        assert_eq!(sim.routine_post(0, Activity::School), None);
+        assert!(sim.routine_step(0).is_none());
+        assert_eq!(sim.plan_routine(0, 5).school, None);
+    }
+
+    #[test]
+    fn a_separated_child_does_not_start_a_game_out_in_the_wilderness() {
+        let mut sim = village(Group::Child);
+        sim.organisms[0].x = 136.;
+        for phase in 180..240 {
+            sim.tick_count = 5 * DAY_LENGTH + phase;
+            assert!(sim.pastime(0).is_none());
+        }
+        sim.organisms[0].x = 115.;
+        sim.organisms[0].routine.as_mut().unwrap().centre = Some((132, 100));
+        let mut games = 0;
+        for phase in 180..240 {
+            sim.tick_count = 5 * DAY_LENGTH + phase;
+            if let Some(game) = sim.pastime(0) {
+                assert!(chebyshev(game.target, (100, 100)) <= PLAYGROUND_REACH);
+                games += 1;
+            }
+        }
+        assert!(games > 0);
+    }
+
+    #[test]
+    fn children_choose_a_local_evening_gathering_or_head_home() {
+        let mut sim = village(Group::Child);
+        let o = &mut sim.organisms[0];
+        let r = o.routine.as_mut().unwrap();
+        r.festival = Some((138, 100));
+        r.gather = Some((109, 100));
+        assert_eq!(o.post(Activity::Festival).unwrap().0, (109, 100));
+        o.routine.as_mut().unwrap().festival = Some((106, 100));
+        assert_eq!(o.post(Activity::Festival).unwrap().0, (106, 100));
+        o.x = 136.;
+        assert_eq!(o.post(Activity::Festival).unwrap().0, (100, 100));
+        assert_eq!(o.post(Activity::Gather).unwrap().0, (100, 100));
+        o.routine.as_mut().unwrap().group = Group::Worker;
+        assert_eq!(o.post(Activity::Festival).unwrap().0, (106, 100));
+    }
+
+    #[test]
+    fn a_traveler_uses_local_ice_instead_of_crossing_the_map_for_water() {
+        use crate::world::tiles::Tile;
+        let mut sim = village(Group::Worker);
+        let o = &mut sim.organisms[0];
+        o.hydration = 0.5;
+        o.water_memory.clear();
+        o.routine.as_mut().unwrap().water = Some((61, 100));
+        sim.grid.set(61, 100, Tile::Water);
+        let fetch = |s: &Simulation| s.water_stop(&s.organisms[0], (100, 100)).map(|step| step.action);
+        assert_eq!(fetch(&sim), None);
+        sim.grid.set(106, 100, Tile::Ice);
+        sim.grid.set(90, 100, Tile::Water);
+        sim.organisms[0].water_memory.insert((90, 100), 1.);
+        let dx = |s: &Simulation| crate::organism::organism::DIRECTIONS[fetch(s).unwrap()].0;
+        assert_eq!(dx(&sim), 1);
+        sim.organisms[0].route.borrow_mut().mark_blocked((106, 100));
+        assert_eq!(dx(&sim), -1);
+        sim.grid.set(90, 100, Tile::Grass);
+        sim.organisms[0].routine.as_mut().unwrap().water = Some((90, 100));
+        assert_eq!(fetch(&sim), None);
+        sim.grid.set(100, 101, Tile::Ice);
+        assert_eq!(fetch(&sim), Some(9));
     }
 
     #[test]

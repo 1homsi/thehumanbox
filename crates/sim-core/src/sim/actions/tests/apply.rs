@@ -2,6 +2,465 @@
 use super::*;
 
 #[test]
+fn assisted_meals_go_to_the_hungriest_matching_relative_once() {
+    let mut sim = Simulation::new(81);
+    sim.organisms.truncate(4);
+    let owner = sim.organisms[0].lineage_id;
+    sim.lineage_eras.insert(owner, Era::Iron);
+    for o in &mut sim.organisms {
+        o.lineage_id = owner;
+        o.x = 100.;
+        o.y = 100.;
+        o.max_age = 10000;
+        o.age = 4000;
+        o.health = 1.;
+        o.hydration = 1.;
+        o.energy = 0.2;
+        o.alive = true;
+        o.infection = 0.;
+    }
+    let giver = &mut sim.organisms[0];
+    giver.energy = 0.9;
+    giver.inv_food = 1;
+    giver.specialty = Some("healer".into());
+    giver.discoveries.insert("herbalism".into());
+    let tools = giver.tools.clone();
+    sim.organisms[1].energy = 0.1;
+    sim.organisms[2].energy = 0.05;
+    sim.organisms[2].x = 103.;
+    let spatial = SpatialIndex::build(&sim.organisms, 10);
+    let feed = |s: &mut Simulation, action| try_apply(s, 0, action, 100, 100, &spatial).unwrap_or_default();
+    for action in [3420, 3435, 3436, 3450, 3459, 3467] {
+        sim.tick_count += 180;
+        for p in &mut sim.organisms[1..] {
+            p.age = 4000;
+            p.health = 1.;
+            p.infection = 0.;
+            p.grief_ticks = 0;
+        }
+        sim.organisms[1].energy = 0.1;
+        sim.organisms[0].inv_food = 3;
+        assert_eq!(feed(&mut sim, action), 0.);
+        assert_eq!(sim.organisms[0].inv_food, 3);
+        for p in &mut sim.organisms[1..] {
+            match action {
+                3420 => p.age = 8500,
+                3435 | 3436 => p.age = 200,
+                3450 => p.infection = 0.5,
+                3459 => p.health = 0.3,
+                _ => p.grief_ticks = 90,
+            }
+        }
+        sim.organisms[0].inv_food = 1;
+        assert_eq!(feed(&mut sim, action), 0.);
+        sim.organisms[0].inv_food = 3;
+        assert!(feed(&mut sim, action) > 0., "action {action}");
+        assert_eq!(feed(&mut sim, action), 0.);
+        assert_eq!(sim.organisms[0].inv_food, 2);
+        assert_eq!(sim.organisms[0].tools, tools);
+        assert_eq!(sim.organisms[1].energy, 0.4);
+        assert_eq!(sim.organisms[2].energy, 0.05);
+        assert_eq!(sim.organisms[3].energy, 0.2);
+    }
+}
+
+#[test]
+fn a_spare_tool_reaches_a_nearby_learner_and_works_without_a_discovery() {
+    let mut sim = Simulation::new(81);
+    sim.organisms.truncate(4);
+    let owner = sim.organisms[0].lineage_id;
+    for o in &mut sim.organisms {
+        o.x = 100.;
+        o.y = 100.;
+        o.alive = true;
+        o.lineage_id = owner;
+        o.max_age = 10000;
+        o.age = 3000;
+        o.inv_stone = 0;
+        o.inv_wood = 0;
+        o.tools.clear();
+    }
+    sim.organisms[0].age = 8500;
+    sim.organisms[1].age = 100;
+    sim.organisms[3].parent_id = sim.organisms[0].id.to_string();
+    sim.organisms[3].lineage_id = "other".into();
+    sim.organisms[3].x = 101.;
+    sim.grid.set(101, 101, Tile::Rock);
+    let spatial = SpatialIndex::build(&sim.organisms, 10);
+    let act = |s: &mut Simulation, i: usize, action| {
+        let x = s.organisms[i].x as i32;
+        try_apply(s, i, action, x, 100, &spatial).unwrap_or_default()
+    };
+    assert_eq!(act(&mut sim, 0, 55), 0.);
+    sim.organisms[0].inv_stone = 3;
+    assert!(act(&mut sim, 0, 55) > 0.);
+    assert_eq!(act(&mut sim, 0, 269), 0.);
+    assert!(act(&mut sim, 0, 55) > 0.);
+    assert_eq!(act(&mut sim, 0, 55), 0.);
+    assert_eq!(sim.organisms[0].inv_stone, 1);
+    for o in &mut sim.organisms[2..] {
+        o.x = 104.;
+    }
+    assert_eq!(act(&mut sim, 0, 269), 0.);
+    sim.organisms[2].x = 100.;
+    sim.organisms[3].x = 101.;
+    let before = act(&mut sim, 3, 29);
+    assert!(act(&mut sim, 0, 269) > 0.);
+    assert_eq!(act(&mut sim, 0, 269), 0.);
+    assert_eq!(sim.organisms[0].tools["stone_tools"], 1);
+    assert_eq!(sim.organisms[3].tools["stone_tools"], 1);
+    assert!(sim.organisms[1].tools.is_empty() && sim.organisms[2].tools.is_empty());
+    assert!(!sim.organisms[3].discoveries.contains("toolmaking"));
+    let stone = sim.organisms[3].inv_stone;
+    assert!(before > 0. && act(&mut sim, 3, 29) > before);
+    assert!(sim.organisms[3].inv_stone >= stone + 2);
+    assert!(sim.organisms.iter().all(|o| o.inv_wood == 0));
+}
+
+#[test]
+fn a_shared_pot_of_tea_uses_supplies_and_divides_one_drink() {
+    let mut s = Simulation::new(81);
+    s.organisms.truncate(3);
+    let owner = s.organisms[0].lineage_id;
+    for o in &mut s.organisms {
+        o.x = 100.;
+        o.y = 100.;
+        o.lineage_id = owner;
+        o.hydration = 0.6;
+        o.energy = 0.8;
+        o.age = o.max_age / 2;
+        o.inv_water = 2;
+        o.inv_food = 3;
+        o.sleep_debt = 0.3;
+        o.infection = 0.4;
+    }
+    for x in 98..=102 {
+        for y in 98..=102 {
+            s.grid.set(x, y, Tile::Grass);
+        }
+    }
+    s.organisms[1].hydration = 0.4;
+    s.organisms[2].hydration = 0.1;
+    s.organisms[2].x = 103.;
+    s.tick_count = crate::sim::config::DAY_LENGTH / 2;
+    let spatial = SpatialIndex::build(&s.organisms, 10);
+    let cook = |s: &mut Simulation, action| try_apply(s, 0, action, 100, 100, &spatial).unwrap_or_default();
+    s.organisms[0].discover("medicinal_herbs");
+    s.weather.kind = 1;
+    assert_eq!(cook(&mut s, 144), 0.);
+    s.weather.kind = 0;
+    assert!(cook(&mut s, 144) > 0.);
+    assert_eq!(cook(&mut s, 144), 0.);
+    assert_eq!(s.organisms[0].inv_food, 2);
+    s.grid.set(101, 100, Tile::Campfire);
+    s.grid.set(99, 100, Tile::Fire);
+    assert_eq!(cook(&mut s, 148), 0.);
+    assert_eq!(cook(&mut s, 141), 0.);
+    assert_eq!(s.organisms[0].tools["dried_herbs"], 2);
+    assert_eq!(s.organisms[0].inv_water, 2);
+    s.grid.set(99, 100, Tile::Grass);
+    assert!(cook(&mut s, 148) > 0.);
+    assert_eq!(cook(&mut s, 148), 0.);
+    assert_eq!(s.organisms[0].tools["dried_herbs"], 1);
+    assert_eq!(s.organisms[0].inv_water, 1);
+    assert!((s.organisms[0].hydration - 0.69).abs() < 1e-6);
+    assert!((s.organisms[1].hydration - 0.49).abs() < 1e-6);
+    assert_eq!(s.organisms[2].hydration, 0.1);
+    assert!(cook(&mut s, 141) > 0.);
+    assert_eq!(cook(&mut s, 141), 0.);
+    assert_eq!(s.organisms[0].inv_water, 0);
+    assert!((s.organisms[0].hydration - 0.87).abs() < 1e-6);
+    assert_eq!(s.organisms[0].infection, 0.4);
+    assert_eq!(s.organisms[0].sleep_debt, 0.3);
+}
+
+#[test]
+fn a_household_mills_surplus_and_bakes_only_what_it_can_carry() {
+    let mut s = Simulation::new(81);
+    s.buildings.clear();
+    for x in 98..=102 {
+        for y in 98..=102 {
+            s.grid.set(x, y, Tile::Grass);
+        }
+    }
+    let o = &mut s.organisms[0];
+    o.x = 100.;
+    o.y = 100.;
+    o.energy = 0.7;
+    o.hydration = 0.8;
+    o.inv_food = 4;
+    o.inv_water = 3;
+    let owner = o.lineage_id.to_string();
+    let spatial = SpatialIndex::build(&s.organisms, 10);
+    let act = |s: &mut Simulation, id| try_apply(s, 0, id, 100, 100, &spatial).unwrap_or_default();
+    assert_eq!(act(&mut s, 149), 0.);
+    let mut mill = Building::new(1, BuildingKind::Windmill, 101, 100, Some(owner.clone()), 0);
+    mill.condition = 1.;
+    s.buildings.push(mill);
+    assert!(act(&mut s, 149) > 0.);
+    assert!(act(&mut s, 149) > 0.);
+    assert_eq!(act(&mut s, 149), 0.);
+    assert_eq!(s.organisms[0].inv_food, 2);
+    assert_eq!(s.organisms[0].tools["flour"], 2);
+    s.grid.set(99, 100, Tile::Fire);
+    assert_eq!(act(&mut s, 142), 0.);
+    s.grid.set(99, 100, Tile::Campfire);
+    s.organisms[0].inv_water = 1;
+    assert_eq!(act(&mut s, 142), 0.);
+    s.organisms[0].inv_water = 3;
+    s.organisms[0].inv_food = s.organisms[0].carry_max() as u8;
+    assert_eq!(act(&mut s, 142), 0.);
+    assert_eq!(s.organisms[0].tools["flour"], 2);
+    s.organisms[0].inv_food = 0;
+    assert!(actions_for(&s, 0).contains(&142));
+    assert!(act(&mut s, 142) > 0.);
+    s.grid.set(99, 100, Tile::Grass);
+    let mut bakery = Building::new(2, BuildingKind::Bakery, 100, 101, Some(owner), 0);
+    bakery.condition = 1.;
+    bakery.damage = 1.;
+    s.buildings.push(bakery);
+    assert_eq!(act(&mut s, 142), 0.);
+    s.buildings[1].damage = 0.;
+    assert!(act(&mut s, 142) > 0.);
+    assert_eq!(act(&mut s, 142), 0.);
+    let o = &s.organisms[0];
+    assert!(!o.has_tool("flour"));
+    assert_eq!((o.inv_food, o.inv_water, o.energy), (2, 1, 0.7));
+}
+
+#[test]
+fn crowded_suppers_divide_one_meal_and_share_a_cooldown() {
+    let mut s = Simulation::new(81);
+    s.organisms.truncate(7);
+    let lineage = s.organisms[0].lineage_id;
+    for (i, o) in s.organisms.iter_mut().enumerate() {
+        o.x = 100.;
+        o.y = 100.;
+        o.lineage_id = lineage;
+        o.energy = [0.6, 0.5, 0.3, 0.2, 0.1, 0.01, 0.02][i];
+        o.hydration = 0.8;
+        o.inv_food = 3;
+    }
+    s.organisms[5].x = 103.;
+    s.organisms[6].lineage_id = "other".into();
+    s.tick_count = 600;
+    let spatial = SpatialIndex::build(&s.organisms, 10);
+    let serve = |s: &mut Simulation, id| try_apply(s, 0, id, 100, 100, &spatial).unwrap_or_default();
+    let total = |s: &Simulation| s.organisms.iter().map(|o| o.energy).sum::<f32>();
+    let before = total(&s);
+    assert!(serve(&mut s, 147) > 0.);
+    assert_eq!(serve(&mut s, 265), 0.);
+    assert!((total(&s) - before - 0.3).abs() < 1e-5);
+    assert_eq!(s.organisms[0].energy, 0.6);
+    assert_eq!(s.organisms[1].energy, 0.5);
+    assert_eq!(s.organisms[5].energy, 0.01);
+    assert_eq!(s.organisms[6].energy, 0.02);
+    s.tick_count += 180;
+    assert!(serve(&mut s, 265) > 0.);
+    assert!((total(&s) - before - 0.6).abs() < 1e-5);
+    assert!((s.organisms[0].energy - 0.7).abs() < 1e-5);
+    s.tick_count += 180;
+    assert_eq!(serve(&mut s, 147), 0.);
+    assert_eq!(s.organisms[0].inv_food, 1);
+    s.organisms[0].inv_food = 2;
+    for o in &mut s.organisms[1..5] {
+        o.energy = 0.95;
+    }
+    assert_eq!(serve(&mut s, 265), 0.);
+    assert_eq!(s.organisms[0].inv_food, 2);
+}
+
+#[test]
+fn winter_preservation_conserves_meals_across_all_three_methods() {
+    use crate::sim::era::Era;
+    let mut s = Simulation::new(81);
+    s.tick_count = crate::sim::config::DAY_LENGTH / 2;
+    s.weather.kind = 0;
+    for x in 99..=101 {
+        for y in 99..=101 {
+            s.grid.set(x, y, Tile::Grass);
+        }
+    }
+    let o = &mut s.organisms[0];
+    o.x = 100.;
+    o.y = 100.;
+    o.home_x = o.x;
+    o.home_y = o.y;
+    o.age = o.max_age / 2;
+    o.energy = 0.8;
+    o.hydration = 0.8;
+    o.inv_food = 5;
+    o.discover("agriculture");
+    o.specialty = Some("farmer".into());
+    s.lineage_eras.insert(o.lineage_id, Era::Iron);
+    let spatial = SpatialIndex::build(&s.organisms, 10);
+    let act = |s: &mut Simulation, id| try_apply(s, 0, id, 100, 100, &spatial).unwrap_or_default();
+    assert_eq!(act(&mut s, 61), 0.);
+    assert_eq!(act(&mut s, 145), 0.);
+    s.weather.kind = 2;
+    assert_eq!(act(&mut s, 348), 0.);
+    s.weather.kind = 0;
+    assert!(act(&mut s, 348) > 0.);
+    assert_eq!(s.organisms[0].inv_food, 4);
+    s.grid.set(101, 100, Tile::Campfire);
+    s.grid.set(99, 100, Tile::Fire);
+    assert_eq!(act(&mut s, 61), 0.);
+    s.grid.set(99, 100, Tile::Grass);
+    assert!(act(&mut s, 61) > 0.);
+    s.organisms[0].add_land_good("salt", 2);
+    assert!(act(&mut s, 145) > 0.);
+    assert_eq!(act(&mut s, 145), 0.);
+    assert_eq!(s.organisms[0].inv_food, 2);
+    assert_eq!(s.organisms[0].tools["winter_provisions"], 3);
+    s.organisms[0].inv_food = 4;
+    s.organisms[0].tools.insert("winter_provisions".into(), 8);
+    assert_eq!(act(&mut s, 145), 0.);
+    assert_eq!(s.organisms[0].land_good_count("salt"), 1);
+    assert_eq!(s.organisms[0].inv_food, 4);
+}
+
+#[test]
+fn autumn_berries_go_from_one_patch_to_one_winter_meal() {
+    use crate::sim::{config::SEASON_LENGTH, era::Era};
+    let mut s = Simulation::new(81);
+    let o = &mut s.organisms[0];
+    o.x = 100.;
+    o.y = 100.;
+    o.home_x = o.x;
+    o.home_y = o.y;
+    o.age = o.max_age / 2;
+    o.energy = 0.8;
+    o.hydration = 0.8;
+    o.specialty = Some("farmer".into());
+    o.discover("foraging");
+    o.discover("food_preservation");
+    o.inv_food = o.carry_max() as u8;
+    s.lineage_eras.insert(o.lineage_id, Era::Iron);
+    let spatial = SpatialIndex::build(&s.organisms, 10);
+    let act = |s: &mut Simulation, id| try_apply(s, 0, id, 100, 100, &spatial).unwrap_or_default();
+    s.grid.set(100, 100, Tile::Food);
+    s.tick_count = SEASON_LENGTH;
+    assert_eq!(act(&mut s, 481), 0.);
+    assert_eq!(s.grid.get(100, 100), Tile::Food);
+    s.organisms[0].inv_food = 2;
+    assert!(act(&mut s, 481) > 0.);
+    assert_eq!(act(&mut s, 481), 0.);
+    assert_eq!(s.grid.get(100, 100), Tile::Grass);
+    assert_eq!(s.organisms[0].inv_food, 3);
+    assert!(act(&mut s, 471) > 0.);
+    assert_eq!(act(&mut s, 477), 0.);
+    assert_eq!(s.organisms[0].inv_food, 2);
+    assert_eq!(s.organisms[0].tools["winter_provisions"], 1);
+    s.organisms[0].inv_food = 5;
+    s.organisms[0].tools.insert("winter_provisions".into(), 7);
+    assert!(act(&mut s, 477) > 0.);
+    assert_eq!(act(&mut s, 471), 0.);
+    assert_eq!(s.organisms[0].tools["winter_provisions"], 8);
+    assert_eq!(s.organisms[0].inv_food, 4);
+    s.organisms[0].tools.clear();
+    s.grid.set(100, 100, Tile::Food);
+    for season in [0, 2, 3] {
+        s.tick_count = season * SEASON_LENGTH;
+        for id in [471, 477, 481] {
+            assert_eq!(act(&mut s, id), 0.);
+        }
+    }
+    assert_eq!(s.grid.get(100, 100), Tile::Food);
+    assert_eq!(s.organisms[0].inv_food, 4);
+    assert!(!s.organisms[0].has_tool("winter_provisions"));
+}
+
+#[test]
+fn winter_circle_needs_a_shared_safe_fire_and_charges_once() {
+    use crate::sim::{
+        config::{DAY_LENGTH, SEASON_LENGTH},
+        era::Era,
+    };
+    let mut s = Simulation::new(81);
+    s.organisms.truncate(4);
+    let owner = s.organisms[0].lineage_id;
+    s.lineage_eras.insert(owner, Era::Iron);
+    for o in &mut s.organisms {
+        o.lineage_id = owner;
+        o.age = o.max_age / 2;
+        o.x = 100.;
+        o.y = 100.;
+        o.home_x = 100.;
+        o.home_y = 100.;
+        o.energy = 0.8;
+        o.hydration = 0.8;
+        o.comfort = 0.2;
+        o.boredom = 0.6;
+        o.inv_wood = 3;
+        o.discover("fire");
+        o.discover("language");
+    }
+    s.organisms[3].x = 105.;
+    for x in 97..=106 {
+        for y in 98..=102 {
+            s.grid.set(x, y, Tile::Grass);
+        }
+    }
+    s.grid.set(100, 100, Tile::Hut);
+    s.grid.set(101, 100, Tile::Campfire);
+    let spatial = SpatialIndex::build(&s.organisms, 10);
+    let act = |s: &mut Simulation, id| try_apply(s, 0, id, 100, 100, &spatial).unwrap_or_default();
+    s.tick_count = 3 * SEASON_LENGTH + DAY_LENGTH - 1;
+    assert_eq!(act(&mut s, 478), 0.);
+    s.tick_count = 2 * SEASON_LENGTH;
+    assert_eq!(act(&mut s, 478), 0.);
+    s.tick_count += DAY_LENGTH - 1;
+    s.grid.set(102, 100, Tile::Fire);
+    assert_eq!(act(&mut s, 478), 0.);
+    assert_eq!(s.organisms[0].inv_wood, 3);
+    s.grid.set(102, 100, Tile::Grass);
+    assert!(act(&mut s, 478) > 0.);
+    assert_eq!(act(&mut s, 478), 0.);
+    assert_eq!(act(&mut s, 482), 0.);
+    assert_eq!(s.organisms[0].inv_wood, 2);
+    assert!(s.organisms[1].comfort > 0.2);
+    assert_eq!(s.organisms[3].comfort, 0.2);
+    s.tick_count += DAY_LENGTH;
+    s.organisms[1].energy = 0.1;
+    assert_eq!(act(&mut s, 482), 0.);
+    s.organisms[1].energy = 0.8;
+    assert!(act(&mut s, 482) > 0.);
+    assert_eq!(act(&mut s, 482), 0.);
+    assert!(s.organisms[1].boredom < 0.6);
+    assert_eq!(s.organisms[3].boredom, 0.6);
+    assert_eq!(s.organisms[0].inv_wood, 2);
+}
+
+#[test]
+fn saving_seed_keeps_two_meals_and_never_discards_half_a_batch() {
+    use crate::sim::era::Era;
+    let mut s = Simulation::new(81);
+    let o = &mut s.organisms[0];
+    o.x = 100.;
+    o.y = 100.;
+    o.home_x = 100.;
+    o.home_y = 100.;
+    o.age = o.max_age / 2;
+    o.specialty = Some("farmer".into());
+    o.discover("agriculture");
+    o.energy = 0.8;
+    o.inv_food = 3;
+    o.tools.insert("seeds".into(), 7);
+    s.lineage_eras.insert(o.lineage_id, Era::Bronze);
+    let spatial = SpatialIndex::build(&s.organisms, 10);
+    let save = |s: &mut Simulation| try_apply(s, 0, 355, 100, 100, &spatial).unwrap_or_default();
+    assert!(!actions_for(&s, 0).contains(&355));
+    assert_eq!(save(&mut s), 0.);
+    assert_eq!(s.organisms[0].inv_food, 3);
+    s.organisms[0].tools.insert("seeds".into(), 4);
+    assert!(actions_for(&s, 0).contains(&355));
+    assert!(save(&mut s) > 0.);
+    assert_eq!(save(&mut s), 0.);
+    assert_eq!(s.organisms[0].inv_food, 2);
+    assert_eq!(s.organisms[0].tools["seeds"], 6);
+}
+
+#[test]
 fn advanced_craft_revalidates_context_and_reserves_materials_atomically() {
     let mut sim = Simulation::new(17);
     let idx = 0;

@@ -1,6 +1,7 @@
 use super::super::ctx::ActionCtx;
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if !ctx.fire_near || ctx.org().inv_food == 0 {
+    use super::super::cooking::{preserve, Preservation};
+    if !preserve(ctx, Preservation::Smoke) {
         return 0.0;
     }
     ctx.think("smoking meat");

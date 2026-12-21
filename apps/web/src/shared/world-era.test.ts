@@ -19,6 +19,15 @@ it('reports the lower population median in three recorded first-Space frames', (
   }
 })
 
+it('orders intermediate stages without explicit ranks', () => {
+  expect(
+    display([
+      { era_name: 'space', historical_era: 'Orbital Surveys', pop: 50 },
+      { era_name: 'space', historical_era: 'Relay Stations', pop: 50 },
+    ]),
+  ).toBe('Relay Stations')
+})
+
 it('shows the era supported during repairs and ignores extinct tribes', () => {
   expect(
     display([

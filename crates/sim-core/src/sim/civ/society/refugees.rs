@@ -1,6 +1,6 @@
 //! The last few of a tribe that can no longer raise children do not wait
-//! alone to die out: they seek refuge with the nearest tribe that does not
-//! hate them, and live out their lives among it. A god who wants the old
+//! alone to die out: they seek a willing household with room to help.
+//! Kin and friends can sponsor the whole group. A god who wants the old
 //! tribe to go on has to send it newcomers first.
 
 use crate::hashing::FxHashMap;
@@ -28,6 +28,7 @@ struct Tribe {
     y: f32,
     women: usize,
     men: usize,
+    hungry: usize,
 }
 
 impl Simulation {
@@ -38,6 +39,7 @@ impl Simulation {
             t.members.push(i);
             t.x += o.x;
             t.y += o.y;
+            t.hungry += usize::from(o.inv_food == 0 && o.energy < 0.4);
             if AgeStage::from_age(o.age, o.max_age).can_reproduce() {
                 match o.sex {
                     Sex::Female => t.women += 1,
@@ -56,7 +58,8 @@ impl Simulation {
             .collect();
         remnants.sort();
 
-        let mut moves: Vec<(String, String)> = Vec::new();
+        let mut moves = Vec::new();
+        let mut promised = FxHashMap::<String, usize>::default();
         for lineage in remnants {
             let remnant = &tribes[lineage];
             let goodwill = |host: &str| {
@@ -70,23 +73,84 @@ impl Simulation {
             let host = tribes
                 .iter()
                 .filter(|(l, t)| *l != lineage && t.members.len() >= HOST_MIN)
-                .map(|(l, t)| (l, (t.x - remnant.x).det_hypot(t.y - remnant.y)))
-                .filter(|&(l, d)| d <= REFUGE_RANGE && goodwill(l) >= MIN_GOODWILL)
-                .min_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(b.0)));
-            if let Some((host, _)) = host {
-                moves.push((lineage.clone(), host.clone()));
+                .filter(|(l, t)| {
+                    t.hungry * 3 < t.members.len()
+                        && goodwill(l) >= MIN_GOODWILL
+                        && promised.get(*l).copied().unwrap_or_default() + remnant.members.len()
+                            <= t.members.len() / 2
+                        && !self
+                            .diplomacy
+                            .wars
+                            .iter()
+                            .any(|w| w.active() && w.between(lineage, l))
+                        && t.members
+                            .iter()
+                            .map(|&i| self.organisms[i].attitude_toward(lineage))
+                            .sum::<f32>()
+                            >= MIN_GOODWILL * t.members.len() as f32
+                })
+                .filter_map(|(l, t)| {
+                    let sponsor = t
+                        .members
+                        .iter()
+                        .filter_map(|&i| {
+                            let o = &self.organisms[i];
+                            if !o.age_stage().can_teach()
+                                || o.energy < 0.45
+                                || o.health < 0.5
+                                || o.infection > 0.4
+                                || o.attitude_toward(lineage) < MIN_GOODWILL
+                            {
+                                return None;
+                            }
+                            let d = (o.x - remnant.x).det_hypot(o.y - remnant.y);
+                            if d > REFUGE_RANGE {
+                                return None;
+                            }
+                            let mut tie = 2;
+                            for &m in &remnant.members {
+                                let guest = &self.organisms[m];
+                                if o.org_trust.get(guest.id.as_str()).is_some_and(|&v| v <= -0.2) {
+                                    return None;
+                                }
+                                if crate::sim::agents::lessons::close_kin(o, guest) {
+                                    tie = 0;
+                                } else if guest.friends.contains_key(o.id.as_str())
+                                    || o.friends.contains_key(guest.id.as_str())
+                                {
+                                    tie = tie.min(1);
+                                }
+                            }
+                            let at = (o.x as i32, o.y as i32);
+                            let dest = if self.is_good_land_target(at.0, at.1) {
+                                at
+                            } else {
+                                self.nearest_land_from(at.0, at.1, 5)?
+                            };
+                            Some((tie, d as u32, i, dest))
+                        })
+                        .min()?;
+                    Some((sponsor.0, sponsor.1, l, sponsor.2, sponsor.3))
+                })
+                .min();
+            if let Some((_, _, host, sponsor, destination)) = host {
+                *promised.entry(host.clone()).or_default() += remnant.members.len();
+                moves.push((lineage.clone(), host.clone(), sponsor, destination));
             }
         }
 
         let now = self.tick_count;
-        for (lineage, host) in moves {
-            let (hx, hy) = (tribes[&host].x as i32, tribes[&host].y as i32);
+        for (lineage, host, sponsor, (hx, hy)) in moves {
+            let sponsor_id = self.organisms[sponsor].id.to_string();
             let members = tribes[&lineage].members.clone();
             for &i in &members {
                 let o = &mut self.organisms[i];
                 o.lineage_id = host.clone().into();
                 o.home_x = hx as f32;
                 o.home_y = hy as f32;
+                o.is_leader = false;
+                let trust = o.org_trust.entry(sponsor_id.clone()).or_default();
+                *trust = (*trust + 0.12).min(1.);
                 o.begin_journey((hx, hy), "seeking refuge", now);
             }
             // They were taken in, not wiped out: no dynasty-death notice.
@@ -151,6 +215,11 @@ mod tests {
         sim.organisms.clear();
         sim.events.clear();
         sim.headlines.clear();
+        for x in 55..=85 {
+            for y in 45..=55 {
+                sim.grid.set(x, y, crate::world::tiles::Tile::Grass);
+            }
+        }
         sim.lineage_names.insert("last".into(), "Ashfolk".into());
         sim.lineage_names.insert("host".into(), "Lupif".into());
         for i in 0..8 {
@@ -189,6 +258,56 @@ mod tests {
         sim.organisms.push(person("b", "last", 61.0, Sex::Female));
         sim.tick_refugees();
         assert_eq!(sim.organisms.iter().filter(|o| o.lineage_id == "last").count(), 2);
+    }
+
+    #[test]
+    fn a_willing_relative_outweighs_a_closer_stranger() {
+        let mut s = world();
+        for i in 0..8 {
+            s.organisms
+                .push(person(&format!("n{i}"), "near", 65., Sex::Female));
+        }
+        let mut guest = person("guest", "last", 60., Sex::Male);
+        guest.parent_id = "h2".into();
+        guest.is_leader = true;
+        s.organisms.push(guest);
+        s.tick_refugees();
+        let guest = s.organisms.last().unwrap();
+        assert_eq!(guest.lineage_id.as_str(), "host");
+        assert!(!guest.is_leader);
+        assert!(guest.org_trust["h2"] > 0.);
+        assert!(s.is_good_land_target(guest.home_x as i32, guest.home_y as i32));
+    }
+
+    #[test]
+    fn host_consent_and_food_security_are_required() {
+        let mut s = world();
+        for o in &mut s.organisms {
+            o.lineage_attitudes.insert("last".into(), -0.8);
+        }
+        s.organisms.push(person("guest", "last", 60., Sex::Male));
+        s.tick_refugees();
+        assert!(s.events.is_empty());
+        for o in &mut s.organisms[..8] {
+            o.lineage_attitudes.clear();
+            o.energy = 0.2;
+        }
+        s.tick_refugees();
+        assert!(s.events.is_empty());
+        assert_eq!(s.organisms[8].lineage_id.as_str(), "last");
+    }
+
+    #[test]
+    fn a_submerged_host_cannot_offer_a_landing() {
+        let mut s = world();
+        for x in 75..=85 {
+            for y in 45..=55 {
+                s.grid.set(x, y, crate::world::tiles::Tile::Water);
+            }
+        }
+        s.organisms.push(person("guest", "last", 60., Sex::Male));
+        s.tick_refugees();
+        assert_eq!(s.organisms[8].lineage_id.as_str(), "last");
     }
 
     #[test]

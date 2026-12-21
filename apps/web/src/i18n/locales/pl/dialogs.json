@@ -461,7 +461,10 @@
       "competing": "rywalizuje z {name} o tę samą osobę",
       "movedInWith": "zamieszkał z {name}",
       "movedInWithMe": "{name} zamieszkał u mnie",
+      "weeklyService": "obok {name} na cotygodniowym nabożeństwie",
       "fedByChild": "karmiony przez moje dziecko: {name}",
+      "broughtWater": "woda od {name}",
+      "sharedFood": "posiłek od {name}",
       "partedWays": "rozstał się z {name}"
     },
     "category": {
@@ -482,6 +485,8 @@
       "elder": "starszy",
       "event": "zdarzenie",
       "farewell": "pożegnanie",
+      "family": "rodzina",
+      "gift": "prezent",
       "friendship": "przyjaźń",
       "graduated": "ukończenie nauki",
       "hardship": "trudności",

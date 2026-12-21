@@ -1,4 +1,4 @@
-use crate::organism::organism::Organism;
+use crate::organism::organism::{Carried, Organism};
 use crate::sim::simulation::Simulation;
 use crate::sim::spatial::SpatialIndex;
 use crate::sim::world_events::push_event;
@@ -138,6 +138,9 @@ impl<'a> ActionCtx<'a> {
     /// goes back to grass. Food has to come from somewhere: before this,
     /// foraging, herb-gathering and stockpile raids made it from nothing.
     pub fn take_wild_food(&mut self, radius: i32) -> bool {
+        if self.org().room_for(Carried::Food) == 0 {
+            return false;
+        }
         let (ix, iy) = (self.ix, self.iy);
         let mut best: Option<(i32, i32, i32)> = None;
         for dy in -radius..=radius {
@@ -157,35 +160,45 @@ impl<'a> ActionCtx<'a> {
         self.sim.grid.set(x, y, Tile::Grass);
         self.sim.grid.reduce_fertility(x, y, 0.02);
         let o = &mut self.sim.organisms[self.idx];
-        o.inv_food = o.inv_food.saturating_add(1);
+        o.inv_food += 1;
         true
     }
 
     /// Catch a small wild animal within `radius`: it dies and feeds the
     /// hunter. Returns the food gained, 0 when nothing was in reach.
     pub fn catch_small_prey(&mut self, radius: f32) -> u8 {
+        self.catch_game((self.sx, self.sy), radius, false)
+    }
+
+    pub(super) fn check_snare(&mut self, site: (i32, i32)) -> u8 {
+        self.catch_game((site.0 as f32, site.1 as f32), 1.5, true)
+    }
+
+    fn catch_game(&mut self, (x, y): (f32, f32), radius: f32, snare: bool) -> u8 {
         use crate::organism::animal::AnimalKind;
-        let (x, y) = (self.sx, self.sy);
+        let room = self.org().room_for(Carried::Food);
+        if room == 0 {
+            return 0;
+        }
         let prey = self
             .sim
             .animals
             .iter()
             .enumerate()
-            .filter(|(_, a)| a.alive && a.bonded_org.is_none() && !a.sleeping && !a.away)
-            .filter(|(_, a)| {
-                matches!(
-                    a.kind,
-                    AnimalKind::Rabbit
-                        | AnimalKind::Chicken
-                        | AnimalKind::Bird
-                        | AnimalKind::Boar
-                        | AnimalKind::Deer
-                )
+            .filter(|(_, a)| a.alive && !a.is_tame() && !a.sleeping && !a.away && !a.is_young(self.tick))
+            .filter_map(|(i, a)| {
+                // Choose a catch that can be brought home. A deer too big
+                // to carry must not hide a rabbit a little further away.
+                let food: u8 = match a.kind {
+                    AnimalKind::Rabbit | AnimalKind::Chicken | AnimalKind::Bird => 1,
+                    AnimalKind::Deer | AnimalKind::Boar if !snare => 3,
+                    _ => return None,
+                };
+                let distance = (a.x - x).abs() + (a.y - y).abs();
+                (u32::from(food) <= room && distance <= radius).then_some((i, distance, food))
             })
-            .map(|(i, a)| (i, (a.x - x).abs() + (a.y - y).abs()))
-            .filter(|&(_, d)| d <= radius)
             .min_by(|a, b| a.1.total_cmp(&b.1));
-        let Some((i, _)) = prey else {
+        let Some((i, _, food)) = prey else {
             return 0;
         };
         // Game hunted here before is quicker to bolt.
@@ -195,17 +208,13 @@ impl<'a> ActionCtx<'a> {
             return 0;
         }
         self.sim.spook_game(ax, ay, self.idx);
-        let food = match self.sim.animals[i].kind {
-            AnimalKind::Deer | AnimalKind::Boar => 3,
-            _ => 1,
-        };
         self.sim.animals[i].alive = false;
         let cold = matches!(
             self.sim.grid.biome_at(self.ix, self.iy),
             crate::world::tiles::Biome::Tundra | crate::world::tiles::Biome::Taiga
         );
         let o = &mut self.sim.organisms[self.idx];
-        o.inv_food = o.inv_food.saturating_add(food);
+        o.inv_food += food;
         if cold {
             // The hide of a kill in the cold is a good: furs are traded south.
             o.add_land_good("fur", 1);
@@ -498,6 +507,41 @@ mod food_tests {
         assert!(ctx(&mut sim).take_wild_food(2));
         assert_eq!(sim.organisms[0].inv_food, 1);
         assert_eq!(sim.grid.get(101, 100), Tile::Grass, "the patch was not used up");
+    }
+
+    #[test]
+    fn a_full_pack_leaves_food_and_game_for_others() {
+        let mut sim = world();
+        sim.organisms[0].inv_food = sim.organisms[0].carry_max() as u8;
+        sim.grid.set(101, 100, Tile::Food);
+        sim.animals.push(Animal::new(1, 101., 100., AnimalKind::Deer));
+        assert!(!ctx(&mut sim).take_wild_food(3));
+        assert_eq!(sim.grid.get(101, 100), Tile::Food);
+        assert_eq!(ctx(&mut sim).catch_small_prey(4.), 0);
+        assert_eq!(sim.game_wariness(101., 100.), 0.);
+        sim.organisms[0].inv_food -= 1;
+        sim.animals.push(Animal::new(2, 103., 100., AnimalKind::Rabbit));
+        assert_eq!(ctx(&mut sim).catch_small_prey(4.), 1);
+        assert!(sim.animals[0].alive && !sim.animals[1].alive);
+        assert_eq!(sim.organisms[0].room_for(Carried::Food), 0);
+    }
+
+    #[test]
+    fn hunters_spare_the_pen_and_the_young_even_when_food_is_scarce() {
+        let mut sim = world();
+        sim.tick_count = 200;
+        let mut hen = Animal::new(1, 100., 101., AnimalKind::Chicken);
+        hen.keeper = Some("farmers".into());
+        hen.pen = Some((100, 101));
+        let mut fawn = Animal::new(2, 100., 102., AnimalKind::Deer);
+        fawn.born_tick = 199;
+        sim.animals.extend([hen, fawn]);
+        assert_eq!(ctx(&mut sim).catch_small_prey(5.), 0);
+        assert!(sim.animals.iter().all(|a| a.alive));
+        sim.animals[1].born_tick = 0;
+        assert_eq!(ctx(&mut sim).catch_small_prey(5.), 3);
+        assert_eq!(sim.organisms[0].inv_food, 3);
+        assert!(sim.animals[0].alive);
     }
 
     #[test]

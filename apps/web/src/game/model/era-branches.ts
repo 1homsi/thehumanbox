@@ -1,4 +1,4 @@
-import { historicalStyles, historicalIndex } from './historical-styles.ts'
+import { historicalStyles, historicalSlot } from './historical-styles.ts'
 import { ERA_INDEX_TIER, ERA_ORDER, eraIndex } from './era-tier.ts'
 
 export const ERA_BRANCH_NAMES: Record<string, readonly string[]> = {
@@ -388,7 +388,7 @@ export function lookStep(look: number): number {
 }
 
 export function lookIndex(era: string | undefined | null, branch?: string | null): number {
-  const historical = historicalIndex.get(era ?? '')
+  const historical = historicalSlot(era)
   if (historical != null) return firstHistorical + historical
   const step = eraIndex(era)
   if (!branch) return step
@@ -398,7 +398,7 @@ export function lookIndex(era: string | undefined | null, branch?: string | null
 
 export function lookOfName(name: string | undefined | null): number {
   if (!name) return 0
-  const i = historicalIndex.get(name)
+  const i = historicalSlot(name)
   if (i != null) return firstHistorical + i
   return BRANCH_LOOK[normal(name)] ?? eraIndex(name)
 }

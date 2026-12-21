@@ -443,7 +443,10 @@
       "competing": "compite con {name} por la misma persona",
       "movedInWith": "se mudó con {name}",
       "movedInWithMe": "{name} se mudó conmigo",
+      "weeklyService": "me senté con {name} en la ceremonia semanal",
       "fedByChild": "alimentado por mi hijo {name}",
+      "broughtWater": "{name} me trajo agua",
+      "sharedFood": "{name} compartió comida conmigo",
       "partedWays": "se separó de {name}"
     },
     "category": {
@@ -464,6 +467,8 @@
       "elder": "anciano",
       "event": "suceso",
       "farewell": "despedida",
+      "family": "familia",
+      "gift": "regalo",
       "friendship": "amistad",
       "graduated": "graduación",
       "hardship": "penuria",
