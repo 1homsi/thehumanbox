@@ -334,6 +334,10 @@ pub(crate) fn ration(sim: &mut Simulation, tribe: &Tribe) {
             spare = spare.saturating_sub(u32::from(LOAF_MEALS));
             sim.organisms[idx].inv_food = LOAF_MEALS;
             sim.organisms[idx].think("eating bread from the bakery", tick);
+            // Whoever was already handed a portion this round is served.
+            while line.peek().is_some_and(|&next| sim.organisms[next].inv_food > 0) {
+                line.next();
+            }
             // An adult at the front can hand off a portion when that does
             // not bypass a more urgent claim in the line.
             if line.peek().is_some_and(|&next| {
@@ -1380,6 +1384,33 @@ mod bread_tests {
         tribe.members = vec![0, 2];
         ration(&mut sim, &tribe);
         assert_eq!(loaves(&sim), 1);
+    }
+
+    #[test]
+    fn a_child_holding_a_shared_portion_is_not_served_again_over_it() {
+        let (mut sim, mut tribe) = village(7505, 0, true, None);
+        tribe.members = vec![0, 1, 2];
+        for (i, o) in sim.organisms.iter_mut().take(3).enumerate() {
+            o.lineage_id = tribe.lineage.clone().into();
+            o.age = if i == 0 { 5000 } else { 1500 };
+            o.max_age = 10000;
+            o.x = 120.;
+            o.y = 120.;
+            o.wealth = 0;
+            o.inv_food = 0;
+            o.tools.clear();
+            // Equally urgent in the line, but the second child is hungrier: the
+            // adult's spare portion goes past the first child to the second.
+            o.energy = [0.05, 0.18, 0.16][i];
+        }
+        sim.buildings[2].stock = 2;
+        ration(&mut sim, &tribe);
+        assert_eq!(loaves(&sim), 0);
+        assert_eq!(
+            sim.organisms[..3].iter().map(|o| o.inv_food).collect::<Vec<_>>(),
+            [1, 2, 1],
+            "two loaves are four meals"
+        );
     }
 
     #[test]
