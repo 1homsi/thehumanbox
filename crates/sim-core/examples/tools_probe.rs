@@ -163,6 +163,14 @@ fn gear_rows(sim: &Simulation, row: &mut impl FnMut(&str, f64)) {
             .filter(|o| Gear::ALL.iter().any(|&g| o.holds(g)))
             .count() as f64,
     );
+    let spent = |cost: fn((u8, u8)) -> u8| -> f64 {
+        Gear::ALL
+            .iter()
+            .map(|&g| tally.made[g as usize] as f64 * f64::from(cost(g.cost())))
+            .sum()
+    };
+    row("gear_wood", spent(|c| c.0));
+    row("gear_stone", spent(|c| c.1));
     for g in Gear::ALL {
         row(&format!("made_{}", g.key()), tally.made[g as usize] as f64);
         row(&format!("broken_{}", g.key()), tally.broken[g as usize] as f64);
