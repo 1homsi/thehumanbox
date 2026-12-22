@@ -61,6 +61,8 @@ pub struct LibraryTally {
     pub destroyed: u64,
     pub carried_off: u64,
     pub sightings: u64,
+    pub forgotten: u64,
+    pub forgotten_farming: u64,
 }
 
 /// Labels and belongings kept among the discoveries that are not knowledge.
@@ -150,7 +152,7 @@ fn what_to_record(
     author: &Organism,
     organisms: &[Organism],
     counts: &FxHashMap<(&str, &str), u32>,
-    turn: usize,
+    turn: u64,
 ) -> (Vec<String>, Option<BookTopic>) {
     let mut known: BTreeMap<&str, u32> = author.discoveries.iter().map(|d| (d.as_str(), 0)).collect();
     let tribe: Vec<&Organism> = organisms
@@ -173,13 +175,15 @@ fn what_to_record(
     if known.is_empty() {
         return (Vec::new(), None);
     }
+    // Reduced before the cast, so 32-bit and 64-bit builds pick the same records.
+    let first = (turn % known.len() as u64) as usize;
     let mut ranked: Vec<(u32, u32, usize, usize)> = (0..known.len())
         .map(|i| {
             let written = counts
                 .get(&(author.lineage_id.as_str(), known[i].0))
                 .copied()
                 .unwrap_or(0);
-            (written, known[i].1, (i + turn) % known.len(), i)
+            (written, known[i].1, (i + first) % known.len(), i)
         })
         .collect();
     ranked.sort_unstable();
@@ -225,6 +229,8 @@ impl Simulation {
             ("books_destroyed", l.destroyed),
             ("books_carried_off", l.carried_off),
             ("sightings", l.sightings),
+            ("forgotten", l.forgotten),
+            ("forgotten_farming", l.forgotten_farming),
             (
                 "books_shelved",
                 self.books.iter().filter(|b| b.shelf.is_some()).count() as u64,
@@ -248,7 +254,7 @@ impl Simulation {
             }
             let id = self.next_book_id + written.len() as u32;
             let turn = self.tick_count + u64::from(id);
-            let (records, topic) = what_to_record(o, &self.organisms, &counts, turn as usize);
+            let (records, topic) = what_to_record(o, &self.organisms, &counts, turn);
             written.push(Book {
                 id,
                 title: pick_book_title(turn),
@@ -767,6 +773,23 @@ mod tests {
             Some(0),
             "nothing new is still a book to read"
         );
+    }
+
+    #[test]
+    fn what_a_book_records_does_not_depend_on_the_size_of_the_turn() {
+        let mut sim = town();
+        sim.organisms.truncate(1);
+        let known = [
+            "herding", "pottery", "smelting", "weaving", "writing", "medicine", "barter",
+        ];
+        for d in known {
+            sim.organisms[0].discover(d);
+        }
+        let pick = |turn: u64| what_to_record(&sim.organisms[0], &sim.organisms, &recorded(&[]), turn).0;
+        assert_ne!(pick(0), pick(1));
+        for turn in [1 << 32, u64::MAX - 1, u64::MAX] {
+            assert_eq!(pick(turn), pick(turn % known.len() as u64), "turn {turn}");
+        }
     }
 
     #[test]

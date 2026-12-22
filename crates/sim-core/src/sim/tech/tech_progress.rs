@@ -305,15 +305,6 @@ fn spread_tribal_knowledge<'a>(
         if rng.random::<f32>() >= chance {
             continue;
         }
-        // Whoever is asked about it has it fresh in mind again. With few who know
-        // it they are asked often, so lore held by one or two people does not fade.
-        let first = rng.random_range(0..members.len());
-        if let Some(&teacher) = members[first..].iter().chain(&members[..first]).find(|&&m| {
-            let o = &organisms[m];
-            o.alive && o.discoveries.has_id(id)
-        }) {
-            organisms[teacher].discoveries.touch(id);
-        }
         learners.clear();
         learners.extend(members.iter().copied().filter(|&m| {
             let o = &organisms[m];
@@ -321,6 +312,15 @@ fn spread_tribal_knowledge<'a>(
         }));
         if learners.is_empty() {
             continue;
+        }
+        // Whoever teaches it has it fresh in mind again. With few who know it they
+        // teach often, so lore held by one or two people does not fade.
+        let first = rng.random_range(0..members.len());
+        if let Some(&teacher) = members[first..].iter().chain(&members[..first]).find(|&&m| {
+            let o = &organisms[m];
+            o.alive && o.discoveries.has_id(id)
+        }) {
+            organisms[teacher].discoveries.touch(id);
         }
         let pick = learners[rng.random_range(0..learners.len())];
         organisms[pick].discoveries.insert(discovery.to_string());
@@ -755,6 +755,35 @@ mod tests {
             .filter(|&&m| sim.organisms[m].discoveries.contains("printing"))
             .count();
         assert!(knowers >= 2, "the discovery reached another member");
+    }
+
+    #[test]
+    fn only_teaching_someone_keeps_a_discovery_fresh() {
+        let mut sim = Simulation::new(1);
+        sim.organisms.truncate(2);
+        let id = crate::organism::organism::discovery_id("printing");
+        for o in &mut sim.organisms {
+            o.alive = true;
+            o.age = 1000;
+            o.discoveries.remove("printing");
+        }
+        sim.organisms[0].discoveries.insert("printing".to_string());
+        sim.organisms[0].discoveries.pass_days(5);
+        let mut rng = <ChaCha8Rng as rand::SeedableRng>::seed_from_u64(9);
+        let mut spread = |sim: &mut Simulation, members: &[usize]| {
+            for _ in 0..200 {
+                let known = std::iter::once(("printing", id));
+                spread_tribal_knowledge(&mut rng, &mut sim.organisms, members, known, 1.0);
+            }
+        };
+        spread(&mut sim, &[0]);
+        assert!(
+            sim.organisms[0].discoveries.unused_for(5).contains(&id),
+            "nobody to teach"
+        );
+        spread(&mut sim, &[0, 1]);
+        assert!(sim.organisms[1].discoveries.has_id(id));
+        assert!(!sim.organisms[0].discoveries.unused_for(5).contains(&id));
     }
 
     #[test]

@@ -177,6 +177,8 @@ pub(super) fn tick_forgetting(sim: &mut Simulation) {
             }
             if sim.rng.random::<f32>() < fade {
                 o.discoveries.forget(name);
+                sim.library_tally.forgotten += 1;
+                sim.library_tally.forgotten_farming += u64::from(name == "agriculture");
             }
         }
     }
@@ -230,6 +232,7 @@ mod tests {
         assert!(known.contains("test_lore_1"), "used all along");
         assert!(!known.contains("philosophy"));
         assert_eq!(known.len(), 3);
+        assert_eq!(sim.library_tally.forgotten, 64);
     }
 
     #[test]
