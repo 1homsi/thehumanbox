@@ -275,10 +275,17 @@ impl Simulation {
             })
             .collect();
         options.sort_unstable();
-        options
-            .into_iter()
-            .take(4)
-            .find_map(|(_, _, _, _, i)| self.way_between(at, places[i].centre).map(|path| (i, path)))
+        let reachable = |options: &[(u8, bool, i32, u32, usize)]| {
+            options
+                .iter()
+                .take(4)
+                .find_map(|&(_, _, _, _, i)| self.way_between(at, places[i].centre).map(|path| (i, path)))
+        };
+        // With no way to any of those, the nearest of the same standing, whatever they speak.
+        reachable(&options).or_else(|| {
+            options.sort_unstable_by_key(|&(kin, _, distance, id, _)| (kin, distance, id));
+            reachable(&options)
+        })
     }
 
     fn lost_battle_near(&self, lineage: &str, centre: [i32; 2]) -> bool {
