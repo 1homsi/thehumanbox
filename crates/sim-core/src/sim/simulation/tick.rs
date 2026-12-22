@@ -624,6 +624,7 @@ impl Simulation {
         self.organism_columns.invalidate();
         let tick_seed: u64 = self.rng.random();
         self.choosing_tribes = Some(crate::sim::civ::fields::tribe_people_and_plots(self));
+        self.animals_about = Some(SpatialIndex::build_animals(&self.animals, 10));
         let mut choices = self.choose_all(&sensed, &spatial, tick_seed);
         self.choosing_tribes = None;
         for i in 0..n {
@@ -666,6 +667,7 @@ impl Simulation {
         self.glide(&tiers);
         self.coarse_conceptions(&tiers, population_slots_used, &mut lineage_counts, &org_idx_by_id);
         self.learn_from_the_tick(&spatial);
+        self.animals_about = None;
         self.organism_columns.smooth_velocity(&mut self.organisms);
 
         if crate::sim::beat::falls(self.tick_count, 1200) {

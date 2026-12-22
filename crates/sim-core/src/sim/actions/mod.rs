@@ -21,6 +21,7 @@ mod registered;
 mod registry;
 mod reservation;
 mod resolved;
+mod sightings;
 #[cfg(test)]
 mod tests;
 

@@ -1,8 +1,5 @@
-use super::super::ctx::ActionCtx;
+use super::super::{ctx::ActionCtx, sightings};
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    ctx.org_mut().comfort = (ctx.org().comfort + 0.02).min(1.0);
-    ctx.think("listen to birds");
-    ctx.event("life", "listen to birds");
-    0.005
+    sightings::look(ctx, 929, "listen to birds")
 }

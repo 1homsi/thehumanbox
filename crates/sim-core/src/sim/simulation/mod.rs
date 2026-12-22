@@ -104,6 +104,8 @@ pub struct Simulation {
     pub pending_memory_flushes: Vec<PendingMemoryFlush>,
     pub(crate) pending_learning: Vec<organism_tick::PendingLearn>,
     pub(crate) choosing_tribes: Option<HashMap<crate::intern::Sym, (usize, usize)>>,
+    /// Where the animals are, while people choose and act. None the rest of the time.
+    pub(crate) animals_about: Option<super::spatial::SpatialIndex>,
     pub(crate) focus_points: Vec<(i32, i32, u64)>,
     pub lineage_names: HashMap<String, String>,
     pub lineage_strategies: HashMap<String, (String, u64)>,
@@ -359,6 +361,7 @@ impl Simulation {
             pending_memory_flushes: Vec::new(),
             pending_learning: Vec::new(),
             choosing_tribes: None,
+            animals_about: None,
             focus_points: Vec::new(),
             lineage_names: HashMap::default(),
             lineage_strategies: HashMap::default(),
