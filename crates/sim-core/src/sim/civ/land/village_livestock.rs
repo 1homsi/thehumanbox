@@ -449,6 +449,46 @@ mod tests {
     }
 
     #[test]
+    fn empty_handed_herders_can_milk_and_shear_but_not_do_work_that_takes_food() {
+        use crate::sim::{actions::try_apply, era::Era, spatial::SpatialIndex};
+        for (action, kind) in [
+            (2000, AnimalKind::Cow),
+            (2001, AnimalKind::Goat),
+            (2005, AnimalKind::Sheep),
+        ] {
+            let (mut sim, tribe) = herding_tribe(5109);
+            let o = &mut sim.organisms[0];
+            o.x = 120.;
+            o.y = 120.;
+            o.inv_food = 0;
+            o.energy = 0.8;
+            o.age = o.max_age / 2;
+            o.specialty = Some("farmer".into());
+            o.tools.clear();
+            sim.lineage_eras.insert(o.lineage_id, Era::Bronze);
+            sim.tick_count = 300;
+            sim.weather.kind = 0;
+            sim.animals.truncate(1);
+            let a = &mut sim.animals[0];
+            a.kind = kind;
+            a.x = 121.;
+            a.y = 120.;
+            a.energy = 0.8;
+            a.keeper = Some(tribe.lineage.clone());
+            a.pen = Some((121, 120));
+            let spatial = SpatialIndex::build(&sim.organisms, 10);
+            // Slopping the pigs still takes feed in hand.
+            assert_eq!(try_apply(&mut sim, 0, 2021, 120, 120, &spatial), None);
+            let reward = try_apply(&mut sim, 0, action, 120, 120, &spatial);
+            assert!(reward.is_some_and(|r| r > 0.), "action {action} gave {reward:?}");
+            let o = &sim.organisms[0];
+            let wool = o.tools.get("wool").copied().unwrap_or_default();
+            let expected = if kind == AnimalKind::Sheep { (0, 1) } else { (1, 0) };
+            assert_eq!((o.inv_food, wool), expected);
+        }
+    }
+
+    #[test]
     fn milk_taken_at_the_pen_is_not_counted_again_after_reload() {
         use crate::sim::{actions::try_apply, era::Era, spatial::SpatialIndex};
         let (mut sim, tribe) = herding_tribe(5107);

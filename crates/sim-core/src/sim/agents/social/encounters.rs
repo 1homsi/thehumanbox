@@ -3,6 +3,8 @@ use super::*;
 const HOME_GROUND: f32 = 40.0;
 const FRIENDLY: f32 = 0.3;
 
+/// Faces down a stranger from another tribe, which leaves both tribes sourer.
+/// Infants and children neither challenge anyone nor are struck.
 pub fn challenge_stranger(
     org_idx: usize,
     organisms: &mut [Organism],
@@ -11,11 +13,15 @@ pub fn challenge_stranger(
     events: &mut std::collections::VecDeque<Event>,
     history: &mut History,
 ) -> f32 {
+    if !organisms[org_idx].age_stage().can_combat() {
+        return 0.0;
+    }
     let org_lineage = organisms[org_idx].lineage_id;
     let org_id = organisms[org_idx].id;
     let target_idx = spatial
         .ordered_nearby(organisms, organisms[org_idx].x, organisms[org_idx].y, 3)
         .filter(|(i, o)| *i != org_idx && o.alive && o.lineage_id != org_lineage)
+        .filter(|(_, o)| o.age_stage().can_combat())
         .filter(|(_, o)| organisms[org_idx].attitude_toward(&o.lineage_id) < FRIENDLY)
         .filter(|(_, o)| (o.x - organisms[org_idx].x).abs() + (o.y - organisms[org_idx].y).abs() < 3.0)
         .min_by(|(_, a), (_, b)| {

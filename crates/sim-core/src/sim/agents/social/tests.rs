@@ -451,6 +451,8 @@ fn a_challenge_with_nobody_in_reach_leaves_no_trace() {
         test_org("guard", "Guard", "lineage-a", 10.0, 10.0),
         test_org("far", "Far", "lineage-b", 30.0, 10.0),
     ];
+    organisms[0].age = 2500;
+    organisms[1].age = 2500;
     organisms[0].thought = "fishing".into();
     let spatial = SpatialIndex::build(&organisms, 10);
     let mut events = std::collections::VecDeque::new();
@@ -466,6 +468,56 @@ fn a_challenge_with_nobody_in_reach_leaves_no_trace() {
     challenge_stranger(0, &mut organisms, &spatial, 500, &mut events, &mut history);
     assert_eq!(organisms[0].thought, "challenging alone");
     assert_eq!(organisms[0].last_challenged, 500);
+}
+
+#[test]
+fn infants_and_children_neither_challenge_strangers_nor_get_struck() {
+    let (infant, child, teen, adult, elder) = (400, 1000, 1500, 2500, 4500);
+    for (challenger, stranger, fights) in [
+        (infant, adult, false),
+        (child, adult, false),
+        (child, child, false),
+        (adult, infant, false),
+        (adult, child, false),
+        (teen, adult, true),
+        (adult, adult, true),
+        (elder, teen, true),
+    ] {
+        let mut organisms = vec![
+            test_org("one", "One", "lineage-a", 10.0, 10.0),
+            test_org("two", "Two", "lineage-b", 11.0, 10.0),
+        ];
+        organisms[0].age = challenger;
+        organisms[1].age = stranger;
+        let before = organisms[1].health;
+        let spatial = SpatialIndex::build(&organisms, 10);
+        let mut events = std::collections::VecDeque::new();
+        let mut history = History::default();
+        challenge_stranger(0, &mut organisms, &spatial, 500, &mut events, &mut history);
+        let who = format!("aged {challenger} against {stranger}");
+        assert_eq!(history.challenges_total, u64::from(fights), "{who}");
+        assert_eq!(history.tribe_quarrels.len(), usize::from(fights), "{who}");
+        assert_eq!(organisms[1].health < before, fights, "{who}");
+        assert_eq!(organisms[1].attitude_toward("lineage-a") < 0.0, fights, "{who}");
+    }
+}
+
+#[test]
+fn a_child_beside_a_grown_stranger_does_not_shield_them() {
+    let mut organisms = vec![
+        test_org("guard", "Guard", "lineage-a", 10.0, 10.0),
+        test_org("child", "Child", "lineage-b", 10.5, 10.0),
+        test_org("grown", "Grown", "lineage-b", 12.0, 10.0),
+    ];
+    for (o, age) in organisms.iter_mut().zip([2500, 1000, 2500]) {
+        o.age = age;
+    }
+    let spatial = SpatialIndex::build(&organisms, 10);
+    let mut events = std::collections::VecDeque::new();
+    let mut history = History::default();
+    challenge_stranger(0, &mut organisms, &spatial, 500, &mut events, &mut history);
+    assert_eq!(organisms[1].health, 1.0);
+    assert!(organisms[2].health < 1.0);
 }
 
 #[test]

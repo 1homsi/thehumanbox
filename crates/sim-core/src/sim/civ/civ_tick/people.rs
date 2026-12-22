@@ -809,6 +809,85 @@ pub(super) fn candidate_specialties(
     out
 }
 
+/// Pupils one reader helps in a round.
+const READING_GROUP: u8 = 4;
+/// How far (in tiles, either way) a pupil can sit from their tutor.
+const READING_REACH: f32 = 4.;
+/// Side of a square of readers. Wider than the reach, so a pupil's tutors are
+/// always in their own square or one beside it.
+const READING_SQUARE: f32 = 8.;
+
+struct Reader {
+    /// Place in the round's order: the first reader who can help is asked.
+    order: u32,
+    at: (f32, f32),
+    literacy: f32,
+    places: u8,
+}
+
+/// The round's tutors by tribe and place, so a pupil only asks around the
+/// neighborhood. Readers whose group is full are dropped from it.
+#[derive(Default)]
+struct NeighborhoodReaders {
+    squares: crate::hashing::FxHashMap<(crate::intern::Sym, i32, i32), Vec<Reader>>,
+    added: u32,
+}
+
+impl NeighborhoodReaders {
+    fn square(at: (f32, f32)) -> (i32, i32) {
+        (
+            (at.0 / READING_SQUARE).floor() as i32,
+            (at.1 / READING_SQUARE).floor() as i32,
+        )
+    }
+
+    fn add(&mut self, lineage: crate::intern::Sym, at: (f32, f32), literacy: f32) {
+        let (sx, sy) = Self::square(at);
+        self.squares.entry((lineage, sx, sy)).or_default().push(Reader {
+            order: self.added,
+            at,
+            literacy,
+            places: READING_GROUP,
+        });
+        self.added += 1;
+    }
+
+    /// Takes a place with the first reader near `at` who reads better than
+    /// the pupil, and returns how well that tutor reads.
+    fn take_lesson(&mut self, lineage: crate::intern::Sym, at: (f32, f32), literacy: f32) -> Option<f32> {
+        let (sx, sy) = Self::square(at);
+        let mut first: Option<(u32, (i32, i32), usize)> = None;
+        for x in sx - 1..=sx + 1 {
+            for y in sy - 1..=sy + 1 {
+                let Some(group) = self.squares.get(&(lineage, x, y)) else {
+                    continue;
+                };
+                // Each square keeps the round's order: stop at its first match,
+                // or once it cannot come before the one already found.
+                let found = group
+                    .iter()
+                    .enumerate()
+                    .take_while(|(_, r)| first.is_none_or(|(order, ..)| r.order < order))
+                    .find(|(_, r)| {
+                        r.literacy > literacy
+                            && (r.at.0 - at.0).abs().max((r.at.1 - at.1).abs()) <= READING_REACH
+                    });
+                if let Some((i, r)) = found {
+                    first = Some((r.order, (x, y), i));
+                }
+            }
+        }
+        let (_, (x, y), i) = first?;
+        let group = self.squares.get_mut(&(lineage, x, y))?;
+        group[i].places -= 1;
+        let tutor = group[i].literacy;
+        if group[i].places == 0 {
+            group.remove(i);
+        }
+        Some(tutor)
+    }
+}
+
 pub(super) fn tick_education(sim: &mut Simulation) {
     use crate::organism::skills::Skill;
     use crate::sim::cosmos::DAY_LENGTH;
@@ -843,7 +922,7 @@ pub(super) fn tick_education(sim: &mut Simulation) {
     }
     // Readers can take school texts into the neighborhood. Snapshot tutors
     // before lessons so a new reader cannot teach the same round.
-    let mut readers = std::collections::BTreeMap::new();
+    let mut readers = NeighborhoodReaders::default();
     if class_time {
         for o in sim.organisms.iter() {
             // Basic readers can teach letters even before advanced readers
@@ -857,10 +936,7 @@ pub(super) fn tick_education(sim: &mut Simulation) {
                     .get(&o.lineage_id)
                     .is_some_and(|sites| sites.iter().any(|s| s.2 == BuildingKind::School))
             {
-                readers
-                    .entry(o.lineage_id)
-                    .or_insert_with(Vec::new)
-                    .push((o.x, o.y, 4u8, o.literacy));
+                readers.add(o.lineage_id, (o.x, o.y), o.literacy);
             }
         }
     }
@@ -911,16 +987,12 @@ pub(super) fn tick_education(sim: &mut Simulation) {
             && can_study(org)
             && org.infection < 0.4
             && org.water_ticks == 0
-            && readers.get_mut(&org.lineage_id).is_some_and(|group| {
-                let Some(reader) = group.iter_mut().find(|r| {
-                    r.2 > 0 && r.3 > org.literacy && (r.0 - org.x).abs().max((r.1 - org.y).abs()) <= 4.
-                }) else {
-                    return false;
-                };
-                reader.2 -= 1;
-                org.literacy = (org.literacy + 0.035).min(reader.3).min(0.5);
-                true
-            })
+            && readers
+                .take_lesson(org.lineage_id, (org.x, org.y), org.literacy)
+                .is_some_and(|tutor| {
+                    org.literacy = (org.literacy + 0.035).min(tutor).min(0.5);
+                    true
+                })
         {
             org.think("practicing reading with a neighbor", tick);
         } else if org.discoveries.has(Hot::Language) || org.discoveries.has(Hot::Writing) {
@@ -1065,6 +1137,44 @@ mod education_tests {
         tick_education(&mut s);
         assert_eq!(s.organisms[0].literacy, 0.35);
         assert_eq!(s.organisms[0].schooling_ticks, 0);
+    }
+
+    #[test]
+    fn pupils_get_the_same_tutor_as_when_every_reader_was_asked() {
+        use rand::{RngExt, SeedableRng};
+        let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(94);
+        let lineages: [crate::intern::Sym; 2] = ["oak".into(), "elm".into()];
+        let mut readers = NeighborhoodReaders::default();
+        // The search as it was: every reader of the tribe in one list.
+        let mut lists = [Vec::new(), Vec::new()];
+        // Whole tiles in a crowd put many pupils exactly at the reach.
+        for _ in 0..400 {
+            let (x, y) = (rng.random_range(0..60) as f32, rng.random_range(0..40) as f32);
+            let (tribe, literacy) = (rng.random_range(0..2usize), rng.random_range(0.35f32..0.6));
+            readers.add(lineages[tribe], (x, y), literacy);
+            lists[tribe].push((x, y, 4u8, literacy));
+        }
+        let (mut taught, mut turned_away) = (0, 0);
+        for _ in 0..3000 {
+            let (x, y) = (rng.random_range(0..60) as f32, rng.random_range(0..40) as f32);
+            let (tribe, literacy) = (rng.random_range(0..2usize), rng.random_range(0.0f32..0.5));
+            let listed = lists[tribe]
+                .iter_mut()
+                .find(|r| r.2 > 0 && r.3 > literacy && (r.0 - x).abs().max((r.1 - y).abs()) <= 4.)
+                .map(|r| {
+                    r.2 -= 1;
+                    r.3
+                });
+            assert_eq!(readers.take_lesson(lineages[tribe], (x, y), literacy), listed);
+            match listed {
+                Some(_) => taught += 1,
+                None => turned_away += 1,
+            }
+        }
+        assert!(
+            taught > 500 && turned_away > 500,
+            "{taught} taught, {turned_away} turned away"
+        );
     }
 
     #[test]

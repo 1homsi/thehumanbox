@@ -230,6 +230,34 @@ fn ration_line(sim: &Simulation, tribe: &Tribe) -> Vec<usize> {
     line
 }
 
+/// How far (in tiles) someone starving walks to a store on their own.
+const PICKUP_REACH: i32 = 6;
+
+/// The tribe's nearest stocked store within reach, the lowest id on a tie.
+fn nearest_open_store(sim: &Simulation, lineage: crate::intern::Sym, at: (i32, i32)) -> Option<usize> {
+    let (x, y) = at;
+    let mut best: Option<(i32, u32, usize)> = None;
+    sim.buildings.visit_near(x, y, PICKUP_REACH, |i, b| {
+        if b.stock > 0
+            && matches!(
+                b.kind,
+                BuildingKind::Granary | BuildingKind::Warehouse | BuildingKind::Bakery
+            )
+            && b.owner_lineage == Some(lineage)
+            && b.is_operational()
+        {
+            let (bx, by) = b.closest_footprint_tile(x, y);
+            let d = (bx - x).abs().max((by - y).abs());
+            let key = (d, b.id, i);
+            if d <= PICKUP_REACH && best.is_none_or(|old| key < old) {
+                best = Some(key);
+            }
+        }
+        false
+    });
+    best.map(|(_, _, i)| i)
+}
+
 /// Between harvest passes a person in serious trouble can collect a meal
 /// from a nearby open store. Leave distant stores to their own neighborhood.
 pub(crate) fn emergency_pickup(sim: &mut Simulation, idx: usize) {
@@ -243,27 +271,7 @@ pub(crate) fn emergency_pickup(sim: &mut Simulation, idx: usize) {
     {
         return;
     }
-    let Some((i, _, _)) = sim
-        .buildings
-        .iter()
-        .enumerate()
-        .filter(|(_, b)| {
-            b.stock > 0
-                && matches!(
-                    b.kind,
-                    BuildingKind::Granary | BuildingKind::Warehouse | BuildingKind::Bakery
-                )
-                && b.owner_lineage.as_deref() == Some(o.lineage_id.as_str())
-                && b.is_operational()
-        })
-        .map(|(i, b)| {
-            let (x, y) = (o.x as i32, o.y as i32);
-            let (bx, by) = b.closest_footprint_tile(x, y);
-            (i, (bx - x).abs().max((by - y).abs()), b.id)
-        })
-        .filter(|&(_, d, _)| d <= 6)
-        .min_by_key(|&(_, d, id)| (d, id))
-    else {
+    let Some(i) = nearest_open_store(sim, o.lineage_id, (o.x as i32, o.y as i32)) else {
         return;
     };
     let store = &mut sim.buildings[i];
@@ -326,6 +334,10 @@ pub(crate) fn ration(sim: &mut Simulation, tribe: &Tribe) {
             spare = spare.saturating_sub(u32::from(LOAF_MEALS));
             sim.organisms[idx].inv_food = LOAF_MEALS;
             sim.organisms[idx].think("eating bread from the bakery", tick);
+            // Whoever was already handed a portion this round is served.
+            while line.peek().is_some_and(|&next| sim.organisms[next].inv_food > 0) {
+                line.next();
+            }
             // An adult at the front can hand off a portion when that does
             // not bypass a more urgent claim in the line.
             if line.peek().is_some_and(|&next| {
@@ -899,6 +911,58 @@ mod tests {
     }
 
     #[test]
+    fn the_nearby_store_search_picks_the_same_store_as_a_full_scan() {
+        // The search as it was before it used the position index.
+        fn scan(sim: &Simulation, lineage: &str, (x, y): (i32, i32)) -> Option<usize> {
+            sim.buildings
+                .iter()
+                .enumerate()
+                .filter(|(_, b)| {
+                    b.stock > 0
+                        && matches!(
+                            b.kind,
+                            BuildingKind::Granary | BuildingKind::Warehouse | BuildingKind::Bakery
+                        )
+                        && b.owner_lineage.as_deref() == Some(lineage)
+                        && b.is_operational()
+                })
+                .map(|(i, b)| {
+                    let (bx, by) = b.closest_footprint_tile(x, y);
+                    (i, (bx - x).abs().max((by - y).abs()), b.id)
+                })
+                .filter(|&(_, d, _)| d <= 6)
+                .min_by_key(|&(_, d, id)| (d, id))
+                .map(|(i, _, _)| i)
+        }
+        let mut sim = Simulation::new(5016);
+        sim.buildings.clear();
+        // Ids run against list order so ties are settled by id, not position.
+        for n in 0..60u32 {
+            let kind = [
+                BuildingKind::Granary,
+                BuildingKind::Warehouse,
+                BuildingKind::Bakery,
+                BuildingKind::Hut,
+            ][n as usize % 4];
+            let (x, y) = (100 + (n * 7 % 40) as i32, 100 + (n * 11 % 36) as i32);
+            let owner = if n % 5 == 0 { "elm" } else { "oak" };
+            let mut b = Building::new(200 - n, kind, x, y, Some(owner.into()), 0);
+            b.condition = if n % 9 == 0 { 0. } else { 1. };
+            b.stock = u32::from(!n.is_multiple_of(7));
+            sim.buildings.push(b);
+        }
+        let mut found = 0;
+        for x in 90..150 {
+            for y in 90..145 {
+                let near = nearest_open_store(&sim, "oak".into(), (x, y));
+                assert_eq!(near, scan(&sim, "oak", (x, y)), "at {x},{y}");
+                found += usize::from(near.is_some());
+            }
+        }
+        assert!(found > 500, "stores were in reach {found} times");
+    }
+
+    #[test]
     fn urgent_cases_go_first_without_reordering_ordinary_pickups() {
         let mut sim = Simulation::new(5012);
         let tribe = Tribe {
@@ -1320,6 +1384,33 @@ mod bread_tests {
         tribe.members = vec![0, 2];
         ration(&mut sim, &tribe);
         assert_eq!(loaves(&sim), 1);
+    }
+
+    #[test]
+    fn a_child_holding_a_shared_portion_is_not_served_again_over_it() {
+        let (mut sim, mut tribe) = village(7505, 0, true, None);
+        tribe.members = vec![0, 1, 2];
+        for (i, o) in sim.organisms.iter_mut().take(3).enumerate() {
+            o.lineage_id = tribe.lineage.clone().into();
+            o.age = if i == 0 { 5000 } else { 1500 };
+            o.max_age = 10000;
+            o.x = 120.;
+            o.y = 120.;
+            o.wealth = 0;
+            o.inv_food = 0;
+            o.tools.clear();
+            // Equally urgent in the line, but the second child is hungrier: the
+            // adult's spare portion goes past the first child to the second.
+            o.energy = [0.05, 0.18, 0.16][i];
+        }
+        sim.buildings[2].stock = 2;
+        ration(&mut sim, &tribe);
+        assert_eq!(loaves(&sim), 0);
+        assert_eq!(
+            sim.organisms[..3].iter().map(|o| o.inv_food).collect::<Vec<_>>(),
+            [1, 2, 1],
+            "two loaves are four meals"
+        );
     }
 
     #[test]
