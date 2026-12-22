@@ -131,3 +131,10 @@ pub struct Outbreak {
     pub affected_count: u32,
     pub deaths: u32,
 }
+
+impl Outbreak {
+    /// Whether the disease is still running its course; past outbreaks stay on record.
+    pub fn ongoing(&self, tick: u64) -> bool {
+        tick.saturating_sub(self.started_tick) < u64::from(self.kind.duration_ticks())
+    }
+}

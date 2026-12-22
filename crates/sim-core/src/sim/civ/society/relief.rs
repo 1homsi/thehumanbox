@@ -61,12 +61,13 @@ fn chebyshev(a: [i32; 2], b: [i32; 2]) -> i32 {
 
 impl Simulation {
     pub(crate) fn tick_relief(&mut self) {
-        if self.tick_count == 0 || self.tick_count % RELIEF_STEP != RELIEF_STEP / 2 {
+        if self.tick_count == 0 || !crate::sim::beat::lands(self.tick_count, RELIEF_STEP, RELIEF_STEP / 2) {
             return;
         }
         let mut larders = self.larders();
         self.send_relief(&mut larders);
-        if self.tick_count % (DAY_LENGTH * TRIBUTE_EVERY_DAYS) == RELIEF_STEP / 2 {
+        let tribute_every = DAY_LENGTH * TRIBUTE_EVERY_DAYS;
+        for _ in 0..crate::sim::beat::beats(self.tick_count, tribute_every, RELIEF_STEP / 2) {
             self.send_tribute(&mut larders);
         }
     }
@@ -448,5 +449,31 @@ mod relief_tests {
         assert_eq!(l.exportable(), 7);
         l.stock = 32;
         assert_eq!(l.exportable(), 0);
+    }
+
+    #[test]
+    fn a_raced_tribe_counts_as_starving_only_once_its_people_have_looked_for_food() {
+        use crate::world::tiles::Tile;
+        for (food, hungry) in [(true, 0), (false, 2)] {
+            let mut s = Simulation::new(42);
+            s.organisms.truncate(2);
+            for y in 60..140 {
+                for x in 60..140 {
+                    let ripe = food && (x + y) % 5 == 0;
+                    s.grid.set(x, y, if ripe { Tile::Food } else { Tile::Grass });
+                }
+            }
+            for (o, x) in s.organisms.iter_mut().zip([98., 104.]) {
+                (o.x, o.y, o.water_ticks) = (x, 100., 0);
+                o.lineage_id = "oak".into();
+                o.tools.clear();
+                (o.inv_food, o.energy, o.inv_water, o.hydration) = (0, 0.45, 4, 1.0);
+                (o.intent, o.journey, o.wander_target) = (None, None, None);
+            }
+            assert_eq!(s.larders()["oak"].hungry, 2, "before they look, food {food}");
+            let spatial = crate::sim::spatial::SpatialIndex::build(&s.organisms, 10);
+            s.carry_walks(255, &spatial);
+            assert_eq!(s.larders()["oak"].hungry, hungry, "food {food}");
+        }
     }
 }

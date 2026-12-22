@@ -169,7 +169,11 @@ pub fn tick_weather(
     if tick < weather.wet_until {
         apply_wet_aftermath(weather, grid, tick, rng);
         return;
-    } else if weather.wet_until != 0 && tick >= weather.wet_until {
+    }
+    // A raced call only has the ticks since the ground dried for new rain to start in.
+    let mut dry = crate::sim::beat::span();
+    if weather.wet_until != 0 {
+        dry = dry.min(tick - weather.wet_until + 1);
         push_event(events, tick, "weather", "world", "the ground is dry again");
         weather.wet_until = 0;
     }
@@ -181,7 +185,7 @@ pub fn tick_weather(
         "scarcity" => 0.2,
         _ => 1.0,
     };
-    if rng.random::<f32>() < RAIN_BASE_PROB * mult {
+    if rng.random::<f32>() < crate::sim::simulation::town_lod::chance(RAIN_BASE_PROB * mult, dry) {
         let storm = rng.random::<f32>() < 0.22;
         weather.kind = if storm { 2 } else { 1 };
         weather.start_tick = tick;
@@ -198,9 +202,12 @@ pub(super) fn apply_wet_aftermath(
     tick: u64,
     rng: &mut impl Rng,
 ) {
-    if !crate::sim::beat::falls(tick, 30) {
-        return;
+    for at in crate::sim::beat::ticks(tick, 30, 0) {
+        dry_out(weather, grid, at, rng);
     }
+}
+
+fn dry_out(weather: &WeatherState, grid: &mut WorldGrid, at: u64, rng: &mut impl Rng) {
     for _ in 0..3 {
         let x = rng.random_range(1..WIDTH as i32 - 1);
         let y = rng.random_range(1..HEIGHT as i32 - 1);
@@ -209,7 +216,7 @@ pub(super) fn apply_wet_aftermath(
             *grid.fire_intensity_mut(x, y) = 0.0;
         }
     }
-    if crate::sim::beat::falls(tick, 60) {
+    if at.is_multiple_of(60) {
         let _ = weather;
         for _ in 0..4 {
             let x = rng.random_range(1..WIDTH as i32 - 1);

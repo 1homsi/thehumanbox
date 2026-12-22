@@ -226,6 +226,7 @@ impl Organism {
                 .saturating_sub((self.traits.curiosity * 300.0) as u64)
                 .max(300);
             let offset = id_hash % period;
+            // Rare on purpose, racing or not: asked for every tick of a raced turn, everyone would roam.
             if tick % period == offset && !rooted {
                 let angle = ((id_hash ^ tick.wrapping_mul(0x9E37_79B9_7F4A_7C15)) % 6283) as f32 * 0.001;
                 let dist = 150.0 + self.traits.curiosity * 400.0;

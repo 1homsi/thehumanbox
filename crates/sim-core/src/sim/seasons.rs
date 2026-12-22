@@ -193,26 +193,30 @@ impl Simulation {
     /// gods) a season to prepare; the hard ones arrive as winter does.
     fn tick_winter_omen(&mut self) {
         use crate::sim::config::SEASON_LENGTH;
-        let into_year = self.tick_count % (SEASON_LENGTH * 4);
-        if into_year == SEASON_LENGTH {
-            self.hard_winter_ahead = self.rng.random::<f32>() < HARD_WINTER_CHANCE;
-            if self.hard_winter_ahead {
-                self.announce_winter(
-                    "the elders fear a hard winter",
-                    "\u{2744}\u{FE0F} The elders fear a hard winter.",
-                );
+        for at in crate::sim::beat::ticks(self.tick_count, SEASON_LENGTH, 0) {
+            match at / SEASON_LENGTH % 4 {
+                1 => {
+                    self.hard_winter_ahead = self.rng.random::<f32>() < HARD_WINTER_CHANCE;
+                    if self.hard_winter_ahead {
+                        self.announce_winter(
+                            "the elders fear a hard winter",
+                            "\u{2744}\u{FE0F} The elders fear a hard winter.",
+                        );
+                    }
+                }
+                2 => {
+                    self.hard_winter = self.hard_winter_ahead;
+                    self.hard_winter_ahead = false;
+                    if self.hard_winter {
+                        self.announce_winter(
+                            "a hard winter has come",
+                            "\u{2744}\u{FE0F} A hard winter has come.",
+                        );
+                    }
+                }
+                3 => self.hard_winter = false,
+                _ => {}
             }
-        } else if into_year == SEASON_LENGTH * 2 {
-            self.hard_winter = self.hard_winter_ahead;
-            self.hard_winter_ahead = false;
-            if self.hard_winter {
-                self.announce_winter(
-                    "a hard winter has come",
-                    "\u{2744}\u{FE0F} A hard winter has come.",
-                );
-            }
-        } else if into_year == SEASON_LENGTH * 3 {
-            self.hard_winter = false;
         }
     }
 
@@ -560,6 +564,53 @@ mod tests {
             sim.tick_winter_omen();
             assert!(!sim.hard_winter, "spring ends a hard winter");
         }
+        assert!((4..=24).contains(&hard), "{hard} hard winters in 40");
+    }
+
+    #[test]
+    fn a_raced_world_has_the_same_hard_winters_as_a_walked_one() {
+        let years = 30;
+        let winters = |start: u64, stride: u64| {
+            use rand::SeedableRng;
+            let mut sim = Simulation::new(4);
+            sim.rng = rand_chacha::ChaCha8Rng::seed_from_u64(9);
+            crate::sim::beat::set_span(stride);
+            let mut hard = Vec::new();
+            for call in 1..=years * 4 * SEASON_LENGTH / stride {
+                sim.tick_count = start + call * stride;
+                sim.tick_winter_omen();
+                assert!(!sim.hard_winter || sim.season() == "scarcity");
+                assert!(!sim.hard_winter_ahead || sim.season() == "decline");
+                let year = sim.tick_count / (SEASON_LENGTH * 4);
+                if sim.hard_winter && hard.last() != Some(&year) {
+                    hard.push(year);
+                }
+            }
+            crate::sim::beat::set_span(1);
+            hard
+        };
+        for start in [0, 100, 2_999, 3_001] {
+            let walked = winters(start, 1);
+            assert!(walked.len() >= 3, "{walked:?}");
+            assert_eq!(winters(start, 256), walked, "from {start}");
+        }
+    }
+
+    #[test]
+    fn a_stride_over_two_seasons_takes_their_turns_in_order() {
+        let mut sim = Simulation::new(4);
+        crate::sim::beat::set_span(2 * SEASON_LENGTH);
+        let mut hard = 0;
+        for year in 0..40 {
+            sim.tick_count = year * 4 * SEASON_LENGTH + 2 * SEASON_LENGTH;
+            sim.tick_winter_omen();
+            assert!(!sim.hard_winter_ahead);
+            hard += u32::from(sim.hard_winter);
+            sim.tick_count += 2 * SEASON_LENGTH;
+            sim.tick_winter_omen();
+            assert!(!sim.hard_winter);
+        }
+        crate::sim::beat::set_span(1);
         assert!((4..=24).contains(&hard), "{hard} hard winters in 40");
     }
 

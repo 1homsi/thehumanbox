@@ -368,4 +368,26 @@ mod tests {
         let guests = sim.organisms.iter().filter(|o| o.wander_target.is_some()).count();
         assert!(guests <= GUESTS, "guests {guests}");
     }
+
+    #[test]
+    fn a_guest_who_arrived_since_their_last_turn_still_joins_the_wedding() {
+        for stride in [1, 256] {
+            for (late, joins) in [(false, true), (true, false)] {
+                let mut s = village();
+                s.stride = stride;
+                s.organisms[0].partner_id = Some(s.organisms[1].id.to_string());
+                s.organisms[1].partner_id = Some(s.organisms[0].id.to_string());
+                s.gather_wedding(0, 1);
+                let trip = s.organisms[2].journey.clone().unwrap();
+                (s.organisms[2].x, s.organisms[2].y) = (trip.target.0 as f32, trip.target.1 as f32);
+                s.tick_count = trip.expires_at + s.turn_every() - 2 + u64::from(late);
+                s.validate_or_assign_wander_target(2, None, None);
+                let joined = s.organisms[2]
+                    .life_log
+                    .iter()
+                    .any(|e| e.text.contains("celebrated the wedding"));
+                assert_eq!(joined, joins, "stride {stride}, late {late}");
+            }
+        }
+    }
 }

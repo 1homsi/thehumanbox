@@ -171,3 +171,163 @@ fn lava_kills_whoever_stands_on_it() {
     lava_pass(&mut sim, 1);
     assert!(sim.organisms[idx].health < 0.0, "the person on lava dies");
 }
+
+/// Of 600 clear stretches of 256 ticks, the share in which `begins` came true.
+fn share_begun(stride: u64, mut begins: impl FnMut(u64, &mut rand_chacha::ChaCha8Rng) -> bool) -> f32 {
+    use rand::SeedableRng;
+    let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(5);
+    crate::sim::beat::set_span(stride);
+    let begun = (0..600u64)
+        .filter(|n| (1..=256 / stride).any(|call| begins(n * 256 + call * stride, &mut rng)))
+        .count();
+    crate::sim::beat::set_span(1);
+    begun as f32 / 600.0
+}
+
+#[test]
+fn rain_starts_as_often_in_a_raced_world() {
+    let mut grid = WorldGrid::new(42);
+    let share = |stride: u64, grid: &mut WorldGrid| {
+        let mut physics = PhysicsEngine::new();
+        share_begun(stride, |tick, rng| {
+            let mut weather = WeatherState::default();
+            tick_weather(
+                &mut weather,
+                grid,
+                &mut physics,
+                &mut [],
+                tick,
+                "recovery",
+                &mut VecDeque::new(),
+                rng,
+            );
+            weather.kind != 0
+        })
+    };
+    let expected = 1.0 - (1.0 - RAIN_BASE_PROB * 2.2).powi(256);
+    let (walked, raced) = (share(1, &mut grid), share(256, &mut grid));
+    assert!((walked - expected).abs() < 0.05, "{walked}, not {expected}");
+    assert!((raced - expected).abs() < 0.05, "{raced}, not {expected}");
+}
+
+#[test]
+fn rain_after_a_wet_spell_only_has_the_dry_ticks_to_start_in() {
+    let mut grid = WorldGrid::new(42);
+    let mut physics = PhysicsEngine::new();
+    let share = share_begun(256, |tick, rng| {
+        let mut weather = WeatherState {
+            wet_until: tick - 9,
+            ..Default::default()
+        };
+        tick_weather(
+            &mut weather,
+            &mut grid,
+            &mut physics,
+            &mut [],
+            tick,
+            "recovery",
+            &mut VecDeque::new(),
+            rng,
+        );
+        weather.kind != 0
+    });
+    assert!(share < 0.04, "{share}");
+}
+
+#[test]
+fn droughts_and_sickness_come_as_often_in_a_raced_world() {
+    let mut history = super::super::simulation::History::default();
+    let mult = 40.0;
+    let mut grid = WorldGrid::new(42);
+    let mut drought = |stride: u64| {
+        share_begun(stride, |tick, rng| {
+            let mut drought = DroughtState::default();
+            tick_drought(
+                &mut drought,
+                &mut grid,
+                &[],
+                &WeatherState::default(),
+                tick,
+                "abundance",
+                mult,
+                &mut history,
+                &mut VecDeque::new(),
+                rng,
+            );
+            drought.active
+        })
+    };
+    let expected = 1.0 - (1.0 - DROUGHT_BASE_PROB * mult).powi(256);
+    for stride in [1, 256] {
+        let share = drought(stride);
+        assert!(
+            (share - expected).abs() < 0.06,
+            "{share}, not {expected}, at {stride}"
+        );
+    }
+    let mut sim = crate::sim::simulation::Simulation::new(42);
+    sim.organisms.truncate(1);
+    let mut outbreak = |stride: u64| {
+        share_begun(stride, |tick, rng| {
+            let before = rng.clone();
+            sim.organisms[0].infection = 0.0;
+            tick_outbreak(
+                &mut sim.organisms,
+                &mut sim.grid,
+                tick,
+                "abundance",
+                mult,
+                &mut history,
+                &mut VecDeque::new(),
+                rng,
+            );
+            // A wave draws its centre and reach after the roll that starts it.
+            let mut rolled = before;
+            let _ = rolled.random::<f32>();
+            rolled != *rng
+        })
+    };
+    let expected = 1.0 - (1.0 - OUTBREAK_BASE_PROB * mult).powi(256);
+    for stride in [1, 256] {
+        let share = outbreak(stride);
+        assert!(
+            (share - expected).abs() < 0.06,
+            "{share}, not {expected}, at {stride}"
+        );
+    }
+}
+
+#[test]
+fn a_raced_rain_relieves_a_drought_by_every_tick_it_falls() {
+    use rand::SeedableRng;
+    let mut grid = WorldGrid::new(42);
+    let mut history = super::super::simulation::History::default();
+    let mut rng = rand::rngs::StdRng::seed_from_u64(7);
+    let rain = WeatherState {
+        kind: 1,
+        ..Default::default()
+    };
+    for stride in [1u64, 256] {
+        let mut drought = DroughtState {
+            active: true,
+            ..Default::default()
+        };
+        crate::sim::beat::set_span(stride);
+        for call in 1..=512 / stride {
+            tick_drought(
+                &mut drought,
+                &mut grid,
+                &[],
+                &rain,
+                call * stride,
+                "abundance",
+                1.0,
+                &mut history,
+                &mut VecDeque::new(),
+                &mut rng,
+            );
+        }
+        crate::sim::beat::set_span(1);
+        assert_eq!(drought.rain_relief, 512, "at {stride}");
+    }
+}

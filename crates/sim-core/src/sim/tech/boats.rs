@@ -323,7 +323,7 @@ impl Simulation {
             i
         } else {
             if self.organisms.is_empty()
-                || self.tick_count % self.organisms.len() as u64 != idx as u64
+                || !crate::sim::beat::lands_in_turn(self.tick_count, self.organisms.len() as u64, idx as u64)
                 || person.age < person.max_age / 100 * 35
                 || person.energy < 0.65
                 || person.hydration < 0.65

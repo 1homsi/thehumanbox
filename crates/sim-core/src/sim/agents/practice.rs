@@ -120,6 +120,7 @@ fn opening(kind: Kind, era: Era) -> Option<(Skill, &'static str)> {
 impl Simulation {
     pub(crate) fn practice_trade(&mut self, idx: usize, spatial: &SpatialIndex) {
         let now = self.tick_count;
+        let every = self.turn_every();
         let o = &self.organisms[idx];
         let here = (o.x as i32, o.y as i32);
         let safe = o.alive
@@ -164,7 +165,7 @@ impl Simulation {
                 return;
             }
             let me = &mut self.organisms[idx];
-            let since = *shift.started.get_or_insert(now);
+            let since = *shift.started.get_or_insert(now + 1 - every);
             if now - since < 10 {
                 me.shift = Some(shift);
                 me.think(shift.task, now);
@@ -196,8 +197,12 @@ impl Simulation {
             return;
         }
         // One staggered opening per day, with no full map scans.
-        if !(90..150).contains(&(now % DAY_LENGTH))
-            || !self.on_minute(60, idx as u64)
+        let starting = if crate::sim::beat::racing() {
+            self.on_minute(DAY_LENGTH, 90 + (idx as u64 + 30) % 60)
+        } else {
+            (90..150).contains(&(now % DAY_LENGTH)) && self.on_minute(60, idx as u64)
+        };
+        if !starting
             || !safe
             || o.energy < 0.65
             || o.hydration < 0.65
@@ -330,8 +335,9 @@ impl Simulation {
         if let Some((_, target, shift)) = best {
             let me = &mut self.organisms[idx];
             me.shift = Some(shift);
-            me.intent =
-                Some(Intent::new(Purpose::Work, here, target, 0, Some(17), shift.task, now).staying(72));
+            me.intent = Some(
+                Intent::new(Purpose::Work, here, target, 0, Some(17), shift.task, now).staying(71 + every),
+            );
             me.think("walking to my shift", now);
         }
     }
@@ -581,5 +587,31 @@ mod tests {
         s.buildings[0].damage = 1.;
         s.practice_trade(0, &SpatialIndex::build(&s.organisms, 10));
         assert!(s.organisms[0].intent.is_none());
+    }
+
+    #[test]
+    fn a_raced_worker_finishes_the_shift_they_walked_to() {
+        for stride in [1, 256] {
+            let mut s = factory_world();
+            s.stride = stride;
+            s.turn_dt = s.turn_every();
+            s.tick_count = 120;
+            let spatial = SpatialIndex::build(&s.organisms, 8);
+            s.practice_trade(0, &spatial);
+            let target = s.organisms[0].intent.expect("a shift to walk to").target;
+            (s.organisms[0].x, s.organisms[0].y) = (target.0 as f32, target.1 as f32);
+            for _ in 0..11 {
+                s.tick_count += s.turn_every();
+                if s.is_night() {
+                    s.tick_count += 200;
+                }
+                assert!(s.organisms[0].intent.is_none_or(|i| s.tick_count < i.until));
+                s.practice_trade(0, &spatial);
+                if s.organisms[0].shift.is_none() {
+                    break;
+                }
+            }
+            assert_eq!(s.organisms[0].thought, "finished a shift", "stride {stride}");
+        }
     }
 }

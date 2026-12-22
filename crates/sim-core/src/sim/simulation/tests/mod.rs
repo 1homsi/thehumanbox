@@ -26,6 +26,7 @@ mod eras;
 mod feedback;
 mod movement;
 mod persistence;
+mod racing;
 mod strategy;
 mod summoned_wolves;
 mod views;

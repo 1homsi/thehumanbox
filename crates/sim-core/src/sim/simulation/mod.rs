@@ -44,7 +44,7 @@ mod separation;
 mod strategy;
 mod territory;
 mod tick;
-mod town_lod;
+pub(crate) mod town_lod;
 mod tribe_chronicle;
 mod types;
 pub(crate) mod wary_game;

@@ -257,9 +257,7 @@ pub(super) fn announce_outbreaks(sim: &mut Simulation) {
         if n < 5 || kind.lethality() < 0.01 {
             continue;
         }
-        let ongoing = sim.outbreaks.iter().any(|ob| {
-            ob.kind == kind && tick.saturating_sub(ob.started_tick) < u64::from(kind.duration_ticks())
-        });
+        let ongoing = sim.outbreaks.iter().any(|ob| ob.kind == kind && ob.ongoing(tick));
         if ongoing {
             continue;
         }

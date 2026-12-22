@@ -414,13 +414,12 @@ pub(super) fn pick_leaders(sim: &mut Simulation, lineages: &[String]) {
             )
         {
             let year = crate::sim::cosmos::YEAR_LENGTH_TICKS;
-            let phase = tick % year;
-            if tick >= year - crate::sim::cosmos::DAY_LENGTH
-                && (phase == year - crate::sim::cosmos::DAY_LENGTH || phase == 0)
-            {
+            let campaign = crate::sim::beat::lands(tick, year, year - crate::sim::cosmos::DAY_LENGTH);
+            let vote = tick > 0 && crate::sim::beat::falls(tick, year);
+            if campaign || vote {
                 let incumbent = primary_idx;
                 let challenger = candidates.iter().find(|c| c.0 != incumbent).unwrap().0;
-                if phase != 0 {
+                if campaign {
                     for i in [incumbent, challenger] {
                         let candidate = &mut sim.organisms[i];
                         let pitch = if candidate.wealth <= 1 {
@@ -431,7 +430,8 @@ pub(super) fn pick_leaders(sim: &mut Simulation, lineages: &[String]) {
                         candidate.think(pitch, tick);
                         push_event(&mut sim.events, tick, "campaign", &candidate.name, pitch);
                     }
-                } else {
+                }
+                if vote {
                     let score = |i| candidates.iter().find(|c| c.0 == i).unwrap().1;
                     let (base_a, base_b) = (score(incumbent), score(challenger));
                     let voters = franchise(sim, candidates, universal);

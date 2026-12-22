@@ -52,14 +52,10 @@ pub(in crate::sim::civ) fn tick_season_change(sim: &mut Simulation) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
     use crate::sim::config::{SEASONS, SEASON_LENGTH};
     let tick = sim.tick_count;
-    if tick == 0 {
+    if tick == 0 || !crate::sim::beat::falls(tick, SEASON_LENGTH) {
         return;
     }
-    let prev = ((tick - 1) / SEASON_LENGTH) as usize % SEASONS.len();
     let now = (tick / SEASON_LENGTH) as usize % SEASONS.len();
-    if prev == now {
-        return;
-    }
     let s = SEASONS[now];
     let (headline, mem_text, emotion, salience) = match s {
         "abundance" => (

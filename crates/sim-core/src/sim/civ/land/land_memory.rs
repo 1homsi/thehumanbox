@@ -198,9 +198,12 @@ fn covered_tiles(sim: &Simulation) -> FxHashSet<(i32, i32)> {
 
 impl Simulation {
     pub(crate) fn tick_land_memory(&mut self) {
-        if self.tick_count == 0 || self.tick_count % LAND_STEP != LAND_PHASE {
-            return;
+        for _ in 0..crate::sim::beat::beats(self.tick_count, LAND_STEP, LAND_PHASE) {
+            self.land_memory_day();
         }
+    }
+
+    fn land_memory_day(&mut self) {
         let emissions = self.smog.iter().map(|s| s.strength).sum::<f32>();
         // Approach the current emissions target over many seasons. Clean
         // technology allows the anomaly to decay on the same time scale.

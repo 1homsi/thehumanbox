@@ -108,7 +108,9 @@ impl Simulation {
     pub(crate) fn tick_market_crowds(&mut self) {
         let tick = self.tick_count;
         let phase = tick % MARKET_DAY_TICKS;
-        if tick == 0 || phase >= MARKET_CROWD_TICKS {
+        let open = phase < MARKET_CROWD_TICKS;
+        let closing = crate::sim::beat::lands(tick, MARKET_DAY_TICKS, MARKET_CROWD_TICKS - 1);
+        if tick == 0 || !(open || closing) {
             return;
         }
         let squares = market_squares(self);
@@ -116,7 +118,6 @@ impl Simulation {
             return;
         }
         let day = tick / MARKET_DAY_TICKS;
-        let closing = phase == MARKET_CROWD_TICKS - 1;
         let mut standing: BTreeMap<String, Vec<usize>> = BTreeMap::new();
         for idx in 0..self.organisms.len() {
             let o = &self.organisms[idx];
@@ -140,11 +141,12 @@ impl Simulation {
             }
             let fit = o.energy > 0.6 && o.hydration > 0.5 && o.health > 0.5;
             let free = o.journey.is_none() && o.wander_target.is_none();
-            if distance > MARKET_CALL_REACH
+            if !open
+                || distance > MARKET_CALL_REACH
                 || !fit
                 || !free
                 || !(day + idx as u64).is_multiple_of(3)
-                || tick % 20 != idx as u64 % 20
+                || !crate::sim::beat::lands(tick, 20, idx as u64)
             {
                 continue;
             }

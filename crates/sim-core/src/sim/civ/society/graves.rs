@@ -327,6 +327,28 @@ mod tests {
     }
 
     #[test]
+    fn a_mourner_who_arrived_since_their_last_turn_still_pays_respects() {
+        for stride in [1, 256] {
+            for (late, grief) in [(false, 88), (true, 100)] {
+                let mut s = world();
+                s.stride = stride;
+                s.organisms.truncate(1);
+                let o = &mut s.organisms[0];
+                (o.lineage_id, o.x, o.y) = ("clan".into(), 100., 100.);
+                (o.energy, o.hydration, o.grief_ticks) = (1., 1., 100);
+                (o.fear_level, o.wander_target) = (0., None);
+                s.grave_queue.push(("clan".into(), 100., 100.));
+                s.tick_graves();
+                let trip = s.organisms[0].journey.clone().unwrap();
+                (s.organisms[0].x, s.organisms[0].y) = (trip.target.0 as f32, trip.target.1 as f32);
+                s.tick_count = trip.expires_at + s.turn_every() - 2 + u64::from(late);
+                s.validate_or_assign_wander_target(0, None, None);
+                assert_eq!(s.organisms[0].grief_ticks, grief, "stride {stride}, late {late}");
+            }
+        }
+    }
+
+    #[test]
     fn grieving_neighbors_walk_to_the_burial_and_overflow_waits() {
         let mut sim = world();
         for o in sim.organisms.iter_mut().take(3) {

@@ -34,7 +34,7 @@ impl Simulation {
 
         // Passive territory: organisms gradually stamp their lineage onto land they inhabit.
         // Those with borders/territory discovery claim a wider radius around home.
-        if self.tick_count % 40 == (idx as u64 % 40) {
+        if crate::sim::beat::lands_in_turn(self.tick_count, 40, idx as u64) {
             let has_borders = self.organisms[idx].discoveries.has(Hot::Territory)
                 || self.organisms[idx].discoveries.has(Hot::Borders);
             let (hx, hy) = (

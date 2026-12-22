@@ -315,7 +315,7 @@ impl Simulation {
     }
 
     pub(crate) fn tick_nations(&mut self) {
-        if self.tick_count == 0 || self.tick_count % NATION_STEP != NATION_PHASE {
+        if self.tick_count == 0 || !crate::sim::beat::lands(self.tick_count, NATION_STEP, NATION_PHASE) {
             return;
         }
         let census = self.nation_census();

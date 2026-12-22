@@ -138,6 +138,11 @@ mod tests {
             s.organisms[0].x += 1.;
             assert_eq!(s.buildings[0].stock, 1);
         }
+        let mut raced = village();
+        let mut choice = decide::choice_of("winter_ration", raced.winter_ration_step(0).unwrap().1);
+        raced.finish_round(0, &mut choice);
+        assert_eq!((choice.action, choice.at), (EAT, (114, 100)));
+        assert_eq!(raced.organisms[0].x, s.organisms[0].x);
         s.organisms[1].x = 114.;
         for i in 0..2 {
             assert_eq!(s.winter_ration_step(i), Some((0, EAT)));

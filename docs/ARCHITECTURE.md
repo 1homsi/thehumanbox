@@ -124,6 +124,13 @@ is 5000×), and what 5000× delivers is about ten times what it was.
   research, crops, carts, trains, ferries, lava and weather run once for each
   of their beats in the stride. Other systems with a period shorter than the
   stride run once per call.
+  Never test `tick_count % period` directly: with this stride most phases are
+  never landed on. Use `beat::lands`, `beat::beats` when something fades or
+  adds up per beat, `beat::ticks` when the tick of the beat matters, and
+  `beat::lands_in_turn` inside a person's turn.
+- Chances rolled every tick (rain, drought, a wave of sickness) are rolled
+  once at the chance of the whole stride (`town_lod::chance`), and rain on a
+  drought and wear on structures count every tick covered.
 - Each person takes a full turn every 512 ticks, which at this stride is
   every second call. A job chosen on that turn is done for the whole time
   until the next one, and the chances rolled on a turn (pairing, teaching,
@@ -148,10 +155,11 @@ is 5000×), and what 5000× delivers is about ten times what it was.
 
 At every other speed the stride is 1 and none of this runs: the same seed
 gives the same world as before. A world that has raced does not match the
-same seed played slowly. Over 24 seeds and 21,000 raced ticks, people alive
-are 3% fewer, births 4% fewer, eras 5% and buildings 3% behind normal play.
-Starvation is higher (35 against 10 per world), fights are rare (6 against
-41), and lessons learned by watching drop by 7%.
+same seed played slowly. Over 96 seeds and 100,000 raced ticks, a world loses
+about 2 people to hunger and 2 to thirst, and ends with 326 alive. Normal play
+loses about 4 and 1 in 41,000 ticks and has 333 alive. Racing still differs in
+three known ways: fights are rare, fevers hang on far longer, and diseases do
+less harm per tick.
 
 ## How an organism decides
 
