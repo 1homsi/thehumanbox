@@ -22,9 +22,7 @@ pub fn tick_drought(
     rng: &mut impl Rng,
 ) {
     if drought.active {
-        if weather.is_raining() {
-            drought.rain_relief += crate::sim::beat::span();
-        }
+        drought.rain_relief += weather.rained(tick, drought.start_tick);
         let effective_elapsed = (tick - drought.start_tick) + drought.rain_relief;
         if effective_elapsed >= DROUGHT_DURATION {
             end_drought(drought, grid, tick, events);

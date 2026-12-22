@@ -210,6 +210,32 @@ mod tests {
     }
 
     #[test]
+    fn conscription_leaves_teens_alone_under_a_child_labour_ban() {
+        for banned in [false, true] {
+            let mut sim = prepare_lineage(0x60_0003);
+            let government = sim.governments.get_mut(LINEAGE).unwrap();
+            government.treasury = 10;
+            government.laws.push(Law {
+                kind: LawKind::MilitaryService,
+                enacted_tick: 1,
+            });
+            if banned {
+                government.laws.push(Law {
+                    kind: LawKind::ChildLabour,
+                    enacted_tick: 1,
+                });
+            }
+            for i in 1..5 {
+                sim.organisms[i].health = 0.2;
+            }
+            sim.organisms[3].health = 1.0;
+            sim.organisms[3].age = sim.organisms[3].max_age * 30 / 100;
+            run_action(&mut sim, 302);
+            assert_eq!(sim.organisms[3].specialty.is_none(), banned);
+        }
+    }
+
+    #[test]
     fn signing_treaty_creates_a_conflict_blocking_reciprocal_agreement() {
         let mut sim = prepare_neighboring_lineages(0x60_0004);
         sim.tick_count = 40;

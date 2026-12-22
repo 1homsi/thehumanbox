@@ -166,6 +166,7 @@ impl Simulation {
             &mut self.events,
             &mut self.rng,
         );
+        let stormed = self.weather.stormed(self.tick_count);
         tick_weather(
             &mut self.weather,
             &mut self.grid,
@@ -756,8 +757,12 @@ impl Simulation {
         self.check_animal_catches();
 
         {
-            let storm = self.weather.kind >= 2;
-            let decay = if storm { 0.00025 } else { 0.000025 } * stride as f32;
+            let stormed = if stride > 1 {
+                stormed
+            } else {
+                u64::from(self.weather.kind >= 2)
+            };
+            let decay = 0.00025 * stormed as f32 + 0.000025 * (stride - stormed) as f32;
             let mut promote = Vec::new();
             let mut demote = Vec::new();
             let mut to_remove = Vec::new();

@@ -177,4 +177,19 @@ mod tests {
         s.tick_count = 100;
         assert_eq!(s.winter_ration_step(0), None);
     }
+
+    #[test]
+    fn a_raced_round_that_breaks_off_at_food_is_chosen_again() {
+        let mut s = village();
+        s.grid.set(105, 100, Tile::Food);
+        let mut choice = decide::choice_of("winter_ration", s.winter_ration_step(0).unwrap().1);
+        choice.at = (100, 100);
+        s.finish_round(0, &mut choice);
+        assert_eq!(s.organisms[0].x, 105.);
+        assert_ne!(
+            choice.at,
+            (105, 100),
+            "the step off the food is not theirs to take"
+        );
+    }
 }

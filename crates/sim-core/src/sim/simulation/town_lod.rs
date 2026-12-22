@@ -1007,17 +1007,18 @@ impl Simulation {
                     o.x = x as f32;
                     o.y = y as f32;
                 }
+                let mut left = steps - taken as u64;
                 let o = &mut self.organisms[idx];
                 if in_reach {
                     o.rethink = true;
                     o.wander_target = None;
                     if starving && fishes && self.grid.get(o.x as i32, o.y as i32) != Tile::Food {
-                        let spare = (steps - taken as u64) / CATCH_TICKS;
-                        let catch = spare.clamp(1, CATCH_MOST) as u8;
-                        o.inv_food = o.inv_food.saturating_add(catch);
+                        let catch = (left / CATCH_TICKS).clamp(1, CATCH_MOST);
+                        left = left.saturating_sub(catch * CATCH_TICKS);
+                        o.inv_food = o.inv_food.saturating_add(catch as u8);
                         o.think("caught a fish", tick);
                     }
-                    self.carried_meal(idx, steps - taken as u64, hungry, spatial);
+                    left = self.carried_meal(idx, left, hungry, spatial);
                 } else if way.found {
                     o.wander_target = way.steps.last().copied();
                 } else if o
@@ -1026,7 +1027,6 @@ impl Simulation {
                 {
                     o.wander_target = None;
                 }
-                let mut left = steps - taken as u64;
                 if thirsty {
                     left = self.find_water(idx, left, seek);
                 }
@@ -1255,12 +1255,14 @@ impl Simulation {
         walked
     }
 
-    fn carried_meal(&mut self, idx: usize, steps: u64, hungry: f32, spatial: &SpatialIndex) {
+    /// Eats, gathers and drinks where they stand. Returns what is left of `left` ticks after the gathering.
+    fn carried_meal(&mut self, idx: usize, mut left: u64, hungry: f32, spatial: &SpatialIndex) -> u64 {
         let o = &self.organisms[idx];
         if o.energy < hungry && o.inv_food == 0 && self.eat_food_here(idx, spatial) {
-            self.gather_around(idx, (steps / GATHER_TICKS).min(GATHER_MOST));
+            left -= self.gather_around(idx, (left / GATHER_TICKS).min(GATHER_MOST)) * GATHER_TICKS;
         }
         self.drink_here(idx);
+        left
     }
 
     fn drink_here(&mut self, idx: usize) {
@@ -1895,6 +1897,38 @@ mod tests {
                 "wet {wet}: {}",
                 o.inv_food
             );
+        }
+    }
+
+    #[test]
+    fn gathering_uses_up_time_that_cannot_be_walked_again() {
+        use crate::world::grid::WorldGrid;
+        for (steps, drinks) in [(15, false), (40, true)] {
+            let mut s = Simulation::new(81);
+            s.organisms.truncate(1);
+            s.buildings.clear();
+            for x in 50..=150 {
+                for y in 50..=150 {
+                    s.grid.set(x, y, Tile::Grass);
+                    s.grid.depth[WorldGrid::idx(x, y)] = 0.;
+                }
+            }
+            for x in 100..=102 {
+                s.grid.set(x, 100, Tile::Food);
+            }
+            s.grid.set(110, 100, Tile::Water);
+            s.grid.depth[WorldGrid::idx(110, 100)] = 0.5;
+            let o = &mut s.organisms[0];
+            (o.x, o.y, o.energy, o.hydration, o.water_ticks) = (100., 100., 0.1, 0.2, 0);
+            (o.inv_food, o.inv_water) = (0, 0);
+            o.tools.clear();
+            o.water_memory.clear();
+            o.discoveries.remove("fishing");
+            let spatial = SpatialIndex::build(&s.organisms, 10);
+            s.carry_walks(steps, &spatial);
+            let o = &s.organisms[0];
+            assert_eq!(o.inv_food, 2, "gathers both patches in {steps}");
+            assert_eq!(o.hydration > 0.5, drinks, "in {steps} ticks");
         }
     }
 }

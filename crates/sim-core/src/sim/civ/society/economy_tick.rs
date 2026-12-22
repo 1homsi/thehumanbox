@@ -65,11 +65,10 @@ pub fn tick_economy(sim: &mut Simulation, tick: u64) {
     if tick == 0 {
         return;
     }
-    let cycles = crate::sim::beat::beats(tick, FISCAL_CYCLE, 0);
-    if cycles > 0 {
-        run_fiscal_cycle(sim, tick);
+    for at in crate::sim::beat::ticks(tick, FISCAL_CYCLE, 0) {
+        run_fiscal_cycle(sim, at);
         for government in sim.governments.values_mut() {
-            government.ease_tax_rate(cycles);
+            government.ease_tax_rate(1);
         }
     }
     if crate::sim::beat::falls(tick, crate::sim::cosmos::DAY_LENGTH) {
@@ -98,6 +97,13 @@ struct FiscalPolicy {
     military_service: bool,
     child_labour_ban: bool,
     era: Era,
+}
+
+impl FiscalPolicy {
+    /// Whether the law keeps `org` off every payroll, private or public.
+    fn bars(&self, org: &crate::organism::organism::Organism) -> bool {
+        self.child_labour_ban && org.age_stage() == crate::sim::age_stage::AgeStage::Teen
+    }
 }
 
 fn run_fiscal_cycle(sim: &mut Simulation, tick: u64) {
@@ -167,10 +173,9 @@ fn run_fiscal_cycle(sim: &mut Simulation, tick: u64) {
         if !org.alive || org.age_stage() == crate::sim::age_stage::AgeStage::Elder {
             continue;
         }
-        if org.age_stage() == crate::sim::age_stage::AgeStage::Teen
-            && policies
-                .get(org.lineage_id.as_str())
-                .is_some_and(|policy| policy.child_labour_ban)
+        if policies
+            .get(org.lineage_id.as_str())
+            .is_some_and(|policy| policy.bars(org))
         {
             continue;
         }
@@ -364,7 +369,10 @@ fn fund_public_services(sim: &mut Simulation, policies: &HashMap<String, FiscalP
             .get(org.lineage_id.as_str())
             .map(|g| g.treasury.saturating_sub(already_spent))
             .unwrap_or(0);
-        let specialty = org.specialty.as_deref().unwrap_or("");
+        let specialty = match org.specialty.as_deref() {
+            Some(trade) if !policy.bars(org) => trade,
+            _ => "",
+        };
 
         let wage = if org.age_stage() == crate::sim::age_stage::AgeStage::Elder {
             // Retirement keeps expertise for teaching but ends payroll. Support
@@ -423,7 +431,7 @@ fn fund_public_services(sim: &mut Simulation, policies: &HashMap<String, FiscalP
             .saturating_sub(spent.get(lid).copied().unwrap_or(0));
     }
 
-    if crate::sim::beat::falls(tick, 2400) {
+    if tick.is_multiple_of(2400) {
         for (lid, amount) in spent.iter().filter(|(_, amount)| **amount > 0) {
             push_event(
                 &mut sim.events,
@@ -1283,5 +1291,65 @@ mod tests {
             assert_eq!(sim.organisms[0].inv_food, if banned { 3 } else { 2 });
             assert_eq!(sim.organisms[1].wealth, 1);
         }
+    }
+
+    #[test]
+    fn a_child_labour_ban_ends_public_pay_for_teens_but_not_their_relief() {
+        for (banned, trade) in [false, true]
+            .into_iter()
+            .flat_map(|b| ["teacher", "healer", "soldier"].map(|t| (b, t)))
+        {
+            let mut sim = Simulation::new(73);
+            sim.organisms.truncate(1);
+            let org = &mut sim.organisms[0];
+            org.alive = true;
+            (org.age, org.max_age) = (1200, 4000);
+            org.lineage_id = "guard".into();
+            org.specialty = Some(trade.into());
+            org.wealth = 0;
+            org.inv_food = 0;
+            let mut government = Government::new("guard".into(), GovernmentKind::Republic, 1);
+            government.treasury = 20;
+            let mut laws = vec![
+                LawKind::Education,
+                LawKind::Healthcare,
+                LawKind::MilitaryService,
+                LawKind::SafetyNet,
+            ];
+            if banned {
+                laws.push(LawKind::ChildLabour);
+            }
+            government.laws.extend(laws.into_iter().map(|kind| Law {
+                kind,
+                enacted_tick: 1,
+            }));
+            sim.governments.insert("guard".into(), government);
+            sim.lineage_eras.insert("guard".into(), Era::Industrial);
+            run_fiscal_cycle(&mut sim, 240);
+            assert_eq!(sim.organisms[0].wealth == 1, banned, "{trade}");
+            assert_eq!(
+                sim.organisms[0].has_tool("rifle"),
+                !banned && trade == "soldier",
+                "{trade}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_raced_call_pays_every_fiscal_cycle_it_covers() {
+        let mut sim = Simulation::new(72);
+        sim.organisms.truncate(1);
+        let org = &mut sim.organisms[0];
+        org.alive = true;
+        (org.age, org.max_age) = (2000, 4000);
+        org.lineage_id = "mill".into();
+        org.specialty = Some("farmer".into());
+        (org.inv_food, org.wealth) = (4, 0);
+        // Ticks 952 to 1207 hold the cycles that end at 960 and 1200.
+        sim.tick_count = 1207;
+        crate::sim::beat::set_span(256);
+        tick_economy(&mut sim, 1207);
+        crate::sim::beat::set_span(1);
+        assert_eq!((sim.organisms[0].inv_food, sim.organisms[0].wealth), (2, 2));
     }
 }

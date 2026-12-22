@@ -3,7 +3,8 @@ use crate::organism::people_index::PeopleIndex;
 
 impl Simulation {
     /// A round (to a snare, a weir or the granary) is walked a step a turn and kept nowhere, so between two
-    /// raced turns it would be forgotten: walk it to its end here.
+    /// raced turns it would be forgotten: walk it to its end here. A round that breaks off on the way (at food
+    /// underfoot, say) leaves the choice behind at the tile it was made from, so they choose again.
     pub(super) fn finish_round(&mut self, idx: usize, choice: &mut Choice) {
         const LONGEST: usize = 24;
         let night = self.is_night();
@@ -17,14 +18,15 @@ impl Simulation {
             let Some(next) = next else {
                 return;
             };
-            choice.action = next;
             let Some(&(dx, dy)) = DIRECTIONS.get(next) else {
+                choice.action = next;
+                let o = &self.organisms[idx];
+                choice.at = (o.x as i32, o.y as i32);
                 return;
             };
             let o = &mut self.organisms[idx];
             o.x += dx as f32;
             o.y += dy as f32;
-            choice.at = (o.x as i32, o.y as i32);
         }
     }
 
@@ -590,7 +592,7 @@ impl Simulation {
         // A single step away from remembered danger or fire was undone by the
         // next tick's routine, so people flip-flopped on the spot. Commit to the
         // retreat by aiming the wander target further along the flee step.
-        if action < 8 && matches!(new_thought.as_deref(), Some("avoiding danger" | "heat dangerous")) {
+        if action < 8 && retreating(new_thought.as_deref()) {
             let (dx, dy) = DIRECTIONS[action];
             let o = &mut self.organisms[idx];
             let (ox, oy) = (o.x as i32, o.y as i32);
@@ -614,6 +616,11 @@ impl Simulation {
         f.decision_origin = decision_origin;
         f.new_thought = new_thought;
     }
+}
+
+/// Whether this is what someone thinks as they back away from fire or a place they remember as dangerous.
+pub(super) fn retreating(thought: Option<&str>) -> bool {
+    matches!(thought, Some("avoiding danger" | "heat dangerous"))
 }
 
 /// True when home is within 40 tiles and lies on the far side of the threat from the person, so running for home is running away.

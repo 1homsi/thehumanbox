@@ -305,6 +305,7 @@ fn a_raced_rain_relieves_a_drought_by_every_tick_it_falls() {
     let mut rng = rand::rngs::StdRng::seed_from_u64(7);
     let rain = WeatherState {
         kind: 1,
+        duration: 600,
         ..Default::default()
     };
     for stride in [1u64, 256] {
@@ -330,4 +331,56 @@ fn a_raced_rain_relieves_a_drought_by_every_tick_it_falls() {
         crate::sim::beat::set_span(1);
         assert_eq!(drought.rain_relief, 512, "at {stride}");
     }
+}
+
+#[test]
+fn a_raced_rain_counts_only_while_it_falls() {
+    use rand::SeedableRng;
+    let mut grid = WorldGrid::new(42);
+    let mut rng = rand::rngs::StdRng::seed_from_u64(7);
+    let mut rain = WeatherState {
+        kind: 1,
+        start_tick: 256,
+        duration: 300,
+        ..Default::default()
+    };
+    let mut drought = DroughtState {
+        active: true,
+        start_tick: 512,
+        ..Default::default()
+    };
+    crate::sim::beat::set_span(256);
+    tick_drought(
+        &mut drought,
+        &mut grid,
+        &[],
+        &rain,
+        768,
+        "abundance",
+        1.0,
+        &mut super::super::simulation::History::default(),
+        &mut VecDeque::new(),
+        &mut rng,
+    );
+    tick_weather(
+        &mut rain,
+        &mut grid,
+        &mut crate::physics::engine::PhysicsEngine::new(),
+        &mut [],
+        768,
+        "abundance",
+        &mut VecDeque::new(),
+        &mut rng,
+    );
+    let storm = WeatherState {
+        kind: 2,
+        start_tick: 512,
+        duration: 100,
+        ..Default::default()
+    };
+    let stormed = storm.stormed(768);
+    crate::sim::beat::set_span(1);
+    assert_eq!(drought.rain_relief, 44, "the rain ended at 556");
+    assert_eq!((rain.kind, rain.wet_until), (0, 556 + 1200));
+    assert_eq!(stormed, 70, "a storm weakens into rain after 70% of its time");
 }

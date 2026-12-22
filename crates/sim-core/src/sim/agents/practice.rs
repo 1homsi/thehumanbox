@@ -614,4 +614,43 @@ mod tests {
             assert_eq!(s.organisms[0].thought, "finished a shift", "stride {stride}");
         }
     }
+
+    #[test]
+    fn a_child_labour_ban_ends_a_shift_and_a_working_day_already_begun() {
+        use crate::sim::agents::routine::Group;
+        use crate::sim::civ::government::{Government, GovernmentKind, Law, LawKind};
+        for banned in [false, true] {
+            let mut s = factory_world();
+            s.tick_count = 120;
+            s.organisms[0].age = 1200;
+            let id = s.organisms[0].lineage_id.to_string();
+            s.organisms[0].routine = None;
+            s.keep_routine(0);
+            assert!(s.organisms[0].routine.is_some_and(|r| r.group == Group::Worker));
+            s.practice_trade(0, &SpatialIndex::build(&s.organisms, 10));
+            assert!(s.organisms[0].shift.is_some());
+            let mut g = Government::new(id.clone(), GovernmentKind::Republic, 1);
+            if banned {
+                g.laws.push(Law {
+                    kind: LawKind::ChildLabour,
+                    enacted_tick: 121,
+                });
+            }
+            s.governments.insert(id, g);
+            s.organisms[0].work = Some(crate::sim::agents::daily_work::WorkPlan {
+                skill: Skill::Woodcutting,
+                spot: (101, 100),
+                until: 500,
+                harvest: false,
+                misses: 0,
+            });
+            s.tick_count = 121;
+            s.keep_routine(0);
+            let o = &s.organisms[0];
+            assert_eq!(o.shift.is_none(), banned);
+            assert_eq!(o.intent.is_none(), banned);
+            assert_eq!(o.work.is_none(), banned);
+            assert_eq!(o.routine.is_some_and(|r| r.group == Group::Child), banned);
+        }
+    }
 }

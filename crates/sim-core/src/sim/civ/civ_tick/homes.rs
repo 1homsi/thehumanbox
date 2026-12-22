@@ -194,10 +194,12 @@ pub(super) fn tick_building_auras(sim: &mut Simulation) {
         return;
     }
 
-    for org in sim.organisms.iter_mut() {
-        if !org.alive {
+    for i in 0..sim.organisms.len() {
+        if !sim.organisms[i].alive {
             continue;
         }
+        let barred = sim.barred_from_work(&sim.organisms[i]);
+        let org = &mut sim.organisms[i];
         for (bx, by, owner, kind) in &auras {
             if let Some(o) = owner {
                 if o != &org.lineage_id {
@@ -231,9 +233,7 @@ pub(super) fn tick_building_auras(sim: &mut Simulation) {
                     }
                 }
                 BK::Bank => {
-                    if org.specialty.as_deref() == Some("merchant")
-                        || org.specialty.as_deref() == Some("banker")
-                    {
+                    if !barred && matches!(org.specialty.as_deref(), Some("merchant" | "banker")) {
                         org.wealth = org.wealth.saturating_add(1);
                     }
                 }

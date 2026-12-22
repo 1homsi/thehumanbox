@@ -249,7 +249,8 @@ impl Simulation {
         let day = tick / DAY_LENGTH;
         let phase = tick % DAY_LENGTH;
         let stale = self.organisms[idx].routine.is_none_or(|r| r.day != day);
-        if !stale || (self.organisms[idx].routine.is_some() && phase < idx as u64 % 60) {
+        let outlawed = self.stop_barred_work(idx);
+        if !outlawed && (!stale || (self.organisms[idx].routine.is_some() && phase < idx as u64 % 60)) {
             return;
         }
         let routine = self.plan_routine(idx, day);
