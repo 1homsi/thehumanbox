@@ -155,10 +155,11 @@ is 5000×), and what 5000× delivers is about ten times what it was.
 
 At every other speed the stride is 1 and none of this runs: the same seed
 gives the same world as before. A world that has raced does not match the
-same seed played slowly. Over 24 seeds and 21,000 raced ticks, people alive
-are 3% fewer, births 4% fewer, eras 5% and buildings 3% behind normal play.
-Starvation is higher (35 against 10 per world), fights are rare (6 against
-41), and lessons learned by watching drop by 7%.
+same seed played slowly. Over 96 seeds and 100,000 raced ticks, a world loses
+about 2 people to hunger and 2 to thirst, and ends with 326 alive. Normal play
+loses about 4 and 1 in 41,000 ticks and has 333 alive. Racing still differs in
+three known ways: fights are rare, fevers hang on far longer, and diseases do
+less harm per tick.
 
 ## How an organism decides
 
