@@ -1799,4 +1799,85 @@ mod mind_tests {
             .into_iter()
             .all(once_per_decision));
     }
+
+    #[test]
+    fn a_craft_is_done_once_in_a_long_working_day_and_not_taken_up_again() {
+        use crate::organism::skills::Skill;
+        use crate::sim::agents::daily_work::WorkPlan;
+        use crate::sim::agents::routine::{Group, Routine};
+        let mut sim = Simulation::new(5);
+        sim.weather.kind = 0;
+        sim.tick_count = 5 * crate::sim::cosmos::DAY_LENGTH + 200;
+        let idx = sim.organisms.iter().position(|o| o.alive).expect("someone alive");
+        for x in 100..=110 {
+            for y in 95..=105 {
+                sim.grid.set(x, y, Tile::Sand);
+            }
+        }
+        let until = sim.tick_count + 400;
+        let o = &mut sim.organisms[idx];
+        o.age = o.max_age / 2;
+        o.tools.clear();
+        o.discover("spear");
+        o.journey = None;
+        o.inv_wood = 9;
+        o.routine = Some(Routine {
+            day: 5,
+            group: Group::Worker,
+            season: 0,
+            home: (105, 100),
+            play: (105, 100),
+            workshop: None,
+            work_spot: Some((105, 100)),
+            gather: None,
+            school: None,
+            festival: None,
+            centre: Some((105, 100)),
+            water: None,
+        });
+        for skill in [
+            Skill::Fishing,
+            Skill::Woodcutting,
+            Skill::Quarrying,
+            Skill::Hunting,
+            Skill::Farming,
+            Skill::Foraging,
+        ] {
+            let plan = WorkPlan {
+                skill,
+                spot: (105, 100),
+                until,
+                harvest: false,
+                misses: 0,
+            };
+            assert!(!once_per_decision(plan.action().0), "{skill:?} is a job");
+            sim.organisms[idx].work = Some(plan);
+        }
+        perform(&mut sim, idx, 51, 64, 0.9, 0);
+        assert_eq!(sim.organisms[idx].tools.get("spear"), Some(&1));
+        assert_eq!(
+            sim.organisms[idx].inv_wood, 8,
+            "wood went into more than one spear"
+        );
+
+        let spatial = SpatialIndex::build(&sim.organisms, 10);
+        let hungry = spatial.subset(|_| false);
+        for at_work in [true, false] {
+            let o = &mut sim.organisms[idx];
+            o.last_action = Some(51);
+            o.wander_target = None;
+            if !at_work {
+                (o.work, o.routine) = (None, None);
+            }
+            let sensed = sim.dormant_sensed(idx, false, 64);
+            let next = sim.dormant_choice(
+                &sensed,
+                decide::choice_rng(1, idx),
+                &spatial,
+                &hungry,
+                &mut Vec::new(),
+            );
+            assert_ne!(next.action, 51, "at work: {at_work}");
+        }
+    }
 }

@@ -1,5 +1,6 @@
 use super::super::ctx::ActionCtx;
 use crate::organism::gear::Gear;
+use crate::organism::organism::Carried;
 use crate::organism::skills::{success_chance, Skill};
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
@@ -11,6 +12,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     // With a basket on their arm they clear a second patch beside the first.
     let basket = ctx.org().gear_for(Skill::Foraging);
     let second = picked && basket == Some(Gear::Basket) && ctx.take_wild_food(2);
+    let extra = extra.min(ctx.org().room_for(Carried::Food).min(255) as u8);
     let units = if picked { 1 + extra + u8::from(second) } else { 0 };
     ctx.sim.note_work(ctx.idx, Skill::Foraging, basket, units);
     if picked {

@@ -196,12 +196,13 @@ fn cairns_and_what_travellers_carry_in_mind_survive_a_save() {
     act(&mut sim, 0, CAIRN);
     sim.organisms[0].scouted = true;
     sim.organisms[0].outlook = Some((100, 100, 7));
+    sim.organisms[0].cairn_way = Some((40, 100));
     let loaded = Simulation::from_save(77, sim.to_save_state());
     assert_eq!(loaded.waymarks, sim.waymarks);
     let (was, is) = (&sim.organisms[0], &loaded.organisms[0]);
     assert_eq!(
-        (is.last_mark, is.outlook, is.scouted),
-        (was.last_mark, was.outlook, was.scouted)
+        (is.last_mark, is.outlook, is.scouted, is.cairn_way),
+        (was.last_mark, was.outlook, was.scouted, was.cairn_way)
     );
     assert_eq!(is.last_mark, Some((100, 100)));
 }
@@ -271,4 +272,176 @@ fn retracing_steps_leads_home_by_the_last_mark() {
         Some((40, 100)),
         "sent the wrong way"
     );
+}
+
+/// The step `idx` chooses by day, among walking and resting.
+fn step(sim: &Simulation, idx: usize) -> (i32, i32) {
+    use crate::organism::organism::DIRECTIONS;
+    let mut rng = <rand_chacha::ChaCha8Rng as rand::SeedableRng>::seed_from_u64(7);
+    let (action, thought) = sim.organisms[idx].choose_action(
+        &sim.grid,
+        &Default::default(),
+        sim.tick_count,
+        0.0,
+        &[],
+        false,
+        0,
+        &mut rng,
+        false,
+        "test",
+        &[0, 1, 2, 3, 4, 5, 6, 7, 17],
+    );
+    assert!(action < 8, "{action} {thought:?}");
+    DIRECTIONS[action]
+}
+
+/// A cairn at (100, 100) pointing to (40, 100), and someone in need ten tiles east of it, far from home.
+fn lost(hungry: bool) -> Simulation {
+    let mut sim = plain(2);
+    sim.organisms[0].inv_stone = 1;
+    act(&mut sim, 0, CAIRN);
+    sim.organisms[0].alive = false;
+    let o = &mut sim.organisms[1];
+    o.x = 110.0;
+    (o.home_x, o.home_y) = (170.0, 50.0);
+    (o.energy, o.hydration) = if hungry { (0.3, 0.9) } else { (0.9, 0.3) };
+    (o.health, o.fear_level, o.infection) = (1.0, 0.0, 0.0);
+    o.intent = None;
+    sim
+}
+
+#[test]
+fn someone_in_need_goes_by_the_cairn_before_a_far_memory_but_after_what_is_near() {
+    for hungry in [true, false] {
+        let recall = |sim: &mut Simulation, place| {
+            let o = &mut sim.organisms[1];
+            let memory = if hungry {
+                &mut o.food_memory
+            } else {
+                &mut o.water_memory
+            };
+            memory.clear();
+            memory.insert(place, 0.9);
+        };
+        let mut sim = lost(hungry);
+        recall(&mut sim, (170, 100));
+        assert_eq!(step(&sim, 1).0, 1, "nothing but the memory to go by");
+        pass_by(&mut sim);
+        assert_eq!(step(&sim, 1).0, -1, "hungry {hungry}: the cairn was passed over");
+
+        let mut near = lost(hungry);
+        recall(&mut near, (170, 100));
+        pass_by(&mut near);
+        recall(&mut near, (140, 100));
+        assert_eq!(
+            step(&near, 1).0,
+            1,
+            "hungry {hungry}: a place they know close by was passed over"
+        );
+
+        let mut seen = lost(hungry);
+        recall(&mut seen, (170, 100));
+        pass_by(&mut seen);
+        let tile = if hungry { Tile::Food } else { Tile::Water };
+        seen.grid.set(114, 100, tile);
+        assert_eq!(
+            step(&seen, 1).0,
+            1,
+            "hungry {hungry}: walked away from what they need"
+        );
+    }
+}
+
+#[test]
+fn a_lost_traveller_walks_by_the_cairn_to_the_home_it_points_to() {
+    let mut sim = lost(true);
+    sim.organisms[1].food_memory.insert((170, 100), 0.9);
+    let mut read = false;
+    for _ in 0..90 {
+        pass_by(&mut sim);
+        read |= sim.organisms[1].cairn_read.is_some();
+        if (sim.organisms[1].x - 40.0).abs() <= READ_WITHIN as f32 {
+            break;
+        }
+        let (dx, dy) = step(&sim, 1);
+        sim.organisms[1].x += dx as f32;
+        sim.organisms[1].y += dy as f32;
+    }
+    assert!(read);
+    assert!(sim.organisms[1].x <= 44.0, "strayed to {}", sim.organisms[1].x);
+    assert_eq!(sim.organisms[1].cairn_way, None, "there");
+}
+
+#[test]
+fn a_fed_traveller_forgets_the_way_the_cairn_showed() {
+    let mut sim = lost(true);
+    pass_by(&mut sim);
+    assert_eq!(sim.organisms[1].cairn_way, Some((100, 100)));
+    sim.organisms[1].energy = 0.9;
+    pass_by(&mut sim);
+    assert_eq!(sim.organisms[1].cairn_way, None);
+}
+
+#[test]
+fn someone_racing_home_reads_the_cairns_they_passed() {
+    let mut sim = lost(true);
+    sim.waymarks[&patch((100, 100))].water = Some((110, 104));
+    let o = &mut sim.organisms[1];
+    (o.x, o.y) = (170.0, 100.0);
+    (o.home_x, o.home_y) = (170.0, 100.0);
+    sim.tick_count += 256;
+    crate::sim::beat::set_span(256);
+    sim.tick_waymarks(&[(100, 100), (60, 100)]);
+    crate::sim::beat::set_span(1);
+    assert!(sim.organisms[1].water_memory.contains_key(&(110, 104)));
+}
+
+#[test]
+fn climbing_higher_the_same_day_shows_more() {
+    let mut sim = plain(1);
+    sim.grid.set(122, 100, Tile::Food);
+    assert!(sim.look_over(0));
+    assert!(sim.organisms[0].food_memory.is_empty());
+    sim.organisms[0].x = 102.0;
+    assert!(!sim.look_over(0), "the same flat ground twice");
+    sim.grid.elevation[WorldGrid::idx(102, 100)] = 1.0;
+    assert!(sim.look_over(0));
+    assert!(sim.organisms[0].food_memory.contains_key(&(122, 100)));
+    sim.organisms[0].x = 100.0;
+    assert!(!sim.look_over(0), "back down there is nothing new");
+}
+
+#[test]
+fn a_scout_who_had_already_looked_around_still_brings_the_news_home() {
+    let mut sim = plain(2);
+    sim.grid.set(104, 100, Tile::Food);
+    assert!(sim.look_over(0));
+    sim.organisms[0].begin_journey((100, 100), "scouting new land", 0);
+    sim.validate_or_assign_wander_target(0, None, None);
+    assert!(sim.organisms[0].scouted);
+}
+
+#[test]
+fn a_scout_keeps_the_news_until_someone_hears_it() {
+    let mut sim = plain(3);
+    sim.organisms[2].lineage_id = "strangers".into();
+    let scout = &mut sim.organisms[0];
+    scout.food_memory.insert((104, 100), 0.9);
+    scout.scouted = true;
+    scout.x = 41.0;
+    sim.organisms[2].x = 41.0;
+    pass_by(&mut sim);
+    assert!(sim.organisms[0].scouted, "told to nobody");
+    assert_eq!(sim.waymark_tally.reports, 0);
+    sim.organisms[1].x = 43.0;
+    pass_by(&mut sim);
+    assert!(sim.organisms[1].food_memory.contains_key(&(104, 100)));
+    assert!(!sim.organisms[0].scouted);
+    assert_eq!(sim.waymark_tally.reports, 1);
+
+    // With nothing to tell there is nothing to keep.
+    sim.organisms[0].food_memory.clear();
+    sim.organisms[0].scouted = true;
+    pass_by(&mut sim);
+    assert!(!sim.organisms[0].scouted);
 }

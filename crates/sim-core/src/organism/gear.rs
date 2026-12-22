@@ -122,14 +122,23 @@ impl Organism {
     }
 
     /// Takes one new piece, or one already worn by `worn` uses. `false` when their hands are full of them.
+    /// The wear of a spare adds to that of the piece in hand; two pieces with only one's use left make one.
     pub fn receive_gear(&mut self, gear: Gear, worn: u8) -> bool {
         let held = self.tools.get(gear.key()).copied().unwrap_or(0);
         if held >= MOST_HELD {
             return false;
         }
-        if held == 0 {
-            self.gear_worn[gear as usize] = worn.min(gear.uses() - 1);
+        let in_hand = if held == 0 {
+            0
+        } else {
+            self.gear_worn[gear as usize]
+        };
+        let worn = in_hand + worn.min(gear.uses() - 1);
+        if worn >= gear.uses() {
+            self.gear_worn[gear as usize] = worn - gear.uses();
+            return true;
         }
+        self.gear_worn[gear as usize] = worn;
         self.tools.insert(gear.key().to_string(), held + 1);
         true
     }
@@ -174,7 +183,14 @@ impl Organism {
     pub fn hunting_edge(&self) -> f32 {
         if self.gear_for(Skill::Hunting).is_some() {
             0.22
-        } else if self.discoveries.contains("stone_tools") || self.discoveries.contains("spear") {
+        } else {
+            self.unarmed_edge()
+        }
+    }
+
+    /// What someone with no weapon in hand adds to those odds.
+    pub fn unarmed_edge(&self) -> f32 {
+        if self.discoveries.contains("stone_tools") || self.discoveries.contains("spear") {
             0.12
         } else if self.discoveries.contains("hunt") {
             0.06
@@ -255,5 +271,24 @@ mod tests {
         assert_eq!(o.own_weapon(), Some(Gear::Spear));
         o.give_tool("sword");
         assert_eq!(o.own_weapon(), None);
+    }
+
+    #[test]
+    fn a_worn_spare_does_not_come_back_new() {
+        let uses = Gear::Axe.uses();
+        let mut o = person();
+        o.receive_gear(Gear::Axe, 5);
+        o.receive_gear(Gear::Axe, 7);
+        let left = |o: &Organism| {
+            u8::from(o.holds(Gear::Axe)) * o.tools.get("axe").copied().unwrap_or(0) * uses
+                - o.gear_worn[Gear::Axe as usize]
+        };
+        assert_eq!((o.tools["axe"], left(&o)), (2, 2 * uses - 12));
+
+        // Two with hardly a use left are worth one between them.
+        let mut o = person();
+        o.receive_gear(Gear::Axe, uses - 1);
+        assert!(o.receive_gear(Gear::Axe, uses - 2));
+        assert_eq!((o.tools["axe"], left(&o)), (1, 3));
     }
 }

@@ -220,6 +220,8 @@ pub struct Organism {
     pub outlook: Option<(i32, i32, u64)>,
     /// The last cairn they read, and when.
     pub cairn_read: Option<(i32, i32, u64)>,
+    /// The cairn, or the home it points to, that someone in need is making for.
+    pub cairn_way: Option<(i32, i32)>,
     /// Back from scouting with news not yet told at home.
     pub scouted: bool,
     /// Goods the land gave this person (clay, salt, ore, spice, ochre, fur), each
@@ -396,6 +398,7 @@ impl Organism {
             last_mark: None,
             outlook: None,
             cairn_read: None,
+            cairn_way: None,
             scouted: false,
             goods: BTreeMap::new(),
             diseases: Vec::new(),

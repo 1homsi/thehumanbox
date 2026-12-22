@@ -110,6 +110,22 @@ fn worth_telling(memory: &FxHashMap<Place, f32>, at: Place) -> Option<Place> {
         .min_by_key(|&place| (chebyshev(place, at), place))
 }
 
+impl Organism {
+    fn in_need(&self) -> bool {
+        self.hydration < IN_NEED || self.energy < IN_NEED
+    }
+
+    /// The way a cairn shows, when it is nearer than `known`, the place someone in need would go to by
+    /// memory. What they know within a fair walk comes first.
+    pub(crate) fn cairn_before(&self, known: Option<Place>) -> Option<Place> {
+        let way = self.cairn_way?;
+        let here = (self.x as i32, self.y as i32);
+        let left = chebyshev(way, here);
+        let nearer = known.is_none_or(|place| chebyshev(place, here) > left.max(FAIR_WALK));
+        (left > READ_WITHIN && nearer && !self.route.borrow().recently_blocked(way)).then_some(way)
+    }
+}
+
 impl Simulation {
     /// The cairn nearest to `at`, no further than `reach` (at most [`SPACING`]) away.
     pub(crate) fn waymark_near(&self, at: Place, reach: i32) -> Option<&Waymark> {
@@ -228,7 +244,11 @@ impl Simulation {
         };
         let nearest = memory
             .iter()
-            .filter(|&(_, &sure)| sure >= 0.15)
+            .filter(|&(place, &sure)| {
+                sure >= 0.15
+                    && !o.route.borrow().recently_blocked(*place)
+                    && o.danger_memory.get(place).copied().unwrap_or(0.0) < 0.45
+            })
             .map(|(&place, _)| chebyshev(place, here))
             .min()
             .unwrap_or(i32::MAX);
@@ -248,13 +268,34 @@ impl Simulation {
         } else {
             return;
         };
-        if o.wander_target == Some(target) || o.route.borrow().recently_blocked(target) {
+        if o.cairn_way == Some(target) || o.route.borrow().recently_blocked(target) {
             return;
         }
         let o = &mut self.organisms[idx];
         o.wander_target = Some(target);
+        o.cairn_way = Some(target);
         o.think(thought, tick);
         self.waymark_tally.guided += 1;
+    }
+
+    /// `idx` has come to the cairn they made for: they read it, and see where it sends them. `false` when
+    /// it has nothing for them.
+    pub(super) fn heed_waymark(&mut self, idx: usize) -> bool {
+        let o = &self.organisms[idx];
+        let here = (o.x as i32, o.y as i32);
+        if o.cairn_way.is_none_or(|way| chebyshev(way, here) > READ_WITHIN) {
+            return false;
+        }
+        self.organisms[idx].cairn_way = None;
+        let Some(mark) = self.waymark_near(here, READ_WITHIN) else {
+            return false;
+        };
+        let cell = patch((mark.x, mark.y));
+        let read = self.read_waymark(idx, cell);
+        if read {
+            self.follow_waymark(idx, cell, true);
+        }
+        read
     }
 
     /// Where everyone stood before a long step, when there are cairns they might pass on the way.
@@ -277,17 +318,21 @@ impl Simulation {
             if !crate::sim::beat::lands(tick, LOOK_EVERY, idx as u64) {
                 continue;
             }
-            let o = &self.organisms[idx];
+            let o = &mut self.organisms[idx];
             if !o.alive {
                 continue;
             }
             let here = (o.x as i32, o.y as i32);
             let home = (o.home_x as i32, o.home_y as i32);
+            if o.cairn_way
+                .is_some_and(|way| chebyshev(way, here) <= READ_WITHIN || !o.in_need())
+            {
+                o.cairn_way = None;
+            }
             if o.scouted && chebyshev(here, home) <= NEWS_REACH {
                 self.tell_scouting_news(idx);
-                continue;
             }
-            if self.waymarks.is_empty() || chebyshev(here, home) <= HOME_GROUND {
+            if self.waymarks.is_empty() {
                 continue;
             }
             // On a long step they pass every cairn along the way they walked.
@@ -296,11 +341,17 @@ impl Simulation {
                 let looks = way.0.abs().max(way.1.abs()) / READ_WITHIN;
                 for look in 0..looks {
                     let at = (from.0 + way.0 * look / looks, from.1 + way.1 * look / looks);
+                    if chebyshev(at, home) <= HOME_GROUND {
+                        continue;
+                    }
                     if let Some(mark) = self.waymark_near(at, READ_WITHIN) {
                         let cell = patch((mark.x, mark.y));
                         self.read_waymark(idx, cell);
                     }
                 }
+            }
+            if chebyshev(here, home) <= HOME_GROUND {
+                continue;
             }
             let Some(mark) = self.waymark_near(here, SEEN_WITHIN) else {
                 continue;
@@ -330,17 +381,18 @@ impl Simulation {
     }
 
     /// `idx` looks over the land from where they stand and remembers the nearest food, water and
-    /// danger in view. Looking again from the same place the same day shows nothing new.
+    /// danger in view. Looking again from the same place the same day shows nothing new, unless they have
+    /// climbed to a wider view.
     pub(crate) fn look_over(&mut self, idx: usize) -> bool {
         let tick = self.tick_count;
         let o = &self.organisms[idx];
         let here = (o.x as i32, o.y as i32);
-        if o.outlook
-            .is_some_and(|(x, y, at)| chebyshev((x, y), here) <= FLAT_VIEW && tick < at + DAY_LENGTH)
-        {
+        let view = self.view_from(here.0, here.1);
+        if o.outlook.is_some_and(|(x, y, at)| {
+            chebyshev((x, y), here) <= FLAT_VIEW && tick < at + DAY_LENGTH && view <= self.view_from(x, y)
+        }) {
             return false;
         }
-        let view = self.view_from(here.0, here.1);
         let (mut food, mut water, mut danger) = (Vec::new(), Vec::new(), Vec::new());
         // Every other tile is enough to find a patch or a pool.
         for dy in (-view..=view).step_by(2) {
@@ -384,14 +436,13 @@ impl Simulation {
 
     /// A scout has come to the end of the way out: they look around, with news to bring home.
     pub(crate) fn reach_scouted_land(&mut self, idx: usize) {
-        if self.look_over(idx) {
-            self.organisms[idx].scouted = true;
-        }
+        self.look_over(idx);
+        self.organisms[idx].scouted = true;
     }
 
+    /// A scout tells the kin around them what they saw. With nobody there to hear it, the news keeps.
     fn tell_scouting_news(&mut self, idx: usize) {
         let tick = self.tick_count;
-        self.organisms[idx].scouted = false;
         let o = &self.organisms[idx];
         let here = (o.x as i32, o.y as i32);
         let best = |memory: &FxHashMap<Place, f32>, most: usize| {
@@ -402,6 +453,7 @@ impl Simulation {
         };
         let (food, water) = (best(&o.food_memory, 4), best(&o.water_memory, 2));
         if food.is_empty() && water.is_empty() {
+            self.organisms[idx].scouted = false;
             return;
         }
         let lineage = o.lineage_id;
@@ -423,6 +475,7 @@ impl Simulation {
             told = true;
         }
         if told {
+            self.organisms[idx].scouted = false;
             self.organisms[idx].think("telling what I saw out there", tick);
             self.waymark_tally.reports += 1;
         }

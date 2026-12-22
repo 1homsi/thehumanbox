@@ -2,7 +2,7 @@
 //! what their work needs before they set out, make one for a relative who has
 //! none, and take up what the dead leave behind.
 
-use crate::organism::gear::{Gear, KINDS};
+use crate::organism::gear::{Gear, KINDS, MOST_HELD};
 use crate::organism::organism::Organism;
 use crate::organism::skills::Skill;
 use crate::sim::agents::lessons::close_kin;
@@ -179,7 +179,8 @@ impl Simulation {
     }
 
     /// What the dead held goes to whoever finds it: family first, then their
-    /// tribe, then anyone near enough to come across it. The rest is lost.
+    /// tribe, then anyone near enough to come across it. Those with none come first, then those with
+    /// room for a spare. What nobody near can carry is lost.
     pub(crate) fn leave_gear_behind(&mut self, dead: usize) {
         if !Gear::ALL.iter().any(|&g| self.organisms[dead].holds(g)) {
             return;
@@ -205,10 +206,12 @@ impl Simulation {
         for gear in Gear::ALL {
             let (held, mut worn) = self.organisms[dead].lay_down_gear(gear);
             for _ in 0..held {
-                let finder = finders
-                    .iter()
-                    .map(|&(_, _, _, i)| i)
-                    .find(|&i| !self.organisms[i].holds(gear));
+                let finder = (0..MOST_HELD).find_map(|most| {
+                    finders
+                        .iter()
+                        .map(|&(_, _, _, i)| i)
+                        .find(|&i| self.organisms[i].tools.get(gear.key()).copied().unwrap_or(0) <= most)
+                });
                 let Some(finder) = finder else { break };
                 hand_over(&mut self.organisms, dead, finder, gear, worn, self.tick_count);
                 self.gear_tally.passed_on += 1;
@@ -252,15 +255,19 @@ fn hand_over(organisms: &mut [Organism], dead: usize, finder: usize, gear: Gear,
     );
 }
 
-/// The winner of a fight to the death takes the weapon of the fallen when they have none like it.
+/// The winner of a fight to the death takes the weapon of the fallen, spare and all, when they have none
+/// like it. The rest is left for whoever finds it (see [`Simulation::leave_gear_behind`]).
 pub(crate) fn take_from_the_fallen(organisms: &mut [Organism], dead: usize, victor: usize, tick: u64) {
     if !organisms[victor].alive {
         return;
     }
     for gear in [Gear::Bow, Gear::Spear] {
         if organisms[dead].holds(gear) && !organisms[victor].holds(gear) {
-            let (_, worn) = organisms[dead].lay_down_gear(gear);
+            let (held, worn) = organisms[dead].lay_down_gear(gear);
             hand_over(organisms, dead, victor, gear, worn, tick);
+            for _ in 1..held {
+                organisms[victor].receive_gear(gear, 0);
+            }
             return;
         }
     }
@@ -501,5 +508,120 @@ mod tests {
         }
         assert!(!sim.organisms[0].holds(Gear::Basket));
         assert_eq!(sim.gear_tally.broken[Gear::Basket as usize], 1);
+    }
+
+    #[test]
+    fn nobody_brings_in_more_than_they_can_carry() {
+        use crate::organism::animal::{Animal, AnimalKind};
+        use crate::sim::actions::resources::{chop_wood, fish, forage_berries};
+        use crate::world::tiles::Tile;
+        let mut most = [[0u8; 5]; 3];
+        for (job, gear) in [Gear::Net, Gear::Basket, Gear::Axe].into_iter().enumerate() {
+            let mut sim = camp(1);
+            for room in 0..5u8 {
+                for _ in 0..150 {
+                    sim.animals.clear();
+                    for id in 1..=6 {
+                        sim.animals.push(Animal::new(id, 101.0, 100.0, AnimalKind::Fish));
+                    }
+                    for (dx, dy) in [(1, 0), (0, 1), (-1, 0), (0, -1)] {
+                        let tile = if job == 0 { Tile::Water } else { Tile::Food };
+                        sim.grid.set(100 + dx, 100 + dy, tile);
+                    }
+                    sim.grid.set(100, 100, Tile::Grass);
+                    let o = &mut sim.organisms[0];
+                    for skill in [Skill::Fishing, Skill::Foraging, Skill::Woodcutting] {
+                        o.skills.set(skill, 1.0);
+                    }
+                    o.fishing_weir = None;
+                    o.tools.clear();
+                    o.receive_gear(gear, 0);
+                    let full = o.carry_max() as u8;
+                    (o.inv_food, o.inv_wood) = (full - room, full - room);
+                    work_at(
+                        &mut sim,
+                        [fish::apply, forage_berries::apply, chop_wood::apply][job],
+                    );
+                    let o = &sim.organisms[0];
+                    let gained = o.inv_food.max(o.inv_wood) - (full - room);
+                    assert!(
+                        gained <= room,
+                        "{} took {gained} into room for {room}",
+                        gear.name()
+                    );
+                    let landed = usize::from(gained > 0);
+                    assert_eq!(usize::from(o.gear_worn[gear as usize]), landed);
+                    if job == 0 {
+                        let taken = sim.animals.iter().filter(|a| !a.alive).count();
+                        assert!(taken <= usize::from(gained), "fish were killed and left");
+                    }
+                    most[job][usize::from(room)] = most[job][usize::from(room)].max(gained);
+                }
+            }
+        }
+        assert_eq!(most, [[0, 1, 2, 3, 3]; 3], "a good day fills the room there is");
+    }
+
+    #[test]
+    fn every_piece_of_the_fallen_passes_on() {
+        let mut sim = camp(3);
+        sim.organisms[0].receive_gear(Gear::Spear, 3);
+        sim.organisms[0].receive_gear(Gear::Spear, 0);
+        sim.organisms[0].alive = false;
+        take_from_the_fallen(&mut sim.organisms, 0, 1, 9);
+        assert_eq!(held(&sim.organisms[1], Gear::Spear), 2, "the spare was lost");
+        assert_eq!(sim.organisms[1].gear_worn[Gear::Spear as usize], 3);
+
+        sim.organisms[2].x = 200.0;
+        sim.organisms[0].receive_gear(Gear::Axe, 0);
+        sim.organisms[0].receive_gear(Gear::Axe, 0);
+        sim.leave_gear_behind(0);
+        assert_eq!(held(&sim.organisms[1], Gear::Axe), 2, "nobody took the spare axe");
+    }
+
+    #[test]
+    fn those_who_fall_together_in_battle_leave_all_they_held() {
+        use crate::sim::civ::warfare::{Battle, BattleScale};
+        let mut sim = camp(4);
+        sim.animals.clear();
+        for (i, o) in sim.organisms.iter_mut().enumerate() {
+            (o.energy, o.hydration, o.health) = (1.0, 1.0, if i < 2 { 0.01 } else { 1.0 });
+        }
+        sim.organisms[1].lineage_id = "hill".into();
+        for gear in [Gear::Spear, Gear::Axe] {
+            sim.organisms[0].receive_gear(gear, 0);
+            sim.organisms[1].receive_gear(gear, 0);
+        }
+        let side = |i: usize| {
+            (
+                sim.organisms[i].lineage_id.to_string(),
+                sim.organisms[i].id.to_string(),
+            )
+        };
+        let (ours, theirs) = (side(0), side(1));
+        sim.battles = vec![Battle {
+            id: "river-hill".into(),
+            attackers: vec![ours.0],
+            defenders: vec![theirs.0],
+            attacker_orgs: vec![ours.1],
+            defender_orgs: vec![theirs.1],
+            scale: BattleScale::Skirmish,
+            location: (100, 100),
+            started_tick: 0,
+            ended_tick: None,
+            casualties_a: 0,
+            casualties_d: 0,
+            outcome: None,
+            initial_a: 1,
+            initial_d: 1,
+        }];
+        sim.tick();
+        assert!(!sim.organisms[0].alive && !sim.organisms[1].alive, "both fell");
+        assert_eq!(sim.organisms[0].death_cause, "war");
+        for gear in [Gear::Spear, Gear::Axe] {
+            assert!(!sim.organisms[0].holds(gear) && !sim.organisms[1].holds(gear));
+            let found = held(&sim.organisms[2], gear) + held(&sim.organisms[3], gear);
+            assert_eq!(found, 2, "a {} was left on the field", gear.name());
+        }
     }
 }

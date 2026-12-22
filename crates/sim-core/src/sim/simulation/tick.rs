@@ -366,6 +366,11 @@ impl Simulation {
                 },
             );
             self.record_fallen_leaders(&standing);
+            for (idx, &stood) in standing.iter().enumerate() {
+                if stood && !self.organisms[idx].alive {
+                    self.leave_gear_behind(idx);
+                }
+            }
             // The fallen are their tribes' war dead.
             let fallen: Vec<usize> = (0..standing.len())
                 .filter(|&i| standing[i] && !self.organisms[i].alive)
