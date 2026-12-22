@@ -414,7 +414,13 @@ impl Simulation {
     }
 
     fn water_stop(&self, o: &crate::organism::organism::Organism, here: (i32, i32)) -> Option<RoutineStep> {
+        let clean = |(x, y): (i32, i32)| self.waters.foulness(x, y) <= crate::sim::civ::smog::LOOKS_FOUL;
+        let foul_here = self
+            .grid
+            .water_beside(here.0, here.1)
+            .is_some_and(|water| !clean(water));
         if o.hydration < SIP
+            && !foul_here
             && (self.grid.water_beside(here.0, here.1).is_some()
                 || self.grid.ice_beside(here.0, here.1).is_some())
         {
@@ -433,10 +439,13 @@ impl Simulation {
             };
             // Check both liquid and frozen sources before relying on memory.
             // A visible dry pond has already failed this search.
-            let visible = [Tile::Water, Tile::Ice]
-                .into_iter()
-                .filter_map(|tile| o.nearest_visible_where(&self.grid, tile, WATER_LOOK, available))
-                .min_by_key(|&t| distance(t));
+            let look = |fit: &dyn Fn((i32, i32)) -> bool| {
+                [Tile::Water, Tile::Ice]
+                    .into_iter()
+                    .filter_map(|tile| o.nearest_visible_where(&self.grid, tile, WATER_LOOK, fit))
+                    .min_by_key(|&t| distance(t))
+            };
+            let visible = look(&|t| available(t) && clean(t));
             let in_range = |t| distance(t) > WATER_LOOK && distance(t) as f32 <= WATER_WALK && available(t);
             let water = visible
                 .or_else(|| {
@@ -447,9 +456,17 @@ impl Simulation {
                         &o.danger_memory,
                         urgency,
                     )
-                    .filter(|&t| in_range(t))
+                    .filter(|&t| in_range(t) && clean(t))
                 })
-                .or_else(|| o.routine.and_then(|r| r.water).filter(|&t| in_range(t)));
+                .or_else(|| o.routine.and_then(|r| r.water).filter(|&t| in_range(t)))
+                // Bad water is better than none.
+                .or_else(|| look(&available));
+            if foul_here && water.is_none_or(|t| !clean(t)) {
+                return Some(RoutineStep {
+                    action: 9,
+                    thought: Some("drinking at the water's edge"),
+                });
+            }
             if let Some(t) = water {
                 let step = self.dry_step(o, t);
                 if step.is_none() {
@@ -767,6 +784,31 @@ mod tests {
         assert_eq!(sim.water_near_home((100, 100)), Some((130, 100)));
         sim.grid.set(130, 100, Tile::Grass);
         assert_eq!(sim.water_near_home((100, 100)), None);
+    }
+
+    #[test]
+    fn the_thirsty_pass_foul_water_for_clean_and_drink_it_when_there_is_no_other() {
+        use crate::sim::civ::land::waters::Fouled;
+        use crate::world::tiles::Tile;
+        let mut sim = village(Group::Child);
+        sim.organisms[0].hydration = 0.3;
+        sim.organisms[0].routine = None;
+        sim.organisms[0].water_memory.clear();
+        sim.grid.set(101, 100, Tile::Water);
+        sim.grid.set(94, 100, Tile::Water);
+        let stop = |sim: &Simulation| {
+            sim.water_stop(&sim.organisms[0], (100, 100))
+                .map(|step| step.action)
+        };
+        assert_eq!(stop(&sim), Some(9), "clean water beside them");
+        sim.waters.fouled = vec![Fouled {
+            at: [101, 100],
+            level: 0.8,
+        }];
+        let action = stop(&sim).expect("they go to the clean water");
+        assert_eq!(crate::organism::organism::DIRECTIONS[action].0, -1);
+        sim.grid.set(94, 100, Tile::Grass);
+        assert_eq!(stop(&sim), Some(9), "bad water is better than none");
     }
 
     fn village(group: Group) -> Simulation {

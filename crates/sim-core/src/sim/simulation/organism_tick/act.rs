@@ -170,15 +170,22 @@ impl Simulation {
                 let room = self.organisms[idx].room_for(crate::organism::organism::Carried::Water);
                 let fill = room.min(4) as u8;
                 self.organisms[idx].inv_water = self.organisms[idx].inv_water.saturating_add(fill);
-                let ms = self.organisms[idx].traits.memory_strength;
-                Organism::remember(&mut self.organisms[idx].water_memory, cx, cy, 1.0, ms);
-                self.organisms[idx].think("water consumed here", self.tick_count);
-                self.organisms[idx].log_event(format!("drank from water at ({},{})", cx, cy));
-                self.grid.leave_trail(cx, cy, TrailKind::Water, 2.0);
-                self.broadcast_discovery(idx, cx, cy, "water", 8, spatial);
                 self.organisms[idx].discover("water");
-                if self.organisms[idx].infection > 0.01 {
-                    self.organisms[idx].infection *= 0.94;
+                if self.drink_foul_water(idx, cx, cy) {
+                    // Nobody is sent to bad water, and they would rather not come back.
+                    if let Some(v) = self.organisms[idx].water_memory.get_mut(&(cx, cy)) {
+                        *v *= 0.3;
+                    }
+                } else {
+                    let ms = self.organisms[idx].traits.memory_strength;
+                    Organism::remember(&mut self.organisms[idx].water_memory, cx, cy, 1.0, ms);
+                    self.organisms[idx].think("water consumed here", self.tick_count);
+                    self.organisms[idx].log_event(format!("drank from water at ({},{})", cx, cy));
+                    self.grid.leave_trail(cx, cy, TrailKind::Water, 2.0);
+                    self.broadcast_discovery(idx, cx, cy, "water", 8, spatial);
+                    if self.organisms[idx].infection > 0.01 {
+                        self.organisms[idx].infection *= 0.94;
+                    }
                 }
             } else {
                 for dx in -1i32..=1 {

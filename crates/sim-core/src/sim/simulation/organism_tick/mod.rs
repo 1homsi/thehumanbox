@@ -1237,8 +1237,10 @@ impl Simulation {
                 };
                 if let Some(water) = water {
                     *self.water_use.entry(water).or_insert(0) += spared as u32;
-                    let o = &mut self.organisms[f.idx];
-                    o.infection = infection_after_drinks(o.infection, spared);
+                    if self.waters.foulness(water.0, water.1) <= crate::sim::civ::smog::LOOKS_FOUL {
+                        let o = &mut self.organisms[f.idx];
+                        o.infection = infection_after_drinks(o.infection, spared);
+                    }
                 }
             }
         } else if let Some(thought) = choice.thought.as_deref() {
