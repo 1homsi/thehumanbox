@@ -27,6 +27,7 @@ mod sweep;
 #[cfg(test)]
 mod tests;
 mod trace;
+mod water;
 mod world_report;
 
 use args::Args;
@@ -64,6 +65,7 @@ fn main() {
         full,
         frames,
         biomes,
+        water,
         branches,
     } = args::parse();
 
@@ -128,6 +130,7 @@ fn main() {
     let mut tick_times_us: Vec<u64> = Vec::new();
     let mut motion = motion::Motion::default();
     let mut branch_log = BranchLog::default();
+    let mut water_log = water.then(water::WaterLog::default);
     let mut json_sizes_bytes: Vec<usize> = Vec::new();
     let mut profile_writer = profile_out.as_ref().map(|path| {
         let mut w = BufWriter::new(File::create(path).unwrap_or_else(|err| {
@@ -171,6 +174,7 @@ fn main() {
         if stride > 1 && sim.tick_count >= stride_at {
             sim.stride = stride;
         }
+        let ticks_before = sim.tick_count;
         sim.tick();
         if let Some(cause) = death_probe.as_deref() {
             for o in sim
@@ -195,6 +199,12 @@ fn main() {
             }
         }
         let tick_us = t0.elapsed().as_micros() as u64;
+        if let Some(log) = water_log.as_mut() {
+            log.observe(&sim);
+            if sim.tick_count / print_every != ticks_before / print_every {
+                log.row(&sim);
+            }
+        }
         if branches {
             branch_log.observe(&sim);
         }
@@ -361,6 +371,9 @@ fn main() {
             .count(),
         sim.towns.len()
     );
+    if let Some(log) = water_log.as_ref() {
+        log.print(&sim);
+    }
     print_history(&sim, thought_freq);
     print_economy(&sim);
     print_coverage(&sim);
