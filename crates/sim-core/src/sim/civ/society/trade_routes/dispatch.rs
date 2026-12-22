@@ -35,7 +35,9 @@ pub(super) fn cargo_candidate(sim: &Simulation, actor_idx: usize) -> Option<(Str
     candidates.extend(tool_names.into_iter().map(|name| {
         (
             name.clone(),
-            u32::from(actor.tools.get(name).copied().unwrap_or(0)),
+            // The gear they work with stays with them.
+            u32::from(actor.tools.get(name).copied().unwrap_or(0))
+                .saturating_sub(u32::from(crate::organism::gear::Gear::from_key(name).is_some())),
             4u8,
         )
     }));

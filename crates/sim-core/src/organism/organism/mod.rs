@@ -212,6 +212,16 @@ pub struct Organism {
     pub religion_id: Option<String>,
     pub degrees: Vec<String>,
     pub tools: BTreeMap<String, u8>,
+    /// Uses the piece of each kind of gear in hand has had (see `organism::gear`).
+    pub gear_worn: [u8; super::gear::KINDS],
+    /// The last cairn or landmark this person marked, to steer back by.
+    pub last_mark: Option<(i32, i32)>,
+    /// Where and when they last looked out over the land.
+    pub outlook: Option<(i32, i32, u64)>,
+    /// The last cairn they read, and when.
+    pub cairn_read: Option<(i32, i32, u64)>,
+    /// Back from scouting with news not yet told at home.
+    pub scouted: bool,
     /// Goods the land gave this person (clay, salt, ore, spice, ochre, fur), each
     /// held up to `LAND_GOOD_CAP`. They ride caravans between tribes; see
     /// `sim::civ::society::economy::LAND_GOODS`.
@@ -382,6 +392,11 @@ impl Organism {
             religion_id: None,
             degrees: Vec::new(),
             tools: BTreeMap::new(),
+            gear_worn: [0; super::gear::KINDS],
+            last_mark: None,
+            outlook: None,
+            cairn_read: None,
+            scouted: false,
             goods: BTreeMap::new(),
             diseases: Vec::new(),
             disease_immunity: BTreeMap::new(),

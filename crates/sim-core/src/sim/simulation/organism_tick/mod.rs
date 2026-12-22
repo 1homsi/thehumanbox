@@ -551,7 +551,7 @@ impl Simulation {
                 origin = "dormant_routine";
                 step.action
             }
-            (None, Some(a)) if a >= 8 && !stirs_others(a) && !once_per_decision(a) => a,
+            (None, Some(a)) if a >= 8 && !stirs_others(a) && !once_per_decision(a) && !done_once(a) => a,
             _ => {
                 let here = (o.x as i32, o.y as i32);
                 let far = |t: (i32, i32)| crate::organism::mind::chebyshev(here, t) > 2;
@@ -881,6 +881,12 @@ fn fording(o: &Organism, grid: &WorldGrid) -> bool {
     o.water_ticks <= FORD_PATIENCE
         && route.steps.len() > route.next
         && grid.depth_at(o.x as i32, o.y as i32) <= FORD_DEPTH
+}
+
+/// Work that is finished when it is done: gear made, a cairn stacked, a view
+/// taken in. A quiet traveller who did one of these walks on.
+fn done_once(action: usize) -> bool {
+    matches!(action, 51..=53 | 65 | 118 | 153 | 154 | 156 | 216 | 220)
 }
 
 fn stirs_others(action: usize) -> bool {
@@ -1722,5 +1728,41 @@ mod mind_tests {
         sim.tick_count = 5 * crate::sim::cosmos::DAY_LENGTH + 200;
         assert!(!sim.is_night());
         assert_eq!(choose(&sim), 3, "the errand is walked by day");
+    }
+
+    #[test]
+    fn a_quiet_traveller_who_stacked_a_cairn_walks_on() {
+        let mut sim = Simulation::new(5);
+        sim.weather.kind = 0;
+        let idx = sim.organisms.iter().position(|o| o.alive).expect("someone alive");
+        for x in 90..=150 {
+            for y in 90..=110 {
+                sim.grid.set(x, y, Tile::Sand);
+            }
+        }
+        sim.tick_count = 5 * crate::sim::cosmos::DAY_LENGTH + 200;
+        let tick = sim.tick_count;
+        let o = &mut sim.organisms[idx];
+        (o.x, o.y) = (100.0, 100.0);
+        (o.home_x, o.home_y) = (30.0, 100.0);
+        o.water_ticks = 0;
+        o.energy = 0.9;
+        o.hydration = 0.9;
+        o.intent = None;
+        o.work = None;
+        o.routine = None;
+        o.begin_journey((140, 100), "exploring distant land", tick);
+        o.last_action = Some(216);
+        let spatial = SpatialIndex::build(&sim.organisms, 10);
+        let hungry = spatial.subset(|_| false);
+        let sensed = sim.dormant_sensed(idx, false, 1);
+        let next = sim.dormant_choice(
+            &sensed,
+            decide::choice_rng(1, idx),
+            &spatial,
+            &hungry,
+            &mut Vec::new(),
+        );
+        assert_eq!(next.action, 3, "still stacking stones");
     }
 }

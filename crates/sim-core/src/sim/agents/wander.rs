@@ -191,6 +191,9 @@ impl Simulation {
                     if let Some(hosts) = journey.wedding.filter(|_| !late && !invalid) {
                         self.arrive_at_wedding(idx, &hosts);
                     }
+                    if crate::sim::simulation::waymarks::is_scouting(&journey.description) && !invalid {
+                        self.reach_scouted_land(idx);
+                    }
                     if journey.description == "walking with the mourners" && !invalid && !late {
                         self.pay_respects(idx);
                     }

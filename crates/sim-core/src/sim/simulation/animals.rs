@@ -592,10 +592,7 @@ impl Simulation {
                 .take(4)
                 .collect();
             let strike = |o: &crate::organism::organism::Organism| -> f32 {
-                let armed = o.discoveries.contains("spear")
-                    || o.discoveries.contains("hunting")
-                    || o.discoveries.contains("bow");
-                0.10 + if armed { 0.16 } else { 0.0 } + o.traits.aggression * 0.10
+                0.10 + o.defence_edge() + o.traits.aggression * 0.10
             };
             // A bear takes far more to bring down than a wolf, and a dragon
             // more than anything.
@@ -909,15 +906,7 @@ impl Simulation {
                         AnimalKind::Chicken => 0.34,
                         _ => 0.0,
                     };
-                    let weapon_bonus = if org.discoveries.contains("spear") {
-                        0.22
-                    } else if org.discoveries.contains("stone_tools") {
-                        0.12
-                    } else if org.discoveries.contains("hunt") {
-                        0.06
-                    } else {
-                        0.0
-                    };
+                    let weapon_bonus = org.hunting_edge();
                     let dist_penalty = if manh == 2 { 0.6 } else { 1.0 };
                     let p = (base_p + org.traits.aggression * 0.18 + weapon_bonus) * dist_penalty;
                     // A practised hunter closes in without spooking the game.
@@ -937,7 +926,14 @@ impl Simulation {
                         super::wary_game::wariness_in(&self.game_wariness, animal.x, animal.y)
                     };
                     let p = p * (1.0 - super::wary_game::ESCAPE_AT_FULL * wary);
-                    if self.rng.random::<f32>() < p {
+                    let caught = self.rng.random::<f32>() < p;
+                    if p > 0.0 {
+                        let armed = org.gear_for(crate::organism::skills::Skill::Hunting).is_some();
+                        let count = &mut self.gear_tally.passing[usize::from(armed)];
+                        count.tries += 1;
+                        count.landed += u64::from(caught);
+                    }
+                    if caught {
                         to_catch.push((oi, ai));
                     }
                 }
@@ -995,8 +991,11 @@ impl Simulation {
                 self.spook_game(ax as f32, ay as f32, oi);
             }
             let ms = self.organisms[oi].traits.memory_strength;
-            let has_tools = self.organisms[oi].discoveries.contains("stone_tools")
-                || self.organisms[oi].discoveries.contains("spear");
+            let weapon = self.organisms[oi].gear_for(crate::organism::skills::Skill::Hunting);
+            if let Some(weapon) = weapon {
+                self.use_gear(oi, weapon);
+            }
+            let has_tools = weapon.is_some() || self.organisms[oi].discoveries.contains("stone_tools");
             let tool_bonus = if has_tools { 0.10 } else { 0.0 };
             let hunter_lid = self.organisms[oi].lineage_id;
             let hunter_x = self.organisms[oi].x;

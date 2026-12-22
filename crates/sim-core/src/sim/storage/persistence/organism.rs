@@ -198,6 +198,16 @@ pub(crate) struct OrgSave {
     pub(super) degrees: Vec<String>,
     #[serde(default)]
     pub(super) tools: std::collections::BTreeMap<String, u8>,
+    #[serde(default, skip_serializing_if = "unworn")]
+    pub(super) gear_worn: [u8; crate::organism::gear::KINDS],
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) last_mark: Option<(i32, i32)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) outlook: Option<(i32, i32, u64)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) cairn_read: Option<(i32, i32, u64)>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(super) scouted: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) snare: Option<((i32, i32), u64, u64)>,
     #[serde(default)]
@@ -253,6 +263,10 @@ pub(crate) struct AnimalSave {
     /// A wolf the player summoned; old saves have none, so they are all wild.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(super) summoned: bool,
+}
+
+fn unworn(worn: &[u8; crate::organism::gear::KINDS]) -> bool {
+    worn.iter().all(|&uses| uses == 0)
 }
 
 fn is_zero_tick(t: &u64) -> bool {
@@ -411,6 +425,11 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         religion_id: o.religion_id.clone(),
         degrees: o.degrees.clone(),
         tools: o.tools.clone(),
+        gear_worn: o.gear_worn,
+        last_mark: o.last_mark.filter(|_| !slim),
+        outlook: o.outlook.filter(|_| !slim),
+        cairn_read: o.cairn_read.filter(|_| !slim),
+        scouted: o.scouted && !slim,
         snare: o.snare,
         goods: o.goods.clone(),
         diseases: o.diseases.clone(),
@@ -574,6 +593,11 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
         o.religion_id = s.religion_id;
         o.degrees = s.degrees;
         o.tools = s.tools;
+        o.gear_worn = s.gear_worn;
+        o.last_mark = s.last_mark;
+        o.outlook = s.outlook;
+        o.cairn_read = s.cairn_read;
+        o.scouted = s.scouted;
         o.goods = s.goods;
         o.diseases = s.diseases;
         o.disease_immunity = s.disease_immunity;
