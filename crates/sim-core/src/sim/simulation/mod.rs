@@ -42,6 +42,7 @@ mod organism_tick;
 mod schools;
 mod separation;
 mod strategy;
+mod swimming;
 mod territory;
 mod tick;
 pub(crate) mod town_lod;

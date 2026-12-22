@@ -65,6 +65,7 @@ impl Simulation {
             if v.kind != TransportKind::Boat
                 || v.harbour.is_some()
                 || v.ferry.is_some()
+                || v.keeper.is_some()
                 || !v.occupants.is_empty()
                 || !v.route.is_empty()
                 || now < v.ready_tick
@@ -108,7 +109,7 @@ impl Simulation {
         let boats = self
             .vehicles
             .iter()
-            .filter(|v| v.kind == TransportKind::Boat)
+            .filter(|v| v.kind == TransportKind::Boat && v.keeper.is_none())
             .count();
         if boats >= 96 {
             return;
@@ -279,6 +280,7 @@ impl Simulation {
                 bound_for: None,
                 ferry: None,
                 rail_line: None,
+                keeper: None,
             });
             self.next_vehicle_id += 1;
             self.organisms[idx].discover("raft_building");
@@ -314,6 +316,10 @@ impl Simulation {
         {
             return Some((22, Some("riding the ferry".into()), "ferry_ride"));
         }
+        if let Some(step) = self.own_boat_action(idx) {
+            return Some(step);
+        }
+        let person = &self.organisms[idx];
         let existing = self.vehicles.iter().position(|v| {
             v.kind == TransportKind::Boat
                 && v.ferry.is_none()
@@ -335,13 +341,16 @@ impl Simulation {
             let reusable = self.vehicles.iter().position(|v| {
                 v.kind == TransportKind::Boat
                     && v.ferry.is_none()
+                    && v.keeper.is_none()
                     && v.occupants.is_empty()
                     && v.owner_lineage == person.lineage_id
                     && v.x == pos.0
                     && v.y == pos.1
                     && self.tick_count >= v.ready_tick
             });
-            if reusable.is_none() && (person.inv_wood < 4 || self.vehicles.len() >= 128) {
+            if reusable.is_none()
+                && (person.inv_wood < 4 || self.vehicles.iter().filter(|v| v.keeper.is_none()).count() >= 128)
+            {
                 return None;
             }
             let route = crossing(&self.grid, pos, 8)?;
@@ -372,6 +381,7 @@ impl Simulation {
                     bound_for: None,
                     ferry: None,
                     rail_line: None,
+                    keeper: None,
                 });
                 self.next_vehicle_id += 1;
                 i
@@ -572,6 +582,7 @@ mod storm_tests {
             bound_for: None,
             ferry: None,
             rail_line: None,
+            keeper: None,
         });
         sim.tick_count = 500;
         sim.weather.kind = 2;
@@ -631,6 +642,7 @@ mod deck_tests {
             bound_for: None,
             ferry: None,
             rail_line: None,
+            keeper: None,
         });
         let (_, _, origin) = sim.boat_action(0).expect("a resident takes the moored boat");
         assert_eq!(origin, "boat_travel");
@@ -660,6 +672,7 @@ mod stranded_tests {
             bound_for: None,
             ferry: None,
             rail_line: None,
+            keeper: None,
         }
     }
 

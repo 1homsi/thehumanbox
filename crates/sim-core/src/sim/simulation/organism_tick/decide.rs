@@ -553,7 +553,10 @@ impl Simulation {
         };
         self.apply_mind(idx, choice.mind, f.dormant);
         let (action, new_thought, decision_origin) = if let Some(boat_action) = self.boat_action(idx) {
-            self.organisms[idx].intent = None;
+            // Paddling over a river is a step on the way to what they were doing.
+            if boat_action.2 != crate::sim::tech::own_boats::ORIGIN {
+                self.organisms[idx].intent = None;
+            }
             boat_action
         } else {
             if let Some((target, fear)) = choice.flight {
