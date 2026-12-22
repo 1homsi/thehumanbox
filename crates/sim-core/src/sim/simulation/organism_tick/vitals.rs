@@ -1,6 +1,85 @@
 use super::*;
 
+/// A shelter this solid takes no more packing.
+const PACKED: f32 = 0.99;
+/// How far an armful of wood is carried home.
+const WOOD_HOME_REACH: i32 = 60;
+
 impl Simulation {
+    /// Adds `ticks` of packing to the shelter where they stand, and says how many it took to finish it.
+    fn pack_shelter(&mut self, idx: usize, ticks: u32) -> u32 {
+        let (cx, cy) = (self.organisms[idx].x as i32, self.organisms[idx].y as i32);
+        if !matches!(
+            self.grid.get(cx, cy),
+            Tile::Grass | Tile::Food | Tile::Ash | Tile::Hut | Tile::Snow | Tile::Sand
+        ) {
+            return 0;
+        }
+        let prev_s = self.grid.structure_at(cx, cy);
+        let has_masonry = self.organisms[idx].discoveries.has(Hot::Masonry);
+        let deposit = match (self.organisms[idx].carrying_type, has_masonry) {
+            (2, true) => 0.0090,
+            (2, false) => 0.0060,
+            _ => 0.0035,
+        };
+        let packed = if ticks > 1 {
+            ticks.min(((PACKED - prev_s) / deposit).ceil().max(0.0) as u32)
+        } else {
+            ticks
+        };
+        self.grid.add_structure(cx, cy, deposit * packed as f32);
+        self.active_structure_tiles.insert((cx, cy));
+        if prev_s < 0.35 && self.grid.structure_at(cx, cy) >= 0.35 {
+            let name = self.organisms[idx].name.clone();
+            push_event(
+                &mut self.events,
+                self.tick_count,
+                "build",
+                &name,
+                "a crude shelter took shape",
+            );
+            if self.organisms[idx].discover("shelter") {
+                push_event(
+                    &mut self.events,
+                    self.tick_count,
+                    "build",
+                    &name,
+                    "understood shelter",
+                );
+            }
+        }
+        packed
+    }
+
+    /// A raced turn outlasts an armful, so its whole use happens here: carried home if home is in reach,
+    /// then packed for as long as it would have lasted. Someone who `fled` stays where they ran to.
+    pub(in crate::sim::simulation) fn use_up_armful(&mut self, idx: usize, fled: bool) {
+        let o = &self.organisms[idx];
+        let mut left = o.carrying;
+        if left == 0 {
+            return;
+        }
+        let home = (o.home_x as i32, o.home_y as i32);
+        let from_home = |o: &Organism| (o.x as i32 - home.0).abs().max((o.y as i32 - home.1).abs());
+        let away = from_home(o);
+        if !fled && o.carrying_type != 2 && away > 2 && away < WOOD_HOME_REACH {
+            left -= self.walk_within_call(idx, home, u64::from(left)) as u32;
+        }
+        let packed = self.pack_shelter(idx, left);
+        let at_home = from_home(&self.organisms[idx]) <= 2;
+        let o = &mut self.organisms[idx];
+        if packed < left
+            && at_home
+            && o.carrying_type != 2
+            && self.grid.structure_at(o.x as i32, o.y as i32) >= PACKED
+            && o.room_for(crate::organism::organism::Carried::Wood) > 0
+        {
+            o.inv_wood = o.inv_wood.saturating_add(1);
+            o.think("stacking the woodpile", self.tick_count);
+        }
+        (o.carrying, o.carrying_type) = (0, 0);
+    }
+
     /// Bodily upkeep and the environment: fire, carried goods, shelter, hunger and thirst, cold and heat, infection and its treatment.
     pub(super) fn org_vitals(&mut self, f: &mut OrgFrame<'_>) {
         let animal_spatial = f.animal_spatial;
@@ -59,7 +138,7 @@ impl Simulation {
         // 'packing' a finished shelter for most of a day.
         if self.organisms[idx].carrying > 0
             && self.organisms[idx].carrying_type != 2
-            && self.grid.structure_at(cx, cy) >= 0.99
+            && self.grid.structure_at(cx, cy) >= PACKED
             && (cx - self.organisms[idx].home_x as i32).abs() <= 2
             && (cy - self.organisms[idx].home_y as i32).abs() <= 2
         {
@@ -78,41 +157,7 @@ impl Simulation {
         }
 
         if self.organisms[idx].carrying > 0 {
-            let tile = self.grid.get(cx, cy);
-            if matches!(
-                tile,
-                Tile::Grass | Tile::Food | Tile::Ash | Tile::Hut | Tile::Snow | Tile::Sand
-            ) {
-                let prev_s = self.grid.structure_at(cx, cy);
-                let has_masonry = self.organisms[idx].discoveries.has(Hot::Masonry);
-                let deposit = match (self.organisms[idx].carrying_type, has_masonry) {
-                    (2, true) => 0.0090,
-                    (2, false) => 0.0060,
-                    _ => 0.0035,
-                };
-                self.grid.add_structure(cx, cy, deposit);
-                self.active_structure_tiles.insert((cx, cy));
-                let new_s = self.grid.structure_at(cx, cy);
-                let name = self.organisms[idx].name.clone();
-                if prev_s < 0.35 && new_s >= 0.35 {
-                    push_event(
-                        &mut self.events,
-                        self.tick_count,
-                        "build",
-                        &name,
-                        "a crude shelter took shape",
-                    );
-                    if self.organisms[idx].discover("shelter") {
-                        push_event(
-                            &mut self.events,
-                            self.tick_count,
-                            "build",
-                            &name,
-                            "understood shelter",
-                        );
-                    }
-                }
-            }
+            self.pack_shelter(idx, 1);
         }
 
         let shelter_strength = if dormant {
