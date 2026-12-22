@@ -67,9 +67,9 @@ fn nearest(sim: &Simulation, action: usize, x: i32, y: i32) -> Option<(usize, (i
     best.map(|(_, i, at)| (i, at))
 }
 
-/// The nearest tile of `wanted` within `reach`, ring by ring outward.
+/// The nearest tile of `wanted` within `reach`, from this one ring by ring outward.
 fn nearest_tile(sim: &Simulation, x: i32, y: i32, reach: i32, wanted: Tile) -> Option<(i32, i32)> {
-    (1..=reach).find_map(|r| {
+    (0..=reach).find_map(|r| {
         (-r..=r)
             .flat_map(|dx| {
                 let dy = r - dx.abs();
@@ -127,6 +127,7 @@ pub(super) fn look(ctx: &mut ActionCtx, action: usize, what: &str) -> f32 {
 }
 
 fn note(ctx: &mut ActionCtx, what: &str) -> f32 {
+    ctx.sim.library_tally.sightings += 1;
     ctx.org_mut().comfort = (ctx.org().comfort + 0.02).min(1.0);
     ctx.think(what);
     ctx.event("life", what);
@@ -215,6 +216,21 @@ mod tests {
         release(&mut sim, AnimalKind::Bird, 105.0);
         act(&mut sim, 2169);
         assert!(sim.organisms[0].water_memory.contains_key(&(110, 100)));
+    }
+
+    #[test]
+    fn a_duck_on_its_pond_gives_the_pond_away() {
+        for (tile, water) in [(Tile::Water, true), (Tile::Food, false)] {
+            let mut sim = meadow();
+            sim.organisms[0].food_memory.clear();
+            sim.grid.set(105, 100, tile);
+            release(&mut sim, AnimalKind::Duck, 105.0);
+            act(&mut sim, 2169);
+            assert_eq!(sim.library_tally.sightings, 1);
+            let o = &sim.organisms[0];
+            let remembered = if water { &o.water_memory } else { &o.food_memory };
+            assert!(remembered.contains_key(&(105, 100)));
+        }
     }
 
     #[test]

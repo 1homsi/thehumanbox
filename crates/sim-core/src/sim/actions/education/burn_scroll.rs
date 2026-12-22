@@ -7,7 +7,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     if !ctx.org().discoveries.contains("scroll_writing") {
         return 0.0;
     }
-    let Some(book) = ctx.sim.book_at_hand(ctx.idx) else {
+    let Some(book) = ctx.sim.book_at_hand(ctx.idx, |_| true) else {
         return 0.0;
     };
     ctx.sim.burn_book(book);

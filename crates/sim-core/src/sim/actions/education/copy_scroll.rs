@@ -1,4 +1,5 @@
 use super::super::ctx::ActionCtx;
+use crate::sim::simulation::Simulation;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     if ctx.org().inv_wood == 0 {
@@ -7,16 +8,48 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     if !ctx.org().discoveries.contains("scroll_writing") {
         return 0.0;
     }
-    let Some(book) = ctx.sim.book_at_hand(ctx.idx) else {
+    let Some(book) = ctx.sim.book_at_hand(ctx.idx, Simulation::wants_copying) else {
         ctx.think("no scroll here to copy");
         return 0.0;
     };
-    if !ctx.sim.copy_book(book) {
-        return 0.0;
-    }
+    ctx.sim.copy_book(book);
     ctx.org_mut().inv_wood -= 1;
     ctx.think("making a copy so knowledge can spread");
     ctx.discover("scroll_copying", "copied a scroll to spread knowledge further");
     ctx.event("build", "a scroll is copied to preserve and share knowledge");
     0.008
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::sim::spatial::SpatialIndex;
+    use crate::sim::tech::buildings::{Building, BuildingKind};
+
+    #[test]
+    fn a_book_with_copies_enough_gives_way_to_the_next() {
+        let mut sim = Simulation::new(94);
+        sim.organisms.truncate(1);
+        sim.buildings.clear();
+        let o = &mut sim.organisms[0];
+        o.alive = true;
+        o.lineage_id = "clan".into();
+        (o.x, o.y, o.home_x, o.home_y) = (100.0, 100.0, 100.0, 100.0);
+        o.discover("scroll_writing");
+        o.inv_wood = 5;
+        sim.lineage_eras
+            .insert("clan".into(), crate::sim::era::Era::Classical);
+        let mut library = Building::new(1, BuildingKind::Library, 101, 100, Some("clan".into()), 1);
+        library.condition = 1.0;
+        sim.buildings.push(library);
+        sim.write_books(&[0, 0]);
+        let spatial = SpatialIndex::build(&sim.organisms, 10);
+        let copy = |sim: &mut Simulation| apply(&mut ActionCtx::new(sim, 0, 100, 100, &spatial));
+        sim.books[0].copies = 20;
+        assert!(copy(&mut sim) > 0.0);
+        assert_eq!((sim.books[0].copies, sim.books[1].copies), (20, 2));
+        sim.books[1].copies = 20;
+        assert_eq!(copy(&mut sim), 0.0);
+        assert_eq!(sim.organisms[0].inv_wood, 4, "no wood spent on nothing");
+    }
 }

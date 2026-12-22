@@ -638,14 +638,14 @@ fn node_index() -> &'static NodeIndex {
     })
 }
 
-/// Whether people who know `known` could follow an explanation of `name`.
+/// Whether people who know `known` could follow an explanation of `name`, by
+/// any of the ways the tree has to it.
 pub(crate) fn prerequisites_known(name: &str, known: &KnownBits) -> bool {
-    node_index()
-        .by_name
-        .get(name)
-        .into_iter()
-        .flatten()
-        .all(|&i| all_tech()[i].prerequisites.iter().all(|p| known.knows(p)))
+    node_index().by_name.get(name).is_none_or(|nodes| {
+        nodes
+            .iter()
+            .any(|&i| all_tech()[i].prerequisites.iter().all(|p| known.knows(p)))
+    })
 }
 
 fn node_evidence_kinds() -> &'static [Evidence] {

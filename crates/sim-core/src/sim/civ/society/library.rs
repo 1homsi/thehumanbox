@@ -52,7 +52,7 @@ const SPOILS_REACH: i32 = 60;
 /// Books kept in one world.
 const MOST_BOOKS: usize = 500;
 
-/// What happened to books in this world since it was loaded, for measurement.
+/// What happened to books and sightings in this world since it was loaded, for measurement.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct LibraryTally {
     pub read: u64,
@@ -60,6 +60,7 @@ pub struct LibraryTally {
     pub recovered_farming: u64,
     pub destroyed: u64,
     pub carried_off: u64,
+    pub sightings: u64,
 }
 
 /// Labels and belongings kept among the discoveries that are not knowledge.
@@ -223,6 +224,7 @@ impl Simulation {
             ("recovered_farming", l.recovered_farming),
             ("books_destroyed", l.destroyed),
             ("books_carried_off", l.carried_off),
+            ("sightings", l.sightings),
             (
                 "books_shelved",
                 self.books.iter().filter(|b| b.shelf.is_some()).count() as u64,
@@ -454,9 +456,22 @@ impl Simulation {
         );
     }
 
-    /// The book within a few steps that has most to tell this reader.
-    pub(crate) fn book_at_hand(&self, reader: usize) -> Option<usize> {
+    fn known_to_tribe(&self, lineage: Sym) -> KnownBits {
+        let mut known = KnownBits::default();
+        for o in self
+            .organisms
+            .iter()
+            .filter(|o| o.alive && o.lineage_id == lineage)
+        {
+            known.add(&o.discoveries);
+        }
+        known
+    }
+
+    /// The book within a few steps that can teach this reader most, of those that `fit`.
+    pub(crate) fn book_at_hand(&self, reader: usize, fit: impl Fn(&Book) -> bool) -> Option<usize> {
         let o = &self.organisms[reader];
+        let known = self.known_to_tribe(o.lineage_id);
         let near: BTreeSet<u32> = self
             .buildings
             .iter()
@@ -470,25 +485,22 @@ impl Simulation {
         self.books
             .iter()
             .enumerate()
-            .filter(|(_, b)| b.shelf.is_some_and(|id| near.contains(&id)))
+            .filter(|(_, b)| b.shelf.is_some_and(|id| near.contains(&id)) && fit(b))
             .max_by_key(|(i, b)| {
-                let new = b.records.iter().filter(|r| !o.discoveries.contains(*r)).count();
-                (new, std::cmp::Reverse(*i))
+                let new = b.records.iter().filter(|r| !o.discoveries.contains(*r));
+                let (mut learnable, mut unknown) = (0, 0);
+                for record in new {
+                    unknown += 1;
+                    learnable += usize::from(prerequisites_known(record, &known));
+                }
+                (learnable, unknown, std::cmp::Reverse(*i))
             })
             .map(|(i, _)| i)
     }
 
     /// Sit down with a book on purpose. Returns what it taught, if anything.
     pub(crate) fn study_book(&mut self, reader: usize, book: usize) -> Option<String> {
-        let mut known = KnownBits::default();
-        let lineage = self.organisms[reader].lineage_id;
-        for o in self
-            .organisms
-            .iter()
-            .filter(|o| o.alive && o.lineage_id == lineage)
-        {
-            known.add(&o.discoveries);
-        }
+        let known = self.known_to_tribe(self.organisms[reader].lineage_id);
         let new = self.books[book]
             .records
             .iter()
@@ -505,13 +517,13 @@ impl Simulation {
         new
     }
 
-    pub(crate) fn copy_book(&mut self, book: usize) -> bool {
-        let copies = &mut self.books[book].copies;
-        if *copies >= HAND_COPIES {
-            return false;
-        }
-        *copies += 1;
-        true
+    /// Whether another copy by hand is worth the trouble.
+    pub(crate) fn wants_copying(book: &Book) -> bool {
+        book.copies < HAND_COPIES
+    }
+
+    pub(crate) fn copy_book(&mut self, book: usize) {
+        self.books[book].copies += 1;
     }
 
     /// Burn one copy. The book is gone with its last.
@@ -727,12 +739,44 @@ mod tests {
         let mut sim = town();
         sim.organisms[0].discover("herding");
         sim.write_books(&[0]);
-        assert!(sim.copy_book(0));
+        sim.copy_book(0);
         assert_eq!(sim.books[0].copies, 2);
         sim.burn_book(0);
         assert_eq!(sim.books[0].copies, 1);
         sim.burn_book(0);
         assert!(sim.books.is_empty());
+    }
+
+    #[test]
+    fn a_reader_picks_the_book_they_can_learn_from() {
+        let mut sim = town();
+        sim.organisms[0].discover("herding");
+        sim.write_books(&[0, 0, 0]);
+        sim.organisms[0].discover("writing");
+        // Geometry needs mathematics, which no one here knows.
+        sim.books[0].records = vec!["geometry".into(), "geometry".into()];
+        sim.books[1].records = vec!["mathematics".into()];
+        sim.books[2].records = vec!["herding".into()];
+        let any = |_: &Book| true;
+        assert_eq!(sim.book_at_hand(0, any), Some(1));
+        assert_eq!(sim.study_book(0, 1).as_deref(), Some("mathematics"));
+        assert_eq!(sim.book_at_hand(0, any), Some(0), "geometry makes sense now");
+        sim.books.drain(..2);
+        assert_eq!(
+            sim.book_at_hand(0, any),
+            Some(0),
+            "nothing new is still a book to read"
+        );
+    }
+
+    #[test]
+    fn a_book_can_be_followed_by_any_route_to_what_it_records() {
+        let mut known = KnownBits::default();
+        assert!(!prerequisites_known("philosophy", &known));
+        known.learn("writing");
+        assert!(prerequisites_known("philosophy", &known), "without mathematics");
+        assert!(!prerequisites_known("geometry", &known));
+        assert!(prerequisites_known("something no tree lists", &known));
     }
 
     #[test]
