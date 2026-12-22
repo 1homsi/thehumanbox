@@ -401,15 +401,22 @@ impl Simulation {
             }
         }
         let lie = self.lie_of_the_land();
+        let mut near = Vec::new();
         for i in 0..self.animals.len() {
             let a = &self.animals[i];
             if !roams(a) || a.kind.aquatic() || a.sleeping || a.away || a.homing {
                 continue;
             }
-            let herd = self.kin_near(&lie.index, a.kind, a.x, a.y, CROWD_RANGE);
-            if herd.iter().any(|&j| self.animals[j].id < a.id) {
+            lie.index
+                .query_into(a.x as i32, a.y as i32, CROWD_RANGE as i32, &mut near);
+            let follows = near.iter().any(|&j| {
+                let b = &self.animals[j];
+                b.id < a.id && b.kind == a.kind && roams(b) && apart(b, a.x, a.y) <= CROWD_RANGE
+            });
+            if follows {
                 continue;
             }
+            let herd = self.kin_near(&lie.index, a.kind, a.x, a.y, CROWD_RANGE);
             let (kind, x, y) = (a.kind, a.x, a.y);
             if self.leave_people(&lie, i, &herd) {
                 continue;

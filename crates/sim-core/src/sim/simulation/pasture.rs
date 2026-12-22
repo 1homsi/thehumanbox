@@ -118,6 +118,22 @@ impl Pasture {
     }
 }
 
+/// The rows of tiles within `reach` of (`x`, `y`), each with where it starts.
+fn rows_around(
+    grid: &WorldGrid,
+    x: i32,
+    y: i32,
+    reach: i32,
+) -> impl Iterator<Item = ((i32, i32), &[i8])> + '_ {
+    let (left, right) = ((x - reach).max(0), (x + reach).min(WIDTH as i32 - 1));
+    ((y - reach).max(0)..=(y + reach).min(HEIGHT as i32 - 1)).map(move |ry| {
+        (
+            (left, ry),
+            &grid.tiles[WorldGrid::idx(left, ry)..=WorldGrid::idx(right, ry)],
+        )
+    })
+}
+
 /// How much an animal of this kind eats beside a deer for the same share of its strength.
 fn appetite(kind: AnimalKind) -> f32 {
     match kind {
@@ -185,13 +201,10 @@ impl Simulation {
             (a.x as i32, a.y as i32, a.kind)
         };
         let (mut food, mut grass) = (0.0, 0.0);
-        for dy in -FORAGE_REACH..=FORAGE_REACH {
-            for dx in -FORAGE_REACH..=FORAGE_REACH {
-                match self.grid.get(x + dx, y + dy) {
-                    Tile::Food => food += 1.0,
-                    Tile::Grass => grass += 1.0,
-                    _ => {}
-                }
+        for (_, row) in rows_around(&self.grid, x, y, FORAGE_REACH) {
+            for &tile in row {
+                food += f32::from(tile == Tile::Food as i8);
+                grass += f32::from(tile == Tile::Grass as i8);
             }
         }
         let around = ((2 * FORAGE_REACH + 1) * (2 * FORAGE_REACH + 1)) as f32;
@@ -240,10 +253,10 @@ impl Simulation {
     /// The wild food tiles near (`x`, `y`) as (distance, x, y), nearest first.
     fn food_near(&self, x: i32, y: i32, reach: i32) -> Vec<(i32, i32, i32)> {
         let mut food = Vec::new();
-        for dy in -reach..=reach {
-            for dx in -reach..=reach {
-                if self.grid.get(x + dx, y + dy) == Tile::Food {
-                    food.push((dx.abs() + dy.abs(), x + dx, y + dy));
+        for ((left, fy), row) in rows_around(&self.grid, x, y, reach) {
+            for (fx, &tile) in (left..).zip(row) {
+                if tile == Tile::Food as i8 {
+                    food.push(((fx - x).abs() + (fy - y).abs(), fx, fy));
                 }
             }
         }

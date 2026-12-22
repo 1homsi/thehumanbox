@@ -30,27 +30,24 @@ impl Simulation {
                 a.alive && (herding(a.kind) || pack) && !a.sleeping && !a.away && !a.is_tame()
             })
             .collect();
-        // By animal, for the ones that herd: where each stood before anyone closed up.
-        let mut snap: Vec<Option<(usize, AnimalKind, f32, f32)>> = vec![None; self.animals.len()];
+        // Where each stood before anyone closed up, by kind and lowest id first.
+        let mut snap: FxHashMap<AnimalKind, Vec<(usize, f32, f32)>> = FxHashMap::default();
         for &i in &grazers {
             let a = &self.animals[i];
-            snap[i] = Some((a.id, a.kind, a.x, a.y));
+            snap.entry(a.kind).or_default().push((a.id, a.x, a.y));
         }
-        let index = SpatialIndex::build_animals(&self.animals, 8);
-        let mut near = Vec::new();
+        for kin in snap.values_mut() {
+            kin.sort_unstable_by_key(|&(id, ..)| id);
+        }
 
         for ai in grazers {
-            let Some((id, kind, x, y)) = snap[ai] else {
-                continue;
-            };
+            let a = &self.animals[ai];
+            let (id, x, y) = (a.id, a.x, a.y);
             // The leader: the lowest id of its kind within range.
-            index.query_into(x as i32, y as i32, HERD_RANGE as i32, &mut near);
-            let leader = near
+            let leader = snap[&a.kind]
                 .iter()
-                .filter_map(|&j| snap[j])
-                .filter(|&(_, okind, ox, oy)| okind == kind && (ox - x).abs() + (oy - y).abs() <= HERD_RANGE)
-                .min_by_key(|&(oid, ..)| oid);
-            let Some((lead, _, lx, ly)) = leader else { continue };
+                .find(|&&(_, ox, oy)| (ox - x).abs() + (oy - y).abs() <= HERD_RANGE);
+            let Some(&(lead, lx, ly)) = leader else { continue };
             if lead == id {
                 continue;
             }
