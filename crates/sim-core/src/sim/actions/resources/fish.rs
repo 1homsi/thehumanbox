@@ -39,15 +39,14 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let (landed, extra) = ctx.attempt(Skill::Fishing, 0.20 + 0.04 * school as f32 + edge);
     // The second fish in the net comes out of the same shoal, for whoever has room to carry it.
     let netful = landed && gear == Some(Gear::Net) && school >= NETFUL && room > 1 + u32::from(extra);
-    let caught = if landed { 1 + extra + u8::from(netful) } else { 0 };
-    let units = caught.min(room.min(255) as u8);
+    let units = if landed { 1 + extra + u8::from(netful) } else { 0 };
     if room > 0 {
         ctx.sim.note_work(ctx.idx, Skill::Fishing, gear, units);
     }
     if landed {
         let o = ctx.org_mut();
         o.inv_food = o.inv_food.saturating_add(units);
-        if school > 0 && units > 0 {
+        if school > 0 {
             ctx.sim.take_nearest_fish(x, y);
         }
         if netful {

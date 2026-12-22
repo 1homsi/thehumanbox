@@ -3,8 +3,7 @@ use crate::organism::skills::Skill;
 use crate::world::tiles::Tile;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    let room = ctx.org().room_for(crate::organism::organism::Carried::Wood);
-    if !matches!(ctx.tile, Tile::Grass) || room == 0 {
+    if !matches!(ctx.tile, Tile::Grass) || ctx.org().room_for(crate::organism::organism::Carried::Wood) == 0 {
         return 0.0;
     }
 
@@ -25,7 +24,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
 
     let (felled, practised_extra) = ctx.attempt(Skill::Woodcutting, success_p);
     let units = if felled {
-        (1 + yield_bonus + practised_extra).min(room.min(255) as u8)
+        1 + yield_bonus + practised_extra
     } else {
         0
     };

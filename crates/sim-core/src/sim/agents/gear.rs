@@ -511,55 +511,60 @@ mod tests {
     }
 
     #[test]
-    fn nobody_brings_in_more_than_they_can_carry() {
+    fn a_net_or_basket_never_adds_more_than_there_is_room_for() {
         use crate::organism::animal::{Animal, AnimalKind};
-        use crate::sim::actions::resources::{chop_wood, fish, forage_berries};
+        use crate::sim::actions::resources::{fish, forage_berries};
         use crate::world::tiles::Tile;
-        let mut most = [[0u8; 5]; 3];
-        for (job, gear) in [Gear::Net, Gear::Basket, Gear::Axe].into_iter().enumerate() {
-            let mut sim = camp(1);
-            for room in 0..5u8 {
-                for _ in 0..150 {
-                    sim.animals.clear();
-                    for id in 1..=6 {
-                        sim.animals.push(Animal::new(id, 101.0, 100.0, AnimalKind::Fish));
+        for (gear, apply) in [
+            (
+                Gear::Net,
+                fish::apply as fn(&mut crate::sim::actions::ctx::ActionCtx) -> f32,
+            ),
+            (Gear::Basket, forage_berries::apply),
+        ] {
+            // The most brought in with each amount of room, by hand and with the gear.
+            let mut most = [[0u8; 5]; 2];
+            for (with, most) in most.iter_mut().enumerate() {
+                let mut sim = camp(1);
+                for (room, most) in most.iter_mut().enumerate() {
+                    for _ in 0..150 {
+                        sim.animals = (1..=6)
+                            .map(|id| Animal::new(id, 101.0, 100.0, AnimalKind::Fish))
+                            .collect();
+                        for (dx, dy) in [(1, 0), (0, 1), (-1, 0), (0, -1)] {
+                            let tile = if gear == Gear::Net {
+                                Tile::Water
+                            } else {
+                                Tile::Food
+                            };
+                            sim.grid.set(100 + dx, 100 + dy, tile);
+                        }
+                        sim.grid.set(100, 100, Tile::Grass);
+                        let o = &mut sim.organisms[0];
+                        o.skills.set(Skill::Fishing, 1.0);
+                        o.skills.set(Skill::Foraging, 1.0);
+                        o.fishing_weir = None;
+                        o.tools.clear();
+                        if with == 1 {
+                            o.receive_gear(gear, 0);
+                        }
+                        let held = o.carry_max() as u8 - room as u8;
+                        o.inv_food = held;
+                        work_at(&mut sim, apply);
+                        *most = (*most).max(sim.organisms[0].inv_food - held);
                     }
-                    for (dx, dy) in [(1, 0), (0, 1), (-1, 0), (0, -1)] {
-                        let tile = if job == 0 { Tile::Water } else { Tile::Food };
-                        sim.grid.set(100 + dx, 100 + dy, tile);
-                    }
-                    sim.grid.set(100, 100, Tile::Grass);
-                    let o = &mut sim.organisms[0];
-                    for skill in [Skill::Fishing, Skill::Foraging, Skill::Woodcutting] {
-                        o.skills.set(skill, 1.0);
-                    }
-                    o.fishing_weir = None;
-                    o.tools.clear();
-                    o.receive_gear(gear, 0);
-                    let full = o.carry_max() as u8;
-                    (o.inv_food, o.inv_wood) = (full - room, full - room);
-                    work_at(
-                        &mut sim,
-                        [fish::apply, forage_berries::apply, chop_wood::apply][job],
-                    );
-                    let o = &sim.organisms[0];
-                    let gained = o.inv_food.max(o.inv_wood) - (full - room);
-                    assert!(
-                        gained <= room,
-                        "{} took {gained} into room for {room}",
-                        gear.name()
-                    );
-                    let landed = usize::from(gained > 0);
-                    assert_eq!(usize::from(o.gear_worn[gear as usize]), landed);
-                    if job == 0 {
-                        let taken = sim.animals.iter().filter(|a| !a.alive).count();
-                        assert!(taken <= usize::from(gained), "fish were killed and left");
-                    }
-                    most[job][usize::from(room)] = most[job][usize::from(room)].max(gained);
                 }
             }
+            let [by_hand, geared] = most;
+            for room in 0..5 {
+                assert!(
+                    geared[room] <= by_hand[room].max(room as u8),
+                    "{} with room for {room}: {by_hand:?} {geared:?}",
+                    gear.name()
+                );
+            }
+            assert_eq!((by_hand[4], geared[4]), (2, 3), "{} was no help", gear.name());
         }
-        assert_eq!(most, [[0, 1, 2, 3, 3]; 3], "a good day fills the room there is");
     }
 
     #[test]

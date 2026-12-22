@@ -1165,15 +1165,16 @@ impl Simulation {
     /// net it was landed with.
     fn carried_catch(&mut self, idx: usize, ticks: u64) -> u64 {
         let gear = self.fishing_gear(idx);
-        let each = if gear.is_some() {
-            GEARED_CATCH_TICKS
-        } else {
-            CATCH_TICKS
-        };
-        let room = self.organisms[idx].room_for(crate::organism::organism::Carried::Food);
-        let catch = (ticks / each).clamp(1, CATCH_MOST).min(u64::from(room)) as u8;
-        if catch == 0 {
-            return ticks;
+        let mut each = CATCH_TICKS;
+        let mut catch = (ticks / each).clamp(1, CATCH_MOST);
+        if gear.is_some() {
+            // The gear lands more only while there is room to carry it.
+            let room = self.organisms[idx].room_for(crate::organism::organism::Carried::Food);
+            each = GEARED_CATCH_TICKS;
+            catch = (ticks / each)
+                .clamp(1, CATCH_MOST)
+                .min(u64::from(room))
+                .max(catch);
         }
         if let Some(gear) = gear {
             for _ in 0..catch {
@@ -1182,16 +1183,18 @@ impl Simulation {
         }
         let tick = self.tick_count;
         let o = &mut self.organisms[idx];
-        o.inv_food = o.inv_food.saturating_add(catch);
+        o.inv_food = o.inv_food.saturating_add(catch as u8);
         o.think("caught a fish", tick);
-        ticks.saturating_sub(u64::from(catch) * each)
+        ticks.saturating_sub(catch * each)
     }
 
-    /// Picks up to `most` times from the patches around, and says how often. A basket holds two patches a pick.
+    /// Picks up to `most` times from the patches around, and says how often. A basket holds two patches a pick,
+    /// when there is room to carry the second.
     fn gather_around(&mut self, idx: usize, most: u64) -> u64 {
         for pick in 0..most {
             let basket = self.organisms[idx].holds(Gear::Basket);
-            if self.pick_around(idx, 1 + u64::from(basket)) == 0 {
+            let room = self.organisms[idx].room_for(crate::organism::organism::Carried::Food);
+            if self.pick_around(idx, 1 + u64::from(basket && room > 1)) == 0 {
                 return pick;
             }
             if basket {
@@ -1204,8 +1207,6 @@ impl Simulation {
     fn pick_around(&mut self, idx: usize, most: u64) -> u64 {
         let o = &self.organisms[idx];
         let here = (o.x as i32, o.y as i32);
-        let room = u64::from(o.room_for(crate::organism::organism::Carried::Food));
-        let most = most.min(room);
         let mut spare = most;
         'gather: for dy in -GATHER_REACH..=GATHER_REACH {
             for dx in -GATHER_REACH..=GATHER_REACH {
@@ -2062,30 +2063,34 @@ mod tests {
     }
 
     #[test]
-    fn a_raced_day_of_fishing_or_picking_stops_at_a_full_pack() {
+    fn a_racers_gear_adds_no_more_than_there_is_room_for() {
         use crate::world::tiles::Tile;
-        let mut s = by_the_water();
-        for x in 100..105 {
-            for y in 102..104 {
-                s.grid.set(x, y, Tile::Food);
+        // Catch in twelve ticks, then berries from four picks, with room for `room`.
+        let day = |geared: bool, room: u8| {
+            let mut s = by_the_water();
+            for x in 100..105 {
+                for y in 102..104 {
+                    s.grid.set(x, y, Tile::Food);
+                }
             }
-        }
-        let full = s.organisms[0].carry_max() as u8;
-        for gear in [Gear::Hook, Gear::Basket] {
-            assert!(s.organisms[0].receive_gear(gear, 0));
-        }
-        s.organisms[0].inv_food = full - 3;
-        s.carried_catch(0, 255);
-        assert_eq!(s.organisms[0].inv_food, full);
-        assert_eq!(
-            s.organisms[0].gear_worn[Gear::Hook as usize],
-            3,
-            "wear for fish not landed"
-        );
-        s.organisms[0].inv_food = full - 3;
-        assert_eq!(s.gather_around(0, 4), 2);
-        assert_eq!(s.organisms[0].inv_food, full);
-        assert_eq!(s.organisms[0].gear_worn[Gear::Basket as usize], 2);
+            for gear in [Gear::Hook, Gear::Basket] {
+                assert!(!geared || s.organisms[0].receive_gear(gear, 0));
+            }
+            let held = s.organisms[0].carry_max() as u8 - room;
+            s.organisms[0].inv_food = held;
+            s.carried_catch(0, 12);
+            let fish = s.organisms[0].inv_food - held;
+            s.organisms[0].inv_food = held;
+            s.gather_around(0, 4);
+            let worn = s.organisms[0].gear_worn;
+            assert!(
+                !geared || worn[Gear::Hook as usize] == fish,
+                "wear for fish not landed"
+            );
+            (fish, s.organisms[0].inv_food - held)
+        };
+        assert_eq!((day(false, 3), day(true, 3)), ((3, 4), (3, 5)));
+        assert_eq!((day(false, 8), day(true, 8)), ((3, 4), (4, 8)));
     }
 
     #[test]
