@@ -43,7 +43,7 @@ impl Simulation {
                 }
             }
             if water_neighbours <= 1 {
-                self.grid.set(cx, cy, Tile::Sand);
+                self.waters.dry_up(&mut self.grid, cx, cy, Tile::Sand);
                 self.water_use.swap_remove(&(cx, cy));
                 push_event(
                     &mut self.events,

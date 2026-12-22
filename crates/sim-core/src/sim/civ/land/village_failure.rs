@@ -116,6 +116,35 @@ pub(crate) fn ruin(sim: &mut Simulation, points: &[(i32, i32)], reach: i32, blow
     ruined
 }
 
+/// Drowns the growing fields a river flood covers. Ripe grain still stands above the water and can be cut.
+/// Returns the number ruined.
+pub(crate) fn drown(sim: &mut Simulation, wet: &crate::hashing::FxHashSet<(i32, i32)>) -> usize {
+    let now = sim.tick_count;
+    let mut fields: BTreeMap<String, usize> = BTreeMap::new();
+    for f in sim.farms.iter_mut() {
+        if f.harvested || f.withered || f.is_mature(now) || !wet.contains(&(f.x, f.y)) {
+            continue;
+        }
+        f.withered = true;
+        *fields.entry(f.owner_lineage.clone()).or_insert(0) += 1;
+    }
+    for (owner, n) in &fields {
+        let name = sim
+            .lineage_names
+            .get(owner)
+            .cloned()
+            .unwrap_or_else(|| "a tribe".to_string());
+        push_event(
+            &mut sim.events,
+            now,
+            "danger",
+            &name,
+            &format!("lost {n} fields when the river burst its banks"),
+        );
+    }
+    fields.values().sum()
+}
+
 /// In a dry spell, the growing fields that no water reaches wilt: each pass rolls a fixed share
 /// of them, so a field by a river or a ditch lives through the drought.
 pub(crate) fn dry_spell(sim: &mut Simulation, tribe: &Tribe) {

@@ -1,4 +1,5 @@
 use super::*;
+use crate::sim::civ::land::waters::Waters;
 
 /// Event kinds worth keeping in the log ahead of everyday chatter.
 /// Most flooded tiles the world tracks draining at once.
@@ -9,12 +10,15 @@ pub const FLOOD_DEEP_TICKS: u64 = 2400;
 /// Ticks a drained lake bed stays flooded before it dries.
 pub(super) const FLOOD_SHALLOW_TICKS: u64 = 900;
 /// How much richer the soil is where floodwater drains away.
-pub(super) const FLOOD_SILT: f32 = 0.25;
+pub(crate) const FLOOD_SILT: f32 = 0.25;
 
+#[allow(clippy::too_many_arguments)]
 pub fn tick_world_evolution(
     grid: &mut WorldGrid,
     organisms: &mut [Organism],
     flood_tiles: &mut Vec<(i32, i32, u64)>,
+    waters: &mut Waters,
+    held: &[bool],
     tick: u64,
     season: &str,
     drought_active: bool,
@@ -58,7 +62,7 @@ pub fn tick_world_evolution(
         for _ in 0..400 {
             let x = rng.random_range(2..(WIDTH as i32 - 2));
             let y = rng.random_range(2..(HEIGHT as i32 - 2));
-            if grid.get(x, y) != Tile::Water {
+            if grid.get(x, y) != Tile::Water || held[WorldGrid::idx(x, y)] {
                 continue;
             }
             if grid.depth_at(x, y) > 0.35 {
@@ -90,43 +94,14 @@ pub fn tick_world_evolution(
         }
         for (lx, ly) in lake_candidates {
             if rng.random::<f32>() < 0.12 {
-                grid.set(lx, ly, Tile::Sand);
-                let i = WorldGrid::idx(lx, ly);
-                grid.depth[i] = 0.0;
+                waters.dry_up(grid, lx, ly, Tile::Sand);
             }
         }
     }
 
     if !drought_active && (weather.kind >= 1 || season == "abundance" || season == "recovery") {
-        let mut refill: Vec<(i32, i32)> = Vec::new();
-        for _ in 0..400 {
-            let x = rng.random_range(2..(WIDTH as i32 - 2));
-            let y = rng.random_range(2..(HEIGHT as i32 - 2));
-            if grid.get(x, y) != Tile::Sand {
-                continue;
-            }
-            let water_adj = (-1i32..=1)
-                .flat_map(|dx| (-1i32..=1).map(move |dy| (dx, dy)))
-                .filter(|&(dx, dy)| {
-                    (dx != 0 || dy != 0)
-                        && WorldGrid::in_bounds(x + dx, y + dy)
-                        && grid.get(x + dx, y + dy) == Tile::Water
-                })
-                .count();
-            if water_adj >= 3 {
-                refill.push((x, y));
-                if refill.len() >= 3 {
-                    break;
-                }
-            }
-        }
-        for (rx, ry) in refill {
-            if rng.random::<f32>() < 0.10 {
-                grid.set(rx, ry, Tile::Water);
-                let i = WorldGrid::idx(rx, ry);
-                grid.depth[i] = 0.20;
-            }
-        }
+        let refills = crate::sim::simulation::town_lod::chance(0.10, crate::sim::beat::beats(tick, 300, 0));
+        waters.refill(grid, held, refills, rng);
     }
 
     if drought_active || season == "scarcity" {
@@ -148,29 +123,28 @@ pub fn tick_world_evolution(
         }
     }
 
-    if weather.kind == 2 {
-        let mut water_tiles: Vec<(i32, i32)> = Vec::new();
-        for _ in 0..1000 {
-            let x = rng.random_range(0..WIDTH as i32);
-            let y = rng.random_range(0..HEIGHT as i32);
-            if grid.get(x, y) == Tile::Water {
-                water_tiles.push((x, y));
-                if water_tiles.len() >= 10 {
-                    break;
-                }
-            }
-        }
+    // Rain swells the water's edge: puddles that drain away again (a river in flood is `tick_rivers`).
+    let puddles = match weather.kind {
+        2 => 10,
+        1 => 4,
+        _ => 0,
+    };
+    if puddles > 0 {
         let expiry = tick + rng.random_range(600..1800);
-        for (wx, wy) in water_tiles {
-            if flood_tiles.len() >= 200 {
+        let mut rose = 0;
+        for _ in 0..600 {
+            if rose == puddles || flood_tiles.len() >= 200 {
                 break;
             }
-            let dirs = [(-1i32, 0i32), (1, 0), (0, -1), (0, 1)];
-            let (dx, dy) = dirs[rng.random_range(0..4)];
-            let (nx, ny) = (wx + dx, wy + dy);
-            if WorldGrid::in_bounds(nx, ny) && grid.get(nx, ny) == Tile::Grass {
-                grid.set(nx, ny, Tile::Flooded);
-                flood_tiles.push((nx, ny, expiry));
+            let x = rng.random_range(1..WIDTH as i32 - 1);
+            let y = rng.random_range(1..HEIGHT as i32 - 1);
+            if grid.get(x, y) == Tile::Grass
+                && !held[WorldGrid::idx(x, y)]
+                && grid.water_beside(x, y).is_some()
+            {
+                grid.set(x, y, Tile::Flooded);
+                flood_tiles.push((x, y, expiry));
+                rose += 1;
             }
         }
     }
@@ -193,6 +167,8 @@ pub fn tick_world_evolution(
                     grid.enrich_soil(fx, fy, FLOOD_SILT);
                     drained += 1;
                 }
+                // Floodwater that froze drains once it has thawed.
+                Tile::Ice => shallowed.push((fx, fy, tick + FLOOD_SHALLOW_TICKS)),
                 _ => {}
             }
             flood_tiles.swap_remove(i);
@@ -355,70 +331,6 @@ pub fn tick_world_evolution(
         }
     }
 
-    if crate::sim::beat::falls(tick, 6000) && tick >= 9000 {
-        let mut edge_water: Vec<(i32, i32)> = Vec::new();
-        for _ in 0..2000 {
-            let x = rng.random_range(1..WIDTH as i32 - 1);
-            let y = rng.random_range(1..HEIGHT as i32 - 1);
-            if grid.get(x, y) != Tile::Water {
-                continue;
-            }
-            let has_land_neighbor = [(-1, 0), (1, 0), (0, -1), (0, 1)].iter().any(|&(dx, dy)| {
-                let t = grid.get(x + dx, y + dy);
-                !matches!(t, Tile::Water | Tile::Void | Tile::Rock)
-            });
-            if has_land_neighbor {
-                edge_water.push((x, y));
-            }
-            if edge_water.len() >= 12 {
-                break;
-            }
-        }
-
-        let shifts = 1.min(edge_water.len());
-        for _ in 0..shifts {
-            let (wx, wy) = edge_water[rng.random_range(0..edge_water.len())];
-            let mut candidates: Vec<(i32, i32)> = Vec::new();
-            for ddx in -6i32..=6 {
-                for ddy in -6i32..=6 {
-                    let d = ddx.abs() + ddy.abs();
-                    if !(3..=6).contains(&d) {
-                        continue;
-                    }
-                    let (nx, ny) = (wx + ddx, wy + ddy);
-                    if WorldGrid::in_bounds(nx, ny) && matches!(grid.get(nx, ny), Tile::Grass | Tile::Food) {
-                        candidates.push((nx, ny));
-                    }
-                }
-            }
-            if candidates.is_empty() {
-                continue;
-            }
-            let (nx, ny) = candidates[rng.random_range(0..candidates.len())];
-            let biome = grid.biome_at(wx, wy);
-            let dry_tile = if biome == Biome::Desert {
-                Tile::Ash
-            } else {
-                Tile::Grass
-            };
-            grid.set(wx, wy, dry_tile);
-            let wi = WorldGrid::idx(wx, wy);
-            grid.fertility[wi] = (grid.fertility[wi] + 0.15).min(0.7);
-            grid.set(nx, ny, Tile::Water);
-        }
-    }
-
-    // Bumped from 18000 → 6000 so coastline drift is observable within
-    // one session (~10 min real between events instead of ~30 min).
-    if crate::sim::beat::falls(tick, 6000) && tick >= 6000 {
-        grid.tick_geology(rng);
-    }
-    // River meander: a single bank-flip per call, much faster cadence
-    // than geology - gives mid-session lakes a visible "shifted" feel
-    // without bulldozing them.
-    if crate::sim::beat::falls(tick, 1800) && tick >= 1800 {
-        grid.tick_river_meander(rng);
-    }
     // Forest spread: counterbalance to the shrink-only forest drift
     // already in the biome system. Closes the "forests spread or die"
     // loop the world-evolution spec asks for.

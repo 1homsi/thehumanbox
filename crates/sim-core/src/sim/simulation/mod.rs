@@ -4,7 +4,7 @@ use super::config::{
 };
 use super::spatial::SpatialIndex;
 use super::world_events::{
-    push_event, tick_drought, tick_heat_wave, tick_ice, tick_lava, tick_outbreak, tick_weather,
+    end_drought, push_event, tick_drought, tick_heat_wave, tick_ice, tick_lava, tick_outbreak, tick_weather,
     tick_world_evolution, DroughtState, WeatherState,
 };
 use super::{courtship, growth, social};
@@ -228,6 +228,7 @@ pub struct Simulation {
     pub rail_remnants: Vec<super::tech::networks::RailRemnant>,
     pub road_net: super::civ::land::road_net::RoadNet,
     pub land: super::civ::land::land_memory::LandMemory,
+    pub waters: super::civ::land::waters::Waters,
     pub diplomacy: super::civ::society::diplomacy::Diplomacy,
     /// Harvests waiting at their fields for a village cart (see `civ::land::village_carts`).
     pub cart_grain: Vec<super::civ::land::village_carts::CartGrain>,
@@ -444,6 +445,7 @@ impl Simulation {
             rail_remnants: Vec::new(),
             road_net: Default::default(),
             land: Default::default(),
+            waters: Default::default(),
             diplomacy: Default::default(),
             cart_grain: Vec::new(),
             towns: Vec::new(),

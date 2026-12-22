@@ -1,6 +1,15 @@
 use super::*;
 
 impl Simulation {
+    /// A road or a building stands here, so nobody digs.
+    pub(super) fn underfoot_is_built(&self, x: i32, y: i32) -> bool {
+        self.grid.road_at(x, y) != crate::world::grid::ROAD_NONE
+            || self.buildings.iter().any(|b| {
+                let (w, h) = b.footprint();
+                (b.x..b.x + i32::from(w)).contains(&x) && (b.y..b.y + i32::from(h)).contains(&y)
+            })
+    }
+
     pub(in crate::sim::simulation) fn eat_food_here(&mut self, idx: usize, spatial: &SpatialIndex) -> bool {
         let (cx, cy) = (self.organisms[idx].x as i32, self.organisms[idx].y as i32);
         if self.grid.get(cx, cy) != Tile::Food {
@@ -341,6 +350,9 @@ impl Simulation {
         } else if action == 18 {
             let tile = self.grid.get(ix, iy);
             match tile {
+                Tile::Sand if self.underfoot_is_built(ix, iy) => {
+                    self.organisms[idx].think("no place to dig a well", self.tick_count);
+                }
                 Tile::Sand => {
                     if self.rng.random::<f32>() < 0.06 {
                         self.grid.set(ix, iy, Tile::Water);

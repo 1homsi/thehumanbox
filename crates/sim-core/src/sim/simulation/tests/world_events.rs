@@ -64,6 +64,7 @@ fn a_flood_drains_and_leaves_rich_silt() {
     assert_eq!(sim.grid.get(100, 100), Tile::Water);
     assert_eq!(sim.grid.get(105, 100), Tile::Flooded);
 
+    let held = sim.shore_held_cells();
     let start = sim.tick_count;
     let mut tick = start;
     let mut rim_dry_at = None;
@@ -73,6 +74,8 @@ fn a_flood_drains_and_leaves_rich_silt() {
             &mut sim.grid,
             &mut sim.organisms,
             &mut sim.flood_tiles,
+            &mut sim.waters,
+            &held,
             tick,
             "abundance",
             false,

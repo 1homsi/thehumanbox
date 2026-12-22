@@ -1604,6 +1604,21 @@ mod mind_tests {
         perform(&mut sim, idx, DRINK, 1, 0.9, 1);
         assert_eq!(sim.water_use.get(&(105, 101)), Some(&1));
         assert_eq!(sim.water_use.get(&(106, 100)), Some(&2));
+
+        // Nobody digs a well through the road; on open sand they strike water in the end.
+        for (road, strikes) in [
+            (crate::world::grid::ROAD_TRACK, false),
+            (crate::world::grid::ROAD_NONE, true),
+        ] {
+            sim.grid.set(105, 100, Tile::Sand);
+            sim.grid.road[WorldGrid::idx(105, 100)] = road;
+            for _ in 0..200 {
+                if sim.grid.get(105, 100) == Tile::Sand {
+                    perform(&mut sim, idx, 18, 1, 0.9, 1);
+                }
+            }
+            assert_eq!(sim.grid.get(105, 100) == Tile::Water, strikes, "road {road}");
+        }
     }
 
     #[test]

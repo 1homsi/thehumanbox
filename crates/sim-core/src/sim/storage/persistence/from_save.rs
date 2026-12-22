@@ -380,6 +380,7 @@ impl Simulation {
             rail_remnants: state.rail_remnants,
             road_net: state.road_net,
             land: state.land,
+            waters: state.waters,
             diplomacy: state.diplomacy,
             cart_grain: state.cart_grain,
             towns: state.towns,

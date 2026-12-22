@@ -1,4 +1,5 @@
 use super::*;
+use crate::sim::civ::land::waters::Waters;
 
 #[derive(Default)]
 pub struct DroughtState {
@@ -8,6 +9,7 @@ pub struct DroughtState {
     pub rain_relief: u64,
 }
 
+/// Runs the drought, or rolls for a new one. True when it has run its course (see `end_drought`).
 #[allow(clippy::too_many_arguments)]
 pub fn tick_drought(
     drought: &mut DroughtState,
@@ -20,19 +22,17 @@ pub fn tick_drought(
     history: &mut crate::sim::simulation::History,
     events: &mut std::collections::VecDeque<crate::sim::simulation::Event>,
     rng: &mut impl Rng,
-) {
+) -> bool {
     if drought.active {
         drought.rain_relief += weather.rained(tick, drought.start_tick);
         let effective_elapsed = (tick - drought.start_tick) + drought.rain_relief;
-        if effective_elapsed >= DROUGHT_DURATION {
-            end_drought(drought, grid, tick, events);
-        }
-        return;
+        return effective_elapsed >= DROUGHT_DURATION;
     }
     let prob = DROUGHT_BASE_PROB * disaster_mult * if season == "scarcity" { 3.0 } else { 1.0 };
     if rng.random::<f32>() < crate::sim::simulation::town_lod::chance(prob, crate::sim::beat::span()) {
         start_drought(drought, grid, tick, history, events, rng);
     }
+    false
 }
 
 pub(super) fn start_drought(
@@ -126,18 +126,19 @@ pub(super) fn start_drought(
     );
 }
 
-pub(super) fn end_drought(
+pub(crate) fn end_drought(
     drought: &mut DroughtState,
+    waters: &mut Waters,
+    held: &[bool],
     grid: &mut WorldGrid,
     tick: u64,
     events: &mut std::collections::VecDeque<crate::sim::simulation::Event>,
 ) {
     drought.active = false;
     // Only restore tiles proportionally to rain_relief. A drought that
-    // ended via the rng cutoff (rain_relief == 0) doesn't fully refill;
-    // some tiles stay dry permanently. This is the geographic memory
-    // the world-evolution spec wants - past droughts leave shoreline
-    // scars instead of fully reverting to pre-drought.
+    // ended via the rng cutoff (rain_relief == 0) doesn't fully refill:
+    // the rest stay dry until rain fills them (see `Waters::refill`), and
+    // so do beds people have sown or built on meanwhile.
     let total = drought.dried_tiles.len();
     // 0 relief → restore 50% of tiles; >= 200 ticks of rain → 100%.
     // Read `rain_relief` BEFORE clearing it: zeroing first made `frac` a
@@ -168,10 +169,15 @@ pub(super) fn end_drought(
         })
         .collect();
     by_neighbor_water.sort_by_key(|e| std::cmp::Reverse(e.2));
-    for (x, y, _) in by_neighbor_water.into_iter().take(restore_count) {
-        if matches!(grid.get(x, y), Tile::Grass | Tile::Ash) {
+    for (n, (x, y, _)) in by_neighbor_water.into_iter().enumerate() {
+        if n < restore_count
+            && matches!(grid.get(x, y), Tile::Grass | Tile::Ash)
+            && !held[WorldGrid::idx(x, y)]
+        {
             grid.set(x, y, Tile::Water);
             restored += 1;
+        } else {
+            waters.stays_dry(grid, x, y);
         }
     }
     let scars = total.saturating_sub(restored);
@@ -182,7 +188,7 @@ pub(super) fn end_drought(
             tick,
             "drought",
             "world",
-            &format!("drought ends - {} restored, {} permanent scars", restored, scars),
+            &format!("drought ends - {} restored, {} still dry", restored, scars),
         );
     } else {
         push_event(
