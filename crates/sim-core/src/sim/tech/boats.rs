@@ -9,6 +9,8 @@ const CARDINAL: [(i32, i32); 4] = [(0, -1), (0, 1), (-1, 0), (1, 0)];
 
 /// Where a choice came from when a boat carries its passenger one tile on (see `org_act`).
 pub(crate) const TRAVEL: &str = "boat_travel";
+/// The same for a passenger drinking over the side.
+pub(crate) const DRINK_ABOARD: &str = "boat_drink";
 
 /// Goods a passenger brings aboard: what they carry in hand (wood, stone and food).
 /// Shown on the deck; it does not change how the crossing goes.
@@ -55,6 +57,38 @@ const CLAIM_RANGE: i32 = 4;
 const SCRAP_AFTER: u64 = 1200;
 
 impl Simulation {
+    /// The voyage boat this person is aboard, if any. Ferries and boats of their own are not voyages.
+    pub(crate) fn voyage_of(&self, idx: usize) -> Option<usize> {
+        let person = &self.organisms[idx];
+        self.vehicles.iter().position(|v| {
+            v.kind == TransportKind::Boat
+                && v.ferry.is_none()
+                && v.occupants.first().is_some_and(|id| person.id == *id)
+        })
+    }
+
+    /// Saves from before boats carried their passengers can hold people who count as aboard a boat that is
+    /// somewhere else. They are let go as the world loads.
+    pub(crate) fn release_the_parted(&mut self) {
+        let at: crate::hashing::FxHashMap<&str, (i32, i32)> = self
+            .organisms
+            .iter()
+            .filter(|o| o.alive)
+            .map(|o| (o.id.as_str(), (o.x as i32, o.y as i32)))
+            .collect();
+        for v in &mut self.vehicles {
+            if v.kind == TransportKind::Boat
+                && v.ferry.is_none()
+                && v.occupants
+                    .first()
+                    .is_some_and(|id| at.get(id.as_str()) != Some(&(v.x, v.y)))
+            {
+                v.occupants.clear();
+                v.route.clear();
+            }
+        }
+    }
+
     /// A boat left on a shore after its crossing (or a colonists' boat) belongs to nobody. The tribe
     /// living nearest claims it, so it is theirs to take the next crossing; a boat nobody lives near
     /// is broken up after a while, so the boats of a long-settled coast do not fill the fleet's space.
@@ -324,11 +358,7 @@ impl Simulation {
             return Some(step);
         }
         let person = &self.organisms[idx];
-        let existing = self.vehicles.iter().position(|v| {
-            v.kind == TransportKind::Boat
-                && v.ferry.is_none()
-                && v.occupants.first().is_some_and(|id| person.id == *id)
-        });
+        let existing = self.voyage_of(idx);
         let boat_idx = if let Some(i) = existing {
             i
         } else {
@@ -401,7 +431,7 @@ impl Simulation {
         // The thirsty drink over the side; the boat waits for them.
         let person = &self.organisms[idx];
         if person.hydration < THIRSTY && person.drinks_here(&self.grid).is_some() {
-            return Some((9, None, "boat_drink"));
+            return Some((9, None, DRINK_ABOARD));
         }
         if self.tick_count < boat.ready_tick {
             return Some((22, Some("building a wooden boat".into()), "boat_build"));
@@ -780,6 +810,35 @@ mod aboard_tests {
             let (o, v) = (&sim.organisms[0], &sim.vehicles[0]);
             assert_eq!((v.x, v.y), (100 + step, 100), "the boat sails on");
             assert_eq!((o.x as i32, o.y as i32), (v.x, v.y), "with its passenger in it");
+        }
+    }
+
+    #[test]
+    fn a_racing_world_sails_a_boat_across_in_one_turn_with_its_passenger() {
+        let mut sim = aboard(false);
+        sim.stride = 256;
+        // Hungry, tired of waiting and with an errand elsewhere: none of it takes them off the boat.
+        let o = &mut sim.organisms[0];
+        (o.energy, o.inv_food, o.wander_target) = (0.3, 0, Some((92, 100)));
+        // A raced turn comes round every other call.
+        sim.tick();
+        sim.tick();
+        let v = &sim.vehicles[0];
+        assert_eq!((v.x, v.y), (112, 100), "the boat reached the far bank");
+        assert!(v.occupants.is_empty(), "and landed its passenger");
+        let o = &sim.organisms[0];
+        assert_eq!((o.home_x as i32, o.home_y as i32), (112, 100));
+    }
+
+    #[test]
+    fn loading_a_save_frees_someone_counted_aboard_a_boat_that_is_elsewhere() {
+        for (at, still_aboard) in [(98.0, false), (100.0, true)] {
+            let mut sim = aboard(false);
+            sim.organisms[0].x = at;
+            let saved = serde_json::to_string(&sim.to_save_state()).unwrap();
+            let sim = Simulation::from_save(42, serde_json::from_str(&saved).unwrap());
+            assert_eq!(!sim.vehicles[0].occupants.is_empty(), still_aboard);
+            assert_eq!(!sim.vehicles[0].route.is_empty(), still_aboard);
         }
     }
 

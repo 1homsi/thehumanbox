@@ -933,9 +933,16 @@ impl Simulation {
         let night = self.is_night();
         let seek = (SEEK + (steps / 2) as i32).min(SEEK_AT_MOST);
         let mut near = Vec::new();
+        // Someone on a voyage goes where the boat goes (see `sail_on`).
+        let voyagers: HashSet<String> = self
+            .vehicles
+            .iter()
+            .filter(|v| v.kind == crate::sim::transportation::TransportKind::Boat && v.ferry.is_none())
+            .filter_map(|v| v.occupants.first().cloned())
+            .collect();
         for idx in 0..self.organisms.len() {
             let o = &self.organisms[idx];
-            if !o.alive || o.mounted_vehicle.is_some() {
+            if !o.alive || o.mounted_vehicle.is_some() || voyagers.contains(o.id.as_str()) {
                 continue;
             }
             let at = (o.x as i32, o.y as i32);
@@ -1357,8 +1364,11 @@ impl Simulation {
                 continue;
             }
             let tile = self.grid.get(x, y);
+            // Those the flood has reached wade on; nobody walks into it off dry ground.
+            let into_the_flood = tile == Tile::Flooded && self.grid.get(here.0, here.1) != Tile::Flooded;
             if tile.walkable()
                 && tile != Tile::Fire
+                && !into_the_flood
                 && (!self.grid.is_wet(tile, x, y) || (ford && self.grid.depth_at(x, y) <= FORDABLE))
             {
                 best = Some((r, (x, y)));

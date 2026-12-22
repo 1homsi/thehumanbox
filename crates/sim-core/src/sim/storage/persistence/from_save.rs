@@ -416,6 +416,7 @@ impl Simulation {
         let fouled = std::mem::take(&mut sim.waters.fouled);
         sim.set_fouled(fouled);
         sim.relocate_edge_squatters();
+        sim.release_the_parted();
         // Strategy guidance existed before campaign objectives. Upgrade active
         // legacy guidance in-place so an imported local world immediately
         // gains a real target instead of displaying 0/0 forever.
