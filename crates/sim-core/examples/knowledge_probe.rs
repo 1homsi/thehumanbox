@@ -1,13 +1,10 @@
-//! What tribes know, lose and recover, how alike they speak, and whether a sighting is real.
+//! What tribes know, lose and recover, how alike they speak, and what becomes of them.
 //! `knowledge_probe SEED TICKS STRIDE EVERY` prints one JSON row each time a mark of EVERY ticks is passed.
 //! Uses only state every build has, so the same file measures the base commit too.
 #![recursion_limit = "512"]
 
-use sim_core::organism::animal::AnimalKind;
 use sim_core::organism::organism::{discovery_name, known_ids};
-use sim_core::organism::skills::Skill;
 use sim_core::sim::simulation::Simulation;
-use sim_core::world::tiles::Tile;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Builds without the counters report none; the inherent method wins where it exists.
@@ -110,34 +107,6 @@ fn pair(a: &str, b: &str) -> (String, String) {
     }
 }
 
-/// Whether what the person's action claims to have seen is really within sight.
-fn sighting(sim: &Simulation, i: usize, action: usize) -> Option<bool> {
-    use AnimalKind as K;
-    let o = &sim.organisms[i];
-    let near = |ok: &dyn Fn(K) -> bool| {
-        sim.animals
-            .iter()
-            .any(|a| a.alive && ok(a.kind) && (a.x - o.x).abs() + (a.y - o.y).abs() <= 16.0)
-    };
-    let bird = |k: K| matches!(k, K::Bird | K::Duck | K::Owl | K::Eagle);
-    Some(match action {
-        910 => near(&|k| k == K::Deer),
-        911 => near(&|k| k == K::Rabbit),
-        912 | 913 | 929 => near(&bird),
-        914 | 946 | 1466 => near(&|k| !bird(k) && !matches!(k, K::Fish | K::Whale | K::Bee) && !k.monster()),
-        943 => near(&|k| k == K::Fox),
-        944 => false,
-        945 => near(&|k| k == K::Owl),
-        2168 => (-30i32..=30).any(|dy| {
-            (-30i32..=30).any(|dx| {
-                dx.abs() + dy.abs() <= 30 && sim.grid.get(o.x as i32 + dx, o.y as i32 + dy) == Tile::Water
-            })
-        }),
-        2169 => near(&bird),
-        _ => return None,
-    })
-}
-
 fn main() {
     let mut args = std::env::args()
         .skip(1)
@@ -152,19 +121,15 @@ fn main() {
     let mut held: BTreeMap<String, BTreeSet<u32>> = BTreeMap::new();
     let (mut person_lost, mut farming_lost, mut antibiotics_lost) = (0u64, 0u64, 0u64);
     let (mut tribe_lost, mut tribe_regained, mut tribe_farming_lost) = (0u64, 0u64, 0u64);
-    let (mut books_seen, mut last_book) = (0u64, None::<u32>);
     let mut treaties: BTreeSet<(String, String, u64)> = BTreeSet::new();
     let mut signed = [0u64; 2];
     let mut deliveries: BTreeMap<u32, u32> = BTreeMap::new();
     let mut delivered = [0u64; 2];
-    let (mut sightings, mut real) = (0u64, 0u64);
-    // Where each person last saw game, until they go and hunt there.
-    let mut game_seen: BTreeMap<String, (i32, i32)> = BTreeMap::new();
-    let mut hunts_from_sightings = 0u64;
     let mut lost_farming_by: BTreeMap<String, u64> = BTreeMap::new();
     let mut tribe_of: BTreeMap<String, String> = BTreeMap::new();
     let mut parents: BTreeMap<String, String> = BTreeMap::new();
     let mut met: BTreeSet<(String, String)> = BTreeSet::new();
+    let (mut tribes_died_out, mut tribes_absorbed) = (0u64, 0u64);
     let mut mark = every;
     let mut last_words = 0;
     let mut words = tongues(&sim);
@@ -172,7 +137,8 @@ fn main() {
         sim.tick_n(chunk);
         let mut now: BTreeMap<String, BTreeSet<u32>> = BTreeMap::new();
         let mut people = BTreeMap::new();
-        for (i, o) in sim.organisms.iter().enumerate().filter(|(_, o)| o.alive) {
+        let mut left: BTreeSet<String> = BTreeSet::new();
+        for o in sim.organisms.iter().filter(|o| o.alive) {
             let id = o.id.to_string();
             let known = o.discoveries.known().to_vec();
             if let Some(before) = known_by.get(&id) {
@@ -195,31 +161,19 @@ fn main() {
                     }
                 }
             }
-            if matches!(o.last_action, Some(910 | 911 | 914 | 1466)) {
-                if let Some((spot, _)) = o.skills.good_spot(Skill::Hunting) {
-                    game_seen.insert(id.clone(), spot);
-                }
-            }
-            if let Some(work) = o.work.filter(|w| w.skill == Skill::Hunting) {
-                if game_seen.get(&id) == Some(&work.spot) {
-                    game_seen.remove(&id);
-                    hunts_from_sightings += 1;
-                }
-            }
             now.entry(o.lineage_id.to_string())
                 .or_default()
                 .extend(known_ids(&known));
             let tribe = o.lineage_id.to_string();
             if let Some(was) = tribe_of.insert(id.clone(), tribe.clone()) {
+                if was != tribe {
+                    left.insert(was.clone());
+                }
                 if was != tribe && !ever.contains_key(&tribe) && !parents.contains_key(&tribe) {
                     parents.insert(tribe, was);
                 }
             }
             people.insert(id, known);
-            if let Some(ok) = o.last_action.and_then(|a| sighting(&sim, i, a as usize)) {
-                sightings += 1;
-                real += u64::from(ok);
-            }
         }
         known_by = people;
         for (tribe, knows) in &now {
@@ -236,13 +190,14 @@ fn main() {
             }
             ever.extend(knows);
         }
-        held = now;
-        for b in &sim.books {
-            if last_book.is_none_or(|last| b.id > last) {
-                books_seen += 1;
-                last_book = Some(b.id);
+        for tribe in held.keys().filter(|t| !now.contains_key(*t)) {
+            if left.contains(tribe) {
+                tribes_absorbed += 1;
+            } else {
+                tribes_died_out += 1;
             }
         }
+        held = now;
         if sim.tick_count - last_words >= 600 {
             last_words = sim.tick_count;
             words = tongues(&sim);
@@ -338,12 +293,11 @@ fn main() {
             "readers": alive.iter().filter(|o| o.literacy >= 0.3).count(),
             "person_lost": person_lost, "farming_lost": farming_lost, "antibiotics_lost": antibiotics_lost,
             "tribe_lost": tribe_lost, "tribe_regained": tribe_regained, "tribe_farming_lost": tribe_farming_lost,
-            "books_written": books_seen, "books": sim.books.len(), "shared_pairs": shared_pairs,
+            "books_written": sim.next_book_id - 1, "books": sim.books.len(), "shared_pairs": shared_pairs,
             "alike_partners": mean(understood_treaty), "alike_others": mean(understood_none),
             "treaties_shared": signed[1], "treaties_unshared": signed[0],
             "deliveries_shared": delivered[1], "deliveries_unshared": delivered[0],
             "routes": sim.trade_routes.len(), "gifts": h.gifts_total,
-            "hunts_from_sightings": hunts_from_sightings, "sightings": sightings, "sightings_real": real,
         });
         let grown: Vec<_> = alive.iter().filter(|o| o.age_stage().can_teach()).collect();
         let (agree, wordless) = own_tongue(&sim);
@@ -355,7 +309,8 @@ fn main() {
                 .count()
         };
         let more = serde_json::json!({
-            "pairs": spread, "splits": parents.len(), "own_agreement": agree, "wordless": wordless,
+            "tribes_died_out": tribes_died_out, "tribes_absorbed": tribes_absorbed,
+            "worlds_extinct": u64::from(alive.is_empty()), "pairs": spread, "splits": parents.len(), "own_agreement": agree, "wordless": wordless,
             "farming_losers": lost_farming_by.len(),
             "farming_worst": lost_farming_by.values().max().copied().unwrap_or(0),
             "adults": grown.len(),
