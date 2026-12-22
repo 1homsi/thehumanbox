@@ -24,7 +24,7 @@ fn killing(harm: Harm) -> Simulation {
     for o in &mut sim.organisms {
         o.org_trust.clear();
         o.partner_id = None;
-        o.parent_id = format!("mother of {}", o.id).into();
+        o.parent_id = format!("mother of {}", o.id);
         o.father_id = None;
     }
     let mother = sim.organisms[MOURNER].parent_id.clone();
