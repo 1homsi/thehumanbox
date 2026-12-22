@@ -370,7 +370,7 @@ fn a_raced_carrier_who_backs_away_from_fire_is_not_walked_past_it() {
     sim.animals.clear();
     sim.buildings.clear();
     sim.weather.wet_until = 100_000;
-    (sim.tick_count, sim.population_limit, sim.stride) = (1536, 1, STRIDE);
+    (sim.tick_count, sim.population_limit, sim.stride) = (1280, 1, STRIDE);
     for y in 99..=101 {
         sim.grid.set(107, y, Tile::Fire);
     }
@@ -379,6 +379,7 @@ fn a_raced_carrier_who_backs_away_from_fire_is_not_walked_past_it() {
     (o.energy, o.hydration, o.health) = (1.0, 1.0, 1.0);
     (o.intent, o.journey, o.wander_target) = (None, None, None);
     sim.tick();
+    assert!(!sim.is_night(), "by night a fire is for warmth");
     let o = &sim.organisms[0];
     assert!(o.alive && o.x >= 108.0, "back at {} after \"{}\"", o.x, o.thought);
 }
