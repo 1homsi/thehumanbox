@@ -1,10 +1,12 @@
 use super::*;
+use crate::sim::civ::society::tongues;
 
 #[derive(Clone, Copy)]
 pub(super) struct EligibilityContext {
     pub(super) kin_near: bool,
     pub(super) kin_count: usize,
     pub(super) stranger_near: bool,
+    pub(super) other_speaker_near: bool,
     pub(super) near_water: bool,
     pub(super) near_rock: bool,
     pub(super) near_fire: bool,
@@ -37,6 +39,8 @@ impl EligibilityContext {
         let mut kin_near = false;
         let mut kin_count = 0;
         let mut stranger_near = false;
+        let ours = tongues::spoken(org);
+        let mut other_speaker_near = false;
         for &i in nearby.iter() {
             if i == idx {
                 continue;
@@ -45,6 +49,7 @@ impl EligibilityContext {
             if !o.alive || (o.x - sx).abs() + (o.y - sy).abs() > 6.0 {
                 continue;
             }
+            other_speaker_near |= tongues::spoken(o) != ours;
             if o.lineage_id == *lid {
                 kin_near = true;
                 kin_count += 1;
@@ -73,6 +78,7 @@ impl EligibilityContext {
             kin_near,
             kin_count,
             stranger_near,
+            other_speaker_near,
             near_water,
             near_rock,
             near_fire,
@@ -424,6 +430,7 @@ pub(super) mod ctx {
     /// Bits 23.. say "at least n kin nearby", for n in 1..=MAX_KIN_COUNT_GATE.
     const KIN_COUNT_BASE: u32 = 23;
     pub(in crate::sim::actions) const MAX_KIN_COUNT_GATE: u8 = 8;
+    pub(in crate::sim::actions) const OTHER_SPEAKER: u32 = 1 << 31;
 
     pub(in crate::sim::actions) fn kin_count_at_least(count: u8) -> u32 {
         assert!(
@@ -449,6 +456,7 @@ pub(super) fn ctx_bits(sim: &Simulation, idx: usize, ix: i32, iy: i32, context: 
     set(context.stranger_near, STRANGER);
     set(context.kin_near || context.stranger_near, ANYONE);
     set(context.kin_near && context.stranger_near, KIN_AND_STRANGER);
+    set(context.other_speaker_near, OTHER_SPEAKER);
     set(context.near_water, NEAR_WATER);
     set(context.near_rock, NEAR_ROCK);
     set(context.near_fire, NEAR_FIRE);

@@ -918,6 +918,45 @@ fn interfaith_needs_both_groups_and_teach_language_needs_a_stranger() {
 }
 
 #[test]
+fn a_teacher_chooses_to_teach_a_newcomer_of_their_own_tribe() {
+    let mut sim = Simulation::new(23);
+    move_other_organisms_far_away(&mut sim, 0);
+    sim.lineage_eras.insert("river".into(), Era::Classical);
+    let teacher = &mut sim.organisms[0];
+    teacher.lineage_id = "river".into();
+    (teacher.x, teacher.y) = (100.0, 100.0);
+    teacher.age = teacher.max_age / 2;
+    teacher.specialty = Some("teacher".to_string());
+    teacher.literacy = 0.8;
+    teacher.discoveries.insert("language".to_string());
+    let pupil = &mut sim.organisms[1];
+    pupil.alive = true;
+    pupil.lineage_id = "river".into();
+    (pupil.x, pupil.y) = (101.0, 100.0);
+    let mut school = Building::new(
+        105,
+        BuildingKind::School,
+        100,
+        101,
+        Some("river".to_string()),
+        sim.tick_count,
+    );
+    school.condition = 1.0;
+    sim.buildings.push(school);
+    assert!(
+        !actions_for(&sim, 0).contains(&520),
+        "everyone here already speaks the language"
+    );
+
+    sim.organisms[1].lineage_id = "hill".into();
+    crate::sim::civ::society::tongues::join_people(&mut sim.organisms[1], "river".into());
+    assert!(actions_for(&sim, 0).contains(&520));
+    let spatial = SpatialIndex::build(&sim.organisms, 10);
+    assert!(try_apply(&mut sim, 0, 520, 100, 100, &spatial).is_some_and(|reward| reward > 0.0));
+    assert_eq!(sim.organisms[1].tongues.get("river"), Some(&0.25));
+}
+
+#[test]
 fn religion_actions_filter_and_revalidate_canonical_membership_requirements() {
     let mut sim = Simulation::new(24);
     let idx = 0;

@@ -16,6 +16,8 @@ pub(super) enum SocialGate {
     KinCount(u8),
     Stranger,
     KinAndStranger,
+    /// Someone who speaks another language, also when they have joined this tribe.
+    OtherSpeaker,
 }
 
 #[derive(Clone, Copy)]
