@@ -28,18 +28,9 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let (x, y) = (ctx.org().x, ctx.org().y);
     let school = ctx.sim.fish_school_near(x, y).min(12);
     // A practised fisher lands more of what bites, and now and then two.
-    // A net sweeps a shoal and is no use without one; a hook draws the odd fish anywhere.
     // With a full pack they fish at leisure, by hand.
     let room = ctx.org().room_for(Carried::Food);
-    let gear = if room == 0 {
-        None
-    } else if ctx.org().holds(Gear::Net) && school > 0 {
-        Some(Gear::Net)
-    } else if ctx.org().holds(Gear::Hook) {
-        Some(Gear::Hook)
-    } else {
-        None
-    };
+    let gear = ctx.sim.fishing_gear(ctx.idx).filter(|_| room > 0);
     let edge = match gear {
         Some(Gear::Net) => NET_EDGE_PER_FISH * school as f32,
         Some(_) => HOOK_EDGE,

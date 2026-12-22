@@ -147,6 +147,16 @@ impl Simulation {
         true
     }
 
+    /// What `idx` fishes with: a net sweeps a shoal and is no use without one, a hook draws the odd fish anywhere.
+    pub(crate) fn fishing_gear(&self, idx: usize) -> Option<Gear> {
+        let o = &self.organisms[idx];
+        if o.holds(Gear::Net) && self.fish_school_near(o.x, o.y) > 0 {
+            Some(Gear::Net)
+        } else {
+            o.holds(Gear::Hook).then_some(Gear::Hook)
+        }
+    }
+
     /// Records a try at `skill`, and wears the gear that helped when it came to something.
     pub(crate) fn note_work(&mut self, idx: usize, skill: Skill, gear: Option<Gear>, units: u8) {
         if let Some(row) = GearTally::row(skill) {

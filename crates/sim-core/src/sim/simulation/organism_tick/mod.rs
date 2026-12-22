@@ -551,7 +551,7 @@ impl Simulation {
                 origin = "dormant_routine";
                 step.action
             }
-            (None, Some(a)) if a >= 8 && !stirs_others(a) && !once_per_decision(a) && !done_once(a) => a,
+            (None, Some(a)) if a >= 8 && !stirs_others(a) && !once_per_decision(a) => a,
             _ => {
                 let here = (o.x as i32, o.y as i32);
                 let far = |t: (i32, i32)| crate::organism::mind::chebyshev(here, t) > 2;
@@ -881,12 +881,6 @@ fn fording(o: &Organism, grid: &WorldGrid) -> bool {
     o.water_ticks <= FORD_PATIENCE
         && route.steps.len() > route.next
         && grid.depth_at(o.x as i32, o.y as i32) <= FORD_DEPTH
-}
-
-/// Work that is finished when it is done: gear made, a cairn stacked, a view
-/// taken in. A quiet traveller who did one of these walks on.
-fn done_once(action: usize) -> bool {
-    matches!(action, 51..=53 | 65 | 118 | 153 | 154 | 156 | 216 | 220)
 }
 
 fn stirs_others(action: usize) -> bool {
@@ -1764,5 +1758,45 @@ mod mind_tests {
             &mut Vec::new(),
         );
         assert_eq!(next.action, 3, "still stacking stones");
+    }
+
+    #[test]
+    fn a_long_step_makes_one_spear_and_wears_an_axe_once_for_every_tree() {
+        use crate::organism::gear::Gear;
+        let mut sim = Simulation::new(5);
+        sim.tick_n(50);
+        let idx = sim.organisms.iter().position(|o| o.alive).expect("someone alive");
+        for x in 100..=110 {
+            for y in 95..=105 {
+                sim.grid.set(x, y, Tile::Grass);
+            }
+        }
+        let o = &mut sim.organisms[idx];
+        o.age = o.max_age / 2;
+        o.tools.clear();
+        o.discover("spear");
+        o.inv_wood = 9;
+        perform(&mut sim, idx, 51, 64, 0.9, 0);
+        assert_eq!(
+            sim.organisms[idx].tools.get("spear"),
+            Some(&1),
+            "one decision, one spear"
+        );
+        assert_eq!(sim.organisms[idx].inv_wood, 8);
+
+        let o = &mut sim.organisms[idx];
+        o.inv_wood = 0;
+        assert!(o.receive_gear(Gear::Axe, 0));
+        sim.gear_tally = Default::default();
+        perform(&mut sim, idx, 27, 64, 0.9, 0);
+        let axe = Gear::Axe as usize;
+        let felled = sim.gear_tally.work[2][1].landed;
+        let worn = u64::from(sim.organisms[idx].gear_worn[axe])
+            + sim.gear_tally.broken[axe] * u64::from(Gear::Axe.uses());
+        assert!(felled >= 4, "a 64-tick step felled {felled} trees");
+        assert_eq!(worn, felled);
+        assert!([1480, 1484, 1486, 1487, 118, 216, 220]
+            .into_iter()
+            .all(once_per_decision));
     }
 }

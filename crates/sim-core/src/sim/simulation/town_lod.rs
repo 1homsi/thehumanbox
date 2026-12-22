@@ -1,4 +1,5 @@
 use super::*;
+use crate::organism::gear::Gear;
 use crate::sim::agents::family_outings::chebyshev;
 use crate::sim::agents::routine::Activity;
 use crate::sim::cosmos::DAY_LENGTH;
@@ -80,6 +81,8 @@ const REACH_MOST: usize = 2500;
 const TICKS_PER_MEAL: u64 = 90;
 const KIN_REACH: i32 = 24;
 const CATCH_TICKS: u64 = 4;
+/// How long a fish takes with a hook or a net.
+const GEARED_CATCH_TICKS: u64 = 3;
 const CATCH_MOST: u64 = 10;
 const KIN_SPARE: u8 = 8;
 const KIN_KEEPS: u8 = 4;
@@ -1008,10 +1011,7 @@ impl Simulation {
                     o.rethink = true;
                     o.wander_target = None;
                     if starving && fishes && self.grid.get(o.x as i32, o.y as i32) != Tile::Food {
-                        let catch = (left / CATCH_TICKS).clamp(1, CATCH_MOST);
-                        left = left.saturating_sub(catch * CATCH_TICKS);
-                        o.inv_food = o.inv_food.saturating_add(catch as u8);
-                        o.think("caught a fish", tick);
+                        left = self.carried_catch(idx, left);
                     }
                     left = self.carried_meal(idx, left, hungry, spatial);
                 } else if way.found {
@@ -1158,7 +1158,43 @@ impl Simulation {
         true
     }
 
+    /// Fish for the time left in the call, and say how much of it is over. Each fish is a use of the hook or
+    /// net it was landed with.
+    fn carried_catch(&mut self, idx: usize, ticks: u64) -> u64 {
+        let gear = self.fishing_gear(idx);
+        let each = if gear.is_some() {
+            GEARED_CATCH_TICKS
+        } else {
+            CATCH_TICKS
+        };
+        let catch = (ticks / each).clamp(1, CATCH_MOST) as u8;
+        if let Some(gear) = gear {
+            for _ in 0..catch {
+                self.use_gear(idx, gear);
+            }
+        }
+        let tick = self.tick_count;
+        let o = &mut self.organisms[idx];
+        o.inv_food = o.inv_food.saturating_add(catch);
+        o.think("caught a fish", tick);
+        ticks.saturating_sub(u64::from(catch) * each)
+    }
+
+    /// Picks up to `most` times from the patches around, and says how often. A basket holds two patches a pick.
     fn gather_around(&mut self, idx: usize, most: u64) -> u64 {
+        for pick in 0..most {
+            let basket = self.organisms[idx].holds(Gear::Basket);
+            if self.pick_around(idx, 1 + u64::from(basket)) == 0 {
+                return pick;
+            }
+            if basket {
+                self.use_gear(idx, Gear::Basket);
+            }
+        }
+        most
+    }
+
+    fn pick_around(&mut self, idx: usize, most: u64) -> u64 {
         let o = &self.organisms[idx];
         let here = (o.x as i32, o.y as i32);
         let mut spare = most;
@@ -1924,6 +1960,72 @@ mod tests {
             let o = &s.organisms[0];
             assert_eq!(o.inv_food, 2, "gathers both patches in {steps}");
             assert_eq!(o.hydration > 0.5, drinks, "in {steps} ticks");
+        }
+    }
+
+    /// Alone on open grass at (102, 100), hungry, with water two tiles west.
+    fn by_the_water() -> Simulation {
+        use crate::world::tiles::Tile;
+        let mut s = Simulation::new(81);
+        s.organisms.truncate(1);
+        s.buildings.clear();
+        s.animals.clear();
+        for x in 55..=145 {
+            for y in 55..=145 {
+                s.grid.set(x, y, Tile::Grass);
+            }
+        }
+        for y in 99..=101 {
+            s.grid.set(100, y, Tile::Water);
+        }
+        let o = &mut s.organisms[0];
+        (o.x, o.y) = (102.0, 100.0);
+        (o.energy, o.hydration, o.water_ticks) = (0.15, 0.9, 0);
+        (o.inv_food, o.inv_water) = (0, 0);
+        o.tools.clear();
+        s
+    }
+
+    #[test]
+    fn a_raced_fisher_wears_the_hook_once_for_every_fish() {
+        let mut bare = by_the_water();
+        bare.carried_catch(0, 12);
+        assert_eq!(bare.organisms[0].inv_food, 3);
+
+        let mut hooked = by_the_water();
+        assert!(hooked.organisms[0].receive_gear(Gear::Hook, 0));
+        hooked.carried_catch(0, 12);
+        assert_eq!(hooked.organisms[0].inv_food, 4, "the hook was no help");
+        assert_eq!(hooked.organisms[0].gear_worn[Gear::Hook as usize], 4);
+
+        let mut raced = by_the_water();
+        raced.organisms[0].discover("fishing");
+        assert!(raced.organisms[0].receive_gear(Gear::Hook, 0));
+        let spatial = SpatialIndex::build(&raced.organisms, 10);
+        raced.carry_walks(255, &spatial);
+        assert!(raced.organisms[0].inv_food >= Gear::Hook.uses());
+        assert!(
+            !raced.organisms[0].holds(Gear::Hook),
+            "a whole day's fishing cost one use"
+        );
+    }
+
+    #[test]
+    fn a_raced_forager_fills_a_basket_and_wears_it_once_a_pick() {
+        use crate::world::tiles::Tile;
+        for (basket, berries, worn) in [(false, 4, 0), (true, 8, 4)] {
+            let mut s = by_the_water();
+            for x in 100..105 {
+                for y in 102..104 {
+                    s.grid.set(x, y, Tile::Food);
+                }
+            }
+            if basket {
+                assert!(s.organisms[0].receive_gear(Gear::Basket, 0));
+            }
+            assert_eq!(s.gather_around(0, 4), 4);
+            assert_eq!(s.organisms[0].inv_food, berries);
+            assert_eq!(s.organisms[0].gear_worn[Gear::Basket as usize], worn);
         }
     }
 }
