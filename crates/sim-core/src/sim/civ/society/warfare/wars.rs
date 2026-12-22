@@ -692,7 +692,7 @@ impl Simulation {
                 now,
                 now + 9_000,
             );
-        } else if !absorbed && !self.treaty_since(&war) {
+        } else if !absorbed && !self.closer_treaty_since(&war) {
             establish_treaty(
                 &mut self.treaties,
                 &mut self.organisms,

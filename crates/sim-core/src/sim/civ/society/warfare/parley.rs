@@ -175,6 +175,17 @@ impl Simulation {
                 && war.between(&t.lineage_a, &t.lineage_b)
         })
     }
+
+    /// Whether that treaty binds them closer than the peace a war ends with, which would then undo it. A wedding's
+    /// short peace does not: it is drawn out to the length of any other.
+    pub(super) fn closer_treaty_since(&self, war: &War) -> bool {
+        self.treaties.iter().any(|t| {
+            t.signed_tick >= war.started_tick
+                && t.expires_tick > self.tick_count
+                && t.kind != TreatyKind::NonAggression
+                && war.between(&t.lineage_a, &t.lineage_b)
+        })
+    }
 }
 
 #[cfg(test)]

@@ -165,16 +165,36 @@ fn a_wedding_between_two_tribes_at_war_ends_the_war() {
     sim.declare_war("river", "hill", CasusBelli::Land, [45, 50]);
     sim.join_tribes_by_marriage(1, 21);
     assert!(has_active_treaty(&sim.treaties, "river", "hill", sim.tick_count));
-    let until = sim.treaties[0].expires_tick;
     assert!(
         front_battles(&mut sim).is_empty(),
         "nobody fights on after the wedding"
     );
     assert_eq!(sim.diplomacy.wars[0].outcome, Some(WarOutcome::Peace));
-    assert_eq!(
-        sim.treaties[0].expires_tick, until,
-        "the wedding's own treaty stands"
+    let ended = sim.diplomacy.wars[0].ended_tick.unwrap();
+    assert!(
+        sim.treaties[0].expires_tick >= ended + 5_000,
+        "as long a peace as any war's end"
     );
+}
+
+#[test]
+fn an_alliance_sworn_during_a_war_ends_it_and_stands() {
+    let mut sim = quarrel();
+    sim.declare_war("river", "hill", CasusBelli::Land, [45, 50]);
+    let now = sim.tick_count;
+    let kind = TreatyKind::Alliance;
+    establish_treaty(
+        &mut sim.treaties,
+        &mut sim.organisms,
+        "river",
+        "hill",
+        kind,
+        now,
+        now + 12_000,
+    );
+    assert!(front_battles(&mut sim).is_empty());
+    assert!(!sim.diplomacy.wars[0].active());
+    assert_eq!(sim.treaties[0].kind, TreatyKind::Alliance);
 }
 
 #[test]
