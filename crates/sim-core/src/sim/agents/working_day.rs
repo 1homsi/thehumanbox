@@ -11,6 +11,8 @@
 
 use super::age_stage::AgeStage;
 use super::family_outings::{chebyshev, spread};
+use super::routine::Group;
+use crate::organism::mind::Purpose;
 use crate::sim::civ::government::LawKind;
 use crate::sim::civ_tick::workshop_pull;
 use crate::sim::cosmos::DAY_LENGTH;
@@ -83,6 +85,20 @@ impl Simulation {
     /// keep a child's day instead, at the school when there is one.
     pub(crate) fn barred_from_work(&self, o: &crate::organism::organism::Organism) -> bool {
         o.age_stage() == AgeStage::Teen && self.has_law(&o.lineage_id, LawKind::ChildLabour)
+    }
+
+    /// Ends the work a teen had in hand when their tribe banned child labour: the shift, with the walk
+    /// to it, and the daily job. Whether the day they had planned was a worker's, and so needs planning again.
+    pub(super) fn stop_barred_work(&mut self, idx: usize) -> bool {
+        if !self.barred_from_work(&self.organisms[idx]) {
+            return false;
+        }
+        let o = &mut self.organisms[idx];
+        o.work = None;
+        if o.shift.take().is_some() && o.intent.is_some_and(|i| i.purpose == Purpose::Work) {
+            o.intent = None;
+        }
+        o.routine.is_some_and(|r| r.group == Group::Worker)
     }
 
     /// The centre of the nearest working workshop of `lineage` that pulls `trade`, within `WORK_REACH` of `home`.
@@ -354,7 +370,6 @@ mod tests {
 
     #[test]
     fn a_child_labour_ban_sends_a_teen_to_school_instead_of_the_forge() {
-        use crate::sim::agents::routine::Group;
         use crate::sim::civ::government::{Government, GovernmentKind, Law};
         for banned in [false, true] {
             let mut sim = smith_town();

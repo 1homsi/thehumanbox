@@ -136,7 +136,11 @@ impl Simulation {
                     && o.mounted_vehicle.is_none()
             };
             let regular = self.organisms.iter().enumerate().find_map(|(i, o)| {
-                (nearby(o) && o.specialty.as_deref() == Some("baker") && !working.contains(&i)).then_some(i)
+                (nearby(o)
+                    && o.specialty.as_deref() == Some("baker")
+                    && !working.contains(&i)
+                    && !self.barred_from_work(o))
+                .then_some(i)
             });
             let Some(server) = regular.or_else(|| {
                 self.organisms.iter().enumerate().find_map(|(i, o)| {
@@ -1375,5 +1379,29 @@ mod tests {
         sim.tick_evening_gatherings();
         crate::sim::beat::set_span(1);
         assert_eq!(sim.evening_places["clan"], (108, 100));
+    }
+
+    #[test]
+    fn a_teen_barred_from_work_does_not_serve_supper() {
+        use crate::sim::civ::government::{Government, GovernmentKind, Law, LawKind};
+        for banned in [false, true] {
+            let mut s = cafe();
+            s.organisms[0].age = 1200;
+            s.organisms[1].wealth = 2;
+            s.organisms[1].energy = 0.5;
+            for o in &mut s.organisms[1..] {
+                o.specialty = Some("smith".into());
+            }
+            let mut g = Government::new("clan".into(), GovernmentKind::Republic, 1);
+            if banned {
+                g.laws.push(Law {
+                    kind: LawKind::ChildLabour,
+                    enacted_tick: 1,
+                });
+            }
+            s.governments.insert("clan".into(), g);
+            s.supper();
+            assert_eq!(s.organisms[0].wealth, u32::from(!banned));
+        }
     }
 }

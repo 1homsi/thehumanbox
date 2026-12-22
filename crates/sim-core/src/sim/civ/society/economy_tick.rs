@@ -99,6 +99,13 @@ struct FiscalPolicy {
     era: Era,
 }
 
+impl FiscalPolicy {
+    /// Whether the law keeps `org` off every payroll, private or public.
+    fn bars(&self, org: &crate::organism::organism::Organism) -> bool {
+        self.child_labour_ban && org.age_stage() == crate::sim::age_stage::AgeStage::Teen
+    }
+}
+
 fn run_fiscal_cycle(sim: &mut Simulation, tick: u64) {
     // Administrators can remit current receipts early through the collection
     // action. Anything still pending is carried into the treasury here before
@@ -166,10 +173,9 @@ fn run_fiscal_cycle(sim: &mut Simulation, tick: u64) {
         if !org.alive || org.age_stage() == crate::sim::age_stage::AgeStage::Elder {
             continue;
         }
-        if org.age_stage() == crate::sim::age_stage::AgeStage::Teen
-            && policies
-                .get(org.lineage_id.as_str())
-                .is_some_and(|policy| policy.child_labour_ban)
+        if policies
+            .get(org.lineage_id.as_str())
+            .is_some_and(|policy| policy.bars(org))
         {
             continue;
         }
@@ -363,7 +369,10 @@ fn fund_public_services(sim: &mut Simulation, policies: &HashMap<String, FiscalP
             .get(org.lineage_id.as_str())
             .map(|g| g.treasury.saturating_sub(already_spent))
             .unwrap_or(0);
-        let specialty = org.specialty.as_deref().unwrap_or("");
+        let specialty = match org.specialty.as_deref() {
+            Some(trade) if !policy.bars(org) => trade,
+            _ => "",
+        };
 
         let wage = if org.age_stage() == crate::sim::age_stage::AgeStage::Elder {
             // Retirement keeps expertise for teaching but ends payroll. Support
@@ -1281,6 +1290,48 @@ mod tests {
             assert_eq!(sim.organisms[0].wealth, u32::from(!banned));
             assert_eq!(sim.organisms[0].inv_food, if banned { 3 } else { 2 });
             assert_eq!(sim.organisms[1].wealth, 1);
+        }
+    }
+
+    #[test]
+    fn a_child_labour_ban_ends_public_pay_for_teens_but_not_their_relief() {
+        for (banned, trade) in [false, true]
+            .into_iter()
+            .flat_map(|b| ["teacher", "healer", "soldier"].map(|t| (b, t)))
+        {
+            let mut sim = Simulation::new(73);
+            sim.organisms.truncate(1);
+            let org = &mut sim.organisms[0];
+            org.alive = true;
+            (org.age, org.max_age) = (1200, 4000);
+            org.lineage_id = "guard".into();
+            org.specialty = Some(trade.into());
+            org.wealth = 0;
+            org.inv_food = 0;
+            let mut government = Government::new("guard".into(), GovernmentKind::Republic, 1);
+            government.treasury = 20;
+            let mut laws = vec![
+                LawKind::Education,
+                LawKind::Healthcare,
+                LawKind::MilitaryService,
+                LawKind::SafetyNet,
+            ];
+            if banned {
+                laws.push(LawKind::ChildLabour);
+            }
+            government.laws.extend(laws.into_iter().map(|kind| Law {
+                kind,
+                enacted_tick: 1,
+            }));
+            sim.governments.insert("guard".into(), government);
+            sim.lineage_eras.insert("guard".into(), Era::Industrial);
+            run_fiscal_cycle(&mut sim, 240);
+            assert_eq!(sim.organisms[0].wealth == 1, banned, "{trade}");
+            assert_eq!(
+                sim.organisms[0].has_tool("rifle"),
+                !banned && trade == "soldier",
+                "{trade}"
+            );
         }
     }
 

@@ -19,6 +19,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         matches!(candidate.age_stage(), AgeStage::Teen | AgeStage::Adult)
             && candidate.health > 0.5
             && !matches!(candidate.specialty.as_deref(), Some("soldier" | "officer"))
+            && !ctx.sim.barred_from_work(candidate)
     });
     let Some(ki) = pick else {
         ctx.think("no suitable warriors among kin");

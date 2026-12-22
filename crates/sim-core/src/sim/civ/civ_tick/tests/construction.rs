@@ -1244,3 +1244,33 @@ fn no_building_goes_up_on_a_road_or_a_rail_line() {
         }
     }
 }
+
+#[test]
+fn a_bank_pays_its_traders_but_not_teens_barred_from_work() {
+    use crate::sim::civ::government::{Government, GovernmentKind, Law, LawKind};
+    for banned in [false, true] {
+        let mut sim = Simulation::new(0xA0AA);
+        sim.organisms.clear();
+        sim.buildings.clear();
+        for (id, age) in [("teen", 1200), ("adult", 2000)] {
+            let mut o = test_org(id, id, "lineage-a", 10.0, 10.0);
+            (o.age, o.max_age, o.wealth) = (age, 4000, 0);
+            o.specialty = Some("merchant".into());
+            sim.organisms.push(o);
+        }
+        let mut bank = Building::new(1, BuildingKind::Bank, 10, 10, Some("lineage-a".into()), 0);
+        bank.condition = 1.0;
+        sim.buildings.push(bank);
+        let mut government = Government::new("lineage-a".into(), GovernmentKind::Republic, 0);
+        if banned {
+            government.laws.push(Law {
+                kind: LawKind::ChildLabour,
+                enacted_tick: 0,
+            });
+        }
+        sim.governments.insert("lineage-a".into(), government);
+        tick_building_auras(&mut sim);
+        assert_eq!(sim.organisms[0].wealth, u32::from(!banned));
+        assert_eq!(sim.organisms[1].wealth, 1);
+    }
+}
