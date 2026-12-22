@@ -86,12 +86,17 @@ fn held_back(action: usize, ctx: &mut ActionCtx) -> Option<&'static str> {
     None
 }
 
-/// Waves need a long reach of open water: a sea or a great lake, not a river.
+/// Waves need a long reach of open water, wider than any river: a sea or a great lake.
 fn open_water_beside(grid: &crate::world::grid::WorldGrid, x: i32, y: i32) -> bool {
+    use crate::sim::civ::land::waters::RIVER_WIDTH;
     use crate::world::tiles::Tile;
-    [(1, 0), (-1, 0), (0, 1), (0, -1)]
-        .iter()
-        .any(|&(dx, dy)| (2..=14).all(|d| grid.get(x + dx * d, y + dy * d) == Tile::Water))
+    [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|&(dx, dy)| {
+        (2..=14).all(|d: i32| {
+            // Close in, the shore may curve round the rider.
+            let across = if d < 6 { 0 } else { RIVER_WIDTH / 2 };
+            (-across..=across).all(|w| grid.get(x + dx * d + dy * w, y + dy * d + dx * w) == Tile::Water)
+        })
+    })
 }
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
@@ -198,6 +203,13 @@ mod tests {
         assert_eq!(apply(SURF, &mut ctx), 0.0, "a river has no surf");
         for x in 101..=120 {
             ctx.sim.grid.set(x, 100, Tile::Water);
+        }
+        assert_eq!(apply(SURF, &mut ctx), 0.0, "nor has one that runs straight out");
+        assert_eq!(ctx.org().inv_wood, 1, "no board is made for it");
+        for y in 90..=110 {
+            for x in 101..=120 {
+                ctx.sim.grid.set(x, y, Tile::Water);
+            }
         }
         assert!(apply(SURF, &mut ctx) > 0.0);
         assert_eq!(ctx.org().inv_wood, 0, "the board took wood");

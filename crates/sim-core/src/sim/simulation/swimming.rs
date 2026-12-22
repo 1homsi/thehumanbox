@@ -105,7 +105,9 @@ impl Simulation {
             o.think("struggling in water", self.tick_count);
             let ms = o.traits.memory_strength;
             Organism::remember(&mut o.danger_memory, x, y, 0.85, ms);
-            if (o.health < 0.6 || o.energy < 0.15) && self.pull_ashore(idx) {
+            // Nobody comes back from this: they are gone before help reaches them.
+            let lives = o.health > 0.0 && o.energy > 0.0;
+            if lives && (o.health < 0.6 || o.energy < 0.15) && self.pull_ashore(idx) {
                 return;
             }
         }
@@ -254,5 +256,22 @@ mod tests {
         let (child, adult) = (3_000, 10_000);
         assert!(learned(child, false) > learned(adult, false));
         assert!(learned(adult, true) > learned(adult, false) * 2.0);
+    }
+
+    #[test]
+    fn nobody_is_rescued_after_they_have_drowned() {
+        for (health, saved) in [(0.0005, false), (0.4, true)] {
+            let (mut sim, i) = lake();
+            sim.grid.depth[WorldGrid::idx(55, 60)] = 0.6;
+            (sim.organisms[1].x, sim.organisms[1].y, sim.organisms[1].swim) = (60.0, 60.0, 0.9);
+            sim.organisms[i].health = health;
+            sim.apply_water_fatigue(i, 55, 60);
+            assert_eq!(sim.waters.stats.rescues, u32::from(saved), "health {health}");
+            assert_eq!(
+                sim.organisms[1].energy < 0.9,
+                saved,
+                "nobody tires themselves for the dead"
+            );
+        }
     }
 }

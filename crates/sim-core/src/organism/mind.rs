@@ -150,9 +150,10 @@ impl Intent {
 
     pub fn arrived(&self, here: (i32, i32), grid: &WorldGrid) -> bool {
         if self.purpose == Purpose::Water {
-            return grid.get(here.0, here.1) == Tile::Water
-                || grid.water_beside(here.0, here.1).is_some()
-                || grid.ice_beside(here.0, here.1).is_some();
+            // On the way to clean water they pass foul water by.
+            return grid
+                .drink_at(here.0, here.1)
+                .is_some_and(|(x, y)| !grid.looks_foul(x, y) || !grid.clean_drink(self.target));
         }
         chebyshev(here, self.target) <= self.reach
     }

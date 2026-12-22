@@ -413,6 +413,8 @@ impl Simulation {
             sim.tile_owner = owner;
         }
         sim.grid.enforce_ocean_border();
+        let fouled = std::mem::take(&mut sim.waters.fouled);
+        sim.set_fouled(fouled);
         sim.relocate_edge_squatters();
         // Strategy guidance existed before campaign objectives. Upgrade active
         // legacy guidance in-place so an imported local world immediately

@@ -1,10 +1,14 @@
 //! Small, bounded coastal voyages. Boat passengers still run normal metabolism.
 use crate::organism::organism::Organism;
+use crate::organism::thirst::THIRSTY;
 use crate::sim::simulation::Simulation;
 use crate::sim::transportation::{TransportKind, Vehicle};
 use crate::world::{grid::WorldGrid, tiles::Tile};
 
 const CARDINAL: [(i32, i32); 4] = [(0, -1), (0, 1), (-1, 0), (1, 0)];
+
+/// Where a choice came from when a boat carries its passenger one tile on (see `org_act`).
+pub(crate) const TRAVEL: &str = "boat_travel";
 
 /// Goods a passenger brings aboard: what they carry in hand (wood, stone and food).
 /// Shown on the deck; it does not change how the crossing goes.
@@ -388,6 +392,17 @@ impl Simulation {
             }
         };
         let boat = &mut self.vehicles[boat_idx];
+        if (boat.x, boat.y) != pos {
+            // Something moved them off the boat, so they are no longer aboard and may see to themselves.
+            boat.occupants.clear();
+            boat.route.clear();
+            return None;
+        }
+        // The thirsty drink over the side; the boat waits for them.
+        let person = &self.organisms[idx];
+        if person.hydration < THIRSTY && person.drinks_here(&self.grid).is_some() {
+            return Some((9, None, "boat_drink"));
+        }
         if self.tick_count < boat.ready_tick {
             return Some((22, Some("building a wooden boat".into()), "boat_build"));
         }
@@ -422,9 +437,9 @@ impl Simulation {
                 self.organisms[idx].home_y = y as f32;
                 self.organisms[idx].wander_target = None;
                 self.organisms[idx].log_event("landed on a new shore by boat".into());
-                return Some((action, Some("landing on a new shore".into()), "boat_travel"));
+                return Some((action, Some("landing on a new shore".into()), TRAVEL));
             }
-            Some((action, Some("sailing to another shore".into()), "boat_travel"))
+            Some((action, Some("sailing to another shore".into()), TRAVEL))
         } else {
             boat.occupants.clear();
             None
@@ -706,5 +721,84 @@ mod stranded_tests {
         sim.tick_count = 1500;
         sim.tick_stranded_boats();
         assert!(sim.vehicles.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod aboard_tests {
+    use super::*;
+
+    /// Someone in a boat at (100, 100) on a strait eleven tiles wide, bound for the far bank.
+    fn aboard(hut: bool) -> Simulation {
+        let mut sim = Simulation::new(42);
+        sim.organisms.truncate(1);
+        sim.animals.clear();
+        for y in 90..=110 {
+            for x in 90..=125 {
+                sim.grid.set(x, y, Tile::Rock);
+            }
+        }
+        for x in 101..112 {
+            sim.grid.set(x, 100, Tile::Water);
+        }
+        sim.grid.set(112, 100, Tile::Grass);
+        // A shore the village has built up, so there is no open ground beside the boat.
+        for (x, y) in [(100, 100), (99, 100), (100, 99), (100, 101)] {
+            sim.grid.set(x, y, if hut { Tile::Hut } else { Tile::Grass });
+        }
+        sim.tick_count = 50;
+        let o = &mut sim.organisms[0];
+        (o.x, o.y) = (100.0, 100.0);
+        (o.age, o.max_age) = (6_000, 20_000);
+        (o.energy, o.hydration, o.health) = (1.0, 1.0, 1.0);
+        let (id, lineage) = (o.id.to_string(), o.lineage_id.to_string());
+        let route = crossing(&sim.grid, (100, 100), 8).unwrap();
+        sim.vehicles = vec![Vehicle {
+            id: 1,
+            kind: TransportKind::Boat,
+            owner_lineage: lineage,
+            x: 100,
+            y: 100,
+            occupants: vec![id],
+            cargo: 0,
+            route,
+            ready_tick: 0,
+            harbour: None,
+            bound_for: None,
+            ferry: None,
+            rail_line: None,
+            keeper: None,
+        }];
+        sim
+    }
+
+    #[test]
+    fn a_boat_carries_its_passenger_away_from_a_built_up_shore() {
+        let mut sim = aboard(true);
+        for step in 1..=5 {
+            sim.tick();
+            let (o, v) = (&sim.organisms[0], &sim.vehicles[0]);
+            assert_eq!((v.x, v.y), (100 + step, 100), "the boat sails on");
+            assert_eq!((o.x as i32, o.y as i32), (v.x, v.y), "with its passenger in it");
+        }
+    }
+
+    #[test]
+    fn a_thirsty_passenger_drinks_over_the_side() {
+        let mut sim = aboard(false);
+        sim.weather.kind = 2;
+        sim.organisms[0].hydration = 0.3;
+        assert_eq!(sim.boat_action(0).map(|c| (c.0, c.2)), Some((9, "boat_drink")));
+        assert_eq!(sim.vehicles[0].occupants.len(), 1, "still aboard");
+        sim.organisms[0].hydration = 0.9;
+        assert_eq!(sim.boat_action(0).map(|c| c.2), Some("boat_wait"));
+    }
+
+    #[test]
+    fn someone_parted_from_their_boat_is_no_longer_aboard() {
+        let mut sim = aboard(false);
+        sim.organisms[0].x = 98.0;
+        assert!(sim.boat_action(0).is_none(), "free to see to themselves");
+        assert!(sim.vehicles[0].occupants.is_empty() && sim.vehicles[0].route.is_empty());
     }
 }

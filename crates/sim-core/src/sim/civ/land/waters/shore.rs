@@ -66,6 +66,40 @@ impl Waters {
     }
 }
 
+/// Whether filling (x, y) with land would part the water around it. The water touching it along its sides
+/// must still be joined through the eight cells around it, whatever the banks are made of.
+fn parts_water(wet: impl Fn(i32, i32) -> bool, x: i32, y: i32) -> bool {
+    // Clockwise from north, so that neighbours in the list touch along a side.
+    const RING: [(i32, i32); 8] = [
+        (0, -1),
+        (1, -1),
+        (1, 0),
+        (1, 1),
+        (0, 1),
+        (-1, 1),
+        (-1, 0),
+        (-1, -1),
+    ];
+    let ring = RING.map(|(dx, dy)| wet(x + dx, y + dy));
+    let Some(gap) = ring.iter().position(|&w| !w) else {
+        return false;
+    };
+    let (mut stretches, mut counted) = (0, false);
+    for i in (1..=8).map(|k| (gap + k) % 8) {
+        if !ring[i] {
+            counted = false;
+        } else if i % 2 == 0 && !counted {
+            counted = true;
+            stretches += 1;
+        }
+    }
+    stretches > 1
+}
+
+fn holds_water(grid: &WorldGrid, x: i32, y: i32) -> bool {
+    matches!(grid.get(x, y), Tile::Water | Tile::Ice)
+}
+
 /// A river moves sideways by one cell: it cuts into one bank and leaves silt on the other, so it keeps its
 /// width. Returns a bank it would have cut if something had not been standing there.
 pub(crate) fn meander(grid: &mut WorldGrid, held: &[bool], rng: &mut impl Rng) -> Option<(i32, i32)> {
@@ -114,7 +148,8 @@ pub(crate) fn meander(grid: &mut WorldGrid, held: &[bool], rng: &mut impl Rng) -
                 wet(cx + fx * side, cy + fy * side)
             })
         };
-        if !joined(1) || !joined(-1) {
+        let after = |x: i32, y: i32| (x, y) == cut || holds_water(grid, x, y);
+        if !joined(1) || !joined(-1) || parts_water(after, silt.0, silt.1) {
             continue;
         }
         let (c, s) = (WorldGrid::idx(cut.0, cut.1), WorldGrid::idx(silt.0, silt.1));
@@ -142,8 +177,12 @@ pub(crate) fn drift_coast(grid: &mut WorldGrid, held: &[bool], rng: &mut impl Rn
         })
     };
     let count = |s: [bool; 4]| s.iter().filter(|&&b| b).count();
-    // Filling a cell with land on opposite sides would dam a river or close a strait.
-    let dams = |s: [bool; 4]| (s[0] && s[1]) || (s[2] && s[3]);
+    // Filling a cell with any kind of land on opposite sides would dam a river or close a strait, and so
+    // would filling the corner where a channel bends.
+    let dams = |grid: &WorldGrid, x: i32, y: i32| {
+        let s = SIDES.map(|(dx, dy)| !holds_water(grid, x + dx, y + dy));
+        (s[0] && s[1]) || (s[2] && s[3]) || parts_water(|x, y| holds_water(grid, x, y), x, y)
+    };
     let (mut wear, mut build) = (Vec::new(), Vec::new());
     for y in 1..HEIGHT as i32 - 1 {
         for x in 1..WIDTH as i32 - 1 {
@@ -158,7 +197,7 @@ pub(crate) fn drift_coast(grid: &mut WorldGrid, held: &[bool], rng: &mut impl Rn
                 }
             } else if tile == Tile::Water {
                 let dry = sides(grid, x, y, false);
-                if count(dry) > 0 && !dams(dry) {
+                if count(dry) > 0 && !dams(grid, x, y) {
                     build.push((x, y, count(dry)));
                 }
             }
@@ -176,8 +215,10 @@ pub(crate) fn drift_coast(grid: &mut WorldGrid, held: &[bool], rng: &mut impl Rn
         let (wx, wy) = pick(&mut wear);
         let (bx, by) = pick(&mut build);
         let dry = sides(grid, bx, by, false);
+        // Water let in only by the cell being filled would be cut off at once.
+        let touching = (wx - bx).abs() + (wy - by).abs() == 1;
         // An earlier change in this pass may have altered what stands beside these cells.
-        if count(sides(grid, wx, wy, true)) == 0 || count(dry) == 0 || dams(dry) {
+        if touching || count(sides(grid, wx, wy, true)) == 0 || count(dry) == 0 || dams(grid, bx, by) {
             continue;
         }
         let depth = SIDES

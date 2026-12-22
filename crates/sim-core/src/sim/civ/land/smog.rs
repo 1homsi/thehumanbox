@@ -206,7 +206,7 @@ impl Simulation {
                 *level = level.max(smoke.min(1.0));
             }
         }
-        self.waters.fouled = levels
+        let fouled = levels
             .into_iter()
             .filter(|&([x, y], level)| {
                 level > CLEAN && matches!(self.grid.get(x, y), Tile::Water | Tile::Ice)
@@ -214,6 +214,14 @@ impl Simulation {
             .map(|(at, level)| Fouled { at, level })
             .take(MAX_FOULED)
             .collect();
+        self.set_fouled(fouled);
+    }
+
+    /// The water industry has fouled is now this. The grid keeps which of it looks foul, for the thirsty.
+    pub(crate) fn set_fouled(&mut self, fouled: Vec<Fouled>) {
+        self.waters.fouled = fouled;
+        let foul = self.waters.fouled.iter().filter(|f| f.level > LOOKS_FOUL);
+        self.grid.set_foul_water(foul.map(|f| (f.at[0], f.at[1])));
     }
 
     /// Foul water kills some of the fish in it and of the livestock watered at it.
@@ -258,6 +266,12 @@ impl Simulation {
             self.history.sickness_events += 1;
         }
         o.infection = o.infection.max(dose);
+        // Nobody is sent to bad water, and they would rather not come back.
+        for place in [(x, y), (o.x as i32, o.y as i32)] {
+            if let Some(v) = o.water_memory.get_mut(&place) {
+                *v *= 0.3;
+            }
+        }
         o.think("the water tastes foul", self.tick_count);
         self.waters.stats.foul_drinks += 1;
         true

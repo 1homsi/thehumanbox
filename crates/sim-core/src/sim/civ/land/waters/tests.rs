@@ -241,7 +241,7 @@ fn people_flee_a_flood_remember_it_and_raise_the_bank() {
     assert!(sim.flood_from((100, 100), 1.6));
     let person = &sim.organisms[0];
     assert!(person.alive && person.health < 0.9);
-    let (tx, ty) = person.wander_target.expect("they run for dry ground");
+    let (tx, ty) = person.flood_escape.expect("they run for dry ground");
     assert!(sim.grid.get(tx, ty).road_ground());
     assert!(sim.flood_ground(kind, 96, 100), "nobody builds a house there now");
     assert!(!sim.flood_ground(kind, 120, 100));
@@ -278,18 +278,144 @@ fn what_the_water_did_survives_a_save_and_old_saves_load_without_it() {
     sim.raise_dyke(98, 90);
     let cells: FxHashSet<(i32, i32)> = [(98, 91), (97, 91)].into_iter().collect();
     sim.mark_high_water(&cells);
-    sim.waters.fouled = vec![Fouled {
+    sim.set_fouled(vec![Fouled {
         at: [100, 100],
         level: 0.5,
-    }];
+    }]);
     let saved = serde_json::to_value(sim.to_save_state()).unwrap();
     let loaded = Simulation::from_save(42, serde_json::from_value(saved.clone()).unwrap());
     assert_eq!(loaded.waters.dry_beds, sim.waters.dry_beds);
     assert!(loaded.waters.dyke_at(98, 90));
     assert!(loaded.waters.flooded_since(97, 91).is_some());
     assert_eq!(loaded.waters.foulness(100, 100), 0.5);
+    assert!(loaded.grid.looks_foul(100, 100), "the thirsty can tell");
     let mut old = saved;
     old.as_object_mut().unwrap().remove("waters");
     let loaded = Simulation::from_save(42, serde_json::from_value(old).unwrap());
     assert!(loaded.waters.is_empty());
+}
+
+/// How many separate bodies of water, joined along sides, lie in the valley.
+fn bodies(grid: &WorldGrid) -> usize {
+    let mut seen: FxHashSet<(i32, i32)> = FxHashSet::default();
+    let mut found = 0;
+    for start in (60..=140).flat_map(|y| (60..=140).map(move |x| (x, y))) {
+        if grid.get(start.0, start.1) != Tile::Water || !seen.insert(start) {
+            continue;
+        }
+        found += 1;
+        let mut queue = vec![start];
+        while let Some((x, y)) = queue.pop() {
+            for (dx, dy) in SIDES {
+                let next = (x + dx, y + dy);
+                let inside = (60..=140).contains(&next.0) && (60..=140).contains(&next.1);
+                if inside && grid.get(next.0, next.1) == Tile::Water && seen.insert(next) {
+                    queue.push(next);
+                }
+            }
+        }
+    }
+    found
+}
+
+/// All grass but for a lake to wear at in one corner and a channel one tile wide that turns every six
+/// tiles, with `bank` along its west side.
+fn winding(bank: Tile) -> Simulation {
+    let mut sim = Simulation::new(42);
+    sim.grid.tiles.fill(Tile::Grass as i8);
+    let mut x = 70;
+    for y in 62..=138 {
+        sim.grid.set(x, y, Tile::Water);
+        sim.grid.set(x - 1, y, bank);
+        if y % 6 == 0 {
+            x += 1;
+            sim.grid.set(x, y, Tile::Water);
+        }
+    }
+    for y in 100..=110 {
+        for x in 110..=130 {
+            sim.grid.set(x, y, Tile::Water);
+        }
+    }
+    sim
+}
+
+#[test]
+fn the_shore_never_grows_across_a_channel() {
+    for bank in [Tile::Grass, Tile::Rock] {
+        for seed in 0..20 {
+            let mut sim = winding(bank);
+            assert_eq!(bodies(&sim.grid), 2);
+            let held = vec![false; WIDTH * HEIGHT];
+            let mut rng = Rng::seed_from_u64(seed);
+            assert!(
+                (0..3)
+                    .map(|_| drift_coast(&mut sim.grid, &held, &mut rng))
+                    .sum::<usize>()
+                    > 0
+            );
+            let channel = (62..=138).all(|y| (60..=95).any(|x| sim.grid.get(x, y) == Tile::Water));
+            assert!(channel && bodies(&sim.grid) <= 2, "{bank:?} seed {seed}");
+        }
+    }
+}
+
+#[test]
+fn a_river_that_wanders_stays_in_one_piece() {
+    // Reaches two and three tiles wide that step sideways, with a side arm one tile wide.
+    for seed in 0..10 {
+        let mut sim = valley();
+        sim.grid.tiles.fill(Tile::Grass as i8);
+        for y in 60..=140 {
+            for x in 95..=105 {
+                let from = [98, 99, 100, 99][(y / 8 % 4) as usize];
+                let wide = 2 + (y / 11) % 2;
+                let wet = (from..from + wide).contains(&x) || (y % 20 == 10 && x < from);
+                sim.grid.set(x, y, if wet { Tile::Water } else { Tile::Grass });
+            }
+        }
+        assert_eq!(bodies(&sim.grid), 1);
+        let held = vec![false; WIDTH * HEIGHT];
+        let mut rng = Rng::seed_from_u64(seed);
+        for _ in 0..2_000 {
+            meander(&mut sim.grid, &held, &mut rng);
+        }
+        assert_eq!(bodies(&sim.grid), 1, "seed {seed}");
+    }
+}
+
+#[test]
+fn a_pond_that_cannot_dry_is_not_said_to_have_dried() {
+    let mut sim = valley();
+    sim.grid.set(80, 80, Tile::Water);
+    sim.waters.dry_beds = vec![DryBed::default(); 4096];
+    sim.water_use.insert((80, 80), 500);
+    let news = |sim: &Simulation| {
+        sim.events
+            .iter()
+            .filter(|e| e.detail.contains("dried out"))
+            .count()
+    };
+    let before = news(&sim);
+    sim.tick_water_depletion();
+    assert_eq!(sim.grid.get(80, 80), Tile::Water);
+    assert_eq!(news(&sim), before);
+    assert_eq!(
+        sim.water_use.get(&(80, 80)),
+        Some(&300),
+        "it is still being drunk from"
+    );
+    sim.waters.dry_beds.clear();
+    sim.tick_water_depletion();
+    assert_eq!(sim.grid.get(80, 80), Tile::Sand);
+    assert_eq!(news(&sim), before + 1);
+}
+
+#[test]
+fn a_person_in_a_flood_is_still_running_after_a_save() {
+    let mut sim = Simulation::new(42);
+    sim.organisms[0].flood_escape = Some((97, 100));
+    let saved = serde_json::to_string(&sim.to_save_state()).unwrap();
+    let loaded = Simulation::from_save(42, serde_json::from_str(&saved).unwrap());
+    assert_eq!(loaded.organisms[0].flood_escape, Some((97, 100)));
 }

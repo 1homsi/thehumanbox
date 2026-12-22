@@ -325,6 +325,17 @@ impl Simulation {
     ) -> ChoiceParts {
         let idx = s.idx;
         let (ox, oy) = (s.ox, s.oy);
+        if self.flight(s).is_none() {
+            if let Some(action) = self.flood_step(idx) {
+                return (
+                    action,
+                    Some("making for dry ground".into()),
+                    "emergency_reflex",
+                    None,
+                    crate::organism::mind::IntentOp::Done,
+                );
+            }
+        }
         if let Some((action, thought)) = s.storm_build.clone() {
             return (
                 action,

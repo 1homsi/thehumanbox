@@ -84,7 +84,7 @@ fn shift_coordinates(s: &mut SaveState, dx: i32, dy: i32) {
             shift_memory(memory, dx, dy);
         }
         shift_array(&mut o.last_area_cell, dx, dy);
-        if let Some(p) = &mut o.wander_target {
+        for p in [&mut o.wander_target, &mut o.flood_escape].into_iter().flatten() {
             shift_array(p, dx, dy);
         }
         if let Some(journey) = &mut o.journey {

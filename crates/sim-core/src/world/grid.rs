@@ -79,6 +79,9 @@ pub struct WorldGrid {
     /// Roads laid by the player or built by the tribes, one of the `ROAD_*` kinds per cell. A road is
     /// a surface on the ground: the tile underneath (grass, sand, food) stays as it is.
     pub road: Vec<u8>,
+    /// Cells whose water looks foul, in order: what `Waters::fouled` holds, for people choosing a drink
+    /// (see `Simulation::set_fouled`).
+    foul: Vec<u32>,
     /// Indices of tiles with non-zero trail values across any of the
     /// three trail layers. Lets `decay_trails*` skip the empty 99% of
     /// the grid that was wasting 540k multiplies per pass. Tracked as
@@ -145,6 +148,7 @@ impl WorldGrid {
             pressure: vec![0.0f32; size],
             elevation: vec![0.0f32; size],
             depth: vec![0.0f32; size],
+            foul: Vec::new(),
             road: vec![ROAD_NONE; size],
             trail_dirty: TrailDirty::default(),
         }
@@ -702,10 +706,56 @@ impl WorldGrid {
         }
     }
 
-    /// Water someone standing at (x, y) can drink from without wading: the
-    /// shallowest water tile among the eight around them.
+    pub(crate) fn set_foul_water(&mut self, cells: impl Iterator<Item = (i32, i32)>) {
+        self.foul = cells
+            .filter(|&(x, y)| Self::in_bounds(x, y))
+            .map(|(x, y)| Self::idx(x, y) as u32)
+            .collect();
+        self.foul.sort_unstable();
+    }
+
+    pub fn has_foul_water(&self) -> bool {
+        !self.foul.is_empty()
+    }
+
+    pub fn looks_foul(&self, x: i32, y: i32) -> bool {
+        !self.foul.is_empty()
+            && Self::in_bounds(x, y)
+            && self.foul.binary_search(&(Self::idx(x, y) as u32)).is_ok()
+    }
+
+    /// Whether someone who goes to `at` for water finds it clean. `at` is the water, or the bank beside it.
+    pub fn clean_drink(&self, at: (i32, i32)) -> bool {
+        let source = if matches!(self.get(at.0, at.1), Tile::Water | Tile::Ice) {
+            at
+        } else {
+            self.drink_at(at.0, at.1).unwrap_or(at)
+        };
+        !self.looks_foul(source.0, source.1)
+    }
+
+    /// What someone standing at (x, y) drinks: the water they stand in, else the water beside them, else
+    /// the ice they can break. Any of these that is clean comes before one that is foul.
+    pub fn drink_at(&self, x: i32, y: i32) -> Option<(i32, i32)> {
+        let source = |keep: &dyn Fn((i32, i32)) -> bool| {
+            Some((x, y))
+                .filter(|&at| self.get(x, y) == Tile::Water && keep(at))
+                .or_else(|| self.water_beside_where(x, y, keep))
+                .or_else(|| self.ice_beside_where(x, y, keep))
+        };
+        let clean = source(&|(x, y)| !self.looks_foul(x, y));
+        if clean.is_some() || self.foul.is_empty() {
+            return clean;
+        }
+        source(&|_| true)
+    }
+
     /// Ice underfoot or beside (x, y), to break for a drink.
     pub fn ice_beside(&self, x: i32, y: i32) -> Option<(i32, i32)> {
+        self.ice_beside_where(x, y, &|_| true)
+    }
+
+    fn ice_beside_where(&self, x: i32, y: i32, keep: &dyn Fn((i32, i32)) -> bool) -> Option<(i32, i32)> {
         std::iter::once((0, 0))
             .chain([
                 (0, -1),
@@ -718,10 +768,16 @@ impl WorldGrid {
                 (1, 1),
             ])
             .map(|(dx, dy)| (x + dx, y + dy))
-            .find(|&(nx, ny)| self.get(nx, ny) == Tile::Ice)
+            .find(|&(nx, ny)| self.get(nx, ny) == Tile::Ice && keep((nx, ny)))
     }
 
+    /// Water someone standing at (x, y) can drink from without wading: the
+    /// shallowest water tile among the eight around them.
     pub fn water_beside(&self, x: i32, y: i32) -> Option<(i32, i32)> {
+        self.water_beside_where(x, y, &|_| true)
+    }
+
+    fn water_beside_where(&self, x: i32, y: i32, keep: &dyn Fn((i32, i32)) -> bool) -> Option<(i32, i32)> {
         [
             (0, -1),
             (0, 1),
@@ -734,7 +790,7 @@ impl WorldGrid {
         ]
         .into_iter()
         .map(|(dx, dy)| (x + dx, y + dy))
-        .filter(|&(nx, ny)| self.get(nx, ny) == Tile::Water)
+        .filter(|&(nx, ny)| self.get(nx, ny) == Tile::Water && keep((nx, ny)))
         .min_by(|a, b| self.depth_at(a.0, a.1).total_cmp(&self.depth_at(b.0, b.1)))
     }
 

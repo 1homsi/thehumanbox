@@ -52,6 +52,8 @@ pub(super) fn cross(ctx: &mut ActionCtx, swim: bool) -> f32 {
     o.route = Default::default();
     o.water_ticks = 0;
     ctx.sim.grid.stamp_pressure(tx, ty);
+    let stats = &mut ctx.sim.waters.stats;
+    *(if swim { &mut stats.swims } else { &mut stats.fords }) += 1;
     if swim {
         ctx.think("swimming across");
         ctx.sim.practise_swimming(ctx.idx, 1.0);

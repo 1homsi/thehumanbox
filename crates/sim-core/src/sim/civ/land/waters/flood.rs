@@ -270,7 +270,7 @@ impl Simulation {
         let mut named = None;
         for i in caught {
             let (x, y) = (self.organisms[i].x as i32, self.organisms[i].y as i32);
-            let high = self.high_ground(x, y);
+            let high = self.high_ground(x, y, |_| true);
             let o = &mut self.organisms[i];
             named = named.or(Some(o.lineage_id));
             o.energy = (o.energy - 0.05).max(0.05);
@@ -282,6 +282,7 @@ impl Simulation {
             if high.is_some() {
                 o.wander_target = high;
             }
+            o.flood_escape = high;
             o.think("the river burst its banks", now);
             o.log_event("fled when the river burst its banks".into());
         }
@@ -301,13 +302,42 @@ impl Simulation {
         }
     }
 
-    /// The nearest dry ground to run to from a flood, the higher of two as near.
-    fn high_ground(&self, x: i32, y: i32) -> Option<(i32, i32)> {
+    /// Someone caught by a flood keeps going until they stand on dry ground, and picks another way out when
+    /// the one they were making for floods too or cannot be reached.
+    pub(crate) fn keep_fleeing_the_flood(&mut self, idx: usize) {
+        let o = &self.organisms[idx];
+        let Some(to) = o.flood_escape else {
+            return;
+        };
+        let (x, y) = (o.x as i32, o.y as i32);
+        let open = |t: (i32, i32)| !o.route.borrow().recently_blocked(t);
+        let still_wet = matches!(self.grid.get(x, y), Tile::Flooded | Tile::Water);
+        let next = if !still_wet {
+            None
+        } else if self.grid.get(to.0, to.1).road_ground() && open(to) {
+            Some(to)
+        } else {
+            self.high_ground(x, y, open).or(Some(to))
+        };
+        self.organisms[idx].flood_escape = next;
+    }
+
+    /// The next step out of the flood, for someone it caught who still stands in it.
+    pub(crate) fn flood_step(&self, idx: usize) -> Option<usize> {
+        let o = &self.organisms[idx];
+        let to = o.flood_escape?;
+        (self.grid.get(o.x as i32, o.y as i32) == Tile::Flooded)
+            .then(|| o.toward(to, &self.grid))
+            .filter(|&action| action < crate::organism::organism::DIRECTIONS.len())
+    }
+
+    /// The nearest dry ground to run to from a flood that is `open`, the higher of two as near.
+    fn high_ground(&self, x: i32, y: i32, open: impl Fn((i32, i32)) -> bool) -> Option<(i32, i32)> {
         let mut best: Option<((i32, i32), i32, f32)> = None;
         for dy in -10i32..=10 {
             for dx in -10i32..=10 {
                 let (nx, ny) = (x + dx, y + dy);
-                if !self.grid.get(nx, ny).road_ground() {
+                if !self.grid.get(nx, ny).road_ground() || !open((nx, ny)) {
                     continue;
                 }
                 let far = dx.abs().max(dy.abs());

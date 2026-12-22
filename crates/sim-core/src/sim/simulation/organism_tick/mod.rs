@@ -301,6 +301,7 @@ impl Simulation {
                     || riders.contains(o.id.as_str())
                     || o.last_action.is_none()
                     || o.rethink
+                    || o.flood_escape.is_some()
                 {
                     return true;
                 }
@@ -469,9 +470,8 @@ impl Simulation {
             } else {
                 o.pursue(&intent, &self.grid, self.tick_count, true)
             };
-            let water_here = o.hydration < crate::sim::agents::routine::SIP
-                && (self.grid.water_beside(at.0, at.1).is_some()
-                    || self.grid.ice_beside(at.0, at.1).is_some());
+            let water_here =
+                o.hydration < crate::sim::agents::routine::SIP && o.drinks_here(&self.grid).is_some();
             match pursuit {
                 Pursuit::Step(_) if water_here => pursued = Some((9, "drinking at the water's edge")),
                 Pursuit::Step(action) => {
@@ -1201,16 +1201,17 @@ impl Simulation {
             self.org_apply_choice(&mut f, choice);
             fled |= decide::retreating(f.new_thought.as_deref());
             self.org_act(&mut f);
-            // Breaking ice and filling a canteen is one visit. Open water
-            // retains the existing repeated-drink and infection accounting.
-            let ice_visit = f.action == DRINK && {
-                let o = &self.organisms[f.idx];
-                let (x, y) = (o.x as i32, o.y as i32);
-                self.grid.get(x, y) != Tile::Water
-                    && self.grid.water_beside(x, y).is_none()
-                    && self.grid.ice_beside(x, y).is_some()
-            };
-            let repeats = if ice_visit {
+            // Breaking ice and filling a canteen is one visit, and so is a drink that tastes foul. Clean
+            // open water retains the existing repeated-drink and infection accounting.
+            let source = (f.action == DRINK)
+                .then(|| {
+                    let o = &self.organisms[f.idx];
+                    self.grid.drink_at(o.x as i32, o.y as i32)
+                })
+                .flatten();
+            let one_visit =
+                source.is_some_and(|(x, y)| self.grid.get(x, y) == Tile::Ice || self.grid.looks_foul(x, y));
+            let repeats = if one_visit {
                 1
             } else if !dormant && self.stride > 1 && CARRIED_WORK.contains(&f.action) {
                 self.turn_every()
@@ -1229,18 +1230,10 @@ impl Simulation {
                 }
             }
             if spared > 0 {
-                let (x, y) = (self.organisms[f.idx].x as i32, self.organisms[f.idx].y as i32);
-                let water = if self.grid.get(x, y) == Tile::Water {
-                    Some((x, y))
-                } else {
-                    self.grid.water_beside(x, y)
-                };
-                if let Some(water) = water {
+                if let Some(water) = source {
                     *self.water_use.entry(water).or_insert(0) += spared as u32;
-                    if self.waters.foulness(water.0, water.1) <= crate::sim::civ::smog::LOOKS_FOUL {
-                        let o = &mut self.organisms[f.idx];
-                        o.infection = infection_after_drinks(o.infection, spared);
-                    }
+                    let o = &mut self.organisms[f.idx];
+                    o.infection = infection_after_drinks(o.infection, spared);
                 }
             }
         } else if let Some(thought) = choice.thought.as_deref() {
@@ -1739,5 +1732,119 @@ mod mind_tests {
         sim.tick_count = 5 * crate::sim::cosmos::DAY_LENGTH + 200;
         assert!(!sim.is_night());
         assert_eq!(choose(&sim), 3, "the errand is walked by day");
+    }
+
+    /// Sand with one person at (105, 100), foul water at (106, 100) and, when asked, clean water at (98, 100).
+    fn by_foul_water(tile: Tile, clean: bool) -> (Simulation, usize) {
+        use crate::sim::civ::land::waters::Fouled;
+        let mut sim = Simulation::new(5);
+        sim.tick_n(50);
+        sim.weather.kind = 0;
+        sim.tick_count = 5 * 600 + 200;
+        for x in 80..=130 {
+            for y in 80..=120 {
+                sim.grid.set(x, y, Tile::Sand);
+            }
+        }
+        let idx = sim.organisms.iter().position(|o| o.alive).expect("someone alive");
+        sim.grid.set(106, 100, tile);
+        if clean {
+            sim.grid.set(98, 100, Tile::Water);
+        }
+        sim.set_fouled(vec![Fouled {
+            at: [106, 100],
+            level: 0.8,
+        }]);
+        let o = &mut sim.organisms[idx];
+        (o.x, o.y, o.water_ticks, o.infection, o.inv_water) = (105.0, 100.0, 0, 0.0, 0);
+        (o.routine, o.journey, o.work) = (None, None, None);
+        o.water_memory.clear();
+        o.danger_memory.clear();
+        (sim, idx)
+    }
+
+    #[test]
+    fn someone_on_an_errand_does_not_stop_for_foul_water_with_clean_water_in_sight() {
+        use crate::organism::mind::{Intent, Purpose};
+        for (clean, drinks) in [(true, false), (false, true)] {
+            let (mut sim, idx) = by_foul_water(Tile::Water, clean);
+            let tick = sim.tick_count;
+            let o = &mut sim.organisms[idx];
+            (o.energy, o.hydration) = (0.9, 0.5);
+            let walk = Intent::new(
+                Purpose::Roam,
+                (105, 100),
+                (105, 115),
+                1,
+                None,
+                "taking a walk",
+                tick,
+            );
+            o.intent = Some(walk);
+            let spatial = SpatialIndex::build(&sim.organisms, 10);
+            let hungry = spatial.subset(|_| false);
+            let sensed = sim.dormant_sensed(idx, false, 1);
+            let rng = decide::choice_rng(1, idx);
+            let choice = sim.dormant_choice(&sensed, rng, &spatial, &hungry, &mut Vec::new());
+            assert_eq!(choice.action == DRINK, drinks, "clean water in sight: {clean}");
+        }
+    }
+
+    #[test]
+    fn foul_water_sickens_through_the_ice_too_and_counts_once_a_drink() {
+        for tile in [Tile::Water, Tile::Ice] {
+            let (mut sim, idx) = by_foul_water(tile, false);
+            perform(&mut sim, idx, DRINK, 64, 0.9, 1);
+            assert_eq!(sim.waters.stats.foul_drinks, 1, "{tile:?}");
+            assert!(sim.organisms[idx].infection > 0.1, "{tile:?}");
+            assert!(sim.organisms[idx].hydration > 0.9, "{tile:?}");
+            // Clean water beside it is the one they drink.
+            sim.organisms[idx].infection = 0.0;
+            sim.grid.set(105, 101, Tile::Water);
+            perform(&mut sim, idx, DRINK, 64, 0.9, 1);
+            assert_eq!(sim.waters.stats.foul_drinks, 1, "{tile:?}");
+        }
+    }
+
+    #[test]
+    fn a_flood_drives_people_all_the_way_to_dry_ground() {
+        let (mut sim, idx) = by_foul_water(Tile::Sand, false);
+        sim.set_fouled(Vec::new());
+        // Back to when they were last seen to, or the days between are all taken from them at once.
+        sim.tick_count = 50;
+        sim.animals.clear();
+        for i in 0..sim.organisms.len() {
+            if i != idx {
+                sim.organisms[i].alive = false;
+            }
+        }
+        // Dry ground is three tiles off, nearer than a wander target is kept for.
+        for x in 100..=107 {
+            for y in 80..=120 {
+                sim.grid.set(x, y, Tile::Flooded);
+                sim.flood_tiles.push((x, y, u64::MAX));
+            }
+        }
+        let o = &mut sim.organisms[idx];
+        (o.energy, o.hydration, o.health, o.fear_level) = (0.9, 0.9, 0.9, 0.3);
+        (o.age, o.max_age) = (6_000, 20_000);
+        o.intent = None;
+        o.flood_escape = Some((108, 100));
+        for _ in 0..5 {
+            if sim.organisms[idx].x < 108.0 {
+                sim.tick();
+            }
+        }
+        let o = &sim.organisms[idx];
+        assert!(o.alive, "died of {}", o.death_cause);
+        assert_eq!(
+            sim.grid.get(o.x as i32, o.y as i32),
+            Tile::Sand,
+            "{} {}",
+            o.x,
+            o.y
+        );
+        sim.tick();
+        assert_eq!(sim.organisms[idx].flood_escape, None);
     }
 }

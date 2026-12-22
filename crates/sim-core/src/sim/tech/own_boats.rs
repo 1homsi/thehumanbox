@@ -50,6 +50,20 @@ fn family(o: &Organism, keeper: &str) -> bool {
         || o.father_id.as_deref() == Some(keeper)
 }
 
+/// Widest water this person crosses in a raft or a canoe.
+fn range(o: &Organism, raft: bool) -> i32 {
+    let hull = if raft { RAFT_RANGE } else { CANOE_RANGE };
+    let paddle = o.discoveries.contains("paddle");
+    hull + if paddle { PADDLE_RANGE } else { 0 }
+}
+
+/// What someone does with a boat they may use.
+enum Trip {
+    /// Walk a step nearer to it.
+    Down(usize),
+    Over(Crossing),
+}
+
 fn close(v: &Vehicle, at: (i32, i32), reach: i32) -> bool {
     (v.x - at.0).abs().max((v.y - at.1).abs()) <= reach
 }
@@ -114,7 +128,7 @@ impl Simulation {
         if of_tribe * PEOPLE_A_BOAT >= people {
             return false;
         }
-        let range = if raft { RAFT_RANGE } else { CANOE_RANGE };
+        let range = range(o, raft);
         let slip = std::iter::once((0, 0))
             .chain(crate::organism::organism::DIRECTIONS)
             .map(|(dx, dy)| (here.0 + dx, here.1 + dy))
@@ -189,15 +203,63 @@ impl Simulation {
         let Some(goal) = bound_for(o) else {
             return false;
         };
-        let range = if raft { RAFT_RANGE } else { CANOE_RANGE };
         let worth_it = self
-            .landings(here, range)
+            .landings(here, range(o, raft))
             .any(|(landing, width)| steps(here, goal) - steps(landing, goal) > width);
         if !worth_it || !self.leave_boat(idx, raft) {
             return false;
         }
         self.organisms[idx].inv_wood -= 1;
         true
+    }
+
+    /// Already aboard a ferry or another boat.
+    fn aboard(&self, o: &Organism) -> bool {
+        self.vehicles
+            .iter()
+            .any(|v| v.occupants.iter().any(|id| o.id == id.as_str()))
+    }
+
+    /// What this boat is good for to them now: None when it is not ready, takes them nowhere they want to
+    /// go, or lies where they cannot walk to it.
+    fn trip_in(&self, idx: usize, boat: usize) -> Option<Trip> {
+        let o = &self.organisms[idx];
+        let here = (o.x as i32, o.y as i32);
+        let v = &self.vehicles[boat];
+        if self.tick_count < v.ready_tick {
+            return None;
+        }
+        let from = (v.x, v.y);
+        let raft = v.keeper.as_ref().is_some_and(|k| k.raft);
+        let goal = bound_for(o);
+        let home = (o.home_x as i32, o.home_y as i32);
+        let homeward = self.is_night() || o.inv_food > 0 || goal.is_none();
+        // Worth it only when the far bank is nearer by more than the water between.
+        let nearer =
+            |to: (i32, i32), landing: (i32, i32), width: i32| steps(here, to) - steps(landing, to) > width;
+        let mut best: Option<Crossing> = None;
+        for (landing, width) in self.landings(from, range(o, raft)) {
+            let food = self.food_over_there(o, landing);
+            let wanted = food.is_some()
+                || goal.is_some_and(|g| nearer(g, landing, width))
+                || (homeward && nearer(home, landing, width));
+            if wanted && best.as_ref().is_none_or(|b| width < b.1) {
+                best = Some((landing, width, food));
+            }
+        }
+        let crossing = best?;
+        if (from.0 - here.0).abs().max((from.1 - here.1).abs()) > 1 {
+            if o.route.borrow().recently_blocked(from) {
+                return None;
+            }
+            let action = o.toward(from, &self.grid);
+            let (dx, dy) = *crate::organism::organism::DIRECTIONS.get(action)?;
+            let next = (here.0 + dx, here.1 + dy);
+            let tile = self.grid.get(next.0, next.1);
+            let dry = tile.walkable() && !self.grid.is_wet(tile, next.0, next.1);
+            return dry.then_some(Trip::Down(action));
+        }
+        Some(Trip::Over(crossing))
     }
 
     /// A turn on one's own boat: down to it, or across the water in it. None when they have no boat here or
@@ -212,60 +274,33 @@ impl Simulation {
             || o.energy < 0.25
             || o.health < 0.35
             || o.fear_level > 0.6
+            || o.flood_escape.is_some()
         {
             return None;
         }
-        let ours = self.vehicles.iter().position(|v| {
-            v.keeper
-                .as_ref()
-                .is_some_and(|k| close(v, here, WALK) && (family(o, &k.id) || self.lent(o, v, &k.id)))
-        });
-        let boat = match ours {
-            Some(boat) => boat,
-            None if self.build_to_cross(idx) => self.vehicles.len() - 1,
-            None => return None,
-        };
-        let o = &self.organisms[idx];
-        let v = &self.vehicles[boat];
-        if self.tick_count < v.ready_tick {
+        if self.aboard(o) {
             return None;
         }
-        let from = (v.x, v.y);
-        let raft = v.keeper.as_ref().is_some_and(|k| k.raft);
-        let range = if raft { RAFT_RANGE } else { CANOE_RANGE }
-            + if o.discoveries.contains("paddle") {
-                PADDLE_RANGE
-            } else {
-                0
-            };
-        let goal = bound_for(o);
-        let home = (o.home_x as i32, o.home_y as i32);
-        let homeward = self.is_night() || o.inv_food > 0 || goal.is_none();
-        // Worth it only when the far bank is nearer by more than the water between.
-        let nearer =
-            |to: (i32, i32), landing: (i32, i32), width: i32| steps(here, to) - steps(landing, to) > width;
-        let mut best: Option<Crossing> = None;
-        for (landing, width) in self.landings(from, range) {
-            let food = self.food_over_there(o, landing);
-            let wanted = food.is_some()
-                || goal.is_some_and(|g| nearer(g, landing, width))
-                || (homeward && nearer(home, landing, width));
-            if wanted && best.as_ref().is_none_or(|b| width < b.1) {
-                best = Some((landing, width, food));
-            }
-        }
-        let (landing, width, food) = best?;
-        if (from.0 - here.0).abs().max((from.1 - here.1).abs()) > 1 {
-            if o.route.borrow().recently_blocked(from) {
-                return None;
-            }
-            let action = o.toward(from, &self.grid);
-            let (dx, dy) = *crate::organism::organism::DIRECTIONS.get(action)?;
-            let next = (here.0 + dx, here.1 + dy);
-            let tile = self.grid.get(next.0, next.1);
-            let dry = tile.walkable() && !self.grid.is_wet(tile, next.0, next.1);
-            return dry.then(|| (action, Some("going down to the boat".into()), ORIGIN));
-        }
+        let ours: Vec<usize> = (0..self.vehicles.len())
+            .filter(|&i| {
+                let v = &self.vehicles[i];
+                v.keeper
+                    .as_ref()
+                    .is_some_and(|k| close(v, here, WALK) && (family(o, &k.id) || self.lent(o, v, &k.id)))
+            })
+            .collect();
+        let (boat, trip) = if ours.is_empty() && self.build_to_cross(idx) {
+            let boat = self.vehicles.len() - 1;
+            (boat, self.trip_in(idx, boat)?)
+        } else {
+            ours.into_iter()
+                .find_map(|boat| Some((boat, self.trip_in(idx, boat)?)))?
+        };
+        let (landing, width, food) = match trip {
+            Trip::Down(action) => return Some((action, Some("going down to the boat".into()), ORIGIN)),
+            Trip::Over(crossing) => crossing,
+        };
+        let from = (self.vehicles[boat].x, self.vehicles[boat].y);
         let passenger = self.passenger(idx, from, landing);
         let now = self.tick_count;
         for i in std::iter::once(idx).chain(passenger) {
@@ -311,8 +346,9 @@ impl Simulation {
                 }
                 let small = matches!(o.age_stage(), AgeStage::Infant | AgeStage::Child);
                 let goal = bound_for(o);
-                (small && family(o, &me.id))
-                    || goal.is_some_and(|g| steps(at, g) - steps(landing, g) > steps(from, landing))
+                let better_off = (small && family(o, &me.id))
+                    || goal.is_some_and(|g| steps(at, g) - steps(landing, g) > steps(from, landing));
+                better_off && !self.aboard(o)
             })
             .map(|(i, _)| i)
     }
@@ -508,5 +544,69 @@ mod tests {
         let saved = serde_json::to_string(&sim.to_save_state()).unwrap();
         let loaded = Simulation::from_save(42, serde_json::from_str(&saved).unwrap());
         assert_eq!(loaded.vehicles[0].keeper, sim.vehicles[0].keeper);
+    }
+
+    #[test]
+    fn a_paddle_counts_when_a_boat_is_built() {
+        for (width, paddle, crosses) in [(5, true, true), (5, false, false), (7, true, false)] {
+            let mut sim = riverside(width);
+            let o = &mut sim.organisms[0];
+            o.discoveries = Default::default();
+            o.discover("canoe");
+            o.inv_wood = 1;
+            if paddle {
+                o.discover("paddle");
+            }
+            assert_eq!(
+                sim.own_boat_action(0).is_some(),
+                crosses,
+                "{width} wide, paddle {paddle}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_boat_that_cannot_make_the_crossing_does_not_hide_one_that_can() {
+        let mut sim = riverside(4);
+        assert!(sim.leave_boat(0, false));
+        let mut raft = sim.vehicles[0].clone();
+        raft.id += 1;
+        raft.keeper = Some(Keeper {
+            id: "someone far away".into(),
+            raft: true,
+            built: 0,
+        });
+        sim.vehicles.insert(0, raft);
+        assert!(
+            sim.own_boat_action(0).is_some(),
+            "the raft is too short for this river"
+        );
+        assert_eq!(sim.organisms[0].x, 105.0);
+
+        let mut sim = riverside(3);
+        assert!(sim.leave_boat(0, false));
+        let mut wet = sim.vehicles[0].clone();
+        wet.id += 1;
+        wet.ready_tick = sim.tick_count + 100;
+        sim.vehicles.insert(0, wet);
+        assert!(sim.own_boat_action(0).is_some(), "the first boat is not ready");
+    }
+
+    #[test]
+    fn nobody_leaves_a_ferry_for_a_boat_beside_it() {
+        let mut sim = riverside(2);
+        assert!(sim.leave_boat(0, true));
+        let (parent, id) = (sim.organisms[0].id.to_string(), sim.organisms[1].id.to_string());
+        let child = &mut sim.organisms[1];
+        (child.x, child.y, child.age, child.parent_id) = (99.0, 100.0, 1_200, parent.clone());
+        let mut ferry = sim.vehicles[0].clone();
+        (ferry.id, ferry.keeper, ferry.occupants) = (ferry.id + 1, None, vec![id]);
+        sim.vehicles.push(ferry);
+        sim.vehicles[1].occupants.push(parent);
+        assert!(sim.own_boat_action(0).is_none(), "they are aboard themselves");
+        sim.vehicles[1].occupants.pop();
+        assert!(sim.own_boat_action(0).is_some());
+        assert_eq!(sim.organisms[1].x, 99.0, "the child stays aboard the ferry");
+        assert_eq!(sim.waters.stats.passengers, 0);
     }
 }

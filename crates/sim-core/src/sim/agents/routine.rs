@@ -53,9 +53,8 @@ const WORK_REACH: i32 = 26;
 const PLAY_OUT: i32 = 6;
 const IN_CROWD: i32 = 3;
 pub(crate) const SIP: f32 = 0.7;
-pub(crate) const FETCH_WATER: f32 = 0.55;
-const WATER_WALK: f32 = 24.0;
-const WATER_LOOK: i32 = 14;
+pub(crate) use crate::organism::thirst::THIRSTY as FETCH_WATER;
+use crate::organism::thirst::{WATER_LOOK, WATER_WALK};
 const WATER_HOME_REACH: i32 = 40;
 const GAME_LASTS: u64 = 6;
 const RING: [(i32, i32); 8] = [
@@ -414,16 +413,7 @@ impl Simulation {
     }
 
     fn water_stop(&self, o: &crate::organism::organism::Organism, here: (i32, i32)) -> Option<RoutineStep> {
-        let clean = |(x, y): (i32, i32)| self.waters.foulness(x, y) <= crate::sim::civ::smog::LOOKS_FOUL;
-        let foul_here = self
-            .grid
-            .water_beside(here.0, here.1)
-            .is_some_and(|water| !clean(water));
-        if o.hydration < SIP
-            && !foul_here
-            && (self.grid.water_beside(here.0, here.1).is_some()
-                || self.grid.ice_beside(here.0, here.1).is_some())
-        {
+        if o.hydration < SIP && o.drinks_here(&self.grid).is_some() {
             return Some(RoutineStep {
                 action: 9,
                 thought: Some("drinking at the water's edge"),
@@ -431,42 +421,25 @@ impl Simulation {
         }
         if o.hydration < FETCH_WATER {
             use crate::world::tiles::Tile;
-            let urgency = (FETCH_WATER - o.hydration) / FETCH_WATER;
             let distance = |(x, y): (i32, i32)| (x - here.0).abs() + (y - here.1).abs();
-            let available = |t: (i32, i32)| {
-                !o.route.borrow().recently_blocked(t)
-                    && o.danger_memory.get(&t).copied().unwrap_or_default() < 0.45
-            };
-            // Check both liquid and frozen sources before relying on memory.
-            // A visible dry pond has already failed this search.
-            let look = |fit: &dyn Fn((i32, i32)) -> bool| {
-                [Tile::Water, Tile::Ice]
-                    .into_iter()
-                    .filter_map(|tile| o.nearest_visible_where(&self.grid, tile, WATER_LOOK, fit))
-                    .min_by_key(|&t| distance(t))
-            };
-            let visible = look(&|t| available(t) && clean(t));
-            let in_range = |t| distance(t) > WATER_LOOK && distance(t) as f32 <= WATER_WALK && available(t);
-            let water = visible
+            let in_range = |t| (WATER_LOOK + 1..=WATER_WALK).contains(&distance(t)) && o.may_fetch(t);
+            // Bad water is better than none. Check both liquid and frozen sources before relying on
+            // memory. A visible dry pond has already failed this search.
+            let water = o
+                .clean_water(&self.grid)
                 .or_else(|| {
-                    crate::organism::organism::Organism::best_remembered_with_danger(
-                        &o.water_memory,
-                        o.x,
-                        o.y,
-                        &o.danger_memory,
-                        urgency,
-                    )
-                    .filter(|&t| in_range(t) && clean(t))
+                    [Tile::Water, Tile::Ice]
+                        .into_iter()
+                        .filter_map(|tile| {
+                            o.nearest_visible_where(&self.grid, tile, WATER_LOOK, |t| o.may_fetch(t))
+                        })
+                        .min_by_key(|&t| distance(t))
                 })
-                .or_else(|| o.routine.and_then(|r| r.water).filter(|&t| in_range(t)))
-                // Bad water is better than none.
-                .or_else(|| look(&available));
-            if foul_here && water.is_none_or(|t| !clean(t)) {
-                return Some(RoutineStep {
-                    action: 9,
-                    thought: Some("drinking at the water's edge"),
-                });
-            }
+                .or_else(|| {
+                    let urgency = (FETCH_WATER - o.hydration) / FETCH_WATER;
+                    o.known_water(&self.grid, &o.danger_memory, urgency, in_range)
+                })
+                .or_else(|| o.routine.and_then(|r| r.water).filter(|&t| in_range(t)));
             if let Some(t) = water {
                 let step = self.dry_step(o, t);
                 if step.is_none() {
@@ -801,14 +774,51 @@ mod tests {
                 .map(|step| step.action)
         };
         assert_eq!(stop(&sim), Some(9), "clean water beside them");
-        sim.waters.fouled = vec![Fouled {
+        sim.set_fouled(vec![Fouled {
             at: [101, 100],
             level: 0.8,
-        }];
+        }]);
         let action = stop(&sim).expect("they go to the clean water");
         assert_eq!(crate::organism::organism::DIRECTIONS[action].0, -1);
         sim.grid.set(94, 100, Tile::Grass);
         assert_eq!(stop(&sim), Some(9), "bad water is better than none");
+        // The same when what they stand beside is foul ice.
+        sim.grid.set(101, 100, Tile::Ice);
+        assert_eq!(stop(&sim), Some(9), "foul ice is better than nothing");
+        sim.grid.set(94, 100, Tile::Water);
+        let action = stop(&sim).expect("they leave the foul ice for clean water");
+        assert_eq!(crate::organism::organism::DIRECTIONS[action].0, -1);
+    }
+
+    #[test]
+    fn the_thirsty_go_to_the_clean_water_they_remember_not_the_foul_water_they_remember_better() {
+        use crate::sim::civ::land::waters::Fouled;
+        use crate::world::tiles::Tile;
+        let mut sim = village(Group::Child);
+        sim.organisms[0].hydration = 0.4;
+        for (x, strength) in [(120, 1.0), (80, 0.6)] {
+            sim.grid.set(x, 100, Tile::Water);
+            sim.organisms[0].water_memory.insert((x, 100), strength);
+        }
+        let heads = |sim: &Simulation| {
+            let step = sim
+                .water_stop(&sim.organisms[0], (100, 100))
+                .expect("they know of water");
+            crate::organism::organism::DIRECTIONS[step.action].0
+        };
+        assert_eq!(heads(&sim), 1);
+        let foul = |x| Fouled {
+            at: [x, 100],
+            level: 0.8,
+        };
+        sim.set_fouled(vec![foul(120)]);
+        assert_eq!(heads(&sim), -1);
+        sim.set_fouled(vec![foul(80), foul(120)]);
+        assert_eq!(
+            heads(&sim),
+            1,
+            "foul water is still fetched when there is no other"
+        );
     }
 
     fn village(group: Group) -> Simulation {

@@ -56,6 +56,8 @@ pub struct WaterStats {
     pub dykes_raised: u32,
     pub dykes_broken: u32,
     pub rescues: u32,
+    pub fords: u32,
+    pub swims: u32,
     pub foul_drinks: u32,
     pub fish_killed: u32,
     pub stock_killed: u32,

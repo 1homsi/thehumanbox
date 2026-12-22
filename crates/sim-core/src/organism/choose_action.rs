@@ -25,7 +25,7 @@ const NIGHT_HOME_REACH: f32 = 16.0;
 const CROSSING_PATIENCE: u32 = 8;
 
 const HUNGER_PER_TICK: f32 = 0.0022;
-const THIRST_PER_TICK: f32 = 0.0014;
+pub(crate) const THIRST_PER_TICK: f32 = 0.0014;
 const KNOWN_SOURCE_REACH: f32 = 90.0;
 
 /// A transferred estimate is uncertain: keep the novelty bonus for a locally
@@ -268,6 +268,10 @@ impl Organism {
         let (ix, iy) = (self.x as i32, self.y as i32);
         let tile = grid.get(ix, iy);
         let mut thought: Option<String> = None;
+        let at_the_water = |(x, y): (i32, i32)| match grid.get(x, y) {
+            Tile::Ice => "breaking the ice to drink",
+            _ => "drinking at the water's edge",
+        };
         macro_rules! set_thought {
             ($t:expr) => {
                 thought = Some($t.to_string());
@@ -339,7 +343,7 @@ impl Organism {
             }};
         }
 
-        if tile == Tile::Water && self.hydration < 0.95 {
+        if tile == Tile::Water && self.hydration < 0.95 && self.drinks_here(grid).is_some() {
             set_thought!("drinking");
             return (9, thought);
         }
@@ -485,13 +489,9 @@ impl Organism {
             };
             // At the bank: kneel and drink. Wading in for it left people dying of
             // thirst a step from deep water they would not step into.
-            if grid.water_beside(ix, iy).is_some() {
-                set_thought!("drinking at the water's edge");
-                return (9, thought);
-            }
             // In winter the lake freezes over; they break the ice.
-            if grid.ice_beside(ix, iy).is_some() {
-                set_thought!("breaking the ice to drink");
+            if let Some(source) = self.drinks_here(grid) {
+                set_thought!(at_the_water(source));
                 return (9, thought);
             }
             // Open water and frozen water are one source. Looked for as two kinds, the goal flipped
@@ -499,7 +499,13 @@ impl Organism {
             // so people paced between two tiles beside a frozen lake until they died of thirst.
             let open = self.nearest_visible(grid, Tile::Water, scan_r);
             let frozen = self.nearest_visible(grid, Tile::Ice, scan_r);
+            let clean = grid.has_foul_water().then(|| self.clean_water(grid)).flatten();
             let nearest = match (open, frozen) {
+                _ if clean.is_some() => clean.map(|t| match grid.get(t.0, t.1) {
+                    Tile::Water => (t, "moving to water"),
+                    Tile::Ice => (t, "heading for the frozen water"),
+                    _ => (t, "moving to known water"),
+                }),
                 (Some(w), Some(i)) => {
                     if i.0.abs_diff(ix) + i.1.abs_diff(iy) < w.0.abs_diff(ix) + w.1.abs_diff(iy) {
                         Some((i, "heading for the frozen water"))
@@ -516,15 +522,9 @@ impl Organism {
                 return (self.toward(v, grid), thought);
             }
             let urgency = (0.38 - self.hydration) / 0.38;
-            if let Some(t) = Self::best_remembered_with_danger(
-                &self.water_memory,
-                self.x,
-                self.y,
-                &self.danger_memory,
-                urgency,
-            )
-            .filter(|&t| !self.route.borrow().recently_blocked(t))
-            {
+            if let Some(t) = self.known_water(grid, &self.danger_memory, urgency, |t| {
+                !self.route.borrow().recently_blocked(t)
+            }) {
                 set_thought!("moving to known water");
                 return (self.toward(t, grid), thought);
             }
@@ -889,15 +889,13 @@ impl Organism {
             // And one who saw a death by thirst drinks sooner and goes further for it.
             let thirst_wary = self.lessons.heeds(Lesson::Thirst);
             if self.hydration < 0.82 + 0.1 * thirst_wary && self.hydration > 0.45 {
-                if grid.water_beside(ix, iy).is_some() {
-                    set_thought!("drinking at the water's edge");
+                if let Some(source) = self.drinks_here(grid) {
+                    set_thought!(at_the_water(source));
                     return (9, thought);
                 }
-                if grid.ice_beside(ix, iy).is_some() {
-                    set_thought!("breaking the ice to drink");
-                    return (9, thought);
-                }
-                if let Some(v) = self.nearest_visible(grid, Tile::Water, 6 + (2.0 * thirst_wary) as i32) {
+                let look = 6 + (2.0 * thirst_wary) as i32;
+                let clean = |(x, y): (i32, i32)| !grid.looks_foul(x, y);
+                if let Some(v) = self.nearest_visible_where(grid, Tile::Water, look, clean) {
                     let dist = (v.0 - ix).abs() + (v.1 - iy).abs();
                     if dist <= 4 + (2.0 * thirst_wary) as i32 {
                         go!(Purpose::Water, v, 1, Some(9), "topping up water");
@@ -913,15 +911,12 @@ impl Organism {
                     && self.hydration < 0.75
                     && self.nearest_visible(grid, Tile::Water, 6).is_none()
                 {
-                    let known = Self::best_remembered_with_danger(
-                        &self.water_memory,
-                        self.x,
-                        self.y,
-                        &self.danger_memory,
-                        0.3,
-                    )
-                    .filter(|&t| away(t) <= KNOWN_SOURCE_REACH && in_time(thirsty_in, t));
-                    if let Some(t) = known.filter(|&t| !self.route.borrow().recently_blocked(t)) {
+                    let known = self.known_water(grid, &self.danger_memory, 0.3, |t| {
+                        away(t) <= KNOWN_SOURCE_REACH
+                            && in_time(thirsty_in, t)
+                            && !self.route.borrow().recently_blocked(t)
+                    });
+                    if let Some(t) = known {
                         go!(
                             Purpose::Water,
                             t,
@@ -1621,7 +1616,11 @@ impl Organism {
             .any(|&(dx, dy)| matches!(grid.get(ix + dx, iy + dy), Tile::Rock | Tile::Mineral));
         let water_near =
             (-2i32..=2).any(|dx| (-2i32..=2).any(|dy| grid.get(ix + dx, iy + dy) == Tile::Water));
+        let shuns_the_water = grid.has_foul_water()
+            && grid.drink_at(ix, iy).is_some_and(|(x, y)| grid.looks_foul(x, y))
+            && self.drinks_here(grid).is_none();
         let workable = |a: usize| match a {
+            9 => !shuns_the_water,
             26 | 29 => rock_beside,
             28 => water_near,
             32 => tile == Tile::Grass,
@@ -1708,7 +1707,7 @@ impl Organism {
                 .copied()
                 .filter(|&a| match a {
                     8 => on_food,
-                    9 => on_water,
+                    9 => on_water && !shuns_the_water,
                     15 => self.carrying > 0 && self.carrying_type != 2,
                     14 => self.carrying == 0,
                     // Trying things out never means going back to work that hurt them.
