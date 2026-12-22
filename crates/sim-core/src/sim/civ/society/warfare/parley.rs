@@ -160,7 +160,9 @@ impl Simulation {
         }
         // Peoples who cannot follow each other's words often fail to agree on terms.
         let clear = understanding(self, &us, them);
+        self.diplomacy.stats.peace_talks += 1;
         if self.rng.random::<f32>() >= FOLLOWED + (1.0 - FOLLOWED) * clear {
+            self.diplomacy.stats.peace_talks_failed += 1;
             return Err("they do not follow our terms, and we do not follow theirs");
         }
         if let Some(wi) = war {

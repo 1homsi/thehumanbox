@@ -300,6 +300,7 @@ fn no_peace_of_any_kind_is_signed_on_terms_the_two_do_not_follow() {
         assert!(sim.diplomacy.wars.iter().all(|w| w.active()), "{path}");
         assert!(sim.diplomacy.wars.iter().all(|w| w.fights("river")), "{path}");
         assert_eq!(sim.diplomacy.stats.wars_ended_by_signing, 0, "{path}");
+        assert_eq!(sim.diplomacy.stats.peace_talks_failed, 1, "{path}");
         assert_eq!(sim.treaties.len(), treaties, "{path}");
         assert!(
             sim.treaties.iter().all(|t| t.kind == TreatyKind::Vassalage),

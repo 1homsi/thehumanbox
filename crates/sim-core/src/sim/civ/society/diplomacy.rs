@@ -41,6 +41,9 @@ pub struct DiplomacyStats {
     pub supply_units: [u32; 3],
     pub wars_proclaimed: u32,
     pub wars_ended_by_signing: u32,
+    pub peace_talks: u32,
+    /// Peace talks that failed for want of a common language.
+    pub peace_talks_failed: u32,
     pub attack_allies_joined: u32,
     pub calls_refused: u32,
     pub losses: u32,
