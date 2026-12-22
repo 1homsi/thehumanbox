@@ -2,6 +2,13 @@ use super::super::ctx::ActionCtx;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let lid = ctx.lid.clone();
+    if let Some(mourner) = ctx.sim.owed_blood_price(ctx.idx, &ctx.near) {
+        if ctx.sim.pay_blood_price(ctx.idx, mourner) {
+            ctx.think("paying for a death our people caused");
+            ctx.discover("peacemaking", "paid a grieving family for their dead");
+            return 0.012;
+        }
+    }
     let pick = ctx.near.iter().copied().find(|&k| {
         let o = &ctx.sim.organisms[k];
         o.lineage_id != lid && ctx.sim.organisms[ctx.idx].attitude_toward(&o.lineage_id) < -0.1

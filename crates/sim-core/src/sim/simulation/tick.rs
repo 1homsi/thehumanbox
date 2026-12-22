@@ -338,6 +338,7 @@ impl Simulation {
                 self.chronicle_battle(battle);
             }
             self.battles.extend(new_wars);
+            self.tick_councils();
             let front_battles = self.tick_wars();
             let front_battles = self.turn_away_warded(front_battles);
             self.march_warbands(&front_battles);
@@ -366,14 +367,12 @@ impl Simulation {
             );
             self.record_fallen_leaders(&standing);
             // The fallen are their tribes' war dead.
-            let fallen: Vec<String> = self
-                .organisms
-                .iter()
-                .zip(&standing)
-                .filter(|(o, &was)| was && !o.alive)
-                .map(|(o, _)| o.lineage_id.to_string())
+            let fallen: Vec<usize> = (0..standing.len())
+                .filter(|&i| standing[i] && !self.organisms[i].alive)
                 .collect();
-            for lineage in fallen {
+            for i in fallen {
+                self.record_killing(i, crate::organism::organism::Harm::War);
+                let lineage = self.organisms[i].lineage_id;
                 self.note_death(&lineage, "war");
                 self.mourn_war_dead(&lineage);
             }
@@ -744,6 +743,8 @@ impl Simulation {
         self.tick_tribe_crafts();
         self.tick_game_wariness();
         self.tick_war_weariness();
+        self.tick_losses();
+        self.tick_reckonings();
         self.tick_relations();
         if stride == 1 {
             self.tick_relief();

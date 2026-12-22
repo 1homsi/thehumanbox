@@ -570,3 +570,60 @@ fn a_fighter_who_is_not_at_the_battle_is_not_hurt_by_it() {
     assert_eq!(sim.organisms[1].health, 0.03, "and took no wound");
     assert!(!sim.organisms[0].alive, "the one on the field fell");
 }
+
+/// Border wars started over a while between two neighbours of twenty, each a square of land side by side, where
+/// `sore` hold a grudge against the other. Gives the attacker of each.
+fn border_wars_started_by(sore: &[(&str, &str, f32)]) -> std::collections::BTreeSet<String> {
+    let mut sim = wars_tests::world(&[("hill", 20, (40.0, 50.0)), ("river", 20, (60.0, 50.0))]);
+    sim.diplomacy = Default::default();
+    wars_tests::claim(&mut sim, "hill", (40, 50), 10);
+    wars_tests::claim(&mut sim, "river", (61, 50), 10);
+    for &(who, against, how_much) in sore {
+        sim.remember(
+            who,
+            against,
+            crate::sim::civ::society::relations::MemoryKind::Raid,
+            -how_much,
+        );
+    }
+    let facts = sim.tribe_facts();
+    let at_war = Default::default();
+    let minds = WarMinds {
+        relations: &sim.diplomacy.relations,
+        facts: &facts,
+        sides: &NO_SIDES,
+        at_war: &at_war,
+    };
+    let mut events = std::collections::VecDeque::new();
+    (1..=20u64)
+        .flat_map(|n| {
+            let mut rng = <rand_chacha::ChaCha8Rng as SeedableRng>::seed_from_u64(n);
+            try_spawn_border_wars(
+                n * BORDER_WAR_CHECK_INTERVAL,
+                &mut rng,
+                &sim.organisms,
+                &sim.territory,
+                &[],
+                &[],
+                &mut events,
+                &minds,
+                &mut Vec::new(),
+            )
+        })
+        .map(|b| b.attackers[0].clone())
+        .collect()
+}
+
+#[test]
+fn the_tribe_with_the_grievance_starts_the_border_war_whatever_its_id() {
+    let only = |who: &str| std::collections::BTreeSet::from([who.to_string()]);
+    assert_eq!(border_wars_started_by(&[("river", "hill", 0.4)]), only("river"));
+    assert_eq!(border_wars_started_by(&[("hill", "river", 0.4)]), only("hill"));
+    let both = [("river", "hill", 0.6), ("hill", "river", 0.3)];
+    assert_eq!(
+        border_wars_started_by(&both),
+        only("river"),
+        "the sorer of the two"
+    );
+    assert!(border_wars_started_by(&[]).is_empty());
+}

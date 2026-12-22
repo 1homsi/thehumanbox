@@ -13,8 +13,6 @@ const WAR_MAX_BATTLES: u32 = 3;
 const WAR_MAX_TICKS: u64 = 9_000;
 const WAR_WEARY: f32 = 0.35;
 const FRONT_STEP: i32 = 5;
-const ALLY_REACH: i32 = 90;
-const MAX_ALLIES: usize = 2;
 const BORDER_REACH: i32 = 18;
 const ABSORB_REACH: i32 = 40;
 const TOWN_PEOPLE_REACH: i32 = 16;
@@ -90,8 +88,15 @@ pub struct War {
     pub id: u32,
     pub attacker: String,
     pub defender: String,
+    /// Those who marched beside the defender.
     #[serde(default)]
     pub allies: Vec<String>,
+    /// Those who marched beside the attacker.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub attacker_allies: Vec<String>,
+    /// Friends of either side who were called and did not come.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub refused: Vec<String>,
     pub reason: CasusBelli,
     #[serde(default)]
     pub raids_before: u32,
@@ -158,6 +163,11 @@ impl WarMinds<'_> {
     }
 
     pub fn casus(&self, a: &str, b: &str, border: bool) -> Option<CasusBelli> {
+        self.case(a, b, border).map(|c| c.1)
+    }
+
+    /// The strongest reason `a` has to fight `b`, and how strong it is.
+    pub fn case(&self, a: &str, b: &str, border: bool) -> Option<(f32, CasusBelli)> {
         let fa = self.facts.get(a)?;
         let fb = self.facts.get(b)?;
         let mut best: (f32, Option<CasusBelli>) = (MIN_REASON, None);
@@ -189,7 +199,7 @@ impl WarMinds<'_> {
                 consider(0.4, CasusBelli::Faith);
             }
         }
-        best.1
+        best.1.map(|why| (best.0, why))
     }
 }
 
@@ -298,7 +308,7 @@ impl Simulation {
             .wars
             .iter()
             .filter(|w| w.active())
-            .flat_map(|w| [w.attacker.clone(), w.defender.clone()])
+            .flat_map(|w| w.attack_side().chain(w.defence_side()).map(str::to_string))
             .collect()
     }
 
@@ -311,7 +321,7 @@ impl Simulation {
             .collect()
     }
 
-    fn living_of(&self, lineage: &str) -> Vec<usize> {
+    pub(super) fn living_of(&self, lineage: &str) -> Vec<usize> {
         self.organisms
             .iter()
             .enumerate()
@@ -320,7 +330,7 @@ impl Simulation {
             .collect()
     }
 
-    fn engaged_lineages(&self) -> BTreeSet<String> {
+    pub(super) fn engaged_lineages(&self) -> BTreeSet<String> {
         self.battles
             .iter()
             .filter(|b| b.ended_tick.is_none())
@@ -336,17 +346,6 @@ impl Simulation {
             )
     }
 
-    fn allied_with(&self, a: &str, b: &str) -> bool {
-        let tick = self.tick_count;
-        self.same_side(a, b)
-            || self.treaties.iter().any(|t| {
-                t.signed_tick <= tick
-                    && t.expires_tick > tick
-                    && matches!(t.kind, TreatyKind::Alliance | TreatyKind::Defensive)
-                    && ((t.lineage_a == a && t.lineage_b == b) || (t.lineage_a == b && t.lineage_b == a))
-            })
-    }
-
     pub(crate) fn enter_wars(
         &mut self,
         battles: Vec<Battle>,
@@ -354,7 +353,8 @@ impl Simulation {
         declares: bool,
     ) -> Vec<Battle> {
         let mut out = Vec::with_capacity(battles.len());
-        for mut battle in battles {
+        let mut declared: Vec<(usize, usize)> = Vec::new();
+        for battle in battles {
             let (Some(a), Some(d)) = (
                 battle.attackers.first().cloned(),
                 battle.defenders.first().cloned(),
@@ -373,9 +373,13 @@ impl Simulation {
                 continue;
             }
             let wi = self.declare_war(&a, &d, reason, [battle.location.0, battle.location.1]);
-            self.join_allies(&mut battle, wi);
             self.diplomacy.wars[wi].battles.push(battle.id.clone());
+            declared.push((out.len(), wi));
             out.push(battle);
+        }
+        // Only once every war of the day is declared is it known who is free to march beside someone else.
+        for (i, wi) in declared {
+            self.join_allies(&mut out[i], wi);
         }
         out
     }
@@ -390,6 +394,8 @@ impl Simulation {
             attacker: a.to_string(),
             defender: d.to_string(),
             allies: Vec::new(),
+            attacker_allies: Vec::new(),
+            refused: Vec::new(),
             reason,
             raids_before: raids,
             started_tick: self.tick_count,
@@ -424,74 +430,12 @@ impl Simulation {
         self.diplomacy.wars.len() - 1
     }
 
-    fn headline(&mut self, line: String) {
+    pub(super) fn headline(&mut self, line: String) {
         let now = self.tick_count;
         push_event(&mut self.events, now, "milestone", "world", &line);
         self.headlines.push_back((now, line));
         while self.headlines.len() > 80 {
             self.headlines.pop_front();
-        }
-    }
-
-    fn join_allies(&mut self, battle: &mut Battle, wi: usize) {
-        let (Some(a), Some(d)) = (
-            battle.attackers.first().cloned(),
-            battle.defenders.first().cloned(),
-        ) else {
-            return;
-        };
-        let engaged = self.engaged_lineages();
-        let front = battle.location;
-        let mut pops: BTreeMap<String, Vec<usize>> = BTreeMap::new();
-        for (i, o) in self.organisms.iter().enumerate().filter(|(_, o)| o.alive) {
-            pops.entry(o.lineage_id.to_string()).or_default().push(i);
-        }
-        let candidates: Vec<String> = pops
-            .iter()
-            .filter(|(l, members)| {
-                *l != &a
-                    && *l != &d
-                    && members.len() >= RAID_MIN_POP
-                    && !engaged.contains(*l)
-                    && !battle.defenders.contains(l)
-                    && self.allied_with(l, &d)
-                    && !self.allied_with(l, &a)
-            })
-            .map(|(l, _)| l.clone())
-            .collect();
-        let mut joined = 0usize;
-        for ally in candidates {
-            if joined >= MAX_ALLIES {
-                break;
-            }
-            let (cx, cy) = lineage_centroid(&self.organisms, &ally);
-            if (cx - front.0).abs().max((cy - front.1).abs()) > ALLY_REACH {
-                continue;
-            }
-            let pop = pops[&ally].len();
-            let n = (2 + pop / 12).min(5);
-            let index: HashMap<String, Vec<usize>> =
-                [(ally.clone(), pops[&ally].clone())].into_iter().collect();
-            let fighters = pick_combatants(&self.organisms, &index, &ally, n, front, &mut self.rng);
-            if fighters.is_empty() {
-                continue;
-            }
-            battle.initial_d += fighters.len() as u32;
-            battle.defender_orgs.extend(fighters);
-            battle.defenders.push(ally.clone());
-            if !self.diplomacy.wars[wi].allies.contains(&ally) {
-                self.diplomacy.wars[wi].allies.push(ally.clone());
-            }
-            self.remember(&d, &ally, MemoryKind::Aid, 0.2);
-            self.diplomacy.stats.allies_joined += 1;
-            joined += 1;
-            let line = format!(
-                "\u{1F6E1}\u{FE0F} The {} marched to the aid of the {} against the {}.",
-                self.tribe_name(&ally),
-                self.tribe_name(&d),
-                self.tribe_name(&a)
-            );
-            self.headline(line);
         }
     }
 
@@ -536,6 +480,10 @@ impl Simulation {
                 continue;
             }
             if engaged.contains(&war.attacker) || engaged.contains(&war.defender) {
+                continue;
+            }
+            if self.treaty_since(&war) {
+                self.end_war(wi, None);
                 continue;
             }
             use rand::RngExt;
@@ -602,7 +550,7 @@ impl Simulation {
         out
     }
 
-    fn leader_by_score(&self, wi: usize) -> Option<String> {
+    pub(super) fn leader_by_score(&self, wi: usize) -> Option<String> {
         let war = &self.diplomacy.wars[wi];
         match war.score.signum() {
             1 => Some(war.attacker.clone()),
@@ -627,17 +575,11 @@ impl Simulation {
             let d_frac = 1.0 - battle.casualties_d as f32 / battle.initial_d.max(1) as f32;
             let points = match battle.outcome {
                 Some(BattleOutcome::AttackerVictory) => {
-                    for loser in &battle.defenders {
-                        self.remember(loser, a, MemoryKind::BattleLost, -0.2);
-                        self.remember(a, loser, MemoryKind::BattleWon, -0.05);
-                    }
+                    self.remember_battle(&battle.attackers, &battle.defenders);
                     1 + i32::from(a_frac - d_frac >= 0.4)
                 }
                 Some(BattleOutcome::DefenderVictory) => {
-                    self.remember(a, d, MemoryKind::BattleLost, -0.2);
-                    for winner in &battle.defenders {
-                        self.remember(winner, a, MemoryKind::BattleWon, -0.05);
-                    }
+                    self.remember_battle(&battle.defenders, &battle.attackers);
                     -1 - i32::from(d_frac - a_frac >= 0.4)
                 }
                 _ => {
@@ -680,6 +622,16 @@ impl Simulation {
         }
     }
 
+    /// Everyone who fought on the losing side blames everyone who fought on the winning one.
+    fn remember_battle(&mut self, winners: &[String], losers: &[String]) {
+        for loser in losers {
+            for winner in winners {
+                self.remember(loser, winner, MemoryKind::BattleLost, -0.2);
+                self.remember(winner, loser, MemoryKind::BattleWon, -0.05);
+            }
+        }
+    }
+
     pub(crate) fn end_war(&mut self, wi: usize, winner: Option<String>) {
         use rand::RngExt;
         let now = self.tick_count;
@@ -687,6 +639,8 @@ impl Simulation {
         if !war.active() {
             return;
         }
+        // Once the two have signed, by a wedding or an alliance, nobody takes anything, whatever the score.
+        let winner = winner.filter(|_| !self.treaty_since(&war));
         let (a, d) = (war.attacker.clone(), war.defender.clone());
         let front = war.front;
         let mut towns = 0u32;
@@ -745,7 +699,7 @@ impl Simulation {
                 now,
                 now + 9_000,
             );
-        } else if !absorbed {
+        } else if !absorbed && !self.closer_treaty_since(&war) {
             establish_treaty(
                 &mut self.treaties,
                 &mut self.organisms,
@@ -756,6 +710,7 @@ impl Simulation {
                 treaty_ends,
             );
         }
+        self.allies_make_peace(&war, treaty_ends);
         if outcome == WarOutcome::Peace {
             self.remember_both(&a, &d, MemoryKind::Peace, 0.15);
         } else {

@@ -184,8 +184,10 @@ impl Simulation {
     fn at_war_between(&self, xs: &[String], ys: &[String]) -> bool {
         self.diplomacy.wars.iter().any(|w| {
             w.active()
-                && ((xs.contains(&w.attacker) && ys.contains(&w.defender))
-                    || (ys.contains(&w.attacker) && xs.contains(&w.defender)))
+                && w.foes().any(|(a, d)| {
+                    let on = |side: &[String], l: &str| side.iter().any(|m| m == l);
+                    (on(xs, a) && on(ys, d)) || (on(ys, a) && on(xs, d))
+                })
         })
     }
 
@@ -438,7 +440,7 @@ impl Simulation {
             .wars
             .iter()
             .filter(|w| w.active())
-            .map(|w| (w.attacker.clone(), w.defender.clone()))
+            .flat_map(|w| w.foes().map(|(a, d)| (a.to_string(), d.to_string())))
             .collect();
         for ward in wards {
             if self.war_weariness(&ward) >= 0.3
@@ -852,11 +854,13 @@ impl Simulation {
             };
             status.entry(key).or_insert(word);
         }
-        for w in self.diplomacy.wars.iter().filter(|w| w.active()) {
-            let other = if nation.members.contains(&w.attacker) {
-                &w.defender
-            } else if nation.members.contains(&w.defender) {
-                &w.attacker
+        let ours = |l: &str| nation.members.iter().any(|m| m == l);
+        let wars = self.diplomacy.wars.iter().filter(|w| w.active());
+        for (a, d) in wars.flat_map(|w| w.foes()) {
+            let other = if ours(a) {
+                d
+            } else if ours(d) {
+                a
             } else {
                 continue;
             };

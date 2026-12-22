@@ -1,3 +1,4 @@
+use super::aggressor::{aggressor, Neighbour};
 use super::*;
 
 pub fn scale_for_participants(n: usize) -> BattleScale {
@@ -242,6 +243,12 @@ pub fn try_spawn_border_wars(
     // match, so HashMap order decided which pair went to war.
     let mut lineages: Vec<&String> = pop_per_lineage.keys().collect();
     lineages.sort();
+    let moods: std::collections::BTreeMap<&str, _> = lineages
+        .iter()
+        .filter(|l| pop_per_lineage[**l].len() >= BORDER_WAR_MIN_POP)
+        .map(|l| (l.as_str(), tribe_mood(organisms, &pop_per_lineage[*l])))
+        .collect();
+    let mood = |of: &str, to: &str| moods.get(of).and_then(|m| m.get(to)).copied().unwrap_or(0.0);
     for i in 0..lineages.len() {
         let a_lid = lineages[i];
         let a_pop = pop_per_lineage.get(a_lid).map(|v| v.len()).unwrap_or(0);
@@ -254,8 +261,6 @@ pub fn try_spawn_border_wars(
         if a_terr.is_empty() {
             continue;
         }
-        let mood = tribe_mood(organisms, &pop_per_lineage[a_lid]);
-
         for j in (i + 1)..lineages.len() {
             let b_lid = lineages[j];
             if already_engaged.contains(b_lid) {
@@ -277,10 +282,19 @@ pub fn try_spawn_border_wars(
             if minds.same_side(a_lid, b_lid) {
                 continue;
             }
-            let att_ab = minds.opinion(a_lid, b_lid, mood.get(b_lid.as_str()).copied().unwrap_or(0.0));
-            if att_ab > BORDER_WAR_ATTITUDE_THRESHOLD {
+            let a_side = Neighbour {
+                lineage: a_lid,
+                mood: mood(a_lid, b_lid),
+                pop: a_pop,
+            };
+            let b_side = Neighbour {
+                lineage: b_lid,
+                mood: mood(b_lid, a_lid),
+                pop: b_pop,
+            };
+            let Some((attacker, why)) = aggressor(minds, &a_side, &b_side) else {
                 continue;
-            }
+            };
             let mut overlap = 0usize;
             for (x, y) in a_terr.iter() {
                 for (dx, dy) in [(-1i32, 0), (1, 0), (0, -1), (0, 1), (0, 0)] {
@@ -296,8 +310,10 @@ pub fn try_spawn_border_wars(
             if overlap < BORDER_WAR_BORDER_OVERLAP_MIN {
                 continue;
             }
-            let Some(why) = minds.casus(a_lid, b_lid, true) else {
-                continue;
+            let (a_lid, b_lid) = if attacker == a_lid {
+                (a_lid, b_lid)
+            } else {
+                (b_lid, a_lid)
             };
             if rng.random::<f32>() > 0.55 {
                 continue;

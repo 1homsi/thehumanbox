@@ -316,7 +316,13 @@ fn settle_theft(sim: &mut Simulation, lid: &str, thief: usize, victim: usize, ro
     if roll.murder {
         // The victim dies of the wound here; the mortality phase writes the death.
         sim.organisms[victim].health = 0.0;
-        sim.organisms[victim].mark_harm(Harm::Murder, tick);
+        if roll.caught {
+            let killer = sim.organisms[thief].id;
+            sim.organisms[victim].struck_by(Harm::Murder, killer, tick);
+        } else {
+            // Nobody saw who it was, so the family has nobody to blame.
+            sim.organisms[victim].mark_harm(Harm::Murder, tick);
+        }
         sim.lineage_crime.entry(lid.to_string()).or_default().murders += 1;
         let text = format!("{thief_name} killed {victim_name} of {tribe} to get away with the goods");
         push_event(&mut sim.events, tick, "murder", &thief_name, &text);

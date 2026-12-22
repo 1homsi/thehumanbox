@@ -39,6 +39,14 @@ pub struct DiplomacyStats {
     pub supply_between: u32,
     pub supply_on_roads: u32,
     pub supply_units: [u32; 3],
+    pub wars_proclaimed: u32,
+    pub wars_ended_by_signing: u32,
+    pub attack_allies_joined: u32,
+    pub calls_refused: u32,
+    pub losses: u32,
+    pub vengeance: u32,
+    pub vengeance_blows: u32,
+    pub blood_prices: u32,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -56,6 +64,9 @@ pub struct Diplomacy {
     pub claims: Vec<crate::sim::civ::society::rulers::Claim>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub marriages: Vec<crate::sim::civ::society::rulers::RoyalMarriage>,
+    /// Killings whose close family still hold them against someone.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub losses: Vec<super::vengeance::Loss>,
     #[serde(skip)]
     pub nation_of: BTreeMap<String, u32>,
     #[serde(skip)]
@@ -71,5 +82,6 @@ impl Diplomacy {
             && self.next_nation_id == 0
             && self.claims.is_empty()
             && self.marriages.is_empty()
+            && self.losses.is_empty()
     }
 }
