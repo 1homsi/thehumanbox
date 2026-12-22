@@ -65,8 +65,6 @@ pub(super) fn pick_art_kind(era: Era) -> ArtKind {
 }
 
 pub(super) fn tick_books(sim: &mut Simulation) {
-    sim.practise_letters();
-    sim.tick_library();
     let mut authors: Vec<usize> = Vec::new();
     for (i, o) in sim.organisms.iter().enumerate() {
         if !o.alive || o.literacy < 0.4 {

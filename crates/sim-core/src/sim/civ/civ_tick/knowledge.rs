@@ -82,6 +82,7 @@ pub(super) fn tick_cross_lineage_knowledge(sim: &mut Simulation, spatial: &Spati
         let teacher_id = sim.organisms[teacher_idx].id;
         let teacher_name = sim.organisms[teacher_idx].name.clone();
         let teacher_lineage = sim.organisms[teacher_idx].lineage_id;
+        let language = crate::sim::civ::society::tongues::spoken(&sim.organisms[teacher_idx]);
         let learner = &mut sim.organisms[learner_idx];
         if !learner.discoveries.insert(discovery.clone()) {
             continue;
@@ -92,7 +93,7 @@ pub(super) fn tick_cross_lineage_knowledge(sim: &mut Simulation, spatial: &Spati
             tick_now,
         );
         learner.update_attitude(&teacher_lineage, 0.004);
-        crate::sim::civ::society::tongues::practise(learner, teacher_lineage, 0.02);
+        crate::sim::civ::society::tongues::practise(learner, language, 0.02);
         events.push((learner.name.clone(), discovery));
     }
     for (name, disc) in events {
@@ -256,6 +257,26 @@ mod tests {
                 .count();
             assert_eq!(left == knowing + 1, kept, "{left} of {} still know", knowing + 1);
         }
+    }
+
+    #[test]
+    fn a_long_stride_counts_every_day_it_covers() {
+        use crate::sim::civ::society::tongues::{join_people, speak_apart};
+        let mut sim = scholar_of_many_things();
+        let mut native = Simulation::new(94).organisms.pop().unwrap();
+        native.lineage_id = "hill".into();
+        sim.organisms.push(native);
+        sim.organisms[0].lineage_id = "river".into();
+        speak_apart(&mut sim);
+        join_people(&mut sim.organisms[0], "hill".into());
+        let days = 5;
+        sim.tick_count = days * crate::sim::cosmos::DAY_LENGTH;
+        crate::sim::beat::set_span(sim.tick_count);
+        tick_civ(&mut sim, None);
+        crate::sim::beat::set_span(1);
+        assert!(sim.organisms[0].discoveries.unused_for(days as u8).len() > 40);
+        let fluency = sim.organisms[0].tongues["hill"];
+        assert!((fluency - 0.03 * days as f32).abs() < 0.001, "{fluency}");
     }
 
     #[test]

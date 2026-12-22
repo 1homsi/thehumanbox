@@ -396,7 +396,7 @@ impl Simulation {
         let tick = self.tick_count;
         for &member in std::iter::once(&idx).chain(followers.iter()) {
             let o = &mut self.organisms[member];
-            o.lineage_id = new_lid.clone().into();
+            crate::sim::civ::society::tongues::found_people(o, new_lid.as_str().into());
             o.home_x = anchor_x as f32;
             o.home_y = anchor_y as f32;
             o.begin_journey((anchor_x, anchor_y), "founding new tribe", tick);

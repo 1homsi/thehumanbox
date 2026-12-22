@@ -89,7 +89,8 @@ pub struct Organism {
     pub carrying_type: u8,
 
     pub vocabulary: Vocabulary,
-    /// How well this person speaks other peoples' languages, 0 to 1 (see `civ::society::tongues`).
+    /// How well this person speaks languages other than their own, 0 to 1. A newcomer to a tribe has
+    /// that tribe's here too until they speak it (see `civ::society::tongues`).
     pub tongues: BTreeMap<crate::intern::Sym, f32>,
     /// Dead people normally lose their words when the world is saved. This
     /// stays true for a parent who was never alive in this world, so a

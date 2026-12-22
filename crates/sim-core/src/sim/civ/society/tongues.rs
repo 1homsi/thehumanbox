@@ -4,7 +4,7 @@
 //! Caravans, marriages and lessons carry words across, and a tribe left to
 //! itself slowly coins new ones.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use rand::RngExt;
 
@@ -20,7 +20,7 @@ const ASKED: usize = 9;
 const INTERPRETED: f32 = 0.7;
 /// One fluent speaker to this many people of the two tribes closes half of that.
 const SERVED: f32 = 10.0;
-/// What a day with a partner or parent of another people adds to speaking their language.
+/// What a day living with people of another language, at home or in their tribe, adds to speaking it.
 const HOME_LESSON: f32 = 0.03;
 /// Languages one person keeps besides their own.
 const MOST_TONGUES: usize = 3;
@@ -31,14 +31,44 @@ const LOANED_BY_CARAVAN: f32 = 0.25;
 
 type Voice<'a> = [Option<&'a str>; EVERYDAY.len()];
 
-/// The word most of a tribe uses for each everyday thing.
-fn voice<'a>(sim: &'a Simulation, lineage: &str) -> Option<Voice<'a>> {
+/// Whether someone speaks their tribe's language as their own. A newcomer has
+/// an entry for it in `tongues` until they do; everyone else has none.
+fn settled(o: &Organism) -> bool {
+    !o.tongues.contains_key(&o.lineage_id)
+}
+
+/// How well a person speaks a tribe's language, 0 to 1.
+fn speaks(o: &Organism, language: &str) -> f32 {
+    let learned = o.tongues.get(language).copied();
+    learned.unwrap_or(if o.lineage_id == language { 1.0 } else { 0.0 })
+}
+
+/// The language a person speaks best: their tribe's, or for a newcomer the one they came with.
+pub(crate) fn spoken(o: &Organism) -> Sym {
+    if settled(o) {
+        return o.lineage_id;
+    }
+    o.tongues
+        .iter()
+        .max_by(|a, b| a.1.total_cmp(b.1).then(b.0.cmp(a.0)))
+        .map_or(o.lineage_id, |(l, _)| *l)
+}
+
+fn words_of(o: &Organism) -> Voice<'_> {
+    std::array::from_fn(|slot| o.vocabulary.everyday_word(slot))
+}
+
+/// The word most of a tribe uses for each everyday thing. Newcomers still
+/// learning the language are only asked when no one speaks it.
+fn voice<'a>(organisms: &'a [Organism], lineage: &str) -> Option<Voice<'a>> {
     let lineage = Sym::existing(lineage)?;
-    let members: Vec<&Organism> = sim
-        .organisms
+    let mut members: Vec<&Organism> = organisms
         .iter()
         .filter(|o| o.alive && o.lineage_id == lineage)
         .collect();
+    if members.iter().any(|o| settled(o)) {
+        members.retain(|o| settled(o));
+    }
     if members.is_empty() {
         return None;
     }
@@ -86,7 +116,7 @@ pub(crate) fn understanding(sim: &Simulation, a: &str, b: &str) -> f32 {
     if a == b {
         return 1.0;
     }
-    let (Some(ours), Some(theirs)) = (voice(sim, a), voice(sim, b)) else {
+    let (Some(ours), Some(theirs)) = (voice(&sim.organisms, a), voice(&sim.organisms, b)) else {
         return 0.0;
     };
     let shared = likeness(&ours, &theirs);
@@ -99,50 +129,35 @@ pub(crate) fn understanding(sim: &Simulation, a: &str, b: &str) -> f32 {
     let interpreters: f32 = sim
         .organisms
         .iter()
-        .filter(|o| o.alive && !o.tongues.is_empty())
-        .filter_map(|o| {
-            if o.lineage_id == a {
-                o.tongues.get(b)
-            } else if o.lineage_id == b {
-                o.tongues.get(a)
-            } else {
-                None
-            }
-        })
+        .filter(|o| o.alive && !o.tongues.is_empty() && (o.lineage_id == a || o.lineage_id == b))
+        // Someone carries across no more than they manage in the language they speak worse.
+        .map(|o| speaks(o, a).min(speaks(o, b)))
         .sum();
     shared + (1.0 - shared) * INTERPRETED * (1.0 - 0.5f32.det_powf(interpreters * SERVED / people))
 }
 
 /// How much two people understand of each other.
 pub(crate) fn between(a: &Organism, b: &Organism) -> f32 {
-    if a.lineage_id == b.lineage_id {
-        return 1.0;
-    }
-    let shared = (0..EVERYDAY.len())
-        .filter_map(|i| {
-            Some(resemblance(
-                a.vocabulary.everyday_word(i)?,
-                b.vocabulary.everyday_word(i)?,
-            ))
-        })
-        .sum::<f32>()
-        / EVERYDAY.len() as f32;
-    let speaks = |x: &Organism, y: &Organism| x.tongues.get(&y.lineage_id).copied().unwrap_or(0.0);
-    shared.max(speaks(a, b)).max(speaks(b, a))
+    [a.lineage_id, b.lineage_id]
+        .iter()
+        .chain(a.tongues.keys())
+        .map(|language| speaks(a, language).min(speaks(b, language)))
+        .fold(likeness(&words_of(a), &words_of(b)), f32::max)
 }
 
-/// A person gets better at another people's language, keeping the few they speak best.
+/// A person gets better at a language that is not their own, keeping the few they speak best.
 pub(crate) fn practise(o: &mut Organism, language: Sym, by: f32) {
-    if o.lineage_id == language || language.is_empty() {
+    if (o.lineage_id == language && settled(o)) || language.is_empty() {
         return;
     }
     let fluency = o.tongues.entry(language).or_insert(0.0);
     *fluency = (*fluency + by).min(1.0);
-    while o.tongues.len() > MOST_TONGUES {
+    let own = o.lineage_id;
+    while o.tongues.keys().filter(|l| **l != own).count() > MOST_TONGUES {
         let weakest = o
             .tongues
             .iter()
-            .filter(|(l, _)| **l != language)
+            .filter(|(l, _)| **l != language && **l != own)
             .min_by(|a, b| a.1.total_cmp(b.1).then(a.0.cmp(b.0)))
             .map(|(l, _)| *l);
         match weakest {
@@ -152,15 +167,44 @@ pub(crate) fn practise(o: &mut Organism, language: Sym, by: f32) {
     }
 }
 
-/// Someone joins another people and goes on speaking the language they grew up with.
+/// Someone joins another people. They go on speaking the language they came
+/// with, and have the new one still to learn (see `settle_newcomers`).
 pub(crate) fn join_people(o: &mut Organism, to: Sym) {
     let from = o.lineage_id;
     if from == to {
         return;
     }
+    let spoke = speaks(o, &from);
+    o.tongues.remove(&from);
     o.lineage_id = to;
-    o.tongues.remove(&to);
-    practise(o, from, 1.0);
+    o.tongues.entry(to).or_insert(0.0);
+    practise(o, from, spoke);
+}
+
+/// Someone sets out with others to found a tribe. It speaks the language of the
+/// one they leave, so whoever was still learning that is still learning this.
+pub(crate) fn found_people(o: &mut Organism, new: Sym) {
+    if let Some(fluency) = o.tongues.remove(&o.lineage_id) {
+        o.tongues.insert(new, fluency);
+    }
+    o.lineage_id = new;
+}
+
+/// A child grows up with the language of the tribe they are born into, also
+/// when their mother is still learning it.
+pub(crate) fn raise_among(child: &mut Organism, mother: &Organism, organisms: &[Organism], tick: u64) {
+    if settled(mother) {
+        return;
+    }
+    for (slot, word) in voice(organisms, &child.lineage_id)
+        .into_iter()
+        .flatten()
+        .enumerate()
+    {
+        if let Some(word) = word {
+            child.vocabulary.take_up(slot, word, tick);
+        }
+    }
 }
 
 /// People who set out together speak one language: the newcomers of each tribe
@@ -185,7 +229,7 @@ impl Simulation {
 
     /// The `to` tribe takes up the `from` tribe's word for one everyday thing.
     pub(crate) fn loan_word(&mut self, from: &str, to: &str) -> bool {
-        let (Some(lent), Some(own)) = (voice(self, from), voice(self, to)) else {
+        let (Some(lent), Some(own)) = (voice(&self.organisms, from), voice(&self.organisms, to)) else {
             return false;
         };
         let differing: Vec<(usize, String)> = lent
@@ -207,7 +251,7 @@ impl Simulation {
         for o in self
             .organisms
             .iter_mut()
-            .filter(|o| o.alive && o.lineage_id == lineage)
+            .filter(|o| o.alive && o.lineage_id == lineage && settled(o))
         {
             o.vocabulary.take_up(slot, word, tick);
         }
@@ -223,8 +267,9 @@ impl Simulation {
         if at == from {
             return;
         }
-        practise(&mut self.organisms[buyer], from, 0.05);
-        practise(&mut self.organisms[seller], at, 0.05);
+        let (buyers, sellers) = (spoken(&self.organisms[buyer]), spoken(&self.organisms[seller]));
+        practise(&mut self.organisms[buyer], sellers, 0.05);
+        practise(&mut self.organisms[seller], buyers, 0.05);
         if self.rng.random::<f32>() < LOANED_BY_CARAVAN {
             self.loan_word(&from, &at);
         }
@@ -237,7 +282,7 @@ impl Simulation {
             .organisms
             .iter()
             .filter(|o| o.alive)
-            .map(|o| (o.id, o.lineage_id))
+            .map(|o| (o.id, spoken(o)))
             .collect();
         let of = |id: &str| Sym::existing(id).and_then(|id| speech.get(&id)).copied();
         for o in self.organisms.iter_mut().filter(|o| o.alive) {
@@ -247,14 +292,73 @@ impl Simulation {
                 o.father_id.as_deref().filter(|_| growing).and_then(of),
                 growing.then_some(o.parent_id.as_str()).and_then(of),
             ];
-            for language in home.into_iter().flatten() {
+            let tribe = o.lineage_id;
+            for language in home.into_iter().flatten().filter(|l| *l != tribe) {
                 practise(o, language, HOME_LESSON);
             }
         }
     }
 
+    /// Newcomers learn their tribe's language from living in it, faster the
+    /// closer it is to their own. Once they speak it, its words are theirs and
+    /// the language they came with is their second.
+    fn settle_newcomers(&mut self) {
+        let tick = self.tick_count;
+        let tribes: BTreeSet<Sym> = self
+            .organisms
+            .iter()
+            .filter(|o| o.alive && !settled(o))
+            .map(|o| o.lineage_id)
+            .collect();
+        for tribe in tribes {
+            let members: Vec<usize> = (0..self.organisms.len())
+                .filter(|&i| self.organisms[i].alive && self.organisms[i].lineage_id == tribe)
+                .collect();
+            if !members.iter().any(|&i| settled(&self.organisms[i])) {
+                // No one is left to learn it from: what most of them speak is the tribe's language now.
+                let mut speakers: BTreeMap<Sym, usize> = BTreeMap::new();
+                for &i in &members {
+                    *speakers.entry(spoken(&self.organisms[i])).or_default() += 1;
+                }
+                let most = speakers
+                    .iter()
+                    .max_by(|a, b| a.1.cmp(b.1).then(b.0.cmp(a.0)))
+                    .map(|(l, _)| *l);
+                for &i in &members {
+                    let o = &mut self.organisms[i];
+                    if Some(spoken(o)) == most {
+                        o.tongues.remove(&tribe);
+                    }
+                }
+            }
+            let Some(words) = voice(&self.organisms, &tribe).map(|v| v.map(|w| w.map(str::to_string))) else {
+                continue;
+            };
+            let theirs: Voice = std::array::from_fn(|slot| words[slot].as_deref());
+            for i in members {
+                let o = &mut self.organisms[i];
+                let Some(&fluency) = o.tongues.get(&tribe) else {
+                    continue;
+                };
+                let fluency = fluency.max(likeness(&words_of(o), &theirs)) + HOME_LESSON;
+                if fluency < 1.0 {
+                    o.tongues.insert(tribe, fluency);
+                    continue;
+                }
+                o.tongues.remove(&tribe);
+                for (slot, word) in theirs.iter().enumerate() {
+                    if let Some(word) = word {
+                        o.vocabulary.take_up(slot, word, tick);
+                    }
+                }
+            }
+        }
+    }
+
+    /// One day of talk.
     pub(crate) fn tick_tongues(&mut self) {
         self.learn_at_home();
+        self.settle_newcomers();
         let mut tribes: Vec<Sym> = self
             .organisms
             .iter()
@@ -415,15 +519,129 @@ mod tests {
     }
 
     #[test]
-    fn a_newcomer_keeps_the_language_they_grew_up_with() {
+    fn a_newcomer_learns_the_language_over_time_and_interprets_once_they_know_both() {
         let mut sim = strangers();
         join_people(&mut sim.organisms[0], "hill".into());
-        assert_eq!(sim.organisms[0].tongues.get("river"), Some(&1.0));
-        assert!(understanding(&sim, "river", "hill") > 0.3);
+        assert_eq!(understanding(&sim, "river", "hill"), 0.0, "no interpreter yet");
+        assert_eq!(between(&sim.organisms[0], &sim.organisms[4]), 0.0);
+        assert_eq!(between(&sim.organisms[0], &sim.organisms[1]), 1.0);
+        for _ in 0..10 {
+            sim.settle_newcomers();
+        }
+        let halfway = understanding(&sim, "river", "hill");
+        assert!(halfway > 0.0);
+        assert!((between(&sim.organisms[0], &sim.organisms[4]) - 0.3).abs() < 0.01);
+        for _ in 0..30 {
+            sim.settle_newcomers();
+        }
+        let o = &sim.organisms[0];
+        assert!(settled(o));
+        assert_eq!(o.vocabulary.everyday_word(0), Some("zuzuzu"));
+        assert_eq!(o.tongues.get("river"), Some(&1.0), "and still speak their own");
+        assert_eq!(between(o, &sim.organisms[4]), 1.0);
+        assert!(understanding(&sim, "river", "hill") > halfway);
+    }
+
+    #[test]
+    fn learning_other_languages_never_crowds_out_the_one_being_learned() {
+        let mut sim = strangers();
+        join_people(&mut sim.organisms[0], "hill".into());
         for people in ["a", "b", "c", "d"] {
             practise(&mut sim.organisms[0], people.into(), 0.1);
         }
-        assert_eq!(sim.organisms[0].tongues.len(), MOST_TONGUES);
-        assert!(sim.organisms[0].tongues.contains_key("river"));
+        let o = &sim.organisms[0];
+        assert!(!settled(o));
+        assert_eq!(o.tongues.len(), MOST_TONGUES + 1);
+        assert!(o.tongues.contains_key("river"));
+    }
+
+    #[test]
+    fn moving_on_before_learning_a_language_does_not_teach_it() {
+        let mut sim = strangers();
+        let o = &mut sim.organisms[0];
+        join_people(o, "hill".into());
+        join_people(o, "lake".into());
+        assert_eq!(
+            (speaks(o, "hill"), speaks(o, "lake"), speaks(o, "river")),
+            (0.0, 0.0, 1.0)
+        );
+        join_people(o, "river".into());
+        sim.settle_newcomers();
+        assert!(settled(&sim.organisms[0]), "home again");
+    }
+
+    #[test]
+    fn newcomers_do_not_change_how_a_tribe_speaks() {
+        let mut sim = strangers();
+        for i in 0..3 {
+            join_people(&mut sim.organisms[i], "hill".into());
+        }
+        sim.organisms[4].alive = false;
+        sim.organisms[5].alive = false;
+        assert_eq!(voice(&sim.organisms, "hill").unwrap()[0], Some("zuzuzu"));
+    }
+
+    #[test]
+    fn a_tribe_whose_last_speakers_are_gone_speaks_as_its_people_do() {
+        let mut sim = strangers();
+        for i in 0..3 {
+            join_people(&mut sim.organisms[i], "hill".into());
+        }
+        for i in 4..8 {
+            sim.organisms[i].alive = false;
+        }
+        sim.settle_newcomers();
+        assert!((0..3).all(|i| settled(&sim.organisms[i])));
+        assert_eq!(understanding(&sim, "river", "hill"), 1.0);
+    }
+
+    #[test]
+    fn founders_take_what_they_know_of_the_language_along() {
+        let mut sim = strangers();
+        let o = &mut sim.organisms[0];
+        join_people(o, "hill".into());
+        practise(o, "hill".into(), 0.4);
+        found_people(o, "ridge".into());
+        assert_eq!(
+            (speaks(o, "ridge"), speaks(o, "hill"), speaks(o, "river")),
+            (0.4, 0.0, 1.0)
+        );
+        found_people(&mut sim.organisms[4], "ridge".into());
+        assert!(settled(&sim.organisms[4]));
+    }
+
+    #[test]
+    fn a_child_of_a_newcomer_grows_up_with_the_tribes_language_and_learns_their_mothers() {
+        let mut sim = strangers();
+        join_people(&mut sim.organisms[0], "hill".into());
+        let mut child = sim.organisms.pop().unwrap();
+        child.vocabulary = sim.organisms[0].vocabulary.clone();
+        child.parent_id = sim.organisms[0].id.to_string();
+        child.age = 0;
+        raise_among(&mut child, &sim.organisms[0], &sim.organisms, 1);
+        assert!(settled(&child));
+        assert_eq!(child.vocabulary.everyday_word(0), Some("zuzuzu"));
+        sim.organisms.push(child);
+        sim.learn_at_home();
+        assert_eq!(sim.organisms[7].tongues.get("river"), Some(&HOME_LESSON));
+    }
+
+    #[test]
+    fn people_of_an_older_save_speak_their_own_tribes_language() {
+        let mut sim = strangers();
+        join_people(&mut sim.organisms[0], "hill".into());
+        let mut old = serde_json::to_value(sim.to_save_state()).unwrap();
+        let learning = Simulation::from_save(94, serde_json::from_value(old.clone()).unwrap());
+        assert!(
+            !settled(&learning.organisms[0]),
+            "a newcomer goes on learning after a reload"
+        );
+        for o in old["organisms"].as_array_mut().unwrap() {
+            o.as_object_mut().unwrap().remove("tongues");
+        }
+        let loaded = Simulation::from_save(94, serde_json::from_value(old).unwrap());
+        for o in loaded.organisms.iter().filter(|o| o.alive) {
+            assert_eq!(speaks(o, &o.lineage_id), 1.0);
+        }
     }
 }
