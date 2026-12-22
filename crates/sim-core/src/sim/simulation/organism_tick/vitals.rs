@@ -52,8 +52,8 @@ impl Simulation {
     }
 
     /// A raced turn outlasts an armful, so its whole use happens here: carried home if home is in reach,
-    /// then packed for as long as it would have lasted.
-    pub(super) fn use_up_armful(&mut self, idx: usize) {
+    /// then packed for as long as it would have lasted. Someone who `fled` stays where they ran to.
+    pub(in crate::sim::simulation) fn use_up_armful(&mut self, idx: usize, fled: bool) {
         let o = &self.organisms[idx];
         let mut left = o.carrying;
         if left == 0 {
@@ -62,9 +62,8 @@ impl Simulation {
         let home = (o.home_x as i32, o.home_y as i32);
         let from_home = |o: &Organism| (o.x as i32 - home.0).abs().max((o.y as i32 - home.1).abs());
         let away = from_home(o);
-        if o.carrying_type != 2 && away > 2 && away < WOOD_HOME_REACH {
-            self.walk_within_call(idx, home, u64::from(left));
-            left = left.saturating_sub((away - from_home(&self.organisms[idx])).max(0) as u32);
+        if !fled && o.carrying_type != 2 && away > 2 && away < WOOD_HOME_REACH {
+            left -= self.walk_within_call(idx, home, u64::from(left)) as u32;
         }
         let packed = self.pack_shelter(idx, left);
         let at_home = from_home(&self.organisms[idx]) <= 2;

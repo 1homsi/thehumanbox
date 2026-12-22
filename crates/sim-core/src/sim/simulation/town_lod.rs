@@ -1242,16 +1242,17 @@ impl Simulation {
     }
 
     /// Walks someone up to `target` inside the call, for errands shorter than a raced stride.
-    pub(crate) fn walk_within_call(&mut self, idx: usize, target: (i32, i32), steps: u64) {
-        for _ in 0..steps {
-            if !self.step_toward(idx, target, 1, false) {
-                break;
-            }
+    /// Returns how many steps it took.
+    pub(crate) fn walk_within_call(&mut self, idx: usize, target: (i32, i32), steps: u64) -> u64 {
+        let mut walked = 0;
+        while walked < steps && self.step_toward(idx, target, 1, false) {
+            walked += 1;
         }
         let o = &mut self.organisms[idx];
         if o.wander_target == Some(target) && chebyshev((o.x as i32, o.y as i32), target) <= 1 {
             o.wander_target = None;
         }
+        walked
     }
 
     fn carried_meal(&mut self, idx: usize, steps: u64, hungry: f32, spatial: &SpatialIndex) {

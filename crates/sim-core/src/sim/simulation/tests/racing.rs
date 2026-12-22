@@ -318,10 +318,49 @@ fn a_lived_in_shelter_is_built_and_kept_up_as_well_raced_as_walked() {
             shelter_after(STRIDE, turns, start, false),
         );
         assert!(
-            (walked - raced).abs() < 0.2 && walked > start + 0.3,
+            (walked - raced).abs() < 0.2 && walked.min(raced) > 0.6,
             "{turns} turns from {start}: walked {walked}, raced {raced}"
         );
     }
+}
+
+/// Someone with an armful of `ticks` ten tiles from home, with a pond in between that adds nine steps.
+fn carrier_past_a_pond(ticks: u32) -> Simulation {
+    let mut sim = Simulation::new(42);
+    sim.organisms.truncate(1);
+    sim.grid.structure.fill(0.0);
+    flatten_test_area(&mut sim, 100, 100);
+    for y in 100..=109 {
+        sim.grid.set(109, y, Tile::Water);
+    }
+    let o = &mut sim.organisms[0];
+    (o.x, o.y, o.home_x, o.home_y) = (110.0, 109.0, 100.0, 100.0);
+    (o.carrying, o.carrying_type) = (ticks, 1);
+    o.discoveries.clear();
+    sim
+}
+
+#[test]
+fn every_step_of_the_walk_home_comes_off_the_armful() {
+    let mut sim = carrier_past_a_pond(250);
+    let steps = sim.walk_within_call(0, (100, 100), 250);
+    assert!(steps >= 17, "round the pond in {steps}");
+    let mut sim = carrier_past_a_pond(steps as u32 + 10);
+    sim.use_up_armful(0, false);
+    let packed: f32 = sim.grid.structure.iter().sum();
+    assert!(
+        (packed - 0.035).abs() < 1e-3,
+        "ten ticks of packing, not {packed}"
+    );
+    assert_eq!(sim.organisms[0].carrying, 0);
+}
+
+#[test]
+fn someone_who_fled_with_an_armful_is_not_walked_back() {
+    let mut sim = carrier_past_a_pond(250);
+    sim.use_up_armful(0, true);
+    let o = &sim.organisms[0];
+    assert_eq!((o.x, o.y, o.carrying), (110.0, 109.0, 0));
 }
 
 #[test]
