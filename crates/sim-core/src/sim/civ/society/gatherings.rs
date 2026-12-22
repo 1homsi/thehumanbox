@@ -17,6 +17,11 @@ use std::collections::BTreeMap;
 pub(crate) const EVENING_TICKS: u64 = 90;
 /// Ticks between rounds of conversation.
 const SEATING_TICKS: u64 = 15;
+/// Supper is served this many ticks into the evening, at one of the rounds of conversation.
+const SUPPER_AFTER: u64 = EVENING_TICKS / 2;
+const _: () = assert!((DAY_LENGTH * 7 / 10 + SUPPER_AFTER).is_multiple_of(SEATING_TICKS));
+/// Guests sit down within this many tiles of the gathering place.
+const SEATS: i32 = 3;
 /// A gathering place must be this close to the tribe's home (in tiles).
 const PLACE_REACH: i32 = 20;
 /// A campfire the tribe gathers at must be this close to home.
@@ -47,9 +52,9 @@ fn is_gathering_place(kind: BK) -> bool {
 }
 
 impl Simulation {
-    /// Where a tribe gathers in the evening: the nearest of its gathering buildings near home, else the nearest campfire near home.
-    pub(crate) fn evening_place(&self, lineage: &str, home: (i32, i32)) -> Option<(i32, i32)> {
-        let match_day = (self.tick_count / DAY_LENGTH + 1).is_multiple_of(5);
+    /// Where a tribe gathers in the evening of tick `at`: the nearest of its gathering buildings near home, else the nearest campfire near home.
+    fn evening_place(&self, lineage: &str, home: (i32, i32), at: u64) -> Option<(i32, i32)> {
+        let match_day = (at / DAY_LENGTH + 1).is_multiple_of(5);
         let building = self
             .buildings
             .iter()
@@ -430,7 +435,7 @@ impl Simulation {
                     called.insert(i);
                     self.organisms[i].think("walking to the kitchen", self.tick_count);
                     if crate::sim::beat::racing() {
-                        self.walk_within_call(i, (center.0, center.1 + 1), EVENING_TICKS / 2);
+                        self.walk_within_call(i, (center.0, center.1 + 1), SUPPER_AFTER);
                     }
                 }
             }
@@ -551,18 +556,16 @@ impl Simulation {
 
     pub(crate) fn tick_evening_gatherings(&mut self) {
         let tick = self.tick_count;
-        let phase = tick % DAY_LENGTH;
         let dusk = DAY_LENGTH * 7 / 10;
         let hours = dusk..dusk + EVENING_TICKS;
         let first = (tick + 1).saturating_sub(crate::sim::beat::span());
-        let evening = (first..=tick)
-            .filter(|t| hours.contains(&(t % DAY_LENGTH)))
-            .count() as u64;
-        let falling = crate::sim::beat::lands(tick, DAY_LENGTH, dusk);
-        let serving = crate::sim::beat::lands(tick, DAY_LENGTH, dusk + EVENING_TICKS / 2);
-        if evening == 0 {
+        let mut covered = (first..=tick).filter(|t| hours.contains(&(t % DAY_LENGTH)));
+        // A raced call can end long after the evening it covers, on the next day even.
+        let Some(start) = covered.next() else {
             return;
-        }
+        };
+        let evening = 1 + covered.count() as u64;
+        let falling = crate::sim::beat::lands(tick, DAY_LENGTH, dusk);
         // Each tribe's place is worked out once, at dusk (or on the first evening tick after a load).
         if falling || self.evening_places.is_empty() {
             let homes: Vec<(String, (i32, i32))> = {
@@ -576,7 +579,7 @@ impl Simulation {
             };
             let mut places: BTreeMap<String, (i32, i32)> = BTreeMap::new();
             for (lineage, home) in homes {
-                if let Some(place) = self.evening_place(&lineage, home) {
+                if let Some(place) = self.evening_place(&lineage, home, start) {
                     places.insert(lineage, place);
                 }
             }
@@ -585,33 +588,55 @@ impl Simulation {
         if falling {
             self.call_servers();
         }
-        if serving {
-            self.supper();
-        }
-        if self.evening_places.is_empty() {
-            return;
-        }
         let places = std::mem::take(&mut self.evening_places);
-        let left = hours.end - phase.clamp(hours.start, hours.end - 1);
+        let left = hours.end - start % DAY_LENGTH;
         let racing = crate::sim::beat::racing();
-        if racing {
-            self.join_the_evening(&places, evening, evening - 1 + left);
-        }
+        let guests = if racing {
+            self.join_the_evening(&places, start, evening, left)
+        } else {
+            Vec::new()
+        };
+        // In a raced call the guests walk between the rounds, so nobody is seated or served before they
+        // could have come.
+        let mut clock = start;
         for at in crate::sim::beat::ticks(tick, SEATING_TICKS, 0) {
             let phase = at % DAY_LENGTH;
-            if hours.contains(&phase) {
-                self.evening_conversations(&places, at, phase == dusk + EVENING_TICKS / 2);
+            if !hours.contains(&phase) {
+                continue;
             }
+            self.walk_guests(&guests, at - clock);
+            clock = at;
+            let supper = phase == dusk + SUPPER_AFTER;
+            if supper {
+                self.supper();
+            }
+            self.evening_conversations(&places, at, supper);
         }
-        if !racing {
-            self.join_the_evening(&places, evening, left);
+        if racing {
+            self.walk_guests(&guests, (start + evening - 1).saturating_sub(clock));
+        } else {
+            self.join_the_evening(&places, start, evening, left);
         }
         self.evening_places = places;
     }
 
-    /// Company comforts those already there, and people nearby set out to join them.
-    fn join_the_evening(&mut self, places: &BTreeMap<String, (i32, i32)>, evening: u64, remaining: u64) {
-        let tick = self.tick_count;
+    fn walk_guests(&mut self, guests: &[(usize, (i32, i32))], steps: u64) {
+        for &(idx, target) in guests {
+            self.walk_within_call(idx, target, steps);
+        }
+    }
+
+    /// Company comforts those already there, and people nearby set out at `tick` to join them. While racing,
+    /// returns those on their way, for the call to walk them: a call can end before they arrive.
+    fn join_the_evening(
+        &mut self,
+        places: &BTreeMap<String, (i32, i32)>,
+        tick: u64,
+        evening: u64,
+        remaining: u64,
+    ) -> Vec<(usize, (i32, i32))> {
+        let racing = crate::sim::beat::racing();
+        let mut guests = Vec::new();
         // Index occupied seats once. Families sharing a venue can mingle,
         // and a large crowd still gives each person just one social benefit.
         let mut seats = crate::hashing::FxHashMap::default();
@@ -638,6 +663,11 @@ impl Simulation {
                 continue;
             };
             let here = (o.x as i32, o.y as i32);
+            // A call that ended on their way in can leave them in the crowd, short of a seat.
+            let on_the_way = o
+                .wander_target
+                .filter(|&t| racing && o.journey.is_none() && chebyshev(t, center) <= SEATS);
+            guests.extend(on_the_way.map(|target| (idx, target)));
             if chebyshev(here, center) <= CROWD {
                 if self.grid.get(here.0, here.1) == Tile::Fire {
                     continue;
@@ -655,6 +685,9 @@ impl Simulation {
                 }
                 let o = &mut self.organisms[idx];
                 o.comfort = (o.comfort + 0.001 * evening as f32).min(1.0);
+                continue;
+            }
+            if on_the_way.is_some() {
                 continue;
             }
             let fit = o.energy > 0.6 && o.hydration > 0.5 && o.health > 0.5;
@@ -687,17 +720,18 @@ impl Simulation {
                 continue;
             }
             let target = (
-                center.0 + spread(idx, tick, 3, 3),
-                center.1 + spread(idx, tick, 4, 3),
+                center.0 + spread(idx, tick, 3, SEATS),
+                center.1 + spread(idx, tick, 4, SEATS),
             );
             // Budget a tick per tile and leave time for one conversation.
             if remaining >= chebyshev(here, target) as u64 + 15 && self.set_outing_target(idx, target) {
                 self.organisms[idx].think("heading to the gathering", tick);
-                if crate::sim::beat::racing() {
-                    self.walk_within_call(idx, target, remaining);
+                if racing {
+                    guests.push((idx, target));
                 }
             }
         }
+        guests
     }
 }
 
@@ -809,7 +843,10 @@ mod tests {
         sim.tick_evening_gatherings();
         assert_eq!(sim.evening_places["clan"], (108, 100));
         sim.buildings[2].damage = 0.8;
-        assert_eq!(sim.evening_place("clan", (100, 100)), Some((100, 100)));
+        assert_eq!(
+            sim.evening_place("clan", (100, 100), sim.tick_count),
+            Some((100, 100))
+        );
     }
 
     #[test]
@@ -842,7 +879,10 @@ mod tests {
             sim.tick_evening_gatherings();
         }
         assert_eq!(sim.buildings[1].stock, 2);
-        assert_eq!(sim.evening_place("clan", (100, 100)), Some((106, 100)));
+        assert_eq!(
+            sim.evening_place("clan", (100, 100), sim.tick_count),
+            Some((106, 100))
+        );
         assert_eq!(sim.buildings[2].unsold_suppers, CLOSE_AFTER);
         assert_eq!(sim.state_json()["buildings"][2]["supper_closed"], true);
         sim.buildings[1].stock = 4;
@@ -860,8 +900,11 @@ mod tests {
     #[test]
     fn the_evening_place_is_the_campfire_when_there_is_no_tavern() {
         let sim = tribe();
-        assert_eq!(sim.evening_place("clan", (100, 100)), Some((106, 100)));
-        assert_eq!(sim.evening_place("clan", (60, 100)), None);
+        assert_eq!(
+            sim.evening_place("clan", (100, 100), sim.tick_count),
+            Some((106, 100))
+        );
+        assert_eq!(sim.evening_place("clan", (60, 100), sim.tick_count), None);
     }
 
     #[test]
@@ -1242,8 +1285,8 @@ mod tests {
         assert_eq!(savings(&sim), initial);
     }
 
-    /// A day of evenings at `stride`: rounds of talk, introductions and suppers sold.
-    fn evening_of(stride: u64, start: u64) -> (u32, u32, u32) {
+    /// An evening at `stride` for a guest `away` tiles from the cafe: rounds of talk, introductions and suppers.
+    fn evening_of(stride: u64, start: u64, away: f32) -> (u32, u32, u32) {
         use crate::sim::tech::buildings::Building;
         let mut sim = tribe();
         sim.buildings.clear();
@@ -1267,13 +1310,25 @@ mod tests {
         // The cook lives a short walk away and has to be called.
         sim.organisms[0].specialty = Some("baker".into());
         sim.organisms[0].x = if stride == 1 { 100. } else { 110. };
-        sim.organisms.truncate(2);
-        sim.organisms[1].energy = 0.6;
+        // Neighbours at the other tables, so the guest has company wherever they sit down.
+        sim.organisms.truncate(5);
+        for (o, (x, y)) in sim.organisms[2..]
+            .iter_mut()
+            .zip([(98., 98.), (101., 98.), (98., 101.)])
+        {
+            (o.x, o.y) = (x, y);
+        }
+        sim.organisms[1].energy = if away > 0. { 0.7 } else { 0.6 };
+        sim.organisms[1].x -= away;
+        sim.organisms[1].traits.social_tendency = 1.;
         crate::sim::beat::set_span(stride);
         sim.tick_count = start;
         for _ in 0..DAY_LENGTH / stride {
             sim.tick_count += stride;
             sim.tick_evening_gatherings();
+            if let Some(target) = sim.organisms[1].wander_target.filter(|_| stride == 1) {
+                sim.walk_within_call(1, target, 1);
+            }
         }
         crate::sim::beat::set_span(1);
         let trust = sim.organisms[1].org_trust.values().sum::<f32>();
@@ -1287,10 +1342,38 @@ mod tests {
     #[test]
     fn an_evening_seats_introduces_and_feeds_people_at_any_stride() {
         let day = 3 * DAY_LENGTH;
-        assert_eq!(evening_of(1, day), (6, 1, 1));
-        // Starts whose calls take in the whole evening at once, and split it before and after supper.
-        for start in [day + 260, day + 200, day + 220, day + 170, day] {
-            assert_eq!(evening_of(256, start), (6, 1, 1), "from {start}");
+        // Someone who has to walk over misses the first round, and is there for supper.
+        for (away, evening) in [(0., (6, 1, 1)), (10., (5, 1, 1))] {
+            assert_eq!(evening_of(1, day, away), evening, "{away} away");
+            // Starts whose calls take in the whole evening at once, and split it before and after supper.
+            for start in [day + 260, day + 200, day + 220, day + 170, day + 164, day] {
+                assert_eq!(evening_of(256, start, away), evening, "from {start}, {away} away");
+            }
         }
+    }
+
+    #[test]
+    fn a_raced_call_that_runs_into_the_next_day_keeps_match_night_at_the_stadium() {
+        use crate::sim::tech::buildings::Building;
+        let mut sim = tribe();
+        sim.buildings.clear();
+        for (i, kind) in [BK::Restaurant, BK::Stadium].into_iter().enumerate() {
+            let mut b = Building::new(
+                i as u32 + 1,
+                kind,
+                100 + i as i32 * 8,
+                100,
+                Some("clan".into()),
+                0,
+            );
+            b.condition = 1.;
+            sim.buildings.push(b);
+        }
+        // Dusk falls at 2820, on the fifth day; the call ends on the sixth.
+        sim.tick_count = 3072;
+        crate::sim::beat::set_span(256);
+        sim.tick_evening_gatherings();
+        crate::sim::beat::set_span(1);
+        assert_eq!(sim.evening_places["clan"], (108, 100));
     }
 }

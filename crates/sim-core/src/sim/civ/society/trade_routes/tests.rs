@@ -895,3 +895,28 @@ fn a_caravan_for_a_town_with_a_market_unloads_at_the_market() {
         "the caravan is bound for the market, not the town centre"
     );
 }
+
+#[test]
+fn a_raced_call_holds_every_market_day_it_covers() {
+    use super::market::{market_days, market_square};
+    let mut sim = market_town(8);
+    let square = market_square(&sim, "river").expect("a market");
+    for o in sim.organisms.iter_mut() {
+        (o.x, o.y) = (square[0] as f32, square[1] as f32);
+    }
+    sim.organisms[0].inv_food = 6;
+    sim.organisms[1].wealth = 3;
+    sim.organisms[2].wealth = 3;
+    crate::sim::beat::set_span(256);
+    // Ticks 769 to 1024 hold the ends of two market days, at 779 and 1019.
+    sim.tick_count = 1024;
+    sim.tick_market_crowds();
+    // Ticks 952 to 1207 hold the start of two, at 960 and 1200.
+    sim.tick_count = 1207;
+    market_days(&mut sim);
+    crate::sim::beat::set_span(1);
+    assert_eq!((sim.organisms[1].inv_food, sim.organisms[2].inv_food), (1, 1));
+    let sold: Vec<u64> = sim.trades.iter().map(|t| t.tick).collect();
+    assert_eq!(sold, [779, 1019]);
+    assert_eq!(sim.trade_income["river"], 2);
+}

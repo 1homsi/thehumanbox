@@ -62,10 +62,12 @@ fn market_squares(sim: &Simulation) -> BTreeMap<String, [i32; 2]> {
 /// added to its trade earnings, so the tribe card shows it, and a busy market is named in
 /// the chronicle.
 pub(super) fn market_days(sim: &mut Simulation) {
-    let tick = sim.tick_count;
-    if tick == 0 || !crate::sim::beat::falls(tick, MARKET_DAY_TICKS) {
-        return;
+    for at in crate::sim::beat::ticks(sim.tick_count, MARKET_DAY_TICKS, 0).filter(|&at| at > 0) {
+        market_day(sim, at);
     }
+}
+
+fn market_day(sim: &mut Simulation, tick: u64) {
     let owners: BTreeSet<String> = sim
         .buildings
         .iter()
@@ -109,7 +111,9 @@ impl Simulation {
         let tick = self.tick_count;
         let phase = tick % MARKET_DAY_TICKS;
         let open = phase < MARKET_CROWD_TICKS;
-        let closing = crate::sim::beat::lands(tick, MARKET_DAY_TICKS, MARKET_CROWD_TICKS - 1);
+        // A raced call can cover the end of two market days.
+        let closings = || crate::sim::beat::ticks(tick, MARKET_DAY_TICKS, MARKET_CROWD_TICKS - 1);
+        let closing = closings().next().is_some();
         if tick == 0 || !(open || closing) {
             return;
         }
@@ -159,9 +163,9 @@ impl Simulation {
                 self.organisms[idx].think("heading to the market", tick);
             }
         }
-        if closing {
-            for (lineage, attendees) in standing {
-                self.market_sales(&lineage, &attendees);
+        for at in closings() {
+            for (lineage, attendees) in &standing {
+                self.market_sales(lineage, attendees, at);
             }
         }
     }
@@ -169,8 +173,7 @@ impl Simulation {
     /// The food sold when a market crowd breaks up: each sale moves one measure of food from a
     /// seller's pack to a buyer's, and the coin the other way, and is logged as a trade. Only
     /// from the coin age on: the Stone age trades in kind and has no coin to pay.
-    fn market_sales(&mut self, lineage: &str, attendees: &[usize]) {
-        let tick = self.tick_count;
+    fn market_sales(&mut self, lineage: &str, attendees: &[usize], tick: u64) {
         let coin_age = self
             .lineage_eras
             .get(lineage)

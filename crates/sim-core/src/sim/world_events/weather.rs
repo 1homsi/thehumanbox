@@ -77,6 +77,30 @@ impl WeatherState {
     pub fn is_raining(&self) -> bool {
         self.kind >= 1
     }
+    /// How many of the ticks this call covers, after `since`, the weather that is on lasts for when it runs
+    /// for `lasts` ticks: it can end part of the way through a raced call.
+    fn ticks_on(&self, tick: u64, since: u64, lasts: u64) -> u64 {
+        let from = since
+            .max(self.start_tick)
+            .max(tick.saturating_sub(crate::sim::beat::span()));
+        tick.min(self.start_tick + lasts).saturating_sub(from)
+    }
+    /// Ticks of rain in this call after `since`, asked before `tick_weather` ends it.
+    pub(super) fn rained(&self, tick: u64, since: u64) -> u64 {
+        if self.is_raining() {
+            self.ticks_on(tick, since, self.duration).max(1)
+        } else {
+            0
+        }
+    }
+    /// Ticks of storm in this call, asked before `tick_weather` ends it.
+    pub(crate) fn stormed(&self, tick: u64) -> u64 {
+        match self.kind {
+            0 | 1 => 0,
+            2 => self.ticks_on(tick, 0, storm_ticks(self.duration)),
+            _ => self.ticks_on(tick, 0, self.duration),
+        }
+    }
     pub fn is_wet(&self, tick: u64) -> bool {
         self.kind >= 1 || tick < self.wet_until
     }
@@ -122,6 +146,11 @@ impl WeatherState {
     }
 }
 
+/// A storm weakens into rain after this much of its duration.
+fn storm_ticks(duration: u64) -> u64 {
+    duration * 70 / 100
+}
+
 pub(super) const RAIN_BASE_PROB: f32 = 0.0005;
 pub(super) const WET_AFTERMATH_TICKS: u64 = 1200;
 
@@ -142,11 +171,20 @@ pub fn tick_weather(
     // "monsoon" / "dry" feel.
     weather.tick_wind(tick, season, rng);
     if weather.kind != 0 {
-        for _ in 0..crate::sim::beat::beats(tick, 20, 0).max(1) {
+        // Rain that ends part of the way through a raced call neither falls nor wets the ground past its end.
+        let over = weather.start_tick + weather.duration;
+        let falls = if crate::sim::beat::racing() {
+            crate::sim::beat::ticks(tick, 20, 0)
+                .filter(|&at| at <= over)
+                .count()
+        } else {
+            1
+        };
+        for _ in 0..falls {
             apply_weather(weather, grid, physics, organisms, tick, rng);
         }
         let elapsed = tick.saturating_sub(weather.start_tick);
-        if weather.kind == 2 && elapsed >= (weather.duration * 70 / 100) {
+        if weather.kind == 2 && elapsed >= storm_ticks(weather.duration) {
             weather.kind = 1;
             weather.intensity = (weather.intensity * 0.55).max(0.25);
             push_event(events, tick, "weather", "world", "the storm weakens into rain");
@@ -154,7 +192,8 @@ pub fn tick_weather(
         if elapsed >= weather.duration {
             weather.kind = 0;
             weather.intensity = 0.0;
-            weather.wet_until = tick + WET_AFTERMATH_TICKS;
+            let ended = over.clamp((tick + 1).saturating_sub(crate::sim::beat::span()), tick);
+            weather.wet_until = ended + WET_AFTERMATH_TICKS;
             push_event(
                 events,
                 tick,
