@@ -1725,7 +1725,7 @@ mod mind_tests {
     }
 
     #[test]
-    fn a_quiet_traveller_who_stacked_a_cairn_walks_on() {
+    fn a_quiet_traveller_who_left_a_cairn_walks_on() {
         let mut sim = Simulation::new(5);
         sim.weather.kind = 0;
         let idx = sim.organisms.iter().position(|o| o.alive).expect("someone alive");
@@ -1746,7 +1746,7 @@ mod mind_tests {
         o.work = None;
         o.routine = None;
         o.begin_journey((140, 100), "exploring distant land", tick);
-        o.last_action = Some(216);
+        o.last_action = Some(1486);
         let spatial = SpatialIndex::build(&sim.organisms, 10);
         let hungry = spatial.subset(|_| false);
         let sensed = sim.dormant_sensed(idx, false, 1);
@@ -1757,7 +1757,7 @@ mod mind_tests {
             &hungry,
             &mut Vec::new(),
         );
-        assert_eq!(next.action, 3, "still stacking stones");
+        assert_eq!(next.action, 3, "still leaving a cairn");
     }
 
     #[test]
@@ -1795,7 +1795,7 @@ mod mind_tests {
             + sim.gear_tally.broken[axe] * u64::from(Gear::Axe.uses());
         assert!(felled >= 4, "a 64-tick step felled {felled} trees");
         assert_eq!(worn, felled);
-        assert!([1480, 1484, 1486, 1487, 118, 216, 220]
+        assert!([1480, 1484, 1486, 1487, 118, 220]
             .into_iter()
             .all(once_per_decision));
     }

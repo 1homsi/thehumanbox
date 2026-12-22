@@ -6,12 +6,13 @@
 //! date as they go by.
 //!
 //! There is at most one cairn to a patch of land and [`MOST`] in the world, so
-//! the save stays small. Food moves and gets eaten, so word of it is only
-//! trusted for a few days; water stays put.
+//! the save stays small. Food gets eaten, so a cairn passes on only food its
+//! teller walked through a short while before, and someone who finds it gone
+//! believes that word no more; water stays put.
 //!
 //! High ground serves travellers too: [`Simulation::look_over`] shows food,
 //! water and danger further off the higher someone stands, and people back
-//! from a scouting trip tell their kin what they saw.
+//! from a scouting trip tell their kin what they saw, food only while the news is fresh.
 
 use serde::{Deserialize, Serialize};
 
@@ -35,6 +36,8 @@ const SEEN_WITHIN: i32 = 14;
 const TELLS_OF: i32 = 48;
 /// How long word of food is trusted.
 const FOOD_NEWS: u64 = 3 * DAY_LENGTH;
+/// Food tiles together, counting the one underfoot, that make a patch.
+const PATCH: usize = 4;
 /// How long a cairn stands with nobody passing.
 const STANDS: u64 = 60 * DAY_LENGTH;
 /// Within this of home nobody needs a cairn.
@@ -48,6 +51,9 @@ const TOLD: f32 = 0.5;
 /// People passing look out for cairns once every so many ticks.
 const LOOK_EVERY: u64 = 4;
 
+/// Someone this close to a place sees whether there is food.
+const AT_HAND: i32 = 2;
+
 /// How far someone sees from flat ground, and from the highest peak.
 const FLAT_VIEW: i32 = 10;
 const PEAK_VIEW: i32 = 30;
@@ -57,6 +63,14 @@ pub(crate) const HIGH_GROUND: f32 = 0.6;
 const NEWS_REACH: i32 = 8;
 
 type Place = (i32, i32);
+
+/// Food a cairn told of: where it is, the cairn, and when the food was seen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FoodWord {
+    pub place: Place,
+    pub mark: Place,
+    pub told: u64,
+}
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Waymark {
@@ -69,7 +83,7 @@ pub struct Waymark {
     pub water: Option<Place>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub food: Option<Place>,
-    /// When the word of food was last brought up to date.
+    /// When the food it tells of was seen.
     #[serde(default)]
     pub told: u64,
     /// When someone last passed.
@@ -110,7 +124,46 @@ fn worth_telling(memory: &FxHashMap<Place, f32>, at: Place) -> Option<Place> {
         .min_by_key(|&place| (chebyshev(place, at), place))
 }
 
+/// Food that will outlast a meal: a patch, not a last bush.
+fn is_patch(grid: &WorldGrid, at: Place) -> bool {
+    grid.get(at.0, at.1) == Tile::Food && food_around(grid, at, 1) >= PATCH
+}
+
+fn food_around(grid: &WorldGrid, at: Place, reach: i32) -> usize {
+    (-reach..=reach)
+        .flat_map(|dx| (-reach..=reach).map(move |dy| (at.0 + dx, at.1 + dy)))
+        .filter(|&(x, y)| grid.get(x, y) == Tile::Food)
+        .count()
+}
+
 impl Organism {
+    /// Food they saw lately that is worth telling of at a cairn at `at`, and when they saw it.
+    fn food_to_tell(&self, at: Place, tick: u64) -> Option<(Place, u64)> {
+        self.food_seen
+            .filter(|&(x, y, seen)| tick <= seen + FOOD_NEWS && chebyshev((x, y), at) <= TELLS_OF)
+            .map(|(x, y, seen)| ((x, y), seen))
+    }
+
+    /// Take in what food is underfoot, and whether the food a cairn told of is there.
+    fn look_for_food(&mut self, grid: &WorldGrid, tick: u64) {
+        let here = (self.x as i32, self.y as i32);
+        if is_patch(grid, here) {
+            self.food_seen = Some((here.0, here.1, tick));
+        }
+        let Some(word) = self
+            .cairn_food
+            .filter(|word| chebyshev(word.place, here) <= AT_HAND)
+        else {
+            return;
+        };
+        self.cairn_food = None;
+        if food_around(grid, word.place, 1) == 0 {
+            self.food_memory.swap_remove(&word.place);
+            self.cairn_false = Some((word.mark.0, word.mark.1, word.told));
+            self.think("the cairn was wrong about food", tick);
+        }
+    }
+
     fn in_need(&self) -> bool {
         self.hydration < IN_NEED || self.energy < IN_NEED
     }
@@ -170,14 +223,15 @@ impl Simulation {
         let tick = self.tick_count;
         let o = &self.organisms[idx];
         let here = (o.x as i32, o.y as i32);
+        let food = o.food_to_tell(here, tick);
         let mark = Waymark {
             x: here.0,
             y: here.1,
             lineage: o.lineage_id,
             home: (o.home_x as i32, o.home_y as i32),
             water: worth_telling(&o.water_memory, here),
-            food: worth_telling(&o.food_memory, here),
-            told: tick,
+            food: food.map(|(place, _)| place),
+            told: food.map_or(tick, |(_, seen)| seen),
             passed: tick,
         };
         self.waymarks.insert(patch(here), mark);
@@ -194,6 +248,10 @@ impl Simulation {
         mark.passed = tick;
         let o = &mut self.organisms[idx];
         let at = (mark.x, mark.y);
+        if o.cairn_false == Some((at.0, at.1, mark.told)) {
+            // They went, and it was gone: they take that word down.
+            mark.food = None;
+        }
         if o.cairn_read
             .is_some_and(|(x, y, when)| (x, y) == at && tick < when + DAY_LENGTH)
         {
@@ -206,15 +264,23 @@ impl Simulation {
         }
         let fresh = tick.saturating_sub(mark.told) <= FOOD_NEWS;
         if let Some(food) = mark.food.filter(|_| fresh) {
-            news |= learn(&mut o.food_memory, food, TOLD);
+            if learn(&mut o.food_memory, food, TOLD) {
+                news = true;
+                o.cairn_food = Some(FoodWord {
+                    place: food,
+                    mark: at,
+                    told: mark.told,
+                });
+            }
         }
         if o.lineage_id == mark.lineage {
             if mark.water.is_none() {
                 mark.water = worth_telling(&o.water_memory, at);
             }
-            if !fresh || mark.food.is_none() {
-                mark.food = worth_telling(&o.food_memory, at);
-                mark.told = tick;
+            if let Some((food, seen)) = o.food_to_tell(at, tick) {
+                if mark.food.is_none() || seen > mark.told {
+                    (mark.food, mark.told) = (Some(food), seen);
+                }
             }
         }
         if news {
@@ -322,6 +388,7 @@ impl Simulation {
             if !o.alive {
                 continue;
             }
+            o.look_for_food(&self.grid, tick);
             let here = (o.x as i32, o.y as i32);
             let home = (o.home_x as i32, o.home_y as i32);
             if o.cairn_way
@@ -418,7 +485,15 @@ impl Simulation {
                 .map(|place| (chebyshev(place, here), place))
                 .filter(|&(distance, _)| distance <= view),
         );
+        food.sort_unstable();
+        let patch = food
+            .iter()
+            .map(|&(_, at)| at)
+            .find(|&at| is_patch(&self.grid, at));
         let o = &mut self.organisms[idx];
+        if let Some((x, y)) = patch {
+            o.food_seen = Some((x, y, tick));
+        }
         for (memory, seen, most) in [
             (&mut o.food_memory, &mut food, 6),
             (&mut o.water_memory, &mut water, 3),
@@ -440,19 +515,19 @@ impl Simulation {
         self.organisms[idx].scouted = true;
     }
 
-    /// A scout tells the kin around them what they saw. With nobody there to hear it, the news keeps.
+    /// A scout tells the kin around them of water, and of food seen a short while before. With nobody there to hear it, the news keeps.
     fn tell_scouting_news(&mut self, idx: usize) {
         let tick = self.tick_count;
         let o = &self.organisms[idx];
         let here = (o.x as i32, o.y as i32);
-        let best = |memory: &FxHashMap<Place, f32>, most: usize| {
-            let mut places: Vec<(Place, f32)> = memory.iter().map(|(&p, &sure)| (p, sure)).collect();
-            places.sort_unstable_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
-            places.truncate(most);
-            places
-        };
-        let (food, water) = (best(&o.food_memory, 4), best(&o.water_memory, 2));
-        if food.is_empty() && water.is_empty() {
+        let food = o
+            .food_seen
+            .filter(|&(_, _, seen)| tick <= seen + FOOD_NEWS)
+            .map(|(x, y, _)| (x, y));
+        let mut water: Vec<(Place, f32)> = o.water_memory.iter().map(|(&p, &sure)| (p, sure)).collect();
+        water.sort_unstable_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+        water.truncate(2);
+        if food.is_none() && water.is_empty() {
             self.organisms[idx].scouted = false;
             return;
         }
@@ -466,8 +541,8 @@ impl Simulation {
             {
                 continue;
             }
-            for &(place, sure) in &food {
-                learn(&mut kin.food_memory, place, sure * 0.8);
+            if let Some(place) = food {
+                learn(&mut kin.food_memory, place, TOLD);
             }
             for &(place, sure) in &water {
                 learn(&mut kin.water_memory, place, sure * 0.8);

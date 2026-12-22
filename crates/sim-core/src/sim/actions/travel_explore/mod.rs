@@ -97,7 +97,7 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         1481 => name_creek::apply(ctx),
         1482 => name_hill::apply(ctx),
         1483 => name_bay::apply(ctx),
-        1484 | 1486 | 1487 => build_cairn::apply(ctx),
+        1484 | 1486 | 1487 => build_cairn::leave(ctx),
         1485 => blaze_trail::apply(ctx),
         1488 => leave_token::apply(ctx),
         1489 => return_home::apply(ctx),

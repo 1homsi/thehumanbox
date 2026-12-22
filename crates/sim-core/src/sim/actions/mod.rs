@@ -77,7 +77,7 @@ fn deterministic_foreign_partners(ctx: &ActionCtx) -> Vec<usize> {
 
 pub(crate) const SWIM_ACROSS: usize = 211;
 
-/// Actions that are one act, not a job: making a piece of gear, taking in a view, stacking a cairn, noting a
+/// Actions that are one act, not a job: making a piece of gear, taking in a view, leaving a cairn, noting a
 /// landmark, a swim across, a rite, a fast, an act of government, a ceremony.
 /// They are done once when chosen. A dormant person neither repeats them over the ticks a turn covers nor
 /// picks them up again as the work in hand.
@@ -92,7 +92,6 @@ pub(crate) fn once_per_decision(action: usize) -> bool {
             | 156
             | 201..=210
             | SWIM_ACROSS
-            | 216
             | 220
             | 254
             | 259

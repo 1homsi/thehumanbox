@@ -222,6 +222,12 @@ pub struct Organism {
     pub cairn_read: Option<(i32, i32, u64)>,
     /// The cairn, or the home it points to, that someone in need is making for.
     pub cairn_way: Option<(i32, i32)>,
+    /// Where they last walked through standing food, and when.
+    pub food_seen: Option<(i32, i32, u64)>,
+    /// Food a cairn told them of and they have not been to yet.
+    pub cairn_food: Option<crate::sim::simulation::waymarks::FoodWord>,
+    /// The cairn whose word of food last proved false, and the day of that word.
+    pub cairn_false: Option<(i32, i32, u64)>,
     /// Back from scouting with news not yet told at home.
     pub scouted: bool,
     /// Goods the land gave this person (clay, salt, ore, spice, ochre, fur), each
@@ -399,6 +405,9 @@ impl Organism {
             outlook: None,
             cairn_read: None,
             cairn_way: None,
+            food_seen: None,
+            cairn_food: None,
+            cairn_false: None,
             scouted: false,
             goods: BTreeMap::new(),
             diseases: Vec::new(),

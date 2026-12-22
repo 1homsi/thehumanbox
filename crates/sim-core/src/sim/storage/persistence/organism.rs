@@ -208,6 +208,12 @@ pub(crate) struct OrgSave {
     pub(super) cairn_read: Option<(i32, i32, u64)>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) cairn_way: Option<(i32, i32)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) food_seen: Option<(i32, i32, u64)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) cairn_food: Option<crate::sim::simulation::waymarks::FoodWord>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) cairn_false: Option<(i32, i32, u64)>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(super) scouted: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -432,6 +438,9 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         outlook: o.outlook.filter(|_| !slim),
         cairn_read: o.cairn_read.filter(|_| !slim),
         cairn_way: o.cairn_way.filter(|_| !slim),
+        food_seen: o.food_seen.filter(|_| !slim),
+        cairn_food: o.cairn_food.filter(|_| !slim),
+        cairn_false: o.cairn_false.filter(|_| !slim),
         scouted: o.scouted && !slim,
         snare: o.snare,
         goods: o.goods.clone(),
@@ -601,6 +610,9 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
         o.outlook = s.outlook;
         o.cairn_read = s.cairn_read;
         o.cairn_way = s.cairn_way;
+        o.food_seen = s.food_seen;
+        o.cairn_food = s.cairn_food;
+        o.cairn_false = s.cairn_false;
         o.scouted = s.scouted;
         o.goods = s.goods;
         o.diseases = s.diseases;

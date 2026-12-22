@@ -1560,11 +1560,7 @@ impl Organism {
             }
 
             let far_from_home = (self.x - self.home_x).abs() + (self.y - self.home_y).abs() > 40.0;
-            // One cairn marks a stretch of country: the next waits until they have moved on.
-            let new_country = self.last_mark.is_none_or(|(x, y)| {
-                (x - ix).abs().max((y - iy).abs()) >= crate::sim::simulation::waymarks::SPACING
-            });
-            if far_from_home && new_country && self.inv_stone > 0 && rng.random::<f32>() < 0.05 {
+            if far_from_home && self.inv_stone > 0 && rng.random::<f32>() < 0.05 {
                 set_thought!("stacking a cairn");
                 return (216, thought);
             }
