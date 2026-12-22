@@ -479,3 +479,41 @@ fn a_war_ending_at_the_history_cap_leaves_the_other_wars_of_the_tick_their_own_t
     let ids: Vec<u32> = wars.iter().map(|w| w.id).collect();
     assert!(ids.windows(2).all(|pair| pair[0] < pair[1]));
 }
+
+#[test]
+fn a_treaty_signed_during_the_last_battle_leaves_no_winner() {
+    let fought = |signed: bool| {
+        let mut sim = world(&[("river", 20, (30.0, 50.0)), ("hill", 20, (70.0, 50.0))]);
+        sim.diplomacy = Default::default();
+        sim.towns = vec![town(1, "river", [30, 50]), town(2, "hill", [70, 50])];
+        claim(&mut sim, "hill", (70, 50), 12);
+        sim.tick_count = 1_000;
+        let battle = border_battle("river", "hill", (55, 50), &sim);
+        let id = battle.id.clone();
+        let battles = sim.enter_wars(vec![battle], &[(id.clone(), CasusBelli::Land)], true);
+        sim.battles.extend(battles);
+        sim.tick_count += 50;
+        if signed {
+            let now = sim.tick_count;
+            let kind = TreatyKind::NonAggression;
+            establish_treaty(
+                &mut sim.treaties,
+                &mut sim.organisms,
+                "river",
+                "hill",
+                kind,
+                now,
+                now + 3_000,
+            );
+        }
+        sim.tick_count += 50;
+        finish(&mut sim, &id, BattleOutcome::AttackerVictory);
+        sim.settle_wars();
+        let war = &sim.diplomacy.wars[0];
+        assert!(!war.active());
+        (war.outcome, war.winner.clone(), war.tiles_ceded > 0)
+    };
+    let river = Some("river".to_string());
+    assert_eq!(fought(false), (Some(WarOutcome::BorderChange), river, true));
+    assert_eq!(fought(true), (Some(WarOutcome::Peace), None, false));
+}

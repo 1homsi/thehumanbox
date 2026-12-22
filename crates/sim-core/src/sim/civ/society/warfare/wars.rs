@@ -639,6 +639,8 @@ impl Simulation {
         if !war.active() {
             return;
         }
+        // Once the two have signed, by a wedding or an alliance, nobody takes anything, whatever the score.
+        let winner = winner.filter(|_| !self.treaty_since(&war));
         let (a, d) = (war.attacker.clone(), war.defender.clone());
         let front = war.front;
         let mut towns = 0u32;
