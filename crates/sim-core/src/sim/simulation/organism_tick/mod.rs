@@ -1245,8 +1245,11 @@ impl Simulation {
         } else if let Some(thought) = choice.thought.as_deref() {
             self.organisms[f.idx].think(thought, self.tick_count);
         }
-        if !dormant && self.stride > 1 {
-            f.dt = self.turn_every();
+        if self.stride > 1 {
+            self.use_up_armful(f.idx);
+            if !dormant {
+                f.dt = self.turn_every();
+            }
         }
         if self.organisms[f.idx].energy < 0.28
             && (self.organisms[f.idx].energy < 0.12

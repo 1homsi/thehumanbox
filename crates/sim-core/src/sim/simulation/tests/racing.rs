@@ -263,3 +263,73 @@ fn a_raced_call_wears_structures_down_by_every_tick_it_covers() {
     assert!((raced - 0.0064).abs() < 1e-4, "{raced}");
     assert!((walked - raced).abs() < 1e-4, "{walked} against {raced}");
 }
+
+/// The strongest shelter by a home after `turns` of 512 ticks. Each turn someone there comes by an armful
+/// ten tiles off, unless the home stands `empty`.
+fn shelter_after(stride: u64, turns: u64, start: f32, empty: bool) -> f32 {
+    let mut sim = Simulation::new(42);
+    sim.organisms.truncate(1);
+    sim.animals.clear();
+    sim.buildings.clear();
+    sim.active_structure_tiles.clear();
+    sim.grid.structure.fill(0.0);
+    let (x, y) = (100, 100);
+    flatten_test_area(&mut sim, x, y);
+    if start > 0.0 {
+        sim.grid.structure[WorldGrid::idx(x, y)] = start;
+        sim.active_structure_tiles.insert((x, y));
+    }
+    if empty {
+        sim.organisms.clear();
+    }
+    sim.weather.wet_until = 100_000;
+    (sim.tick_count, sim.population_limit) = (1536, 1);
+    sim.towns.clear();
+    sim.lineage_homes.clear();
+    sim.stride = stride;
+    // A calm town walked slowly packs once in eight ticks: keep the slow one awake.
+    sim.lod = stride > 1;
+    for _ in 0..turns {
+        if let Some(o) = sim.organisms.first_mut() {
+            (o.x, o.y) = (110.0, 100.0);
+            (o.carrying, o.carrying_type) = (250, 1);
+            (o.intent, o.journey, o.wander_target) = (None, None, None);
+        }
+        for _ in 0..512 / stride {
+            if let Some(o) = sim.organisms.first_mut() {
+                (o.home_x, o.home_y, o.age) = (100.0, 100.0, o.max_age / 3);
+                (o.energy, o.hydration, o.health) = (1.0, 1.0, 1.0);
+            }
+            sim.tick();
+        }
+    }
+    let near = |d| (-2..=2).map(move |e| (x + d, y + e));
+    (-2..=2)
+        .flat_map(near)
+        .map(|(x, y)| sim.grid.structure_at(x, y))
+        .fold(0.0, f32::max)
+}
+
+#[test]
+fn a_lived_in_shelter_is_built_and_kept_up_as_well_raced_as_walked() {
+    for (turns, start) in [(1, 0.0), (1, 0.4), (4, 0.0)] {
+        let (walked, raced) = (
+            shelter_after(1, turns, start, false),
+            shelter_after(STRIDE, turns, start, false),
+        );
+        assert!(
+            (walked - raced).abs() < 0.2 && walked > start + 0.3,
+            "{turns} turns from {start}: walked {walked}, raced {raced}"
+        );
+    }
+}
+
+#[test]
+fn an_abandoned_shelter_wears_down_as_fast_raced_as_walked() {
+    let (walked, raced) = (
+        shelter_after(1, 16, 0.9, true),
+        shelter_after(STRIDE, 16, 0.9, true),
+    );
+    assert!((walked - 0.695).abs() < 2e-3, "{walked}");
+    assert!((walked - raced).abs() < 2e-3, "walked {walked}, raced {raced}");
+}
