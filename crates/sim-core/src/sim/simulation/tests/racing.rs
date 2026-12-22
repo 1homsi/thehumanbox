@@ -364,6 +364,38 @@ fn someone_who_fled_with_an_armful_is_not_walked_back() {
 }
 
 #[test]
+fn a_raced_carrier_who_backs_away_from_fire_is_not_walked_past_it() {
+    let mut sim = carrier_past_a_pond(250);
+    flatten_test_area(&mut sim, 100, 100);
+    sim.animals.clear();
+    sim.buildings.clear();
+    sim.weather.wet_until = 100_000;
+    (sim.tick_count, sim.population_limit, sim.stride) = (1536, 1, STRIDE);
+    for y in 99..=101 {
+        sim.grid.set(107, y, Tile::Fire);
+    }
+    let o = &mut sim.organisms[0];
+    (o.x, o.y, o.age) = (108.0, 100.0, o.max_age / 3);
+    (o.energy, o.hydration, o.health) = (1.0, 1.0, 1.0);
+    (o.intent, o.journey, o.wander_target) = (None, None, None);
+    sim.tick();
+    let o = &sim.organisms[0];
+    assert!(o.alive && o.x >= 108.0, "back at {} after \"{}\"", o.x, o.thought);
+}
+
+#[test]
+fn the_last_of_an_armful_at_a_solid_shelter_goes_to_the_woodpile() {
+    for ticks in [1, 2] {
+        let mut sim = carrier_past_a_pond(ticks);
+        sim.grid.structure[WorldGrid::idx(100, 100)] = 1.0;
+        let o = &mut sim.organisms[0];
+        (o.x, o.y, o.inv_wood) = (100.0, 100.0, 0);
+        sim.use_up_armful(0, false);
+        assert_eq!(sim.organisms[0].inv_wood, 1, "{ticks} left");
+    }
+}
+
+#[test]
 fn an_abandoned_shelter_wears_down_as_fast_raced_as_walked() {
     let (walked, raced) = (
         shelter_after(1, 16, 0.9, true),

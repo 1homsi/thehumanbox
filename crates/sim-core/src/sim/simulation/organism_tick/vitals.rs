@@ -65,10 +65,12 @@ impl Simulation {
         if !fled && o.carrying_type != 2 && away > 2 && away < WOOD_HOME_REACH {
             left -= self.walk_within_call(idx, home, u64::from(left)) as u32;
         }
+        let o = &self.organisms[idx];
+        let solid = self.grid.structure_at(o.x as i32, o.y as i32) >= PACKED;
         let packed = self.pack_shelter(idx, left);
         let at_home = from_home(&self.organisms[idx]) <= 2;
         let o = &mut self.organisms[idx];
-        if packed < left
+        if (solid && left > 0 || packed < left)
             && at_home
             && o.carrying_type != 2
             && self.grid.structure_at(o.x as i32, o.y as i32) >= PACKED

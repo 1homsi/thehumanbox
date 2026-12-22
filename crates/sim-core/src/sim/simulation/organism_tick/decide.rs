@@ -592,7 +592,7 @@ impl Simulation {
         // A single step away from remembered danger or fire was undone by the
         // next tick's routine, so people flip-flopped on the spot. Commit to the
         // retreat by aiming the wander target further along the flee step.
-        if action < 8 && matches!(new_thought.as_deref(), Some("avoiding danger" | "heat dangerous")) {
+        if action < 8 && retreating(new_thought.as_deref()) {
             let (dx, dy) = DIRECTIONS[action];
             let o = &mut self.organisms[idx];
             let (ox, oy) = (o.x as i32, o.y as i32);
@@ -616,6 +616,11 @@ impl Simulation {
         f.decision_origin = decision_origin;
         f.new_thought = new_thought;
     }
+}
+
+/// Whether this is what someone thinks as they back away from fire or a place they remember as dangerous.
+pub(super) fn retreating(thought: Option<&str>) -> bool {
+    matches!(thought, Some("avoiding danger" | "heat dangerous"))
 }
 
 /// True when home is within 40 tiles and lies on the far side of the threat from the person, so running for home is running away.

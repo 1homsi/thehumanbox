@@ -1163,10 +1163,7 @@ impl Simulation {
                 && worker.hydration > 0.30
                 && worker.health > 0.35
                 && worker.fear_level < 0.5
-                && !matches!(
-                    choice.thought.as_deref(),
-                    Some("avoiding danger" | "heat dangerous")
-                )
+                && !decide::retreating(choice.thought.as_deref())
                 && worker
                     .journey
                     .as_ref()
@@ -1192,7 +1189,7 @@ impl Simulation {
             }
         }
         let f_holds = choice.action == HOLD;
-        let fled = choice.flight.is_some();
+        let mut fled = choice.flight.is_some();
         f.plan = choice.plan.take();
         if f_holds {
             self.apply_mind(f.idx, choice.mind, dormant);
@@ -1202,6 +1199,7 @@ impl Simulation {
                 self.finish_round(f.idx, &mut choice);
             }
             self.org_apply_choice(&mut f, choice);
+            fled |= decide::retreating(f.new_thought.as_deref());
             self.org_act(&mut f);
             // Breaking ice and filling a canteen is one visit. Open water
             // retains the existing repeated-drink and infection accounting.
