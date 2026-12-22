@@ -113,9 +113,13 @@ fn main() {
         .map(|a| a.parse::<u64>().expect("a number"));
     let mut next = |name: &str| args.next().unwrap_or_else(|| panic!("missing {name}"));
     let (seed, ticks, stride, every) = (next("seed"), next("ticks"), next("stride"), next("every"));
+    assert!(
+        every >= stride,
+        "EVERY must be at least STRIDE, or marks would be skipped"
+    );
     let mut sim = Simulation::new(seed);
     sim.stride = stride;
-    let chunk = (64 / stride).max(1) as u32;
+    let chunk = (64 / stride).max(1);
     let mut known_by: BTreeMap<String, Vec<u64>> = BTreeMap::new();
     let mut ever: BTreeMap<String, BTreeSet<u32>> = BTreeMap::new();
     let mut held: BTreeMap<String, BTreeSet<u32>> = BTreeMap::new();
@@ -134,7 +138,9 @@ fn main() {
     let mut last_words = 0;
     let mut words = tongues(&sim);
     while sim.tick_count < ticks {
-        sim.tick_n(chunk);
+        // Stop at the next mark, so every one gets its row.
+        let to_mark = (mark - sim.tick_count).div_ceil(stride);
+        sim.tick_n(to_mark.min(chunk) as u32);
         let mut now: BTreeMap<String, BTreeSet<u32>> = BTreeMap::new();
         let mut people = BTreeMap::new();
         let mut left: BTreeSet<String> = BTreeSet::new();
