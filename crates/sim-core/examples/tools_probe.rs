@@ -13,6 +13,10 @@ fn main() {
     let [seed, ticks, stride] = args[..] else {
         panic!("tools_probe <seed> <ticks> <stride>");
     };
+    assert!(
+        ticks >= 4 && stride >= 1,
+        "at least four ticks, a stride of at least one"
+    );
     let mut sim = Simulation::new(seed);
     sim.stride = stride;
     let started = std::time::Instant::now();
@@ -21,9 +25,16 @@ fn main() {
     let mut spells: BTreeMap<String, u64> = BTreeMap::new();
     let (mut eased, mut eased_after, mut died, mut away, mut away_sampled) = (0u64, 0u64, 0u64, 0u64, 0u64);
     let mut last_look = 0;
+    // Wood that went into the ground with whoever carried it.
+    let (mut buried, mut buried_wood) = (std::collections::HashSet::new(), 0u64);
     while sim.tick_count < ticks {
         sim.tick();
         let now = sim.tick_count;
+        for o in sim.organisms.iter().filter(|o| !o.alive) {
+            if buried.insert(o.id.to_string()) {
+                buried_wood += u64::from(o.inv_wood);
+            }
+        }
         if now - last_look >= 16 {
             last_look = now;
             let mut open = BTreeMap::new();
@@ -55,6 +66,10 @@ fn main() {
             let alive = sim.organisms.iter().filter(|o| o.alive).count();
             row("tick", now as f64);
             row("alive", alive as f64);
+            let packs = sim.organisms.iter().filter(|o| o.alive);
+            row("pack_wood", packs.map(|o| f64::from(o.inv_wood)).sum());
+            row("buried_wood", buried_wood as f64);
+            row("buildings", sim.buildings.len() as f64);
             row("extinct", f64::from(u8::from(alive == 0)));
             for (name, n) in [
                 ("births", h.births),
@@ -97,7 +112,7 @@ fn main() {
                 );
             }
             row(
-                "save_kb",
+                "json_kb",
                 serde_json::to_vec(&sim.to_save_state()).expect("saves").len() as f64 / 1024.0,
             );
             row("wall_s", started.elapsed().as_secs_f64());
