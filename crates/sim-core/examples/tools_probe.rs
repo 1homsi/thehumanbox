@@ -68,6 +68,12 @@ fn main() {
             row("alive", alive as f64);
             let packs = sim.organisms.iter().filter(|o| o.alive);
             row("pack_wood", packs.map(|o| f64::from(o.inv_wood)).sum());
+            let packs = || sim.organisms.iter().filter(|o| o.alive);
+            row("pack_food", packs().map(|o| f64::from(o.inv_food)).sum());
+            row(
+                "over_capacity",
+                packs().filter(|o| u32::from(o.inv_food) > o.carry_max()).count() as f64,
+            );
             row("buried_wood", buried_wood as f64);
             row("buildings", sim.buildings.len() as f64);
             row("extinct", f64::from(u8::from(alive == 0)));
