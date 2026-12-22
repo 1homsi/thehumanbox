@@ -721,6 +721,19 @@ pub(super) fn print_progress(sim: &Simulation) {
             d.stats.tribute_shipments,
             d.stats.towns_ceded
         );
+        println!(
+            "Causes of war at end: proclaimed {}, ended by signing {}, joined attackers {}, joined defenders {}, calls refused {}, losses {}, vengeance {}, blows {}, blood prices {}, losses held {}",
+            d.stats.wars_proclaimed,
+            d.stats.wars_ended_by_signing,
+            d.stats.attack_allies_joined,
+            d.stats.allies_joined,
+            d.stats.calls_refused,
+            d.stats.losses,
+            d.stats.vengeance,
+            d.stats.vengeance_blows,
+            d.stats.blood_prices,
+            d.losses.len()
+        );
         let mut roles: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
         for town in &sim.towns {
             *roles.entry(town.role.name()).or_insert(0) += 1;

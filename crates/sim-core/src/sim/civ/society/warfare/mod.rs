@@ -7,8 +7,12 @@ use crate::sim::tech::buildings::{Building, BuildingKind};
 use crate::sim::world_events::push_event;
 use crate::world::grid::WorldGrid;
 
+mod aggressor;
 mod battles;
+mod coalitions;
+mod councils;
 mod march;
+mod parley;
 mod spawning;
 #[cfg(test)]
 mod tests;
@@ -16,7 +20,7 @@ mod treaties;
 mod types;
 mod wars;
 #[cfg(test)]
-mod wars_tests;
+pub(crate) mod wars_tests;
 
 pub use battles::*;
 pub use spawning::*;

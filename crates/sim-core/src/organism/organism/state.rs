@@ -7,6 +7,7 @@ impl Organism {
     /// Remember what just hurt this person.
     pub fn mark_harm(&mut self, harm: Harm, tick: u64) {
         self.last_harm = Some((harm, tick));
+        self.last_blow = None;
         // Hurt at their work, a person comes to dread that work and drops it.
         let what = match harm {
             Harm::Beast => "an animal attack",
@@ -26,6 +27,12 @@ impl Organism {
                 format!("swore off {} after {}", plan.skill.name(), what),
             );
         }
+    }
+
+    /// Remember a wound another person dealt.
+    pub fn struck_by(&mut self, harm: Harm, by: crate::intern::Sym, tick: u64) {
+        self.mark_harm(harm, tick);
+        self.last_blow = Some(by);
     }
 
     /// The recent wound most likely to have killed this person.

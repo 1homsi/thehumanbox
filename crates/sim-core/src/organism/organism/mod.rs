@@ -145,6 +145,8 @@ pub struct Organism {
     /// What last hurt this person, and when: a death is told by its true
     /// cause instead of every wound counting as combat. Runtime only.
     pub last_harm: Option<(Harm, u64)>,
+    /// Whose hand dealt that wound, when it was a person's. Runtime only.
+    pub last_blow: Option<crate::intern::Sym>,
     pub area_ticks: u32,
     pub last_area_cell: (i32, i32),
     pub wander_target: Option<(i32, i32)>,
@@ -331,6 +333,7 @@ impl Organism {
             sleep_debt: 0.0,
             water_ticks: 0,
             last_harm: None,
+            last_blow: None,
             area_ticks: 0,
             last_area_cell: (x as i32, y as i32),
             wander_target: None,

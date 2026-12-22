@@ -82,7 +82,7 @@ impl Simulation {
                             .diplomacy
                             .wars
                             .iter()
-                            .any(|w| w.active() && w.between(lineage, l))
+                            .any(|w| w.active() && w.opposes(lineage, l))
                         && t.members
                             .iter()
                             .map(|&i| self.organisms[i].attitude_toward(lineage))

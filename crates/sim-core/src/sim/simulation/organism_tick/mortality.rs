@@ -137,6 +137,7 @@ impl Simulation {
             }
         };
 
+        let mut killed_by: Option<crate::organism::organism::Harm> = None;
         let mut noted: Option<(String, &'static str)> = None;
         let mut grave: Option<(String, f32, f32)> = None;
         let org = &mut self.organisms[idx];
@@ -152,6 +153,7 @@ impl Simulation {
             } else {
                 None
             };
+            killed_by = harm;
             let cause = match harm {
                 Some(Harm::Beast) => {
                     self.history.deaths_beasts += 1;
@@ -271,6 +273,9 @@ impl Simulation {
             while self.fallen.len() > 96 {
                 self.fallen.pop_front();
             }
+        }
+        if let Some(harm) = killed_by {
+            self.record_killing(idx, harm);
         }
         if leader_lost {
             let (lineage, name, x, y) = {

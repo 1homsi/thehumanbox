@@ -17,7 +17,7 @@ fn town(id: u32, lineage: &str, center: [i32; 2]) -> Town {
     }
 }
 
-fn world(tribes: &[(&str, usize, (f32, f32))]) -> Simulation {
+pub(crate) fn world(tribes: &[(&str, usize, (f32, f32))]) -> Simulation {
     let mut sim = Simulation::new(93);
     let total: usize = tribes.iter().map(|t| t.1).sum();
     sim.organisms.truncate(total);
@@ -47,7 +47,7 @@ fn world(tribes: &[(&str, usize, (f32, f32))]) -> Simulation {
     sim
 }
 
-fn claim(sim: &mut Simulation, lineage: &str, centre: (i32, i32), radius: i32) {
+pub(crate) fn claim(sim: &mut Simulation, lineage: &str, centre: (i32, i32), radius: i32) {
     for y in centre.1 - radius..=centre.1 + radius {
         for x in centre.0 - radius..=centre.0 + radius {
             sim.territory.entry(lineage.into()).or_default().insert((x, y));
@@ -56,7 +56,7 @@ fn claim(sim: &mut Simulation, lineage: &str, centre: (i32, i32), radius: i32) {
     }
 }
 
-fn finish(sim: &mut Simulation, id: &str, outcome: BattleOutcome) {
+pub(crate) fn finish(sim: &mut Simulation, id: &str, outcome: BattleOutcome) {
     let now = sim.tick_count;
     let b = sim
         .battles
@@ -72,7 +72,7 @@ fn finish(sim: &mut Simulation, id: &str, outcome: BattleOutcome) {
     }
 }
 
-fn border_battle(attacker: &str, defender: &str, at: (i32, i32), sim: &Simulation) -> Battle {
+pub(crate) fn border_battle(attacker: &str, defender: &str, at: (i32, i32), sim: &Simulation) -> Battle {
     let pick = |l: &str| -> Vec<String> {
         sim.organisms
             .iter()
@@ -412,6 +412,8 @@ fn war_between(id: u32, attacker: &str, defender: &str, started_tick: u64, ended
         attacker: attacker.into(),
         defender: defender.into(),
         allies: Vec::new(),
+        attacker_allies: Vec::new(),
+        refused: Vec::new(),
         reason: CasusBelli::Land,
         raids_before: 0,
         started_tick,

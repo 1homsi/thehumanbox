@@ -10,15 +10,16 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         ctx.think("no rival in sight");
         return 0.0;
     };
+    let (mine, rival) = (ctx.org().id, ctx.sim.organisms[ki].id);
     {
         let o = &mut ctx.sim.organisms[ki];
         o.health = (o.health - 0.08).max(0.0);
-        o.mark_harm(crate::organism::organism::Harm::Fight, ctx.tick);
+        o.struck_by(crate::organism::organism::Harm::Fight, mine, ctx.tick);
     }
     {
         let me = &mut ctx.sim.organisms[ctx.idx];
         me.health = (me.health - 0.04).max(0.0);
-        me.mark_harm(crate::organism::organism::Harm::Fight, ctx.tick);
+        me.struck_by(crate::organism::organism::Harm::Fight, rival, ctx.tick);
     }
     let their = ctx.sim.organisms[ki].lineage_id;
     ctx.sim.organisms[ctx.idx].update_attitude(&their, -0.05);

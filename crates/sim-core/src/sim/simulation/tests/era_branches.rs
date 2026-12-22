@@ -146,6 +146,8 @@ fn a_lost_war_and_a_won_war_are_read_from_the_record_of_wars() {
         attacker: CLAN.to_string(),
         defender: "rivals".to_string(),
         allies: Vec::new(),
+        attacker_allies: Vec::new(),
+        refused: Vec::new(),
         reason: CasusBelli::Land,
         raids_before: 0,
         started_tick: 20_000,

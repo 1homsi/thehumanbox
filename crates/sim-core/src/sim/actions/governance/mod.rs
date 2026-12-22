@@ -55,7 +55,7 @@ mod tests {
     use crate::sim::government::{Government, GovernmentKind, Law, LawKind};
     use crate::sim::simulation::Simulation;
     use crate::sim::spatial::SpatialIndex;
-    use crate::sim::warfare::{has_active_treaty, TreatyKind, RAID_ATTITUDE_THRESHOLD};
+    use crate::sim::warfare::{has_active_treaty, TreatyKind};
     use crate::world::tiles::Tile;
 
     const LINEAGE: &str = "institution-test-lineage";
@@ -90,6 +90,7 @@ mod tests {
             organism.lineage_id = FOREIGN_LINEAGE.into();
             organism.x = 101.0 + index as f32;
         }
+        sim.organisms[0].is_leader = true;
         sim
     }
 
@@ -279,28 +280,15 @@ mod tests {
     }
 
     #[test]
-    fn declaring_war_invalidates_the_treaty_and_makes_both_lineages_hostile() {
+    fn only_someone_with_standing_can_sign_for_the_tribe() {
         let mut sim = prepare_neighboring_lineages(0x60_0006);
-        sim.tick_count = 40;
+        sim.organisms[0].is_leader = false;
+        assert_eq!(run_action(&mut sim, 308), 0.0);
+        assert!(sim.treaties.is_empty());
+
+        sim.governments.get_mut(LINEAGE).unwrap().council_ids = vec![sim.organisms[0].id.to_string()];
         assert!(run_action(&mut sim, 308) > 0.0);
-
-        sim.tick_count = 41;
-        assert!(run_action(&mut sim, 307) > 0.0);
-
-        assert!(!has_active_treaty(
-            &sim.treaties,
-            LINEAGE,
-            FOREIGN_LINEAGE,
-            sim.tick_count
-        ));
-        for organism in sim.organisms.iter().filter(|organism| organism.alive) {
-            let other = if organism.lineage_id == LINEAGE {
-                FOREIGN_LINEAGE
-            } else {
-                LINEAGE
-            };
-            assert!(organism.attitude_toward(other) <= RAID_ATTITUDE_THRESHOLD);
-        }
+        assert_eq!(sim.treaties.len(), 1);
     }
 
     #[test]

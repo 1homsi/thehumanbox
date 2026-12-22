@@ -314,12 +314,7 @@ impl Simulation {
             .wars
             .iter()
             .filter(|w| w.active())
-            .flat_map(|w| {
-                [
-                    (w.attacker.as_str(), w.defender.as_str()),
-                    (w.defender.as_str(), w.attacker.as_str()),
-                ]
-            })
+            .flat_map(|w| w.foes().flat_map(|(a, d)| [(a, d), (d, a)]))
             .collect();
         let mut foes: HashMap<String, Vec<(i32, i32)>> = HashMap::default();
         for (side, foe) in &fronts {

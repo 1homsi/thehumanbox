@@ -1,17 +1,12 @@
 use super::super::ctx::ActionCtx;
 
+/// Someone whose close family was killed turns on the killer, or on the killer's people (civ/society/vengeance.rs).
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    let stranger = ctx
-        .near
-        .iter()
-        .copied()
-        .find(|&n| ctx.sim.organisms[n].lineage_id != ctx.lid);
-    let Some(si) = stranger else {
+    let Some(answer) = ctx.sim.who_answers(ctx.idx, &ctx.near) else {
+        ctx.think("nobody here to answer for the dead");
         return 0.0;
     };
-    let slid = ctx.sim.organisms[si].lineage_id;
-    ctx.sim.organisms[ctx.idx].update_attitude(&slid, -0.2);
-    ctx.think("avenging the loss of one of our own");
-    ctx.event("warfare", "driven by grief, seeks vengeance against a rival");
+    let dead = ctx.sim.take_vengeance(ctx.idx, answer);
+    ctx.think(&format!("avenging {dead}"));
     0.007
 }

@@ -210,7 +210,7 @@ impl Simulation {
         let now = self.tick_count;
         let mut record = WarRecord::default();
         for war in &self.diplomacy.wars {
-            if war.attacker != lineage && war.defender != lineage {
+            if !war.fights(lineage) {
                 continue;
             }
             match war.ended_tick {
@@ -223,7 +223,7 @@ impl Simulation {
                     record.fought_recently |= ago <= PEACE_MEMORY;
                     if ago <= WAR_MEMORY {
                         match war.winner.as_deref() {
-                            Some(w) if w == lineage => record.won += 2,
+                            Some(_) if war.won_by(lineage) => record.won += 2,
                             Some(_) => record.lost += 2,
                             None => {}
                         }

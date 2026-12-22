@@ -10,9 +10,10 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         ctx.think("no target for a stone");
         return 0.0;
     };
+    let me = ctx.org().id;
     let o = &mut ctx.sim.organisms[ki];
     o.health = (o.health - 0.03).max(0.0);
-    o.mark_harm(crate::organism::organism::Harm::Fight, ctx.tick);
+    o.struck_by(crate::organism::organism::Harm::Fight, me, ctx.tick);
     o.fear_level = (o.fear_level + 0.05).min(1.0);
     ctx.think("hurling a stone");
     0.004

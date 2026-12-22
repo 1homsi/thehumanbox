@@ -1,48 +1,30 @@
 use super::super::ctx::ActionCtx;
-use crate::sim::warfare::{establish_treaty, has_active_battle_between, TreatyKind};
 
-const NON_AGGRESSION_DURATION_TICKS: u64 = 12_000;
-
+/// A leader, council member or envoy signs a peace with the people of a stranger near, before anyone else one they
+/// are at war with (warfare/parley.rs).
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let lid = ctx.lid.clone();
-    let pick = ctx
-        .near
-        .iter()
-        .copied()
-        .find(|&k| ctx.sim.organisms[k].lineage_id != lid);
+    let foreign = |&k: &usize| ctx.sim.organisms[k].lineage_id != lid;
+    let wars = &ctx.sim.diplomacy.wars;
+    let enemy = |&k: &usize| {
+        let them = ctx.sim.organisms[k].lineage_id;
+        wars.iter().any(|w| w.active() && w.opposes(&lid, &them))
+    };
+    let near = || ctx.near.iter().copied();
+    let pick = near().find(enemy).or_else(|| near().find(foreign));
     let Some(ki) = pick else {
         ctx.think("no one to sign a treaty with");
         return 0.0;
     };
     let their = ctx.sim.organisms[ki].lineage_id;
-    if has_active_battle_between(&ctx.sim.battles, &lid, &their) {
-        ctx.think("cannot sign a treaty while our peoples are still fighting");
+    if let Err(why) = ctx.sim.conclude_peace(ctx.idx, &their) {
+        ctx.think(why);
         return 0.0;
     }
-    let expires_tick = ctx.tick.saturating_add(NON_AGGRESSION_DURATION_TICKS);
-    let established = {
-        let sim = &mut *ctx.sim;
-        establish_treaty(
-            &mut sim.treaties,
-            &mut sim.organisms,
-            &lid,
-            &their,
-            TreatyKind::NonAggression,
-            ctx.tick,
-            expires_tick,
-        )
-    };
-    if !established {
-        ctx.think("unable to formalize the treaty");
-        return 0.0;
-    }
-
     ctx.think("signing a treaty");
     ctx.discover("treaty", "signed a formal peace treaty with a foreign lineage");
-    ctx.event(
-        "treaty",
-        &format!("concluded a non-aggression treaty with lineage {their}"),
-    );
+    let them = ctx.sim.tribe_name(&their);
+    ctx.event("treaty", &format!("signed a peace with the {them}"));
     0.040
 }
 
@@ -63,6 +45,7 @@ mod tests {
             organism.x = 100.0 + index as f32;
             organism.y = 100.0;
         }
+        sim.organisms[0].is_leader = true;
         sim.battles.push(Battle {
             id: "battle-river-hill".into(),
             attackers: vec!["river".into()],

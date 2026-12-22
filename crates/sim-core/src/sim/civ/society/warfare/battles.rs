@@ -192,13 +192,14 @@ pub fn tick_battles(
                 base_dmg * damage_multiplier(def_style) * (1.0 + d_bonus) * (0.7 + rng.random::<f32>() * 0.6);
 
             organisms[di].health = (organisms[di].health - a_dmg).max(0.0);
-            organisms[di].mark_harm(crate::organism::organism::Harm::War, tick);
+            let (a_id, d_id) = (organisms[ai].id, organisms[di].id);
+            organisms[di].struck_by(crate::organism::organism::Harm::War, a_id, tick);
             if organisms[di].health <= 0.0 && organisms[di].alive {
                 fall_in_battle(&mut organisms[di], tick, history);
                 battle.casualties_d += 1;
             }
             organisms[ai].health = (organisms[ai].health - d_dmg).max(0.0);
-            organisms[ai].mark_harm(crate::organism::organism::Harm::War, tick);
+            organisms[ai].struck_by(crate::organism::organism::Harm::War, d_id, tick);
             if organisms[ai].health <= 0.0 && organisms[ai].alive {
                 fall_in_battle(&mut organisms[ai], tick, history);
                 battle.casualties_a += 1;
