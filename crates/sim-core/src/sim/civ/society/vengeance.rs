@@ -5,8 +5,9 @@
 //! A loss is laid to rest when the killer is dead, when the two peoples sign a treaty after it, when the
 //! killer's people pay for it, or after a year. So one killing can lead to another, but not for ever.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
+use rand::RngExt;
 use serde::{Deserialize, Serialize};
 
 use super::relations::MemoryKind;
@@ -15,6 +16,7 @@ use crate::organism::organism::Harm;
 use crate::sim::agents::age_stage::AgeStage;
 use crate::sim::agents::lessons::close_kin;
 use crate::sim::cosmos::{DAY_LENGTH, YEAR_LENGTH_TICKS};
+use crate::sim::simulation::town_lod::chance;
 use crate::sim::simulation::Simulation;
 use crate::sim::world_events::push_event;
 
@@ -34,6 +36,11 @@ const BLAME: f32 = -0.2;
 const TRIBE_BLAME: f32 = -0.04;
 /// What the killer's people pay a mourner to lay a death to rest.
 const BLOOD_PRICE: u32 = 3;
+/// How often a mourner takes in who is around them, in ticks, and how near those are.
+const MEETING_BEAT: u64 = 120;
+const FACE_TO_FACE: f32 = 6.0;
+/// Of the times the two meet, how many the most forthcoming would offer to pay, or the boldest mourner turn on them.
+const PER_MEETING: f32 = 0.5;
 
 /// A close relative killed by someone, as one mourner carries it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -236,6 +243,53 @@ impl Simulation {
         let line = format!("took payment from the {them} for their dead");
         push_event(&mut self.events, self.tick_count, "treaty", &name, &line);
         true
+    }
+
+    /// Mourners who have come face to face with someone who answers for their dead: that person may offer to pay,
+    /// the friendlier the likelier, and if they do not the mourner may turn on them, the bolder the likelier.
+    pub(crate) fn tick_reckonings(&mut self) {
+        let times = crate::sim::beat::beats(self.tick_count, MEETING_BEAT, MEETING_BEAT / 2);
+        if times == 0 || self.diplomacy.losses.is_empty() {
+            return;
+        }
+        let mourners: BTreeSet<Sym> = self.diplomacy.losses.iter().map(|l| l.mourner).collect();
+        let blamed: BTreeSet<Sym> = self.diplomacy.losses.iter().map(|l| l.by).collect();
+        let killers: BTreeSet<Sym> = self.diplomacy.losses.iter().filter_map(|l| l.killer).collect();
+        let (mut grieving, mut answering) = (Vec::new(), Vec::new());
+        for (i, o) in self.organisms.iter().enumerate().filter(|(_, o)| o.alive) {
+            if mourners.contains(&o.id) {
+                grieving.push(i);
+            }
+            if blamed.contains(&o.lineage_id) || killers.contains(&o.id) {
+                answering.push(i);
+            }
+        }
+        for mourner in grieving {
+            let (x, y) = (self.organisms[mourner].x, self.organisms[mourner].y);
+            let near: Vec<usize> = answering
+                .iter()
+                .copied()
+                .filter(|&i| {
+                    let o = &self.organisms[i];
+                    i != mourner && (o.x - x).abs() + (o.y - y).abs() <= FACE_TO_FACE
+                })
+                .collect();
+            let Some(answer) = self.who_answers(mourner, &near) else {
+                continue;
+            };
+            let pays = self.organisms[answer.who].traits.social_tendency * PER_MEETING;
+            let turns = self.organisms[mourner].traits.aggression * PER_MEETING;
+            let foreign = self.organisms[answer.who].lineage_id != self.organisms[mourner].lineage_id;
+            if self.rng.random::<f32>() < chance(pays, times)
+                && foreign
+                && self.pay_blood_price(answer.who, mourner)
+            {
+                self.organisms[answer.who].think("paying for a death our people caused", self.tick_count);
+            } else if self.rng.random::<f32>() < chance(turns, times) {
+                let dead = self.take_vengeance(mourner, answer);
+                self.organisms[mourner].think(&format!("avenging {dead}"), self.tick_count);
+            }
+        }
     }
 
     /// Once a day, losses that have cooled, been settled by a treaty or gone to the grave are forgotten.

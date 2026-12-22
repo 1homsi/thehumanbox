@@ -282,14 +282,17 @@ pub fn try_spawn_border_wars(
             if minds.same_side(a_lid, b_lid) {
                 continue;
             }
-            let side = |me: &'_ String, them: &str, pop| Neighbour {
-                lineage: pop_per_lineage.get_key_value(me).map_or("", |(l, _)| l.as_str()),
-                mood: mood(me, them),
-                pop,
+            let a_side = Neighbour {
+                lineage: a_lid,
+                mood: mood(a_lid, b_lid),
+                pop: a_pop,
             };
-            let Some((attacker, why)) =
-                aggressor(minds, &side(a_lid, b_lid, a_pop), &side(b_lid, a_lid, b_pop))
-            else {
+            let b_side = Neighbour {
+                lineage: b_lid,
+                mood: mood(b_lid, a_lid),
+                pop: b_pop,
+            };
+            let Some((attacker, why)) = aggressor(minds, &a_side, &b_side) else {
                 continue;
             };
             let mut overlap = 0usize;

@@ -744,6 +744,7 @@ impl Simulation {
         self.tick_game_wariness();
         self.tick_war_weariness();
         self.tick_losses();
+        self.tick_reckonings();
         self.tick_relations();
         if stride == 1 {
             self.tick_relief();

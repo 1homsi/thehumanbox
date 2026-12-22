@@ -1,6 +1,6 @@
 //! War and peace as people declare them. Only a tribe's leader or council can take it to war, and only they or a
 //! practised envoy can sign for it. A declaration opens a real war, for a reason and with a front; a peace signed in
-//! wartime ends that war on the terms the fighting has earned.
+//! wartime ends that war on the terms the fighting has earned, and is kept until it runs out.
 
 use super::*;
 use crate::sim::civ::society::relations::MemoryKind;
@@ -60,13 +60,13 @@ impl Simulation {
         if self.war_weariness(&us) >= TOO_WEARY {
             return Err("our people are too weary for another war");
         }
-        let bound = has_active_treaty(&self.treaties, &us, them, now);
-        let bad_enough = if bound {
-            RAID_ATTITUDE_THRESHOLD
-        } else {
-            BORDER_WAR_ATTITUDE_THRESHOLD
-        };
-        if self.tribe_opinion(&us, them) > bad_enough {
+        // A signed peace is kept until it runs out. If rulers could break one, each broken peace would be the next
+        // war's reason and two tribes would never be done. Only a vassal breaks its bond, to be free.
+        let rises = self.overlord_of(&us).is_some_and(|t| t.lineage_b == *them);
+        if !rises && has_active_treaty(&self.treaties, &us, them, now) {
+            return Err("we have given our word to keep the peace");
+        }
+        if self.tribe_opinion(&us, them) > BORDER_WAR_ATTITUDE_THRESHOLD {
             return Err("our people have no quarrel with them");
         }
         let facts = self.tribe_facts();
@@ -77,7 +77,7 @@ impl Simulation {
         if (from.0 - to.0).abs().max((from.1 - to.1).abs()) > super::coalitions::ALLY_REACH {
             return Err("they are too far away to fight");
         }
-        let reason = if self.overlord_of(&us).is_some_and(|t| t.lineage_b == *them) {
+        let reason = if rises {
             Some(CasusBelli::Independence)
         } else {
             WarMinds {

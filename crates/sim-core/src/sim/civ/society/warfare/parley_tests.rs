@@ -187,3 +187,18 @@ fn an_ally_can_leave_a_war_that_goes_on_without_it() {
     let war = &sim.diplomacy.wars[0];
     assert!(war.active() && !war.fights("river"));
 }
+
+#[test]
+fn a_ruler_keeps_a_signed_peace_until_it_runs_out() {
+    let mut sim = quarrel();
+    sim.organisms[0].is_leader = true;
+    let wi = sim.declare_war("river", "hill", CasusBelli::Land, [45, 50]);
+    sim.end_war(wi, None);
+    for _ in 0..3 {
+        sim.remember("river", "hill", MemoryKind::Raid, -0.3);
+    }
+    assert!(sim.proclaim_war(0, "hill").is_err());
+    assert!(has_active_treaty(&sim.treaties, "river", "hill", sim.tick_count));
+    sim.tick_count = sim.treaties[0].expires_tick;
+    assert!(sim.proclaim_war(0, "hill").is_ok());
+}

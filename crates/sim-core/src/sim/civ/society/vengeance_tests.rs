@@ -177,3 +177,35 @@ fn what_is_kept_is_bounded() {
     }
     assert_eq!(sim.diplomacy.losses.len(), LOSSES_EACH);
 }
+
+#[test]
+fn meeting_the_killers_people_ends_in_payment_or_reproach_at_either_speed() {
+    for stride in [1, 256] {
+        let meet = |wealth: u32, x: f32| {
+            let mut sim = killing(Harm::War);
+            for i in KILLER..VISITOR {
+                sim.organisms[i].wealth = wealth;
+                sim.organisms[i].traits.social_tendency = 0.9;
+            }
+            sim.organisms[MOURNER].traits.aggression = 0.9;
+            sim.organisms[FELLOW].x = x;
+            crate::sim::beat::set_span(stride);
+            for turn in 1..=4_800 / stride {
+                sim.tick_count = 5_000 + turn * stride;
+                sim.tick_reckonings();
+            }
+            crate::sim::beat::set_span(1);
+            sim.diplomacy.stats
+        };
+        let rich = meet(50, 31.0);
+        assert_eq!(
+            rich.blood_prices + rich.vengeance,
+            1,
+            "stride {stride}: settled once"
+        );
+        let poor = meet(0, 31.0);
+        assert_eq!((poor.blood_prices, poor.vengeance), (0, 1), "stride {stride}");
+        let apart = meet(0, 60.0);
+        assert_eq!((apart.blood_prices, apart.vengeance), (0, 0), "stride {stride}");
+    }
+}
