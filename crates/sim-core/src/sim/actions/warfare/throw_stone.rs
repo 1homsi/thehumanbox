@@ -4,7 +4,10 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let lid = ctx.lid.clone();
     let pick = ctx.near.iter().copied().find(|&k| {
         let o = &ctx.sim.organisms[k];
-        o.lineage_id != lid && ctx.sim.organisms[ctx.idx].attitude_toward(&o.lineage_id) < -0.10
+        // Someone already dying of another's blow is left to it, or this one would be blamed for the death.
+        o.health > 0.0
+            && o.lineage_id != lid
+            && ctx.sim.organisms[ctx.idx].attitude_toward(&o.lineage_id) < -0.10
     });
     let Some(ki) = pick else {
         ctx.think("no target for a stone");

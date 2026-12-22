@@ -209,3 +209,62 @@ fn meeting_the_killers_people_ends_in_payment_or_reproach_at_either_speed() {
         assert_eq!((apart.blood_prices, apart.vengeance), (0, 0), "stride {stride}");
     }
 }
+
+#[test]
+fn nobody_pays_for_a_loss_a_treaty_has_settled() {
+    let mut sim = killing(Harm::War);
+    sim.organisms[FELLOW].wealth = 5;
+    assert!(sim.owed_blood_price(FELLOW, &[MOURNER]).is_some());
+    let now = sim.tick_count;
+    let kind = TreatyKind::NonAggression;
+    establish_treaty(
+        &mut sim.treaties,
+        &mut sim.organisms,
+        "hill",
+        "river",
+        kind,
+        now,
+        now + 9_000,
+    );
+    assert_eq!(sim.diplomacy.losses.len(), 1, "not cleared away yet");
+    assert_eq!(sim.owed_blood_price(FELLOW, &[MOURNER]), None);
+    assert!(!sim.pay_blood_price(FELLOW, MOURNER));
+    assert_eq!(sim.organisms[FELLOW].wealth, 5);
+}
+
+#[test]
+fn a_killer_who_dies_of_old_age_leaves_nothing_to_avenge() {
+    let left = |old: bool| {
+        let mut sim = killing(Harm::War);
+        let killer = sim.organisms[KILLER].id;
+        if old {
+            sim.organisms[KILLER].age = sim.organisms[KILLER].max_age * 4;
+        }
+        sim.tick();
+        let alive = sim.organisms.iter().any(|o| o.id == killer && o.alive);
+        assert_eq!(alive, !old);
+        sim.diplomacy.losses.len()
+    };
+    assert_eq!((left(false), left(true)), (1, 0));
+}
+
+#[test]
+fn a_stone_does_not_take_the_blame_for_someone_already_dying() {
+    let throw = |health: f32| {
+        let mut sim = killing(Harm::War);
+        for i in (0..KILLER).filter(|&i| i != DEAD) {
+            sim.organisms[i].x = 200.0;
+        }
+        let (killer, fellow) = (sim.organisms[KILLER].id, sim.organisms[FELLOW].id);
+        sim.organisms[FELLOW].update_attitude("hill", -0.6);
+        let o = &mut sim.organisms[DEAD];
+        (o.alive, o.health, o.x, o.y) = (true, health, 31.0, 50.0);
+        act(&mut sim, FELLOW, |ctx| {
+            crate::sim::actions::warfare::apply(193, ctx)
+        });
+        let by = sim.organisms[DEAD].last_blow;
+        (by == Some(killer), by == Some(fellow))
+    };
+    assert_eq!(throw(0.0), (true, false));
+    assert_eq!(throw(0.5), (false, true));
+}

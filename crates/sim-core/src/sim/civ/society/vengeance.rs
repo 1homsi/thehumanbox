@@ -69,10 +69,9 @@ impl Simulation {
     /// `dead` has been killed: when it was by someone's hand, the close family keep it.
     pub(crate) fn record_killing(&mut self, dead: usize, harm: Harm) {
         let now = self.tick_count;
+        let dead_id = self.organisms[dead].id;
+        self.lay_to_rest_losses_to(dead_id);
         let fallen = &self.organisms[dead];
-        let dead_id = fallen.id;
-        // Whoever they had killed themselves is avenged.
-        self.diplomacy.losses.retain(|l| l.killer != Some(dead_id));
         if !matches!(harm, Harm::War | Harm::Fight | Harm::Murder) {
             return;
         }
@@ -126,6 +125,20 @@ impl Simulation {
         }
         let over = self.diplomacy.losses.len().saturating_sub(LOSSES_KEPT);
         self.diplomacy.losses.drain(..over);
+    }
+
+    /// `killer` is dead, of whatever cause: there is nobody left to avenge their victims on.
+    pub(crate) fn lay_to_rest_losses_to(&mut self, killer: Sym) {
+        self.diplomacy.losses.retain(|l| l.killer != Some(killer));
+    }
+
+    /// Whether `mourner` still holds a death against `by`.
+    fn holds_against(&self, mourner: usize, by: Sym) -> bool {
+        let o = &self.organisms[mourner];
+        self.diplomacy
+            .losses
+            .iter()
+            .any(|l| l.mourner == o.id && l.by == by && self.still_mourned(l, o.lineage_id))
     }
 
     /// Whether a loss still calls for vengeance, for a mourner who belongs to `us`.
@@ -216,21 +229,15 @@ impl Simulation {
     /// Someone near who has lost family to `payer`'s people and can be paid for it.
     pub(crate) fn owed_blood_price(&self, payer: usize, near: &[usize]) -> Option<usize> {
         let us = self.organisms[payer].lineage_id;
-        near.iter().copied().find(|&k| {
-            let o = &self.organisms[k];
-            o.lineage_id != us
-                && self
-                    .diplomacy
-                    .losses
-                    .iter()
-                    .any(|l| l.mourner == o.id && l.by == us)
-        })
+        near.iter()
+            .copied()
+            .find(|&k| self.organisms[k].lineage_id != us && self.holds_against(k, us))
     }
 
     /// `payer` pays `mourner` for the dead of their family, out of their own savings.
     pub(crate) fn pay_blood_price(&mut self, payer: usize, mourner: usize) -> bool {
         let (who, by) = (self.organisms[mourner].id, self.organisms[payer].lineage_id);
-        if self.organisms[payer].wealth < BLOOD_PRICE {
+        if self.organisms[payer].wealth < BLOOD_PRICE || !self.holds_against(mourner, by) {
             return false;
         }
         self.organisms[payer].wealth -= BLOOD_PRICE;

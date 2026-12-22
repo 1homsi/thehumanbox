@@ -269,6 +269,9 @@ impl Simulation {
             self.note_death(&lineage, cause);
             self.history.record_death(self.tick_count);
             let id = self.organisms[idx].id;
+            if killed_by.is_none() {
+                self.lay_to_rest_losses_to(id);
+            }
             self.fallen.push_back((id.to_string(), self.tick_count));
             while self.fallen.len() > 96 {
                 self.fallen.pop_front();

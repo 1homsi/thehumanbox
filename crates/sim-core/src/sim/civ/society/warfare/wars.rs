@@ -353,7 +353,8 @@ impl Simulation {
         declares: bool,
     ) -> Vec<Battle> {
         let mut out = Vec::with_capacity(battles.len());
-        for mut battle in battles {
+        let mut declared: Vec<(usize, usize)> = Vec::new();
+        for battle in battles {
             let (Some(a), Some(d)) = (
                 battle.attackers.first().cloned(),
                 battle.defenders.first().cloned(),
@@ -372,9 +373,13 @@ impl Simulation {
                 continue;
             }
             let wi = self.declare_war(&a, &d, reason, [battle.location.0, battle.location.1]);
-            self.join_allies(&mut battle, wi);
             self.diplomacy.wars[wi].battles.push(battle.id.clone());
+            declared.push((out.len(), wi));
             out.push(battle);
+        }
+        // Only once every war of the day is declared is it known who is free to march beside someone else.
+        for (i, wi) in declared {
+            self.join_allies(&mut out[i], wi);
         }
         out
     }

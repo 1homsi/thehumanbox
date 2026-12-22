@@ -124,6 +124,18 @@ impl Simulation {
             .iter()
             .position(|w| w.active() && w.opposes(&us, them))
         {
+            if !self.diplomacy.wars[wi].between(&us, them) {
+                let war = &self.diplomacy.wars[wi];
+                let engaged = self.engaged_lineages();
+                if war
+                    .allies
+                    .iter()
+                    .chain(&war.attacker_allies)
+                    .any(|l| (*l == us || l == them) && engaged.contains(l))
+                {
+                    return Err("an ally cannot leave the war in the middle of a battle");
+                }
+            }
             self.diplomacy.stats.wars_ended_by_signing += 1;
             if self.diplomacy.wars[wi].between(&us, them) {
                 let winner = self.leader_by_score(wi);

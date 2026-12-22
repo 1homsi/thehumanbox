@@ -129,6 +129,10 @@ impl Simulation {
             Side::Attack => (a, d),
             Side::Defend => (d, a),
         };
+        let against = match side {
+            Side::Attack => battle.defenders.clone(),
+            Side::Defend => battle.attackers.clone(),
+        };
         let war = self.diplomacy.wars[wi].clone();
         let now = self.tick_count;
         let front = battle.location;
@@ -160,8 +164,10 @@ impl Simulation {
                 || war
                     .foes()
                     .any(|(x, y)| (x == lead && y == l) || (y == lead && x == l))
-                || self.bond(l, &foe, Side::Defend).is_some()
-                || has_active_treaty(&self.treaties, l, &foe, now)
+                // Nobody fights a friend, or someone they have signed with, on any part of the other side.
+                || against.iter().any(|e| {
+                    self.bond(l, e, Side::Defend).is_some() || has_active_treaty(&self.treaties, l, e, now)
+                })
             {
                 continue;
             }

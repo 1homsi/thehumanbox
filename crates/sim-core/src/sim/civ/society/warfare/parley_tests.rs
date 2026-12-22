@@ -222,3 +222,28 @@ fn a_ruler_keeps_a_signed_peace_until_it_runs_out() {
     sim.tick_count = sim.treaties[0].expires_tick;
     assert!(sim.proclaim_war(0, "hill").is_ok());
 }
+
+#[test]
+fn an_ally_cannot_leave_in_the_middle_of_a_battle() {
+    let mut sim = world(&[
+        ("river", 20, (30.0, 50.0)),
+        ("hill", 12, (60.0, 50.0)),
+        ("ford", 12, (40.0, 60.0)),
+        ("marsh", 12, (60.0, 60.0)),
+    ]);
+    sim.diplomacy = Default::default();
+    sim.tick_count = 1_000;
+    let wi = sim.declare_war("ford", "hill", CasusBelli::Land, [45, 50]);
+    sim.diplomacy.wars[wi].attacker_allies.push("river".into());
+    sim.diplomacy.wars[wi].allies.push("marsh".into());
+    sim.organisms[0].is_leader = true;
+    // River fights hill today while marsh sits it out.
+    let battle = super::super::wars_tests::border_battle("river", "hill", (45, 50), &sim);
+    let id = battle.id.clone();
+    sim.battles.push(battle);
+    assert!(sim.conclude_peace(0, "marsh").is_err());
+    assert!(sim.diplomacy.wars[0].fights("river") && sim.treaties.is_empty());
+    finish(&mut sim, &id, BattleOutcome::DefenderVictory);
+    assert_eq!(sim.conclude_peace(0, "marsh"), Ok(()));
+    assert!(!sim.diplomacy.wars[0].fights("river"));
+}
