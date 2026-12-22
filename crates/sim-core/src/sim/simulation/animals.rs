@@ -23,6 +23,31 @@ pub(super) const SUMMONED_ALARM: f32 = 10.0;
 /// Damage a bite from a hunting summoned wolf does (a wild wolf does 0.12): a few bites kill a person.
 const SUMMONED_BITE_DAMAGE: f32 = 0.30;
 
+/// Energy below which someone with nothing to eat takes any animal they can.
+const HUNGRY_HUNTER: f32 = 0.5;
+/// Age from which people take on a wolf or a bear (as in the fight after a bite).
+const FIGHTING_AGE: u32 = 700;
+
+/// Whether someone has a reason to kill an animal within their reach: food they can eat or carry, a hide
+/// for a winter coat, or a beast about to bite. Nobody takes on a beast for the larder.
+fn worth_taking(o: &Organism, a: &Animal, apart: i32) -> bool {
+    let no_coat = !o.has_tool(crate::sim::actions::crafting::clothing::COAT)
+        && !o.has_tool("leather")
+        && !o.has_tool("cloth");
+    let hungry = o.energy < HUNGRY_HUNTER && o.inv_food == 0;
+    match a.kind {
+        AnimalKind::Wolf | AnimalKind::Bear => {
+            let bites = (a.is_hunting() || a.hunting) && apart <= 1;
+            bites || (o.age >= FIGHTING_AGE && (hungry || no_coat))
+        }
+        AnimalKind::Fox => hungry || no_coat,
+        AnimalKind::Bird | AnimalKind::Fish | AnimalKind::Chicken => {
+            hungry || o.room_for(crate::organism::organism::Carried::Food) > 0
+        }
+        _ => hungry || no_coat || o.room_for(crate::organism::organism::Carried::Food) > 0,
+    }
+}
+
 impl Simulation {
     pub(super) fn tick_animals(&mut self, org_idx_by_id: &FxHashMap<crate::intern::Sym, usize>) {
         self.tick_animal_census();
@@ -668,6 +693,9 @@ impl Simulation {
                 let manh = (ox - ax).abs() + (oy - ay).abs();
                 if manh <= 2 {
                     if matches!(animal.kind, AnimalKind::Dog) {
+                        continue;
+                    }
+                    if !worth_taking(org, animal, manh) {
                         continue;
                     }
                     let base_p = match animal.kind {

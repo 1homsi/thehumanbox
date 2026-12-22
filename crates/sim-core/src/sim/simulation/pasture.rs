@@ -13,6 +13,7 @@ use crate::sim::beat;
 pub(super) const PATCH: usize = 8;
 const COLS: usize = WIDTH.div_ceil(PATCH);
 const ROWS: usize = HEIGHT.div_ceil(PATCH);
+pub(super) const PATCHES: usize = COLS * ROWS;
 /// Ticks between two rounds of regrowth.
 const REGROW_STEP: u64 = 100;
 /// Ticks in which bare pasture grows back in an ordinary growing season (`seasons::food_season` 1.0).
@@ -47,13 +48,13 @@ pub struct Pasture {
 impl Default for Pasture {
     fn default() -> Self {
         Pasture {
-            cropped: vec![0.0; COLS * ROWS],
-            soil: vec![0.0; COLS * ROWS],
+            cropped: vec![0.0; PATCHES],
+            soil: vec![0.0; PATCHES],
         }
     }
 }
 
-fn patch(x: i32, y: i32) -> Option<usize> {
+pub(super) fn patch(x: i32, y: i32) -> Option<usize> {
     WorldGrid::in_bounds(x, y).then(|| (y as usize / PATCH) * COLS + x as usize / PATCH)
 }
 

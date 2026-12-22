@@ -581,7 +581,18 @@ impl Animal {
         // always stalk, and only people. A summoned pack out at night
         // stalks people and the livestock in the pens too.
         let monster = self.kind.monster();
-        if monster || (self.kind.predator() && (self.energy <= PREDATOR_HUNGRY_ENERGY || self.hunting)) {
+        // A wild predator keeps clear of people, and of game and food beside them, until it is starving.
+        let shy = self.kind.predator()
+            && !self.is_tame()
+            && !self.hunting
+            && self.energy >= PREDATOR_STARVING_ENERGY;
+        let by_people = |x: f32, y: f32| {
+            shy && org_positions
+                .iter()
+                .any(|&(ox, oy)| (ox - x).abs() + (oy - y).abs() < GIVES_WAY)
+        };
+        let hunts = self.kind.predator() && (self.energy <= PREDATOR_HUNGRY_ENERGY || self.hunting);
+        if monster || (hunts && !by_people(self.x, self.y)) {
             let prey: &[(f32, f32)] = if monster { &[] } else { prey_positions };
             let raid: &[(f32, f32)] = if self.hunting && !monster {
                 livestock_positions
@@ -596,15 +607,11 @@ impl Animal {
                 }
                 None => (prey, raid),
             };
-            // A wild predator goes after game; only a starving one goes looking for people.
-            let people: &[(f32, f32)] = if monster || self.hunting || self.energy < HUNGRY_ENERGY {
-                org_positions
-            } else {
-                &[]
-            };
+            let people: &[(f32, f32)] = if shy { &[] } else { org_positions };
             let target = prey
                 .iter()
                 .chain(raid.iter())
+                .filter(|&&(x, y)| !by_people(x, y))
                 .chain(people.iter())
                 .map(|&(ox, oy)| ((ox - self.x).abs() + (oy - self.y).abs(), ox, oy))
                 .filter(|&(d, _, _)| d < 20.0)
@@ -642,8 +649,7 @@ impl Animal {
             return;
         }
 
-        let gives_way = self.kind.predator() && !self.is_tame() && !self.hunting && !self.is_hungry();
-        let flee_r = if gives_way {
+        let flee_r = if shy {
             GIVES_WAY
         } else {
             self.kind.flee_radius() * (1.0 + self.wary)
@@ -689,7 +695,9 @@ impl Animal {
             let mut best_t = (ix, iy);
             for ddx in -10i32..=10 {
                 for ddy in -10i32..=10 {
-                    if grid.get(ix + ddx, iy + ddy) == Tile::Food {
+                    if grid.get(ix + ddx, iy + ddy) == Tile::Food
+                        && !by_people((ix + ddx) as f32, (iy + ddy) as f32)
+                    {
                         let d = ddx.abs() + ddy.abs();
                         if d < best_d {
                             best_d = d;
@@ -829,7 +837,9 @@ pub struct AnimalJson {
 
 /// Energy below which a grown animal (not a monster) is hungry and goes looking for food.
 pub const HUNGRY_ENERGY: f32 = 0.55;
-/// How far (Manhattan tiles) a wild predator that is not hungry keeps from people.
+/// Energy below which a wild predator loses its fear of people and hunts them too.
+const PREDATOR_STARVING_ENERGY: f32 = 0.25;
+/// How far (Manhattan tiles) a wild predator that is not starving keeps from people.
 const GIVES_WAY: f32 = 7.0;
 /// Energy at or below which a predator hunts (the same bar the attack rule uses).
 pub const PREDATOR_HUNGRY_ENERGY: f32 = 0.85;
@@ -959,6 +969,29 @@ mod tests {
         assert!(frame(&Animal::new(7, 10.0, 10.0, AnimalKind::Deer))
             .get("tame")
             .is_none());
+    }
+
+    #[test]
+    fn a_wolf_leaves_game_beside_people_alone_until_it_starves() {
+        let mut grid = WorldGrid::new(7);
+        for x in 30..=70 {
+            for y in 30..=70 {
+                grid.set(x, y, Tile::Grass);
+            }
+        }
+        let hunt = |energy: f32, people: &[(f32, f32)]| {
+            let mut wolf = Animal::new(1, 40.0, 50.0, AnimalKind::Wolf);
+            wolf.energy = energy;
+            let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(3);
+            for _ in 0..12 {
+                wolf.tick(&grid, people, &[(52.0, 50.0)], &[], &[], &mut rng);
+            }
+            wolf.x
+        };
+        let person = [(54.0, 50.0)];
+        assert!(hunt(0.5, &[]) > 49.0, "a hungry wolf runs down game");
+        assert!(hunt(0.5, &person) < 49.0, "it came for game beside a person");
+        assert!(hunt(0.2, &person) > 49.0, "a starving wolf has no fear");
     }
 
     #[test]

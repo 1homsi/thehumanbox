@@ -5,6 +5,7 @@
 //! leave poor pasture, and in autumn walk to milder ground and home in spring.
 
 use super::herds::herding;
+use super::pasture::{patch, PATCH, PATCHES};
 use super::*;
 use crate::organism::animal::Animal;
 use crate::sim::beat;
@@ -42,6 +43,9 @@ const NEW_LAND: i32 = 70;
 const POOR_PASTURE: f32 = 0.3;
 /// The usual temperature a herd winters at or above: winter takes twelve degrees off it.
 const WINTER_MILD: f32 = 12.0;
+
+/// How close (tiles, each way) to someone's home the land belongs to people, and predators do not live.
+const HOME_LAND: i32 = 12;
 
 /// Ticks a kind must be gone before a few wander in from beyond the map; sooner in an almost empty world.
 const ABSENCE: u64 = YEAR_LENGTH_TICKS;
@@ -201,7 +205,39 @@ fn clear_walk(grid: &WorldGrid, kind: AnimalKind, from: (i32, i32), to: (i32, i3
     true
 }
 
+/// The lie of the land while the herds choose where to live: who is where, and the patches near homes.
+struct Lie {
+    index: SpatialIndex,
+    settled: Vec<bool>,
+}
+
+impl Lie {
+    /// Predators do not live beside people.
+    fn closed_to(&self, kind: AnimalKind, (x, y): (i32, i32)) -> bool {
+        kind.predator() && patch(x, y).is_some_and(|p| self.settled[p])
+    }
+}
+
 impl Simulation {
+    fn lie_of_the_land(&self) -> Lie {
+        let mut settled = vec![false; PATCHES];
+        let step = PATCH as i32;
+        for o in self.organisms.iter().filter(|o| o.alive) {
+            let (x, y) = (o.home_x as i32, o.home_y as i32);
+            for dy in (-HOME_LAND..=HOME_LAND).step_by(step as usize) {
+                for dx in (-HOME_LAND..=HOME_LAND).step_by(step as usize) {
+                    if let Some(p) = patch(x + dx, y + dy) {
+                        settled[p] = true;
+                    }
+                }
+            }
+        }
+        Lie {
+            index: SpatialIndex::build_animals(&self.animals, 10),
+            settled,
+        }
+    }
+
     /// A tile this kind can live on: its own habitat if any turns up, else any free ground.
     fn wild_spot(&mut self, kind: AnimalKind) -> Option<(i32, i32)> {
         let habitat = kind.habitat();
@@ -364,34 +400,36 @@ impl Simulation {
                 self.animals[i].homing = false;
             }
         }
-        let index = SpatialIndex::build_animals(&self.animals, 10);
+        let lie = self.lie_of_the_land();
         for i in 0..self.animals.len() {
             let a = &self.animals[i];
             if !roams(a) || a.kind.aquatic() || a.sleeping || a.away || a.homing {
                 continue;
             }
-            let herd = self.kin_near(&index, a.kind, a.x, a.y, CROWD_RANGE);
+            let herd = self.kin_near(&lie.index, a.kind, a.x, a.y, CROWD_RANGE);
             if herd.iter().any(|&j| self.animals[j].id < a.id) {
                 continue;
             }
             let (kind, x, y) = (a.kind, a.x, a.y);
-            if herd.len() < 2 {
-                self.seek_company(i);
-            } else if (herding(kind) && self.follow_the_seasons(i, &herd))
-                || (hunts_in_packs(kind) && self.follow_the_game(&index, i, &herd))
+            if self.leave_people(&lie, i, &herd) {
+                continue;
+            } else if herd.len() < 2 {
+                self.seek_company(&lie, i);
+            } else if (herding(kind) && self.follow_the_seasons(&lie, i, &herd))
+                || (hunts_in_packs(kind) && self.follow_the_game(&lie, i, &herd))
             {
                 continue;
             } else if herd.len() > PARTY
-                && herd.len() as f32 > CROWDED * self.room_for(&index, kind, x, y)
+                && herd.len() as f32 > CROWDED * self.room_for(&lie.index, kind, x, y)
                 && self.season() != "scarcity"
                 && self.rng.random::<f32>() < (LEAVE_CHANCE * steps as f32).min(0.8)
             {
-                self.send_out_young(&index, i, &herd);
+                self.send_out_young(&lie, i, &herd);
             } else if kind.grazes() {
                 let grazing = |sim: &Self, p: (i32, i32)| sim.pasture.quality_around(&sim.grid, p.0, p.1);
                 let now = grazing(self, (x as i32, y as i32));
                 if now < POOR_PASTURE {
-                    if let Some(to) = self.best_leg(i, now + 0.1, grazing) {
+                    if let Some(to) = self.best_leg(&lie, i, now + 0.1, grazing) {
                         self.move_herd(&herd, to);
                     }
                 }
@@ -407,14 +445,20 @@ impl Simulation {
     }
 
     /// The best place within a day's walk of an animal, if any scores above `least`.
-    fn best_leg(&self, i: usize, least: f32, score: impl Fn(&Self, (i32, i32)) -> f32) -> Option<(i32, i32)> {
+    fn best_leg(
+        &self,
+        lie: &Lie,
+        i: usize,
+        least: f32,
+        score: impl Fn(&Self, (i32, i32)) -> f32,
+    ) -> Option<(i32, i32)> {
         let a = &self.animals[i];
         let from = (a.x as i32, a.y as i32);
         let mut best = (least, None);
         for (dx, dy) in super::flocks::HEADINGS {
             for far in [12, 24] {
                 let to = (from.0 + dx * far, from.1 + dy * far);
-                if !WorldGrid::in_bounds(to.0, to.1) {
+                if !WorldGrid::in_bounds(to.0, to.1) || lie.closed_to(a.kind, to) {
                     continue;
                 }
                 let s = score(self, to);
@@ -426,8 +470,22 @@ impl Simulation {
         best.1
     }
 
+    /// Predators whose land people have settled move off it, to where there is most game.
+    fn leave_people(&mut self, lie: &Lie, i: usize, pack: &[usize]) -> bool {
+        let a = &self.animals[i];
+        if !a.range.is_some_and(|at| lie.closed_to(a.kind, at)) {
+            return false;
+        }
+        let there = |sim: &Self, p: (i32, i32)| sim.game_near(&lie.index, p.0 as f32, p.1 as f32) as f32;
+        let to = self.best_leg(lie, i, -1.0, there);
+        if let Some(to) = to {
+            self.move_herd(pack, to);
+        }
+        to.is_some()
+    }
+
     /// An animal with no others of its kind about goes to live with the nearest it can walk to.
-    fn seek_company(&mut self, i: usize) {
+    fn seek_company(&mut self, lie: &Lie, i: usize) {
         let a = &self.animals[i];
         let nearest = self
             .animals
@@ -440,10 +498,11 @@ impl Simulation {
             return;
         };
         let closer = |_: &Self, p: (i32, i32)| -((p.0 - x).abs() + (p.1 - y).abs()) as f32;
-        let to = if clear_walk(&self.grid, a.kind, (a.x as i32, a.y as i32), (x, y)) {
+        let open = clear_walk(&self.grid, a.kind, (a.x as i32, a.y as i32), (x, y));
+        let to = if open && !lie.closed_to(a.kind, (x, y)) {
             Some((x, y))
         } else {
-            self.best_leg(i, -d, closer)
+            self.best_leg(lie, i, -d, closer)
         };
         if let Some(to) = to {
             self.move_herd(&[i], to);
@@ -452,7 +511,7 @@ impl Simulation {
 
     /// Where winter will bite, a herd walks to milder ground in autumn, a leg at a time, and stops once it
     /// is mild enough. In spring it goes back the way it came. True while it is on the move.
-    fn follow_the_seasons(&mut self, i: usize, herd: &[usize]) -> bool {
+    fn follow_the_seasons(&mut self, lie: &Lie, i: usize, herd: &[usize]) -> bool {
         let a = &self.animals[i];
         let here = (a.x as i32, a.y as i32);
         let warmth = |sim: &Self, (x, y): (i32, i32)| {
@@ -469,7 +528,7 @@ impl Simulation {
                     return false;
                 }
                 let home = a.summer_range.or(a.range);
-                let Some(to) = self.best_leg(i, now + 0.5, warmth) else {
+                let Some(to) = self.best_leg(lie, i, now + 0.5, warmth) else {
                     return false;
                 };
                 for &j in herd {
@@ -487,7 +546,7 @@ impl Simulation {
                 let to = if clear_walk(&self.grid, a.kind, here, home) {
                     Some(home)
                 } else {
-                    self.best_leg(i, away, left)
+                    self.best_leg(lie, i, away, left)
                 };
                 // Home, or as near as the land lets them come.
                 let arrived = to.is_none() || to == Some(home);
@@ -503,14 +562,14 @@ impl Simulation {
     }
 
     /// A pack whose ground holds too little game for it moves to where there is more.
-    fn follow_the_game(&mut self, index: &SpatialIndex, i: usize, pack: &[usize]) -> bool {
+    fn follow_the_game(&mut self, lie: &Lie, i: usize, pack: &[usize]) -> bool {
         let a = &self.animals[i];
-        let game = self.game_near(index, a.x, a.y);
+        let game = self.game_near(&lie.index, a.x, a.y);
         if game as f32 >= pack.len() as f32 * PREY_PER_HUNTER {
             return false;
         }
-        let there = |sim: &Self, p: (i32, i32)| sim.game_near(index, p.0 as f32, p.1 as f32) as f32;
-        let to = self.best_leg(i, game as f32, there);
+        let there = |sim: &Self, p: (i32, i32)| sim.game_near(&lie.index, p.0 as f32, p.1 as f32) as f32;
+        let to = self.best_leg(lie, i, game as f32, there);
         if let Some(to) = to {
             self.move_herd(pack, to);
         }
@@ -518,7 +577,7 @@ impl Simulation {
     }
 
     /// The youngest grown animals of a crowded herd leave together for land their kind has not filled.
-    fn send_out_young(&mut self, index: &SpatialIndex, i: usize, herd: &[usize]) {
+    fn send_out_young(&mut self, lie: &Lie, i: usize, herd: &[usize]) {
         let kind = self.animals[i].kind;
         let mut party: Vec<usize> = herd
             .iter()
@@ -537,12 +596,15 @@ impl Simulation {
                 from.0 + self.rng.random_range(-NEW_LAND..=NEW_LAND),
                 from.1 + self.rng.random_range(-NEW_LAND..=NEW_LAND),
             );
-            if !WorldGrid::in_bounds(to.0, to.1) || !clear_walk(&self.grid, kind, from, to) {
+            if !WorldGrid::in_bounds(to.0, to.1)
+                || lie.closed_to(kind, to)
+                || !clear_walk(&self.grid, kind, from, to)
+            {
                 continue;
             }
             let (x, y) = (to.0 as f32, to.1 as f32);
-            let there = self.kin_near(index, kind, x, y, CROWD_RANGE).len() as f32;
-            let room = self.room_for(index, kind, x, y);
+            let there = self.kin_near(&lie.index, kind, x, y, CROWD_RANGE).len() as f32;
+            let room = self.room_for(&lie.index, kind, x, y);
             if there + party.len() as f32 > room * CROWDED {
                 continue;
             }
@@ -737,6 +799,26 @@ mod tests {
         sim.tick_wild_ranges();
         let wolves = || sim.animals.iter().filter(|a| a.kind == AnimalKind::Wolf);
         assert!(wolves().all(|a| a.range.unwrap().0 > 310 && a.homing));
+    }
+
+    #[test]
+    fn a_pack_moves_off_land_people_settle() {
+        let mut sim = Simulation::new(0x4E2D);
+        let mut settler = sim.organisms.swap_remove(0);
+        (settler.home_x, settler.home_y) = (300.0, 200.0);
+        let mut sim = empty_land(Biome::Forest);
+        sim.organisms.push(settler);
+        place(&mut sim, AnimalKind::Wolf, 3, 300, 200);
+        place(&mut sim, AnimalKind::Deer, 12, 300, 206);
+        let ranges = |sim: &Simulation, kind: AnimalKind| -> Vec<(i32, i32)> {
+            let of_kind = sim.animals.iter().filter(|a| a.kind == kind);
+            of_kind.map(|a| a.range.unwrap()).collect()
+        };
+        sim.tick_count = 110;
+        sim.tick_wild_ranges();
+        let off = |&(x, y): &(i32, i32)| (x - 300).abs().max((y - 200).abs()) > HOME_LAND;
+        assert!(ranges(&sim, AnimalKind::Wolf).iter().all(off));
+        assert!(!ranges(&sim, AnimalKind::Deer).iter().any(off), "game stays");
     }
 
     #[test]
