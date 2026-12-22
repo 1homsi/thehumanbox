@@ -288,7 +288,15 @@ impl AnimalKind {
     pub fn grazes(self) -> bool {
         matches!(
             self,
-            AnimalKind::Deer | AnimalKind::Sheep | AnimalKind::Cow | AnimalKind::Horse | AnimalKind::Rabbit
+            AnimalKind::Deer
+                | AnimalKind::Sheep
+                | AnimalKind::Cow
+                | AnimalKind::Horse
+                | AnimalKind::Rabbit
+                | AnimalKind::Goat
+                | AnimalKind::Zebra
+                | AnimalKind::Elephant
+                | AnimalKind::Kangaroo
         )
     }
     pub fn herds(self) -> bool {
@@ -331,6 +339,26 @@ impl AnimalKind {
             AnimalKind::PolarBear => &[Biome::Tundra, Biome::Taiga],
             AnimalKind::Kangaroo => &[Biome::Savanna, Biome::Grassland, Biome::Badlands],
             _ => &[],
+        }
+    }
+    /// How far (Manhattan tiles) this kind strays from the middle of the land it lives on.
+    pub fn range_reach(self) -> f32 {
+        match self {
+            AnimalKind::Rabbit
+            | AnimalKind::Chicken
+            | AnimalKind::Cat
+            | AnimalKind::Frog
+            | AnimalKind::Duck
+            | AnimalKind::Bee
+            | AnimalKind::Snake
+            | AnimalKind::Monkey => 12.0,
+            AnimalKind::Wolf
+            | AnimalKind::Bear
+            | AnimalKind::Lion
+            | AnimalKind::PolarBear
+            | AnimalKind::Bird
+            | AnimalKind::Eagle => 28.0,
+            _ => 20.0,
         }
     }
     /// Whether this kind can stand (or swim) on a tile.
@@ -430,6 +458,15 @@ pub struct Animal {
     /// A summoned wolf is out hunting this tick (it is night). Recomputed every tick, not saved.
     pub hunting: bool,
     pub pack_quarry: Option<(usize, f32, f32)>,
+    /// The middle of the land a wild animal lives on (see `wild_herds`). Old saves have none: it settles
+    /// where it stands.
+    pub range: Option<(i32, i32)>,
+    /// Where a herd that walked to milder ground for the winter came from, until it is back.
+    pub summer_range: Option<(i32, i32)>,
+    /// Walking back to its land or on to new land. Not saved.
+    pub homing: bool,
+    /// Stopped to graze this tick. Recomputed every tick.
+    pub grazing: bool,
 }
 
 /// How far a kept animal may wander from its pen, in tiles: right beside it, inside the fence or
@@ -470,6 +507,10 @@ impl Animal {
             summoned: false,
             hunting: false,
             pack_quarry: None,
+            range: None,
+            summer_range: None,
+            homing: false,
+            grazing: false,
         }
     }
 
@@ -517,8 +558,10 @@ impl Animal {
         }
         let (ix, iy) = (self.x as i32, self.y as i32);
 
+        self.grazing = false;
+        // What the other wild animals eat comes off the land (see `pasture`).
         let on_food = grid.get(ix, iy) == Tile::Food;
-        if on_food && !self.kind.aquatic() && !self.kind.monster() {
+        if on_food && (self.kind.predator() || self.is_tame()) {
             self.energy = (self.energy + 0.04).min(1.0);
         }
         if self.kind.aquatic() && grid.get(ix, iy) == Tile::Water {
@@ -553,10 +596,16 @@ impl Animal {
                 }
                 None => (prey, raid),
             };
+            // A wild predator goes after game; only a starving one goes looking for people.
+            let people: &[(f32, f32)] = if monster || self.hunting || self.energy < HUNGRY_ENERGY {
+                org_positions
+            } else {
+                &[]
+            };
             let target = prey
                 .iter()
                 .chain(raid.iter())
-                .chain(org_positions.iter())
+                .chain(people.iter())
                 .map(|&(ox, oy)| ((ox - self.x).abs() + (oy - self.y).abs(), ox, oy))
                 .filter(|&(d, _, _)| d < 20.0)
                 .min_by(|(a, _, _), (b, _, _)| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
@@ -593,7 +642,12 @@ impl Animal {
             return;
         }
 
-        let flee_r = self.kind.flee_radius() * (1.0 + self.wary);
+        let gives_way = self.kind.predator() && !self.is_tame() && !self.hunting && !self.is_hungry();
+        let flee_r = if gives_way {
+            GIVES_WAY
+        } else {
+            self.kind.flee_radius() * (1.0 + self.wary)
+        };
         let nearest_org = if flee_r > 0.0 {
             org_positions
                 .iter()
@@ -645,10 +699,13 @@ impl Animal {
                 }
             }
             best_t
+        } else if let Some(home) = self.way_home() {
+            home
         } else {
             let tile = grid.get(ix, iy);
             // Grazers often stop to eat on grass.
             if self.kind.grazes() && matches!(tile, Tile::Grass | Tile::Food) && rng.random::<f32>() < 0.55 {
+                self.grazing = true;
                 return;
             }
             // Herd animals drift toward the nearest other grazer they can see.
@@ -676,6 +733,29 @@ impl Animal {
         if self.x == bx && self.y == by {
             // Blocked: turn so the next tick tries a new direction.
             self.heading = rng.random_range(0..8u8);
+        }
+    }
+
+    /// The middle of its land, once it has strayed off it and until it is well back.
+    fn way_home(&mut self) -> Option<(i32, i32)> {
+        let (hx, hy) = self.range?;
+        let away = (hx as f32 - self.x).abs() + (hy as f32 - self.y).abs();
+        let reach = self.kind.range_reach();
+        if away > reach {
+            self.homing = true;
+        } else if away <= reach / 4.0 {
+            self.homing = false;
+        }
+        self.homing.then_some((hx, hy))
+    }
+
+    /// As much of the walk home as `steps` allow, for a turn of many ticks.
+    pub fn walk_home(&mut self, grid: &WorldGrid, steps: u64) {
+        for _ in 0..steps {
+            let Some((hx, hy)) = self.way_home() else {
+                return;
+            };
+            self.move_toward(grid, self.x as i32, self.y as i32, hx, hy);
         }
     }
 
@@ -749,6 +829,8 @@ pub struct AnimalJson {
 
 /// Energy below which a grown animal (not a monster) is hungry and goes looking for food.
 pub const HUNGRY_ENERGY: f32 = 0.55;
+/// How far (Manhattan tiles) a wild predator that is not hungry keeps from people.
+const GIVES_WAY: f32 = 7.0;
 /// Energy at or below which a predator hunts (the same bar the attack rule uses).
 pub const PREDATOR_HUNGRY_ENERGY: f32 = 0.85;
 

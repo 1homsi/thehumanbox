@@ -183,6 +183,12 @@ pub struct SaveState {
     /// Wary game by patch of land: (patch x, patch y, wariness), sorted.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) game_wariness: Vec<(i32, i32, f32)>,
+    /// Grazed-down land (see `simulation::pasture`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) pasture: Vec<(u32, f32, f32)>,
+    /// Kinds with no wild pair left, by saved number, and since when.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) wild_gone_since: Vec<(u8, u64)>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) focus_points: Vec<(i32, i32, u64)>,
     #[serde(default)]

@@ -80,6 +80,16 @@ impl Simulation {
                 patches.sort_by_key(|&(x, y, _)| (x, y));
                 patches
             },
+            pasture: self.pasture.to_save(),
+            wild_gone_since: {
+                let mut gone: Vec<(u8, u64)> = self
+                    .wild_gone_since
+                    .iter()
+                    .map(|(&kind, &since)| (kind_code(kind), since))
+                    .collect();
+                gone.sort_unstable();
+                gone
+            },
             carcasses: self
                 .carcasses
                 .iter()

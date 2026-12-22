@@ -39,6 +39,7 @@ mod lineage;
 mod living;
 mod memory;
 mod organism_tick;
+pub(crate) mod pasture;
 mod schools;
 mod separation;
 mod strategy;
@@ -48,6 +49,7 @@ pub(crate) mod town_lod;
 mod tribe_chronicle;
 mod types;
 pub(crate) mod wary_game;
+mod wild_herds;
 mod wolf_packs;
 mod world;
 
@@ -253,6 +255,10 @@ pub struct Simulation {
     /// Wild animals of each censused kind at the last census (not saved: a
     /// reload takes a fresh census before it announces anything).
     pub(crate) animal_census: Vec<u32>,
+    /// How cropped the land is where wild animals graze.
+    pub(crate) pasture: pasture::Pasture,
+    /// Kinds with no wild pair left, and since when.
+    pub(crate) wild_gone_since: FxHashMap<AnimalKind, u64>,
     pub(crate) rng: ChaCha8Rng,
     pub last_immigration_tick: u64,
     pub(crate) cached_tribal_relations: serde_json::Value,
@@ -299,7 +305,7 @@ impl Simulation {
     pub fn new(seed: u64) -> Self {
         let mut sim = Self::on_grid(seed, WorldGrid::new(seed));
         sim.spawn_founders();
-        sim.spawn_animals(14);
+        sim.spawn_first_herds();
         sim
     }
 
@@ -461,6 +467,8 @@ impl Simulation {
             world_seed: seed,
             next_animal_id: 0,
             animal_census: Vec::new(),
+            pasture: Default::default(),
+            wild_gone_since: Default::default(),
             rng,
             last_immigration_tick: 0,
             cached_tribal_relations: serde_json::Value::Array(vec![]),

@@ -94,7 +94,10 @@ fn shift_coordinates(s: &mut SaveState, dx: i32, dy: i32) {
     for animal in &mut s.animals {
         animal.x += dx as f32;
         animal.y += dy as f32;
-        if let Some(p) = &mut animal.pen {
+        for p in [&mut animal.pen, &mut animal.range, &mut animal.summer_range]
+            .into_iter()
+            .flatten()
+        {
             shift_pair(p, dx, dy);
         }
     }

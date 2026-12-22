@@ -1,7 +1,7 @@
 //! Grazer herds: deer, sheep, cows and horses that find each other travel as
-//! one. Each herd has a leader (its lowest-id member, so the lead is stable),
-//! the others close up on it, and in the seasons when the grass moves the
-//! leaders set off: south as the year turns to decline, back north in recovery.
+//! one, and so do the wolves of a pack. Each herd has a leader (its lowest-id
+//! member, so the lead is stable) and the others close up on it. Where the herd
+//! lives and when it moves is decided in `wild_herds`.
 
 use super::*;
 
@@ -10,18 +10,8 @@ pub(super) const HERD_RANGE: f32 = 8.0;
 /// A herd member farther than this from its leader closes up.
 const CLOSE_UP_DISTANCE: f32 = 3.0;
 
-/// The heading (index into the animal headings) a herd leader takes this season:
-/// south in the decline, north in the recovery, and no set course otherwise.
-fn migration_heading(season: &str) -> Option<u8> {
-    match season {
-        // Headings: 0 north (0,-1), 1 south (0,1).
-        "decline" => Some(1),
-        "recovery" => Some(0),
-        _ => None,
-    }
-}
-
-fn herding(kind: AnimalKind) -> bool {
+/// Grazers that travel as a herd and move with the seasons.
+pub(super) fn herding(kind: AnimalKind) -> bool {
     matches!(
         kind,
         AnimalKind::Deer | AnimalKind::Sheep | AnimalKind::Cow | AnimalKind::Horse
@@ -36,51 +26,38 @@ impl Simulation {
         let grazers: Vec<usize> = (0..self.animals.len())
             .filter(|&i| {
                 let a = &self.animals[i];
-                a.alive && herding(a.kind) && !a.sleeping && !a.away && a.bonded_org.is_none() && !a.is_kept()
+                let pack = a.kind == AnimalKind::Wolf && a.pack_quarry.is_none() && !a.hunting;
+                a.alive && (herding(a.kind) || pack) && !a.sleeping && !a.away && !a.is_tame()
             })
             .collect();
-        let snap: Vec<(usize, AnimalKind, f32, f32)> = grazers
-            .iter()
-            .map(|&i| {
-                (
-                    self.animals[i].id,
-                    self.animals[i].kind,
-                    self.animals[i].x,
-                    self.animals[i].y,
-                )
-            })
-            .collect();
-        let season = self.season();
-        let migrating = migration_heading(season);
-
-        // The leader of each member: the lowest id of its kind within range.
-        let mut leader_of: Vec<Option<usize>> = vec![None; grazers.len()];
-        for (k, &(_, kind, x, y)) in snap.iter().enumerate() {
-            let mut lowest: Option<(usize, usize)> = None;
-            for (j, &(id, okind, ox, oy)) in snap.iter().enumerate() {
-                if okind != kind || (ox - x).abs() + (oy - y).abs() > HERD_RANGE {
-                    continue;
-                }
-                if lowest.is_none_or(|(best_id, _)| id < best_id) {
-                    lowest = Some((id, j));
-                }
-            }
-            leader_of[k] = lowest.map(|(_, j)| j);
+        // By animal, for the ones that herd: where each stood before anyone closed up.
+        let mut snap: Vec<Option<(usize, AnimalKind, f32, f32)>> = vec![None; self.animals.len()];
+        for &i in &grazers {
+            let a = &self.animals[i];
+            snap[i] = Some((a.id, a.kind, a.x, a.y));
         }
+        let index = SpatialIndex::build_animals(&self.animals, 8);
+        let mut near = Vec::new();
 
-        for k in 0..grazers.len() {
-            let ai = grazers[k];
-            let Some(lj) = leader_of[k] else { continue };
-            let (_, _, x, y) = snap[k];
-            if lj == k {
-                // A leader sets the course of the whole herd when the seasons move it.
-                if let Some(h) = migrating {
-                    self.animals[ai].heading = h;
-                }
+        for ai in grazers {
+            let Some((id, kind, x, y)) = snap[ai] else {
+                continue;
+            };
+            // The leader: the lowest id of its kind within range.
+            index.query_into(x as i32, y as i32, HERD_RANGE as i32, &mut near);
+            let leader = near
+                .iter()
+                .filter_map(|&j| snap[j])
+                .filter(|&(_, okind, ox, oy)| okind == kind && (ox - x).abs() + (oy - y).abs() <= HERD_RANGE)
+                .min_by_key(|&(oid, ..)| oid);
+            let Some((lead, _, lx, ly)) = leader else { continue };
+            if lead == id {
                 continue;
             }
-            let (_, _, lx, ly) = snap[lj];
             if (lx - x).abs() + (ly - y).abs() <= CLOSE_UP_DISTANCE || self.rng.random::<f32>() < 0.4 {
+                continue;
+            }
+            if self.animals[ai].homing {
                 continue;
             }
             let step = |d: f32| {
@@ -151,34 +128,6 @@ mod tests {
             "the herd should close up ({} -> {})",
             before,
             spread(&sim)
-        );
-    }
-
-    #[test]
-    fn herd_leaders_head_south_in_decline_and_north_in_recovery() {
-        let mut sim = Simulation::new(0xDEE3);
-        grassland(&mut sim);
-        sim.animals.clear();
-        for id in 1..=3usize {
-            sim.animals
-                .push(Animal::new(id, 50.0 + id as f32, 50.0, AnimalKind::Sheep));
-        }
-        // SEASON_LENGTH is 3000 ticks, and "decline" is the second season.
-        sim.tick_count = 3500;
-        sim.tick_herds();
-        assert_eq!(sim.animals[0].heading, 1, "the lead sheep turns south");
-        let follower_heading = sim.animals[1].heading;
-        sim.tick_herds();
-        assert_eq!(
-            sim.animals[1].heading, follower_heading,
-            "followers keep their own heading"
-        );
-
-        sim.tick_count = 9500;
-        sim.tick_herds();
-        assert_eq!(
-            sim.animals[0].heading, 0,
-            "the lead sheep turns north in recovery"
         );
     }
 }

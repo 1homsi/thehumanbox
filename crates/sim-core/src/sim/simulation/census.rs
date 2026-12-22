@@ -1,6 +1,6 @@
 //! The animal census: every 300 ticks the wild stock of each common kind is
 //! counted, and the chronicle records when a kind is thinning, has died out,
-//! or comes back. Recovery itself is the population floor in `tick_animals`.
+//! or comes back. Recovery itself is up to the animals (see `wild_herds`).
 
 use super::*;
 
