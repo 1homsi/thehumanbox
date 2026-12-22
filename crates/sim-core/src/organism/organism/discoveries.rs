@@ -74,12 +74,19 @@ hot_discoveries! {
 /// action gates care about stays in step. Eligibility checks run for every
 /// organism every tick and use the mask instead of looking each name up.
 /// A second, smaller mask covers the names in [`Hot`].
+///
+/// Each discovery also carries the days since it was last used or taught:
+/// learning it, using it again or passing it on sets the count back to zero.
+/// What is forgotten is remembered as once known, so learning it again is not
+/// a first.
 #[derive(Clone, Debug, Default)]
 pub struct Discoveries {
     set: BTreeSet<String>,
     mask: DiscoveryMask,
     hot: u64,
     known: Vec<u64>,
+    idle: Vec<u8>,
+    forgotten: Vec<u64>,
 }
 
 #[derive(Clone, Copy)]
@@ -151,6 +158,36 @@ pub fn known_ids(bits: &[u64]) -> impl Iterator<Item = u32> + '_ {
     })
 }
 
+/// What a group of people know between them.
+#[derive(Clone, Debug, Default)]
+pub struct KnownBits(Vec<u64>);
+
+impl KnownBits {
+    pub fn add(&mut self, known: &Discoveries) {
+        if self.0.len() < known.known.len() {
+            self.0.resize(known.known.len(), 0);
+        }
+        for (all, &theirs) in self.0.iter_mut().zip(&known.known) {
+            *all |= theirs;
+        }
+    }
+
+    pub fn knows(&self, name: &str) -> bool {
+        let id = discovery_id(name) as usize;
+        self.0
+            .get(id / 64)
+            .is_some_and(|word| word & (1 << (id % 64)) != 0)
+    }
+
+    pub fn learn(&mut self, name: &str) {
+        let id = discovery_id(name) as usize;
+        if self.0.len() <= id / 64 {
+            self.0.resize(id / 64 + 1, 0);
+        }
+        self.0[id / 64] |= 1 << (id % 64);
+    }
+}
+
 impl Discoveries {
     pub fn new() -> Self {
         Self::default()
@@ -181,7 +218,97 @@ impl Discoveries {
             self.known.resize(word + 1, 0);
         }
         self.known[word] |= 1 << (info.id % 64);
+        if let Some(word) = self.forgotten.get_mut(word) {
+            *word &= !(1 << (info.id % 64));
+        }
+        if self.idle.len() <= info.id as usize {
+            self.idle.resize(info.id as usize + 1, 0);
+        }
+        self.idle[info.id as usize] = 0;
         inserted
+    }
+
+    /// The discovery was used or taught just now.
+    pub fn touch(&mut self, id: u32) {
+        if let Some(days) = self.idle.get_mut(id as usize) {
+            *days = 0;
+        }
+    }
+
+    /// Days pass without a use, for everything known.
+    pub fn pass_days(&mut self, days: u8) {
+        for unused in &mut self.idle {
+            *unused = unused.saturating_add(days);
+        }
+    }
+
+    /// What is known but has not been used or taught for `days` or more.
+    pub fn unused_for(&self, days: u8) -> Vec<u32> {
+        known_ids(&self.known)
+            .filter(|&id| self.idle.get(id as usize).is_some_and(|&unused| unused >= days))
+            .collect()
+    }
+
+    /// Lose a discovery to disuse, remembering that it was once known.
+    pub fn forget(&mut self, name: &str) -> bool {
+        let removed = self.remove(name);
+        if removed {
+            let id = discovery_id(name) as usize;
+            if self.forgotten.len() <= id / 64 {
+                self.forgotten.resize(id / 64 + 1, 0);
+            }
+            self.forgotten[id / 64] |= 1 << (id % 64);
+        }
+        removed
+    }
+
+    pub fn once_knew(&self, name: &str) -> bool {
+        let id = discovery_id(name) as usize;
+        self.forgotten
+            .get(id / 64)
+            .is_some_and(|word| word & (1 << (id % 64)) != 0)
+    }
+
+    /// Days unused for each known discovery, in the order the set lists them.
+    /// Empty when everything is fresh.
+    pub fn days_unused(&self) -> Vec<u8> {
+        let days: Vec<u8> = self
+            .set
+            .iter()
+            .map(|name| self.idle.get(discovery_id(name) as usize).copied().unwrap_or(0))
+            .collect();
+        if days.iter().all(|&d| d == 0) {
+            return Vec::new();
+        }
+        days
+    }
+
+    pub fn forgotten(&self) -> Vec<String> {
+        let mut names: Vec<String> = known_ids(&self.forgotten)
+            .map(|id| discovery_name(id).to_string())
+            .collect();
+        names.sort_unstable();
+        names
+    }
+
+    /// Put back what a save recorded beside the names themselves.
+    pub fn restore(&mut self, days_unused: &[u8], forgotten: &[String]) {
+        let ids: Vec<u32> = self.set.iter().map(|name| discovery_id(name)).collect();
+        if ids.len() == days_unused.len() {
+            for (id, &days) in ids.into_iter().zip(days_unused) {
+                self.idle[id as usize] = days;
+            }
+        }
+        for name in forgotten {
+            let id = discovery_id(name) as usize;
+            if self.contains(name) {
+                continue;
+            }
+            if self.forgotten.len() <= id / 64 {
+                self.forgotten.resize(id / 64 + 1, 0);
+            }
+            self.forgotten[id / 64] |= 1 << (id % 64);
+        }
     }
 
     pub fn remove(&mut self, name: &str) -> bool {
@@ -204,6 +331,13 @@ impl Discoveries {
         self.mask = DiscoveryMask::default();
         self.hot = 0;
         self.known.clear();
+        self.idle.clear();
+        self.forgotten.clear();
+    }
+
+    /// Whether the body and everyday work ask about this discovery all the time.
+    pub fn in_daily_use(name: &str) -> bool {
+        HOT_NAMES.contains(&name)
     }
 
     pub fn known(&self) -> &[u64] {

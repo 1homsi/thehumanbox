@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::sim::civ::civ_tick::town::PARENT_REACH;
 use crate::sim::civ::land::land_memory::RESETTLE_REACH;
 use crate::sim::civ::society::relations::MemoryKind;
+use crate::sim::civ::society::tongues::{join_people, understanding};
 use crate::sim::civ::trade_routes::{route_is_embargoed, CaravanKind};
 use crate::sim::civ::warfare::{BattleOutcome, TreatyKind};
 use crate::sim::cosmos::DAY_LENGTH;
@@ -35,6 +36,8 @@ const MAX_MIGRATIONS: usize = 24;
 const WELCOME_MOOD: f32 = -0.1;
 const NEUTRAL: f32 = -0.05;
 const STRANGER: u8 = 1;
+/// Shared understanding from which newcomers are not strangers.
+const UNDERSTOOD: f32 = 0.4;
 const FRIENDLY: f32 = 0.2;
 const SETTLE_REACH: i32 = 40;
 const SETTLE_AWAY: i32 = 12;
@@ -251,7 +254,7 @@ impl Simulation {
         skip: &str,
     ) -> Option<(usize, Vec<[i32; 2]>)> {
         let lineage = &places[from].lineage;
-        let mut options: Vec<(u8, i32, u32, usize)> = places
+        let mut options: Vec<(u8, bool, i32, u32, usize)> = places
             .iter()
             .enumerate()
             .filter(|&(i, p)| {
@@ -264,14 +267,18 @@ impl Simulation {
             })
             .filter_map(|(i, p)| {
                 let kin = self.kinship(lineage, &p.lineage);
-                (kin > 0).then_some((u8::MAX - kin, chebyshev(p.centre, at), p.id, i))
+                (kin > 0).then(|| {
+                    // Among hosts of equal standing, go where they are understood.
+                    let foreign = understanding(self, lineage, &p.lineage) < UNDERSTOOD;
+                    (u8::MAX - kin, foreign, chebyshev(p.centre, at), p.id, i)
+                })
             })
             .collect();
         options.sort_unstable();
         options
             .into_iter()
             .take(4)
-            .find_map(|(_, _, _, i)| self.way_between(at, places[i].centre).map(|path| (i, path)))
+            .find_map(|(_, _, _, _, i)| self.way_between(at, places[i].centre).map(|path| (i, path)))
     }
 
     fn lost_battle_near(&self, lineage: &str, centre: [i32; 2]) -> bool {
@@ -807,7 +814,9 @@ impl Simulation {
         let welcome = migration.host == migration.lineage
             || host.is_some_and(|h| {
                 let p = &places[h];
-                let (food, room) = if self.kinship(&p.lineage, &migration.lineage) <= STRANGER {
+                let strangers = self.kinship(&p.lineage, &migration.lineage) <= STRANGER
+                    && understanding(self, &p.lineage, &migration.lineage) < UNDERSTOOD;
+                let (food, room) = if strangers {
                     (2 * HOST_FOOD, p.people.len() / 2)
                 } else {
                     (HOST_FOOD, p.people.len())
@@ -821,7 +830,7 @@ impl Simulation {
             let host_lineage = migration.host.clone();
             for &i in &walkers {
                 let o = &mut self.organisms[i];
-                o.lineage_id = host_lineage.clone().into();
+                join_people(o, host_lineage.as_str().into());
                 o.journey = None;
                 o.wander_target = None;
             }

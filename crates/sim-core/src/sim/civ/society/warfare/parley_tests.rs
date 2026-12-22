@@ -2,10 +2,11 @@ use super::super::wars_tests::{finish, world};
 use super::*;
 use crate::sim::actions::ctx::ActionCtx;
 use crate::sim::actions::governance;
+use crate::sim::civ::society::tongues::{speak_alike, speak_apart};
 use crate::sim::spatial::SpatialIndex;
 
 /// Two tribes of twenty, thirty tiles apart, the river tribe on bad terms with the hill tribe over old raids.
-/// Person 0 is of the river, person 20 of the hill, and they stand together.
+/// Person 0 is of the river, person 20 of the hill, and they stand together and speak one language.
 fn quarrel() -> Simulation {
     let mut sim = world(&[("river", 20, (30.0, 50.0)), ("hill", 20, (60.0, 50.0))]);
     for o in &mut sim.organisms {
@@ -18,6 +19,7 @@ fn quarrel() -> Simulation {
         sim.remember("river", "hill", MemoryKind::Raid, -0.2);
     }
     (sim.organisms[20].x, sim.organisms[20].y) = (31.0, 50.0);
+    speak_alike(&mut sim);
     sim
 }
 
@@ -162,6 +164,7 @@ fn a_wedding_between_two_tribes_at_war_ends_the_war() {
         let other = if o.lineage_id == "river" { "hill" } else { "river" };
         o.update_attitude(other, -0.6);
     }
+    speak_apart(&mut sim); // A wedding needs no talk of terms.
     sim.declare_war("river", "hill", CasusBelli::Land, [45, 50]);
     sim.join_tribes_by_marriage(1, 21);
     assert!(has_active_treaty(&sim.treaties, "river", "hill", sim.tick_count));
@@ -231,6 +234,7 @@ fn an_ally_cannot_leave_in_the_middle_of_a_battle() {
         ("ford", 12, (40.0, 60.0)),
         ("marsh", 12, (60.0, 60.0)),
     ]);
+    speak_alike(&mut sim);
     sim.diplomacy = Default::default();
     sim.tick_count = 1_000;
     let wi = sim.declare_war("ford", "hill", CasusBelli::Land, [45, 50]);
@@ -246,4 +250,72 @@ fn an_ally_cannot_leave_in_the_middle_of_a_battle() {
     finish(&mut sim, &id, BattleOutcome::DefenderVictory);
     assert_eq!(sim.conclude_peace(0, "marsh"), Ok(()));
     assert!(!sim.diplomacy.wars[0].fights("river"));
+}
+
+#[test]
+fn no_peace_of_any_kind_is_signed_on_terms_the_two_do_not_follow() {
+    // A draw that peoples without a word in common fail on.
+    let unlucky = (0..)
+        .map(<rand_chacha::ChaCha8Rng as rand::SeedableRng>::seed_from_u64)
+        .find(|rng| rng.clone().random::<f32>() >= FOLLOWED)
+        .unwrap();
+    let their_war = |sim: &mut Simulation| {
+        sim.declare_war("river", "hill", CasusBelli::Land, [45, 50]);
+    };
+    let an_allys_war = |sim: &mut Simulation| {
+        let wi = sim.declare_war("ford", "hill", CasusBelli::Land, [45, 50]);
+        sim.diplomacy.wars[wi].attacker_allies.push("river".into());
+    };
+    let no_war = |_: &mut Simulation| {};
+    let a_vassals_bond = |sim: &mut Simulation| {
+        sim.remember("hill", "river", MemoryKind::Aid, 0.3);
+        sim.treaties.push(Treaty {
+            lineage_a: "river".into(),
+            lineage_b: "hill".into(),
+            kind: TreatyKind::Vassalage,
+            signed_tick: 0,
+            expires_tick: 100_000,
+        });
+    };
+    type SetUp = fn(&mut Simulation);
+    let paths: [(&str, SetUp); 4] = [
+        ("their own war", their_war),
+        ("an ally's war", an_allys_war),
+        ("no war", no_war),
+        ("a vassal's bond", a_vassals_bond),
+    ];
+    for (path, set_up) in paths {
+        let mut sim = quarrel();
+        sim.organisms[0].is_leader = true;
+        set_up(&mut sim);
+        let treaties = sim.treaties.len();
+
+        speak_apart(&mut sim);
+        sim.rng = unlucky.clone();
+        let refused = sim.conclude_peace(0, "hill");
+        assert!(
+            refused.is_err_and(|why| why.contains("follow our terms")),
+            "{path}"
+        );
+        assert!(sim.diplomacy.wars.iter().all(|w| w.active()), "{path}");
+        assert!(sim.diplomacy.wars.iter().all(|w| w.fights("river")), "{path}");
+        assert_eq!(sim.diplomacy.stats.wars_ended_by_signing, 0, "{path}");
+        assert_eq!(sim.treaties.len(), treaties, "{path}");
+        assert!(
+            sim.treaties.iter().all(|t| t.kind == TreatyKind::Vassalage),
+            "{path}"
+        );
+
+        speak_alike(&mut sim);
+        sim.rng = unlucky.clone();
+        assert_eq!(sim.conclude_peace(0, "hill"), Ok(()), "{path}, in one language");
+        assert!(
+            has_active_treaty(&sim.treaties, "river", "hill", sim.tick_count),
+            "{path}"
+        );
+        assert!(
+            sim.treaties.iter().all(|t| t.kind == TreatyKind::NonAggression),
+            "{path}"
+        );
+    }
 }

@@ -616,7 +616,7 @@ pub(in crate::sim::civ) fn tick_teaching(sim: &mut Simulation) {
     }
     let spatial = SpatialIndex::build(&sim.organisms, 8);
     let mut buf: Vec<usize> = Vec::with_capacity(32);
-    let mut transfers: Vec<(usize, String)> = Vec::with_capacity(8);
+    let mut transfers: Vec<(usize, usize, String)> = Vec::with_capacity(8);
     for i in 0..n {
         let elder = &sim.organisms[i];
         if !elder.alive || !matches!(elder.age_stage(), AgeStage::Elder | AgeStage::Adult) {
@@ -661,11 +661,14 @@ pub(in crate::sim::civ) fn tick_teaching(sim: &mut Simulation) {
                 }
             }
             if let Some(name) = chosen {
-                transfers.push((j, name.to_string()));
+                transfers.push((i, j, name.to_string()));
             }
         }
     }
-    for (idx, name) in transfers {
+    for (teacher, idx, name) in transfers {
+        sim.organisms[teacher]
+            .discoveries
+            .touch(crate::organism::organism::discovery_id(&name));
         if sim.organisms[idx].discoveries.insert(name.clone()) {
             let oname = sim.organisms[idx].name.clone();
             push_event(

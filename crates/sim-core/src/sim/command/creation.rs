@@ -60,6 +60,7 @@ impl Simulation {
             child.parent_id = mother.to_string();
             child.father_id = Some(father.to_string());
         }
+        crate::sim::civ::society::tongues::speak_as_one(&mut self.organisms[before..]);
         let added = self.organisms.len() > before;
         self.report(if added { "family_arrived" } else { "world_full" }, 0, None);
         added

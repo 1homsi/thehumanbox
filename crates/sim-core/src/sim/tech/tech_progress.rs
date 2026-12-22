@@ -4,7 +4,7 @@ use rand_chacha::ChaCha8Rng;
 use std::collections::VecDeque;
 
 use super::tech_tree::all_tech;
-use crate::organism::organism::{Hot, Organism};
+use crate::organism::organism::{Hot, KnownBits, Organism};
 use crate::organism::skills::{self, Skill};
 use crate::sim::civ::government::{Government, LawKind};
 use crate::sim::simulation::Event;
@@ -305,6 +305,15 @@ fn spread_tribal_knowledge<'a>(
         if rng.random::<f32>() >= chance {
             continue;
         }
+        // Whoever is asked about it has it fresh in mind again. With few who know
+        // it they are asked often, so lore held by one or two people does not fade.
+        let first = rng.random_range(0..members.len());
+        if let Some(&teacher) = members[first..].iter().chain(&members[..first]).find(|&&m| {
+            let o = &organisms[m];
+            o.alive && o.discoveries.has_id(id)
+        }) {
+            organisms[teacher].discoveries.touch(id);
+        }
         learners.clear();
         learners.extend(members.iter().copied().filter(|&m| {
             let o = &organisms[m];
@@ -336,7 +345,7 @@ struct ResearchProfile {
 }
 
 /// The skill whose practice leads to `discovery`, if one does.
-fn discovery_skill(discovery: &str) -> Option<Skill> {
+pub(crate) fn discovery_skill(discovery: &str) -> Option<Skill> {
     let d = discovery.to_ascii_lowercase();
     let any = |words: &[&str]| words.iter().any(|w| d.contains(w));
     if any(&["medicine", "herb", "surgery", "health", "remedy", "vaccine"]) {
@@ -627,6 +636,16 @@ fn node_index() -> &'static NodeIndex {
             prerequisites,
         }
     })
+}
+
+/// Whether people who know `known` could follow an explanation of `name`.
+pub(crate) fn prerequisites_known(name: &str, known: &KnownBits) -> bool {
+    node_index()
+        .by_name
+        .get(name)
+        .into_iter()
+        .flatten()
+        .all(|&i| all_tech()[i].prerequisites.iter().all(|p| known.knows(p)))
 }
 
 fn node_evidence_kinds() -> &'static [Evidence] {

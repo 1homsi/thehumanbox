@@ -8,7 +8,7 @@ use crate::world::{
     tiles::Tile,
 };
 pub use discoveries::{
-    discovery_id, discovery_name, known_ids, Discoveries, DiscoveryMask, Hot, DISCOVERY_MASK_WORDS,
+    discovery_id, discovery_name, known_ids, Discoveries, DiscoveryMask, Hot, KnownBits, DISCOVERY_MASK_WORDS,
 };
 use rand::{Rng, RngExt};
 use serde::Serialize;
@@ -89,6 +89,8 @@ pub struct Organism {
     pub carrying_type: u8,
 
     pub vocabulary: Vocabulary,
+    /// How well this person speaks other peoples' languages, 0 to 1 (see `civ::society::tongues`).
+    pub tongues: BTreeMap<crate::intern::Sym, f32>,
     /// Dead people normally lose their words when the world is saved. This
     /// stays true for a parent who was never alive in this world, so a
     /// child's word history can still read what they said.
@@ -299,6 +301,7 @@ impl Organism {
             last_story_tick: 0,
             bedtime_day: None,
             life_log: VecDeque::new(),
+            tongues: BTreeMap::new(),
             discoveries: Discoveries::new(),
             home_x: x,
             home_y: y,

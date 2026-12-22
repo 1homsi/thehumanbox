@@ -32,6 +32,7 @@ impl Simulation {
         let first = self.organisms.len();
         self.place_founders();
         self.grow_founders(first);
+        crate::sim::civ::society::tongues::speak_as_one(&mut self.organisms);
     }
 
     fn place_founders(&mut self) {
@@ -304,6 +305,7 @@ impl Simulation {
             self.organisms.push(org);
         }
 
+        crate::sim::civ::society::tongues::speak_as_one(&mut self.organisms[start_idx..]);
         let n = self.organisms.len() - start_idx;
         for k in (0..n).step_by(2) {
             if k + 1 >= n {

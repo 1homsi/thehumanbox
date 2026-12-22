@@ -46,6 +46,13 @@ pub(crate) struct OrgSave {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) life_log: Vec<crate::organism::organism::LifeEvent>,
     pub(super) discoveries: Vec<String>,
+    /// Days since each discovery was used, in the same order; absent when all are fresh.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) discoveries_unused: Vec<u8>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) discoveries_forgotten: Vec<String>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub(super) tongues: std::collections::BTreeMap<crate::intern::Sym, f32>,
     pub(super) home_x: f32,
     pub(super) home_y: f32,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -323,6 +330,9 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         life_log_legacy: Vec::new(),
         life_log: o.life_log.iter().cloned().collect(),
         discoveries: o.discoveries.iter().cloned().collect(),
+        discoveries_unused: o.discoveries.days_unused(),
+        discoveries_forgotten: o.discoveries.forgotten(),
+        tongues: o.tongues.clone(),
         home_x: o.home_x,
         home_y: o.home_y,
         home_furniture: o.home_furniture.clone(),
@@ -483,7 +493,12 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
             })
             .collect()
     };
-    o.discoveries = s.discoveries.into_iter().collect();
+    let mut names = s.discoveries;
+    names.sort_unstable();
+    o.discoveries = names.into_iter().collect();
+    o.discoveries
+        .restore(&s.discoveries_unused, &s.discoveries_forgotten);
+    o.tongues = s.tongues;
     if s.home_x != 0.0 || s.home_y != 0.0 {
         o.home_x = s.home_x;
         o.home_y = s.home_y;

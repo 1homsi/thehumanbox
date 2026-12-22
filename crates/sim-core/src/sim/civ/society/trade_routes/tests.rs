@@ -367,7 +367,37 @@ fn neighbouring_trade_sim() -> Simulation {
     sim.buildings.clear();
     sim.buildings.push(completed_hut(1, "river", 100, 100));
     sim.buildings.push(completed_hut(2, "hill", 140, 110));
+    crate::sim::civ::society::tongues::speak_alike(&mut sim);
     sim
+}
+
+#[test]
+fn traders_without_a_common_language_wait_longer_and_get_less() {
+    use crate::sim::civ::society::tongues::{speak_alike, speak_apart};
+    let sold = |apart: bool| {
+        let mut sim = neighbouring_trade_sim();
+        if apart {
+            speak_apart(&mut sim);
+        } else {
+            speak_alike(&mut sim);
+        }
+        sim.organisms[0].specialty = Some("merchant".into());
+        open_merchant_routes(&mut sim);
+        sim.tick_count = 1_000;
+        sim.organisms[1].inv_food = 5;
+        run_merchant_caravans(&mut sim);
+        let price = sim.caravans[0].unit_price;
+        sim.caravans.clear();
+        sim.tick_count += CARAVAN_INTERVAL_TICKS;
+        sim.organisms[1].inv_food = 5;
+        run_merchant_caravans(&mut sim);
+        let on_time = sim.caravans.len();
+        sim.tick_count += CARAVAN_INTERVAL_TICKS / 2;
+        run_merchant_caravans(&mut sim);
+        (price, on_time, sim.caravans.len())
+    };
+    assert_eq!(sold(false), (4, 1, 1));
+    assert_eq!(sold(true), (3, 0, 1), "a brake, not a wall");
 }
 
 #[test]

@@ -56,6 +56,9 @@ impl Simulation {
             crate::sim::civ::society::relations::MemoryKind::Marriage,
             0.06,
         );
+        // Each people takes a word of the other's home; the couple learn the rest living together.
+        self.loan_word(&la, &lb);
+        self.loan_word(&lb, &la);
         let (na, nb) = (self.tribe_name(&la), self.tribe_name(&lb));
         let couple = format!("{} and {}", self.organisms[a].name, self.organisms[b].name);
         let hostile = (mood_a + mood_b) / 2.0 < WEDDING_PEACE_BELOW;
