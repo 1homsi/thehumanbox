@@ -1,7 +1,7 @@
 //! Books hold what a tribe knows. A book records one or two discoveries its
 //! author has, and its copies stand in one building: the tribe's library,
-//! school or scribe, or else the author's home. When the last person who knew
-//! something is gone, a reader who finds it on the shelf brings it back.
+//! school or scribe, or else the author's home. When nobody in the tribe
+//! still knows something, a reader who finds it on the shelf brings it back.
 //! A building that falls takes its books with it, and a conqueror carries
 //! some of the loser's away.
 
@@ -458,7 +458,7 @@ impl Simulation {
             tick,
             "culture",
             &who,
-            &format!("read '{title}' and brought back {what}, which no one living knew"),
+            &format!("read '{title}' and brought back {what}, which none of their people still knew"),
         );
     }
 
@@ -635,6 +635,30 @@ mod tests {
             passes(&mut sim, 60);
             assert_eq!(sim.organisms[1].discoveries.contains("herding"), written);
         }
+    }
+
+    #[test]
+    fn a_book_brings_back_what_only_strangers_still_know() {
+        let mut sim = town();
+        sim.organisms[0].discover("herding");
+        sim.write_books(&[0]);
+        let stranger = &mut sim.organisms[0];
+        stranger.lineage_id = "hill".into();
+        assert!(stranger.alive && stranger.discoveries.contains("herding"));
+        passes(&mut sim, 60);
+        let told: Vec<&str> = sim
+            .events
+            .iter()
+            .filter(|e| e.detail.contains("brought back"))
+            .map(|e| e.detail.as_str())
+            .collect();
+        let title = &sim.books[0].title;
+        assert_eq!(
+            told,
+            [format!(
+                "read '{title}' and brought back herding, which none of their people still knew"
+            )]
+        );
     }
 
     #[test]
