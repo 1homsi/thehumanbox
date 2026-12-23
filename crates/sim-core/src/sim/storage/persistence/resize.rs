@@ -173,6 +173,9 @@ fn shift_coordinates(s: &mut SaveState, dx: i32, dy: i32) {
             ((y * WIDTH + x) as u32, planting)
         })
         .collect();
+    // Pasture is kept by patch number, and the move is not a whole number of patches. The grass is simply lush
+    // again; it would have grown back within a season.
+    s.pasture.clear();
     for artwork in &mut s.artworks {
         shift_array(&mut artwork.location, dx, dy);
     }
