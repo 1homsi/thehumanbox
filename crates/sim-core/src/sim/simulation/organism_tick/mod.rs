@@ -1201,9 +1201,6 @@ impl Simulation {
             self.org_apply_choice(&mut f, choice);
             fled |= decide::retreating(f.new_thought.as_deref());
             self.org_act(&mut f);
-            if self.stride > 1 && f.decision_origin == crate::sim::tech::boats::TRAVEL {
-                self.sail_on(&mut f);
-            }
             // Breaking ice and filling a canteen is one visit, and so is a drink that tastes foul. Clean
             // open water retains the existing repeated-drink and infection accounting.
             let source = (f.action == DRINK)
@@ -1286,25 +1283,6 @@ impl Simulation {
         self.org_routines(&mut f);
         self.org_pairing(&mut f);
         self.org_mortality(&mut f);
-    }
-
-    /// A boat sails a tile a tick, so in a raced turn it goes on for the ticks the turn covers, or until it
-    /// lands or has to wait.
-    fn sail_on(&mut self, f: &mut OrgFrame<'_>) {
-        use crate::sim::tech::boats::{DRINK_ABOARD, TRAVEL};
-        for _ in 1..self.turn_every() {
-            if self.voyage_of(f.idx).is_none() {
-                break;
-            }
-            let Some((action, thought, origin @ (TRAVEL | DRINK_ABOARD))) = self.boat_action(f.idx) else {
-                break;
-            };
-            (f.action, f.decision_origin) = (action, origin);
-            if let Some(thought) = thought {
-                self.organisms[f.idx].think(&thought, self.tick_count);
-            }
-            self.org_act(f);
-        }
     }
 
     /// One person's whole turn on its own: sense, choose and act. The tick runs these parts for everyone

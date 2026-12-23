@@ -933,7 +933,6 @@ impl Simulation {
         let night = self.is_night();
         let seek = (SEEK + (steps / 2) as i32).min(SEEK_AT_MOST);
         let mut near = Vec::new();
-        // Someone on a voyage goes where the boat goes (see `sail_on`).
         let voyagers: HashSet<String> = self
             .vehicles
             .iter()
@@ -942,11 +941,22 @@ impl Simulation {
             .collect();
         for idx in 0..self.organisms.len() {
             let o = &self.organisms[idx];
-            if !o.alive || o.mounted_vehicle.is_some() || voyagers.contains(o.id.as_str()) {
+            if !o.alive || o.mounted_vehicle.is_some() {
                 continue;
             }
-            let at = (o.x as i32, o.y as i32);
             let mut steps = steps;
+            if voyagers.contains(o.id.as_str()) {
+                steps -= self.sail(idx, steps);
+                // Still aboard: the boat waits, and they wait with it unless they are out of food or water.
+                let o = &self.organisms[idx];
+                let needy =
+                    (o.hydration < NEEDY && o.inv_water == 0) || (o.energy < hungry && o.inv_food == 0);
+                if steps == 0 || (!needy && self.voyage_of(idx).is_some()) {
+                    continue;
+                }
+            }
+            let o = &self.organisms[idx];
+            let at = (o.x as i32, o.y as i32);
             if o.water_ticks > 0 || self.grid.is_wet(self.grid.get(at.0, at.1), at.0, at.1) {
                 let way = carried::way_to_nearest(
                     &self.grid,
@@ -1225,6 +1235,34 @@ impl Simulation {
         left
     }
 
+    /// A boat sails a tile a tick, so in a raced call it goes on for the ticks the call covers, or until it
+    /// lands or has to wait. Returns the ticks it took.
+    fn sail(&mut self, idx: usize, ticks: u64) -> u64 {
+        use crate::sim::tech::boats::{DRINK_ABOARD, TRAVEL};
+        for sailed in 0..ticks {
+            if self.voyage_of(idx).is_none() {
+                return sailed;
+            }
+            let Some((action, thought, origin)) = self.boat_action(idx) else {
+                return sailed;
+            };
+            match origin {
+                TRAVEL => {
+                    let (dx, dy) = DIRECTIONS[action];
+                    let o = &mut self.organisms[idx];
+                    o.x += dx as f32;
+                    o.y += dy as f32;
+                }
+                DRINK_ABOARD => self.take_a_drink(idx),
+                _ => return sailed,
+            }
+            if let Some(thought) = thought {
+                self.organisms[idx].think(&thought, self.tick_count);
+            }
+        }
+        ticks
+    }
+
     /// The way to the nearest clean water they reach in this call or have the time to walk to, else to any.
     fn way_to_water(&self, idx: usize, seek: i32, left: u64, otherwise: Option<(i32, i32)>) -> carried::Way {
         let o = &self.organisms[idx];
@@ -1323,12 +1361,15 @@ impl Simulation {
 
     /// Drinks whatever water is here, foul or not.
     fn drink_at_hand(&mut self, idx: usize) {
+        if self.organisms[idx].hydration < NEEDY {
+            self.take_a_drink(idx);
+        }
+    }
+
+    fn take_a_drink(&mut self, idx: usize) {
         let tick = self.tick_count;
         let o = &self.organisms[idx];
         let here = (o.x as i32, o.y as i32);
-        if o.hydration >= NEEDY {
-            return;
-        }
         if let Some((x, y)) = self.grid.drink_at(here.0, here.1) {
             let o = &mut self.organisms[idx];
             o.hydration = 1.0;

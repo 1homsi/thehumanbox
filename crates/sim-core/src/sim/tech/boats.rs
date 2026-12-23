@@ -814,20 +814,47 @@ mod aboard_tests {
     }
 
     #[test]
-    fn a_racing_world_sails_a_boat_across_in_one_turn_with_its_passenger() {
+    fn a_racing_world_sails_a_boat_across_and_its_passenger_eats_on_landing() {
         let mut sim = aboard(false);
         sim.stride = 256;
-        // Hungry, tired of waiting and with an errand elsewhere: none of it takes them off the boat.
+        for x in 113..=118 {
+            sim.grid.set(x, 100, Tile::Food);
+        }
+        // Hungry and with an errand elsewhere: neither takes them off a boat that can sail.
         let o = &mut sim.organisms[0];
         (o.energy, o.inv_food, o.wander_target) = (0.3, 0, Some((92, 100)));
-        // A raced turn comes round every other call.
-        sim.tick();
         sim.tick();
         let v = &sim.vehicles[0];
         assert_eq!((v.x, v.y), (112, 100), "the boat reached the far bank");
         assert!(v.occupants.is_empty(), "and landed its passenger");
         let o = &sim.organisms[0];
         assert_eq!((o.home_x as i32, o.home_y as i32), (112, 100));
+        assert!(o.alive && (o.energy > 0.3 || o.inv_food > 0), "who found a meal");
+    }
+
+    #[test]
+    fn a_passenger_waits_out_a_storm_in_a_racing_world_unless_they_go_hungry() {
+        for (energy, stays) in [(1.0, true), (0.3, false)] {
+            let mut sim = aboard(false);
+            for x in 92..=98 {
+                sim.grid.set(x, 100, Tile::Food);
+            }
+            sim.weather.kind = 2;
+            sim.tick_count = 300;
+            let o = &mut sim.organisms[0];
+            (o.energy, o.inv_food, o.wander_target) = (energy, 0, Some((92, 100)));
+            (o.inv_water, o.intent) = (4, None);
+            // They have somewhere to be, and on foot they would set off for it.
+            o.journey = Some(crate::organism::organism::Journey {
+                wedding: None,
+                target: (92, 100),
+                description: "walking".to_string(),
+                expires_at: 2_000,
+            });
+            let spatial = crate::sim::spatial::SpatialIndex::build(&sim.organisms, 10);
+            sim.carry_walks(20, &spatial);
+            assert_eq!(sim.organisms[0].x == 100.0, stays, "energy {energy}");
+        }
     }
 
     #[test]
