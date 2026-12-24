@@ -10,7 +10,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     ctx.sim.organisms[ctx.idx].inv_wood -= 1;
     {
         let me = &mut ctx.sim.organisms[ctx.idx];
-        me.infection = (me.infection - 0.15).max(0.0);
+        me.sickness.ease(0.15);
         me.health = (me.health + 0.05).min(1.0);
     }
     ctx.think("mixing an antidote");

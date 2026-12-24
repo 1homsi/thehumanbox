@@ -999,7 +999,7 @@ fn sick_residents_seek_food_and_water_before_resuming_isolation() {
         )
     };
     let mut patient = person("Ada", 50.);
-    patient.infection = 0.6;
+    patient.sickness.set_infection(0.6);
     patient.energy = 0.12;
     patient.hydration = 0.8;
     let family = [person("Bo", 49.), person("Cy", 51.)];

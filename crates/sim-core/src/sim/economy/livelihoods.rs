@@ -68,7 +68,7 @@ pub fn seeking(o: &Organism) -> bool {
         && o.shift.is_none()
         && o.work.is_none()
         && o.health > 0.4
-        && o.infection < 0.5
+        && o.sickness.infection() < 0.5
 }
 
 fn support_households(sim: &mut Simulation) {
@@ -187,7 +187,7 @@ mod tests {
             o.age = 5000;
             o.max_age = 10000;
             o.health = 1.;
-            o.infection = 0.;
+            o.sickness.set_infection(0.);
             o.aspiration = "".into();
             o.specialty = None;
             o.lineage_id = "red".into();

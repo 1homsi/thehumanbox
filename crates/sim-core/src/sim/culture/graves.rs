@@ -213,7 +213,7 @@ impl Simulation {
                     o.alive
                         && o.lineage_id.as_str() == lineage
                         && o.grief_ticks > 0
-                        && o.infection < 0.4
+                        && o.sickness.infection() < 0.4
                         && o.health > 0.45
                         && o.work.is_none()
                         && o.fear_level < 0.4

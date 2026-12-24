@@ -16,14 +16,14 @@ impl Simulation {
         for o in self.organisms.iter_mut() {
             if o.alive && (o.x - x).det_hypot(o.y - y) <= r {
                 people += 1;
-                if o.health < 1.0 || o.infection > 0.0 {
+                if o.health < 1.0 || o.sickness.infection() > 0.0 {
                     hurt += 1;
                     hurt_name = Some(o.name.clone());
                 }
                 o.health = 1.0;
                 o.energy = 1.0;
                 o.hydration = 1.0;
-                o.infection = 0.0;
+                o.sickness.set_infection(0.0);
                 healed += 1;
             }
         }
@@ -173,7 +173,7 @@ impl Simulation {
                 o.health = 1.0;
                 o.energy = 1.0;
                 o.hydration = 1.0;
-                o.infection = 0.0;
+                o.sickness.set_infection(0.0);
                 o.hope = (o.hope + 0.35).min(1.0);
                 o.comfort = (o.comfort + 0.25).min(1.0);
                 o.joy_ticks = o.joy_ticks.saturating_add(600).min(1_200);
@@ -295,13 +295,10 @@ impl Simulation {
                 continue;
             }
             in_reach += 1;
-            if o.infection <= 0.0 && o.diseases.is_empty() {
+            if o.sickness.infection() <= 0.0 && !o.sickness.has_disease() {
                 continue;
             }
-            for (disease, _) in o.diseases.drain(..) {
-                o.disease_immunity.insert(disease, until);
-            }
-            o.infection = 0.0;
+            o.sickness.cure(until);
             o.health = o.health.max(0.6);
             o.think("the sickness lifted", self.tick_count);
             last_name = Some(o.name.clone());

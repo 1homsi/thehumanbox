@@ -145,7 +145,7 @@ pub(crate) fn tick_milestones(sim: &mut Simulation) {
         new_ms.push(Milestone::EmpireBorn);
     }
 
-    if !sim.health.outbreaks.is_empty() {
+    if !sim.health.outbreaks().is_empty() {
         new_ms.push(Milestone::FirstPlague);
     }
 

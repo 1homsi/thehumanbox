@@ -218,7 +218,11 @@ impl Simulation {
         // In school hours a child's anchor is the school of its tribe (see `working_day`), not its mother.
         let pupil = &self.organisms[idx];
         let lid = pupil.lineage_id;
-        let school = if may_play && pupil.infection < 0.4 && pupil.energy >= 0.4 && pupil.hydration >= 0.4 {
+        let school = if may_play
+            && pupil.sickness.infection() < 0.4
+            && pupil.energy >= 0.4
+            && pupil.hydration >= 0.4
+        {
             self.local_school(idx)
         } else {
             None

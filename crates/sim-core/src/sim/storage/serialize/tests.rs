@@ -941,7 +941,7 @@ fn a_delta_reports_a_persons_facts_when_they_change_and_only_then() {
     sim.tick_count = 5;
     for o in sim.organisms.iter_mut() {
         o.is_leader = false;
-        o.diseases.clear();
+        o.sickness.clear();
         o.religion_id = None;
         o.degrees.clear();
     }
@@ -955,7 +955,7 @@ fn a_delta_reports_a_persons_facts_when_they_change_and_only_then() {
     assert!(sim.apply_command_json(&body));
     sim.organisms[i].is_leader = true;
     sim.organisms[i].piety = 0.304;
-    sim.organisms[i].diseases.push(("plague".into(), 3));
+    sim.organisms[i].sickness.inflict("plague", 3);
     // The deep full a joiner is handed is not on the stream: the delta still reports the change.
     sim.state_json();
     let facts = delta_facts(&sim.state_json_incremental(), id.as_str()).expect("reported");
@@ -971,7 +971,7 @@ fn a_delta_reports_a_persons_facts_when_they_change_and_only_then() {
     assert_eq!(delta_facts(&sim.state_json_incremental(), id.as_str()), None);
 
     sim.organisms[i].is_leader = false;
-    sim.organisms[i].diseases.clear();
+    sim.organisms[i].sickness.clear();
     let facts = delta_facts(&sim.state_json_incremental(), id.as_str()).expect("reported");
     assert_eq!(facts, serde_json::json!({ "custom_name": "Mira", "piety": 0.3 }));
 

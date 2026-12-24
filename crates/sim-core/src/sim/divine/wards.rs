@@ -194,23 +194,23 @@ mod tests {
             o.age = 9_000;
             sim.organisms.push(o);
         }
-        sim.organisms[0].diseases.push(("plague".to_string(), 0));
+        sim.organisms[0].sickness.inflict("plague", 0);
         let mut spread = false;
         for round in 0..400u64 {
             sim.tick_count = 1_000 + round;
-            sim.organisms[1].diseases.clear();
-            crate::sim::simulation::civ_tick::tick_disease_spread_for_test(&mut sim);
-            spread |= !sim.organisms[1].diseases.is_empty();
+            sim.organisms[1].sickness.clear();
+            crate::sim::adapters::health::tick_disease_spread(&mut sim);
+            spread |= sim.organisms[1].sickness.has_disease();
         }
         assert!(spread, "the plague never spread in the open");
 
         sim.cast_ward(100.0, 100.0, 8.0);
         for round in 0..400u64 {
             sim.tick_count = 1_000 + round;
-            sim.organisms[1].diseases.clear();
-            crate::sim::simulation::civ_tick::tick_disease_spread_for_test(&mut sim);
+            sim.organisms[1].sickness.clear();
+            crate::sim::adapters::health::tick_disease_spread(&mut sim);
             assert!(
-                sim.organisms[1].diseases.is_empty(),
+                !sim.organisms[1].sickness.has_disease(),
                 "the plague crossed the ward"
             );
         }

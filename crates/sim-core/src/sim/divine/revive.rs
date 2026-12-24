@@ -52,7 +52,7 @@ impl Simulation {
         o.health = 0.6;
         o.energy = o.energy.max(0.6);
         o.hydration = o.hydration.max(0.6);
-        o.infection = 0.0;
+        o.sickness.set_infection(0.0);
         o.fear_level = 0.0;
         o.think("returned from death by the gods", now);
         let name = o.name.clone();

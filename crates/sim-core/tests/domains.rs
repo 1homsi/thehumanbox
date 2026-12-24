@@ -1,8 +1,14 @@
 //! Each domain keeps its own state (`sim.war`, `sim.economy`, ...). This counts how often code outside a
 //! domain changes that state directly, and fails when a count grows. Put the change in a method of the
 //! domain and call that instead. When a count drops, lower its number here.
+//!
+//! A domain in `ON_PORTS` goes further: it names nothing outside itself. What it needs is a trait in its
+//! `ports.rs`, and `sim/adapters` answers it.
 
 use std::path::{Path, PathBuf};
+
+/// Domains that reach others only through ports.
+const ON_PORTS: &[&str] = &["health"];
 
 /// Direct changes allowed from outside each domain.
 const FROM_OUTSIDE: &[(&str, usize)] = &[
@@ -146,6 +152,31 @@ fn domains_are_not_changed_from_outside_more_than_before() {
             found <= allowed,
             "code outside sim/{domain} changes its state in {found} places, {allowed} allowed: {now:?}"
         );
+    }
+}
+
+#[test]
+fn a_domain_on_ports_names_nothing_outside_itself() {
+    let sim = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/sim");
+    for domain in ON_PORTS {
+        let mut files = Vec::new();
+        sources(&sim.join(domain), &mut files);
+        assert!(!files.is_empty(), "no sim/{domain}");
+        for path in files {
+            if path.file_name().unwrap().to_string_lossy().contains("test") {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).unwrap();
+            for (n, line) in text.lines().enumerate() {
+                let code = line.split("//").next().unwrap();
+                assert!(
+                    !code.contains("crate::") && !code.contains("super::super"),
+                    "{}:{} reaches outside sim/{domain}: {line}",
+                    path.display(),
+                    n + 1
+                );
+            }
+        }
     }
 }
 

@@ -407,12 +407,12 @@ impl Organism {
         }
 
         // Resume distancing once the food and water searches below are satisfied.
-        if self.infection > 0.30 && !hungry && self.hydration >= 0.38 {
+        if self.sickness.infection() > 0.30 && !hungry && self.hydration >= 0.38 {
             let healthy_kin_nearby: Vec<(f32, f32)> = nearby_people()
                 .filter(|o| {
                     !std::ptr::eq(*o, self)
                         && o.alive
-                        && o.infection < 0.10
+                        && o.sickness.infection() < 0.10
                         && o.lineage_id == self.lineage_id
                 })
                 .filter(|o| (o.x - self.x).abs() + (o.y - self.y).abs() <= 4.0)

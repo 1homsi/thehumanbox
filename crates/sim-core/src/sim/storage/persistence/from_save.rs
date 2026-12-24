@@ -405,9 +405,7 @@ impl Simulation {
                 world_mods: state.world_mods,
                 ..Default::default()
             },
-            health: Health {
-                outbreaks: state.outbreaks,
-            },
+            health: Health::from_saved(state.outbreaks),
             people: People {
                 last_witness_tick: state.last_witness_tick,
                 fallen: state.fallen,

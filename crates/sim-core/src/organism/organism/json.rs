@@ -43,7 +43,7 @@ impl Organism {
             alive: self.alive,
             death_cause: (!self.death_cause.is_empty()).then(|| self.death_cause.clone()),
             thought: self.thought.clone(),
-            infection: (self.infection * 1000.0).round() / 1000.0,
+            infection: (self.sickness.infection() * 1000.0).round() / 1000.0,
             fear_level: (self.fear_level * 100.0).round() / 100.0,
             carrying: self.carrying,
             wealth: self.wealth,
@@ -367,7 +367,7 @@ impl Organism {
             put("death_cause", text(&self.death_cause));
         }
         put("thought", text(&self.thought));
-        put("infection", r3(self.infection));
+        put("infection", r3(self.sickness.infection()));
         put("fear_level", r2(self.fear_level));
         put("carrying", Value::from(self.carrying));
         put("wealth", Value::from(self.wealth));
@@ -585,8 +585,9 @@ impl Organism {
         OrgFacts {
             custom_name: self.custom_name.clone(),
             degrees: (!self.degrees.is_empty()).then(|| self.degrees.clone()),
-            diseases: (!self.diseases.is_empty()).then(|| {
-                self.diseases
+            diseases: self.sickness.has_disease().then(|| {
+                self.sickness
+                    .diseases()
                     .iter()
                     .map(|(kind, started_tick)| DiseaseJson {
                         kind: kind.clone(),
@@ -609,7 +610,7 @@ impl Organism {
             && self.custom_name.is_none()
             && self.religion_id.is_none()
             && self.degrees.is_empty()
-            && self.diseases.is_empty()
+            && !self.sickness.has_disease()
         {
             return 0;
         }
@@ -618,7 +619,7 @@ impl Organism {
         self.custom_name.hash(&mut hasher);
         self.religion_id.hash(&mut hasher);
         self.degrees.hash(&mut hasher);
-        self.diseases.hash(&mut hasher);
+        self.sickness.diseases().hash(&mut hasher);
         hasher.finish().max(1)
     }
 
@@ -994,7 +995,7 @@ impl OrgsHotSoa {
             self.facts.push((idx, o.facts()));
             o.sent_facts = mark;
         }
-        self.infections.push(q_pct(o.infection));
+        self.infections.push(q_pct(o.sickness.infection()));
         self.fear_levels.push(q_pct(o.fear_level));
         self.carryings.push(o.carrying.min(255) as u8);
         self.wallets.push(o.wealth);

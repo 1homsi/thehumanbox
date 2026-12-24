@@ -28,13 +28,10 @@ impl Simulation {
             .iter_mut()
             .filter(|o| o.alive && o.lineage_id == lid)
         {
-            if o.infection <= 0.0 && o.diseases.is_empty() {
+            if o.sickness.infection() <= 0.0 && !o.sickness.has_disease() {
                 continue;
             }
-            for (disease, _) in o.diseases.drain(..) {
-                o.disease_immunity.insert(disease, until);
-            }
-            o.infection = 0.0;
+            o.sickness.cure(until);
             o.health = o.health.max(0.6);
             o.think("the sickness lifted", now);
             cured += 1;
@@ -105,7 +102,7 @@ mod tests {
     fn people(sim: &mut Simulation, who: &[(f32, f32, &str, bool)]) {
         for o in sim.organisms.iter_mut() {
             o.alive = false;
-            o.infection = 0.0;
+            o.sickness.set_infection(0.0);
         }
         for (k, &(x, y, lid, sick)) in who.iter().enumerate() {
             let o = &mut sim.organisms[k];
@@ -114,7 +111,7 @@ mod tests {
             o.y = y;
             o.lineage_id = lid.to_string().into();
             o.health = 1.0;
-            o.infection = if sick { 0.8 } else { 0.0 };
+            o.sickness.set_infection(if sick { 0.8 } else { 0.0 });
         }
     }
 
@@ -130,9 +127,16 @@ mod tests {
             ],
         );
         assert!(sim.apply_command_json(r#"{"cmd":"cure_tribe","x":20.0,"y":20.0}"#));
-        assert_eq!(sim.organisms[0].infection, 0.0);
-        assert_eq!(sim.organisms[1].infection, 0.0, "a member far away is cured too");
-        assert!(sim.organisms[2].infection > 0.5, "the other tribe stays sick");
+        assert_eq!(sim.organisms[0].sickness.infection(), 0.0);
+        assert_eq!(
+            sim.organisms[1].sickness.infection(),
+            0.0,
+            "a member far away is cured too"
+        );
+        assert!(
+            sim.organisms[2].sickness.infection() > 0.5,
+            "the other tribe stays sick"
+        );
     }
 
     #[test]

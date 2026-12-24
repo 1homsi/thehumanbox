@@ -132,7 +132,7 @@ impl Simulation {
                         && o.work.is_none()
                         && o.mounted_vehicle.is_none()
                         && o.health >= 0.6
-                        && o.infection < 0.4
+                        && o.sickness.infection() < 0.4
                         && o.water_ticks == 0
                         && o.energy >= 0.35
                         && o.fear_level <= 0.6

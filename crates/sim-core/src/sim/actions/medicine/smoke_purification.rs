@@ -9,7 +9,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         let ki = ctx.kin[i];
         let o = &mut ctx.sim.organisms[ki];
         o.comfort = (o.comfort + 0.04).min(1.0);
-        o.infection = (o.infection - 0.03).max(0.0);
+        o.sickness.ease(0.03);
     }
     ctx.sim.organisms[ctx.idx].comfort = (ctx.sim.organisms[ctx.idx].comfort + 0.04).min(1.0);
     let bonus = 0.003 * ctx.kin.len().min(5) as f32;

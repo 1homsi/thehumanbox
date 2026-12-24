@@ -354,13 +354,11 @@ impl Simulation {
             for k in 0..sick {
                 let i = camp[(k * 7 + day) % camp.len()];
                 let o = &mut self.organisms[i];
-                let immune = o.disease_immunity.get(illness).is_some_and(|&until| until > tick);
-                if immune || o.diseases.iter().any(|(d, _)| d == illness) {
+                if !o.sickness.catch(illness, tick) {
                     continue;
                 }
                 new_cases += 1;
-                o.diseases.push((illness.to_string(), tick));
-                o.infection = o.infection.max(0.4);
+                o.sickness.worsen_to(0.4);
                 o.think("a fever came with the cold", tick);
             }
             if new_cases == 0 {
@@ -484,8 +482,8 @@ mod tests {
             o.lineage_id = lineage;
             o.x = 100.;
             o.y = 100.;
-            o.diseases.clear();
-            o.infection = 0.0;
+            o.sickness.clear();
+            o.sickness.set_infection(0.0);
             o.discoveries.remove("medicine");
         }
         sim.organisms[10].x = 150.;
@@ -493,23 +491,23 @@ mod tests {
         let mut fevers = 0;
         for _ in 0..40 {
             sim.winter_sickness();
-            fevers = sim.organisms.iter().filter(|o| !o.diseases.is_empty()).count();
+            fevers = sim.organisms.iter().filter(|o| o.sickness.has_disease()).count();
             if fevers > 0 {
                 break;
             }
         }
         assert!(fevers > 0);
-        assert!(sim.organisms[10].diseases.is_empty());
-        assert_eq!(sim.organisms[10].infection, 0.);
+        assert!(!sim.organisms[10].sickness.has_disease());
+        assert_eq!(sim.organisms[10].sickness.infection(), 0.);
         let events = sim.events.len();
         for o in &mut sim.organisms {
-            o.infection = 0.1;
+            o.sickness.set_infection(0.1);
         }
         for _ in 0..40 {
             sim.winter_sickness();
         }
         assert_eq!(sim.events.len(), events);
-        assert!(sim.organisms.iter().all(|o| o.infection == 0.1));
+        assert!(sim.organisms.iter().all(|o| o.sickness.infection() == 0.1));
     }
 
     #[test]
@@ -525,8 +523,8 @@ mod tests {
             o.lineage_id = "oak".into();
             o.x = if i < 6 { 100. } else { 108. };
             o.y = 100.;
-            o.diseases.clear();
-            o.infection = 0.;
+            o.sickness.clear();
+            o.sickness.set_infection(0.);
         }
         let events = sim.events.len();
         for _ in 0..40 {
@@ -535,7 +533,7 @@ mod tests {
         assert_eq!(sim.events.len(), events);
         for o in &mut sim.organisms {
             o.x = 100.;
-            o.disease_immunity.insert("flu".into(), until);
+            o.sickness.make_immune("flu", until);
         }
         for _ in 0..40 {
             sim.winter_sickness();
@@ -543,14 +541,20 @@ mod tests {
         assert!(sim
             .organisms
             .iter()
-            .all(|o| o.infection == 0. && o.diseases.is_empty()));
+            .all(|o| o.sickness.infection() == 0. && !o.sickness.has_disease()));
         assert_eq!(sim.events.len(), events);
         sim.tick_count = until;
         for _ in 0..40 {
             sim.winter_sickness();
         }
         assert_eq!(sim.events.len(), events + 1);
-        assert_eq!(sim.organisms.iter().filter(|o| o.infection >= 0.4).count(), 1);
+        assert_eq!(
+            sim.organisms
+                .iter()
+                .filter(|o| o.sickness.infection() >= 0.4)
+                .count(),
+            1
+        );
     }
 
     #[test]

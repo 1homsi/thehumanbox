@@ -99,7 +99,7 @@ impl Simulation {
                             if !o.age_stage().can_teach()
                                 || o.energy < 0.45
                                 || o.health < 0.5
-                                || o.infection > 0.4
+                                || o.sickness.infection() > 0.4
                                 || o.attitude_toward(lineage) < MIN_GOODWILL
                             {
                                 return None;

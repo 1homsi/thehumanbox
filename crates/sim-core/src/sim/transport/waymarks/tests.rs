@@ -420,7 +420,8 @@ fn lost(hungry: bool) -> Simulation {
     o.x = 110.0;
     (o.home_x, o.home_y) = (170.0, 50.0);
     (o.energy, o.hydration) = if hungry { (0.3, 0.9) } else { (0.9, 0.3) };
-    (o.health, o.fear_level, o.infection) = (1.0, 0.0, 0.0);
+    (o.health, o.fear_level) = (1.0, 0.0);
+    o.sickness.set_infection(0.0);
     o.intent = None;
     sim
 }

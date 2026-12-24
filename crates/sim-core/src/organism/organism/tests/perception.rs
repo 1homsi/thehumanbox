@@ -9,7 +9,7 @@ fn perception_distinguishes_injury_without_losing_infection() {
     let mut org = learning_test_org(0.5, 0.5, 0.5, 0.5);
     org.x = 50.0;
     org.y = 50.0;
-    org.infection = 0.2;
+    org.sickness.set_infection(0.2);
     org.health = 0.9;
     let healthy = org.perceive(&grid, &[], false, false, &spatial);
     org.health = 0.3;

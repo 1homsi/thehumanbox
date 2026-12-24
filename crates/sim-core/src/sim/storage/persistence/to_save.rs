@@ -193,7 +193,7 @@ impl Simulation {
             battles: self.war.battles.clone(),
             next_battle_id: self.war.next_battle_id,
             treaties: self.war.treaties.clone(),
-            outbreaks: self.health.outbreaks.clone(),
+            outbreaks: self.health.outbreaks().to_vec(),
             milestones_achieved: self.milestones_achieved.clone(),
             lineage_peak_pop: self.tribes.lineage_peak_pop.clone(),
             headlines: self.headlines.iter().rev().take(160).rev().cloned().collect(),

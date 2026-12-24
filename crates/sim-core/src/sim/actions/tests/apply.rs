@@ -17,7 +17,7 @@ fn assisted_meals_go_to_the_hungriest_matching_relative_once() {
         o.hydration = 1.;
         o.energy = 0.2;
         o.alive = true;
-        o.infection = 0.;
+        o.sickness.set_infection(0.);
     }
     let giver = &mut sim.organisms[0];
     giver.energy = 0.9;
@@ -35,7 +35,7 @@ fn assisted_meals_go_to_the_hungriest_matching_relative_once() {
         for p in &mut sim.organisms[1..] {
             p.age = 4000;
             p.health = 1.;
-            p.infection = 0.;
+            p.sickness.set_infection(0.);
             p.grief_ticks = 0;
         }
         sim.organisms[1].energy = 0.1;
@@ -46,7 +46,7 @@ fn assisted_meals_go_to_the_hungriest_matching_relative_once() {
             match action {
                 3420 => p.age = 8500,
                 3435 | 3436 => p.age = 200,
-                3450 => p.infection = 0.5,
+                3450 => p.sickness.set_infection(0.5),
                 3459 => p.health = 0.3,
                 _ => p.grief_ticks = 90,
             }
@@ -132,7 +132,7 @@ fn a_shared_pot_of_tea_uses_supplies_and_divides_one_drink() {
         o.inv_water = 2;
         o.inv_food = 3;
         o.sleep_debt = 0.3;
-        o.infection = 0.4;
+        o.sickness.set_infection(0.4);
     }
     for x in 98..=102 {
         for y in 98..=102 {
@@ -170,7 +170,7 @@ fn a_shared_pot_of_tea_uses_supplies_and_divides_one_drink() {
     assert_eq!(cook(&mut s, 141), 0.);
     assert_eq!(s.organisms[0].inv_water, 0);
     assert!((s.organisms[0].hydration - 0.87).abs() < 1e-6);
-    assert_eq!(s.organisms[0].infection, 0.4);
+    assert_eq!(s.organisms[0].sickness.infection(), 0.4);
     assert_eq!(s.organisms[0].sleep_debt, 0.3);
 }
 

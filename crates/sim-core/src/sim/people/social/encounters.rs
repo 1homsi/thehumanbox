@@ -186,8 +186,8 @@ pub fn groom(
         })
         .filter(|(_, o)| (o.x - ox).abs() + (o.y - oy).abs() <= 3.0)
         .min_by(|(_, a), (_, b)| {
-            let a_needs_care = (a.infection > 0.05) as u8 + (a.grief_ticks > 0) as u8;
-            let b_needs_care = (b.infection > 0.05) as u8 + (b.grief_ticks > 0) as u8;
+            let a_needs_care = (a.sickness.infection() > 0.05) as u8 + (a.grief_ticks > 0) as u8;
+            let b_needs_care = (b.sickness.infection() > 0.05) as u8 + (b.grief_ticks > 0) as u8;
             if a_needs_care != b_needs_care {
                 return b_needs_care.cmp(&a_needs_care);
             }
@@ -207,8 +207,8 @@ pub fn groom(
     let target_lineage = organisms[ti].lineage_id;
     let cross_lineage = target_lineage != org_lineage;
 
-    organisms[org_idx].infection = (organisms[org_idx].infection * 0.94).max(0.0);
-    organisms[ti].infection = (organisms[ti].infection * 0.94).max(0.0);
+    organisms[org_idx].sickness.fade(0.94);
+    organisms[ti].sickness.fade(0.94);
 
     organisms[org_idx].last_groomed = tick;
 
@@ -251,7 +251,7 @@ pub fn groom(
         tick,
     );
 
-    if organisms[ti].infection > 0.15 || cross_lineage {
+    if organisms[ti].sickness.infection() > 0.15 || cross_lineage {
         let detail = if cross_lineage {
             format!("grooming {} (trusted care)", target_name)
         } else {

@@ -13,7 +13,7 @@ impl Simulation {
     /// receive first aid in person before the town has a clinic.
     fn medical_round(&mut self, i: usize, spatial: &SpatialIndex) {
         let medic = &self.organisms[i];
-        if medic.infection >= 0.1 || medic.water_ticks > 0 {
+        if medic.sickness.infection() >= 0.1 || medic.water_ticks > 0 {
             return;
         }
         let here = (medic.x as i32, medic.y as i32);
@@ -40,7 +40,7 @@ impl Simulation {
             if !p.alive
                 || i == j
                 || p.lineage_id != medic.lineage_id
-                || p.infection <= 0.2
+                || p.sickness.infection() <= 0.2
                 || p.journey.is_some()
                 || p.water_ticks > 0
             {
@@ -53,7 +53,7 @@ impl Simulation {
             }
             // Finish bedside work before traveling. Within each group prefer
             // severe infection, frail patients and then the shorter walk.
-            let severity = p.infection
+            let severity = p.sickness.infection()
                 + (1. - p.health) * 0.5
                 + if matches!(p.age_stage(), AgeStage::Infant | AgeStage::Elder) {
                     0.1
@@ -78,7 +78,7 @@ impl Simulation {
             let dose = if doctor { 0.05 } else { 0.025 };
             let id = medic.id.to_string();
             let patient = &mut self.organisms[j];
-            patient.infection = (patient.infection - dose * (1. + 0.25 * skill)).max(0.);
+            patient.sickness.ease(dose * (1. + 0.25 * skill));
             let trust = patient.org_trust.entry(id).or_default();
             *trust = (*trust + 0.02).min(1.);
             patient.think("receiving care", self.tick_count);

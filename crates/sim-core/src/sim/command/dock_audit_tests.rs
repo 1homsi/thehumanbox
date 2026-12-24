@@ -102,7 +102,7 @@ fn staged_world() -> (Simulation, Stage) {
         }
     }
     sim.organisms[near[0]].health = 0.4;
-    sim.organisms[near[1]].infection = 0.9;
+    sim.organisms[near[1]].sickness.set_infection(0.9);
     let lineage = sim.organisms[near[2]].lineage_id;
     for &i in &near {
         sim.organisms[i].lineage_id = lineage;

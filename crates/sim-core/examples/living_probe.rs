@@ -179,7 +179,7 @@ fn main() {
             if o.received_care_since(sim.tick_count.saturating_sub(DAY_LENGTH)) {
                 recipients += 1;
             }
-            if o.infection > 0.2 {
+            if o.sickness.infection() > 0.2 {
                 sick.insert(o.lineage_id.as_str());
             }
             if o.age_stage() != AgeStage::Adult {

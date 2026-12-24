@@ -248,10 +248,8 @@ impl Simulation {
         let mut hit = 0;
         for &(i, _) in near.iter().take(n) {
             let o = &mut self.organisms[i];
-            o.infection = o.infection.max(0.85);
-            if !o.diseases.iter().any(|(d, _)| d == "plague") {
-                o.diseases.push(("plague".to_string(), now));
-            }
+            o.sickness.worsen_to(0.85);
+            o.sickness.inflict("plague", now);
             hit += 1;
         }
         if hit > 0 {
@@ -278,8 +276,8 @@ mod tests {
             o.x = x;
             o.y = y;
             o.health = 1.0;
-            o.infection = 0.0;
-            o.diseases.clear();
+            o.sickness.set_infection(0.0);
+            o.sickness.clear();
         }
     }
 
@@ -464,9 +462,13 @@ mod tests {
         sim.organisms[1].x = 151.0;
         sim.organisms[1].y = 150.0;
         assert!(sim.apply_command_json(r#"{"cmd":"outbreak","x":150,"y":150,"radius":5,"count":12}"#));
-        assert!(sim.organisms[0].infection >= 0.85);
-        assert!(sim.organisms[1].infection >= 0.85);
-        assert_eq!(sim.organisms[2].infection, 0.0, "the crowd far away is spared");
+        assert!(sim.organisms[0].sickness.infection() >= 0.85);
+        assert!(sim.organisms[1].sickness.infection() >= 0.85);
+        assert_eq!(
+            sim.organisms[2].sickness.infection(),
+            0.0,
+            "the crowd far away is spared"
+        );
         assert!(!sim.apply_command_json(r#"{"cmd":"outbreak","x":300,"y":300,"radius":5,"count":12}"#));
     }
 }

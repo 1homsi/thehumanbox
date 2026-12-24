@@ -176,7 +176,7 @@ impl Simulation {
                 .iter()
                 .enumerate()
                 .filter(|(_, o)| o.alive)
-                .map(|(i, o)| (i, o.health, o.infection, o.inv_food))
+                .map(|(i, o)| (i, o.health, o.sickness.infection(), o.inv_food))
                 .collect(),
             buildings: self
                 .settlements
@@ -213,7 +213,7 @@ impl Simulation {
                 killed.push(i);
             } else if o.health < health - 0.001 {
                 hurt.push(i);
-            } else if o.infection > infection + 0.001 {
+            } else if o.sickness.infection() > infection + 0.001 {
                 sick.push(i);
             } else if o.inv_food < food {
                 robbed.push(i);

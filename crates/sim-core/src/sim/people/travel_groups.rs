@@ -42,7 +42,7 @@ impl Simulation {
                 || o.mounted_vehicle.is_some()
                 || o.water_ticks > 0
                 || o.health < 0.6
-                || o.infection > 0.3
+                || o.sickness.infection() > 0.3
                 || self.settlements.construction_shift.contains_key(&o.id)
                 || o.settled_until > tick
                 || o.energy < 0.4

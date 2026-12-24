@@ -7,13 +7,11 @@ pub(crate) use crate::sim::people::callings::workshop_pull;
 #[cfg(test)]
 pub(crate) mod tests;
 
+use crate::sim::adapters::health::*;
 pub(crate) use crate::sim::culture::arts::pick_topic;
 use crate::sim::culture::arts::*;
 use crate::sim::culture::religion::*;
-#[cfg(test)]
-pub(crate) use crate::sim::health::disease::tick_disease_spread_for_test;
-use crate::sim::health::disease::*;
-use crate::sim::health::watches::*;
+use crate::sim::health::DISEASE_STEP;
 use crate::sim::knowledge::spread::*;
 use crate::sim::people::callings::*;
 use crate::sim::settlements::construction::*;
@@ -314,11 +312,4 @@ pub(crate) fn lineage_literacy(sim: &Simulation, lid: &str) -> f32 {
     } else {
         sum / n as f32
     }
-}
-
-pub(crate) fn capitalize(s: &str) -> String {
-    let mut c = s.chars();
-    c.next()
-        .map(|f| f.to_uppercase().chain(c).collect())
-        .unwrap_or_default()
 }

@@ -14,7 +14,7 @@ pub(super) fn cross(ctx: &mut ActionCtx, swim: bool) -> f32 {
         || o.health < 0.6
         || o.hydration < 0.25
         || o.energy < 0.28
-        || o.infection >= 0.5
+        || o.sickness.infection() >= 0.5
     {
         return 0.;
     }
@@ -90,7 +90,7 @@ mod tests {
         o.energy = 0.8;
         o.health = 1.;
         o.hydration = 1.;
-        o.infection = 0.;
+        o.sickness.set_infection(0.);
         let spatial = SpatialIndex::build(&sim.organisms, 10);
         let attempt = |s: &mut Simulation, swim| cross(&mut ActionCtx::new(s, 0, 100, 100, &spatial), swim);
         sim.grid.set(101, 100, Tile::Water);

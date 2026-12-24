@@ -117,7 +117,8 @@ fn direct_org_value_matches_the_serde_conversion() {
                     org.piety = 0.456;
                     org.literacy = 0.123;
                     org.degrees = vec!["law".into(), "arts".into()];
-                    org.diseases = vec![("plague".into(), 40), ("cold".into(), 90)];
+                    org.sickness.inflict("plague", 40);
+                    org.sickness.inflict("cold", 90);
                     // Two long ids that share their first eight characters.
                     org.org_trust.insert("abcdefgh-one".into(), 0.9);
                     org.org_trust.insert("abcdefgh-two".into(), -0.7);

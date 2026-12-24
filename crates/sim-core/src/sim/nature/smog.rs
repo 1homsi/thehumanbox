@@ -263,10 +263,10 @@ impl Simulation {
         }
         let o = &mut self.organisms[idx];
         let dose = foul * FOUL_DOSE * (1.0 - 0.6 * o.traits.resilience.clamp(0.0, 1.0));
-        if o.infection < 0.15 && dose >= 0.15 {
+        if o.sickness.infection() < 0.15 && dose >= 0.15 {
             self.history.sickness_events += 1;
         }
-        o.infection = o.infection.max(dose);
+        o.sickness.worsen_to(dose);
         // Nobody is sent to bad water, and they would rather not come back.
         for place in [(x, y), (o.x as i32, o.y as i32)] {
             if let Some(v) = o.water_memory.get_mut(&place) {
@@ -469,12 +469,12 @@ mod tests {
     fn drinking_below_the_works_sickens_and_drinking_above_does_not() {
         let mut sim = millstream();
         let drink = |sim: &mut Simulation, x: i32| {
-            sim.organisms[0].infection = 0.0;
+            sim.organisms[0].sickness.set_infection(0.0);
             sim.organisms[0].traits.resilience = 0.3;
             for _ in 0..3 {
                 sim.drink_foul_water(0, x, 103);
             }
-            sim.organisms[0].infection
+            sim.organisms[0].sickness.infection()
         };
         let below = drink(&mut sim, 112);
         assert!(below > 0.15, "{below}");

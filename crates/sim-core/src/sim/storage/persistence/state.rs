@@ -307,7 +307,7 @@ pub struct SaveState {
     #[serde(default)]
     pub(super) treaties: Vec<crate::sim::war::warfare::Treaty>,
     #[serde(default)]
-    pub(super) outbreaks: Vec<crate::sim::health::medicine::Outbreak>,
+    pub(super) outbreaks: Vec<crate::sim::health::Outbreak>,
     #[serde(default)]
     pub(super) milestones_achieved: HashSet<String>,
     #[serde(default)]

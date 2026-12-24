@@ -111,7 +111,7 @@ fn poison_infects_only_people_in_range() {
     let mut sim = Simulation::new(1);
     let target = sim.organisms.iter().position(|o| o.alive).unwrap();
     let (x, y) = (sim.organisms[target].x, sim.organisms[target].y);
-    sim.organisms[target].infection = 0.0;
+    sim.organisms[target].sickness.set_infection(0.0);
 
     let miss = format!(
         r#"{{"cmd":"poison","x":{},"y":{},"radius":0.5}}"#,
@@ -126,7 +126,7 @@ fn poison_infects_only_people_in_range() {
 
     let hit = format!(r#"{{"cmd":"poison","x":{x},"y":{y},"radius":0.5}}"#);
     assert!(sim.apply_command_json(&hit));
-    assert!(sim.organisms[target].infection >= 0.85);
+    assert!(sim.organisms[target].sickness.infection() >= 0.85);
 }
 
 #[test]
@@ -491,19 +491,12 @@ fn helpful_powers_heal_feed_arm_and_protect() {
         .count();
     assert!(food > 10, "harvest grew {food} food tiles");
 
-    sim.organisms[target].infection = 0.9;
-    sim.organisms[target].diseases.push(("plague".to_string(), 0));
+    sim.organisms[target].sickness.set_infection(0.9);
+    sim.organisms[target].sickness.inflict("plague", 0);
     assert!(sim.apply_command_json(r#"{"cmd":"cure","x":100.0,"y":100.0}"#));
-    assert_eq!(sim.organisms[target].infection, 0.0);
-    assert!(sim.organisms[target].diseases.is_empty());
-    assert!(
-        sim.organisms[target]
-            .disease_immunity
-            .get("plague")
-            .copied()
-            .unwrap_or(0)
-            > sim.tick_count
-    );
+    assert_eq!(sim.organisms[target].sickness.infection(), 0.0);
+    assert!(!sim.organisms[target].sickness.has_disease());
+    assert!(sim.organisms[target].sickness.immune_to("plague", sim.tick_count));
 
     assert!(sim.apply_command_json(r#"{"cmd":"arm","x":100.0,"y":100.0,"radius":1.0}"#));
     assert!(sim.organisms[target].discoveries.contains("spear"));

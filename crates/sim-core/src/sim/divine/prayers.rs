@@ -158,7 +158,7 @@ impl Simulation {
             n.y += o.y;
             n.hungry += usize::from(o.energy < 0.45);
             n.thirsty += usize::from(o.hydration < 0.35);
-            n.sick += usize::from(o.infection > 0.3 || !o.diseases.is_empty());
+            n.sick += usize::from(o.sickness.infection() > 0.3 || o.sickness.has_disease());
         }
         for (lineage, n) in needs {
             if self.divine.prayers.active.iter().any(|p| p.lineage == lineage)
@@ -487,7 +487,7 @@ impl Simulation {
             {
                 o.health = (o.health + 0.03).min(1.0);
                 o.energy = (o.energy + 0.02).min(1.0);
-                o.infection *= 0.9;
+                o.sickness.fade(0.9);
                 o.hope = o.hope.max(0.6);
             } else if self
                 .divine
@@ -711,8 +711,8 @@ mod tests {
         for o in sim.organisms.iter_mut() {
             o.energy = 1.0;
             o.hydration = 1.0;
-            o.infection = 0.0;
-            o.diseases.clear();
+            o.sickness.set_infection(0.0);
+            o.sickness.clear();
         }
         sim.rebuild_lineage_aggregates();
         (sim, lineage.to_string())
@@ -776,7 +776,7 @@ mod tests {
     fn a_far_away_power_does_not_answer_and_the_prayer_lapses() {
         let (mut sim, lineage) = tribe_sim();
         for o in sim.organisms.iter_mut() {
-            o.infection = 0.8;
+            o.sickness.set_infection(0.8);
         }
         check(&mut sim);
         let prayer = sim.divine.prayers.active.first().expect("a prayer").clone();

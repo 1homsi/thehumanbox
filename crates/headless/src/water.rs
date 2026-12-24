@@ -129,7 +129,7 @@ impl WaterLog {
                 &mut self.sick_far
             };
             slot[0] += 1;
-            slot[1] += u64::from(o.infection >= 0.15);
+            slot[1] += u64::from(o.sickness.infection() >= 0.15);
         }
     }
 

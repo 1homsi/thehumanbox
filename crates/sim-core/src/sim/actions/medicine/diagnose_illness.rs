@@ -6,7 +6,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         return 0.0;
     };
     let health = ctx.sim.organisms[ki].health;
-    let infection = ctx.sim.organisms[ki].infection;
+    let infection = ctx.sim.organisms[ki].sickness.infection();
     let diagnosis = if infection > 0.3 {
         "severe infection detected"
     } else if health < 0.3 {

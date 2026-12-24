@@ -201,7 +201,7 @@ impl Simulation {
                 c.land[i] += 1;
             }
             c.hungry += u32::from(o.energy < 0.45);
-            c.sick += u32::from(o.infection > 0.3 && !o.diseases.is_empty());
+            c.sick += u32::from(o.sickness.infection() > 0.3 && o.sickness.has_disease());
             c.faithful += u32::from(o.religion_id.is_some() && o.piety >= 0.5);
             c.ashen += u32::from(matches!(
                 self.grid.get(x, y),

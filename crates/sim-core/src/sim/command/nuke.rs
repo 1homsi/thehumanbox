@@ -193,7 +193,7 @@ mod tests {
         for o in sim.organisms.iter_mut().filter(|o| o.alive) {
             o.x = x;
             o.y = y;
-            o.infection = 0.0;
+            o.sickness.set_infection(0.0);
             o.health = 1.0;
         }
     }

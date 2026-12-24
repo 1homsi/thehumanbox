@@ -77,7 +77,7 @@ fn a_coarse_step_ages_every_skipped_tick() {
     sim.organisms[idx].energy = 0.95;
     sim.organisms[idx].hydration = 0.95;
     sim.organisms[idx].health = 0.9;
-    sim.organisms[idx].infection = 0.0;
+    sim.organisms[idx].sickness.set_infection(0.0);
     sim.organisms[idx].age = 2_000;
     sim.organisms[idx].max_age = 20_000;
     sim.organisms[idx].inv_water = 0;
@@ -177,7 +177,7 @@ fn an_unsheltered_person_in_a_storm_wakes_on_their_storm_slot_only() {
         o.energy = 0.9;
         o.hydration = 0.9;
         o.health = 1.0;
-        o.infection = 0.0;
+        o.sickness.set_infection(0.0);
         o.water_ticks = 0;
         o.mounted_vehicle = None;
         o.last_action = Some(17);

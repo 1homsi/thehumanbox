@@ -1,4 +1,5 @@
-use crate::sim::health::disease::*;
+use crate::sim::adapters::health::tick_disease_spread;
+use crate::sim::health::DISEASE_STEP;
 use crate::sim::simulation::Simulation;
 use crate::sim::tribes::eras::Era;
 
@@ -16,7 +17,7 @@ fn plague_camp(seed: u64) -> Simulation {
         o.health = 1.0;
         o.discoveries.remove("medicine");
         if k < 4 {
-            o.diseases.push(("plague".into(), 0));
+            o.sickness.inflict("plague", 0);
         }
     }
     sim
@@ -37,7 +38,7 @@ fn untreated_plague_spreads_and_kills_but_a_cure_stops_it() {
     let sick = untreated
         .organisms
         .iter()
-        .filter(|o| !o.diseases.is_empty())
+        .filter(|o| o.sickness.has_disease())
         .count();
     assert!(dead > 0, "plague should kill without help");
     assert!(sick + dead > 4, "plague should spread");
@@ -53,10 +54,7 @@ fn the_curse_of_outbreak_is_real_plague() {
     let mut sim = Simulation::new(3);
     sim.apply_command_json(r#"{"cmd":"outbreak","count":3}"#);
     assert_eq!(
-        sim.organisms
-            .iter()
-            .filter(|o| o.diseases.iter().any(|(d, _)| d == "plague"))
-            .count(),
+        sim.organisms.iter().filter(|o| o.sickness.has("plague")).count(),
         3
     );
 }

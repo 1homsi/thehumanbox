@@ -272,7 +272,7 @@ fn droughts_and_sickness_come_as_often_in_a_raced_world() {
     let mut outbreak = |stride: u64| {
         share_begun(stride, |tick, rng| {
             let before = rng.clone();
-            sim.organisms[0].infection = 0.0;
+            sim.organisms[0].sickness.set_infection(0.0);
             tick_outbreak(
                 &mut sim.organisms,
                 &mut sim.grid,

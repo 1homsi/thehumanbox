@@ -264,7 +264,7 @@ fn public_repairs_pay_for_work_and_preserve_the_reserve() {
     let o = &mut sim.organisms[0];
     o.specialty = None;
     o.aspiration.clear();
-    o.infection = 0.;
+    o.sickness.set_infection(0.);
     o.wealth = 0;
     o.inv_wood = 0;
     o.inv_stone = 0;

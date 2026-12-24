@@ -347,7 +347,7 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         lineage_attitudes: o.lineage_attitudes.clone(),
         org_trust: o.org_trust.clone(),
         traits: o.traits.clone(),
-        infection: o.infection,
+        infection: o.sickness.infection(),
         carrying: o.carrying,
         carrying_type: o.carrying_type,
         vocabulary: if slim && !o.remember_speech {
@@ -466,8 +466,8 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         scouted: o.scouted && !slim,
         snare: o.snare,
         goods: o.goods.clone(),
-        diseases: o.diseases.clone(),
-        disease_immunity: o.disease_immunity.clone(),
+        diseases: o.sickness.diseases().to_vec(),
+        disease_immunity: o.sickness.immunity().clone(),
         mounted_vehicle: o.mounted_vehicle,
         is_leader: o.is_leader,
         death_cause: o.death_cause.clone(),
@@ -514,7 +514,7 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
     o.water_ticks = s.water_ticks;
     o.lineage_attitudes = s.lineage_attitudes;
     o.org_trust = s.org_trust;
-    o.infection = s.infection;
+    o.sickness.set_infection(s.infection);
     o.carrying = s.carrying;
     o.carrying_type = s.carrying_type;
     o.last_story_tick = s.last_story_tick;
@@ -646,8 +646,7 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
         o.cairn_false = s.cairn_false;
         o.scouted = s.scouted;
         o.goods = s.goods;
-        o.diseases = s.diseases;
-        o.disease_immunity = s.disease_immunity;
+        o.sickness = crate::sim::health::Sickness::from_saved(s.infection, s.diseases, s.disease_immunity);
         o.mounted_vehicle = s.mounted_vehicle;
         o.is_leader = s.is_leader;
     }

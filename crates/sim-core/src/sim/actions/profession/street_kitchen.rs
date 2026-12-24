@@ -9,7 +9,7 @@ pub(super) fn serve(ctx: &mut ActionCtx, venue: Option<BuildingKind>) -> bool {
     if !cook.age_stage().can_teach()
         || cook.inv_food < 3
         || cook.energy < 0.5
-        || cook.infection > 0.3
+        || cook.sickness.infection() > 0.3
         || cook.health < 0.5
         || cook.wealth == u32::MAX
     {
@@ -89,7 +89,7 @@ mod tests {
             o.lineage_id = "oak".into();
             o.energy = [0.9, 0.45, 0.1][i];
             o.health = 1.;
-            o.infection = 0.;
+            o.sickness.set_infection(0.);
             o.x = 100. + i as f32;
             o.y = 100.;
             o.wealth = 2;
