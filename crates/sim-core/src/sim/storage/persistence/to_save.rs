@@ -80,6 +80,12 @@ impl Simulation {
                 patches.sort_by_key(|&(x, y, _)| (x, y));
                 patches
             },
+            waymarks: {
+                let mut marks: Vec<_> = self.waymarks.values().cloned().collect();
+                marks.sort_by_key(|mark| (mark.x, mark.y));
+                marks
+            },
+            gear_is_real: true,
             carcasses: self
                 .carcasses
                 .iter()

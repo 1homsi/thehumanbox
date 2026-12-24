@@ -183,6 +183,13 @@ pub struct SaveState {
     /// Wary game by patch of land: (patch x, patch y, wariness), sorted.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) game_wariness: Vec<(i32, i32, f32)>,
+    /// The cairns standing, by place.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) waymarks: Vec<crate::sim::simulation::waymarks::Waymark>,
+    /// Spears, nets and the like are things people hold. Absent in a world
+    /// saved while knowing of them was enough: its people are outfitted on load.
+    #[serde(default)]
+    pub(super) gear_is_real: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) focus_points: Vec<(i32, i32, u64)>,
     #[serde(default)]

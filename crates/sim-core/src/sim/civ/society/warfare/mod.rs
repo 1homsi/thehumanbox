@@ -2,6 +2,7 @@ use crate::hashing::{FxHashMap as HashMap, FxHashSet as HashSet};
 use serde::{Deserialize, Serialize};
 
 use super::government::{Government, LawKind};
+use crate::sim::agents::gear::take_from_the_fallen;
 use crate::sim::era::Era;
 use crate::sim::tech::buildings::{Building, BuildingKind};
 use crate::sim::world_events::push_event;

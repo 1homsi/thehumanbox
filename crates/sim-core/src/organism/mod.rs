@@ -4,6 +4,7 @@ pub mod choose_action;
 pub mod columns;
 pub mod decision_bias;
 pub mod family_words;
+pub mod gear;
 pub mod lessons;
 pub mod memory;
 pub mod mind;

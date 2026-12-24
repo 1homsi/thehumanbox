@@ -592,10 +592,7 @@ impl Simulation {
                 .take(4)
                 .collect();
             let strike = |o: &crate::organism::organism::Organism| -> f32 {
-                let armed = o.discoveries.contains("spear")
-                    || o.discoveries.contains("hunting")
-                    || o.discoveries.contains("bow");
-                0.10 + if armed { 0.16 } else { 0.0 } + o.traits.aggression * 0.10
+                0.10 + o.defence_edge() + o.traits.aggression * 0.10
             };
             // A bear takes far more to bring down than a wolf, and a dragon
             // more than anything.
@@ -616,6 +613,9 @@ impl Simulation {
                     let o = &mut self.organisms[k];
                     o.fear_level = (o.fear_level - 0.2).max(0.0);
                     o.think(&format!("fought off {}", beast.a_name()), self.tick_count);
+                    if let Some(weapon) = o.gear_for(crate::organism::skills::Skill::Hunting) {
+                        self.use_gear(k, weapon);
+                    }
                 }
                 if !beast.monster() {
                     let o = &mut self.organisms[oi];
@@ -874,7 +874,8 @@ impl Simulation {
     }
 
     pub(super) fn check_animal_catches(&mut self) {
-        let mut to_catch: Vec<(usize, usize)> = Vec::new();
+        // Who caught what, and whether only the weapon in their hand made it so.
+        let mut to_catch: Vec<(usize, usize, bool)> = Vec::new();
         let organism_spatial = SpatialIndex::build(&self.organisms, 10);
         let animal_spatial = SpatialIndex::build_animals(&self.animals, 10);
         let mut nearby_animals: Vec<usize> = Vec::with_capacity(16);
@@ -909,25 +910,18 @@ impl Simulation {
                         AnimalKind::Chicken => 0.34,
                         _ => 0.0,
                     };
-                    let weapon_bonus = if org.discoveries.contains("spear") {
-                        0.22
-                    } else if org.discoveries.contains("stone_tools") {
-                        0.12
-                    } else if org.discoveries.contains("hunt") {
-                        0.06
-                    } else {
-                        0.0
-                    };
                     let dist_penalty = if manh == 2 { 0.6 } else { 1.0 };
-                    let p = (base_p + org.traits.aggression * 0.18 + weapon_bonus) * dist_penalty;
-                    // A practised hunter closes in without spooking the game.
-                    let p = if p > 0.0 {
-                        crate::organism::skills::success_chance(
-                            p,
-                            org.skills.level(crate::organism::skills::Skill::Hunting),
-                        )
-                    } else {
-                        p
+                    let odds = |weapon_bonus: f32| {
+                        let p = (base_p + org.traits.aggression * 0.18 + weapon_bonus) * dist_penalty;
+                        // A practised hunter closes in without spooking the game.
+                        if p > 0.0 {
+                            crate::organism::skills::success_chance(
+                                p,
+                                org.skills.level(crate::organism::skills::Skill::Hunting),
+                            )
+                        } else {
+                            p
+                        }
                     };
                     // Game that has been hunted here keeps its distance; fish
                     // in the water know nothing of it.
@@ -936,17 +930,36 @@ impl Simulation {
                     } else {
                         super::wary_game::wariness_in(&self.game_wariness, animal.x, animal.y)
                     };
-                    let p = p * (1.0 - super::wary_game::ESCAPE_AT_FULL * wary);
-                    if self.rng.random::<f32>() < p {
-                        to_catch.push((oi, ai));
+                    let unspooked = 1.0 - super::wary_game::ESCAPE_AT_FULL * wary;
+                    let p = odds(org.hunting_edge()) * unspooked;
+                    let roll = self.rng.random::<f32>();
+                    let caught = roll < p;
+                    let armed = org.gear_for(crate::organism::skills::Skill::Hunting).is_some();
+                    if p > 0.0 {
+                        let count = &mut self.gear_tally.passing[usize::from(armed)];
+                        count.tries += 1;
+                        count.landed += u64::from(caught);
+                    }
+                    if caught {
+                        let by_weapon = armed && roll >= odds(org.unarmed_edge()) * unspooked;
+                        to_catch.push((oi, ai, by_weapon));
                     }
                 }
             }
         }
 
         let mut caught: crate::hashing::FxHashSet<usize> = crate::hashing::FxHashSet::default();
-        for (oi, ai) in to_catch {
+        for (oi, ai, by_weapon) in to_catch {
             if caught.contains(&ai) {
+                continue;
+            }
+            // An earlier catch may have broken the weapon this one hung on.
+            if by_weapon
+                && self.organisms[oi]
+                    .gear_for(crate::organism::skills::Skill::Hunting)
+                    .is_none()
+            {
+                self.gear_tally.passing[1].landed -= 1;
                 continue;
             }
             caught.insert(ai);
@@ -995,8 +1008,11 @@ impl Simulation {
                 self.spook_game(ax as f32, ay as f32, oi);
             }
             let ms = self.organisms[oi].traits.memory_strength;
-            let has_tools = self.organisms[oi].discoveries.contains("stone_tools")
-                || self.organisms[oi].discoveries.contains("spear");
+            let weapon = self.organisms[oi].gear_for(crate::organism::skills::Skill::Hunting);
+            if let Some(weapon) = weapon {
+                self.use_gear(oi, weapon);
+            }
+            let has_tools = weapon.is_some() || self.organisms[oi].discoveries.contains("stone_tools");
             let tool_bonus = if has_tools { 0.10 } else { 0.0 };
             let hunter_lid = self.organisms[oi].lineage_id;
             let hunter_x = self.organisms[oi].x;

@@ -522,9 +522,15 @@ impl Organism {
                 return (self.toward(v, grid), thought);
             }
             let urgency = (0.38 - self.hydration) / 0.38;
-            if let Some(t) = self.known_water(grid, &self.danger_memory, urgency, |t| {
+            let known = self.known_water(grid, &self.danger_memory, urgency, |t| {
                 !self.route.borrow().recently_blocked(t)
-            }) {
+            });
+            // A cairn is nearer help than water remembered a long way off.
+            if let Some(way) = self.cairn_before(known) {
+                set_thought!("following the cairns");
+                return (self.toward(way, grid), thought);
+            }
+            if let Some(t) = known {
                 set_thought!("moving to known water");
                 return (self.toward(t, grid), thought);
             }
@@ -634,14 +640,20 @@ impl Organism {
             let urgency = (0.42 - self.energy) / 0.42;
             // Each rejected crossing is excluded by `open` on the next try.
             for _ in 0..3 {
-                let Some(site) = Self::best_remembered_where(
+                let known = Self::best_remembered_where(
                     &self.food_memory,
                     self.x,
                     self.y,
                     &self.danger_memory,
                     urgency,
                     open,
-                ) else {
+                );
+                let way = self.cairn_before(known).filter(|&way| open(way));
+                if let Some(action) = way.and_then(step_dry) {
+                    set_thought!("following the cairns");
+                    return (action, thought);
+                }
+                let Some(site) = known else {
                     break;
                 };
                 if let Some(action) = step_dry(site) {

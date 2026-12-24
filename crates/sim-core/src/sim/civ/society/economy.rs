@@ -283,6 +283,12 @@ pub const TRADABLE_TOOLS: &[&str] = &[
     "pastry",
     "coffee",
     "stock",
+    "spear",
+    "bow",
+    "axe",
+    "net",
+    "fishing_hook",
+    "basket",
 ];
 
 /// Goods the land gives to the people who work it. A tribe makes the ones its
@@ -328,6 +334,10 @@ pub fn tools_price(era: Era, good: &str) -> u32 {
         "pastry" => 4,
         "coffee" => 3,
         "stock" => 3,
+        "bow" | "net" => 5,
+        "axe" => 4,
+        "spear" => 3,
+        "fishing_hook" | "basket" => 2,
         _ => 0,
     };
     if base == 0 {

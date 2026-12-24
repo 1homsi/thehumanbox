@@ -383,6 +383,11 @@ impl Simulation {
                 },
             );
             self.record_fallen_leaders(&standing);
+            for (idx, &stood) in standing.iter().enumerate() {
+                if stood && !self.organisms[idx].alive {
+                    self.leave_gear_behind(idx);
+                }
+            }
             // The fallen are their tribes' war dead.
             let fallen: Vec<usize> = (0..standing.len())
                 .filter(|&i| standing[i] && !self.organisms[i].alive)
@@ -494,6 +499,7 @@ impl Simulation {
 
         let mut population_slots_used = growth::population_slots_used(&self.organisms);
 
+        let before_walking = self.before_walking();
         if stride > 1 {
             self.organism_columns.sync_from(&self.organisms);
             let before = SpatialIndex::build_columns(&self.organism_columns, 10);
@@ -681,6 +687,7 @@ impl Simulation {
         self.dormant_upkeep(&dormant, &spatial, &animal_spatial);
         self.hand_out_pastimes(&tiers);
         self.glide(&tiers);
+        self.tick_waymarks(&before_walking);
         self.coarse_conceptions(&tiers, population_slots_used, &mut lineage_counts, &org_idx_by_id);
         self.learn_from_the_tick(&spatial);
         self.organism_columns.smooth_velocity(&mut self.organisms);
