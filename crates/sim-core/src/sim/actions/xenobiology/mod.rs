@@ -1,110 +1,58 @@
-pub mod analyze_alien_signal;
-pub mod archive_findings;
-pub mod attempt_communication;
-pub mod breed_extremophile;
-pub mod broadcast_simple_signal;
-pub mod build_biochem_atlas;
-pub mod build_genome_atlas;
-pub mod build_metabolism_atlas;
-pub mod build_morphology_atlas;
-pub mod build_signal_atlas;
-pub mod catalog_alien_morphotype;
-pub mod cite_findings;
-pub mod collaborate_field;
-pub mod collaborate_lab;
-pub mod collaborate_orbital;
-pub mod collaborate_planet;
-pub mod collaborate_remote;
-pub mod correlate_pulse_pattern;
-pub mod culture_extremophile;
-pub mod decode_pulse;
-pub mod decontaminate_specimen;
-pub mod dissect_specimen;
-pub mod feed_extremophile;
-pub mod freeze_alien_culture;
-pub mod identify_pathogen;
-pub mod inoculate_alien_culture;
-pub mod isolate_pathogen;
-pub mod listen_for_response;
-pub mod monitor_alien_microbiome;
-pub mod mount_specimen_xeno;
-pub mod observe_extremophile;
-pub mod parse_pulse_pattern;
-pub mod passage_alien_culture;
-pub mod pattern;
-pub mod photograph_alien_morphotype;
-pub mod publish_findings;
-pub mod quarantine_specimen;
-pub mod sequence_extremophile;
-pub mod sequence_pathogen;
-pub mod share_findings;
-pub mod sketch_alien_morphotype;
-pub mod teach_findings;
-pub mod test_alien_genome;
-pub mod test_alien_membrane;
-pub mod test_alien_metabolism;
-pub mod test_alien_protein;
-pub mod test_alien_solvent;
-pub mod test_drug_combination;
-pub mod track_signal_pulse;
-pub mod transcribe_alien_signal;
-pub mod treat_with_antibiotic;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        4860 => observe_extremophile::apply(ctx),
-        4861 => culture_extremophile::apply(ctx),
-        4862 => sequence_extremophile::apply(ctx),
-        4863 => feed_extremophile::apply(ctx),
-        4864 => breed_extremophile::apply(ctx),
-        4865 => catalog_alien_morphotype::apply(ctx),
-        4866 => sketch_alien_morphotype::apply(ctx),
-        4867 => photograph_alien_morphotype::apply(ctx),
-        4868 => dissect_specimen::apply(ctx),
-        4869 => mount_specimen_xeno::apply(ctx),
-        4870 => test_alien_metabolism::apply(ctx),
-        4871 => test_alien_genome::apply(ctx),
-        4872 => test_alien_protein::apply(ctx),
-        4873 => test_alien_membrane::apply(ctx),
-        4874 => test_alien_solvent::apply(ctx),
-        4875 => inoculate_alien_culture::apply(ctx),
-        4876 => passage_alien_culture::apply(ctx),
-        4877 => freeze_alien_culture::apply(ctx),
-        4878 => quarantine_specimen::apply(ctx),
-        4879 => decontaminate_specimen::apply(ctx),
-        4880 => isolate_pathogen::apply(ctx),
-        4881 => identify_pathogen::apply(ctx),
-        4882 => sequence_pathogen::apply(ctx),
-        4883 => treat_with_antibiotic::apply(ctx),
-        4884 => test_drug_combination::apply(ctx),
-        4885 => monitor_alien_microbiome::apply(ctx),
-        4886 => track_signal_pulse::apply(ctx),
-        4887 => decode_pulse::apply(ctx),
-        4888 => pattern::apply(ctx),
-        4889 => parse_pulse_pattern::apply(ctx),
-        4890 => correlate_pulse_pattern::apply(ctx),
-        4891 => attempt_communication::apply(ctx),
-        4892 => broadcast_simple_signal::apply(ctx),
-        4893 => listen_for_response::apply(ctx),
-        4894 => transcribe_alien_signal::apply(ctx),
-        4895 => analyze_alien_signal::apply(ctx),
-        4896 => build_morphology_atlas::apply(ctx),
-        4897 => build_biochem_atlas::apply(ctx),
-        4898 => build_metabolism_atlas::apply(ctx),
-        4899 => build_genome_atlas::apply(ctx),
-        4900 => build_signal_atlas::apply(ctx),
-        4901 => share_findings::apply(ctx),
-        4902 => publish_findings::apply(ctx),
-        4903 => teach_findings::apply(ctx),
-        4904 => archive_findings::apply(ctx),
-        4905 => cite_findings::apply(ctx),
-        4906 => collaborate_remote::apply(ctx),
-        4907 => collaborate_lab::apply(ctx),
-        4908 => collaborate_field::apply(ctx),
-        4909 => collaborate_orbital::apply(ctx),
-        4910 => collaborate_planet::apply(ctx),
+        4860 => ctx.pastime("observe extremophile"),
+        4861 => ctx.pastime("culture extremophile"),
+        4862 => ctx.pastime("sequence extremophile"),
+        4863 => ctx.pastime("feed extremophile"),
+        4864 => ctx.pastime("breed extremophile"),
+        4865 => ctx.pastime("catalog alien morphotype"),
+        4866 => ctx.pastime("sketch alien morphotype"),
+        4867 => ctx.pastime("photograph alien morphotype"),
+        4868 => ctx.pastime("dissect specimen"),
+        4869 => ctx.pastime("mount specimen xeno"),
+        4870 => ctx.pastime("test alien metabolism"),
+        4871 => ctx.pastime("test alien genome"),
+        4872 => ctx.pastime("test alien protein"),
+        4873 => ctx.pastime("test alien membrane"),
+        4874 => ctx.pastime("test alien solvent"),
+        4875 => ctx.pastime("inoculate alien culture"),
+        4876 => ctx.pastime("passage alien culture"),
+        4877 => ctx.pastime("freeze alien culture"),
+        4878 => ctx.pastime("quarantine specimen"),
+        4879 => ctx.pastime("decontaminate specimen"),
+        4880 => ctx.pastime("isolate pathogen"),
+        4881 => ctx.pastime("identify pathogen"),
+        4882 => ctx.pastime("sequence pathogen"),
+        4883 => ctx.pastime("treat with antibiotic"),
+        4884 => ctx.pastime("test drug combination"),
+        4885 => ctx.pastime("monitor alien microbiome"),
+        4886 => ctx.pastime("track signal pulse"),
+        4887 => ctx.pastime("decode pulse"),
+        4888 => ctx.pastime("pattern"),
+        4889 => ctx.pastime("parse pulse pattern"),
+        4890 => ctx.pastime("correlate pulse pattern"),
+        4891 => ctx.pastime("attempt communication"),
+        4892 => ctx.pastime("broadcast simple signal"),
+        4893 => ctx.pastime("listen for response"),
+        4894 => ctx.pastime("transcribe alien signal"),
+        4895 => ctx.pastime("analyze alien signal"),
+        4896 => ctx.pastime("build morphology atlas"),
+        4897 => ctx.pastime("build biochem atlas"),
+        4898 => ctx.pastime("build metabolism atlas"),
+        4899 => ctx.pastime("build genome atlas"),
+        4900 => ctx.pastime("build signal atlas"),
+        4901 => ctx.pastime("share findings"),
+        4902 => ctx.pastime("publish findings"),
+        4903 => ctx.pastime("teach findings"),
+        4904 => ctx.pastime("archive findings"),
+        4905 => ctx.pastime("cite findings"),
+        4906 => ctx.pastime("collaborate remote"),
+        4907 => ctx.pastime("collaborate lab"),
+        4908 => ctx.pastime("collaborate field"),
+        4909 => ctx.pastime("collaborate orbital"),
+        4910 => ctx.pastime("collaborate planet"),
         _ => 0.0,
     }
 }

@@ -1,5 +1,6 @@
 use super::super::ctx::ActionCtx;
-use super::farm_ops::{self, FarmCare};
+use super::farm_ops::FarmCare;
+use crate::sim::actions::agriculture::farm_ops;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     if !ctx.water_near {

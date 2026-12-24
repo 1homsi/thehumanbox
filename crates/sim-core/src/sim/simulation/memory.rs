@@ -1,8 +1,11 @@
 use super::*;
 
 impl Simulation {
-    pub fn apply_memory_pressure(&mut self, pressure: crate::sim::memory_pressure::MemoryPressure) -> usize {
-        use crate::sim::memory_pressure::MemoryPressure;
+    pub fn apply_memory_pressure(
+        &mut self,
+        pressure: crate::sim::people::memory_pressure::MemoryPressure,
+    ) -> usize {
+        use crate::sim::people::memory_pressure::MemoryPressure;
         let before = self.organisms.len();
         match pressure {
             MemoryPressure::Normal => return 0,
@@ -62,8 +65,8 @@ impl Simulation {
                 while self.history.era_history.len() > 24 {
                     self.history.era_history.pop_front();
                 }
-                while self.lineage_strategy_history.len() > 16 {
-                    self.lineage_strategy_history.pop_front();
+                while self.tribes.lineage_strategy_history.len() > 16 {
+                    self.tribes.lineage_strategy_history.pop_front();
                 }
                 let alive_lineages: crate::hashing::FxHashSet<String> = self
                     .organisms
@@ -71,13 +74,21 @@ impl Simulation {
                     .filter(|o| o.alive)
                     .map(|o| o.lineage_id.to_string())
                     .collect();
-                self.lineage_names.retain(|k, _| alive_lineages.contains(k));
-                self.lineage_strategies.retain(|k, _| alive_lineages.contains(k));
-                self.lineage_strategy_objectives
+                self.tribes
+                    .lineage_names
                     .retain(|k, _| alive_lineages.contains(k));
-                self.lineage_centroid_history
+                self.tribes
+                    .lineage_strategies
                     .retain(|k, _| alive_lineages.contains(k));
-                self.lineage_elders.retain(|k, _| alive_lineages.contains(k));
+                self.tribes
+                    .lineage_strategy_objectives
+                    .retain(|k, _| alive_lineages.contains(k));
+                self.tribes
+                    .lineage_centroid_history
+                    .retain(|k, _| alive_lineages.contains(k));
+                self.tribes
+                    .lineage_elders
+                    .retain(|k, _| alive_lineages.contains(k));
             }
         }
         before - self.organisms.len()
@@ -98,7 +109,7 @@ impl Simulation {
     }
 }
 
-pub(super) fn read_self_rss_kb_local() -> u64 {
+pub(crate) fn read_self_rss_kb_local() -> u64 {
     let s = match std::fs::read_to_string("/proc/self/status") {
         Ok(s) => s,
         Err(_) => return 0,
@@ -119,7 +130,7 @@ pub(super) fn read_self_rss_kb_local() -> u64 {
 mod tests {
     use super::*;
     use crate::organism::memory::{MemoryEntry, MemoryKind};
-    use crate::sim::memory_pressure::MemoryPressure;
+    use crate::sim::people::memory_pressure::MemoryPressure;
 
     fn kill_with_memories(sim: &mut Simulation, n: usize) -> Vec<String> {
         let tick = sim.tick_count;

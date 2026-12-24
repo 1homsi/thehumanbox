@@ -1,5 +1,5 @@
+use crate::sim::nature::world_events::push_event;
 use crate::sim::simulation::Simulation;
-use crate::sim::world_events::push_event;
 
 impl Simulation {
     pub(crate) fn do_raid(&mut self, idx: usize, near: &[usize], ambush: bool) -> f32 {
@@ -38,7 +38,7 @@ impl Simulation {
                 let (px, py) = (tx + dx, ty + dy);
                 if self.grid.structure_at(px, py) > 0.1 {
                     self.grid.add_structure(px, py, -smash);
-                    self.active_structure_tiles.insert((px, py));
+                    self.settlements.active_structure_tiles.insert((px, py));
                     if matches!(self.grid.get(px, py), crate::world::tiles::Tile::Hut)
                         && self.grid.structure_at(px, py) < 0.1
                     {

@@ -1,5 +1,5 @@
 use super::super::ctx::ActionCtx;
-use crate::sim::age_stage::AgeStage;
+use crate::sim::people::age_stage::AgeStage;
 use crate::world::{grid::TrailKind, tiles::Tile};
 
 /// A discretionary crossing is one channel wide, with both banks in sight.
@@ -52,7 +52,7 @@ pub(super) fn cross(ctx: &mut ActionCtx, swim: bool) -> f32 {
     o.route = Default::default();
     o.water_ticks = 0;
     ctx.sim.grid.stamp_pressure(tx, ty);
-    let stats = &mut ctx.sim.waters.stats;
+    let stats = &mut ctx.sim.nature.waters.stats;
     *(if swim { &mut stats.swims } else { &mut stats.fords }) += 1;
     if swim {
         ctx.think("swimming across");

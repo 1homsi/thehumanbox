@@ -1,108 +1,59 @@
 pub mod bathe_in_river;
-pub mod braid_grass;
-pub mod chew_grass_blade;
-pub mod climb_low_hill;
-pub mod collect_acorn;
-pub mod collect_driftwood;
-pub mod collect_pinecone;
-pub mod cross_brook;
-pub mod drink_from_stream;
-pub mod float_leaf;
-pub mod follow_stream;
-pub mod forage_acorns;
-pub mod forage_berries;
-pub mod forage_greens;
-pub mod forage_mushrooms;
-pub mod forage_nuts;
-pub mod gather_kindling;
-pub mod hike_trail;
-pub mod identify_bird;
-pub mod listen_to_birds;
-pub mod listen_to_rain;
-pub mod listen_to_wind;
-pub mod meditate_outdoors;
-pub mod note_track;
-pub mod pick_wildflowers;
-pub mod read_weather;
-pub mod rest_on_log;
-pub mod rest_under_tree;
-pub mod skip_stones;
-pub mod smell_pines;
-pub mod spot_bird;
-pub mod spot_deer;
-pub mod spot_fox;
-pub mod spot_owl;
-pub mod spot_rabbit;
-pub mod spot_squirrel;
-pub mod stretch_outdoors;
-pub mod sun_on_face;
-pub mod taste_sap;
-pub mod trail_animal;
-pub mod wade_in_creek;
-pub mod walk_along_shore;
-pub mod walk_in_woods;
-pub mod walk_through_field;
-pub mod walk_to_overlook;
-pub mod watch_river;
-pub mod watch_sunrise;
-pub mod watch_sunset;
-pub mod watch_waves;
-pub mod weave_crown;
 
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        900 => walk_in_woods::apply(ctx),
-        901 => walk_along_shore::apply(ctx),
-        902 => walk_through_field::apply(ctx),
-        903 => walk_to_overlook::apply(ctx),
-        904 => hike_trail::apply(ctx),
-        905 => forage_acorns::apply(ctx),
-        906 => forage_mushrooms::apply(ctx),
-        907 => forage_berries::apply(ctx),
-        908 => forage_nuts::apply(ctx),
-        909 => forage_greens::apply(ctx),
-        910 => spot_deer::apply(ctx),
-        911 => spot_rabbit::apply(ctx),
-        912 => spot_bird::apply(ctx),
-        913 => identify_bird::apply(ctx),
-        914 => trail_animal::apply(ctx),
-        915 => follow_stream::apply(ctx),
-        916 => cross_brook::apply(ctx),
-        917 => climb_low_hill::apply(ctx),
-        918 => rest_on_log::apply(ctx),
-        919 => rest_under_tree::apply(ctx),
-        920 => meditate_outdoors::apply(ctx),
-        921 => stretch_outdoors::apply(ctx),
-        922 => sun_on_face::apply(ctx),
-        923 => skip_stones::apply(ctx),
-        924 => float_leaf::apply(ctx),
-        925 => watch_river::apply(ctx),
-        926 => watch_waves::apply(ctx),
-        927 => listen_to_wind::apply(ctx),
-        928 => listen_to_rain::apply(ctx),
-        929 => listen_to_birds::apply(ctx),
-        930 => smell_pines::apply(ctx),
-        931 => pick_wildflowers::apply(ctx),
-        932 => braid_grass::apply(ctx),
-        933 => weave_crown::apply(ctx),
-        934 => chew_grass_blade::apply(ctx),
-        935 => taste_sap::apply(ctx),
-        936 => drink_from_stream::apply(ctx),
-        937 => wade_in_creek::apply(ctx),
+        900 => ctx.pastime("walk in woods"),
+        901 => ctx.pastime("walk along shore"),
+        902 => ctx.pastime("walk through field"),
+        903 => ctx.pastime("walk to overlook"),
+        904 => ctx.pastime("hike trail"),
+        905 => ctx.pastime("forage acorns"),
+        906 => ctx.pastime("forage mushrooms"),
+        907 => ctx.pastime("forage berries"),
+        908 => ctx.pastime("forage nuts"),
+        909 => ctx.pastime("forage greens"),
+        910 => super::sightings::look(ctx, 910, "spot deer"),
+        911 => super::sightings::look(ctx, 911, "spot rabbit"),
+        912 => super::sightings::look(ctx, 912, "spot bird"),
+        913 => super::sightings::look(ctx, 913, "identify bird"),
+        914 => super::sightings::look(ctx, 914, "trail animal"),
+        915 => ctx.pastime("follow stream"),
+        916 => ctx.pastime("cross brook"),
+        917 => ctx.pastime("climb low hill"),
+        918 => ctx.pastime("rest on log"),
+        919 => ctx.pastime("rest under tree"),
+        920 => ctx.pastime("meditate outdoors"),
+        921 => ctx.pastime("stretch outdoors"),
+        922 => ctx.pastime("sun on face"),
+        923 => ctx.pastime("skip stones"),
+        924 => ctx.pastime("float leaf"),
+        925 => ctx.pastime("watch river"),
+        926 => ctx.pastime("watch waves"),
+        927 => ctx.pastime("listen to wind"),
+        928 => ctx.pastime("listen to rain"),
+        929 => super::sightings::look(ctx, 929, "listen to birds"),
+        930 => ctx.pastime("smell pines"),
+        931 => ctx.pastime("pick wildflowers"),
+        932 => ctx.pastime("braid grass"),
+        933 => ctx.pastime("weave crown"),
+        934 => ctx.pastime("chew grass blade"),
+        935 => ctx.pastime("taste sap"),
+        936 => ctx.pastime("drink from stream"),
+        937 => ctx.pastime("wade in creek"),
         938 => bathe_in_river::apply(ctx),
-        939 => collect_driftwood::apply(ctx),
-        940 => collect_acorn::apply(ctx),
-        941 => collect_pinecone::apply(ctx),
-        942 => gather_kindling::apply(ctx),
-        943 => spot_fox::apply(ctx),
-        944 => spot_squirrel::apply(ctx),
-        945 => spot_owl::apply(ctx),
-        946 => note_track::apply(ctx),
-        947 => read_weather::apply(ctx),
-        948 => watch_sunset::apply(ctx),
-        949 => watch_sunrise::apply(ctx),
+        939 => ctx.pastime("collect driftwood"),
+        940 => ctx.pastime("collect acorn"),
+        941 => ctx.pastime("collect pinecone"),
+        942 => ctx.pastime("gather kindling"),
+        943 => super::sightings::look(ctx, 943, "spot fox"),
+        944 => super::sightings::look(ctx, 944, "spot squirrel"),
+        945 => super::sightings::look(ctx, 945, "spot owl"),
+        946 => super::sightings::look(ctx, 946, "note track"),
+        947 => ctx.pastime("read weather"),
+        948 => ctx.pastime("watch sunset"),
+        949 => ctx.pastime("watch sunrise"),
         _ => 0.0,
     }
 }

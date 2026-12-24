@@ -1,5 +1,5 @@
 use super::Simulation;
-use crate::sim::civ::divine::rename::clean_tribe_name;
+use crate::sim::divine::rename::clean_tribe_name;
 
 impl Simulation {
     /// Give the person with this id a name of the player's choosing. It is shown in place of the

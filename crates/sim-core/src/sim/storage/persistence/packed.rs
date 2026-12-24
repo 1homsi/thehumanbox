@@ -9,6 +9,8 @@
 //!
 //! Reading still accepts the plain number arrays of older saves.
 
+use crate::sim::storage::persistence::compact::get_varint;
+use crate::sim::storage::persistence::compact::put_varint;
 use serde::de::{self, SeqAccess, Visitor};
 use serde::{Deserialize, Deserializer, Serializer};
 use std::fmt;
@@ -51,31 +53,6 @@ impl Cell for u8 {
     fn read(bytes: &[u8]) -> Self {
         bytes[0]
     }
-}
-
-fn put_varint(out: &mut Vec<u8>, mut value: u64) {
-    loop {
-        let byte = (value & 0x7f) as u8;
-        value >>= 7;
-        if value == 0 {
-            out.push(byte);
-            return;
-        }
-        out.push(byte | 0x80);
-    }
-}
-
-fn get_varint(bytes: &[u8], at: &mut usize) -> Option<u64> {
-    let mut value = 0u64;
-    for shift in (0..64).step_by(7) {
-        let byte = *bytes.get(*at)?;
-        *at += 1;
-        value |= u64::from(byte & 0x7f) << shift;
-        if byte & 0x80 == 0 {
-            return Some(value);
-        }
-    }
-    None
 }
 
 fn encode<T: Cell>(values: &[T]) -> String {

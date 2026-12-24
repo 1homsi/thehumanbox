@@ -3,6 +3,7 @@ use super::super::ctx::ActionCtx;
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let effective_rate = ctx
         .sim
+        .tribes
         .governments
         .get(&ctx.lid)
         .map(|government| government.effective_tax_rate())
@@ -12,7 +13,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         return 0.0;
     }
 
-    let amount = crate::sim::civ::economy_tick::remit_pending_income_taxes(ctx.sim, &ctx.lid);
+    let amount = crate::sim::economy::economy_tick::remit_pending_income_taxes(ctx.sim, &ctx.lid);
     if amount == 0 {
         ctx.think("all payroll tax receipts are already accounted for");
         return 0.0;

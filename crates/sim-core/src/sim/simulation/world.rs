@@ -13,20 +13,22 @@ impl Simulation {
         (self.tick_count % SEASON_LENGTH) as f32 / SEASON_LENGTH as f32
     }
 
-    pub fn era(&self, lineage_id: &str) -> crate::sim::era::Era {
-        self.lineage_eras
+    pub fn era(&self, lineage_id: &str) -> crate::sim::tribes::eras::Era {
+        self.tribes
+            .lineage_eras
             .get(lineage_id)
             .copied()
-            .unwrap_or(crate::sim::era::Era::PreStone)
+            .unwrap_or(crate::sim::tribes::eras::Era::PreStone)
     }
 
     pub(crate) fn tick_water_depletion(&mut self) {
         const OVERDRINK_THRESHOLD: u32 = 200;
         const KEEP_FRACTION: f32 = 0.6;
-        if self.water_use.is_empty() {
+        if self.nature.water_use.is_empty() {
             return;
         }
         let snapshot: Vec<((i32, i32), u32)> = self
+            .nature
             .water_use
             .iter()
             .filter(|(_, n)| **n >= OVERDRINK_THRESHOLD)
@@ -42,8 +44,8 @@ impl Simulation {
                     water_neighbours += 1
                 }
             }
-            if water_neighbours <= 1 && self.waters.dry_up(&mut self.grid, cx, cy, Tile::Sand) {
-                self.water_use.swap_remove(&(cx, cy));
+            if water_neighbours <= 1 && self.nature.waters.dry_up(&mut self.grid, cx, cy, Tile::Sand) {
+                self.nature.water_use.swap_remove(&(cx, cy));
                 push_event(
                     &mut self.events,
                     self.tick_count,
@@ -53,9 +55,9 @@ impl Simulation {
                 );
             }
         }
-        for n in self.water_use.values_mut() {
+        for n in self.nature.water_use.values_mut() {
             *n = ((*n as f32) * KEEP_FRACTION) as u32;
         }
-        self.water_use.retain(|_, n| *n > 0);
+        self.nature.water_use.retain(|_, n| *n > 0);
     }
 }

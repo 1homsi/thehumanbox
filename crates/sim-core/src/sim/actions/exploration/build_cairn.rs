@@ -34,7 +34,7 @@ fn stack(ctx: &mut ActionCtx) {
     o.inv_stone -= 1;
     o.last_mark = Some(here);
     ctx.sim.grid.add_structure(here.0, here.1, 0.015);
-    ctx.sim.active_structure_tiles.insert(here);
+    ctx.sim.settlements.active_structure_tiles.insert(here);
     ctx.think("stacking a cairn");
     ctx.discover("cairn", "built a navigation cairn");
 }

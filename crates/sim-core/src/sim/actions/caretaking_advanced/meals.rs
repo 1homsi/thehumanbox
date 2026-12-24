@@ -1,6 +1,7 @@
 use super::ActionCtx;
 use crate::organism::organism::Organism;
-use crate::sim::{age_stage::AgeStage, agents::social::FOOD_RECIPIENT_ENERGY};
+use crate::sim::people::age_stage::AgeStage;
+use crate::sim::people::social::FOOD_RECIPIENT_ENERGY;
 
 pub(super) enum Need {
     Infant,

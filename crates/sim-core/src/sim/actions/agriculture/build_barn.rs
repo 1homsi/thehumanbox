@@ -1,6 +1,6 @@
 use super::super::construction::{start_project, ProjectSpec};
 use super::super::ctx::ActionCtx;
-use crate::sim::tech::buildings::BuildingKind;
+use crate::sim::settlements::buildings::BuildingKind;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     // Granary is the canonical agricultural storage building represented in

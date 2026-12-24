@@ -53,7 +53,7 @@ mod tests {
     #[test]
     fn a_snare_costs_wood_needs_a_return_visit_and_cannot_be_rerolled() {
         let mut sim = Simulation::new(81);
-        sim.animals.clear();
+        sim.wildlife.animals.clear();
         for x in 95..106 {
             for y in 95..106 {
                 sim.grid.set(x, y, Tile::Grass);
@@ -81,15 +81,19 @@ mod tests {
         ctx.ix = 100;
         assert_eq!(apply(&mut ctx), 0.);
         assert_eq!(ctx.org().snare.unwrap().2, ctx.tick);
-        ctx.sim.animals.push(Animal::new(1, 100., 100., AnimalKind::Deer));
         ctx.sim
+            .wildlife
+            .animals
+            .push(Animal::new(1, 100., 100., AnimalKind::Deer));
+        ctx.sim
+            .wildlife
             .animals
             .push(Animal::new(2, 102., 100., AnimalKind::Rabbit));
         assert_eq!(ctx.check_snare((100, 100)), 0);
-        ctx.sim.animals[1].x = 101.;
+        ctx.sim.wildlife.animals[1].x = 101.;
         assert_eq!(apply(&mut ctx), 0.);
         assert_eq!(ctx.check_snare((100, 100)), 1);
-        assert!(ctx.sim.animals[0].alive && !ctx.sim.animals[1].alive);
+        assert!(ctx.sim.wildlife.animals[0].alive && !ctx.sim.wildlife.animals[1].alive);
         ctx.tick = placed + super::super::set_trap::LIFETIME;
         assert_eq!(apply(&mut ctx), 0.);
         assert!(ctx.org().snare.is_none());

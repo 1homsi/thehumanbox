@@ -1,108 +1,57 @@
-pub mod apply_cupping;
-pub mod apply_leech;
-pub mod apply_poultice;
-pub mod arnica_rub;
-pub mod aromatic_steam;
-pub mod bandage_head;
-pub mod bandage_torso;
-pub mod bind_wound;
-pub mod bleed_patient;
-pub mod calendula_balm;
-pub mod calming_chant;
-pub mod cauterize_wound;
-pub mod chamomile_tea;
-pub mod clay_pack;
-pub mod cleanse_cut;
-pub mod cold_compress;
-pub mod comfrey_paste;
-pub mod draw_pus;
-pub mod echinacea_tea;
-pub mod elderberry_syrup;
-pub mod feed_invalid;
-pub mod fever_compress;
-pub mod feverfew_chew;
-pub mod garlic_press;
-pub mod ginger_tea;
-pub mod guided_breath;
-pub mod herbal_bath;
-pub mod honey_throat;
-pub mod incense_bedside;
-pub mod massage_back;
-pub mod massage_feet;
-pub mod massage_shoulders;
-pub mod mud_wrap;
-pub mod mustard_plaster;
-pub mod rocking_chair_kid;
-pub mod rub_balm;
-pub mod rub_oil;
-pub mod sage_smoke;
-pub mod salt_bath;
-pub mod set_bone;
-pub mod sling_arm;
-pub mod splint_limb;
-pub mod spoon_broth;
-pub mod steam_breath;
-pub mod stitch_wound;
-pub mod swaddle_baby;
-pub mod teach_to_walk;
-pub mod warm_compress;
-pub mod willow_bark;
-pub mod wipe_brow;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        1320 => set_bone::apply(ctx),
-        1321 => splint_limb::apply(ctx),
-        1322 => sling_arm::apply(ctx),
-        1323 => bind_wound::apply(ctx),
-        1324 => cleanse_cut::apply(ctx),
-        1325 => cauterize_wound::apply(ctx),
-        1326 => stitch_wound::apply(ctx),
-        1327 => bandage_head::apply(ctx),
-        1328 => bandage_torso::apply(ctx),
-        1329 => apply_poultice::apply(ctx),
-        1330 => draw_pus::apply(ctx),
-        1331 => bleed_patient::apply(ctx),
-        1332 => apply_leech::apply(ctx),
-        1333 => apply_cupping::apply(ctx),
-        1334 => rub_balm::apply(ctx),
-        1335 => rub_oil::apply(ctx),
-        1336 => massage_back::apply(ctx),
-        1337 => massage_feet::apply(ctx),
-        1338 => massage_shoulders::apply(ctx),
-        1339 => steam_breath::apply(ctx),
-        1340 => honey_throat::apply(ctx),
-        1341 => ginger_tea::apply(ctx),
-        1342 => willow_bark::apply(ctx),
-        1343 => fever_compress::apply(ctx),
-        1344 => cold_compress::apply(ctx),
-        1345 => warm_compress::apply(ctx),
-        1346 => mustard_plaster::apply(ctx),
-        1347 => sage_smoke::apply(ctx),
-        1348 => incense_bedside::apply(ctx),
-        1349 => chamomile_tea::apply(ctx),
-        1350 => feverfew_chew::apply(ctx),
-        1351 => elderberry_syrup::apply(ctx),
-        1352 => garlic_press::apply(ctx),
-        1353 => echinacea_tea::apply(ctx),
-        1354 => calendula_balm::apply(ctx),
-        1355 => comfrey_paste::apply(ctx),
-        1356 => arnica_rub::apply(ctx),
-        1357 => clay_pack::apply(ctx),
-        1358 => mud_wrap::apply(ctx),
-        1359 => salt_bath::apply(ctx),
-        1360 => herbal_bath::apply(ctx),
-        1361 => aromatic_steam::apply(ctx),
-        1362 => guided_breath::apply(ctx),
-        1363 => calming_chant::apply(ctx),
-        1364 => rocking_chair_kid::apply(ctx),
-        1365 => swaddle_baby::apply(ctx),
-        1366 => teach_to_walk::apply(ctx),
-        1367 => feed_invalid::apply(ctx),
-        1368 => spoon_broth::apply(ctx),
-        1369 => wipe_brow::apply(ctx),
+        1320 => ctx.pastime("set bone"),
+        1321 => ctx.pastime("splint limb"),
+        1322 => ctx.pastime("sling arm"),
+        1323 => ctx.pastime("bind wound"),
+        1324 => ctx.pastime("cleanse cut"),
+        1325 => ctx.pastime("cauterize wound"),
+        1326 => ctx.pastime("stitch wound"),
+        1327 => ctx.pastime("bandage head"),
+        1328 => ctx.pastime("bandage torso"),
+        1329 => ctx.pastime("apply poultice"),
+        1330 => ctx.pastime("draw pus"),
+        1331 => ctx.pastime("bleed patient"),
+        1332 => ctx.pastime("apply leech"),
+        1333 => ctx.pastime("apply cupping"),
+        1334 => ctx.pastime("rub balm"),
+        1335 => ctx.pastime("rub oil"),
+        1336 => ctx.pastime("massage back"),
+        1337 => ctx.pastime("massage feet"),
+        1338 => ctx.pastime("massage shoulders"),
+        1339 => ctx.pastime("steam breath"),
+        1340 => ctx.pastime("honey throat"),
+        1341 => ctx.pastime("ginger tea"),
+        1342 => ctx.pastime("willow bark"),
+        1343 => ctx.pastime("fever compress"),
+        1344 => ctx.pastime("cold compress"),
+        1345 => ctx.pastime("warm compress"),
+        1346 => ctx.pastime("mustard plaster"),
+        1347 => ctx.pastime("sage smoke"),
+        1348 => ctx.pastime("incense bedside"),
+        1349 => ctx.pastime("chamomile tea"),
+        1350 => ctx.pastime("feverfew chew"),
+        1351 => ctx.pastime("elderberry syrup"),
+        1352 => ctx.pastime("garlic press"),
+        1353 => ctx.pastime("echinacea tea"),
+        1354 => ctx.pastime("calendula balm"),
+        1355 => ctx.pastime("comfrey paste"),
+        1356 => ctx.pastime("arnica rub"),
+        1357 => ctx.pastime("clay pack"),
+        1358 => ctx.pastime("mud wrap"),
+        1359 => ctx.pastime("salt bath"),
+        1360 => ctx.pastime("herbal bath"),
+        1361 => ctx.pastime("aromatic steam"),
+        1362 => ctx.pastime("guided breath"),
+        1363 => ctx.pastime("calming chant"),
+        1364 => ctx.pastime("rocking chair kid"),
+        1365 => ctx.pastime("swaddle baby"),
+        1366 => ctx.pastime("teach to walk"),
+        1367 => ctx.pastime("feed invalid"),
+        1368 => ctx.pastime("spoon broth"),
+        1369 => ctx.pastime("wipe brow"),
         _ => 0.0,
     }
 }

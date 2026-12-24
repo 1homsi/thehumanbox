@@ -1,107 +1,57 @@
-pub mod bale_hay_for_pay;
-pub mod bring_in_hay;
-pub mod card_for_pay;
-pub mod carry_charcoal;
-pub mod carry_load_to_market;
-pub mod carry_pail;
-pub mod chop_wood_for_pay;
-pub mod churn_for_pay;
-pub mod cooper_hoop;
-pub mod coopering_barrel;
-pub mod cut_hay_for_pay;
-pub mod draw_water_for_pay;
-pub mod drive_mule_team;
-pub mod drive_oxen;
-pub mod full_for_pay;
-pub mod haul_cargo;
-pub mod haul_logs;
-pub mod load_cargo;
-pub mod load_mule;
-pub mod load_oxen;
-pub mod mend_barrel;
-pub mod operate_bellows;
-pub mod pick_apples_for_pay;
-pub mod pick_grapes_for_pay;
-pub mod pick_olives_for_pay;
-pub mod pitch_barrel;
-pub mod press_grapes;
-pub mod press_olives;
-pub mod pump_billows;
-pub mod quench_steel_for_pay;
-pub mod rake_hay_for_pay;
-pub mod reap_for_pay;
-pub mod roll_barrel;
-pub mod shovel_coal;
-pub mod sow_for_pay;
-pub mod spin_for_pay;
-pub mod split_logs_for_pay;
-pub mod stack_barrels;
-pub mod stack_crates;
-pub mod stack_hay_for_pay;
-pub mod stack_wood_for_pay;
-pub mod stoke_furnace;
-pub mod sweep_yard_for_pay;
-pub mod thresh_for_pay;
-pub mod unload_cargo;
-pub mod wash_dishes_for_pay;
-pub mod water_for_pay;
-pub mod weave_for_pay;
-pub mod weed_for_pay;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        1680 => haul_cargo::apply(ctx),
-        1681 => unload_cargo::apply(ctx),
-        1682 => load_cargo::apply(ctx),
-        1683 => stack_crates::apply(ctx),
-        1684 => stack_barrels::apply(ctx),
-        1685 => roll_barrel::apply(ctx),
-        1686 => coopering_barrel::apply(ctx),
-        1687 => mend_barrel::apply(ctx),
-        1688 => pitch_barrel::apply(ctx),
-        1689 => cooper_hoop::apply(ctx),
-        1690 => carry_pail::apply(ctx),
-        1691 => draw_water_for_pay::apply(ctx),
-        1692 => churn_for_pay::apply(ctx),
-        1693 => wash_dishes_for_pay::apply(ctx),
-        1694 => sweep_yard_for_pay::apply(ctx),
-        1695 => thresh_for_pay::apply(ctx),
-        1696 => reap_for_pay::apply(ctx),
-        1697 => sow_for_pay::apply(ctx),
-        1698 => weed_for_pay::apply(ctx),
-        1699 => water_for_pay::apply(ctx),
-        1700 => cut_hay_for_pay::apply(ctx),
-        1701 => rake_hay_for_pay::apply(ctx),
-        1702 => stack_hay_for_pay::apply(ctx),
-        1703 => bale_hay_for_pay::apply(ctx),
-        1704 => bring_in_hay::apply(ctx),
-        1705 => pick_apples_for_pay::apply(ctx),
-        1706 => pick_grapes_for_pay::apply(ctx),
-        1707 => pick_olives_for_pay::apply(ctx),
-        1708 => press_grapes::apply(ctx),
-        1709 => press_olives::apply(ctx),
+        1680 => ctx.pastime("haul cargo"),
+        1681 => ctx.pastime("unload cargo"),
+        1682 => ctx.pastime("load cargo"),
+        1683 => ctx.pastime("stack crates"),
+        1684 => ctx.pastime("stack barrels"),
+        1685 => ctx.pastime("roll barrel"),
+        1686 => ctx.pastime("coopering barrel"),
+        1687 => ctx.pastime("mend barrel"),
+        1688 => ctx.pastime("pitch barrel"),
+        1689 => ctx.pastime("cooper hoop"),
+        1690 => ctx.pastime("carry pail"),
+        1691 => ctx.pastime("draw water for pay"),
+        1692 => ctx.pastime("churn for pay"),
+        1693 => ctx.pastime("wash dishes for pay"),
+        1694 => ctx.pastime("sweep yard for pay"),
+        1695 => ctx.pastime("thresh for pay"),
+        1696 => ctx.pastime("reap for pay"),
+        1697 => ctx.pastime("sow for pay"),
+        1698 => ctx.pastime("weed for pay"),
+        1699 => ctx.pastime("water for pay"),
+        1700 => ctx.pastime("cut hay for pay"),
+        1701 => ctx.pastime("rake hay for pay"),
+        1702 => ctx.pastime("stack hay for pay"),
+        1703 => ctx.pastime("bale hay for pay"),
+        1704 => ctx.pastime("bring in hay"),
+        1705 => ctx.pastime("pick apples for pay"),
+        1706 => ctx.pastime("pick grapes for pay"),
+        1707 => ctx.pastime("pick olives for pay"),
+        1708 => ctx.pastime("press grapes"),
+        1709 => ctx.pastime("press olives"),
         1710 => super::animal_husbandry::shear_wool::apply(ctx),
-        1711 => card_for_pay::apply(ctx),
-        1712 => spin_for_pay::apply(ctx),
-        1713 => weave_for_pay::apply(ctx),
-        1714 => full_for_pay::apply(ctx),
-        1715 => shovel_coal::apply(ctx),
-        1716 => stoke_furnace::apply(ctx),
-        1717 => operate_bellows::apply(ctx),
-        1718 => pump_billows::apply(ctx),
-        1719 => quench_steel_for_pay::apply(ctx),
-        1720 => carry_charcoal::apply(ctx),
-        1721 => split_logs_for_pay::apply(ctx),
-        1722 => stack_wood_for_pay::apply(ctx),
-        1723 => chop_wood_for_pay::apply(ctx),
-        1724 => haul_logs::apply(ctx),
-        1725 => drive_oxen::apply(ctx),
-        1726 => drive_mule_team::apply(ctx),
-        1727 => load_mule::apply(ctx),
-        1728 => load_oxen::apply(ctx),
-        1729 => carry_load_to_market::apply(ctx),
+        1711 => ctx.pastime("card for pay"),
+        1712 => ctx.pastime("spin for pay"),
+        1713 => ctx.pastime("weave for pay"),
+        1714 => ctx.pastime("full for pay"),
+        1715 => ctx.pastime("shovel coal"),
+        1716 => ctx.pastime("stoke furnace"),
+        1717 => ctx.pastime("operate bellows"),
+        1718 => ctx.pastime("pump billows"),
+        1719 => ctx.pastime("quench steel for pay"),
+        1720 => ctx.pastime("carry charcoal"),
+        1721 => ctx.pastime("split logs for pay"),
+        1722 => ctx.pastime("stack wood for pay"),
+        1723 => ctx.pastime("chop wood for pay"),
+        1724 => ctx.pastime("haul logs"),
+        1725 => ctx.pastime("drive oxen"),
+        1726 => ctx.pastime("drive mule team"),
+        1727 => ctx.pastime("load mule"),
+        1728 => ctx.pastime("load oxen"),
+        1729 => ctx.pastime("carry load to market"),
         _ => 0.0,
     }
 }

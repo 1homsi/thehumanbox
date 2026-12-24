@@ -1,8 +1,8 @@
 use super::{clamp_cmd_coord, Simulation};
 use crate::math::DetMath;
 use crate::organism::organism::Harm;
-use crate::sim::civ::building_damage::{strike_buildings, DamageCause};
-use crate::sim::world_events::push_event;
+use crate::sim::nature::world_events::push_event;
+use crate::sim::settlements::building_damage::{strike_buildings, DamageCause};
 use crate::world::grid::WorldGrid;
 use crate::world::tiles::Tile;
 use rand::RngExt;
@@ -32,7 +32,12 @@ impl Simulation {
                 if !WorldGrid::in_bounds(ix, iy) {
                     continue;
                 }
-                if self.plantings.remove(&(WorldGrid::idx(ix, iy) as u32)).is_some() {
+                if self
+                    .farming
+                    .plantings
+                    .remove(&(WorldGrid::idx(ix, iy) as u32))
+                    .is_some()
+                {
                     hit = true;
                 }
                 if self.grid.get(ix, iy) == Tile::Food {
@@ -42,7 +47,7 @@ impl Simulation {
             }
         }
         if hit {
-            self.planting_revision = self.planting_revision.wrapping_add(1);
+            self.farming.planting_revision = self.farming.planting_revision.wrapping_add(1);
         }
         hit |= strike_buildings(self, x, y, rf, 0.1, 0.0, DamageCause::Storm) > 0;
 
@@ -57,6 +62,7 @@ impl Simulation {
         }
 
         let caught: Vec<usize> = self
+            .wildlife
             .animals
             .iter()
             .enumerate()
@@ -65,7 +71,7 @@ impl Simulation {
             .collect();
         for i in caught {
             if self.rng.random::<f32>() < ANIMAL_DEATH_CHANCE {
-                self.animals[i].alive = false;
+                self.wildlife.animals[i].alive = false;
                 hit = true;
             }
         }
@@ -101,8 +107,8 @@ mod tests {
             sim.organisms[k].y = y;
             sim.organisms[k].health = 1.0;
         }
-        sim.animals.clear();
-        sim.plantings.clear();
+        sim.wildlife.animals.clear();
+        sim.farming.plantings.clear();
     }
 
     #[test]
@@ -139,10 +145,12 @@ mod tests {
         let mut sim = Simulation::new(9);
         clear_world(&mut sim, &[]);
         for i in 0..200 {
-            sim.animals.push(Animal::new(i, 60.0, 60.0, AnimalKind::Rabbit));
+            sim.wildlife
+                .animals
+                .push(Animal::new(i, 60.0, 60.0, AnimalKind::Rabbit));
         }
         assert!(sim.apply_command_json(r#"{"cmd":"hail","x":60,"y":60,"radius":4}"#));
-        let dead = sim.animals.iter().filter(|a| !a.alive).count();
+        let dead = sim.wildlife.animals.iter().filter(|a| !a.alive).count();
         assert!(
             dead > 0 && dead < 200,
             "some, not all, rabbits are killed: {dead}"

@@ -60,8 +60,8 @@ impl Organism {
         self.carry_max().saturating_sub(held)
     }
 
-    pub fn age_stage(&self) -> crate::sim::age_stage::AgeStage {
-        crate::sim::age_stage::AgeStage::from_age(self.age, self.max_age)
+    pub fn age_stage(&self) -> crate::sim::people::age_stage::AgeStage {
+        crate::sim::people::age_stage::AgeStage::from_age(self.age, self.max_age)
     }
 
     pub fn give_tool(&mut self, tool: &str) {

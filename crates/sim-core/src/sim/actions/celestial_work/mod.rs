@@ -1,108 +1,57 @@
-pub mod compute_almanac;
-pub mod compute_calendar;
-pub mod compute_ephemeris;
-pub mod compute_month;
-pub mod compute_year;
-pub mod derive_distance;
-pub mod derive_mass;
-pub mod derive_orbit;
-pub mod derive_period;
-pub mod derive_size;
-pub mod forecast_conjunction;
-pub mod forecast_eclipse;
-pub mod forecast_occultation;
-pub mod forecast_opposition;
-pub mod forecast_transit;
-pub mod measure_aberration;
-pub mod measure_aphelion;
-pub mod measure_apogee;
-pub mod measure_ascending_node;
-pub mod measure_conjunction;
-pub mod measure_descending_node;
-pub mod measure_eccentricity;
-pub mod measure_eclipse;
-pub mod measure_elongation;
-pub mod measure_equinox;
-pub mod measure_inclination;
-pub mod measure_inclination_orbit;
-pub mod measure_libration;
-pub mod measure_lunation;
-pub mod measure_nutation;
-pub mod measure_occultation;
-pub mod measure_opposition;
-pub mod measure_parallax;
-pub mod measure_perigee;
-pub mod measure_perihelion;
-pub mod measure_phase_angle;
-pub mod measure_precession;
-pub mod measure_quadrature;
-pub mod measure_solstice;
-pub mod measure_transit;
-pub mod observe_ecliptic;
-pub mod observe_horizon;
-pub mod observe_meridian;
-pub mod observe_pole;
-pub mod observe_zenith;
-pub mod predict_currents;
-pub mod predict_droughts;
-pub mod predict_floods;
-pub mod predict_monsoons;
-pub mod predict_seasons;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        3060 => observe_zenith::apply(ctx),
-        3061 => observe_horizon::apply(ctx),
-        3062 => observe_meridian::apply(ctx),
-        3063 => observe_pole::apply(ctx),
-        3064 => observe_ecliptic::apply(ctx),
-        3065 => measure_solstice::apply(ctx),
-        3066 => measure_equinox::apply(ctx),
-        3067 => measure_lunation::apply(ctx),
-        3068 => measure_eclipse::apply(ctx),
-        3069 => measure_transit::apply(ctx),
-        3070 => measure_occultation::apply(ctx),
-        3071 => measure_conjunction::apply(ctx),
-        3072 => measure_opposition::apply(ctx),
-        3073 => measure_quadrature::apply(ctx),
-        3074 => measure_elongation::apply(ctx),
-        3075 => measure_phase_angle::apply(ctx),
-        3076 => measure_libration::apply(ctx),
-        3077 => measure_parallax::apply(ctx),
-        3078 => measure_aberration::apply(ctx),
-        3079 => measure_precession::apply(ctx),
-        3080 => measure_nutation::apply(ctx),
-        3081 => measure_inclination::apply(ctx),
-        3082 => measure_eccentricity::apply(ctx),
-        3083 => measure_perihelion::apply(ctx),
-        3084 => measure_aphelion::apply(ctx),
-        3085 => measure_apogee::apply(ctx),
-        3086 => measure_perigee::apply(ctx),
-        3087 => measure_ascending_node::apply(ctx),
-        3088 => measure_descending_node::apply(ctx),
-        3089 => measure_inclination_orbit::apply(ctx),
-        3090 => derive_period::apply(ctx),
-        3091 => derive_distance::apply(ctx),
-        3092 => derive_size::apply(ctx),
-        3093 => derive_mass::apply(ctx),
-        3094 => derive_orbit::apply(ctx),
-        3095 => compute_ephemeris::apply(ctx),
-        3096 => compute_almanac::apply(ctx),
-        3097 => compute_calendar::apply(ctx),
-        3098 => compute_year::apply(ctx),
-        3099 => compute_month::apply(ctx),
-        3100 => forecast_eclipse::apply(ctx),
-        3101 => forecast_transit::apply(ctx),
-        3102 => forecast_occultation::apply(ctx),
-        3103 => forecast_conjunction::apply(ctx),
-        3104 => forecast_opposition::apply(ctx),
-        3105 => predict_seasons::apply(ctx),
-        3106 => predict_floods::apply(ctx),
-        3107 => predict_droughts::apply(ctx),
-        3108 => predict_monsoons::apply(ctx),
-        3109 => predict_currents::apply(ctx),
+        3060 => ctx.handiwork("observe zenith", "zenith"),
+        3061 => ctx.handiwork("observe horizon", "horizon"),
+        3062 => ctx.handiwork("observe meridian", "meridian"),
+        3063 => ctx.handiwork("observe pole", "pole"),
+        3064 => ctx.handiwork("observe ecliptic", "ecliptic"),
+        3065 => ctx.handiwork("measure solstice", "solstice"),
+        3066 => ctx.handiwork("measure equinox", "equinox"),
+        3067 => ctx.handiwork("measure lunation", "lunation"),
+        3068 => ctx.handiwork("measure eclipse", "eclipse"),
+        3069 => ctx.handiwork("measure transit", "transit"),
+        3070 => ctx.handiwork("measure occultation", "occultation"),
+        3071 => ctx.handiwork("measure conjunction", "conjunction"),
+        3072 => ctx.handiwork("measure opposition", "opposition"),
+        3073 => ctx.handiwork("measure quadrature", "quadrature"),
+        3074 => ctx.handiwork("measure elongation", "elongation"),
+        3075 => ctx.handiwork("measure phase angle", "angle"),
+        3076 => ctx.handiwork("measure libration", "libration"),
+        3077 => ctx.handiwork("measure parallax", "parallax"),
+        3078 => ctx.handiwork("measure aberration", "aberration"),
+        3079 => ctx.handiwork("measure precession", "precession"),
+        3080 => ctx.handiwork("measure nutation", "nutation"),
+        3081 => ctx.handiwork("measure inclination", "inclination"),
+        3082 => ctx.handiwork("measure eccentricity", "eccentricity"),
+        3083 => ctx.handiwork("measure perihelion", "perihelion"),
+        3084 => ctx.handiwork("measure aphelion", "aphelion"),
+        3085 => ctx.handiwork("measure apogee", "apogee"),
+        3086 => ctx.handiwork("measure perigee", "perigee"),
+        3087 => ctx.handiwork("measure ascending node", "node"),
+        3088 => ctx.handiwork("measure descending node", "node"),
+        3089 => ctx.handiwork("measure inclination orbit", "orbit"),
+        3090 => ctx.handiwork("derive period", "period"),
+        3091 => ctx.handiwork("derive distance", "distance"),
+        3092 => ctx.handiwork("derive size", "size"),
+        3093 => ctx.handiwork("derive mass", "mass"),
+        3094 => ctx.handiwork("derive orbit", "orbit"),
+        3095 => ctx.handiwork("compute ephemeris", "ephemeris"),
+        3096 => ctx.handiwork("compute almanac", "almanac"),
+        3097 => ctx.handiwork("compute calendar", "calendar"),
+        3098 => ctx.handiwork("compute year", "year"),
+        3099 => ctx.handiwork("compute month", "month"),
+        3100 => ctx.handiwork("forecast eclipse", "eclipse"),
+        3101 => ctx.handiwork("forecast transit", "transit"),
+        3102 => ctx.handiwork("forecast occultation", "occultation"),
+        3103 => ctx.handiwork("forecast conjunction", "conjunction"),
+        3104 => ctx.handiwork("forecast opposition", "opposition"),
+        3105 => ctx.handiwork("predict seasons", "seasons"),
+        3106 => ctx.handiwork("predict floods", "floods"),
+        3107 => ctx.handiwork("predict droughts", "droughts"),
+        3108 => ctx.handiwork("predict monsoons", "monsoons"),
+        3109 => ctx.handiwork("predict currents", "currents"),
         _ => 0.0,
     }
 }

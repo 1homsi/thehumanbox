@@ -20,7 +20,7 @@ impl Simulation {
             }
         }
         let Some(outcome) = last else { return false };
-        self.command_report = Some(Report {
+        self.divine.command_report = Some(Report {
             code: outcome.code,
             count: outcome.count,
             name: outcome.name,

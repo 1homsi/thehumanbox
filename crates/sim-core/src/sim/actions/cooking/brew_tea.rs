@@ -20,7 +20,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
                 && o.hydration <= 0.82
                 && o.mounted_vehicle.is_none()
                 && o.water_ticks == 0
-                && o.age_stage() != crate::sim::age_stage::AgeStage::Infant
+                && o.age_stage() != crate::sim::people::age_stage::AgeStage::Infant
                 && (host.x - o.x).abs().max((host.y - o.y).abs()) <= 1.
                 && (o.lineage_id == host.lineage_id || host.friends.contains_key(o.id.as_str()))
         })

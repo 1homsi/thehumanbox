@@ -12,7 +12,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         .sim
         .world_seed
         .wrapping_add(ctx.tick)
-        .wrapping_add(u64::from(ctx.sim.next_religion_id));
+        .wrapping_add(u64::from(ctx.sim.culture.next_religion_id));
     let religion_id = create_religion(ctx.sim, kind, &lid, ctx.tick, name_seed);
 
     {
@@ -31,6 +31,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
 
     let religion_name = ctx
         .sim
+        .culture
         .religions
         .iter()
         .find(|religion| religion.id == religion_id)

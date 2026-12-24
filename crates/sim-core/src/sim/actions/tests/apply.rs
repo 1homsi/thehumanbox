@@ -6,7 +6,7 @@ fn assisted_meals_go_to_the_hungriest_matching_relative_once() {
     let mut sim = Simulation::new(81);
     sim.organisms.truncate(4);
     let owner = sim.organisms[0].lineage_id;
-    sim.lineage_eras.insert(owner, Era::Iron);
+    sim.tribes.lineage_eras.insert(owner, Era::Iron);
     for o in &mut sim.organisms {
         o.lineage_id = owner;
         o.x = 100.;
@@ -146,9 +146,9 @@ fn a_shared_pot_of_tea_uses_supplies_and_divides_one_drink() {
     let spatial = SpatialIndex::build(&s.organisms, 10);
     let cook = |s: &mut Simulation, action| try_apply(s, 0, action, 100, 100, &spatial).unwrap_or_default();
     s.organisms[0].discover("medicinal_herbs");
-    s.weather.kind = 1;
+    s.nature.weather.kind = 1;
     assert_eq!(cook(&mut s, 144), 0.);
-    s.weather.kind = 0;
+    s.nature.weather.kind = 0;
     assert!(cook(&mut s, 144) > 0.);
     assert_eq!(cook(&mut s, 144), 0.);
     assert_eq!(s.organisms[0].inv_food, 2);
@@ -177,7 +177,7 @@ fn a_shared_pot_of_tea_uses_supplies_and_divides_one_drink() {
 #[test]
 fn a_household_mills_surplus_and_bakes_only_what_it_can_carry() {
     let mut s = Simulation::new(81);
-    s.buildings.clear();
+    s.settlements.buildings.clear();
     for x in 98..=102 {
         for y in 98..=102 {
             s.grid.set(x, y, Tile::Grass);
@@ -196,7 +196,7 @@ fn a_household_mills_surplus_and_bakes_only_what_it_can_carry() {
     assert_eq!(act(&mut s, 149), 0.);
     let mut mill = Building::new(1, BuildingKind::Windmill, 101, 100, Some(owner.clone()), 0);
     mill.condition = 1.;
-    s.buildings.push(mill);
+    s.settlements.buildings.push(mill);
     assert!(act(&mut s, 149) > 0.);
     assert!(act(&mut s, 149) > 0.);
     assert_eq!(act(&mut s, 149), 0.);
@@ -218,9 +218,9 @@ fn a_household_mills_surplus_and_bakes_only_what_it_can_carry() {
     let mut bakery = Building::new(2, BuildingKind::Bakery, 100, 101, Some(owner), 0);
     bakery.condition = 1.;
     bakery.damage = 1.;
-    s.buildings.push(bakery);
+    s.settlements.buildings.push(bakery);
     assert_eq!(act(&mut s, 142), 0.);
-    s.buildings[1].damage = 0.;
+    s.settlements.buildings[1].damage = 0.;
     assert!(act(&mut s, 142) > 0.);
     assert_eq!(act(&mut s, 142), 0.);
     let o = &s.organisms[0];
@@ -272,10 +272,10 @@ fn crowded_suppers_divide_one_meal_and_share_a_cooldown() {
 
 #[test]
 fn winter_preservation_conserves_meals_across_all_three_methods() {
-    use crate::sim::era::Era;
+    use crate::sim::tribes::eras::Era;
     let mut s = Simulation::new(81);
     s.tick_count = crate::sim::config::DAY_LENGTH / 2;
-    s.weather.kind = 0;
+    s.nature.weather.kind = 0;
     for x in 99..=101 {
         for y in 99..=101 {
             s.grid.set(x, y, Tile::Grass);
@@ -292,14 +292,14 @@ fn winter_preservation_conserves_meals_across_all_three_methods() {
     o.inv_food = 5;
     o.discover("agriculture");
     o.specialty = Some("farmer".into());
-    s.lineage_eras.insert(o.lineage_id, Era::Iron);
+    s.tribes.lineage_eras.insert(o.lineage_id, Era::Iron);
     let spatial = SpatialIndex::build(&s.organisms, 10);
     let act = |s: &mut Simulation, id| try_apply(s, 0, id, 100, 100, &spatial).unwrap_or_default();
     assert_eq!(act(&mut s, 61), 0.);
     assert_eq!(act(&mut s, 145), 0.);
-    s.weather.kind = 2;
+    s.nature.weather.kind = 2;
     assert_eq!(act(&mut s, 348), 0.);
-    s.weather.kind = 0;
+    s.nature.weather.kind = 0;
     assert!(act(&mut s, 348) > 0.);
     assert_eq!(s.organisms[0].inv_food, 4);
     s.grid.set(101, 100, Tile::Campfire);
@@ -321,7 +321,8 @@ fn winter_preservation_conserves_meals_across_all_three_methods() {
 
 #[test]
 fn autumn_berries_go_from_one_patch_to_one_winter_meal() {
-    use crate::sim::{config::SEASON_LENGTH, era::Era};
+    use crate::sim::config::SEASON_LENGTH;
+    use crate::sim::tribes::eras::Era;
     let mut s = Simulation::new(81);
     let o = &mut s.organisms[0];
     o.x = 100.;
@@ -335,7 +336,7 @@ fn autumn_berries_go_from_one_patch_to_one_winter_meal() {
     o.discover("foraging");
     o.discover("food_preservation");
     o.inv_food = o.carry_max() as u8;
-    s.lineage_eras.insert(o.lineage_id, Era::Iron);
+    s.tribes.lineage_eras.insert(o.lineage_id, Era::Iron);
     let spatial = SpatialIndex::build(&s.organisms, 10);
     let act = |s: &mut Simulation, id| try_apply(s, 0, id, 100, 100, &spatial).unwrap_or_default();
     s.grid.set(100, 100, Tile::Food);
@@ -372,14 +373,12 @@ fn autumn_berries_go_from_one_patch_to_one_winter_meal() {
 
 #[test]
 fn winter_circle_needs_a_shared_safe_fire_and_charges_once() {
-    use crate::sim::{
-        config::{DAY_LENGTH, SEASON_LENGTH},
-        era::Era,
-    };
+    use crate::sim::config::{DAY_LENGTH, SEASON_LENGTH};
+    use crate::sim::tribes::eras::Era;
     let mut s = Simulation::new(81);
     s.organisms.truncate(4);
     let owner = s.organisms[0].lineage_id;
-    s.lineage_eras.insert(owner, Era::Iron);
+    s.tribes.lineage_eras.insert(owner, Era::Iron);
     for o in &mut s.organisms {
         o.lineage_id = owner;
         o.age = o.max_age / 2;
@@ -433,7 +432,7 @@ fn winter_circle_needs_a_shared_safe_fire_and_charges_once() {
 
 #[test]
 fn saving_seed_keeps_two_meals_and_never_discards_half_a_batch() {
-    use crate::sim::era::Era;
+    use crate::sim::tribes::eras::Era;
     let mut s = Simulation::new(81);
     let o = &mut s.organisms[0];
     o.x = 100.;
@@ -446,7 +445,7 @@ fn saving_seed_keeps_two_meals_and_never_discards_half_a_batch() {
     o.energy = 0.8;
     o.inv_food = 3;
     o.tools.insert("seeds".into(), 7);
-    s.lineage_eras.insert(o.lineage_id, Era::Bronze);
+    s.tribes.lineage_eras.insert(o.lineage_id, Era::Bronze);
     let spatial = SpatialIndex::build(&s.organisms, 10);
     let save = |s: &mut Simulation| try_apply(s, 0, 355, 100, 100, &spatial).unwrap_or_default();
     assert!(!actions_for(&s, 0).contains(&355));
@@ -465,7 +464,9 @@ fn advanced_craft_revalidates_context_and_reserves_materials_atomically() {
     let mut sim = Simulation::new(17);
     let idx = 0;
     let lineage = sim.organisms[idx].lineage_id;
-    sim.lineage_eras.insert(lineage.to_string().into(), Era::Iron);
+    sim.tribes
+        .lineage_eras
+        .insert(lineage.to_string().into(), Era::Iron);
     sim.organisms[idx].age = sim.organisms[idx].max_age / 2;
     sim.organisms[idx].specialty = Some("smith".to_string());
     sim.organisms[idx].discoveries.insert("ironworking".to_string());
@@ -481,7 +482,7 @@ fn advanced_craft_revalidates_context_and_reserves_materials_atomically() {
         sim.tick_count,
     );
     forge.condition = 1.0;
-    sim.buildings.push(forge);
+    sim.settlements.buildings.push(forge);
     let spatial = SpatialIndex::build(&sim.organisms, 10);
 
     assert!(try_apply(&mut sim, idx, 1202, x, y, &spatial).is_some());
@@ -500,7 +501,8 @@ fn successful_experiments_record_recent_research_but_generic_study_does_not() {
     let idx = 0;
     let lineage = sim.organisms[idx].lineage_id;
     sim.tick_count = 777;
-    sim.lineage_eras
+    sim.tribes
+        .lineage_eras
         .insert(lineage.to_string().into(), Era::Classical);
     sim.organisms[idx].age = sim.organisms[idx].max_age / 2;
     sim.organisms[idx].specialty = Some("scholar".to_string());
@@ -517,7 +519,7 @@ fn successful_experiments_record_recent_research_but_generic_study_does_not() {
         sim.tick_count,
     );
     lab.condition = 1.0;
-    sim.buildings.push(lab);
+    sim.settlements.buildings.push(lab);
     let spatial = SpatialIndex::build(&sim.organisms, 10);
 
     assert!(actions_for(&sim, idx).contains(&67));
@@ -534,7 +536,8 @@ fn advanced_buildings_revalidate_era_training_knowledge_and_materials() {
     let mut sim = Simulation::new(0xB011D);
     let idx = 0;
     let lineage = sim.organisms[idx].lineage_id;
-    sim.lineage_eras
+    sim.tribes
+        .lineage_eras
         .insert(lineage.to_string().into(), Era::Classical);
     sim.organisms[idx].age = sim.organisms[idx].max_age / 2;
     sim.organisms[idx].literacy = 0.8;
@@ -586,12 +589,13 @@ fn advanced_buildings_revalidate_era_training_knowledge_and_materials() {
 #[test]
 fn bridge_action_requires_the_exact_buildable_crossing_it_will_use() {
     let mut sim = Simulation::new(0xB21D_6E51);
-    sim.buildings.clear();
+    sim.settlements.buildings.clear();
     sim.organisms.truncate(1);
     let idx = 0;
     let (x, y) = (120, 120);
     let lineage = sim.organisms[idx].lineage_id;
-    sim.lineage_eras
+    sim.tribes
+        .lineage_eras
         .insert(lineage.to_string().into(), Era::Classical);
     let bridge_cost = BuildingKind::Bridge.construction_cost();
     let builder = &mut sim.organisms[idx];
@@ -631,6 +635,7 @@ fn bridge_action_requires_the_exact_buildable_crossing_it_will_use() {
     let spatial = SpatialIndex::build(&sim.organisms, 10);
     assert!(try_apply(&mut sim, idx, 41, x, y, &spatial).is_some_and(|reward| reward > 0.0));
     assert!(sim
+        .settlements
         .buildings
         .iter()
         .any(|building| building.kind == BuildingKind::Bridge && !building.is_complete()));
@@ -641,7 +646,9 @@ fn immediate_infrastructure_commits_its_declared_resource_once() {
     let mut sim = Simulation::new(0xAC71_0042);
     let idx = 0;
     let lineage = sim.organisms[idx].lineage_id;
-    sim.lineage_eras.insert(lineage.to_string().into(), Era::Iron);
+    sim.tribes
+        .lineage_eras
+        .insert(lineage.to_string().into(), Era::Iron);
     let builder = &mut sim.organisms[idx];
     builder.age = builder.max_age / 2;
     builder.specialty = Some("builder".into());
@@ -665,7 +672,9 @@ fn greenhouse_and_siege_require_their_exact_semantic_context_at_apply_time() {
     let mut sim = Simulation::new(0x51E6E);
     let idx = 0;
     let lineage = sim.organisms[idx].lineage_id;
-    sim.lineage_eras.insert(lineage.to_string().into(), Era::Medieval);
+    sim.tribes
+        .lineage_eras
+        .insert(lineage.to_string().into(), Era::Medieval);
     sim.organisms[idx].age = sim.organisms[idx].max_age / 2;
     sim.organisms[idx].inv_wood = 3;
     sim.organisms[idx].inv_stone = 3;
@@ -695,10 +704,10 @@ fn greenhouse_and_siege_require_their_exact_semantic_context_at_apply_time() {
         sim.tick_count,
     );
     barracks.condition = 1.0;
-    sim.buildings.push(barracks);
+    sim.settlements.buildings.push(barracks);
     assert!(actions_for(&sim, idx).contains(&438));
 
-    sim.buildings[0].decorative = true;
+    sim.settlements.buildings[0].decorative = true;
     let spatial = SpatialIndex::build(&sim.organisms, 10);
     assert!(try_apply(&mut sim, idx, 438, x, y, &spatial).is_none());
 }
@@ -718,7 +727,8 @@ fn base_communication_revalidates_era_knowledge_profession_and_workspace() {
     let spatial = SpatialIndex::build(&sim.organisms, 10);
 
     assert!(try_apply(&mut sim, idx, 418, x, y, &spatial).is_none());
-    sim.lineage_eras
+    sim.tribes
+        .lineage_eras
         .insert(lineage.to_string().into(), Era::Classical);
     assert!(try_apply(&mut sim, idx, 418, x, y, &spatial).is_none());
 
@@ -731,7 +741,7 @@ fn base_communication_revalidates_era_knowledge_profession_and_workspace() {
         sim.tick_count,
     );
     library.condition = 1.0;
-    sim.buildings.push(library);
+    sim.settlements.buildings.push(library);
     assert!(try_apply(&mut sim, idx, 418, x, y, &spatial).is_some());
     assert!(sim.organisms[idx].discoveries.contains("secret_code"));
 }
@@ -741,7 +751,8 @@ fn formal_science_requires_an_operational_research_workspace_at_apply_time() {
     let mut sim = Simulation::new(20);
     let idx = 0;
     let lineage = sim.organisms[idx].lineage_id;
-    sim.lineage_eras
+    sim.tribes
+        .lineage_eras
         .insert(lineage.to_string().into(), Era::Renaissance);
     sim.organisms[idx].age = sim.organisms[idx].max_age / 2;
     sim.organisms[idx].specialty = Some("scholar".to_string());
@@ -760,10 +771,10 @@ fn formal_science_requires_an_operational_research_workspace_at_apply_time() {
         sim.tick_count,
     );
     lab.condition = 1.0;
-    sim.buildings.push(lab);
+    sim.settlements.buildings.push(lab);
     assert!(actions_for(&sim, idx).contains(&421));
 
-    sim.buildings[0].decorative = true;
+    sim.settlements.buildings[0].decorative = true;
     assert!(try_apply(&mut sim, idx, 421, x, y, &spatial).is_none());
 }
 
@@ -772,7 +783,9 @@ fn butchery_consumes_one_carried_food_for_each_successful_output() {
     let mut sim = Simulation::new(21);
     let idx = 0;
     let lineage = sim.organisms[idx].lineage_id;
-    sim.lineage_eras.insert(lineage.to_string().into(), Era::Medieval);
+    sim.tribes
+        .lineage_eras
+        .insert(lineage.to_string().into(), Era::Medieval);
     sim.organisms[idx].age = sim.organisms[idx].max_age / 2;
     sim.organisms[idx].specialty = Some("hunter".to_string());
     sim.organisms[idx].discoveries.insert("hunting".to_string());
@@ -787,7 +800,7 @@ fn butchery_consumes_one_carried_food_for_each_successful_output() {
         sim.tick_count,
     );
     butcher.condition = 1.0;
-    sim.buildings.push(butcher);
+    sim.settlements.buildings.push(butcher);
 
     let selected_tick = (0..50)
         .find_map(|phase| {
@@ -823,7 +836,8 @@ fn school_and_academy_require_a_hut_and_their_exact_kin_counts() {
     assert!(sim.organisms.len() >= 4);
     move_other_organisms_far_away(&mut sim, idx);
     let lineage = sim.organisms[idx].lineage_id;
-    sim.lineage_eras
+    sim.tribes
+        .lineage_eras
         .insert(lineage.to_string().into(), Era::Renaissance);
     sim.organisms[idx].x = 100.0;
     sim.organisms[idx].y = 100.0;
@@ -866,7 +880,8 @@ fn interfaith_needs_both_groups_and_teach_language_needs_a_stranger() {
     assert!(sim.organisms.len() >= 3);
     move_other_organisms_far_away(&mut sim, idx);
     let lineage = sim.organisms[idx].lineage_id;
-    sim.lineage_eras
+    sim.tribes
+        .lineage_eras
         .insert(lineage.to_string().into(), Era::Classical);
     sim.organisms[idx].x = 100.0;
     sim.organisms[idx].y = 100.0;
@@ -902,7 +917,7 @@ fn interfaith_needs_both_groups_and_teach_language_needs_a_stranger() {
         sim.tick_count,
     );
     school.condition = 1.0;
-    sim.buildings.extend([temple, school]);
+    sim.settlements.buildings.extend([temple, school]);
 
     assert!(actions_for(&sim, idx).contains(&470));
     sim.organisms[1].x = 300.0;
@@ -921,7 +936,7 @@ fn interfaith_needs_both_groups_and_teach_language_needs_a_stranger() {
 fn a_teacher_chooses_to_teach_a_newcomer_of_their_own_tribe() {
     let mut sim = Simulation::new(23);
     move_other_organisms_far_away(&mut sim, 0);
-    sim.lineage_eras.insert("river".into(), Era::Classical);
+    sim.tribes.lineage_eras.insert("river".into(), Era::Classical);
     let teacher = &mut sim.organisms[0];
     teacher.lineage_id = "river".into();
     (teacher.x, teacher.y) = (100.0, 100.0);
@@ -942,14 +957,14 @@ fn a_teacher_chooses_to_teach_a_newcomer_of_their_own_tribe() {
         sim.tick_count,
     );
     school.condition = 1.0;
-    sim.buildings.push(school);
+    sim.settlements.buildings.push(school);
     assert!(
         !actions_for(&sim, 0).contains(&520),
         "everyone here already speaks the language"
     );
 
     sim.organisms[1].lineage_id = "hill".into();
-    crate::sim::civ::society::tongues::join_people(&mut sim.organisms[1], "river".into());
+    crate::sim::culture::tongues::join_people(&mut sim.organisms[1], "river".into());
     assert!(actions_for(&sim, 0).contains(&520));
     let spatial = SpatialIndex::build(&sim.organisms, 10);
     assert!(try_apply(&mut sim, 0, 520, 100, 100, &spatial).is_some_and(|reward| reward > 0.0));
@@ -963,7 +978,9 @@ fn religion_actions_filter_and_revalidate_canonical_membership_requirements() {
     assert!(sim.organisms.len() >= 3);
     move_other_organisms_far_away(&mut sim, idx);
     let lineage = sim.organisms[idx].lineage_id;
-    sim.lineage_eras.insert(lineage.to_string().into(), Era::Stone);
+    sim.tribes
+        .lineage_eras
+        .insert(lineage.to_string().into(), Era::Stone);
     sim.organisms[idx].alive = true;
     sim.organisms[idx].x = 100.0;
     sim.organisms[idx].y = 100.0;
@@ -981,7 +998,7 @@ fn religion_actions_filter_and_revalidate_canonical_membership_requirements() {
     assert!(actions_for(&sim, idx).contains(&456));
     let spatial = SpatialIndex::build(&sim.organisms, 10);
     assert!(try_apply(&mut sim, idx, 456, 100, 100, &spatial).is_some());
-    assert_eq!(sim.religions.len(), 1);
+    assert_eq!(sim.culture.religions.len(), 1);
 
     assert!(!actions_for(&sim, idx).contains(&456));
     let spatial = SpatialIndex::build(&sim.organisms, 10);
@@ -1000,7 +1017,7 @@ fn religion_actions_filter_and_revalidate_canonical_membership_requirements() {
         sim.tick_count,
     );
     temple.condition = 1.0;
-    sim.buildings.push(temple);
+    sim.settlements.buildings.push(temple);
     assert!(actions_for(&sim, idx).contains(&458));
 
     sim.organisms[idx].religion_id = Some("dangling-religion".to_string());
@@ -1008,7 +1025,7 @@ fn religion_actions_filter_and_revalidate_canonical_membership_requirements() {
     let spatial = SpatialIndex::build(&sim.organisms, 10);
     assert!(try_apply(&mut sim, idx, 458, 100, 100, &spatial).is_none());
 
-    sim.religions.clear();
+    sim.culture.religions.clear();
     sim.organisms[idx].is_elder = false;
     assert!(!actions_for(&sim, idx).contains(&456));
     let spatial = SpatialIndex::build(&sim.organisms, 10);
@@ -1036,8 +1053,8 @@ fn established_route_dispatches_tool_cargo_without_a_foreign_visitor() {
     sim.organisms[0].specialty = Some("merchant".into());
     sim.organisms[0].discoveries.insert("currency".into());
     sim.organisms[0].tools.insert("cloth".into(), 2);
-    sim.lineage_eras.insert("river".into(), Era::Iron);
-    sim.lineage_eras.insert("hill".into(), Era::Iron);
+    sim.tribes.lineage_eras.insert("river".into(), Era::Iron);
+    sim.tribes.lineage_eras.insert("hill".into(), Era::Iron);
 
     let mut market = Building::new(
         1,
@@ -1066,18 +1083,18 @@ fn established_route_dispatches_tool_cargo_without_a_foreign_visitor() {
         sim.tick_count,
     );
     hill_hut.condition = 1.0;
-    sim.buildings.extend([market, river_hut, hill_hut]);
+    sim.settlements.buildings.extend([market, river_hut, hill_hut]);
 
-    assert!(crate::sim::civ::trade_routes::establish_route(&mut sim, 0, 1));
+    assert!(crate::sim::economy::trade_routes::establish_route(&mut sim, 0, 1));
     assert!(actions_for(&sim, 0).contains(&288));
 
     let spatial = SpatialIndex::build(&sim.organisms, 10);
     let reward = try_apply(&mut sim, 0, 288, 100, 100, &spatial);
     assert!(reward.is_some_and(|reward| reward > 0.0));
     assert_eq!(sim.organisms[0].tools.get("cloth"), None);
-    assert_eq!(sim.caravans.len(), 1);
-    assert_eq!(sim.caravans[0].cargo, "cloth");
-    assert_eq!(sim.caravans[0].amount, 2);
+    assert_eq!(sim.economy.caravans.len(), 1);
+    assert_eq!(sim.economy.caravans[0].cargo, "cloth");
+    assert_eq!(sim.economy.caravans[0].amount, 2);
 }
 
 /// A practised healer restores more health with the same remedy than a novice.

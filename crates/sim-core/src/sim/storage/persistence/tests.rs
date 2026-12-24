@@ -25,14 +25,14 @@ fn learning_trace_round_trips_and_old_saves_default_to_empty() {
     assert_eq!(round_trip.learning_trace, vec![("state".into(), 17)]);
 }
 
-fn saved_battle(id: &str) -> crate::sim::warfare::Battle {
-    crate::sim::warfare::Battle {
+fn saved_battle(id: &str) -> crate::sim::war::warfare::Battle {
+    crate::sim::war::warfare::Battle {
         id: id.to_string(),
         attackers: Vec::new(),
         defenders: Vec::new(),
         attacker_orgs: Vec::new(),
         defender_orgs: Vec::new(),
-        scale: crate::sim::warfare::BattleScale::Skirmish,
+        scale: crate::sim::war::warfare::BattleScale::Skirmish,
         location: (10, 10),
         started_tick: 1,
         ended_tick: None,
@@ -128,7 +128,7 @@ fn unreadable_save_path_is_backed_up_before_starting_fresh() {
 
 #[test]
 fn mutable_depth_wind_and_operational_infrastructure_survive_reload() {
-    use crate::sim::buildings::{Building, BuildingKind};
+    use crate::sim::settlements::buildings::{Building, BuildingKind};
 
     let seed = 0x5A7E_10AD;
     let mut sim = Simulation::new(seed);
@@ -136,9 +136,9 @@ fn mutable_depth_wind_and_operational_infrastructure_survive_reload() {
     let water_index = WorldGrid::idx(water_x, water_y);
     sim.grid.set(water_x, water_y, Tile::Water);
     sim.grid.depth[water_index] = 0.73;
-    sim.weather.wind_x = -0.31;
-    sim.weather.wind_y = 0.62;
-    sim.weather.wind_last_tick = 1_234;
+    sim.nature.weather.wind_x = -0.31;
+    sim.nature.weather.wind_y = 0.62;
+    sim.nature.weather.wind_last_tick = 1_234;
 
     // Simulate an imported legacy world whose completed well has lost its
     // one-time terrain effect. Loading must repair it without completing
@@ -154,7 +154,7 @@ fn mutable_depth_wind_and_operational_infrastructure_survive_reload() {
         10,
     );
     completed_well.condition = 1.0;
-    sim.buildings.push(completed_well);
+    sim.settlements.buildings.push(completed_well);
     let mut unfinished_well = Building::new(
         90_002,
         BuildingKind::Well,
@@ -165,15 +165,15 @@ fn mutable_depth_wind_and_operational_infrastructure_survive_reload() {
     );
     unfinished_well.condition = 0.99;
     sim.grid.set(well_x + 2, well_y, Tile::Grass);
-    sim.buildings.push(unfinished_well);
+    sim.settlements.buildings.push(unfinished_well);
 
     let loaded = Simulation::from_save(seed, sim.to_save_state());
 
     assert_eq!(loaded.grid.get(water_x, water_y), Tile::Water);
     assert!((loaded.grid.depth_at(water_x, water_y) - 0.73).abs() < f32::EPSILON);
-    assert!((loaded.weather.wind_x - (-0.31)).abs() < f32::EPSILON);
-    assert!((loaded.weather.wind_y - 0.62).abs() < f32::EPSILON);
-    assert_eq!(loaded.weather.wind_last_tick, 1_234);
+    assert!((loaded.nature.weather.wind_x - (-0.31)).abs() < f32::EPSILON);
+    assert!((loaded.nature.weather.wind_y - 0.62).abs() < f32::EPSILON);
+    assert_eq!(loaded.nature.weather.wind_last_tick, 1_234);
     assert_eq!(loaded.grid.get(well_x, well_y), Tile::Water);
     assert_eq!(loaded.grid.depth_at(well_x, well_y), 0.0);
     assert_eq!(loaded.grid.get(well_x + 2, well_y), Tile::Grass);
@@ -181,37 +181,37 @@ fn mutable_depth_wind_and_operational_infrastructure_survive_reload() {
 
 #[test]
 fn building_damage_round_trips_through_schema_v5() {
-    use crate::sim::buildings::{Building, BuildingKind};
+    use crate::sim::settlements::buildings::{Building, BuildingKind};
 
     let mut sim = Simulation::new(0xB01D);
-    sim.buildings.clear();
+    sim.settlements.buildings.clear();
     let mut building = Building::new(77, BuildingKind::House, 31, 32, Some("lineage-a".into()), 10);
     building.condition = 1.0;
     building.damage = 0.82;
     building.ruined_at_tick = Some(90);
     building.last_damage_tick = Some(91);
     building.last_repair_tick = Some(92);
-    sim.buildings.push(building);
+    sim.settlements.buildings.push(building);
 
     let state = sim.to_save_state();
     assert_eq!(state.version, SAVE_SCHEMA_VERSION);
     let encoded = serde_json::to_string(&state).expect("serialize save state");
     let decoded: SaveState = serde_json::from_str(&encoded).expect("deserialize save state");
     let loaded = Simulation::from_save(sim.world_seed, decoded);
-    let building = loaded.buildings.first().expect("persisted building");
+    let building = loaded.settlements.buildings.first().expect("persisted building");
 
     assert!((building.damage_fraction() - 0.82).abs() < 0.000_001);
     assert_eq!(building.ruined_at_tick, Some(90));
     assert_eq!(building.last_damage_tick, Some(91));
     assert_eq!(building.last_repair_tick, Some(92));
     assert!(building.is_ruined());
-    assert_eq!(loaded.building_state_revision, 1);
-    assert_eq!(loaded.serialized_building_state_revision, 0);
+    assert_eq!(loaded.settlements.building_state_revision, 1);
+    assert_eq!(loaded.wire.serialized_building_state_revision, 0);
 }
 
 #[test]
 fn loading_latches_timestamp_less_full_damage_as_a_ruin() {
-    use crate::sim::buildings::{Building, BuildingKind};
+    use crate::sim::settlements::buildings::{Building, BuildingKind};
 
     let mut state = SaveState {
         version: SAVE_SCHEMA_VERSION,
@@ -224,13 +224,13 @@ fn loading_latches_timestamp_less_full_damage_as_a_ruin() {
     state.buildings.push(building);
 
     let loaded = Simulation::from_save(7, state);
-    assert_eq!(loaded.buildings[0].ruined_at_tick, Some(321));
-    assert!(loaded.buildings[0].is_ruined());
+    assert_eq!(loaded.settlements.buildings[0].ruined_at_tick, Some(321));
+    assert!(loaded.settlements.buildings[0].is_ruined());
 }
 
 #[test]
 fn loading_renumbers_duplicate_building_ids() {
-    use crate::sim::buildings::{Building, BuildingKind};
+    use crate::sim::settlements::buildings::{Building, BuildingKind};
 
     let mut state = SaveState {
         version: SAVE_SCHEMA_VERSION,
@@ -249,28 +249,28 @@ fn loading_renumbers_duplicate_building_ids() {
 
     let loaded = Simulation::from_save(7, state);
 
-    let ids: Vec<u32> = loaded.buildings.iter().map(|b| b.id).collect();
+    let ids: Vec<u32> = loaded.settlements.buildings.iter().map(|b| b.id).collect();
     assert_eq!(ids[0], 7, "the first id is kept");
     assert_eq!(ids[2], 9, "a distinct id is kept");
     assert_eq!(ids[1], 10, "the repeat is moved above every id the save held");
-    assert_eq!(loaded.buildings[1].kind, BuildingKind::Granary);
+    assert_eq!(loaded.settlements.buildings[1].kind, BuildingKind::Granary);
     let mut unique = ids.clone();
     unique.sort_unstable();
     unique.dedup();
     assert_eq!(unique.len(), ids.len(), "every loaded building has its own id");
     assert_eq!(
-        loaded.next_building_id, 11,
+        loaded.settlements.next_building_id, 11,
         "the counter is left clear of the repaired ids"
     );
 }
 
 #[test]
 fn legacy_default_counters_advance_past_all_persisted_ids() {
-    use crate::sim::agriculture::{CropKind, Farm};
-    use crate::sim::buildings::{Building, BuildingKind};
-    use crate::sim::culture::{ArtKind, Artwork, Festival, FestivalKind, Religion, ReligionKind};
-    use crate::sim::language_tech::{Book, BookTopic};
-    use crate::sim::transportation::{TransportKind, Vehicle};
+    use crate::sim::culture::language_tech::{Book, BookTopic};
+    use crate::sim::culture::works::{ArtKind, Artwork, Festival, FestivalKind, Religion, ReligionKind};
+    use crate::sim::farming::agriculture::{CropKind, Farm};
+    use crate::sim::settlements::buildings::{Building, BuildingKind};
+    use crate::sim::transport::transportation::{TransportKind, Vehicle};
 
     let mut state = SaveState::default();
     state.animals.push(AnimalSave {
@@ -353,20 +353,20 @@ fn legacy_default_counters_advance_past_all_persisted_ids() {
 
     let loaded = Simulation::from_save(7, state);
 
-    assert_eq!(loaded.next_animal_id, 42);
-    assert_eq!(loaded.next_building_id, 52);
-    assert_eq!(loaded.next_religion_id, 62);
-    assert_eq!(loaded.next_artwork_id, 72);
-    assert_eq!(loaded.next_festival_id, 82);
-    assert_eq!(loaded.next_book_id, 92);
-    assert_eq!(loaded.next_farm_id, 102);
-    assert_eq!(loaded.next_vehicle_id, 112);
-    assert_eq!(loaded.next_battle_id, 3);
+    assert_eq!(loaded.wildlife.next_animal_id, 42);
+    assert_eq!(loaded.settlements.next_building_id, 52);
+    assert_eq!(loaded.culture.next_religion_id, 62);
+    assert_eq!(loaded.culture.next_artwork_id, 72);
+    assert_eq!(loaded.culture.next_festival_id, 82);
+    assert_eq!(loaded.culture.next_book_id, 92);
+    assert_eq!(loaded.farming.next_farm_id, 102);
+    assert_eq!(loaded.transport.next_vehicle_id, 112);
+    assert_eq!(loaded.war.next_battle_id, 3);
 }
 
 #[test]
 fn loading_repairs_dangling_religions_and_exact_live_adherent_counts() {
-    use crate::sim::culture::{Religion, ReligionKind};
+    use crate::sim::culture::works::{Religion, ReligionKind};
 
     let mut state = SaveState {
         version: SAVE_SCHEMA_VERSION,
@@ -463,17 +463,17 @@ fn loading_repairs_dangling_religions_and_exact_live_adherent_counts() {
     assert_eq!(valid_dead.piety, 0.7);
     assert_eq!(dangling.religion_id, None);
     assert_eq!(dangling.piety, 0.0);
-    assert_eq!(loaded.religions.len(), 2);
-    assert_eq!(loaded.religions[0].id, "rel7");
-    assert_eq!(loaded.religions[0].name, "Living Path");
-    assert_eq!(loaded.religions[0].adherents, 1);
-    assert_eq!(loaded.religions[1].adherents, 0);
-    assert_eq!(loaded.next_religion_id, 9);
+    assert_eq!(loaded.culture.religions.len(), 2);
+    assert_eq!(loaded.culture.religions[0].id, "rel7");
+    assert_eq!(loaded.culture.religions[0].name, "Living Path");
+    assert_eq!(loaded.culture.religions[0].adherents, 1);
+    assert_eq!(loaded.culture.religions[1].adherents, 0);
+    assert_eq!(loaded.culture.next_religion_id, 9);
 }
 
 #[test]
 fn loading_consolidates_treaties_to_one_active_record_per_pair() {
-    use crate::sim::warfare::{Treaty, TreatyKind};
+    use crate::sim::war::warfare::{Treaty, TreatyKind};
 
     let mut state = SaveState {
         tick_count: 50,
@@ -512,11 +512,11 @@ fn loading_consolidates_treaties_to_one_active_record_per_pair() {
 
     let loaded = Simulation::from_save(7, state);
 
-    assert_eq!(loaded.treaties.len(), 1);
-    assert_eq!(loaded.treaties[0].lineage_a, "hill");
-    assert_eq!(loaded.treaties[0].lineage_b, "river");
-    assert_eq!(loaded.treaties[0].kind, TreatyKind::Trade);
-    assert_eq!(loaded.treaties[0].signed_tick, 20);
+    assert_eq!(loaded.war.treaties.len(), 1);
+    assert_eq!(loaded.war.treaties[0].lineage_a, "hill");
+    assert_eq!(loaded.war.treaties[0].lineage_b, "river");
+    assert_eq!(loaded.war.treaties[0].kind, TreatyKind::Trade);
+    assert_eq!(loaded.war.treaties[0].signed_tick, 20);
 }
 
 #[test]
@@ -540,7 +540,7 @@ fn fleece_regrows_on_the_sheep_and_weaving_spends_wool_once() {
     use crate::sim::{actions::try_apply, config::SEASON_LENGTH, spatial::SpatialIndex};
     let mut s = Simulation::new(81);
     s.tick_count = 300;
-    s.weather.kind = 0;
+    s.nature.weather.kind = 0;
     let o = &mut s.organisms[0];
     o.x = 100.;
     o.y = 100.;
@@ -552,25 +552,25 @@ fn fleece_regrows_on_the_sheep_and_weaving_spends_wool_once() {
     let mut sheep = Animal::new(1, 101., 100., AnimalKind::Sheep);
     sheep.keeper = Some(owner.clone());
     sheep.pen = Some((101, 100));
-    s.animals = vec![sheep];
+    s.wildlife.animals = vec![sheep];
     let act = |s: &mut Simulation, id| {
         let spatial = SpatialIndex::build(&s.organisms, 10);
         try_apply(s, 0, id, 100, 100, &spatial).unwrap_or_default()
     };
-    s.animals[0].born_tick = 200;
+    s.wildlife.animals[0].born_tick = 200;
     assert_eq!(act(&mut s, 359), 0.);
-    s.animals[0].born_tick = 0;
-    s.animals[0].keeper = Some("other".into());
+    s.wildlife.animals[0].born_tick = 0;
+    s.wildlife.animals[0].keeper = Some("other".into());
     assert_eq!(act(&mut s, 359), 0.);
-    s.animals[0].keeper = Some(owner);
-    s.animals[0].x = 104.;
+    s.wildlife.animals[0].keeper = Some(owner);
+    s.wildlife.animals[0].x = 104.;
     assert_eq!(act(&mut s, 359), 0.);
-    s.animals[0].x = 101.;
+    s.wildlife.animals[0].x = 101.;
     assert!(act(&mut s, 359) > 0.);
     assert_eq!(act(&mut s, 359), 0.);
     let bytes = serde_json::to_vec(&s.to_save_state()).unwrap();
     let mut s = Simulation::from_save(81, serde_json::from_slice(&bytes).unwrap());
-    assert_eq!(s.animals[0].fleece_ready_tick, 300 + 4 * SEASON_LENGTH);
+    assert_eq!(s.wildlife.animals[0].fleece_ready_tick, 300 + 4 * SEASON_LENGTH);
     assert_eq!(act(&mut s, 359), 0.);
     assert!(act(&mut s, 164) > 0.);
     assert_eq!(s.organisms[0].inv_wood, 0);
@@ -583,7 +583,7 @@ fn fleece_regrows_on_the_sheep_and_weaving_spends_wool_once() {
     assert_eq!(act(&mut s, 359), 0.);
     s.tick_count = 7 * SEASON_LENGTH + 300;
     assert!(act(&mut s, 359) > 0.);
-    assert!(s.animals[0].alive);
+    assert!(s.wildlife.animals[0].alive);
 }
 
 #[test]
@@ -592,7 +592,7 @@ fn a_fishing_weir_survives_reload_and_only_lands_local_adult_fish() {
     use crate::world::{grid::WorldGrid, tiles::Tile};
     let mut s = Simulation::new(81);
     s.tick_count = 60;
-    s.weather.kind = 0;
+    s.nature.weather.kind = 0;
     let o = &mut s.organisms[0];
     o.x = 100.;
     o.y = 100.;
@@ -619,26 +619,26 @@ fn a_fishing_weir_survives_reload_and_only_lands_local_adult_fish() {
     assert!(act(&mut s, 2183) > 0.);
     assert_eq!(s.organisms[0].inv_wood, 0);
     assert!(!s.organisms[0].has_tool("fish_basket"));
-    s.animals = vec![
+    s.wildlife.animals = vec![
         Animal::new(1, 101., 100., AnimalKind::Fish),
         Animal::new(2, 102., 100., AnimalKind::Fish),
     ];
-    s.animals[0].born_tick = 50;
+    s.wildlife.animals[0].born_tick = 50;
     s.tick_count += DAY_LENGTH / 4;
     assert_eq!(act(&mut s, 2183), 0.);
     let bytes = serde_json::to_vec(&s.to_save_state()).unwrap();
     let mut s = Simulation::from_save(81, serde_json::from_slice(&bytes).unwrap());
     assert_eq!(s.organisms[0].fishing_weir, Some((101, 100, 60, 210)));
-    s.animals[0].born_tick = 0;
+    s.wildlife.animals[0].born_tick = 0;
     assert_eq!(act(&mut s, 2183), 0.);
-    assert!(s.animals.iter().all(|a| a.alive));
+    assert!(s.wildlife.animals.iter().all(|a| a.alive));
     s.tick_count += DAY_LENGTH / 4;
     s.organisms[0].inv_food = s.organisms[0].carry_max() as u8;
     assert_eq!(act(&mut s, 28), 0.);
-    assert!(s.animals[0].alive);
+    assert!(s.wildlife.animals[0].alive);
     s.organisms[0].inv_food = 0;
     assert!(act(&mut s, 28) > 0.);
-    assert!(!s.animals[0].alive && s.animals[1].alive);
+    assert!(!s.wildlife.animals[0].alive && s.wildlife.animals[1].alive);
     assert_eq!(s.organisms[0].inv_food, 1);
     s.tick_count = 60 + 3 * DAY_LENGTH;
     assert_eq!(act(&mut s, 2183), 0.);
@@ -727,16 +727,15 @@ fn winter_circle_attendance_survives_reload_and_defaults_to_none() {
 
 #[test]
 fn household_grain_survives_reload_and_only_feeds_residents_at_home() {
-    use crate::sim::{
-        actions::{agriculture::store_grain::take_home_meal, try_apply},
-        buildings::{Building, BuildingKind},
-        era::Era,
-        spatial::SpatialIndex,
-    };
+    use crate::sim::actions::agriculture::store_grain::take_home_meal;
+    use crate::sim::actions::try_apply;
+    use crate::sim::settlements::buildings::{Building, BuildingKind};
+    use crate::sim::spatial::SpatialIndex;
+    use crate::sim::tribes::eras::Era;
     let mut s = Simulation::new(81);
-    s.buildings.clear();
+    s.settlements.buildings.clear();
     let owner = s.organisms[0].lineage_id;
-    s.lineage_eras.insert(owner, Era::Bronze);
+    s.tribes.lineage_eras.insert(owner, Era::Bronze);
     for o in &mut s.organisms[..2] {
         o.x = 100.;
         o.y = 100.;
@@ -750,7 +749,7 @@ fn household_grain_survives_reload_and_only_feeds_residents_at_home() {
     }
     let mut hut = Building::new(8, BuildingKind::Hut, 101, 100, Some(owner.to_string()), 0);
     hut.condition = 1.;
-    s.buildings.push(hut);
+    s.settlements.buildings.push(hut);
     s.organisms[0].specialty = Some("farmer".into());
     s.organisms[0].discover("agriculture");
     s.organisms[0].inv_food = 9;
@@ -761,7 +760,7 @@ fn household_grain_survives_reload_and_only_feeds_residents_at_home() {
     assert_eq!(s.organisms[0].inv_food, 3);
     let bytes = serde_json::to_vec(&s.to_save_state()).unwrap();
     let mut s = Simulation::from_save(81, serde_json::from_slice(&bytes).unwrap());
-    assert_eq!(s.buildings[0].stock, 6);
+    assert_eq!(s.settlements.buildings[0].stock, 6);
     s.organisms[1].energy = 0.2;
     s.organisms[1].x = 90.;
     take_home_meal(&mut s, 1);
@@ -769,14 +768,14 @@ fn household_grain_survives_reload_and_only_feeds_residents_at_home() {
     s.organisms[1].home_x = 90.;
     take_home_meal(&mut s, 1);
     s.organisms[1].home_x = 100.;
-    s.buildings[0].damage = 1.;
+    s.settlements.buildings[0].damage = 1.;
     take_home_meal(&mut s, 1);
-    s.buildings[0].damage = 0.;
-    assert_eq!(s.buildings[0].stock, 6);
+    s.settlements.buildings[0].damage = 0.;
+    assert_eq!(s.settlements.buildings[0].stock, 6);
     take_home_meal(&mut s, 1);
     take_home_meal(&mut s, 1);
     assert_eq!(s.organisms[1].inv_food, 1);
-    assert_eq!(s.buildings[0].stock, 5);
+    assert_eq!(s.settlements.buildings[0].stock, 5);
     assert_eq!(s.organisms[1].energy, 0.2);
 }
 
@@ -867,13 +866,14 @@ fn family_names_survive_a_save_and_old_saves_derive_one() {
 
 #[test]
 fn era_entry_ticks_survive_a_save_and_old_saves_start_the_stay_at_loading() {
-    use crate::sim::era::Era;
+    use crate::sim::tribes::eras::Era;
 
     let mut sim = Simulation::new(0x1305);
     sim.tick_count = 50_000;
-    sim.lineage_eras.insert("lin-a".into(), Era::Medieval);
-    sim.lineage_era_since.insert("lin-a".into(), 41_000);
-    sim.historical_eras
+    sim.tribes.lineage_eras.insert("lin-a".into(), Era::Medieval);
+    sim.tribes.lineage_era_since.insert("lin-a".into(), 41_000);
+    sim.tribes
+        .historical_eras
         .entry("lin-a".into())
         .or_default()
         .advance(Era::Medieval, 41000, 50000, |_| true)
@@ -883,10 +883,10 @@ fn era_entry_ticks_survive_a_save_and_old_saves_start_the_stay_at_loading() {
 
     let kept: SaveState = serde_json::from_value(value.clone()).expect("deserialize");
     let loaded = Simulation::from_save(sim.world_seed, kept);
-    assert_eq!(loaded.lineage_eras.get("lin-a"), Some(&Era::Medieval));
-    assert_eq!(loaded.lineage_era_since.get("lin-a"), Some(&41_000));
+    assert_eq!(loaded.tribes.lineage_eras.get("lin-a"), Some(&Era::Medieval));
+    assert_eq!(loaded.tribes.lineage_era_since.get("lin-a"), Some(&41_000));
     assert_eq!(
-        loaded.historical_eras["lin-a"]
+        loaded.tribes.historical_eras["lin-a"]
             .current(Era::Medieval)
             .unwrap()
             .name,
@@ -906,20 +906,20 @@ fn era_entry_ticks_survive_a_save_and_old_saves_start_the_stay_at_loading() {
         .expect("the field was saved");
     let old: SaveState = serde_json::from_value(value).expect("old save");
     let loaded = Simulation::from_save(sim.world_seed, old);
-    assert_eq!(loaded.lineage_eras.get("lin-a"), Some(&Era::Medieval));
-    assert_eq!(loaded.lineage_era_since.get("lin-a"), Some(&50_000));
+    assert_eq!(loaded.tribes.lineage_eras.get("lin-a"), Some(&Era::Medieval));
+    assert_eq!(loaded.tribes.lineage_era_since.get("lin-a"), Some(&50_000));
 }
 
 #[test]
 fn era_branches_survive_a_save_and_old_saves_load_every_tribe_on_the_main_line() {
-    use crate::sim::era::Era;
-    use crate::sim::simulation::era_branches::LineageBranch;
+    use crate::sim::tribes::era_branches::LineageBranch;
+    use crate::sim::tribes::eras::Era;
 
     let mut sim = Simulation::new(0x1309);
     sim.tick_count = 50_000;
-    sim.lineage_eras.insert("lin-a".into(), Era::Medieval);
-    sim.lineage_eras.insert("lin-b".into(), Era::Iron);
-    sim.lineage_branches.insert(
+    sim.tribes.lineage_eras.insert("lin-a".into(), Era::Medieval);
+    sim.tribes.lineage_eras.insert("lin-b".into(), Era::Iron);
+    sim.tribes.lineage_branches.insert(
         "lin-a".into(),
         LineageBranch {
             branch: Era::Medieval.branch("the_black_death"),
@@ -927,7 +927,7 @@ fn era_branches_survive_a_save_and_old_saves_load_every_tribe_on_the_main_line()
             peak: 31,
         },
     );
-    sim.lineage_branches.insert(
+    sim.tribes.lineage_branches.insert(
         "lin-b".into(),
         LineageBranch {
             branch: None,
@@ -942,12 +942,12 @@ fn era_branches_survive_a_save_and_old_saves_load_every_tribe_on_the_main_line()
     let kept: SaveState = serde_json::from_value(value.clone()).expect("deserialize");
     let mut loaded = Simulation::from_save(sim.world_seed, kept);
     assert_eq!(
-        loaded.lineage_branches.get("lin-a"),
-        sim.lineage_branches.get("lin-a")
+        loaded.tribes.lineage_branches.get("lin-a"),
+        sim.tribes.lineage_branches.get("lin-a")
     );
     assert_eq!(
-        loaded.lineage_branches.get("lin-b"),
-        sim.lineage_branches.get("lin-b")
+        loaded.tribes.lineage_branches.get("lin-b"),
+        sim.tribes.lineage_branches.get("lin-b")
     );
     assert_eq!(
         loaded.state_json()["lineage_branches"]["lin-a"],
@@ -962,8 +962,8 @@ fn era_branches_survive_a_save_and_old_saves_load_every_tribe_on_the_main_line()
         .expect("the field was saved");
     let old: SaveState = serde_json::from_value(value).expect("old save");
     let mut loaded = Simulation::from_save(sim.world_seed, old);
-    assert_eq!(loaded.lineage_eras.get("lin-a"), Some(&Era::Medieval));
-    assert!(loaded.lineage_branches.is_empty());
+    assert_eq!(loaded.tribes.lineage_eras.get("lin-a"), Some(&Era::Medieval));
+    assert!(loaded.tribes.lineage_branches.is_empty());
     assert_eq!(loaded.lineage_branch("lin-a"), None);
     let frame = loaded.state_json();
     assert_eq!(frame["lineage_branches"], serde_json::json!({}));
@@ -972,11 +972,11 @@ fn era_branches_survive_a_save_and_old_saves_load_every_tribe_on_the_main_line()
 #[test]
 fn generations_reached_survive_a_save() {
     let mut sim = Simulation::new(0x6E7);
-    sim.lineage_generations_reached.insert("lin-a".into(), 5);
+    sim.tribes.lineage_generations_reached.insert("lin-a".into(), 5);
     let encoded = serde_json::to_string(&sim.to_save_state()).expect("serialize");
     let decoded: SaveState = serde_json::from_str(&encoded).expect("deserialize");
     let loaded = Simulation::from_save(sim.world_seed, decoded);
-    assert_eq!(loaded.lineage_generations_reached.get("lin-a"), Some(&5));
+    assert_eq!(loaded.tribes.lineage_generations_reached.get("lin-a"), Some(&5));
 }
 
 #[test]
@@ -1192,7 +1192,7 @@ fn a_tribes_recent_dead_do_not_survive_a_reload() {
 
     let mut loaded = Simulation::from_save(seed, sim.to_save_state());
     assert_eq!(loaded.tick_count, 5_000);
-    assert!(loaded.recent_deaths.is_empty());
+    assert!(loaded.tribes.recent_deaths.is_empty());
     let after = loaded.state_json();
     assert!(after["tribe_losses"].get("clan").is_none());
 }

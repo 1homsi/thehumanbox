@@ -1,38 +1,25 @@
-pub mod brand_livestock;
-pub mod breed_animals;
-pub mod build_corral;
-pub mod build_stable;
-pub mod feed_livestock;
-pub mod guard_flock;
 pub mod milk_animal;
-pub mod observe_animal_patterns;
-pub mod pen_animal;
-pub mod release_animal;
-pub mod ride_animal;
 pub mod shear_wool;
-pub mod slaughter_animal;
-pub mod train_animal;
-pub mod transport_herd;
 
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        356 => pen_animal::apply(ctx),
-        357 => breed_animals::apply(ctx),
+        356 => ctx.handiwork("pen animal", "pen animal"),
+        357 => ctx.handiwork("breed animals", "breed animals"),
         358 => milk_animal::apply(ctx),
         359 => shear_wool::apply(ctx),
-        360 => slaughter_animal::apply(ctx),
-        361 => train_animal::apply(ctx),
-        362 => ride_animal::apply(ctx),
-        363 => build_stable::apply(ctx),
-        364 => feed_livestock::apply(ctx),
-        365 => guard_flock::apply(ctx),
-        366 => brand_livestock::apply(ctx),
-        367 => transport_herd::apply(ctx),
-        368 => release_animal::apply(ctx),
-        369 => observe_animal_patterns::apply(ctx),
-        370 => build_corral::apply(ctx),
+        360 => ctx.handiwork("slaughter animal", "slaughter animal"),
+        361 => ctx.handiwork("train animal", "train animal"),
+        362 => ctx.handiwork("ride animal", "ride animal"),
+        363 => ctx.handiwork("build stable", "build stable"),
+        364 => ctx.handiwork("feed livestock", "feed livestock"),
+        365 => ctx.handiwork("guard flock", "guard flock"),
+        366 => ctx.handiwork("brand livestock", "brand livestock"),
+        367 => ctx.handiwork("transport herd", "transport herd"),
+        368 => ctx.handiwork("release animal", "release animal"),
+        369 => ctx.handiwork("observe animal patterns", "observe animal patterns"),
+        370 => ctx.handiwork("build corral", "build corral"),
         _ => 0.0,
     }
 }

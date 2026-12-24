@@ -1,4 +1,5 @@
 use super::*;
+use crate::sim::pace::town_lod;
 
 #[test]
 fn everyone_ages_one_tick_per_tick_awake_or_dormant() {
@@ -49,7 +50,7 @@ fn a_dormant_body_tires_and_ages_in_the_upkeep_and_nobody_else_does() {
     let mut dormant = vec![0u64; sim.organisms.len()];
     dormant[idx] = 1;
     let spatial = SpatialIndex::build(&sim.organisms, 10);
-    let animal_spatial = SpatialIndex::build_animals(&sim.animals, 10);
+    let animal_spatial = SpatialIndex::build_animals(&sim.wildlife.animals, 10);
 
     sim.dormant_upkeep(&dormant, &spatial, &animal_spatial);
 
@@ -82,7 +83,7 @@ fn a_coarse_step_ages_every_skipped_tick() {
     sim.organisms[idx].inv_water = 0;
     let age = sim.organisms[idx].age;
     let spatial = SpatialIndex::build(&sim.organisms, 10);
-    let animal_spatial = SpatialIndex::build_animals(&sim.animals, 10);
+    let animal_spatial = SpatialIndex::build_animals(&sim.wildlife.animals, 10);
     let mut dormant = vec![0u64; sim.organisms.len()];
     dormant[idx] = town_lod::COARSE_MAX;
     sim.dormant_upkeep(&dormant, &spatial, &animal_spatial);
@@ -102,7 +103,7 @@ fn a_town_step_ages_and_tires_a_body_by_the_whole_step() {
     sim.organisms[idx].inv_water = 0;
     let age = sim.organisms[idx].age;
     let spatial = SpatialIndex::build(&sim.organisms, 10);
-    let animal_spatial = SpatialIndex::build_animals(&sim.animals, 10);
+    let animal_spatial = SpatialIndex::build_animals(&sim.wildlife.animals, 10);
     let mut dormant = vec![0u64; sim.organisms.len()];
     dormant[idx] = 1;
     sim.dormant_upkeep(&dormant, &spatial, &animal_spatial);
@@ -165,10 +166,10 @@ fn a_tribe_that_knows_fire_works_out_medicine_while_dormant_and_spreads_it() {
 fn an_unsheltered_person_in_a_storm_wakes_on_their_storm_slot_only() {
     let mut sim = Simulation::new(5);
     sim.tick_n(50);
-    sim.animals.clear();
-    sim.battles.clear();
-    sim.focus_points.clear();
-    sim.weather.kind = 2;
+    sim.wildlife.animals.clear();
+    sim.war.battles.clear();
+    sim.pace.focus_points.clear();
+    sim.nature.weather.kind = 2;
     let idx = sim.organisms.iter().position(|o| o.alive).expect("someone alive");
     {
         let o = &mut sim.organisms[idx];
@@ -181,7 +182,7 @@ fn an_unsheltered_person_in_a_storm_wakes_on_their_storm_slot_only() {
         o.mounted_vehicle = None;
         o.last_action = Some(17);
     }
-    let animal_spatial = SpatialIndex::build_animals(&sim.animals, 10);
+    let animal_spatial = SpatialIndex::build_animals(&sim.wildlife.animals, 10);
     let towns = vec![None; sim.organisms.len()];
     let start = sim.tick_count;
     let woken: Vec<u64> = (start..start + 16)

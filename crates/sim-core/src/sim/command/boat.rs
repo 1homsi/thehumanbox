@@ -1,5 +1,5 @@
 use super::{clamp_cmd_coord, Simulation};
-use crate::sim::transportation::{TransportKind, Vehicle};
+use crate::sim::transport::transportation::{TransportKind, Vehicle};
 use crate::world::grid::WorldGrid;
 use crate::world::tiles::Tile;
 
@@ -23,6 +23,7 @@ impl Simulation {
                 && self.grid.get(nx, ny) != Tile::Water
         });
         let boats = self
+            .transport
             .vehicles
             .iter()
             .filter(|v| v.kind == TransportKind::Boat && v.keeper.is_none())
@@ -37,8 +38,8 @@ impl Simulation {
             .min_by_key(|o| (o.x as i32 - x).abs() + (o.y as i32 - y).abs())
             .map(|o| o.lineage_id)
             .unwrap_or_default();
-        self.vehicles.push(Vehicle {
-            id: self.next_vehicle_id,
+        self.transport.vehicles.push(Vehicle {
+            id: self.transport.next_vehicle_id,
             kind: TransportKind::Boat,
             owner_lineage: owner.to_string(),
             x,
@@ -53,7 +54,7 @@ impl Simulation {
             rail_line: None,
             keeper: None,
         });
-        self.next_vehicle_id += 1;
+        self.transport.next_vehicle_id += 1;
         true
     }
 }
@@ -65,7 +66,7 @@ mod tests {
     /// A lake from x 90 to 120 with grass on its western shore, and `people` people (the first ones of the world).
     fn lake(people: usize) -> Simulation {
         let mut sim = Simulation::new(42);
-        sim.animals.clear();
+        sim.wildlife.animals.clear();
         sim.organisms.truncate(people);
         for y in 90..=110 {
             for x in 90..=120 {
@@ -84,7 +85,7 @@ mod tests {
     fn a_boat_goes_on_the_water_beside_the_shore_and_moors_there() {
         let mut sim = lake(0);
         assert!(sim.cmd_place_boat(90, 100));
-        let boat = sim.vehicles.last().expect("a boat was placed");
+        let boat = sim.transport.vehicles.last().expect("a boat was placed");
         assert_eq!((boat.x, boat.y), (90, 100));
         assert_eq!(boat.harbour, Some((90, 100)));
         assert_eq!(boat.owner_lineage, "", "no one lives here: a log raft");
@@ -96,7 +97,7 @@ mod tests {
         assert!(!sim.cmd_place_boat(105, 100), "open water, far from land");
         assert!(!sim.cmd_place_boat(85, 100), "dry land");
         assert!(!sim.cmd_place_boat(-5, -5), "off the map");
-        assert!(sim.vehicles.is_empty());
+        assert!(sim.transport.vehicles.is_empty());
     }
 
     #[test]
@@ -111,6 +112,6 @@ mod tests {
         sim.organisms[1].y = 99.0;
         sim.organisms[1].alive = true;
         assert!(sim.cmd_place_boat(90, 100));
-        assert_eq!(sim.vehicles[0].owner_lineage, "near");
+        assert_eq!(sim.transport.vehicles[0].owner_lineage, "near");
     }
 }

@@ -37,7 +37,7 @@ impl TickBuffers {
     }
 }
 
-pub(super) fn nearby_human_positions(
+pub(crate) fn nearby_human_positions(
     organisms: &[Organism],
     spatial: &SpatialIndex,
     x: f32,
@@ -57,7 +57,7 @@ pub(super) fn nearby_human_positions(
     }));
 }
 
-pub(super) fn ordered_human_candidates(
+pub(crate) fn ordered_human_candidates(
     spatial: &SpatialIndex,
     x: f32,
     y: f32,

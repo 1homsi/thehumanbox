@@ -1,6 +1,6 @@
 use rand::{Rng, RngExt};
 
-use crate::sim::buildings::BuildingList;
+use crate::sim::settlements::buildings::BuildingList;
 use crate::world::{
     grid::{TrailKind, WorldGrid},
     tiles::Tile,
@@ -155,7 +155,8 @@ fn distancing_step(grid: &WorldGrid, o: &Organism, kin: &[(f32, f32)]) -> Option
 
 impl Organism {
     #[allow(clippy::too_many_arguments)]
-    pub fn choose_action(
+    #[cfg(test)]
+    pub(crate) fn choose_action(
         &self,
         grid: &WorldGrid,
         buildings: &BuildingList,
@@ -187,7 +188,8 @@ impl Organism {
     }
 
     #[allow(clippy::too_many_arguments)]
-    pub fn choose_action_with_neighbors(
+    #[cfg(test)]
+    pub(crate) fn choose_action_with_neighbors(
         &self,
         grid: &WorldGrid,
         buildings: &BuildingList,
@@ -240,7 +242,7 @@ impl Organism {
         nearby: Option<&[usize]>,
         people: Option<&PeopleIndex>,
         mind: &mut IntentOp,
-        customs: Option<&crate::sim::agents::customs::Customs>,
+        customs: Option<&crate::sim::tribes::customs::Customs>,
     ) -> (usize, Option<String>) {
         // Use the tick's spatial index for bounded local checks, retaining the
         // full population for long-distance partners, friends, and kin.
@@ -279,7 +281,7 @@ impl Organism {
         }
         let activity = self.routine.map(|r| (r, r.activity_at(tick % DAY)));
         let duty_place = activity.and_then(|(_, a)| {
-            use crate::sim::agents::routine::Activity;
+            use crate::sim::people::routine::Activity;
             matches!(
                 a,
                 Activity::Work | Activity::School | Activity::Gather | Activity::Festival
@@ -726,7 +728,7 @@ impl Organism {
             tick < journey.expires_at && (journey.target.0 - ix).abs().max((journey.target.1 - iy).abs()) > 2
         });
 
-        // A stint of everyday work (`sim::agents::daily_work`): walk out to
+        // A stint of everyday work (`sim::people::daily_work`): walk out to
         // the spot, then do the work there until the stint ends.
         if let Some(plan) = self
             .work
@@ -757,7 +759,7 @@ impl Organism {
                     .settles(p, (p.0 - ix).abs().max((p.1 - iy).abs()), 3)
                 && !self.route.borrow().recently_blocked(p)
         }) {
-            use crate::sim::agents::routine::Activity;
+            use crate::sim::people::routine::Activity;
             let label = match activity.map(|(_, a)| a) {
                 Some(Activity::School) => "going to school",
                 Some(Activity::Gather) => "going to the evening gathering",
@@ -781,7 +783,7 @@ impl Organism {
             && dist_home >= NIGHT_HOME_REACH
             && self.inv_food == 0
             && !self.has_tool("winter_provisions")
-            && crate::sim::agents::routine::season_of(tick) == 2
+            && crate::sim::people::routine::season_of(tick) == 2
         {
             let radius = dusk_in.min(16) as i32;
             if let Some(site) = self.find_shelter_where(grid, buildings, radius, |(x, y)| {
@@ -1640,7 +1642,7 @@ impl Organism {
         };
         let q_row = self.q_table.get(cached_perception);
         let general_row = generalization_key(cached_perception).and_then(|key| self.q_table.get(&key));
-        let custom_row = crate::sim::agents::customs::custom_for(customs, cached_perception);
+        let custom_row = crate::sim::tribes::customs::custom_for(customs, cached_perception);
         let active_directive = if tick < self.directive_until {
             self.directive.as_str()
         } else {

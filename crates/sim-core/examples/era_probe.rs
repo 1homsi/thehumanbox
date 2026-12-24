@@ -1,6 +1,6 @@
 //! cargo run --release -p sim-core --example era_probe -- 706 42 91
 //! Set ERA_OUTPUT to an existing directory to capture the first full Space frame.
-use sim_core::sim::{era::Era, simulation::Simulation};
+use sim_core::sim::{simulation::Simulation, tribes::eras::Era};
 fn main() {
     for seed in std::env::args().skip(1) {
         let mut sim = Simulation::new_head_start(seed.parse().unwrap());
@@ -9,12 +9,17 @@ fn main() {
         let mut parties = std::collections::BTreeSet::new();
         for _ in 0..400 {
             sim.tick_n(600);
-            for m in &sim.land.migrations {
+            for m in &sim.farming.land.migrations {
                 if m.cause.name() == "settlement" {
                     parties.insert(m.id);
                 }
             }
-            let Some((&owner, &era)) = sim.lineage_eras.iter().max_by_key(|(l, e)| (**e, l.as_str())) else {
+            let Some((&owner, &era)) = sim
+                .tribes
+                .lineage_eras
+                .iter()
+                .max_by_key(|(l, e)| (**e, l.as_str()))
+            else {
                 break;
             };
             if sim.tick_count.is_multiple_of(12_000) {
@@ -42,6 +47,7 @@ fn main() {
                         })
                         .count();
                     let sites = sim
+                        .settlements
                         .buildings
                         .iter()
                         .filter(|b| b.owner_lineage == Some(owner) && b.is_operational())
@@ -66,13 +72,14 @@ fn main() {
                     }
                 }
                 let alive = sim.organisms.iter().filter(|o| o.alive).count();
-                let plots = sim.buildings.iter().filter(|b| !b.decorative).count();
+                let plots = sim.settlements.buildings.iter().filter(|b| !b.decorative).count();
                 let residents = sim
                     .organisms
                     .iter()
                     .filter(|o| o.alive && o.lineage_id == owner)
                     .count();
                 let projects = sim
+                    .settlements
                     .buildings
                     .iter()
                     .filter(|b| !b.decorative && b.owner_lineage == Some(owner) && !b.is_complete())
@@ -89,6 +96,7 @@ fn main() {
             }
             previous = era;
             let roads = sim
+                .transport
                 .road_net
                 .edges
                 .iter()
@@ -101,7 +109,7 @@ fn main() {
                 })
                 .count();
             let tiles = sim.grid.road.iter().filter(|&&r| r == 1).count();
-            println!("seed={seed} tick={} tribe={owner} era={} paved={roads} tracks={tiles} expeditions={} settlements={}",sim.tick_count,era.name(),parties.len(),sim.land.stats.settled);
+            println!("seed={seed} tick={} tribe={owner} era={} paved={roads} tracks={tiles} expeditions={} settlements={}",sim.tick_count,era.name(),parties.len(),sim.farming.land.stats.settled);
             if era == Era::Space {
                 assert!(roads > 0);
                 for k in [
@@ -113,9 +121,12 @@ fn main() {
                     "spaceport",
                 ] {
                     assert!(
-                        sim.buildings.iter().any(|b| b.owner_lineage == Some(owner)
-                            && b.is_operational()
-                            && b.kind.name() == k),
+                        sim.settlements
+                            .buildings
+                            .iter()
+                            .any(|b| b.owner_lineage == Some(owner)
+                                && b.is_operational()
+                                && b.kind.name() == k),
                         "missing {k}"
                     );
                 }

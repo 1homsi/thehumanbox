@@ -138,6 +138,7 @@ impl Simulation {
         // relative happened to act earlier in this tick. A lineage formed
         // mid-tick has no snapshot yet, so use its live members once.
         let (kin_sum, kin_count) = self
+            .tribes
             .lineage_aggregates
             .get(lineage.as_str())
             .map(|stats| (stats.energy_sum, stats.population))
@@ -169,6 +170,7 @@ impl Simulation {
         }
 
         let aligned_strategy = self
+            .tribes
             .lineage_strategies
             .get(lineage.as_str())
             .filter(|(strategy, expiry)| {

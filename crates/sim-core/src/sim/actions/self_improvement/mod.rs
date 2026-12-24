@@ -1,108 +1,57 @@
-pub mod accept_critique;
-pub mod acknowledge_setback;
-pub mod analyze_mistake;
-pub mod apply_critique;
-pub mod apprentice_to_skill;
-pub mod ask_for_feedback;
-pub mod benchmark_against_master;
-pub mod breathe_to_center;
-pub mod celebrate_small_win;
-pub mod compare_to_peer;
-pub mod compare_to_self;
-pub mod document_progress;
-pub mod drill_basics;
-pub mod emulate_master;
-pub mod end_evening_routine;
-pub mod forgive_failure;
-pub mod forgive_self;
-pub mod iterate_improvement;
-pub mod journal_skill_attempt;
-pub mod list_blessings;
-pub mod list_failures;
-pub mod list_lessons;
-pub mod measure_baseline;
-pub mod measure_progress;
-pub mod model_role_model;
-pub mod note_breakthrough;
-pub mod pick_self_up;
-pub mod plan_next_attempt;
-pub mod practice_skill_daily;
-pub mod practice_under_master;
-pub mod read_autobiography;
-pub mod read_biography;
-pub mod reflect_on_day;
-pub mod reflect_on_week;
-pub mod reflect_on_year;
-pub mod reset_after_failure;
-pub mod rest_to_recover;
-pub mod review_fundamentals;
-pub mod review_habit_weekly;
-pub mod review_yearly_goal;
-pub mod set_yearly_goal;
-pub mod shadow_practitioner;
-pub mod sleep_to_consolidate;
-pub mod start_morning_routine;
-pub mod stretch_to_loosen;
-pub mod study_master;
-pub mod thank_mentor;
-pub mod track_habit_daily;
-pub mod warm_up_to_practice;
-pub mod write_resolution;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        2280 => write_resolution::apply(ctx),
-        2281 => set_yearly_goal::apply(ctx),
-        2282 => review_yearly_goal::apply(ctx),
-        2283 => track_habit_daily::apply(ctx),
-        2284 => review_habit_weekly::apply(ctx),
-        2285 => start_morning_routine::apply(ctx),
-        2286 => end_evening_routine::apply(ctx),
-        2287 => reflect_on_day::apply(ctx),
-        2288 => reflect_on_week::apply(ctx),
-        2289 => reflect_on_year::apply(ctx),
-        2290 => list_blessings::apply(ctx),
-        2291 => list_lessons::apply(ctx),
-        2292 => list_failures::apply(ctx),
-        2293 => forgive_self::apply(ctx),
-        2294 => thank_mentor::apply(ctx),
-        2295 => practice_skill_daily::apply(ctx),
-        2296 => drill_basics::apply(ctx),
-        2297 => review_fundamentals::apply(ctx),
-        2298 => study_master::apply(ctx),
-        2299 => practice_under_master::apply(ctx),
-        2300 => ask_for_feedback::apply(ctx),
-        2301 => accept_critique::apply(ctx),
-        2302 => apply_critique::apply(ctx),
-        2303 => iterate_improvement::apply(ctx),
-        2304 => document_progress::apply(ctx),
-        2305 => measure_baseline::apply(ctx),
-        2306 => measure_progress::apply(ctx),
-        2307 => benchmark_against_master::apply(ctx),
-        2308 => compare_to_self::apply(ctx),
-        2309 => compare_to_peer::apply(ctx),
-        2310 => read_biography::apply(ctx),
-        2311 => read_autobiography::apply(ctx),
-        2312 => model_role_model::apply(ctx),
-        2313 => emulate_master::apply(ctx),
-        2314 => shadow_practitioner::apply(ctx),
-        2315 => apprentice_to_skill::apply(ctx),
-        2316 => journal_skill_attempt::apply(ctx),
-        2317 => note_breakthrough::apply(ctx),
-        2318 => celebrate_small_win::apply(ctx),
-        2319 => acknowledge_setback::apply(ctx),
-        2320 => pick_self_up::apply(ctx),
-        2321 => reset_after_failure::apply(ctx),
-        2322 => forgive_failure::apply(ctx),
-        2323 => analyze_mistake::apply(ctx),
-        2324 => plan_next_attempt::apply(ctx),
-        2325 => rest_to_recover::apply(ctx),
-        2326 => sleep_to_consolidate::apply(ctx),
-        2327 => breathe_to_center::apply(ctx),
-        2328 => stretch_to_loosen::apply(ctx),
-        2329 => warm_up_to_practice::apply(ctx),
+        2280 => ctx.pastime("write resolution"),
+        2281 => ctx.pastime("set yearly goal"),
+        2282 => ctx.pastime("review yearly goal"),
+        2283 => ctx.pastime("track habit daily"),
+        2284 => ctx.pastime("review habit weekly"),
+        2285 => ctx.pastime("start morning routine"),
+        2286 => ctx.pastime("end evening routine"),
+        2287 => ctx.pastime("reflect on day"),
+        2288 => ctx.pastime("reflect on week"),
+        2289 => ctx.pastime("reflect on year"),
+        2290 => ctx.pastime("list blessings"),
+        2291 => ctx.pastime("list lessons"),
+        2292 => ctx.pastime("list failures"),
+        2293 => ctx.pastime("forgive self"),
+        2294 => ctx.pastime("thank mentor"),
+        2295 => ctx.pastime("practice skill daily"),
+        2296 => ctx.pastime("drill basics"),
+        2297 => ctx.pastime("review fundamentals"),
+        2298 => ctx.pastime("study master"),
+        2299 => ctx.pastime("practice under master"),
+        2300 => ctx.pastime("ask for feedback"),
+        2301 => ctx.pastime("accept critique"),
+        2302 => ctx.pastime("apply critique"),
+        2303 => ctx.pastime("iterate improvement"),
+        2304 => ctx.pastime("document progress"),
+        2305 => ctx.pastime("measure baseline"),
+        2306 => ctx.pastime("measure progress"),
+        2307 => ctx.pastime("benchmark against master"),
+        2308 => ctx.pastime("compare to self"),
+        2309 => ctx.pastime("compare to peer"),
+        2310 => ctx.pastime("read biography"),
+        2311 => ctx.pastime("read autobiography"),
+        2312 => ctx.pastime("model role model"),
+        2313 => ctx.pastime("emulate master"),
+        2314 => ctx.pastime("shadow practitioner"),
+        2315 => ctx.pastime("apprentice to skill"),
+        2316 => ctx.pastime("journal skill attempt"),
+        2317 => ctx.pastime("note breakthrough"),
+        2318 => ctx.pastime("celebrate small win"),
+        2319 => ctx.pastime("acknowledge setback"),
+        2320 => ctx.pastime("pick self up"),
+        2321 => ctx.pastime("reset after failure"),
+        2322 => ctx.pastime("forgive failure"),
+        2323 => ctx.pastime("analyze mistake"),
+        2324 => ctx.pastime("plan next attempt"),
+        2325 => ctx.pastime("rest to recover"),
+        2326 => ctx.pastime("sleep to consolidate"),
+        2327 => ctx.pastime("breathe to center"),
+        2328 => ctx.pastime("stretch to loosen"),
+        2329 => ctx.pastime("warm up to practice"),
         _ => 0.0,
     }
 }

@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { trackEvent } from './observability'
 import { SHARE_URL } from './shareCard'
-import { chooseShareMethod, shareWorldCard } from './shareWorld'
+import { shareWorldCard } from './shareWorld'
 import type { WorldState } from './types'
 
 vi.mock('./observability', () => ({ trackEvent: vi.fn() }))
@@ -17,15 +17,6 @@ const world = {
 
 beforeEach(() => {
   vi.mocked(trackEvent).mockClear()
-})
-
-describe('choosing how to share', () => {
-  it('prefers the system share sheet, then the clipboard, then a download', () => {
-    expect(chooseShareMethod(true, true)).toBe('native_share')
-    expect(chooseShareMethod(true, false)).toBe('native_share')
-    expect(chooseShareMethod(false, true)).toBe('copy')
-    expect(chooseShareMethod(false, false)).toBe('download')
-  })
 })
 
 describe('sharing a world card', () => {

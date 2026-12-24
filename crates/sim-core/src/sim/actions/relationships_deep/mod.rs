@@ -1,53 +1,5 @@
-pub mod accept_apology;
-pub mod brush_hair_of_loved;
-pub mod bury_old_quarrel;
-pub mod cradle_partner;
-pub mod exchange_tokens;
-pub mod forgive_old_grudge;
-pub mod help_partner_dress;
-pub mod hold_close_at_night;
-pub mod hold_hand_at_sickbed;
-pub mod hold_silent_company;
-pub mod hold_through_storm;
-pub mod hum_at_sickbed;
-pub mod kiss_forehead;
-pub mod knot_promise;
-pub mod mail_apology;
-pub mod make_peace_with_kin;
-pub mod meet_for_first_time;
-pub mod pass_down_blade;
-pub mod pass_down_blessing;
-pub mod pass_down_garden;
-pub mod pass_down_pendant;
-pub mod pass_down_recipe;
-pub mod pass_down_song;
-pub mod promise_at_dawn;
-pub mod read_to_partner;
-pub mod reaffirm_oath;
-pub mod rebuild_friendship;
-pub mod rebuild_trust;
-pub mod renew_vows;
-pub mod rub_partner_back;
-pub mod share_childhood_memory;
-pub mod share_grandparent_story;
 pub mod share_grief;
 pub mod share_joy;
-pub mod sing_to_baby;
-pub mod sit_with_dying;
-pub mod sleep_intertwined;
-pub mod stand_back_to_back;
-pub mod steady_through_fight;
-pub mod teach_kid_to_climb;
-pub mod teach_kid_to_fish;
-pub mod teach_kid_to_ride;
-pub mod teach_kid_to_swim;
-pub mod tie_friendship_cord;
-pub mod trade_charms;
-pub mod visit_old_friend;
-pub mod wash_partner_feet;
-pub mod wipe_brow_of_loved;
-pub mod write_letter_to_estranged;
-pub mod write_letter_to_lost_love;
 
 use super::ctx::ActionCtx;
 use crate::organism::organism::Organism;
@@ -95,54 +47,54 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
         2220 => share_grief::apply(ctx),
         2221 => share_joy::apply(ctx),
-        2222 => hold_silent_company::apply(ctx),
-        2223 => sit_with_dying::apply(ctx),
-        2224 => brush_hair_of_loved::apply(ctx),
-        2225 => read_to_partner::apply(ctx),
-        2226 => help_partner_dress::apply(ctx),
-        2227 => hold_hand_at_sickbed::apply(ctx),
-        2228 => hum_at_sickbed::apply(ctx),
-        2229 => wipe_brow_of_loved::apply(ctx),
-        2230 => rub_partner_back::apply(ctx),
-        2231 => wash_partner_feet::apply(ctx),
-        2232 => sing_to_baby::apply(ctx),
-        2233 => cradle_partner::apply(ctx),
-        2234 => kiss_forehead::apply(ctx),
-        2235 => hold_close_at_night::apply(ctx),
-        2236 => sleep_intertwined::apply(ctx),
-        2237 => hold_through_storm::apply(ctx),
-        2238 => steady_through_fight::apply(ctx),
-        2239 => stand_back_to_back::apply(ctx),
-        2240 => promise_at_dawn::apply(ctx),
-        2241 => renew_vows::apply(ctx),
-        2242 => reaffirm_oath::apply(ctx),
-        2243 => share_grandparent_story::apply(ctx),
-        2244 => share_childhood_memory::apply(ctx),
-        2245 => pass_down_pendant::apply(ctx),
-        2246 => pass_down_blade::apply(ctx),
-        2247 => pass_down_recipe::apply(ctx),
-        2248 => pass_down_song::apply(ctx),
-        2249 => pass_down_garden::apply(ctx),
-        2250 => pass_down_blessing::apply(ctx),
-        2251 => teach_kid_to_swim::apply(ctx),
-        2252 => teach_kid_to_ride::apply(ctx),
-        2253 => teach_kid_to_climb::apply(ctx),
-        2254 => teach_kid_to_fish::apply(ctx),
-        2255 => forgive_old_grudge::apply(ctx),
-        2256 => bury_old_quarrel::apply(ctx),
-        2257 => make_peace_with_kin::apply(ctx),
-        2258 => write_letter_to_lost_love::apply(ctx),
-        2259 => write_letter_to_estranged::apply(ctx),
-        2260 => mail_apology::apply(ctx),
-        2261 => accept_apology::apply(ctx),
-        2262 => rebuild_trust::apply(ctx),
-        2263 => rebuild_friendship::apply(ctx),
-        2264 => visit_old_friend::apply(ctx),
-        2265 => meet_for_first_time::apply(ctx),
-        2266 => exchange_tokens::apply(ctx),
-        2267 => trade_charms::apply(ctx),
-        2268 => tie_friendship_cord::apply(ctx),
-        2269 => knot_promise::apply(ctx),
+        2222 => ctx.pastime("hold silent company"),
+        2223 => ctx.pastime("sit with dying"),
+        2224 => ctx.pastime("brush hair of loved"),
+        2225 => ctx.pastime("read to partner"),
+        2226 => ctx.pastime("help partner dress"),
+        2227 => ctx.pastime("hold hand at sickbed"),
+        2228 => ctx.pastime("hum at sickbed"),
+        2229 => ctx.pastime("wipe brow of loved"),
+        2230 => ctx.pastime("rub partner back"),
+        2231 => ctx.pastime("wash partner feet"),
+        2232 => ctx.pastime("sing to baby"),
+        2233 => ctx.pastime("cradle partner"),
+        2234 => ctx.pastime("kiss forehead"),
+        2235 => ctx.pastime("hold close at night"),
+        2236 => ctx.pastime("sleep intertwined"),
+        2237 => ctx.pastime("hold through storm"),
+        2238 => ctx.pastime("steady through fight"),
+        2239 => ctx.pastime("stand back to back"),
+        2240 => ctx.pastime("promise at dawn"),
+        2241 => ctx.pastime("renew vows"),
+        2242 => ctx.pastime("reaffirm oath"),
+        2243 => ctx.pastime("share grandparent story"),
+        2244 => ctx.pastime("share childhood memory"),
+        2245 => ctx.pastime("pass down pendant"),
+        2246 => ctx.pastime("pass down blade"),
+        2247 => ctx.pastime("pass down recipe"),
+        2248 => ctx.pastime("pass down song"),
+        2249 => ctx.pastime("pass down garden"),
+        2250 => ctx.pastime("pass down blessing"),
+        2251 => ctx.pastime("teach kid to swim"),
+        2252 => ctx.pastime("teach kid to ride"),
+        2253 => ctx.pastime("teach kid to climb"),
+        2254 => ctx.pastime("teach kid to fish"),
+        2255 => ctx.pastime("forgive old grudge"),
+        2256 => ctx.pastime("bury old quarrel"),
+        2257 => ctx.pastime("make peace with kin"),
+        2258 => ctx.pastime("write letter to lost love"),
+        2259 => ctx.pastime("write letter to estranged"),
+        2260 => ctx.pastime("mail apology"),
+        2261 => ctx.pastime("accept apology"),
+        2262 => ctx.pastime("rebuild trust"),
+        2263 => ctx.pastime("rebuild friendship"),
+        2264 => ctx.pastime("visit old friend"),
+        2265 => ctx.pastime("meet for first time"),
+        2266 => ctx.pastime("exchange tokens"),
+        2267 => ctx.pastime("trade charms"),
+        2268 => ctx.pastime("tie friendship cord"),
+        2269 => ctx.pastime("knot promise"),
         _ => 0.0,
     }
 }
@@ -152,8 +104,8 @@ mod tests {
     use super::*;
     use crate::organism::traits::Traits;
     use crate::sim::actions::try_apply;
-    use crate::sim::era::Era;
     use crate::sim::spatial::SpatialIndex;
+    use crate::sim::tribes::eras::Era;
 
     fn two_neighbors() -> (Simulation, SpatialIndex) {
         let mut sim = Simulation::new(0xe100);
@@ -173,7 +125,7 @@ mod tests {
             person.age = 40_000;
             sim.organisms.push(person);
         }
-        sim.lineage_eras.insert("kin".into(), Era::Stone);
+        sim.tribes.lineage_eras.insert("kin".into(), Era::Stone);
         let spatial = SpatialIndex::build(&sim.organisms, 10);
         (sim, spatial)
     }

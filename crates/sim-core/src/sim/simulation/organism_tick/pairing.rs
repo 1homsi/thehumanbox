@@ -1,6 +1,6 @@
 use super::*;
 use crate::math::DetMath;
-use crate::sim::agents::relations::RIVAL_TRUST;
+use crate::sim::people::relations::RIVAL_TRUST;
 
 const MATE_SEEK_EVERY: u64 = 16;
 
@@ -25,7 +25,7 @@ impl Simulation {
             && self.organisms[idx].attracted_to.is_none()
             && self.organisms[idx].wander_target.is_none()
             && self.organisms[idx].loneliness > 0.20
-            && (!f.dormant || crate::sim::simulation::town_lod::due(tc, f.dt, MATE_SEEK_EVERY, idx as u64))
+            && (!f.dormant || crate::sim::pace::town_lod::due(tc, f.dt, MATE_SEEK_EVERY, idx as u64))
         {
             let (ox, oy) = (self.organisms[idx].x, self.organisms[idx].y);
             let my_sex = self.organisms[idx].sex;
@@ -182,7 +182,7 @@ impl Simulation {
 
         if is_unpartnered_adult
             && self.organisms[idx].attracted_to.is_none()
-            && self.rng.random::<f32>() < crate::sim::simulation::town_lod::chance(0.012, f.dt)
+            && self.rng.random::<f32>() < crate::sim::pace::town_lod::chance(0.012, f.dt)
         {
             let (ox, oy) = (self.organisms[idx].x, self.organisms[idx].y);
             let my_sex = self.organisms[idx].sex;
@@ -241,7 +241,7 @@ impl Simulation {
                 });
                 if partner_close
                     && attraction_age >= 150
-                    && self.rng.random::<f32>() < crate::sim::simulation::town_lod::chance(0.08, f.dt)
+                    && self.rng.random::<f32>() < crate::sim::pace::town_lod::chance(0.08, f.dt)
                 {
                     if let Some(pi) = org_idx_by_id
                         .get(aid.as_str())
@@ -312,8 +312,8 @@ impl Simulation {
 
         // The id is copied only when the check passes; the checks run in the same order as before, so the draws match.
         if self.organisms[idx].partner_id.is_some()
-            && crate::sim::simulation::town_lod::due(tc, f.dt, 19, idx as u64)
-            && self.rng.random::<f32>() < crate::sim::simulation::town_lod::chance(0.0018, f.dt)
+            && crate::sim::pace::town_lod::due(tc, f.dt, 19, idx as u64)
+            && self.rng.random::<f32>() < crate::sim::pace::town_lod::chance(0.0018, f.dt)
         {
             if let Some(pid) = self.organisms[idx].partner_id.clone() {
                 let (ox, oy) = (self.organisms[idx].x, self.organisms[idx].y);
@@ -349,7 +349,7 @@ impl Simulation {
         }
 
         {
-            let spread_check = crate::sim::simulation::town_lod::due(tc, f.dt, 29, idx as u64);
+            let spread_check = crate::sim::pace::town_lod::due(tc, f.dt, 29, idx as u64);
             if spread_check {
                 let (ox, oy) = (self.organisms[idx].x, self.organisms[idx].y);
                 let chat_target: Option<usize> = {
@@ -390,7 +390,7 @@ impl Simulation {
                     } else {
                         "chat"
                     };
-                    if self.rng.random::<f32>() < crate::sim::simulation::town_lod::chance(0.004, f.dt) {
+                    if self.rng.random::<f32>() < crate::sim::pace::town_lod::chance(0.004, f.dt) {
                         let gossip_target: Option<(String, f32)> = if kind == "gossip" {
                             gossip_about(&self.organisms[idx], cid)
                                 .max_by(|a, b| {

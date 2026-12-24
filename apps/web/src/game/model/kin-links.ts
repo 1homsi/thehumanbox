@@ -74,10 +74,3 @@ export function kinLinks(
     rivals,
   }
 }
-
-/** True when there is any link worth a section on the card. */
-export function hasKin(k: KinLinks): boolean {
-  return Boolean(
-    k.partner || k.mother || k.father || k.children.length || k.friends.length || k.rivals.length,
-  )
-}

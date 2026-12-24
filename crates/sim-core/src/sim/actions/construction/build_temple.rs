@@ -1,6 +1,6 @@
 use super::super::ctx::ActionCtx;
 use super::{start_project, ProjectSpec};
-use crate::sim::tech::buildings::BuildingKind;
+use crate::sim::settlements::buildings::BuildingKind;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let has_faith = ctx.org().discoveries.contains("faith") || ctx.org().discoveries.contains("ritual");

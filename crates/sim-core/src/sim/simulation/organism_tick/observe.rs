@@ -5,10 +5,10 @@
 //! counts as kin for the people after the founder, so those scans are taken again from there.
 
 use super::*;
-use crate::sim::simulation::animals::SUMMONED_ALARM;
+use crate::sim::wildlife::animals::SUMMONED_ALARM;
 
 /// One awake person's neighbour counts and the beasts they would run from.
-pub(in crate::sim::simulation) struct SenseLook {
+pub(crate) struct SenseLook {
     pub(super) kin_near: usize,
     pub(super) hostile_near: bool,
     pub(super) near_shelter: bool,
@@ -43,7 +43,7 @@ impl Default for SenseLook {
 }
 
 impl Simulation {
-    pub(in crate::sim::simulation) fn sense_looks(
+    pub(crate) fn sense_looks(
         &self,
         awake: &[bool],
         spatial: &SpatialIndex,
@@ -61,7 +61,7 @@ impl Simulation {
     }
 
     /// Looks for `from..` again, after a tribe split changed who is kin.
-    pub(in crate::sim::simulation) fn refill_sense_looks(
+    pub(crate) fn refill_sense_looks(
         &self,
         from: usize,
         looks: &mut [SenseLook],
@@ -127,14 +127,14 @@ impl Simulation {
         } else {
             super::setup::kin_near_structs(&self.organisms, idx, spatial_buf)
         };
-        let near_shelter = self.organisms[idx].near_shelter(&self.grid, &self.buildings);
+        let near_shelter = self.organisms[idx].near_shelter(&self.grid, &self.settlements.buildings);
 
         let my_lid = if self.organism_columns.ready_for(self.organisms.len()) {
             self.organism_columns.lineage[idx]
         } else {
             self.organisms[idx].lineage_id
         };
-        let intruders = if let Some(elder_id) = self.lineage_elders.get(my_lid.as_str()) {
+        let intruders = if let Some(elder_id) = self.tribes.lineage_elders.get(my_lid.as_str()) {
             if let Some(&elder_idx) = org_idx_by_id.get(elder_id.as_str()) {
                 let ex = self.organisms[elder_idx].home_x;
                 let ey = self.organisms[elder_idx].home_y;
@@ -179,7 +179,7 @@ impl Simulation {
         );
         spatial_buf.sort_unstable();
         for &animal_idx in spatial_buf.iter() {
-            let a = &self.animals[animal_idx];
+            let a = &self.wildlife.animals[animal_idx];
             if !a.alive {
                 continue;
             }

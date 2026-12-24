@@ -9,7 +9,7 @@ const SIDE: usize = (RADIUS * 2 + 1) as usize;
 const FORDABLE: f32 = 0.18;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Want {
+pub(crate) enum Want {
     Food,
     Water,
     CleanWater,
@@ -49,12 +49,12 @@ fn swimmable(grid: &WorldGrid, x: i32, y: i32) -> bool {
     WorldGrid::in_bounds(x, y) && tile.walkable() && tile != Tile::Fire
 }
 
-pub(super) struct Way {
-    pub(super) steps: Vec<(i32, i32)>,
-    pub(super) found: bool,
+pub(crate) struct Way {
+    pub(crate) steps: Vec<(i32, i32)>,
+    pub(crate) found: bool,
 }
 
-pub(super) fn way_to_nearest(
+pub(crate) fn way_to_nearest(
     grid: &WorldGrid,
     start: (i32, i32),
     want: Want,

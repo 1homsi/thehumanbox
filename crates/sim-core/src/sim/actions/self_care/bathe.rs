@@ -15,7 +15,7 @@ pub(crate) fn wash(ctx: &mut ActionCtx, allow_canteen: bool) -> f32 {
         return 0.;
     }
     if let Some(source) = ctx.sim.grid.water_beside(ctx.ix, ctx.iy) {
-        *ctx.sim.water_use.entry(source).or_default() += 1;
+        *ctx.sim.nature.water_use.entry(source).or_default() += 1;
     } else if allow_canteen && ctx.org().inv_water > 1 && ctx.org().hydration >= 0.5 {
         ctx.org_mut().inv_water -= 1;
     } else {
@@ -72,7 +72,7 @@ mod tests {
         assert_eq!(apply(&mut ctx), 0.);
         ctx.sim.grid.set(99, 100, Tile::Water);
         assert!(bathe_in_river::apply(&mut ctx) > 0.);
-        assert_eq!(ctx.sim.water_use[&(99, 100)], 1);
+        assert_eq!(ctx.sim.nature.water_use[&(99, 100)], 1);
         assert_eq!(ctx.org().inv_water, 1);
         ctx.tick += DAY_LENGTH / 4;
         assert!(apply(&mut ctx) > 0.);

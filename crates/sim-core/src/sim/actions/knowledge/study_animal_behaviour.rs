@@ -4,6 +4,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let (sx, sy) = (ctx.sx, ctx.sy);
     let near_animal = ctx
         .sim
+        .wildlife
         .animals
         .iter()
         .any(|a| a.alive && (a.x - sx).abs() + (a.y - sy).abs() <= 5.0);

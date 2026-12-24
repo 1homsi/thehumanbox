@@ -1,54 +1,3 @@
-pub mod bilateral_breathe;
-pub mod bottom_turn;
-pub mod brace_high;
-pub mod brace_low;
-pub mod catch_pull;
-pub mod cutback_surf;
-pub mod dive_ascent;
-pub mod dive_descent;
-pub mod draw_stroke;
-pub mod duck_dive;
-pub mod duck_dive_surf;
-pub mod equalize_ears;
-pub mod flip_turn;
-pub mod flutter_kick;
-pub mod frog_kick;
-pub mod j_stroke;
-pub mod jibe;
-pub mod open_turn;
-pub mod paddle_canoe_correctly;
-pub mod pop_up_surf;
-pub mod pry_stroke;
-pub mod push_through;
-pub mod recovery_stroke;
-pub mod reef_sail;
-pub mod reentry_kayak;
-pub mod ride_chop;
-pub mod ride_swell;
-pub mod ride_wake;
-pub mod rig_sail;
-pub mod roll_kayak;
-pub mod scissor_kick;
-pub mod sighting_open_water;
-pub mod snorkel_breathe;
-pub mod snorkel_clear;
-pub mod start_dive_block;
-pub mod streamline_glide;
-pub mod streamline_kick;
-pub mod surf_paddle;
-pub mod surf_top_turn;
-pub mod surface_dive;
-pub mod sweep_stroke;
-pub mod swim_backstroke;
-pub mod swim_breaststroke;
-pub mod swim_butterfly;
-pub mod swim_freestyle;
-pub mod tack_again;
-pub mod tread_water;
-pub mod trim_sail;
-pub mod turtle_roll_surf;
-pub mod wet_exit;
-
 use super::ctx::ActionCtx;
 
 /// What the water, the season and their own things allow. None when they can go ahead.
@@ -88,7 +37,7 @@ fn held_back(action: usize, ctx: &mut ActionCtx) -> Option<&'static str> {
 
 /// Waves need a long reach of open water, wider than any river: a sea or a great lake.
 fn open_water_beside(grid: &crate::world::grid::WorldGrid, x: i32, y: i32) -> bool {
-    use crate::sim::civ::land::waters::RIVER_WIDTH;
+    use crate::sim::nature::waters::RIVER_WIDTH;
     use crate::world::tiles::Tile;
     [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|&(dx, dy)| {
         (2..=14).all(|d: i32| {
@@ -114,56 +63,56 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
 
 fn stroke(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        4500 => swim_freestyle::apply(ctx),
-        4501 => swim_breaststroke::apply(ctx),
-        4502 => swim_backstroke::apply(ctx),
-        4503 => swim_butterfly::apply(ctx),
-        4504 => tread_water::apply(ctx),
-        4505 => surface_dive::apply(ctx),
-        4506 => duck_dive::apply(ctx),
-        4507 => flutter_kick::apply(ctx),
-        4508 => scissor_kick::apply(ctx),
-        4509 => frog_kick::apply(ctx),
-        4510 => catch_pull::apply(ctx),
-        4511 => push_through::apply(ctx),
-        4512 => recovery_stroke::apply(ctx),
-        4513 => bilateral_breathe::apply(ctx),
-        4514 => sighting_open_water::apply(ctx),
-        4515 => start_dive_block::apply(ctx),
-        4516 => flip_turn::apply(ctx),
-        4517 => open_turn::apply(ctx),
-        4518 => streamline_kick::apply(ctx),
-        4519 => streamline_glide::apply(ctx),
-        4520 => paddle_canoe_correctly::apply(ctx),
-        4521 => draw_stroke::apply(ctx),
-        4522 => pry_stroke::apply(ctx),
-        4523 => j_stroke::apply(ctx),
-        4524 => sweep_stroke::apply(ctx),
-        4525 => brace_low::apply(ctx),
-        4526 => brace_high::apply(ctx),
-        4527 => roll_kayak::apply(ctx),
-        4528 => wet_exit::apply(ctx),
-        4529 => reentry_kayak::apply(ctx),
-        4530 => rig_sail::apply(ctx),
-        4531 => trim_sail::apply(ctx),
-        4532 => reef_sail::apply(ctx),
-        4533 => tack_again::apply(ctx),
-        4534 => jibe::apply(ctx),
-        4535 => ride_swell::apply(ctx),
-        4536 => ride_chop::apply(ctx),
-        4537 => ride_wake::apply(ctx),
-        4538 => surf_paddle::apply(ctx),
-        4539 => pop_up_surf::apply(ctx),
-        4540 => duck_dive_surf::apply(ctx),
-        4541 => turtle_roll_surf::apply(ctx),
-        4542 => bottom_turn::apply(ctx),
-        4543 => surf_top_turn::apply(ctx),
-        4544 => cutback_surf::apply(ctx),
-        4545 => snorkel_clear::apply(ctx),
-        4546 => snorkel_breathe::apply(ctx),
-        4547 => equalize_ears::apply(ctx),
-        4548 => dive_descent::apply(ctx),
-        4549 => dive_ascent::apply(ctx),
+        4500 => ctx.pastime("swim freestyle"),
+        4501 => ctx.pastime("swim breaststroke"),
+        4502 => ctx.pastime("swim backstroke"),
+        4503 => ctx.pastime("swim butterfly"),
+        4504 => ctx.pastime("tread water"),
+        4505 => ctx.pastime("surface dive"),
+        4506 => ctx.pastime("duck dive"),
+        4507 => ctx.pastime("flutter kick"),
+        4508 => ctx.pastime("scissor kick"),
+        4509 => ctx.pastime("frog kick"),
+        4510 => ctx.pastime("catch pull"),
+        4511 => ctx.pastime("push through"),
+        4512 => ctx.pastime("recovery stroke"),
+        4513 => ctx.pastime("bilateral breathe"),
+        4514 => ctx.pastime("sighting open water"),
+        4515 => ctx.pastime("start dive block"),
+        4516 => ctx.pastime("flip turn"),
+        4517 => ctx.pastime("open turn"),
+        4518 => ctx.pastime("streamline kick"),
+        4519 => ctx.pastime("streamline glide"),
+        4520 => ctx.pastime("paddle canoe correctly"),
+        4521 => ctx.pastime("draw stroke"),
+        4522 => ctx.pastime("pry stroke"),
+        4523 => ctx.pastime("j stroke"),
+        4524 => ctx.pastime("sweep stroke"),
+        4525 => ctx.pastime("brace low"),
+        4526 => ctx.pastime("brace high"),
+        4527 => ctx.pastime("roll kayak"),
+        4528 => ctx.pastime("wet exit"),
+        4529 => ctx.pastime("reentry kayak"),
+        4530 => ctx.pastime("rig sail"),
+        4531 => ctx.pastime("trim sail"),
+        4532 => ctx.pastime("reef sail"),
+        4533 => ctx.pastime("tack again"),
+        4534 => ctx.pastime("jibe"),
+        4535 => ctx.pastime("ride swell"),
+        4536 => ctx.pastime("ride chop"),
+        4537 => ctx.pastime("ride wake"),
+        4538 => ctx.pastime("surf paddle"),
+        4539 => ctx.pastime("pop up surf"),
+        4540 => ctx.pastime("duck dive surf"),
+        4541 => ctx.pastime("turtle roll surf"),
+        4542 => ctx.pastime("bottom turn"),
+        4543 => ctx.pastime("surf top turn"),
+        4544 => ctx.pastime("cutback surf"),
+        4545 => ctx.pastime("snorkel clear"),
+        4546 => ctx.pastime("snorkel breathe"),
+        4547 => ctx.pastime("equalize ears"),
+        4548 => ctx.pastime("dive descent"),
+        4549 => ctx.pastime("dive ascent"),
         _ => 0.0,
     }
 }

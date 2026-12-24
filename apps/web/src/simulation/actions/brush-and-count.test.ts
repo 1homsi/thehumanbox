@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  BRUSH_SIZES,
-  LARGE_BRUSH_SIZES,
-  brushTiles,
-  isLargeBrush,
-  nextBrush,
-} from '../../ui/toolbar/dock-tabs'
+import { BRUSH_SIZES, LARGE_BRUSH_SIZES, isLargeBrush, nextBrush } from '../../ui/toolbar/dock-tabs'
 import { toolById } from '../sandbox'
 import { BUILTIN_ACTIONS } from './registry'
 
@@ -21,7 +15,6 @@ describe('region-sized brushes', () => {
     expect(nextBrush(63, 1)).toBeNull()
     expect(isLargeBrush(11)).toBe(false)
     expect(isLargeBrush(31)).toBe(true)
-    expect(brushTiles(47)).toBe(48)
   })
 
   it('never send more than the larger of what the sim allows and what brush 11 sent before', () => {

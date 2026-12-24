@@ -1,6 +1,6 @@
 use super::super::ctx::ActionCtx;
 use crate::organism::skills::Skill;
-use crate::sim::era::Era;
+use crate::sim::tribes::eras::Era;
 use crate::world::tiles::{Biome, Tile};
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {

@@ -1348,7 +1348,7 @@ fn think(
 #[test]
 fn someone_new_to_a_situation_follows_the_tribes_customs_until_they_know_better() {
     use crate::organism::organism::generalization_key;
-    use crate::sim::agents::customs::Customs;
+    use crate::sim::tribes::customs::Customs;
     let mut rng = StdRng::seed_from_u64(0);
     let mut grid = WorldGrid::new(4);
     for x in 40..=60 {

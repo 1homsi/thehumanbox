@@ -1,48 +1,27 @@
-pub mod build_monument;
-pub mod carve_relief;
-pub mod compose_anthem;
-pub mod compose_song;
-pub mod create_calendar;
-pub mod create_jewelry;
-pub mod create_mask;
-pub mod dance_performance;
-pub mod decorate_home;
-pub mod establish_tradition;
-pub mod name_festival;
-pub mod paint_mural;
-pub mod perform_music;
-pub mod recite_poem;
-pub mod record_cultural_history;
-pub mod storytelling_circle;
-pub mod street_performance;
-pub mod theater_play;
-pub mod weave_tapestry;
-pub mod write_poem;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        316 => compose_song::apply(ctx),
-        317 => perform_music::apply(ctx),
-        318 => paint_mural::apply(ctx),
-        319 => write_poem::apply(ctx),
-        320 => recite_poem::apply(ctx),
-        321 => dance_performance::apply(ctx),
-        322 => theater_play::apply(ctx),
-        323 => create_mask::apply(ctx),
-        324 => weave_tapestry::apply(ctx),
-        325 => create_jewelry::apply(ctx),
-        326 => decorate_home::apply(ctx),
-        327 => carve_relief::apply(ctx),
-        328 => build_monument::apply(ctx),
-        329 => establish_tradition::apply(ctx),
-        330 => record_cultural_history::apply(ctx),
-        331 => create_calendar::apply(ctx),
-        332 => name_festival::apply(ctx),
-        333 => compose_anthem::apply(ctx),
-        334 => street_performance::apply(ctx),
-        335 => storytelling_circle::apply(ctx),
+        316 => ctx.handiwork("compose song", "compose song"),
+        317 => ctx.handiwork("perform music", "perform music"),
+        318 => ctx.handiwork("paint mural", "paint mural"),
+        319 => ctx.handiwork("write poem", "write poem"),
+        320 => ctx.handiwork("recite poem", "recite poem"),
+        321 => ctx.handiwork("dance performance", "dance performance"),
+        322 => ctx.handiwork("theater play", "theater play"),
+        323 => ctx.handiwork("create mask", "create mask"),
+        324 => ctx.handiwork("weave tapestry", "weave tapestry"),
+        325 => ctx.handiwork("create jewelry", "create jewelry"),
+        326 => ctx.handiwork("decorate home", "decorate home"),
+        327 => ctx.handiwork("carve relief", "carve relief"),
+        328 => ctx.handiwork("build monument", "build monument"),
+        329 => ctx.handiwork("establish tradition", "establish tradition"),
+        330 => ctx.handiwork("record cultural history", "record cultural history"),
+        331 => ctx.handiwork("create calendar", "create calendar"),
+        332 => ctx.handiwork("name festival", "name festival"),
+        333 => ctx.handiwork("compose anthem", "compose anthem"),
+        334 => ctx.handiwork("street performance", "street performance"),
+        335 => ctx.handiwork("storytelling circle", "storytelling circle"),
         _ => 0.0,
     }
 }

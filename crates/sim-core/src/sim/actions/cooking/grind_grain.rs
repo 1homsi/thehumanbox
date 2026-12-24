@@ -1,6 +1,6 @@
 use super::super::ctx::ActionCtx;
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    use crate::sim::buildings::BuildingKind::{Watermill, Windmill};
+    use crate::sim::settlements::buildings::BuildingKind::{Watermill, Windmill};
     // Preserve two immediately edible meals. Flour itself cannot feed a
     // traveller until they reach an oven or campfire.
     if ctx.org().inv_food <= 2

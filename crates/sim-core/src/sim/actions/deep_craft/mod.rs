@@ -1,100 +1,53 @@
-pub mod acid_etch;
-pub mod align_screen;
-pub mod block_pinholes;
-pub mod carve_lithograph;
-pub mod chemical_etch;
-pub mod coat_screen;
-pub mod color_overlay;
-pub mod cure_ceramic;
-pub mod cure_enamel;
-pub mod cure_lacquer;
-pub mod cure_print;
-pub mod cure_resin;
-pub mod degrease_screen;
-pub mod dry_etch;
-pub mod electrochemical_etch;
-pub mod engrave_woodblock;
-pub mod etch_intaglio;
-pub mod expose_screen;
-pub mod for_print;
-pub mod ink_type;
-pub mod laser_etch;
-pub mod match_dye;
-pub mod match_fabric;
-pub mod match_glaze;
-pub mod match_paint;
-pub mod match_thread;
-pub mod mix_emulsion;
-pub mod mix_extender;
-pub mod mix_retarder;
-pub mod mix_solvent;
-pub mod mix_thinner;
-pub mod overprint;
-pub mod prep_screen;
-pub mod pull_proof;
-pub mod reclaim_screen;
-pub mod register_color;
-pub mod roller_ink;
-pub mod sandblast_etch;
-pub mod set_type;
-pub mod sort_type;
-pub mod squeegee_pull;
-pub mod stretch_screen;
-pub mod tape_edges;
-pub mod wash_screen;
-pub mod wet_etch;
-pub mod wipe_plate;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        3480 => carve_lithograph::apply(ctx),
-        3481 => etch_intaglio::apply(ctx),
-        3482 => engrave_woodblock::apply(ctx),
-        3483 => dry_etch::apply(ctx),
-        3484 => wet_etch::apply(ctx),
-        3485 => acid_etch::apply(ctx),
-        3486 => electrochemical_etch::apply(ctx),
-        3487 => laser_etch::apply(ctx),
-        3488 => sandblast_etch::apply(ctx),
-        3489 => chemical_etch::apply(ctx),
-        3490 => set_type::apply(ctx),
-        3491 => for_print::apply(ctx),
-        3492 => sort_type::apply(ctx),
-        3493 => ink_type::apply(ctx),
-        3494 => roller_ink::apply(ctx),
-        3495 => wipe_plate::apply(ctx),
-        3496 => pull_proof::apply(ctx),
-        3497 => register_color::apply(ctx),
-        3498 => overprint::apply(ctx),
-        3499 => color_overlay::apply(ctx),
-        3500 => align_screen::apply(ctx),
-        3501 => squeegee_pull::apply(ctx),
-        3502 => stretch_screen::apply(ctx),
-        3503 => prep_screen::apply(ctx),
-        3504 => coat_screen::apply(ctx),
-        3505 => expose_screen::apply(ctx),
-        3506 => wash_screen::apply(ctx),
-        3507 => reclaim_screen::apply(ctx),
-        3508 => tape_edges::apply(ctx),
-        3509 => block_pinholes::apply(ctx),
-        3510 => degrease_screen::apply(ctx),
-        3511 => mix_emulsion::apply(ctx),
-        3512 => mix_solvent::apply(ctx),
-        3513 => mix_thinner::apply(ctx),
-        3514 => mix_retarder::apply(ctx),
-        3515 => mix_extender::apply(ctx),
-        3516 => match_paint::apply(ctx),
-        3517 => match_dye::apply(ctx),
-        3518 => match_glaze::apply(ctx),
-        3519 => match_fabric::apply(ctx),
-        3520 => match_thread::apply(ctx),
-        3521 => cure_print::apply(ctx),
-        3522 => cure_ceramic::apply(ctx),
-        3523 => cure_lacquer::apply(ctx),
-        3524 => cure_enamel::apply(ctx),
-        3525 => cure_resin::apply(ctx),
+        3480 => ctx.pastime("carve lithograph"),
+        3481 => ctx.pastime("etch intaglio"),
+        3482 => ctx.pastime("engrave woodblock"),
+        3483 => ctx.pastime("dry etch"),
+        3484 => ctx.pastime("wet etch"),
+        3485 => ctx.pastime("acid etch"),
+        3486 => ctx.pastime("electrochemical etch"),
+        3487 => ctx.pastime("laser etch"),
+        3488 => ctx.pastime("sandblast etch"),
+        3489 => ctx.pastime("chemical etch"),
+        3490 => ctx.pastime("set type"),
+        3491 => ctx.pastime("for print"),
+        3492 => ctx.pastime("sort type"),
+        3493 => ctx.pastime("ink type"),
+        3494 => ctx.pastime("roller ink"),
+        3495 => ctx.pastime("wipe plate"),
+        3496 => ctx.pastime("pull proof"),
+        3497 => ctx.pastime("register color"),
+        3498 => ctx.pastime("overprint"),
+        3499 => ctx.pastime("color overlay"),
+        3500 => ctx.pastime("align screen"),
+        3501 => ctx.pastime("squeegee pull"),
+        3502 => ctx.pastime("stretch screen"),
+        3503 => ctx.pastime("prep screen"),
+        3504 => ctx.pastime("coat screen"),
+        3505 => ctx.pastime("expose screen"),
+        3506 => ctx.pastime("wash screen"),
+        3507 => ctx.pastime("reclaim screen"),
+        3508 => ctx.pastime("tape edges"),
+        3509 => ctx.pastime("block pinholes"),
+        3510 => ctx.pastime("degrease screen"),
+        3511 => ctx.pastime("mix emulsion"),
+        3512 => ctx.pastime("mix solvent"),
+        3513 => ctx.pastime("mix thinner"),
+        3514 => ctx.pastime("mix retarder"),
+        3515 => ctx.pastime("mix extender"),
+        3516 => ctx.pastime("match paint"),
+        3517 => ctx.pastime("match dye"),
+        3518 => ctx.pastime("match glaze"),
+        3519 => ctx.pastime("match fabric"),
+        3520 => ctx.pastime("match thread"),
+        3521 => ctx.pastime("cure print"),
+        3522 => ctx.pastime("cure ceramic"),
+        3523 => ctx.pastime("cure lacquer"),
+        3524 => ctx.pastime("cure enamel"),
+        3525 => ctx.pastime("cure resin"),
         _ => 0.0,
     }
 }

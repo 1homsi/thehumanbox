@@ -1,8 +1,8 @@
 use super::{clamp_cmd_coord, protected, Simulation, Tile};
 use crate::math::DetMath;
 use crate::organism::organism::Harm;
-use crate::sim::civ::building_damage::{strike_buildings, DamageCause};
-use crate::sim::world_events::push_event;
+use crate::sim::nature::world_events::push_event;
+use crate::sim::settlements::building_damage::{strike_buildings, DamageCause};
 use crate::world::grid::WorldGrid;
 use crate::world::tiles::Biome;
 use rand::RngExt;
@@ -96,14 +96,14 @@ impl Simulation {
                 o.think("saw the sky turn white", now);
             }
         }
-        for i in 0..self.animals.len() {
-            let a = &self.animals[i];
+        for i in 0..self.wildlife.animals.len() {
+            let a = &self.wildlife.animals[i];
             if !a.alive {
                 continue;
             }
             let d = (a.x - fx).det_hypot(a.y - fy);
             if d <= blast || (d <= storm && self.rng.random::<f32>() < FIRESTORM_DEATHS) {
-                self.animals[i].alive = false;
+                self.wildlife.animals[i].alive = false;
             }
         }
         // Every building in the blast falls; those in the firestorm are wrecked.
@@ -154,7 +154,7 @@ impl Simulation {
             }
         }
         self.grid.wash_roads(x, y, rings.blast);
-        self.planting_revision = self.planting_revision.wrapping_add(1);
+        self.farming.planting_revision = self.farming.planting_revision.wrapping_add(1);
         self.lay_fallout(fx, fy, rings.fallout as f32);
         let what = match killed {
             0 => format!("a bomb fell at ({x}, {y}); fallout settles on the land around it"),
@@ -164,6 +164,7 @@ impl Simulation {
         push_event(&mut self.events, now, "disaster", "the bomb", &what);
         for lineage in tribes {
             let name = self
+                .tribes
                 .lineage_names
                 .get(&lineage)
                 .cloned()
@@ -269,8 +270,8 @@ mod tests {
             (sim.organisms[i].health - 0.75).abs() < 1e-5,
             "scorched, not killed"
         );
-        assert_eq!(sim.fallout.len(), 1, "fallout settles");
-        assert!(sim.fallout[0].covers(out, 120.0));
+        assert_eq!(sim.nature.fallout.len(), 1, "fallout settles");
+        assert!(sim.nature.fallout[0].covers(out, 120.0));
     }
 
     #[test]
@@ -303,7 +304,7 @@ mod tests {
         // A loaded world keeps the crater and the fallout.
         let loaded = Simulation::from_save(6, sim.to_save_state());
         assert_eq!(loaded.grid.get(120, 120), Tile::Rock);
-        assert_eq!(loaded.fallout, sim.fallout);
+        assert_eq!(loaded.nature.fallout, sim.nature.fallout);
     }
 
     #[test]
@@ -329,7 +330,7 @@ mod tests {
         assert_eq!(sim.grid.get(120, 120), Tile::Rock);
         assert_eq!(sim.grid.get(120 + rings.blast, 120), Tile::Scorched);
         assert_eq!(sim.grid.get(120 + rings.storm + 2, 120), Tile::Grass);
-        assert!(sim.fallout[0].covers(120.0 + rings.fallout as f32 - 1.0, 120.0));
-        assert!(!sim.fallout[0].covers(120.0 + FALLOUT_RADIUS as f32 - 1.0, 120.0));
+        assert!(sim.nature.fallout[0].covers(120.0 + rings.fallout as f32 - 1.0, 120.0));
+        assert!(!sim.nature.fallout[0].covers(120.0 + FALLOUT_RADIUS as f32 - 1.0, 120.0));
     }
 }

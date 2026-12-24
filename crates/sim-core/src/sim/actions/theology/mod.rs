@@ -1,108 +1,57 @@
-pub mod bless_first_blade;
-pub mod bless_first_brick;
-pub mod bless_first_grain;
-pub mod bless_first_loaf;
-pub mod bless_first_wine;
-pub mod confess_silent;
-pub mod confess_sin;
-pub mod confess_to_elder;
-pub mod confess_to_kin;
-pub mod confess_to_priest;
-pub mod consecrate_altar;
-pub mod consecrate_idol;
-pub mod consecrate_relic;
-pub mod consecrate_temple;
-pub mod consecrate_water;
-pub mod contemplate_eternal_return;
-pub mod contemplate_final_end;
-pub mod contemplate_first_cause;
-pub mod contemplate_judgment;
-pub mod contemplate_mercy;
-pub mod do_almsgiving;
-pub mod do_fast;
-pub mod do_penance;
-pub mod do_pilgrimage;
-pub mod do_vigil;
-pub mod invoke_ancestor;
-pub mod invoke_giver;
-pub mod invoke_judge;
-pub mod invoke_protector;
-pub mod invoke_witness;
-pub mod meditate_on_creation;
-pub mod meditate_on_duality;
-pub mod meditate_on_trinity;
-pub mod meditate_on_unity;
-pub mod meditate_on_void;
-pub mod pray_for_dying;
-pub mod pray_for_enemy;
-pub mod pray_for_harvest;
-pub mod pray_for_lineage;
-pub mod pray_for_peace;
-pub mod pray_for_rain;
-pub mod pray_for_safety;
-pub mod pray_for_sun;
-pub mod pray_for_traveler;
-pub mod pray_for_unborn;
-pub mod recite_canticle;
-pub mod recite_creed;
-pub mod recite_litany;
-pub mod recite_psalm;
-pub mod recite_sacred_name;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        2760 => meditate_on_creation::apply(ctx),
-        2761 => meditate_on_void::apply(ctx),
-        2762 => meditate_on_unity::apply(ctx),
-        2763 => meditate_on_duality::apply(ctx),
-        2764 => meditate_on_trinity::apply(ctx),
-        2765 => contemplate_first_cause::apply(ctx),
-        2766 => contemplate_final_end::apply(ctx),
-        2767 => contemplate_eternal_return::apply(ctx),
-        2768 => contemplate_judgment::apply(ctx),
-        2769 => contemplate_mercy::apply(ctx),
-        2770 => pray_for_lineage::apply(ctx),
-        2771 => pray_for_enemy::apply(ctx),
-        2772 => pray_for_traveler::apply(ctx),
-        2773 => pray_for_dying::apply(ctx),
-        2774 => pray_for_unborn::apply(ctx),
-        2775 => pray_for_harvest::apply(ctx),
-        2776 => pray_for_rain::apply(ctx),
-        2777 => pray_for_sun::apply(ctx),
-        2778 => pray_for_safety::apply(ctx),
-        2779 => pray_for_peace::apply(ctx),
-        2780 => confess_sin::apply(ctx),
-        2781 => confess_to_priest::apply(ctx),
-        2782 => confess_to_kin::apply(ctx),
-        2783 => confess_to_elder::apply(ctx),
-        2784 => confess_silent::apply(ctx),
-        2785 => do_penance::apply(ctx),
-        2786 => do_pilgrimage::apply(ctx),
-        2787 => do_almsgiving::apply(ctx),
-        2788 => do_vigil::apply(ctx),
-        2789 => do_fast::apply(ctx),
-        2790 => bless_first_grain::apply(ctx),
-        2791 => bless_first_loaf::apply(ctx),
-        2792 => bless_first_wine::apply(ctx),
-        2793 => bless_first_brick::apply(ctx),
-        2794 => bless_first_blade::apply(ctx),
-        2795 => consecrate_altar::apply(ctx),
-        2796 => consecrate_temple::apply(ctx),
-        2797 => consecrate_idol::apply(ctx),
-        2798 => consecrate_relic::apply(ctx),
-        2799 => consecrate_water::apply(ctx),
-        2800 => invoke_protector::apply(ctx),
-        2801 => invoke_giver::apply(ctx),
-        2802 => invoke_judge::apply(ctx),
-        2803 => invoke_witness::apply(ctx),
-        2804 => invoke_ancestor::apply(ctx),
-        2805 => recite_sacred_name::apply(ctx),
-        2806 => recite_creed::apply(ctx),
-        2807 => recite_litany::apply(ctx),
-        2808 => recite_psalm::apply(ctx),
-        2809 => recite_canticle::apply(ctx),
+        2760 => ctx.pastime("meditate on creation"),
+        2761 => ctx.pastime("meditate on void"),
+        2762 => ctx.pastime("meditate on unity"),
+        2763 => ctx.pastime("meditate on duality"),
+        2764 => ctx.pastime("meditate on trinity"),
+        2765 => ctx.pastime("contemplate first cause"),
+        2766 => ctx.pastime("contemplate final end"),
+        2767 => ctx.pastime("contemplate eternal return"),
+        2768 => ctx.pastime("contemplate judgment"),
+        2769 => ctx.pastime("contemplate mercy"),
+        2770 => ctx.pastime("pray for lineage"),
+        2771 => ctx.pastime("pray for enemy"),
+        2772 => ctx.pastime("pray for traveler"),
+        2773 => ctx.pastime("pray for dying"),
+        2774 => ctx.pastime("pray for unborn"),
+        2775 => ctx.pastime("pray for harvest"),
+        2776 => ctx.pastime("pray for rain"),
+        2777 => ctx.pastime("pray for sun"),
+        2778 => ctx.pastime("pray for safety"),
+        2779 => ctx.pastime("pray for peace"),
+        2780 => ctx.pastime("confess sin"),
+        2781 => ctx.pastime("confess to priest"),
+        2782 => ctx.pastime("confess to kin"),
+        2783 => ctx.pastime("confess to elder"),
+        2784 => ctx.pastime("confess silent"),
+        2785 => ctx.pastime("do penance"),
+        2786 => ctx.pastime("do pilgrimage"),
+        2787 => ctx.pastime("do almsgiving"),
+        2788 => ctx.pastime("do vigil"),
+        2789 => ctx.pastime("do fast"),
+        2790 => ctx.pastime("bless first grain"),
+        2791 => ctx.pastime("bless first loaf"),
+        2792 => ctx.pastime("bless first wine"),
+        2793 => ctx.pastime("bless first brick"),
+        2794 => ctx.pastime("bless first blade"),
+        2795 => ctx.pastime("consecrate altar"),
+        2796 => ctx.pastime("consecrate temple"),
+        2797 => ctx.pastime("consecrate idol"),
+        2798 => ctx.pastime("consecrate relic"),
+        2799 => ctx.pastime("consecrate water"),
+        2800 => ctx.pastime("invoke protector"),
+        2801 => ctx.pastime("invoke giver"),
+        2802 => ctx.pastime("invoke judge"),
+        2803 => ctx.pastime("invoke witness"),
+        2804 => ctx.pastime("invoke ancestor"),
+        2805 => ctx.pastime("recite sacred name"),
+        2806 => ctx.pastime("recite creed"),
+        2807 => ctx.pastime("recite litany"),
+        2808 => ctx.pastime("recite psalm"),
+        2809 => ctx.pastime("recite canticle"),
         _ => 0.0,
     }
 }

@@ -36,8 +36,9 @@ mod tests {
         sim.organisms[0].y = 90.0;
         let lineage = "tribe-teach".to_string();
         sim.organisms[0].lineage_id = lineage.clone().into();
-        sim.lineage_eras
-            .insert(lineage.clone().into(), crate::sim::era::Era::PreStone);
+        sim.tribes
+            .lineage_eras
+            .insert(lineage.clone().into(), crate::sim::tribes::eras::Era::PreStone);
         let secret = sim
             .next_missing_discovery(&lineage)
             .expect("a new tribe lacks something");

@@ -1,7 +1,7 @@
 use crate::organism::organism::{Carried, Organism};
+use crate::sim::nature::world_events::push_event;
 use crate::sim::simulation::Simulation;
 use crate::sim::spatial::SpatialIndex;
-use crate::sim::world_events::push_event;
 use crate::world::grid::WorldGrid;
 use crate::world::tiles::Tile;
 
@@ -50,7 +50,8 @@ pub fn near_and_kin(organisms: &[Organism], idx: usize, spatial: &SpatialIndex) 
 }
 
 impl<'a> ActionCtx<'a> {
-    pub fn new(sim: &'a mut Simulation, idx: usize, ix: i32, iy: i32, spatial: &SpatialIndex) -> Self {
+    #[cfg(test)]
+    pub(crate) fn new(sim: &'a mut Simulation, idx: usize, ix: i32, iy: i32, spatial: &SpatialIndex) -> Self {
         Self::with_neighbours(sim, idx, ix, iy, spatial, None)
     }
 
@@ -182,6 +183,7 @@ impl<'a> ActionCtx<'a> {
         }
         let prey = self
             .sim
+            .wildlife
             .animals
             .iter()
             .enumerate()
@@ -202,13 +204,13 @@ impl<'a> ActionCtx<'a> {
             return 0;
         };
         // Game hunted here before is quicker to bolt.
-        let (ax, ay) = (self.sim.animals[i].x, self.sim.animals[i].y);
+        let (ax, ay) = (self.sim.wildlife.animals[i].x, self.sim.wildlife.animals[i].y);
         let wary = self.sim.game_wariness(ax, ay);
-        if wary > 0.0 && self.chance(crate::sim::simulation::wary_game::ESCAPE_AT_FULL * wary) {
+        if wary > 0.0 && self.chance(crate::sim::wildlife::wary_game::ESCAPE_AT_FULL * wary) {
             return 0;
         }
         self.sim.spook_game(ax, ay, self.idx);
-        self.sim.animals[i].alive = false;
+        self.sim.wildlife.animals[i].alive = false;
         let cold = matches!(
             self.sim.grid.biome_at(self.ix, self.iy),
             crate::world::tiles::Biome::Tundra | crate::world::tiles::Biome::Taiga
@@ -250,8 +252,9 @@ impl<'a> ActionCtx<'a> {
     }
 
     /// Whether the person's tribe has reached `era` (Stone when unknown).
-    pub fn lineage_era_at_least(&self, era: crate::sim::era::Era) -> bool {
+    pub fn lineage_era_at_least(&self, era: crate::sim::tribes::eras::Era) -> bool {
         self.sim
+            .tribes
             .lineage_eras
             .get(self.lid.as_str())
             .is_some_and(|&lineage_era| lineage_era >= era)
@@ -266,9 +269,9 @@ impl<'a> ActionCtx<'a> {
     pub fn yield_land_good(&mut self, good: &str, p: f32) -> bool {
         // A tribe known for this good (see trade_routes::specialty) finds more of it.
         let known_for =
-            crate::sim::civ::society::trade_routes::specialty_good_of(self.sim, &self.lid) == Some(good);
+            crate::sim::economy::trade_routes::specialty_good_of(self.sim, &self.lid) == Some(good);
         let p = if known_for {
-            (p * crate::sim::civ::society::trade_routes::SPECIALTY_BONUS).min(1.0)
+            (p * crate::sim::economy::trade_routes::SPECIALTY_BONUS).min(1.0)
         } else {
             p
         };
@@ -456,7 +459,7 @@ impl<'a> ActionCtx<'a> {
             self.sim.grid.add_structure(ix, iy, spec.structure_add);
         }
         if spec.mark_active {
-            self.sim.active_structure_tiles.insert((ix, iy));
+            self.sim.settlements.active_structure_tiles.insert((ix, iy));
         }
         if let Some((kind, strength)) = spec.trail {
             self.sim.grid.leave_trail(ix, iy, kind, strength);
@@ -480,7 +483,7 @@ mod food_tests {
 
     fn world() -> Simulation {
         let mut sim = Simulation::new(81);
-        sim.animals.clear();
+        sim.wildlife.animals.clear();
         for y in 90..110 {
             for x in 90..110 {
                 sim.grid.set(x, y, Tile::Grass);
@@ -514,15 +517,19 @@ mod food_tests {
         let mut sim = world();
         sim.organisms[0].inv_food = sim.organisms[0].carry_max() as u8;
         sim.grid.set(101, 100, Tile::Food);
-        sim.animals.push(Animal::new(1, 101., 100., AnimalKind::Deer));
+        sim.wildlife
+            .animals
+            .push(Animal::new(1, 101., 100., AnimalKind::Deer));
         assert!(!ctx(&mut sim).take_wild_food(3));
         assert_eq!(sim.grid.get(101, 100), Tile::Food);
         assert_eq!(ctx(&mut sim).catch_small_prey(4.), 0);
         assert_eq!(sim.game_wariness(101., 100.), 0.);
         sim.organisms[0].inv_food -= 1;
-        sim.animals.push(Animal::new(2, 103., 100., AnimalKind::Rabbit));
+        sim.wildlife
+            .animals
+            .push(Animal::new(2, 103., 100., AnimalKind::Rabbit));
         assert_eq!(ctx(&mut sim).catch_small_prey(4.), 1);
-        assert!(sim.animals[0].alive && !sim.animals[1].alive);
+        assert!(sim.wildlife.animals[0].alive && !sim.wildlife.animals[1].alive);
         assert_eq!(sim.organisms[0].room_for(Carried::Food), 0);
     }
 
@@ -535,27 +542,29 @@ mod food_tests {
         hen.pen = Some((100, 101));
         let mut fawn = Animal::new(2, 100., 102., AnimalKind::Deer);
         fawn.born_tick = 199;
-        sim.animals.extend([hen, fawn]);
+        sim.wildlife.animals.extend([hen, fawn]);
         assert_eq!(ctx(&mut sim).catch_small_prey(5.), 0);
-        assert!(sim.animals.iter().all(|a| a.alive));
-        sim.animals[1].born_tick = 0;
+        assert!(sim.wildlife.animals.iter().all(|a| a.alive));
+        sim.wildlife.animals[1].born_tick = 0;
         assert_eq!(ctx(&mut sim).catch_small_prey(5.), 3);
         assert_eq!(sim.organisms[0].inv_food, 3);
-        assert!(sim.animals[0].alive);
+        assert!(sim.wildlife.animals[0].alive);
     }
 
     #[test]
     fn hunting_needs_a_real_animal_and_kills_it() {
         let mut sim = world();
         assert_eq!(ctx(&mut sim).catch_small_prey(5.0), 0, "game from nowhere");
-        sim.animals.push(Animal::new(1, 102.0, 100.0, AnimalKind::Rabbit));
+        sim.wildlife
+            .animals
+            .push(Animal::new(1, 102.0, 100.0, AnimalKind::Rabbit));
         assert_eq!(ctx(&mut sim).catch_small_prey(5.0), 1);
-        assert!(!sim.animals[0].alive);
+        assert!(!sim.wildlife.animals[0].alive);
         assert_eq!(sim.organisms[0].inv_food, 1);
         // A tame animal is not game.
         let mut pet = Animal::new(2, 101.0, 100.0, AnimalKind::Chicken);
         pet.bonded_org = Some("someone".into());
-        sim.animals.push(pet);
+        sim.wildlife.animals.push(pet);
         assert_eq!(ctx(&mut sim).catch_small_prey(5.0), 0);
     }
 }

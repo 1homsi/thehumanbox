@@ -1,6 +1,6 @@
 use super::Simulation;
 use crate::math::DetMath;
-use crate::sim::world_events::push_event;
+use crate::sim::nature::world_events::push_event;
 
 /// How far from the click a comet is seen, in tiles, unless the radius says otherwise.
 const DEFAULT_COMET_REACH: f32 = 25.0;

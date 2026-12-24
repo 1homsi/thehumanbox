@@ -1,108 +1,57 @@
-pub mod align_arch;
-pub mod beam_with_oak;
-pub mod bond_brick;
-pub mod carve_ornament;
-pub mod ceil_with_beams;
-pub mod detail_drawing;
-pub mod draft_blueprint_arch;
-pub mod dress_stone;
-pub mod drive_stake;
-pub mod elevate_drawing;
-pub mod fillet_molding;
-pub mod fit_lintel;
-pub mod flute_column;
-pub mod frame_door;
-pub mod glaze_mullion;
-pub mod grout_joint;
-pub mod hang_door;
-pub mod key_arch;
-pub mod lattice_window;
-pub mod lay_cornerstone;
-pub mod lay_course;
-pub mod level_floor;
-pub mod model_in_clay;
-pub mod model_in_paper;
-pub mod model_in_stone;
-pub mod model_in_wax;
-pub mod model_in_wood;
-pub mod panel_wall;
-pub mod pierce_screen;
-pub mod plumb_wall;
-pub mod point_mortar;
-pub mod polish_stone;
-pub mod rake_joint;
-pub mod ring_dome;
-pub mod scroll_capital;
-pub mod section_drawing;
-pub mod shingle_roof;
-pub mod sill_window;
-pub mod sketch_plan;
-pub mod slate_roof;
-pub mod sound_foundation;
-pub mod stretch_line;
-pub mod strike_door;
-pub mod survey_site;
-pub mod true_corner;
-pub mod truss_roof;
-pub mod vault_ceiling;
-pub mod wainscot_room;
-pub mod weave_grille;
-pub mod wedge_keystone;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        2580 => sketch_plan::apply(ctx),
-        2581 => draft_blueprint_arch::apply(ctx),
-        2582 => elevate_drawing::apply(ctx),
-        2583 => section_drawing::apply(ctx),
-        2584 => detail_drawing::apply(ctx),
-        2585 => model_in_clay::apply(ctx),
-        2586 => model_in_wax::apply(ctx),
-        2587 => model_in_paper::apply(ctx),
-        2588 => model_in_wood::apply(ctx),
-        2589 => model_in_stone::apply(ctx),
-        2590 => survey_site::apply(ctx),
-        2591 => sound_foundation::apply(ctx),
-        2592 => drive_stake::apply(ctx),
-        2593 => stretch_line::apply(ctx),
-        2594 => lay_cornerstone::apply(ctx),
-        2595 => level_floor::apply(ctx),
-        2596 => plumb_wall::apply(ctx),
-        2597 => true_corner::apply(ctx),
-        2598 => align_arch::apply(ctx),
-        2599 => ring_dome::apply(ctx),
-        2600 => vault_ceiling::apply(ctx),
-        2601 => key_arch::apply(ctx),
-        2602 => wedge_keystone::apply(ctx),
-        2603 => bond_brick::apply(ctx),
-        2604 => lay_course::apply(ctx),
-        2605 => rake_joint::apply(ctx),
-        2606 => point_mortar::apply(ctx),
-        2607 => grout_joint::apply(ctx),
-        2608 => dress_stone::apply(ctx),
-        2609 => polish_stone::apply(ctx),
-        2610 => carve_ornament::apply(ctx),
-        2611 => fillet_molding::apply(ctx),
-        2612 => flute_column::apply(ctx),
-        2613 => scroll_capital::apply(ctx),
-        2614 => weave_grille::apply(ctx),
-        2615 => pierce_screen::apply(ctx),
-        2616 => lattice_window::apply(ctx),
-        2617 => glaze_mullion::apply(ctx),
-        2618 => frame_door::apply(ctx),
-        2619 => hang_door::apply(ctx),
-        2620 => fit_lintel::apply(ctx),
-        2621 => sill_window::apply(ctx),
-        2622 => strike_door::apply(ctx),
-        2623 => panel_wall::apply(ctx),
-        2624 => wainscot_room::apply(ctx),
-        2625 => ceil_with_beams::apply(ctx),
-        2626 => beam_with_oak::apply(ctx),
-        2627 => truss_roof::apply(ctx),
-        2628 => shingle_roof::apply(ctx),
-        2629 => slate_roof::apply(ctx),
+        2580 => ctx.pastime("sketch plan"),
+        2581 => ctx.pastime("draft blueprint arch"),
+        2582 => ctx.pastime("elevate drawing"),
+        2583 => ctx.pastime("section drawing"),
+        2584 => ctx.pastime("detail drawing"),
+        2585 => ctx.pastime("model in clay"),
+        2586 => ctx.pastime("model in wax"),
+        2587 => ctx.pastime("model in paper"),
+        2588 => ctx.pastime("model in wood"),
+        2589 => ctx.pastime("model in stone"),
+        2590 => ctx.pastime("survey site"),
+        2591 => ctx.pastime("sound foundation"),
+        2592 => ctx.pastime("drive stake"),
+        2593 => ctx.pastime("stretch line"),
+        2594 => ctx.pastime("lay cornerstone"),
+        2595 => ctx.pastime("level floor"),
+        2596 => ctx.pastime("plumb wall"),
+        2597 => ctx.pastime("true corner"),
+        2598 => ctx.pastime("align arch"),
+        2599 => ctx.pastime("ring dome"),
+        2600 => ctx.pastime("vault ceiling"),
+        2601 => ctx.pastime("key arch"),
+        2602 => ctx.pastime("wedge keystone"),
+        2603 => ctx.pastime("bond brick"),
+        2604 => ctx.pastime("lay course"),
+        2605 => ctx.pastime("rake joint"),
+        2606 => ctx.pastime("point mortar"),
+        2607 => ctx.pastime("grout joint"),
+        2608 => ctx.pastime("dress stone"),
+        2609 => ctx.pastime("polish stone"),
+        2610 => ctx.pastime("carve ornament"),
+        2611 => ctx.pastime("fillet molding"),
+        2612 => ctx.pastime("flute column"),
+        2613 => ctx.pastime("scroll capital"),
+        2614 => ctx.pastime("weave grille"),
+        2615 => ctx.pastime("pierce screen"),
+        2616 => ctx.pastime("lattice window"),
+        2617 => ctx.pastime("glaze mullion"),
+        2618 => ctx.pastime("frame door"),
+        2619 => ctx.pastime("hang door"),
+        2620 => ctx.pastime("fit lintel"),
+        2621 => ctx.pastime("sill window"),
+        2622 => ctx.pastime("strike door"),
+        2623 => ctx.pastime("panel wall"),
+        2624 => ctx.pastime("wainscot room"),
+        2625 => ctx.pastime("ceil with beams"),
+        2626 => ctx.pastime("beam with oak"),
+        2627 => ctx.pastime("truss roof"),
+        2628 => ctx.pastime("shingle roof"),
+        2629 => ctx.pastime("slate roof"),
         _ => 0.0,
     }
 }

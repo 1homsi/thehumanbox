@@ -36,7 +36,7 @@ describe('words for the ids the simulation sends', () => {
   it('names every kind of religion the simulation founds', () => {
     const file = path.join(
       path.dirname(fileURLToPath(import.meta.url)),
-      '../../../../crates/sim-core/src/sim/civ/society/culture.rs',
+      '../../../../crates/sim-core/src/sim/culture/works.rs',
     )
     const names = [...readFileSync(file, 'utf8').matchAll(/ReligionKind::\w+ => "([a-z_]+)"/g)].map(
       (m) => m[1]!,
@@ -58,16 +58,6 @@ describe('words for the items a person carries', () => {
     expect(itemWord('meat')).toBe('Fleisch')
     expect(itemWord('mystery_box')).toBe('mystery box')
   })
-
-  it('names every tool the simulation crafts', () => {
-    const file = path.join(
-      path.dirname(fileURLToPath(import.meta.url)),
-      '../../../../crates/sim-core/src/sim/tech/tools.rs',
-    )
-    const names = [...readFileSync(file, 'utf8').matchAll(/ToolKind::\w+ => "([a-z_]+)"/g)].map((m) => m[1]!)
-    expect(names.length).toBeGreaterThan(0)
-    expect(names.filter((name) => !hasMessage(`model.words.item.${name}`))).toEqual([])
-  })
 })
 
 describe('words for the discoveries the simulation records', () => {
@@ -88,7 +78,7 @@ describe('words for the discoveries the simulation records', () => {
   it('names every discovery of the translated tech-tree files', () => {
     const dir = path.join(
       path.dirname(fileURLToPath(import.meta.url)),
-      '../../../../crates/sim-core/src/sim/tech/tech_tree',
+      '../../../../crates/sim-core/src/sim/knowledge/tech_tree',
     )
     for (const file of ['ancient.rs', 'historic.rs', 'near_future.rs', 'cosmic.rs', 'branches.rs']) {
       const names = [...readFileSync(path.join(dir, file), 'utf8').matchAll(/^ {8}name: "([^"]+)"/gm)].map(

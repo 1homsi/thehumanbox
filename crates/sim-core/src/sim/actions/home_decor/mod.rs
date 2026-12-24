@@ -1,108 +1,57 @@
-pub mod air_blankets;
-pub mod air_clothes;
-pub mod air_curtains;
-pub mod air_cushions;
-pub mod air_mattress;
-pub mod arrange_furniture;
-pub mod beat_blanket;
-pub mod beat_carpet;
-pub mod beat_rug2;
-pub mod drape_throw;
-pub mod frame_portrait;
-pub mod freshen_cedar;
-pub mod freshen_lavender;
-pub mod freshen_mint;
-pub mod freshen_pine;
-pub mod freshen_rose;
-pub mod hang_charm;
-pub mod hang_mirror;
-pub mod hang_painting;
-pub mod hang_tapestry;
-pub mod light_brazier;
-pub mod light_hanging_lantern;
-pub mod light_hearth_evening;
-pub mod light_oil_lamp_evening;
-pub mod light_taper;
-pub mod move_chair;
-pub mod oil_box_hinge;
-pub mod oil_chest_hinge;
-pub mod oil_clock_works;
-pub mod oil_door_hinge;
-pub mod oil_shutter_hinge;
-pub mod plump_cushion;
-pub mod set_candle_holder;
-pub mod set_candleabra;
-pub mod set_centerpiece;
-pub mod set_napkin_ring;
-pub mod set_table_runner;
-pub mod stack_pillow;
-pub mod sweep_threshold;
-pub mod sweep_under_bed;
-pub mod sweep_under_chest;
-pub mod sweep_under_loom;
-pub mod sweep_under_table;
-pub mod wash_curtain;
-pub mod wash_quilt;
-pub mod wax_chest;
-pub mod wax_floor;
-pub mod wax_railing;
-pub mod wax_table;
-pub mod wax_threshold;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        2940 => arrange_furniture::apply(ctx),
-        2941 => move_chair::apply(ctx),
-        2942 => stack_pillow::apply(ctx),
-        2943 => drape_throw::apply(ctx),
-        2944 => plump_cushion::apply(ctx),
-        2945 => light_taper::apply(ctx),
-        2946 => light_oil_lamp_evening::apply(ctx),
-        2947 => light_brazier::apply(ctx),
-        2948 => light_hearth_evening::apply(ctx),
-        2949 => light_hanging_lantern::apply(ctx),
-        2950 => hang_painting::apply(ctx),
-        2951 => hang_tapestry::apply(ctx),
-        2952 => frame_portrait::apply(ctx),
-        2953 => hang_charm::apply(ctx),
-        2954 => hang_mirror::apply(ctx),
-        2955 => set_centerpiece::apply(ctx),
-        2956 => set_table_runner::apply(ctx),
-        2957 => set_napkin_ring::apply(ctx),
-        2958 => set_candle_holder::apply(ctx),
-        2959 => set_candleabra::apply(ctx),
-        2960 => freshen_lavender::apply(ctx),
-        2961 => freshen_pine::apply(ctx),
-        2962 => freshen_cedar::apply(ctx),
-        2963 => freshen_rose::apply(ctx),
-        2964 => freshen_mint::apply(ctx),
-        2965 => sweep_threshold::apply(ctx),
-        2966 => sweep_under_table::apply(ctx),
-        2967 => sweep_under_bed::apply(ctx),
-        2968 => sweep_under_loom::apply(ctx),
-        2969 => sweep_under_chest::apply(ctx),
-        2970 => wax_floor::apply(ctx),
-        2971 => wax_table::apply(ctx),
-        2972 => wax_chest::apply(ctx),
-        2973 => wax_threshold::apply(ctx),
-        2974 => wax_railing::apply(ctx),
-        2975 => oil_door_hinge::apply(ctx),
-        2976 => oil_chest_hinge::apply(ctx),
-        2977 => oil_box_hinge::apply(ctx),
-        2978 => oil_shutter_hinge::apply(ctx),
-        2979 => oil_clock_works::apply(ctx),
-        2980 => air_blankets::apply(ctx),
-        2981 => air_mattress::apply(ctx),
-        2982 => air_clothes::apply(ctx),
-        2983 => air_curtains::apply(ctx),
-        2984 => air_cushions::apply(ctx),
-        2985 => beat_carpet::apply(ctx),
-        2986 => beat_blanket::apply(ctx),
-        2987 => beat_rug2::apply(ctx),
-        2988 => wash_curtain::apply(ctx),
-        2989 => wash_quilt::apply(ctx),
+        2940 => ctx.pastime("arrange furniture"),
+        2941 => ctx.pastime("move chair"),
+        2942 => ctx.pastime("stack pillow"),
+        2943 => ctx.pastime("drape throw"),
+        2944 => ctx.pastime("plump cushion"),
+        2945 => ctx.pastime("light taper"),
+        2946 => ctx.pastime("light oil lamp evening"),
+        2947 => ctx.pastime("light brazier"),
+        2948 => ctx.pastime("light hearth evening"),
+        2949 => ctx.pastime("light hanging lantern"),
+        2950 => ctx.pastime("hang painting"),
+        2951 => ctx.pastime("hang tapestry"),
+        2952 => ctx.pastime("frame portrait"),
+        2953 => ctx.pastime("hang charm"),
+        2954 => ctx.pastime("hang mirror"),
+        2955 => ctx.pastime("set centerpiece"),
+        2956 => ctx.pastime("set table runner"),
+        2957 => ctx.pastime("set napkin ring"),
+        2958 => ctx.pastime("set candle holder"),
+        2959 => ctx.pastime("set candleabra"),
+        2960 => ctx.pastime("freshen lavender"),
+        2961 => ctx.pastime("freshen pine"),
+        2962 => ctx.pastime("freshen cedar"),
+        2963 => ctx.pastime("freshen rose"),
+        2964 => ctx.pastime("freshen mint"),
+        2965 => ctx.pastime("sweep threshold"),
+        2966 => ctx.pastime("sweep under table"),
+        2967 => ctx.pastime("sweep under bed"),
+        2968 => ctx.pastime("sweep under loom"),
+        2969 => ctx.pastime("sweep under chest"),
+        2970 => ctx.pastime("wax floor"),
+        2971 => ctx.pastime("wax table"),
+        2972 => ctx.pastime("wax chest"),
+        2973 => ctx.pastime("wax threshold"),
+        2974 => ctx.pastime("wax railing"),
+        2975 => ctx.pastime("oil door hinge"),
+        2976 => ctx.pastime("oil chest hinge"),
+        2977 => ctx.pastime("oil box hinge"),
+        2978 => ctx.pastime("oil shutter hinge"),
+        2979 => ctx.pastime("oil clock works"),
+        2980 => ctx.pastime("air blankets"),
+        2981 => ctx.pastime("air mattress"),
+        2982 => ctx.pastime("air clothes"),
+        2983 => ctx.pastime("air curtains"),
+        2984 => ctx.pastime("air cushions"),
+        2985 => ctx.pastime("beat carpet"),
+        2986 => ctx.pastime("beat blanket"),
+        2987 => ctx.pastime("beat rug2"),
+        2988 => ctx.pastime("wash curtain"),
+        2989 => ctx.pastime("wash quilt"),
         _ => 0.0,
     }
 }

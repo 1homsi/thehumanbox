@@ -1,7 +1,7 @@
 //! Tests for action selection, gating and application, by concern.
 use super::*;
+use crate::sim::settlements::buildings::Building;
 use crate::sim::spatial::SpatialIndex;
-use crate::sim::tech::buildings::Building;
 
 pub(super) fn actions_for(sim: &Simulation, idx: usize) -> Vec<usize> {
     let spatial = SpatialIndex::build(&sim.organisms, 10);

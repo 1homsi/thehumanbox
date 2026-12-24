@@ -52,7 +52,7 @@ impl CommandOutcome {
 impl Simulation {
     /// Record what the command in progress did. The last report wins.
     pub(crate) fn report(&mut self, code: &'static str, count: u32, name: Option<&str>) {
-        self.command_report = Some(Report {
+        self.divine.command_report = Some(Report {
             code,
             count,
             name: name.map(str::to_owned),
@@ -179,6 +179,7 @@ impl Simulation {
                 .map(|(i, o)| (i, o.health, o.infection, o.inv_food))
                 .collect(),
             buildings: self
+                .settlements
                 .buildings
                 .iter()
                 .filter(|b| !b.decorative)
@@ -188,7 +189,7 @@ impl Simulation {
                         b.damage,
                         b.is_ruined(),
                         b.owner_lineage.map(String::from),
-                        crate::sim::civ::society::vacancy::is_home(b.kind),
+                        crate::sim::settlements::vacancy::is_home(b.kind),
                     )
                 })
                 .collect(),
@@ -203,7 +204,7 @@ impl Simulation {
     /// Smite and thunder keep their own report; for the rest any report a nested strike left (a tornado
     /// smites each tile it crosses) is replaced by the whole disaster's count.
     pub(crate) fn report_disaster(&mut self, before: DisasterBefore) {
-        let keep_report = before.own_report && self.command_report.is_some();
+        let keep_report = before.own_report && self.divine.command_report.is_some();
         let (mut killed, mut hurt, mut sick, mut robbed) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         for &(i, health, infection, food) in &before.people {
             let Some(o) = self.organisms.get(i) else { continue };
@@ -222,7 +223,8 @@ impl Simulation {
             .buildings
             .iter()
             .filter(|&&(id, damage, ruined, _, _)| {
-                self.buildings
+                self.settlements
+                    .buildings
                     .iter()
                     .find(|b| b.id == id)
                     .is_none_or(|b| b.damage > damage + 0.001 || (b.is_ruined() && !ruined))
@@ -258,6 +260,7 @@ impl Simulation {
         let homes = !hit.is_empty() && hit.iter().all(|b| b.4);
         let tribe = match hit.first().and_then(|b| b.3.as_deref()) {
             Some(owner) if hit.iter().all(|b| b.3.as_deref() == Some(owner)) => self
+                .tribes
                 .lineage_names
                 .get(owner)
                 .cloned()
@@ -275,7 +278,7 @@ impl Simulation {
             if !list.is_empty() {
                 let name = name_of(self, list);
                 self.report(code, list.len() as u32, name.as_deref());
-                if let Some(report) = self.command_report.as_mut() {
+                if let Some(report) = self.divine.command_report.as_mut() {
                     report.buildings = damaged as u32;
                     report.tribe = tribe;
                     report.homes = homes;
@@ -285,7 +288,7 @@ impl Simulation {
         }
         if damaged > 0 {
             self.report("disaster_buildings", damaged as u32, None);
-            if let Some(report) = self.command_report.as_mut() {
+            if let Some(report) = self.divine.command_report.as_mut() {
                 report.buildings = damaged as u32;
                 report.tribe = tribe;
                 report.homes = homes;

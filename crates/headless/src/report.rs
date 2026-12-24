@@ -93,7 +93,7 @@ pub(super) fn print_economy(sim: &Simulation) {
         "Wealth split (alive):  rich={}  poor={}  trades_log={}",
         rich_n,
         poor_n,
-        sim.trades.len()
+        sim.economy.trades.len()
     );
 
     let mut goods_totals: HashMap<String, u64> = HashMap::new();
@@ -117,7 +117,7 @@ pub(super) fn print_economy(sim: &Simulation) {
         }
     }
     let mut trade_goods: HashMap<String, u64> = HashMap::new();
-    for t in &sim.trades {
+    for t in &sim.economy.trades {
         *trade_goods.entry(t.good.clone()).or_insert(0) += t.amount as u64;
     }
     if !trade_goods.is_empty() {
@@ -154,7 +154,7 @@ pub(super) fn print_coverage(sim: &Simulation) {
         }
     }
     let mut era_counts: HashMap<String, usize> = HashMap::new();
-    for era in sim.lineage_eras.values() {
+    for era in sim.tribes.lineage_eras.values() {
         *era_counts.entry(era.name().to_string()).or_insert(0) += 1;
     }
     let mut era_pairs: Vec<(String, usize)> = era_counts.into_iter().collect();
@@ -164,7 +164,7 @@ pub(super) fn print_coverage(sim: &Simulation) {
         print!(" {}={}", e, c)
     }
     println!();
-    if !sim.lineage_eras.is_empty() {
+    if !sim.tribes.lineage_eras.is_empty() {
         let mut lineage_discoveries: HashMap<String, HashSet<String>> = HashMap::new();
         let mut lineage_pop: HashMap<String, usize> = HashMap::new();
         for org in sim.organisms.iter().filter(|o| o.alive) {
@@ -175,6 +175,7 @@ pub(super) fn print_coverage(sim: &Simulation) {
             }
         }
         let mut blockers: Vec<(String, String, usize, usize, Vec<&str>)> = sim
+            .tribes
             .lineage_eras
             .iter()
             .filter_map(|(lid, era)| {
@@ -205,6 +206,7 @@ pub(super) fn print_coverage(sim: &Simulation) {
             println!("Era advancement blockers:");
             for (lid, next, pop, required_pop, missing) in blockers.into_iter().take(8) {
                 let name = sim
+                    .tribes
                     .lineage_names
                     .get(&lid)
                     .cloned()
@@ -398,20 +400,21 @@ pub(super) fn print_institutions(sim: &Simulation) {
     }
 
     println!("\n=== CIVILIZATION ===");
-    let total_adherents: u32 = sim.religions.iter().map(|r| r.adherents).sum();
+    let total_adherents: u32 = sim.culture.religions.iter().map(|r| r.adherents).sum();
     let milestones_hit: usize = sim
+        .culture
         .religions
         .iter()
         .filter(|r| r.last_milestone.is_some())
         .count();
     println!(
         "Religions: {}   total_adherents={}   milestone_crossings={}",
-        sim.religions.len(),
+        sim.culture.religions.len(),
         total_adherents,
         milestones_hit
     );
-    if !sim.religions.is_empty() {
-        let mut religions_sorted: Vec<_> = sim.religions.iter().collect();
+    if !sim.culture.religions.is_empty() {
+        let mut religions_sorted: Vec<_> = sim.culture.religions.iter().collect();
         religions_sorted.sort_by_key(|r| std::cmp::Reverse(r.adherents));
         for r in religions_sorted.iter().take(5) {
             let last = r
@@ -428,14 +431,14 @@ pub(super) fn print_institutions(sim: &Simulation) {
         }
     }
 
-    let total_treasury: u64 = sim.governments.values().map(|g| g.treasury).sum();
+    let total_treasury: u64 = sim.tribes.governments.values().map(|g| g.treasury).sum();
     let mut gov_kinds: HashMap<String, usize> = HashMap::new();
-    for g in sim.governments.values() {
+    for g in sim.tribes.governments.values() {
         *gov_kinds.entry(g.kind.name().to_string()).or_insert(0) += 1;
     }
     println!(
         "Governments: {}   total_treasury={}",
-        sim.governments.len(),
+        sim.tribes.governments.len(),
         total_treasury
     );
     if !gov_kinds.is_empty() {
@@ -453,10 +456,10 @@ pub(super) fn print_institutions(sim: &Simulation) {
 
 pub(super) fn print_society(sim: &Simulation) {
     let mut bldg_by_kind: HashMap<String, usize> = HashMap::new();
-    for b in &sim.buildings {
+    for b in &sim.settlements.buildings {
         *bldg_by_kind.entry(b.kind.name().to_string()).or_insert(0) += 1;
     }
-    println!("Buildings: {} total", sim.buildings.len());
+    println!("Buildings: {} total", sim.settlements.buildings.len());
     let mut bbk: Vec<(String, usize)> = bldg_by_kind.into_iter().collect();
     bbk.sort_by_key(|e| std::cmp::Reverse(e.1));
     for (k, n) in bbk.iter().take(12) {
@@ -465,12 +468,12 @@ pub(super) fn print_society(sim: &Simulation) {
 
     println!(
         "Books: {}   Artworks: {}   Festivals: {}",
-        sim.books.len(),
-        sim.artworks.len(),
-        sim.festivals.len()
+        sim.culture.books.len(),
+        sim.culture.artworks.len(),
+        sim.culture.festivals.len()
     );
-    if !sim.books.is_empty() {
-        let total_copies: u32 = sim.books.iter().map(|b| b.copies).sum();
+    if !sim.culture.books.is_empty() {
+        let total_copies: u32 = sim.culture.books.iter().map(|b| b.copies).sum();
         println!("  total book copies: {}", total_copies);
     }
 
@@ -526,9 +529,15 @@ pub(super) fn print_society(sim: &Simulation) {
 }
 
 pub(super) fn print_progress(sim: &Simulation) {
-    let n_lineages = sim.lineage_eras.len().max(1);
-    let era_idx_sum: u64 = sim.lineage_eras.values().map(|e| *e as u64).sum();
-    let era_idx_max: u64 = sim.lineage_eras.values().map(|e| *e as u64).max().unwrap_or(0);
+    let n_lineages = sim.tribes.lineage_eras.len().max(1);
+    let era_idx_sum: u64 = sim.tribes.lineage_eras.values().map(|e| *e as u64).sum();
+    let era_idx_max: u64 = sim
+        .tribes
+        .lineage_eras
+        .values()
+        .map(|e| *e as u64)
+        .max()
+        .unwrap_or(0);
     let era_idx_avg = era_idx_sum as f64 / n_lineages as f64;
     println!(
         "Civ progression: era_avg={:.2} era_max={} headlines={}",
@@ -538,18 +547,19 @@ pub(super) fn print_progress(sim: &Simulation) {
     );
     {
         let mut by_kind: HashMap<String, usize> = HashMap::new();
-        for a in sim.animals.iter().filter(|a| a.alive) {
+        for a in sim.wildlife.animals.iter().filter(|a| a.alive) {
             *by_kind.entry(a.kind.name().to_string()).or_insert(0) += 1;
         }
         let mut row: Vec<(String, usize)> = by_kind.into_iter().collect();
         row.sort_by_key(|e| std::cmp::Reverse(e.1));
-        let total: usize = sim.animals.iter().filter(|a| a.alive).count();
+        let total: usize = sim.wildlife.animals.iter().filter(|a| a.alive).count();
         let parts: Vec<String> = row.iter().map(|(k, n)| format!("{}={}", k, n)).collect();
         println!("Animals alive at end: {}  ({})", total, parts.join(" "));
     }
     {
-        use sim::transportation::TransportKind;
+        use sim::transport::transportation::TransportKind;
         let boats: Vec<_> = sim
+            .transport
             .vehicles
             .iter()
             .filter(|v| matches!(v.kind, TransportKind::Boat | TransportKind::Ship))
@@ -557,7 +567,8 @@ pub(super) fn print_progress(sim: &Simulation) {
         let steamships = boats
             .iter()
             .filter(|v| {
-                v.kind == TransportKind::Ship && sim.era(&v.owner_lineage) >= sim::era::Era::Industrial
+                v.kind == TransportKind::Ship
+                    && sim.era(&v.owner_lineage) >= sim::tribes::eras::Era::Industrial
             })
             .count();
         let fishing = boats.iter().filter(|v| v.harbour.is_some()).count();
@@ -572,8 +583,14 @@ pub(super) fn print_progress(sim: &Simulation) {
             carrying,
             trading
         );
-        let ferries = sim.vehicles.iter().filter(|v| v.ferry.is_some()).count();
+        let ferries = sim
+            .transport
+            .vehicles
+            .iter()
+            .filter(|v| v.ferry.is_some())
+            .count();
         let ferry_riders: usize = sim
+            .transport
             .vehicles
             .iter()
             .filter(|v| v.ferry.is_some())
@@ -581,8 +598,9 @@ pub(super) fn print_progress(sim: &Simulation) {
             .sum();
         println!("Ferries at end: {ferries}  (passengers aboard {ferry_riders})");
         println!("Steamships at end: {steamships}");
-        let working = |kind: sim::tech::buildings::BuildingKind| {
-            sim.buildings
+        let working = |kind: sim::settlements::buildings::BuildingKind| {
+            sim.settlements
+                .buildings
                 .iter()
                 .filter(|b| b.kind == kind && b.is_operational())
                 .count()
@@ -595,21 +613,22 @@ pub(super) fn print_progress(sim: &Simulation) {
         harbours.dedup();
         let piers: u32 = harbours
             .iter()
-            .map(|(h, owner)| sim::tech::ports::piers_at(sim, *h, owner))
+            .map(|(h, owner)| sim::transport::ports::piers_at(sim, *h, owner))
             .sum();
         println!(
             "Harbour works at end: shipyards {}, warehouses {}, piers {} on {} harbours",
-            working(sim::tech::buildings::BuildingKind::Shipyard),
-            working(sim::tech::buildings::BuildingKind::Warehouse),
+            working(sim::settlements::buildings::BuildingKind::Shipyard),
+            working(sim::settlements::buildings::BuildingKind::Warehouse),
             piers,
             harbours.len()
         );
     }
     {
-        let trains: Vec<&sim::transportation::Vehicle> = sim
+        let trains: Vec<&sim::transport::transportation::Vehicle> = sim
+            .transport
             .vehicles
             .iter()
-            .filter(|v| v.kind == sim::transportation::TransportKind::Train)
+            .filter(|v| v.kind == sim::transport::transportation::TransportKind::Train)
             .collect();
         let riders: usize = trains.iter().map(|v| v.occupants.len()).sum();
         let carrying: u32 = trains.iter().map(|v| v.cargo).sum();
@@ -619,11 +638,12 @@ pub(super) fn print_progress(sim: &Simulation) {
             .iter()
             .filter(|&&k| k == crate::world::grid::ROAD_RAIL)
             .count();
-        let waiting: u32 = sim.cart_grain.iter().map(|w| w.grain).sum();
+        let waiting: u32 = sim.farming.cart_grain.iter().map(|w| w.grain).sum();
         let cart_list = || {
-            sim.vehicles
+            sim.transport
+                .vehicles
                 .iter()
-                .filter(|v| v.kind == sim::transportation::TransportKind::Cart)
+                .filter(|v| v.kind == sim::transport::transportation::TransportKind::Cart)
         };
         println!(
             "Village carts at end: {}, harvest waiting at the fields {}, loads aboard {}, under way {}",
@@ -633,20 +653,23 @@ pub(super) fn print_progress(sim: &Simulation) {
             cart_list().filter(|v| !v.route.is_empty()).count()
         );
         let stations = sim
+            .settlements
             .buildings
             .iter()
-            .filter(|b| b.kind == sim::tech::buildings::BuildingKind::TrainStation && b.is_operational())
+            .filter(|b| {
+                b.kind == sim::settlements::buildings::BuildingKind::TrainStation && b.is_operational()
+            })
             .count();
         println!(
             "Railways at end: lines {}, trains {}, riders aboard {}, grain on trains {}, track cells {}, stations {}",
-            sim.rail_lines.len(),
+            sim.transport.rail_lines.len(),
             trains.len(),
             riders,
             carrying,
             rail_cells,
             stations
         );
-        let towns = sim::civ_tick::town::town_counts(sim);
+        let towns = sim::settlements::town::town_counts(sim);
         println!(
             "Towns at end: towns {}, planned {}, tribes with several {}, buildings {}, decorative {}, without a town {}, of living tribes {}, functional of living tribes {}, outside their zone {}",
             towns.towns,
@@ -659,24 +682,24 @@ pub(super) fn print_progress(sim: &Simulation) {
             towns.without_town_functional,
             towns.outside_zone
         );
-        let centres: Vec<String> = sim::civ_tick::town::town_centres(sim)
+        let centres: Vec<String> = sim::settlements::town::town_centres(sim)
             .into_iter()
             .map(|(id, [x, y])| format!("{id}@{x},{y}"))
             .collect();
         println!("Town centres: {}", centres.join(" "));
-        let anchors: Vec<String> = sim::civ_tick::town::lineage_centres(sim)
+        let anchors: Vec<String> = sim::settlements::town::lineage_centres(sim)
             .into_iter()
             .map(|(l, [x, y])| format!("{l}@{x},{y}"))
             .collect();
         println!("Lineage centres: {}", anchors.join(" "));
-        let unowned = sim::tech::networks::unowned_infrastructure(sim);
+        let unowned = sim::transport::networks::unowned_infrastructure(sim);
         println!("Unowned infrastructure at end: {}", unowned.len());
-        let strays = sim::tech::networks::network_strays(sim);
+        let strays = sim::transport::networks::network_strays(sim);
         println!(
             "Network strays at end: stray rail cells {}, stations with no line {}, substations with no grid {}, ways under buildings {}",
             strays.stray_rail, strays.stations_without_line, strays.substations_without_grid, strays.ways_under_buildings
         );
-        let net = sim::civ::land::road_net::net_counts(sim);
+        let net = sim::transport::road_net::net_counts(sim);
         println!(
             "Road network at end: edges {}, complete {}, road {}, paved {}, power {}, connecting cells {}, building cells {}, street cells {}, wearing cells {}, old village road cells {}, stub cells {}, rail cells {}, rail laid on roads {}, of it beside its road {}",
             net.edges,
@@ -694,12 +717,12 @@ pub(super) fn print_progress(sim: &Simulation) {
             net.upgraded_rail_cells,
             net.rail_on_roads
         );
-        let stats = sim.road_net.stats;
+        let stats = sim.transport.road_net.stats;
         println!(
             "Caravan ways at end: on roads {}, off roads {}, path length {:.0}, straight {:.0}",
             stats.caravans_on_roads, stats.caravans_off_roads, stats.caravan_path, stats.caravan_straight
         );
-        let d = &sim.diplomacy;
+        let d = &sim.war.diplomacy;
         let list = |m: &std::collections::BTreeMap<&'static str, u32>| {
             m.iter()
                 .map(|(k, v)| format!("{k}={v}"))
@@ -737,17 +760,21 @@ pub(super) fn print_progress(sim: &Simulation) {
             d.losses.len()
         );
         let mut roles: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
-        for town in &sim.towns {
+        for town in &sim.settlements.towns {
             *roles.entry(town.role.name()).or_insert(0) += 1;
         }
-        let mask = |pick: fn(&sim_core::sim::civ::civ_tick::town::Town) -> u8| {
-            sim_core::sim::civ::society::supply::GOODS
+        let mask = |pick: fn(&sim_core::sim::settlements::town::Town) -> u8| {
+            sim_core::sim::economy::supply::GOODS
                 .iter()
                 .enumerate()
                 .map(|(i, g)| {
                     format!(
                         "{g}={}",
-                        sim.towns.iter().filter(|t| pick(t) & (1 << i) != 0).count()
+                        sim.settlements
+                            .towns
+                            .iter()
+                            .filter(|t| pick(t) & (1 << i) != 0)
+                            .count()
                     )
                 })
                 .collect::<Vec<_>>()
@@ -755,16 +782,17 @@ pub(super) fn print_progress(sim: &Simulation) {
         };
         let mut grades = [0usize; 3];
         for edge in sim
+            .transport
             .road_net
             .edges
             .iter()
-            .filter(|e| e.kind == sim_core::sim::civ::land::road_net::NetKind::Road)
+            .filter(|e| e.kind == sim_core::sim::transport::road_net::NetKind::Road)
         {
             grades[usize::from(edge.grade).min(2)] += 1;
         }
         println!(
             "Towns at end: towns {}, roles [{}], short [{}], spare [{}], role changes {}, role buildings {}, supply sent {} (food {} wood {} stone {}), on roads {}, delivered {}, within a tribe {}, between tribes {}, road grades track {} cobbled {} paved {}",
-            sim.towns.len(),
+            sim.settlements.towns.len(),
             roles.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join(" "),
             mask(|t| t.short),
             mask(|t| t.spare),
@@ -806,16 +834,16 @@ pub(super) fn print_progress(sim: &Simulation) {
             d.stats.faith_converts,
             d.stats.shared_festivals
         );
-        let land = &sim.land.stats;
+        let land = &sim.farming.land.stats;
         let mut stages = [0usize; 4];
-        for ruin in &sim.land.ruins {
+        for ruin in &sim.farming.land.ruins {
             stages[usize::from(ruin.stage(sim.tick_count)).min(3)] += 1;
         }
         println!(
             "Land at end: forest cleared {}, regrown {}, cleared waiting {}, belt fields {}, towns abandoned {}, ruins [empty {} ruined {} foundations {}], ruins resettled {}, ruins overgrown {}",
             land.forest_cleared,
             land.forest_regrown,
-            sim.land.cleared.len(),
+            sim.farming.land.cleared.len(),
             land.belt_fields,
             land.towns_abandoned,
             stages[0],
@@ -833,7 +861,7 @@ pub(super) fn print_progress(sim: &Simulation) {
             land.people_welcomed,
             land.turned_away,
             land.settled,
-            sim.land.migrations.len()
+            sim.farming.land.migrations.len()
         );
         let living: std::collections::BTreeSet<&str> = sim
             .organisms

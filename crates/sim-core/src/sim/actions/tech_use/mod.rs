@@ -1,108 +1,57 @@
-pub mod bookmark_link;
-pub mod boot_terminal;
-pub mod buffer_video;
-pub mod call_via_voip;
-pub mod comment_post;
-pub mod compress_archive;
-pub mod copy_file;
-pub mod delete_file;
-pub mod download_file;
-pub mod extract_archive;
-pub mod forward_email;
-pub mod install_app;
-pub mod like_post;
-pub mod log_out;
-pub mod login_account;
-pub mod move_file;
-pub mod online_bank;
-pub mod open_browser;
-pub mod order_delivery;
-pub mod pair_device;
-pub mod pause_video;
-pub mod pay_contactless;
-pub mod post_status;
-pub mod present_slides;
-pub mod print_document;
-pub mod read_email;
-pub mod refresh_feed;
-pub mod rename_file;
-pub mod reply_email;
-pub mod reset_password;
-pub mod ride_share;
-pub mod run_program;
-pub mod save_file;
-pub mod scan_document;
-pub mod scan_qr;
-pub mod screen_share;
-pub mod scroll_timeline;
-pub mod search_web;
-pub mod send_email;
-pub mod set_alarm;
-pub mod share_post;
-pub mod stream_video;
-pub mod subscribe_channel;
-pub mod sync_device;
-pub mod transfer_funds;
-pub mod type_command;
-pub mod uninstall_app;
-pub mod update_software;
-pub mod upload_photo;
-pub mod video_call;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        2100 => boot_terminal::apply(ctx),
-        2101 => type_command::apply(ctx),
-        2102 => run_program::apply(ctx),
-        2103 => save_file::apply(ctx),
-        2104 => print_document::apply(ctx),
-        2105 => scan_document::apply(ctx),
-        2106 => send_email::apply(ctx),
-        2107 => read_email::apply(ctx),
-        2108 => reply_email::apply(ctx),
-        2109 => forward_email::apply(ctx),
-        2110 => upload_photo::apply(ctx),
-        2111 => download_file::apply(ctx),
-        2112 => copy_file::apply(ctx),
-        2113 => move_file::apply(ctx),
-        2114 => delete_file::apply(ctx),
-        2115 => rename_file::apply(ctx),
-        2116 => compress_archive::apply(ctx),
-        2117 => extract_archive::apply(ctx),
-        2118 => sync_device::apply(ctx),
-        2119 => pair_device::apply(ctx),
-        2120 => call_via_voip::apply(ctx),
-        2121 => video_call::apply(ctx),
-        2122 => screen_share::apply(ctx),
-        2123 => present_slides::apply(ctx),
-        2124 => open_browser::apply(ctx),
-        2125 => search_web::apply(ctx),
-        2126 => bookmark_link::apply(ctx),
-        2127 => refresh_feed::apply(ctx),
-        2128 => scroll_timeline::apply(ctx),
-        2129 => post_status::apply(ctx),
-        2130 => comment_post::apply(ctx),
-        2131 => like_post::apply(ctx),
-        2132 => share_post::apply(ctx),
-        2133 => stream_video::apply(ctx),
-        2134 => pause_video::apply(ctx),
-        2135 => buffer_video::apply(ctx),
-        2136 => subscribe_channel::apply(ctx),
-        2137 => ride_share::apply(ctx),
-        2138 => order_delivery::apply(ctx),
-        2139 => scan_qr::apply(ctx),
-        2140 => pay_contactless::apply(ctx),
-        2141 => transfer_funds::apply(ctx),
-        2142 => online_bank::apply(ctx),
-        2143 => login_account::apply(ctx),
-        2144 => log_out::apply(ctx),
-        2145 => reset_password::apply(ctx),
-        2146 => update_software::apply(ctx),
-        2147 => install_app::apply(ctx),
-        2148 => uninstall_app::apply(ctx),
-        2149 => set_alarm::apply(ctx),
+        2100 => ctx.pastime("boot terminal"),
+        2101 => ctx.pastime("type command"),
+        2102 => ctx.pastime("run program"),
+        2103 => ctx.pastime("save file"),
+        2104 => ctx.pastime("print document"),
+        2105 => ctx.pastime("scan document"),
+        2106 => ctx.pastime("send email"),
+        2107 => ctx.pastime("read email"),
+        2108 => ctx.pastime("reply email"),
+        2109 => ctx.pastime("forward email"),
+        2110 => ctx.pastime("upload photo"),
+        2111 => ctx.pastime("download file"),
+        2112 => ctx.pastime("copy file"),
+        2113 => ctx.pastime("move file"),
+        2114 => ctx.pastime("delete file"),
+        2115 => ctx.pastime("rename file"),
+        2116 => ctx.pastime("compress archive"),
+        2117 => ctx.pastime("extract archive"),
+        2118 => ctx.pastime("sync device"),
+        2119 => ctx.pastime("pair device"),
+        2120 => ctx.pastime("call via voip"),
+        2121 => ctx.pastime("video call"),
+        2122 => ctx.pastime("screen share"),
+        2123 => ctx.pastime("present slides"),
+        2124 => ctx.pastime("open browser"),
+        2125 => ctx.pastime("search web"),
+        2126 => ctx.pastime("bookmark link"),
+        2127 => ctx.pastime("refresh feed"),
+        2128 => ctx.pastime("scroll timeline"),
+        2129 => ctx.pastime("post status"),
+        2130 => ctx.pastime("comment post"),
+        2131 => ctx.pastime("like post"),
+        2132 => ctx.pastime("share post"),
+        2133 => ctx.pastime("stream video"),
+        2134 => ctx.pastime("pause video"),
+        2135 => ctx.pastime("buffer video"),
+        2136 => ctx.pastime("subscribe channel"),
+        2137 => ctx.pastime("ride share"),
+        2138 => ctx.pastime("order delivery"),
+        2139 => ctx.pastime("scan qr"),
+        2140 => ctx.pastime("pay contactless"),
+        2141 => ctx.pastime("transfer funds"),
+        2142 => ctx.pastime("online bank"),
+        2143 => ctx.pastime("login account"),
+        2144 => ctx.pastime("log out"),
+        2145 => ctx.pastime("reset password"),
+        2146 => ctx.pastime("update software"),
+        2147 => ctx.pastime("install app"),
+        2148 => ctx.pastime("uninstall app"),
+        2149 => ctx.pastime("set alarm"),
         _ => 0.0,
     }
 }

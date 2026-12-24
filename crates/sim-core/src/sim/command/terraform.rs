@@ -1,5 +1,5 @@
 use super::{clamp_cmd_coord, cmd_tile, protected, Simulation, Tile, MAX_BRUSH_RADIUS};
-use crate::sim::world_events::push_event;
+use crate::sim::nature::world_events::push_event;
 use crate::world::grid::WorldGrid;
 
 pub(crate) const SEA_LEVEL: f32 = 0.3;

@@ -1,108 +1,57 @@
-pub mod anchor_to_breath;
-pub mod bask_in_sun;
-pub mod beam_with_pride;
-pub mod blink_back_tears;
-pub mod blush_at_compliment;
-pub mod brace_for_impact;
-pub mod center_in_storm;
-pub mod choke_back_sob;
-pub mod dance_in_rain;
-pub mod flush_with_embarrassment;
-pub mod freeze_in_terror;
-pub mod gasp_in_awe;
-pub mod gasp_in_fear;
-pub mod giggle_uncontrolled;
-pub mod glow_with_love;
-pub mod grin_widely;
-pub mod ground_in_present;
-pub mod harden_in_resolve;
-pub mod hold_breath_calm;
-pub mod laugh_belly;
-pub mod laugh_quietly;
-pub mod laugh_til_tears;
-pub mod lounge_by_river;
-pub mod melt_in_relief;
-pub mod rest_in_silence;
-pub mod roll_in_grass;
-pub mod scream_at_sky;
-pub mod scream_at_storm;
-pub mod scream_into_pillow;
-pub mod shake_with_cold;
-pub mod shiver_with_anticipation;
-pub mod sigh_heavily;
-pub mod sigh_relief;
-pub mod sigh_resignation;
-pub mod sigh_softly;
-pub mod smile_warmly;
-pub mod smirk_quietly;
-pub mod snicker_secretly;
-pub mod sob_shoulders;
-pub mod soften_at_kindness;
-pub mod spin_in_circle;
-pub mod steel_for_battle;
-pub mod thaw_in_warmth;
-pub mod tremble_with_rage;
-pub mod weep_in_private;
-pub mod weep_of_grief;
-pub mod weep_of_joy;
-pub mod weep_of_relief;
-pub mod weep_with_friend;
-pub mod wipe_tears_away;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        2340 => weep_in_private::apply(ctx),
-        2341 => weep_with_friend::apply(ctx),
-        2342 => weep_of_joy::apply(ctx),
-        2343 => weep_of_grief::apply(ctx),
-        2344 => weep_of_relief::apply(ctx),
-        2345 => laugh_belly::apply(ctx),
-        2346 => laugh_quietly::apply(ctx),
-        2347 => laugh_til_tears::apply(ctx),
-        2348 => giggle_uncontrolled::apply(ctx),
-        2349 => snicker_secretly::apply(ctx),
-        2350 => smile_warmly::apply(ctx),
-        2351 => grin_widely::apply(ctx),
-        2352 => smirk_quietly::apply(ctx),
-        2353 => beam_with_pride::apply(ctx),
-        2354 => glow_with_love::apply(ctx),
-        2355 => sigh_softly::apply(ctx),
-        2356 => sigh_heavily::apply(ctx),
-        2357 => sigh_relief::apply(ctx),
-        2358 => sigh_resignation::apply(ctx),
-        2359 => sob_shoulders::apply(ctx),
-        2360 => scream_into_pillow::apply(ctx),
-        2361 => scream_at_sky::apply(ctx),
-        2362 => scream_at_storm::apply(ctx),
-        2363 => gasp_in_awe::apply(ctx),
-        2364 => gasp_in_fear::apply(ctx),
-        2365 => blink_back_tears::apply(ctx),
-        2366 => wipe_tears_away::apply(ctx),
-        2367 => choke_back_sob::apply(ctx),
-        2368 => hold_breath_calm::apply(ctx),
-        2369 => tremble_with_rage::apply(ctx),
-        2370 => shake_with_cold::apply(ctx),
-        2371 => shiver_with_anticipation::apply(ctx),
-        2372 => flush_with_embarrassment::apply(ctx),
-        2373 => blush_at_compliment::apply(ctx),
-        2374 => freeze_in_terror::apply(ctx),
-        2375 => thaw_in_warmth::apply(ctx),
-        2376 => melt_in_relief::apply(ctx),
-        2377 => soften_at_kindness::apply(ctx),
-        2378 => harden_in_resolve::apply(ctx),
-        2379 => steel_for_battle::apply(ctx),
-        2380 => brace_for_impact::apply(ctx),
-        2381 => center_in_storm::apply(ctx),
-        2382 => ground_in_present::apply(ctx),
-        2383 => anchor_to_breath::apply(ctx),
-        2384 => rest_in_silence::apply(ctx),
-        2385 => bask_in_sun::apply(ctx),
-        2386 => lounge_by_river::apply(ctx),
-        2387 => roll_in_grass::apply(ctx),
-        2388 => dance_in_rain::apply(ctx),
-        2389 => spin_in_circle::apply(ctx),
+        2340 => ctx.pastime("weep in private"),
+        2341 => ctx.pastime("weep with friend"),
+        2342 => ctx.pastime("weep of joy"),
+        2343 => ctx.pastime("weep of grief"),
+        2344 => ctx.pastime("weep of relief"),
+        2345 => ctx.pastime("laugh belly"),
+        2346 => ctx.pastime("laugh quietly"),
+        2347 => ctx.pastime("laugh til tears"),
+        2348 => ctx.pastime("giggle uncontrolled"),
+        2349 => ctx.pastime("snicker secretly"),
+        2350 => ctx.pastime("smile warmly"),
+        2351 => ctx.pastime("grin widely"),
+        2352 => ctx.pastime("smirk quietly"),
+        2353 => ctx.pastime("beam with pride"),
+        2354 => ctx.pastime("glow with love"),
+        2355 => ctx.pastime("sigh softly"),
+        2356 => ctx.pastime("sigh heavily"),
+        2357 => ctx.pastime("sigh relief"),
+        2358 => ctx.pastime("sigh resignation"),
+        2359 => ctx.pastime("sob shoulders"),
+        2360 => ctx.pastime("scream into pillow"),
+        2361 => ctx.pastime("scream at sky"),
+        2362 => ctx.pastime("scream at storm"),
+        2363 => ctx.pastime("gasp in awe"),
+        2364 => ctx.pastime("gasp in fear"),
+        2365 => ctx.pastime("blink back tears"),
+        2366 => ctx.pastime("wipe tears away"),
+        2367 => ctx.pastime("choke back sob"),
+        2368 => ctx.pastime("hold breath calm"),
+        2369 => ctx.pastime("tremble with rage"),
+        2370 => ctx.pastime("shake with cold"),
+        2371 => ctx.pastime("shiver with anticipation"),
+        2372 => ctx.pastime("flush with embarrassment"),
+        2373 => ctx.pastime("blush at compliment"),
+        2374 => ctx.pastime("freeze in terror"),
+        2375 => ctx.pastime("thaw in warmth"),
+        2376 => ctx.pastime("melt in relief"),
+        2377 => ctx.pastime("soften at kindness"),
+        2378 => ctx.pastime("harden in resolve"),
+        2379 => ctx.pastime("steel for battle"),
+        2380 => ctx.pastime("brace for impact"),
+        2381 => ctx.pastime("center in storm"),
+        2382 => ctx.pastime("ground in present"),
+        2383 => ctx.pastime("anchor to breath"),
+        2384 => ctx.pastime("rest in silence"),
+        2385 => ctx.pastime("bask in sun"),
+        2386 => ctx.pastime("lounge by river"),
+        2387 => ctx.pastime("roll in grass"),
+        2388 => ctx.pastime("dance in rain"),
+        2389 => ctx.pastime("spin in circle"),
         _ => 0.0,
     }
 }

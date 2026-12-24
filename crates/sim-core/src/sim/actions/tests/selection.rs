@@ -6,7 +6,7 @@ fn local_place_cache_matches_building_checks_and_refreshes_after_world_changes()
     let mut sim = Simulation::new(0xcace);
     let lineage = sim.organisms[0].lineage_id.to_string();
     let (x, y) = (sim.organisms[0].x as i32, sim.organisms[0].y as i32);
-    sim.buildings.clear();
+    sim.settlements.buildings.clear();
 
     for (id, kind, dx, owner, condition, decorative) in [
         (1, BuildingKind::Market, 1, Some(lineage.clone()), 1.0, false),
@@ -19,7 +19,7 @@ fn local_place_cache_matches_building_checks_and_refreshes_after_world_changes()
         let mut building = Building::new(id, kind, x + dx, y, owner, 0);
         building.condition = condition;
         building.decorative = decorative;
-        sim.buildings.push(building);
+        sim.settlements.buildings.push(building);
     }
 
     let workspaces = [
@@ -75,12 +75,12 @@ fn local_place_cache_matches_building_checks_and_refreshes_after_world_changes()
         );
     }
 
-    sim.buildings.clear();
+    sim.settlements.buildings.clear();
     let mut market = Building::new(7, BuildingKind::Market, x + 1, y, Some(lineage.to_string()), 0);
     market.condition = 1.0;
-    sim.buildings.push(market);
+    sim.settlements.buildings.push(market);
     assert!(LocalPlaceCache::new().workspace(&sim, &lineage, x, y, Workspace::Trade));
-    sim.buildings[0].damage = 1.0;
+    sim.settlements.buildings[0].damage = 1.0;
     assert!(!LocalPlaceCache::new().workspace(&sim, &lineage, x, y, Workspace::Trade));
 
     let (remote_x, remote_y) = (x + 35, y + 35);
@@ -111,7 +111,7 @@ fn reused_action_buffers_match_fresh_results_across_context_changes() {
         (90, Era::Information, Tile::Food),
     ] {
         sim.tick_count = phase;
-        sim.lineage_eras.insert(lineage.to_string().into(), era);
+        sim.tribes.lineage_eras.insert(lineage.to_string().into(), era);
         let (x, y) = (sim.organisms[idx].x as i32, sim.organisms[idx].y as i32);
         sim.grid.set(x, y, tile);
         let spatial = SpatialIndex::build(&sim.organisms, 10);
@@ -208,7 +208,7 @@ fn ids_without_a_context_check_pass_every_context_check() {
                     "relationships, action {action}, round {round}"
                 );
                 assert!(
-                    crate::sim::civ::trade_routes::action_is_possible(&sim, idx, action, &[]),
+                    crate::sim::economy::trade_routes::action_is_possible(&sim, idx, action, &[]),
                     "trade routes, action {action}, round {round}"
                 );
             }

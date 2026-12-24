@@ -1,6 +1,6 @@
 use super::Simulation;
 use crate::sim::config::DAY_LENGTH;
-use crate::sim::world_events::push_event;
+use crate::sim::nature::world_events::push_event;
 
 impl Simulation {
     /// Move the clock forward to the next dawn, noon, dusk or midnight. The clock only runs forward, so

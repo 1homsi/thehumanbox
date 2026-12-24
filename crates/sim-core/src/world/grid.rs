@@ -38,7 +38,7 @@ pub const ROAD_NONE: u8 = 0;
 pub const ROAD_TRACK: u8 = 1;
 /// A bridge over water: walkable across a river or lake, the only way over deep water.
 pub const ROAD_BRIDGE: u8 = 2;
-/// Railway track laid by a tribe between its own towns (see `sim/tech/railways.rs`). People walk on it
+/// Railway track laid by a tribe between its own towns (see `sim/transport/railways.rs`). People walk on it
 /// like a road; trains run along it.
 pub const ROAD_RAIL: u8 = 3;
 /// A dug irrigation channel (see `sim/actions/construction/build_irrigation_canal.rs`): water runs in it, and a
@@ -422,7 +422,8 @@ impl WorldGrid {
     }
 
     /// Water a walker wades or swims through: water with no bridge over it.
-    pub fn wet_at(&self, x: i32, y: i32) -> bool {
+    #[cfg(test)]
+    pub(crate) fn wet_at(&self, x: i32, y: i32) -> bool {
         self.is_wet(self.get(x, y), x, y)
     }
 
@@ -478,7 +479,8 @@ impl WorldGrid {
         }
     }
 
-    pub fn structure_at_mut(&mut self, x: i32, y: i32) -> &mut f32 {
+    #[cfg(test)]
+    pub(crate) fn structure_at_mut(&mut self, x: i32, y: i32) -> &mut f32 {
         let i = Self::idx(x, y);
         &mut self.structure[i]
     }
@@ -1311,18 +1313,6 @@ impl WorldGrid {
             );
         }
         (biomes, depth)
-    }
-
-    pub fn to_json(&self) -> GridJson {
-        self.to_json_viewport(
-            WIDTH as i32 / 2,
-            HEIGHT as i32 / 2,
-            WIDTH,
-            HEIGHT,
-            true,
-            true,
-            true,
-        )
     }
 }
 

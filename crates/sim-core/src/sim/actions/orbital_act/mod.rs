@@ -1,108 +1,57 @@
-pub mod attitude_burn;
-pub mod centrifuge_in_orbit;
-pub mod check_hull;
-pub mod check_oxygen;
-pub mod check_pressure;
-pub mod check_radiation;
-pub mod check_seal;
-pub mod docking_burn;
-pub mod drink_in_orbit;
-pub mod eat_in_orbit;
-pub mod eva_anchor;
-pub mod eva_tether;
-pub mod eva_walk;
-pub mod exercise_in_orbit;
-pub mod inventory_supply;
-pub mod monitor_magnetosphere;
-pub mod monitor_micrometeoroid;
-pub mod monitor_radiation;
-pub mod monitor_solar_wind;
-pub mod monitor_traffic_space;
-pub mod observe_crop_growth;
-pub mod observe_dust_storm;
-pub mod observe_eruption;
-pub mod observe_fire;
-pub mod observe_ice_flow;
-pub mod orbital_burn;
-pub mod patch_coolant_leak;
-pub mod patch_heat_shield;
-pub mod patch_meteor_strike;
-pub mod patch_radiator;
-pub mod patch_solar_panel;
-pub mod photograph_aurora;
-pub mod photograph_earth;
-pub mod photograph_storm;
-pub mod power_down_module;
-pub mod power_up_module;
-pub mod reboot_subsystem;
-pub mod rebound_jet;
-pub mod rendezvous_burn;
-pub mod repressurize_module;
-pub mod rotate_crew;
-pub mod rotate_module;
-pub mod service_air;
-pub mod service_lifesupport;
-pub mod service_thermal;
-pub mod service_water;
-pub mod sleep_in_orbit;
-pub mod station_dock;
-pub mod undock_module;
-pub mod vent_atmosphere;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        4740 => check_seal::apply(ctx),
-        4741 => check_oxygen::apply(ctx),
-        4742 => check_hull::apply(ctx),
-        4743 => check_pressure::apply(ctx),
-        4744 => check_radiation::apply(ctx),
-        4745 => vent_atmosphere::apply(ctx),
-        4746 => repressurize_module::apply(ctx),
-        4747 => eva_walk::apply(ctx),
-        4748 => eva_anchor::apply(ctx),
-        4749 => eva_tether::apply(ctx),
-        4750 => rebound_jet::apply(ctx),
-        4751 => attitude_burn::apply(ctx),
-        4752 => orbital_burn::apply(ctx),
-        4753 => rendezvous_burn::apply(ctx),
-        4754 => docking_burn::apply(ctx),
-        4755 => station_dock::apply(ctx),
-        4756 => undock_module::apply(ctx),
-        4757 => rotate_module::apply(ctx),
-        4758 => power_down_module::apply(ctx),
-        4759 => power_up_module::apply(ctx),
-        4760 => reboot_subsystem::apply(ctx),
-        4761 => service_lifesupport::apply(ctx),
-        4762 => service_water::apply(ctx),
-        4763 => service_air::apply(ctx),
-        4764 => service_thermal::apply(ctx),
-        4765 => inventory_supply::apply(ctx),
-        4766 => rotate_crew::apply(ctx),
-        4767 => sleep_in_orbit::apply(ctx),
-        4768 => eat_in_orbit::apply(ctx),
-        4769 => drink_in_orbit::apply(ctx),
-        4770 => exercise_in_orbit::apply(ctx),
-        4771 => centrifuge_in_orbit::apply(ctx),
-        4772 => photograph_earth::apply(ctx),
-        4773 => photograph_aurora::apply(ctx),
-        4774 => photograph_storm::apply(ctx),
-        4775 => observe_crop_growth::apply(ctx),
-        4776 => observe_ice_flow::apply(ctx),
-        4777 => observe_dust_storm::apply(ctx),
-        4778 => observe_fire::apply(ctx),
-        4779 => observe_eruption::apply(ctx),
-        4780 => monitor_solar_wind::apply(ctx),
-        4781 => monitor_magnetosphere::apply(ctx),
-        4782 => monitor_radiation::apply(ctx),
-        4783 => monitor_micrometeoroid::apply(ctx),
-        4784 => monitor_traffic_space::apply(ctx),
-        4785 => patch_meteor_strike::apply(ctx),
-        4786 => patch_heat_shield::apply(ctx),
-        4787 => patch_radiator::apply(ctx),
-        4788 => patch_solar_panel::apply(ctx),
-        4789 => patch_coolant_leak::apply(ctx),
+        4740 => ctx.pastime("check seal"),
+        4741 => ctx.pastime("check oxygen"),
+        4742 => ctx.pastime("check hull"),
+        4743 => ctx.pastime("check pressure"),
+        4744 => ctx.pastime("check radiation"),
+        4745 => ctx.pastime("vent atmosphere"),
+        4746 => ctx.pastime("repressurize module"),
+        4747 => ctx.pastime("eva walk"),
+        4748 => ctx.pastime("eva anchor"),
+        4749 => ctx.pastime("eva tether"),
+        4750 => ctx.pastime("rebound jet"),
+        4751 => ctx.pastime("attitude burn"),
+        4752 => ctx.pastime("orbital burn"),
+        4753 => ctx.pastime("rendezvous burn"),
+        4754 => ctx.pastime("docking burn"),
+        4755 => ctx.pastime("station dock"),
+        4756 => ctx.pastime("undock module"),
+        4757 => ctx.pastime("rotate module"),
+        4758 => ctx.pastime("power down module"),
+        4759 => ctx.pastime("power up module"),
+        4760 => ctx.pastime("reboot subsystem"),
+        4761 => ctx.pastime("service lifesupport"),
+        4762 => ctx.pastime("service water"),
+        4763 => ctx.pastime("service air"),
+        4764 => ctx.pastime("service thermal"),
+        4765 => ctx.pastime("inventory supply"),
+        4766 => ctx.pastime("rotate crew"),
+        4767 => ctx.pastime("sleep in orbit"),
+        4768 => ctx.pastime("eat in orbit"),
+        4769 => ctx.pastime("drink in orbit"),
+        4770 => ctx.pastime("exercise in orbit"),
+        4771 => ctx.pastime("centrifuge in orbit"),
+        4772 => ctx.pastime("photograph earth"),
+        4773 => ctx.pastime("photograph aurora"),
+        4774 => ctx.pastime("photograph storm"),
+        4775 => ctx.pastime("observe crop growth"),
+        4776 => ctx.pastime("observe ice flow"),
+        4777 => ctx.pastime("observe dust storm"),
+        4778 => ctx.pastime("observe fire"),
+        4779 => ctx.pastime("observe eruption"),
+        4780 => ctx.pastime("monitor solar wind"),
+        4781 => ctx.pastime("monitor magnetosphere"),
+        4782 => ctx.pastime("monitor radiation"),
+        4783 => ctx.pastime("monitor micrometeoroid"),
+        4784 => ctx.pastime("monitor traffic space"),
+        4785 => ctx.pastime("patch meteor strike"),
+        4786 => ctx.pastime("patch heat shield"),
+        4787 => ctx.pastime("patch radiator"),
+        4788 => ctx.pastime("patch solar panel"),
+        4789 => ctx.pastime("patch coolant leak"),
         _ => 0.0,
     }
 }

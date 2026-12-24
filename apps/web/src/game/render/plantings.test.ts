@@ -1,16 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { decodePlantings, drawPlanting, PLANT_KIND } from './plantings'
+import { drawPlanting, PLANT_KIND } from './plantings'
 import { SANDBOX_CATEGORIES } from '../../simulation/sandbox'
 
 describe('plantings', () => {
-  it('decodes the flat wire list and ignores a ragged tail', () => {
-    expect(decodePlantings([3, 4, 0, 2, 9, 9, 2, 4, 1])).toEqual([
-      { x: 3, y: 4, kind: PLANT_KIND.CROP, stage: 2 },
-      { x: 9, y: 9, kind: PLANT_KIND.SAPLING, stage: 4 },
-    ])
-    expect(decodePlantings(undefined)).toEqual([])
-  })
-
   it('paints every kind and stage inside its own tile', () => {
     const rects: [number, number, number, number][] = []
     const ctx = {

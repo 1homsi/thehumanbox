@@ -1,105 +1,209 @@
-pub mod adjust_drape;
-pub mod alter_garment;
-pub mod attach_lining;
 pub mod bag_garment;
-pub mod bag_lining;
-pub mod baste_seam;
-pub mod bind_seam;
-pub mod block_pattern_garment;
 pub mod copy_pattern;
-pub mod cut_lining;
 pub mod cut_pattern_fabric;
 pub mod draft_pattern_garment;
-pub mod drape_collar;
-pub mod drape_form;
-pub mod drape_skirt;
-pub mod drape_sleeve;
-pub mod drape_torso;
-pub mod ease_seam;
-pub mod evaluate_drape;
 pub mod fit_garment;
 pub mod gather_fabric;
-pub mod grade_pattern;
-pub mod grade_size;
-pub mod hem_lining;
-pub mod label_pattern;
-pub mod lengthen_hem;
-pub mod measure_customer;
 pub mod package_garment;
-pub mod pattern_block;
-pub mod photograph_drape;
-pub mod pin_drape;
-pub mod pin_pattern_fabric;
 pub mod pleat_fabric;
 pub mod press_garment;
 pub mod press_seam;
 pub mod ruffle_fabric;
-pub mod serge_edge;
-pub mod set_button;
-pub mod set_buttonhole;
-pub mod set_hook_and_eye;
-pub mod set_snap;
-pub mod set_zipper;
-pub mod shorten_hem;
 pub mod sketch_drape;
-pub mod slip_stitch_lining;
 pub mod steam_garment;
-pub mod stitch_lining;
 pub mod stitch_seam_garment;
-pub mod taper_seam;
-pub mod widen_seam;
 
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        5760 => measure_customer::apply(ctx),
-        5761 => pattern_block::apply(ctx),
+        5760 => ctx.study(0.004, "measure customer", "took measurements", 0.03),
+        5761 => ctx.study(0.004, "pattern block", "drew a pattern block", 0.03),
         5762 => draft_pattern_garment::apply(ctx),
         5763 => cut_pattern_fabric::apply(ctx),
-        5764 => pin_pattern_fabric::apply(ctx),
-        5765 => baste_seam::apply(ctx),
+        5764 => ctx.study_good(
+            "pattern",
+            "no pattern to pin",
+            0.003,
+            "pin fabric",
+            "pinned pattern to fabric",
+            0.03,
+        ),
+        5765 => ctx.study_good(
+            "piece",
+            "nothing to baste",
+            0.003,
+            "baste seam",
+            "basted a seam",
+            0.03,
+        ),
         5766 => stitch_seam_garment::apply(ctx),
-        5767 => serge_edge::apply(ctx),
-        5768 => bind_seam::apply(ctx),
+        5767 => ctx.study_good(
+            "garment",
+            "no garment to serge",
+            0.003,
+            "serge edge",
+            "serged an edge",
+            0.03,
+        ),
+        5768 => ctx.study_good(
+            "garment",
+            "no garment to bind",
+            0.003,
+            "bind seam",
+            "bound a seam",
+            0.03,
+        ),
         5769 => press_seam::apply(ctx),
-        5770 => set_zipper::apply(ctx),
-        5771 => set_button::apply(ctx),
-        5772 => set_buttonhole::apply(ctx),
-        5773 => set_hook_and_eye::apply(ctx),
-        5774 => set_snap::apply(ctx),
+        5770 => ctx.study_good(
+            "garment",
+            "no garment for zipper",
+            0.003,
+            "set zipper",
+            "set zipper",
+            0.03,
+        ),
+        5771 => ctx.study_good(
+            "garment",
+            "no garment for button",
+            0.003,
+            "set button",
+            "set button",
+            0.03,
+        ),
+        5772 => ctx.study_good(
+            "garment",
+            "no garment for buttonhole",
+            0.003,
+            "set buttonhole",
+            "set buttonhole",
+            0.03,
+        ),
+        5773 => ctx.study_good(
+            "garment",
+            "no garment for hook and eye",
+            0.003,
+            "set hook and eye",
+            "set hook and eye",
+            0.03,
+        ),
+        5774 => ctx.study_good(
+            "garment",
+            "no garment for snap",
+            0.003,
+            "set snap",
+            "set snap",
+            0.03,
+        ),
         5775 => fit_garment::apply(ctx),
-        5776 => alter_garment::apply(ctx),
-        5777 => shorten_hem::apply(ctx),
-        5778 => lengthen_hem::apply(ctx),
-        5779 => widen_seam::apply(ctx),
-        5780 => taper_seam::apply(ctx),
-        5781 => ease_seam::apply(ctx),
+        5776 => ctx.study_good(
+            "garment",
+            "nothing to alter",
+            0.004,
+            "alter garment",
+            "altered a garment",
+            0.04,
+        ),
+        5777 => ctx.study_good(
+            "garment",
+            "no garment to shorten the hem",
+            0.003,
+            "shorten the hem",
+            "shorten the hem a seam",
+            0.03,
+        ),
+        5778 => ctx.study_good(
+            "garment",
+            "no garment to lengthen the hem",
+            0.003,
+            "lengthen the hem",
+            "lengthen the hem a seam",
+            0.03,
+        ),
+        5779 => ctx.study_good(
+            "garment",
+            "no garment to widen",
+            0.003,
+            "widen",
+            "widen a seam",
+            0.03,
+        ),
+        5780 => ctx.study_good(
+            "garment",
+            "no garment to taper",
+            0.003,
+            "taper",
+            "taper a seam",
+            0.03,
+        ),
+        5781 => ctx.study_good(
+            "garment",
+            "no garment to ease",
+            0.003,
+            "ease",
+            "ease a seam",
+            0.03,
+        ),
         5782 => gather_fabric::apply(ctx),
         5783 => pleat_fabric::apply(ctx),
         5784 => ruffle_fabric::apply(ctx),
-        5785 => drape_form::apply(ctx),
-        5786 => drape_torso::apply(ctx),
-        5787 => drape_skirt::apply(ctx),
-        5788 => drape_sleeve::apply(ctx),
-        5789 => drape_collar::apply(ctx),
-        5790 => pin_drape::apply(ctx),
-        5791 => adjust_drape::apply(ctx),
-        5792 => evaluate_drape::apply(ctx),
-        5793 => photograph_drape::apply(ctx),
+        5785 => ctx.study(0.003, "drape form", "draped the form", 0.03),
+        5786 => ctx.study(0.003, "drape torso", "draped the torso", 0.03),
+        5787 => ctx.study(0.003, "drape skirt", "draped the skirt", 0.03),
+        5788 => ctx.study(0.003, "drape sleeve", "draped the sleeve", 0.03),
+        5789 => ctx.study(0.003, "drape collar", "draped the collar", 0.03),
+        5790 => ctx.study(0.003, "pin drape", "pinned the drape", 0.03),
+        5791 => ctx.study(0.003, "adjust drape", "adjusted the drape", 0.03),
+        5792 => ctx.study(0.004, "evaluate drape", "evaluated the drape", 0.03),
+        5793 => ctx.study(0.003, "photograph drape", "photographed the drape", 0.03),
         5794 => sketch_drape::apply(ctx),
-        5795 => block_pattern_garment::apply(ctx),
-        5796 => grade_pattern::apply(ctx),
-        5797 => grade_size::apply(ctx),
+        5795 => ctx.study(0.004, "block pattern", "blocked a pattern", 0.03),
+        5796 => ctx.study(0.004, "grade pattern", "graded a pattern", 0.03),
+        5797 => ctx.study(0.004, "grade size", "graded sizes", 0.03),
         5798 => copy_pattern::apply(ctx),
-        5799 => label_pattern::apply(ctx),
-        5800 => cut_lining::apply(ctx),
-        5801 => stitch_lining::apply(ctx),
-        5802 => hem_lining::apply(ctx),
-        5803 => attach_lining::apply(ctx),
-        5804 => slip_stitch_lining::apply(ctx),
+        5799 => ctx.study(0.003, "label pattern", "labeled a pattern", 0.03),
+        5800 => ctx.study_good(
+            "garment",
+            "no garment for lining",
+            0.003,
+            "cut lining",
+            "cut lining",
+            0.03,
+        ),
+        5801 => ctx.study_good(
+            "garment",
+            "no garment for lining",
+            0.003,
+            "stitched lining",
+            "stitched lining",
+            0.03,
+        ),
+        5802 => ctx.study_good(
+            "garment",
+            "no garment for lining",
+            0.003,
+            "hemmed lining",
+            "hemmed lining",
+            0.03,
+        ),
+        5803 => ctx.study_good(
+            "garment",
+            "no garment for lining",
+            0.003,
+            "attached lining",
+            "attached lining",
+            0.03,
+        ),
+        5804 => ctx.study_good(
+            "garment",
+            "no garment for lining",
+            0.003,
+            "slip-stitched lining",
+            "slip-stitched lining",
+            0.03,
+        ),
         5805 => bag_garment::apply(ctx),
-        5806 => bag_lining::apply(ctx),
+        5806 => ctx.study(0.003, "bag lining", "bagged lining", 0.03),
         5807 => steam_garment::apply(ctx),
         5808 => press_garment::apply(ctx),
         5809 => package_garment::apply(ctx),

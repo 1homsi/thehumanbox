@@ -29,7 +29,7 @@ pub mod dig_well_deep;
 pub mod fortify;
 
 use super::ctx::ActionCtx;
-use crate::sim::tech::buildings::BuildingKind;
+use crate::sim::settlements::buildings::BuildingKind;
 
 /// A world building started by an organism action.
 ///
@@ -45,7 +45,8 @@ pub(crate) struct ProjectSpec<'a> {
 
 pub(crate) fn start_project(ctx: &mut ActionCtx, spec: ProjectSpec<'_>) -> f32 {
     let lineage = ctx.lid.clone();
-    if !crate::sim::civ::civ_tick::try_start_building_at(ctx.sim, &lineage, spec.kind, ctx.ix, ctx.iy) {
+    if !crate::sim::simulation::civ_tick::try_start_building_at(ctx.sim, &lineage, spec.kind, ctx.ix, ctx.iy)
+    {
         return 0.0;
     }
     ctx.think(spec.thought);
@@ -96,7 +97,7 @@ mod tests {
 
     fn prepare_builder(seed: u64, x: i32, y: i32) -> Simulation {
         let mut sim = Simulation::new(seed);
-        sim.buildings.clear();
+        sim.settlements.buildings.clear();
         sim.organisms.truncate(1);
         let builder = &mut sim.organisms[0];
         builder.alive = true;
@@ -124,13 +125,13 @@ mod tests {
     fn one_builder_cannot_open_multiple_unfinished_sites_by_walking_away() {
         let mut sim = prepare_builder(705, 100, 100);
         let lineage = sim.organisms[0].lineage_id.to_string();
-        let start = crate::sim::civ::civ_tick::try_start_building_at;
+        let start = crate::sim::simulation::civ_tick::try_start_building_at;
         fund_builder(&mut sim, BuildingKind::Hut);
         assert!(start(&mut sim, &lineage, BuildingKind::Hut, 100, 100));
         sim.organisms[0].x = 108.0;
         fund_builder(&mut sim, BuildingKind::Hut);
         assert!(!start(&mut sim, &lineage, BuildingKind::Hut, 108, 100));
-        sim.buildings[0].condition = 1.0;
+        sim.settlements.buildings[0].condition = 1.0;
         assert!(start(&mut sim, &lineage, BuildingKind::Hut, 108, 100));
     }
 
@@ -148,7 +149,7 @@ mod tests {
             apply(49, &mut ctx)
         };
         assert_eq!(reward, 0.0);
-        assert!(sim.buildings.is_empty());
+        assert!(sim.settlements.buildings.is_empty());
         assert_eq!(sim.organisms[0].inv_wood, cost.wood as u8);
 
         sim.organisms[0].energy = 1.0;
@@ -158,11 +159,11 @@ mod tests {
             apply(49, &mut ctx)
         };
         assert!(reward > 0.0);
-        assert_eq!(sim.buildings.len(), 1);
-        assert_eq!(sim.buildings[0].kind, BuildingKind::Hut);
-        assert!(!sim.buildings[0].is_operational());
+        assert_eq!(sim.settlements.buildings.len(), 1);
+        assert_eq!(sim.settlements.buildings[0].kind, BuildingKind::Hut);
+        assert!(!sim.settlements.buildings[0].is_operational());
         assert_eq!(sim.grid.get(x, y), Tile::Grass);
-        assert!(!sim.active_structure_tiles.contains(&(x, y)));
+        assert!(!sim.settlements.active_structure_tiles.contains(&(x, y)));
 
         fund_builder(&mut sim, BuildingKind::Hut);
         let wood_before = sim.organisms[0].inv_wood;
@@ -173,7 +174,7 @@ mod tests {
             apply(49, &mut ctx)
         };
         assert_eq!(reward, 0.0);
-        assert_eq!(sim.buildings.len(), 1);
+        assert_eq!(sim.settlements.buildings.len(), 1);
         assert_eq!(sim.organisms[0].inv_wood, wood_before);
         assert_eq!(sim.organisms[0].inv_stone, stone_before);
     }
@@ -196,14 +197,14 @@ mod tests {
         assert!(reward > 0.0);
         assert_eq!(sim.organisms[0].inv_wood, 0);
         assert_eq!(sim.organisms[0].inv_stone, 0);
-        assert_eq!(sim.buildings[0].kind, BuildingKind::Library);
-        assert_eq!(sim.buildings[0].condition, 0.0);
+        assert_eq!(sim.settlements.buildings[0].kind, BuildingKind::Library);
+        assert_eq!(sim.settlements.buildings[0].condition, 0.0);
         assert!(!sim.organisms[0].discoveries.contains("library"));
 
-        sim.buildings[0].condition = 0.99;
+        sim.settlements.buildings[0].condition = 0.99;
         sim.tick_count = 20;
-        crate::sim::civ::civ_tick::tick_civ(&mut sim, None);
-        assert!(sim.buildings[0].is_operational());
+        crate::sim::simulation::civ_tick::tick_civ(&mut sim, None);
+        assert!(sim.settlements.buildings[0].is_operational());
         assert!(sim.organisms[0].discoveries.contains("library"));
 
         let greenhouse_x = x + 8;
@@ -216,9 +217,9 @@ mod tests {
             crate::sim::actions::agriculture::apply(353, &mut ctx)
         };
         assert!(reward > 0.0);
-        assert_eq!(sim.buildings.len(), 2);
-        assert_eq!(sim.buildings[1].kind, BuildingKind::Greenhouse);
-        assert!(!sim.buildings[1].is_operational());
+        assert_eq!(sim.settlements.buildings.len(), 2);
+        assert_eq!(sim.settlements.buildings[1].kind, BuildingKind::Greenhouse);
+        assert!(!sim.settlements.buildings[1].is_operational());
         assert!(!sim.organisms[0].discoveries.contains("greenhouse"));
         assert!(sim
             .events
@@ -248,10 +249,10 @@ mod tests {
         assert_eq!(sim.grid.get(x, y), Tile::Grass);
         assert!(!sim.organisms[0].discoveries.contains("well"));
 
-        sim.buildings[0].condition = 0.99;
+        sim.settlements.buildings[0].condition = 0.99;
         sim.tick_count = 20;
-        crate::sim::civ::civ_tick::tick_civ(&mut sim, None);
-        assert!(sim.buildings[0].is_operational());
+        crate::sim::simulation::civ_tick::tick_civ(&mut sim, None);
+        assert!(sim.settlements.buildings[0].is_operational());
         assert_eq!(sim.grid.get(x, y), Tile::Water);
         assert!(sim.organisms[0].discoveries.contains("well"));
     }

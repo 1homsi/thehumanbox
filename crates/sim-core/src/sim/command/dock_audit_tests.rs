@@ -114,9 +114,10 @@ fn staged_world() -> (Simulation, Stage) {
     for i in far {
         sim.organisms[i].lineage_id = lineage;
     }
-    sim.lineage_eras
+    sim.tribes
+        .lineage_eras
         .entry(lineage.to_string().into())
-        .or_insert(crate::sim::era::Era::PreStone);
+        .or_insert(crate::sim::tribes::eras::Era::PreStone);
     let (m, w) = (near[2], near[3]);
     for (i, sex) in [(m, Sex::Male), (w, Sex::Female)] {
         let o = &mut sim.organisms[i];
@@ -145,6 +146,7 @@ fn staged_world() -> (Simulation, Stage) {
     for kind in [AnimalKind::Wolf, AnimalKind::Demon] {
         // Any land beast will do, turned into the one wanted and set down beside the crowd.
         let a = sim
+            .wildlife
             .animals
             .iter_mut()
             .find(|a| {
@@ -181,10 +183,11 @@ fn staged_world() -> (Simulation, Stage) {
             break;
         }
     }
-    for b in sim.buildings.iter_mut().filter(|b| !b.decorative) {
+    for b in sim.settlements.buildings.iter_mut().filter(|b| !b.decorative) {
         b.damage = b.damage.max(0.5);
     }
     let building = sim
+        .settlements
         .buildings
         .iter()
         .filter(|b| !b.decorative)
@@ -212,6 +215,7 @@ fn staged_world() -> (Simulation, Stage) {
         .find(|&(x, y)| WorldGrid::in_bounds(x, y) && sim.grid.biome_at(x, y).wooded())
         .map_or(crowd, |(x, y)| (x as f32, y as f32));
     let beast = sim
+        .wildlife
         .animals
         .iter()
         .filter(|a| a.alive && matches!(a.kind, AnimalKind::Wolf | AnimalKind::Bear))

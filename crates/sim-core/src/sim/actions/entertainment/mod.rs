@@ -1,110 +1,58 @@
-pub mod applaud_performer;
-pub mod arm_wrestle;
-pub mod attend_circus;
-pub mod attend_festival_show;
-pub mod attend_fight;
-pub mod attend_match;
-pub mod bet_on_dice;
-pub mod bet_on_race;
-pub mod burst_in_laughter;
-pub mod carouse;
-pub mod carve_pumpkin;
-pub mod cheer_team;
-pub mod circle_dance;
-pub mod clap_circle;
-pub mod drink_competitively;
-pub mod drum_circle;
-pub mod eat_competitively;
-pub mod glow_lantern_walk;
-pub mod hoop_roll;
-pub mod kite_fly;
-pub mod line_dance;
-pub mod masquerade;
-pub mod mime_for_kids;
-pub mod moonlit_picnic;
-pub mod paint_face;
-pub mod play_backgammon;
-pub mod play_cards;
-pub mod play_charades;
-pub mod play_dice;
-pub mod play_hopscotch;
-pub mod play_jacks;
-pub mod play_tafl;
-pub mod pull_prank;
-pub mod race_friends;
-pub mod roll_barrel_race;
-pub mod seesaw_play;
-pub mod share_riddle;
-pub mod sing_round;
-pub mod stage_chase;
-pub mod stage_skit;
-pub mod swing_high;
-pub mod tell_ghost_story;
-pub mod thumb_wrestle;
-pub mod torchlit_party;
-pub mod trade_jokes;
-pub mod watch_dance;
-pub mod watch_fire_eater;
-pub mod watch_juggler;
-pub mod watch_play;
-pub mod wear_mask;
-pub mod yell_at_dice;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        720 => play_dice::apply(ctx),
-        721 => play_cards::apply(ctx),
-        722 => play_tafl::apply(ctx),
-        723 => play_backgammon::apply(ctx),
-        724 => play_jacks::apply(ctx),
-        725 => play_hopscotch::apply(ctx),
-        726 => race_friends::apply(ctx),
-        727 => arm_wrestle::apply(ctx),
-        728 => thumb_wrestle::apply(ctx),
-        729 => stage_skit::apply(ctx),
-        730 => watch_dance::apply(ctx),
-        731 => watch_play::apply(ctx),
-        732 => watch_juggler::apply(ctx),
-        733 => watch_fire_eater::apply(ctx),
-        734 => bet_on_race::apply(ctx),
-        735 => bet_on_dice::apply(ctx),
-        736 => attend_circus::apply(ctx),
-        737 => attend_fight::apply(ctx),
-        738 => attend_match::apply(ctx),
-        739 => cheer_team::apply(ctx),
-        740 => applaud_performer::apply(ctx),
-        741 => attend_festival_show::apply(ctx),
-        742 => eat_competitively::apply(ctx),
-        743 => drink_competitively::apply(ctx),
-        744 => yell_at_dice::apply(ctx),
-        745 => mime_for_kids::apply(ctx),
-        746 => tell_ghost_story::apply(ctx),
-        747 => trade_jokes::apply(ctx),
-        748 => share_riddle::apply(ctx),
-        749 => play_charades::apply(ctx),
-        750 => sing_round::apply(ctx),
-        751 => drum_circle::apply(ctx),
-        752 => clap_circle::apply(ctx),
-        753 => line_dance::apply(ctx),
-        754 => circle_dance::apply(ctx),
-        755 => burst_in_laughter::apply(ctx),
-        756 => pull_prank::apply(ctx),
-        757 => stage_chase::apply(ctx),
-        758 => moonlit_picnic::apply(ctx),
-        759 => torchlit_party::apply(ctx),
-        760 => glow_lantern_walk::apply(ctx),
-        761 => roll_barrel_race::apply(ctx),
-        762 => kite_fly::apply(ctx),
-        763 => hoop_roll::apply(ctx),
-        764 => seesaw_play::apply(ctx),
-        765 => swing_high::apply(ctx),
-        766 => carve_pumpkin::apply(ctx),
-        767 => paint_face::apply(ctx),
-        768 => wear_mask::apply(ctx),
-        769 => masquerade::apply(ctx),
-        770 => carouse::apply(ctx),
+        720 => ctx.pastime("play dice"),
+        721 => ctx.pastime("play cards"),
+        722 => ctx.pastime("play tafl"),
+        723 => ctx.pastime("play backgammon"),
+        724 => ctx.pastime("play jacks"),
+        725 => ctx.pastime("play hopscotch"),
+        726 => ctx.pastime("race friends"),
+        727 => ctx.pastime("arm wrestle"),
+        728 => ctx.pastime("thumb wrestle"),
+        729 => ctx.pastime("stage skit"),
+        730 => ctx.pastime("watch dance"),
+        731 => ctx.pastime("watch play"),
+        732 => ctx.pastime("watch juggler"),
+        733 => ctx.pastime("watch fire eater"),
+        734 => ctx.pastime("bet on race"),
+        735 => ctx.pastime("bet on dice"),
+        736 => ctx.pastime("attend circus"),
+        737 => ctx.pastime("attend fight"),
+        738 => ctx.pastime("attend match"),
+        739 => ctx.pastime("cheer team"),
+        740 => ctx.pastime("applaud performer"),
+        741 => ctx.pastime("attend festival show"),
+        742 => ctx.pastime("eat competitively"),
+        743 => ctx.pastime("drink competitively"),
+        744 => ctx.pastime("yell at dice"),
+        745 => ctx.pastime("mime for kids"),
+        746 => ctx.pastime("tell ghost story"),
+        747 => ctx.pastime("trade jokes"),
+        748 => ctx.pastime("share riddle"),
+        749 => ctx.pastime("play charades"),
+        750 => ctx.pastime("sing round"),
+        751 => ctx.pastime("drum circle"),
+        752 => ctx.pastime("clap circle"),
+        753 => ctx.pastime("line dance"),
+        754 => ctx.pastime("circle dance"),
+        755 => ctx.pastime("burst in laughter"),
+        756 => ctx.pastime("pull prank"),
+        757 => ctx.pastime("stage chase"),
+        758 => ctx.pastime("moonlit picnic"),
+        759 => ctx.pastime("torchlit party"),
+        760 => ctx.pastime("glow lantern walk"),
+        761 => ctx.pastime("roll barrel race"),
+        762 => ctx.pastime("kite fly"),
+        763 => ctx.pastime("hoop roll"),
+        764 => ctx.pastime("seesaw play"),
+        765 => ctx.pastime("swing high"),
+        766 => ctx.pastime("carve pumpkin"),
+        767 => ctx.pastime("paint face"),
+        768 => ctx.pastime("wear mask"),
+        769 => ctx.pastime("masquerade"),
+        770 => ctx.pastime("carouse"),
         _ => 0.0,
     }
 }

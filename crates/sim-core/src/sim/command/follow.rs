@@ -3,16 +3,17 @@ use super::Simulation;
 impl Simulation {
     pub(super) fn cmd_follow(&mut self, id: Option<String>) -> bool {
         let id = id.filter(|id| self.organisms.iter().any(|o| o.alive && &o.id == id));
-        if self.followed == id {
+        if self.pace.followed == id {
             return false;
         }
-        self.followed = id;
-        self.calm_towns = None;
+        self.pace.followed = id;
+        self.pace.calm_towns = None;
         true
     }
 
-    pub fn followed(&self) -> Option<&str> {
-        self.followed.as_deref()
+    #[cfg(test)]
+    pub(crate) fn followed(&self) -> Option<&str> {
+        self.pace.followed.as_deref()
     }
 }
 

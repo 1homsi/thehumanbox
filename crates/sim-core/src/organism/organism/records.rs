@@ -71,22 +71,7 @@ pub enum Harm {
     Sickness,
 }
 
-impl Harm {
-    /// How the death is told, and the history column it counts in.
-    pub fn name(self) -> &'static str {
-        match self {
-            Harm::Fight => "combat",
-            Harm::Murder => "murder",
-            Harm::Execution => "executed",
-            Harm::War => "war",
-            Harm::Beast => "beasts",
-            Harm::Drowning => "drowning",
-            Harm::Fire => "fire",
-            Harm::Disaster => "disaster",
-            Harm::Sickness => "sickness",
-        }
-    }
-}
+impl Harm {}
 
 /// Ticks a wound stays the likely cause of a death that follows it.
 pub const HARM_MEMORY: u64 = 1_200;

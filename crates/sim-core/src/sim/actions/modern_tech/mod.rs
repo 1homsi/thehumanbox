@@ -1,108 +1,57 @@
-pub mod attend_screening;
-pub mod calibrate_clock;
-pub mod calibrate_scale;
-pub mod charge_battery;
-pub mod check_almanac;
-pub mod check_clock_tower;
-pub mod check_meter;
-pub mod clean_vehicle;
-pub mod consult_calendar;
-pub mod develop_film;
-pub mod drive_auto;
-pub mod drive_carriage;
-pub mod drive_cart;
-pub mod film_a_scene;
-pub mod listen_radio_news;
-pub mod load_film;
-pub mod operate_camera;
-pub mod operate_crane;
-pub mod operate_loom;
-pub mod operate_press;
-pub mod operate_projector;
-pub mod operate_pulley;
-pub mod operate_radio;
-pub mod operate_telegraph;
-pub mod operate_telephone;
-pub mod operate_typewriter;
-pub mod operate_wheel;
-pub mod place_phone_call;
-pub mod print_photograph;
-pub mod read_newspaper;
-pub mod refuel_vehicle;
-pub mod replace_bulb;
-pub mod replace_fuse;
-pub mod rewind_reel;
-pub mod send_telegram;
-pub mod set_clock;
-pub mod snap_photograph;
-pub mod solder_wire;
-pub mod spin_yarn;
-pub mod splice_film;
-pub mod start_engine;
-pub mod test_circuit;
-pub mod thresh_wheat_modern;
-pub mod tune_instrument;
-pub mod use_abacus;
-pub mod watch_film;
-pub mod watch_show;
-pub mod weave_basket;
-pub mod weave_mat;
-pub mod wind_clock;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        840 => check_clock_tower::apply(ctx),
-        841 => wind_clock::apply(ctx),
-        842 => set_clock::apply(ctx),
-        843 => check_almanac::apply(ctx),
-        844 => consult_calendar::apply(ctx),
-        845 => use_abacus::apply(ctx),
-        846 => operate_press::apply(ctx),
-        847 => operate_loom::apply(ctx),
-        848 => operate_wheel::apply(ctx),
-        849 => spin_yarn::apply(ctx),
-        850 => weave_basket::apply(ctx),
-        851 => weave_mat::apply(ctx),
-        852 => thresh_wheat_modern::apply(ctx),
-        853 => operate_pulley::apply(ctx),
-        854 => operate_crane::apply(ctx),
-        855 => operate_telegraph::apply(ctx),
-        856 => operate_telephone::apply(ctx),
-        857 => operate_radio::apply(ctx),
-        858 => operate_camera::apply(ctx),
-        859 => operate_typewriter::apply(ctx),
-        860 => drive_cart::apply(ctx),
-        861 => drive_carriage::apply(ctx),
-        862 => drive_auto::apply(ctx),
-        863 => refuel_vehicle::apply(ctx),
-        864 => clean_vehicle::apply(ctx),
-        865 => charge_battery::apply(ctx),
-        866 => start_engine::apply(ctx),
-        867 => load_film::apply(ctx),
-        868 => develop_film::apply(ctx),
-        869 => print_photograph::apply(ctx),
-        870 => listen_radio_news::apply(ctx),
-        871 => read_newspaper::apply(ctx),
-        872 => send_telegram::apply(ctx),
-        873 => place_phone_call::apply(ctx),
-        874 => snap_photograph::apply(ctx),
-        875 => watch_show::apply(ctx),
-        876 => watch_film::apply(ctx),
-        877 => attend_screening::apply(ctx),
-        878 => operate_projector::apply(ctx),
-        879 => film_a_scene::apply(ctx),
-        880 => rewind_reel::apply(ctx),
-        881 => splice_film::apply(ctx),
-        882 => calibrate_clock::apply(ctx),
-        883 => calibrate_scale::apply(ctx),
-        884 => tune_instrument::apply(ctx),
-        885 => test_circuit::apply(ctx),
-        886 => replace_bulb::apply(ctx),
-        887 => replace_fuse::apply(ctx),
-        888 => check_meter::apply(ctx),
-        889 => solder_wire::apply(ctx),
+        840 => ctx.pastime("check clock tower"),
+        841 => ctx.pastime("wind clock"),
+        842 => ctx.pastime("set clock"),
+        843 => ctx.pastime("check almanac"),
+        844 => ctx.pastime("consult calendar"),
+        845 => ctx.pastime("use abacus"),
+        846 => ctx.pastime("operate press"),
+        847 => ctx.pastime("operate loom"),
+        848 => ctx.pastime("operate wheel"),
+        849 => ctx.pastime("spin yarn"),
+        850 => ctx.pastime("weave basket"),
+        851 => ctx.pastime("weave mat"),
+        852 => ctx.pastime("thresh wheat modern"),
+        853 => ctx.pastime("operate pulley"),
+        854 => ctx.pastime("operate crane"),
+        855 => ctx.pastime("operate telegraph"),
+        856 => ctx.pastime("operate telephone"),
+        857 => ctx.pastime("operate radio"),
+        858 => ctx.pastime("operate camera"),
+        859 => ctx.pastime("operate typewriter"),
+        860 => ctx.pastime("drive cart"),
+        861 => ctx.pastime("drive carriage"),
+        862 => ctx.pastime("drive auto"),
+        863 => ctx.pastime("refuel vehicle"),
+        864 => ctx.pastime("clean vehicle"),
+        865 => ctx.pastime("charge battery"),
+        866 => ctx.pastime("start engine"),
+        867 => ctx.pastime("load film"),
+        868 => ctx.pastime("develop film"),
+        869 => ctx.pastime("print photograph"),
+        870 => ctx.pastime("listen radio news"),
+        871 => ctx.pastime("read newspaper"),
+        872 => ctx.pastime("send telegram"),
+        873 => ctx.pastime("place phone call"),
+        874 => ctx.pastime("snap photograph"),
+        875 => ctx.pastime("watch show"),
+        876 => ctx.pastime("watch film"),
+        877 => ctx.pastime("attend screening"),
+        878 => ctx.pastime("operate projector"),
+        879 => ctx.pastime("film a scene"),
+        880 => ctx.pastime("rewind reel"),
+        881 => ctx.pastime("splice film"),
+        882 => ctx.pastime("calibrate clock"),
+        883 => ctx.pastime("calibrate scale"),
+        884 => ctx.pastime("tune instrument"),
+        885 => ctx.pastime("test circuit"),
+        886 => ctx.pastime("replace bulb"),
+        887 => ctx.pastime("replace fuse"),
+        888 => ctx.pastime("check meter"),
+        889 => ctx.pastime("solder wire"),
         _ => 0.0,
     }
 }

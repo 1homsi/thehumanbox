@@ -1,5 +1,5 @@
 // A tribe's customs as plain sentences for its card. The simulation sends a
-// few of the ways a tribe meets the world (sim `agents/customs_summary.rs`):
+// few of the ways a tribe meets the world (sim `tribes/customs_summary.rs`):
 // the situation as tags (`hungry`, `food_here`) and the kind of thing its
 // people do there (`eat`, `explore`). This turns them into words.
 import { hasMessage, t, type MessageKey } from '../../i18n'

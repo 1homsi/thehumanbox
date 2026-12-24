@@ -1,7 +1,8 @@
 use super::super::ctx::ActionCtx;
 use crate::organism::organism::Organism;
-use crate::sim::agents::{lessons::close_kin, relations::RIVAL_TRUST};
 use crate::sim::config::DAY_LENGTH;
+use crate::sim::people::lessons::close_kin;
+use crate::sim::people::relations::RIVAL_TRUST;
 
 fn recently_supported(o: &Organism, now: u64) -> bool {
     o.conversations
@@ -58,7 +59,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         (peer, ctx.idx)
     };
     let tick = ctx.tick;
-    let (first, second) = crate::sim::agents::courtship::generate_conversation_pair(
+    let (first, second) = crate::sim::people::courtship::generate_conversation_pair(
         &ctx.sim.organisms[speaker],
         &ctx.sim.organisms[listener],
         tick,

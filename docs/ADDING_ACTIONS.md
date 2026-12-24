@@ -43,7 +43,7 @@ That is all. The macro declares the module, and the registry feeds the action in
 
 ## Ids
 
-Registered actions use ids `5930..=6143` (`FIRST_REGISTERED_ID..=LAST_REGISTERED_ID`). Pick the next free one; a test fails if two actions share an id, if an id is outside the range, or if a band does not cover exactly its own id. `registered_actions()` lists what is taken.
+Registered actions use ids `5930..=6143` (`FIRST_REGISTERED_ID..=LAST_REGISTERED_ID`). Pick the next free one; a test fails if two actions share an id, if an id is outside the range, or if a band does not cover exactly its own id. The files in `registered/` show what is taken.
 
 ## Gates
 
@@ -66,4 +66,4 @@ Test an action like the sample does: build a `Simulation`, make an organism elig
 
 ## The older actions
 
-Actions with ids below 5930 are described by the tables in `base_bands.rs` and `band_table.rs` and dispatched by id range in `mod.rs`. They keep working as they are. To change one, edit its category module and its band; to retire the table style, move an action into `registered/` with the same gates and a new id.
+Actions with ids below 5930 are described by the tables in `base_bands.rs` and `band_table.rs` and dispatched by id range in `mod.rs`. Most of them differ only in a thought and a small effect, so each is one line in its category's `mod.rs`, such as `1200 => ctx.pastime("knap obsidian")`; those helpers are in `plain.rs`. Actions that do more have a file of their own. To change one, edit its category module and its band; to retire the table style, move an action into `registered/` with the same gates and a new id.

@@ -21,7 +21,7 @@ jobs:
   # scripts/source-key.sh over the area's inputs (the key ignores the release
   # bot's version stamps):
   #
-  #   sim      simulation-lint, simulation-tests, simulation-performance
+  #   sim      simulation-tests, simulation-performance
   #   client   test-frontend, build-wasm, build-frontend
   #   desktop  test-desktop
   #
@@ -154,30 +154,6 @@ jobs:
             desktop="$(runs "$DESKTOP_CHANGED" "$DESKTOP_RUN")" build_client="$build_client")
           echo "${plan[*]}"
           printf '%s\n' "${plan[@]}" >> "$GITHUB_OUTPUT"
-
-  simulation-lint:
-    name: Simulation lint (fmt + clippy)
-    needs: [changes]
-    if: ${{ needs.changes.outputs.sim == 'true' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    env:
-      CARGO_INCREMENTAL: 0
-      CARGO_NET_RETRY: 10
-      RUSTFLAGS: "-C link-arg=-fuse-ld=mold"
-    steps:
-      - uses: actions/checkout@v7
-      - uses: rui314/setup-mold@v1
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy, rustfmt
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: . -> target
-      - name: cargo fmt --check
-        run: cargo fmt --all -- --check
-      - name: cargo clippy
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
   # The suite is about 20 CPU-minutes, so one 4-core runner took 6 minutes
   # to run it after compiling. Each shard compiles the tests (cached deps) and
@@ -435,8 +411,8 @@ jobs:
       - name: Enforce multi-seed tick budget
         run: scripts/perf-gate.sh
 
-  # Lint and format on one runner, the vitest suite split over two: one runner
-  # took 100 s for all of it, one after another.
+  # The vitest suite, split over two runners. Linting is the pre-push hook's job
+  # (.githooks/pre-push), for the web app and for Rust.
   test-frontend:
     name: Test frontend (${{ matrix.part }})
     needs: [changes]
@@ -447,10 +423,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: lint
-            run: pnpm lint && pnpm format:check && pnpm audit --prod --audit-level high
           - part: tests 1/2
-            run: pnpm test --shard=1/2 --sequence.shuffle
+            run: pnpm audit --prod --audit-level high && pnpm test --shard=1/2 --sequence.shuffle
           - part: tests 2/2
             run: pnpm test --shard=2/2 --sequence.shuffle
     steps:
@@ -866,7 +840,7 @@ jobs:
     # suites must pass here, or skip because an earlier run passed the same
     # inputs; the wasm and a shipped frontend are always needed.
     if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[skip-bump]') }}
-    needs: [changes, simulation-lint, simulation-tests, simulation-performance, test-frontend, build-wasm, determinism, build-frontend, test-desktop, ship-web]
+    needs: [changes, simulation-tests, simulation-performance, test-frontend, build-wasm, determinism, build-frontend, test-desktop, ship-web]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -876,7 +850,6 @@ jobs:
           SIM_RUN: ${{ needs.changes.outputs.sim_run }}
           CLIENT_RUN: ${{ needs.changes.outputs.client_run }}
           DESKTOP_RUN: ${{ needs.changes.outputs.desktop_run }}
-          LINT: ${{ needs.simulation-lint.result }}
           TESTS: ${{ needs.simulation-tests.result }}
           PERF: ${{ needs.simulation-performance.result }}
           FRONTEND_TESTS: ${{ needs.test-frontend.result }}
@@ -886,7 +859,7 @@ jobs:
           FRONTEND: ${{ needs.build-frontend.result }}
           SHIPPED: ${{ needs.ship-web.result }}
         run: |
-          echo "changes=$CHANGES lint=$LINT tests=$TESTS perf=$PERF frontend-tests=$FRONTEND_TESTS desktop-tests=$DESKTOP_TESTS"
+          echo "changes=$CHANGES tests=$TESTS perf=$PERF frontend-tests=$FRONTEND_TESTS desktop-tests=$DESKTOP_TESTS"
           echo "wasm=$WASM frontend=$FRONTEND shipped=$SHIPPED; passed earlier in: sim ${SIM_RUN:-none}, client ${CLIENT_RUN:-none}, desktop ${DESKTOP_RUN:-none}"
           fail() { echo "$1" >&2; exit 1; }
           # area <run that passed it earlier> <job results...>
@@ -903,7 +876,7 @@ jobs:
           [ "$WASM" = success ] || fail "the wasm build did not succeed ($WASM)"
           [ "$DETERMINISM" = success ] || fail "the wasm world was not shown to match the native one ($DETERMINISM)"
           [ "$FRONTEND" = success ] || [ "$SHIPPED" = success ] || fail "no frontend was built or shipped"
-          area "$SIM_RUN" "$LINT" "$TESTS" "$PERF"
+          area "$SIM_RUN" "$TESTS" "$PERF"
           area "$CLIENT_RUN" "$FRONTEND_TESTS"
           area "$DESKTOP_RUN" "$DESKTOP_TESTS"
           echo "All test, wasm, frontend, and desktop checks completed successfully."
@@ -1118,7 +1091,7 @@ jobs:
   record-passes:
     name: Record the areas that passed
     if: ${{ always() && needs.changes.result == 'success' }}
-    needs: [changes, simulation-lint, simulation-tests, simulation-performance, test-frontend, build-wasm, determinism, build-frontend, test-desktop]
+    needs: [changes, simulation-tests, simulation-performance, test-frontend, build-wasm, determinism, build-frontend, test-desktop]
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
@@ -1126,7 +1099,7 @@ jobs:
         run: printf 'run %s\nsha %s\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" > passed.txt
       - name: Record sim
         if: >-
-          ${{ needs.changes.outputs.sim == 'true' && needs.simulation-lint.result == 'success'
+          ${{ needs.changes.outputs.sim == 'true'
             && needs.simulation-tests.result == 'success' && needs.simulation-performance.result == 'success'
             && (needs.determinism.result == 'success' || needs.determinism.result == 'skipped') }}
         uses: actions/upload-artifact@v7

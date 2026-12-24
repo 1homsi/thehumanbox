@@ -1,108 +1,57 @@
-pub mod announce_assembly;
-pub mod assemble_warriors;
-pub mod award_estate;
-pub mod call_council;
-pub mod call_levy;
-pub mod call_militia;
-pub mod commend_service;
-pub mod crown_chief;
-pub mod crown_elder;
-pub mod decree_alliance;
-pub mod decree_law;
-pub mod decree_pardon;
-pub mod decree_peace;
-pub mod decree_tribute;
-pub mod decree_truce;
-pub mod decree_war;
-pub mod demote_warrior;
-pub mod draft_charter;
-pub mod draft_compact;
-pub mod draft_constitution;
-pub mod draft_pact;
-pub mod draft_treaty;
-pub mod dub_knight;
-pub mod feast_envoys;
-pub mod grant_fief;
-pub mod grant_right;
-pub mod grant_safe_passage;
-pub mod grant_title;
-pub mod honor_at_feast;
-pub mod install_judge;
-pub mod install_marshal;
-pub mod install_priest;
-pub mod install_scribe;
-pub mod install_steward;
-pub mod knight_warrior;
-pub mod offer_sanctuary;
-pub mod parade_banner;
-pub mod parade_lineage;
-pub mod parade_strength;
-pub mod promote_warrior;
-pub mod rally_camp;
-pub mod rally_kin;
-pub mod rally_lineage;
-pub mod strip_right;
-pub mod summon_chieftains;
-pub mod summon_elders;
-pub mod swear_in_chieftain;
-pub mod swear_in_envoy;
-pub mod swear_in_warrior;
-pub mod toast_in_hall;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        2640 => rally_lineage::apply(ctx),
-        2641 => rally_kin::apply(ctx),
-        2642 => rally_camp::apply(ctx),
-        2643 => announce_assembly::apply(ctx),
-        2644 => call_council::apply(ctx),
-        2645 => call_militia::apply(ctx),
-        2646 => call_levy::apply(ctx),
-        2647 => summon_elders::apply(ctx),
-        2648 => summon_chieftains::apply(ctx),
-        2649 => assemble_warriors::apply(ctx),
-        2650 => parade_lineage::apply(ctx),
-        2651 => parade_strength::apply(ctx),
-        2652 => parade_banner::apply(ctx),
-        2653 => crown_chief::apply(ctx),
-        2654 => crown_elder::apply(ctx),
-        2655 => install_steward::apply(ctx),
-        2656 => install_marshal::apply(ctx),
-        2657 => install_priest::apply(ctx),
-        2658 => install_judge::apply(ctx),
-        2659 => install_scribe::apply(ctx),
-        2660 => swear_in_chieftain::apply(ctx),
-        2661 => swear_in_envoy::apply(ctx),
-        2662 => swear_in_warrior::apply(ctx),
-        2663 => decree_law::apply(ctx),
-        2664 => decree_peace::apply(ctx),
-        2665 => decree_war::apply(ctx),
-        2666 => decree_truce::apply(ctx),
-        2667 => decree_tribute::apply(ctx),
-        2668 => decree_alliance::apply(ctx),
-        2669 => decree_pardon::apply(ctx),
-        2670 => draft_treaty::apply(ctx),
-        2671 => draft_pact::apply(ctx),
-        2672 => draft_compact::apply(ctx),
-        2673 => draft_charter::apply(ctx),
-        2674 => draft_constitution::apply(ctx),
-        2675 => promote_warrior::apply(ctx),
-        2676 => demote_warrior::apply(ctx),
-        2677 => knight_warrior::apply(ctx),
-        2678 => dub_knight::apply(ctx),
-        2679 => commend_service::apply(ctx),
-        2680 => award_estate::apply(ctx),
-        2681 => grant_fief::apply(ctx),
-        2682 => grant_title::apply(ctx),
-        2683 => grant_right::apply(ctx),
-        2684 => strip_right::apply(ctx),
-        2685 => honor_at_feast::apply(ctx),
-        2686 => toast_in_hall::apply(ctx),
-        2687 => feast_envoys::apply(ctx),
-        2688 => offer_sanctuary::apply(ctx),
-        2689 => grant_safe_passage::apply(ctx),
+        2640 => ctx.pastime("rally lineage"),
+        2641 => ctx.pastime("rally kin"),
+        2642 => ctx.pastime("rally camp"),
+        2643 => ctx.pastime("announce assembly"),
+        2644 => ctx.pastime("call council"),
+        2645 => ctx.pastime("call militia"),
+        2646 => ctx.pastime("call levy"),
+        2647 => ctx.pastime("summon elders"),
+        2648 => ctx.pastime("summon chieftains"),
+        2649 => ctx.pastime("assemble warriors"),
+        2650 => ctx.pastime("parade lineage"),
+        2651 => ctx.pastime("parade strength"),
+        2652 => ctx.pastime("parade banner"),
+        2653 => ctx.pastime("crown chief"),
+        2654 => ctx.pastime("crown elder"),
+        2655 => ctx.pastime("install steward"),
+        2656 => ctx.pastime("install marshal"),
+        2657 => ctx.pastime("install priest"),
+        2658 => ctx.pastime("install judge"),
+        2659 => ctx.pastime("install scribe"),
+        2660 => ctx.pastime("swear in chieftain"),
+        2661 => ctx.pastime("swear in envoy"),
+        2662 => ctx.pastime("swear in warrior"),
+        2663 => ctx.pastime("decree law"),
+        2664 => ctx.pastime("decree peace"),
+        2665 => ctx.pastime("decree war"),
+        2666 => ctx.pastime("decree truce"),
+        2667 => ctx.pastime("decree tribute"),
+        2668 => ctx.pastime("decree alliance"),
+        2669 => ctx.pastime("decree pardon"),
+        2670 => ctx.pastime("draft treaty"),
+        2671 => ctx.pastime("draft pact"),
+        2672 => ctx.pastime("draft compact"),
+        2673 => ctx.pastime("draft charter"),
+        2674 => ctx.pastime("draft constitution"),
+        2675 => ctx.pastime("promote warrior"),
+        2676 => ctx.pastime("demote warrior"),
+        2677 => ctx.pastime("knight warrior"),
+        2678 => ctx.pastime("dub knight"),
+        2679 => ctx.pastime("commend service"),
+        2680 => ctx.pastime("award estate"),
+        2681 => ctx.pastime("grant fief"),
+        2682 => ctx.pastime("grant title"),
+        2683 => ctx.pastime("grant right"),
+        2684 => ctx.pastime("strip right"),
+        2685 => ctx.pastime("honor at feast"),
+        2686 => ctx.pastime("toast in hall"),
+        2687 => ctx.pastime("feast envoys"),
+        2688 => ctx.pastime("offer sanctuary"),
+        2689 => ctx.pastime("grant safe passage"),
         _ => 0.0,
     }
 }

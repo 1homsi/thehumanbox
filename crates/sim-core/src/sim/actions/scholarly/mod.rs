@@ -1,108 +1,57 @@
-pub mod annotate_text;
-pub mod attach_clasp;
-pub mod attach_ribbon;
-pub mod back_bookblock;
-pub mod bind_pamphlet;
-pub mod bind_volume;
-pub mod case_bookblock;
-pub mod catalog_codex;
-pub mod chainmail_stitch;
-pub mod color_edges;
-pub mod cover_bookblock;
-pub mod emboss_cover;
-pub mod fold_quire;
-pub mod foliate_page;
-pub mod gauffer_edges;
-pub mod gild_cover;
-pub mod gild_edges;
-pub mod gloss_text;
-pub mod guard_bookblock;
-pub mod headband_stitch;
-pub mod index_codex;
-pub mod interpret_passage;
-pub mod kettle_stitch;
-pub mod label_bookblock;
-pub mod letter_spine;
-pub mod lock_form;
-pub mod marble_endpaper;
-pub mod paste_endpaper;
-pub mod polish_edges;
-pub mod pounce_page;
-pub mod press_pull;
-pub mod prick_page;
-pub mod proof_pull;
-pub mod punch_signature;
-pub mod punch_text_block;
-pub mod rule_columns;
-pub mod rule_margins;
-pub mod sew_bookmark;
-pub mod shelve_codex;
-pub mod spray_edges;
-pub mod spread_ink;
-pub mod sprinkle_edges;
-pub mod stain_edges;
-pub mod stamp_spine;
-pub mod stitch_quire;
-pub mod tool_leather_cover;
-pub mod transcribe_passage;
-pub mod translate_passage;
-pub mod trim_edges;
-pub mod unlock_form;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        3000 => transcribe_passage::apply(ctx),
-        3001 => gloss_text::apply(ctx),
-        3002 => annotate_text::apply(ctx),
-        3003 => translate_passage::apply(ctx),
-        3004 => interpret_passage::apply(ctx),
-        3005 => index_codex::apply(ctx),
-        3006 => catalog_codex::apply(ctx),
-        3007 => shelve_codex::apply(ctx),
-        3008 => bind_pamphlet::apply(ctx),
-        3009 => bind_volume::apply(ctx),
-        3010 => emboss_cover::apply(ctx),
-        3011 => gild_cover::apply(ctx),
-        3012 => tool_leather_cover::apply(ctx),
-        3013 => stamp_spine::apply(ctx),
-        3014 => letter_spine::apply(ctx),
-        3015 => rule_margins::apply(ctx),
-        3016 => rule_columns::apply(ctx),
-        3017 => prick_page::apply(ctx),
-        3018 => pounce_page::apply(ctx),
-        3019 => foliate_page::apply(ctx),
-        3020 => fold_quire::apply(ctx),
-        3021 => stitch_quire::apply(ctx),
-        3022 => kettle_stitch::apply(ctx),
-        3023 => chainmail_stitch::apply(ctx),
-        3024 => headband_stitch::apply(ctx),
-        3025 => guard_bookblock::apply(ctx),
-        3026 => back_bookblock::apply(ctx),
-        3027 => cover_bookblock::apply(ctx),
-        3028 => case_bookblock::apply(ctx),
-        3029 => label_bookblock::apply(ctx),
-        3030 => paste_endpaper::apply(ctx),
-        3031 => marble_endpaper::apply(ctx),
-        3032 => sew_bookmark::apply(ctx),
-        3033 => attach_ribbon::apply(ctx),
-        3034 => attach_clasp::apply(ctx),
-        3035 => punch_signature::apply(ctx),
-        3036 => punch_text_block::apply(ctx),
-        3037 => trim_edges::apply(ctx),
-        3038 => polish_edges::apply(ctx),
-        3039 => gild_edges::apply(ctx),
-        3040 => spray_edges::apply(ctx),
-        3041 => sprinkle_edges::apply(ctx),
-        3042 => stain_edges::apply(ctx),
-        3043 => gauffer_edges::apply(ctx),
-        3044 => color_edges::apply(ctx),
-        3045 => proof_pull::apply(ctx),
-        3046 => press_pull::apply(ctx),
-        3047 => lock_form::apply(ctx),
-        3048 => unlock_form::apply(ctx),
-        3049 => spread_ink::apply(ctx),
+        3000 => ctx.pastime("transcribe passage"),
+        3001 => ctx.pastime("gloss text"),
+        3002 => ctx.pastime("annotate text"),
+        3003 => ctx.pastime("translate passage"),
+        3004 => ctx.pastime("interpret passage"),
+        3005 => ctx.pastime("index codex"),
+        3006 => ctx.pastime("catalog codex"),
+        3007 => ctx.pastime("shelve codex"),
+        3008 => ctx.pastime("bind pamphlet"),
+        3009 => ctx.pastime("bind volume"),
+        3010 => ctx.pastime("emboss cover"),
+        3011 => ctx.pastime("gild cover"),
+        3012 => ctx.pastime("tool leather cover"),
+        3013 => ctx.pastime("stamp spine"),
+        3014 => ctx.pastime("letter spine"),
+        3015 => ctx.pastime("rule margins"),
+        3016 => ctx.pastime("rule columns"),
+        3017 => ctx.pastime("prick page"),
+        3018 => ctx.pastime("pounce page"),
+        3019 => ctx.pastime("foliate page"),
+        3020 => ctx.pastime("fold quire"),
+        3021 => ctx.pastime("stitch quire"),
+        3022 => ctx.pastime("kettle stitch"),
+        3023 => ctx.pastime("chainmail stitch"),
+        3024 => ctx.pastime("headband stitch"),
+        3025 => ctx.pastime("guard bookblock"),
+        3026 => ctx.pastime("back bookblock"),
+        3027 => ctx.pastime("cover bookblock"),
+        3028 => ctx.pastime("case bookblock"),
+        3029 => ctx.pastime("label bookblock"),
+        3030 => ctx.pastime("paste endpaper"),
+        3031 => ctx.pastime("marble endpaper"),
+        3032 => ctx.pastime("sew bookmark"),
+        3033 => ctx.pastime("attach ribbon"),
+        3034 => ctx.pastime("attach clasp"),
+        3035 => ctx.pastime("punch signature"),
+        3036 => ctx.pastime("punch text block"),
+        3037 => ctx.pastime("trim edges"),
+        3038 => ctx.pastime("polish edges"),
+        3039 => ctx.pastime("gild edges"),
+        3040 => ctx.pastime("spray edges"),
+        3041 => ctx.pastime("sprinkle edges"),
+        3042 => ctx.pastime("stain edges"),
+        3043 => ctx.pastime("gauffer edges"),
+        3044 => ctx.pastime("color edges"),
+        3045 => ctx.pastime("proof pull"),
+        3046 => ctx.pastime("press pull"),
+        3047 => ctx.pastime("lock form"),
+        3048 => ctx.pastime("unlock form"),
+        3049 => ctx.pastime("spread ink"),
         _ => 0.0,
     }
 }

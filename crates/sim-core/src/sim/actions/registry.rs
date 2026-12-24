@@ -23,6 +23,7 @@ pub struct ActionDef {
     /// Unique id in `FIRST_REGISTERED_ID..=LAST_REGISTERED_ID`.
     pub id: usize,
     /// Short snake_case name, for logs and tooling.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub name: &'static str,
     /// Counted under this name in the action statistics.
     pub category: &'static str,
@@ -39,11 +40,6 @@ pub struct ActionDef {
 
 pub(super) fn all() -> &'static [&'static ActionDef] {
     registered::ALL
-}
-
-/// Every registered action as `(id, name)`, for tooling and docs.
-pub fn registered_actions() -> impl Iterator<Item = (usize, &'static str)> {
-    all().iter().map(|def| (def.id, def.name))
 }
 
 pub(super) fn find(action: usize) -> Option<&'static ActionDef> {

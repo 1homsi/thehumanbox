@@ -18,7 +18,7 @@ fn main() {
         "at least four ticks, a stride of at least one"
     );
     let mut sim = Simulation::new(seed);
-    sim.stride = stride;
+    sim.pace.stride = stride;
     let started = std::time::Instant::now();
     let mut next = ticks / 4;
     // People far from home in need: when it began, and how each spell ended.
@@ -75,7 +75,7 @@ fn main() {
                 packs().filter(|o| u32::from(o.inv_food) > o.carry_max()).count() as f64,
             );
             row("buried_wood", buried_wood as f64);
-            row("buildings", sim.buildings.len() as f64);
+            row("buildings", sim.settlements.buildings.len() as f64);
             row("extinct", f64::from(u8::from(alive == 0)));
             for (name, n) in [
                 ("births", h.births),
@@ -111,7 +111,8 @@ fn main() {
             ] {
                 row(
                     name,
-                    sim.animals
+                    sim.wildlife
+                        .animals
                         .iter()
                         .filter(|a| a.alive && kinds.contains(&a.kind))
                         .count() as f64,
@@ -141,7 +142,7 @@ fn main() {
 
 /// What gear and cairns came to.
 fn gear_rows(sim: &Simulation, row: &mut impl FnMut(&str, f64)) {
-    let tally = &sim.gear_tally;
+    let tally = &sim.people.gear_tally;
     let count = |r: usize, w: usize| {
         let c = if r == 4 {
             tally.passing[w]
@@ -158,7 +159,7 @@ fn gear_rows(sim: &Simulation, row: &mut impl FnMut(&str, f64)) {
             row(&format!("{name}_{tag}_units"), units as f64);
         }
     }
-    let w = &sim.waymark_tally;
+    let w = &sim.transport.waymark_tally;
     for (name, n) in [
         ("cairn_stones", w.raised),
         ("cairns_read", w.read),
@@ -170,7 +171,7 @@ fn gear_rows(sim: &Simulation, row: &mut impl FnMut(&str, f64)) {
     ] {
         row(name, n as f64);
     }
-    row("cairns_standing", sim.waymarks.len() as f64);
+    row("cairns_standing", sim.transport.waymarks.len() as f64);
     let adults: Vec<_> = sim
         .organisms
         .iter()

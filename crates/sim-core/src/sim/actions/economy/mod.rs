@@ -50,10 +50,10 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sim::government::{Government, GovernmentKind, Law, LawKind};
+    use crate::sim::settlements::buildings::BuildingKind;
     use crate::sim::simulation::Simulation;
     use crate::sim::spatial::SpatialIndex;
-    use crate::sim::tech::buildings::BuildingKind;
+    use crate::sim::tribes::government::{Government, GovernmentKind, Law, LawKind};
     use crate::world::tiles::Tile;
 
     #[test]
@@ -79,7 +79,7 @@ mod tests {
             kind: LawKind::Taxation,
             enacted_tick: 1,
         });
-        sim.governments.insert(lineage.into(), government);
+        sim.tribes.governments.insert(lineage.into(), government);
 
         let food_before: Vec<u8> = sim.organisms.iter().map(|organism| organism.inv_food).collect();
         let wealth_before: Vec<u32> = sim.organisms.iter().map(|organism| organism.wealth).collect();
@@ -90,8 +90,8 @@ mod tests {
         };
 
         assert!(reward > 0.0);
-        assert_eq!(sim.governments[lineage].treasury, 10);
-        assert_eq!(sim.governments[lineage].tax_receipts_pending, 0);
+        assert_eq!(sim.tribes.governments[lineage].treasury, 10);
+        assert_eq!(sim.tribes.governments[lineage].tax_receipts_pending, 0);
         assert_eq!(
             sim.organisms
                 .iter()
@@ -114,7 +114,7 @@ mod tests {
             apply(295, &mut ctx)
         };
         assert_eq!(second_reward, 0.0);
-        assert_eq!(sim.governments[lineage].treasury, 10);
+        assert_eq!(sim.tribes.governments[lineage].treasury, 10);
         assert_eq!(
             sim.organisms
                 .iter()
@@ -128,7 +128,7 @@ mod tests {
     fn market_stall_action_opens_a_real_project_and_unlocks_market_only_on_completion() {
         let mut sim = Simulation::new(0xEC_0002);
         sim.organisms.truncate(1);
-        sim.buildings.clear();
+        sim.settlements.buildings.clear();
         let lineage = sim.organisms[0].lineage_id;
         let (x, y) = (160, 160);
         let cost = BuildingKind::MarketStall.construction_cost();
@@ -153,23 +153,26 @@ mod tests {
         };
 
         assert!(reward > 0.0);
-        assert_eq!(sim.buildings.len(), 1);
-        assert_eq!(sim.buildings[0].kind, BuildingKind::MarketStall);
-        assert!(!sim.buildings[0].is_operational());
+        assert_eq!(sim.settlements.buildings.len(), 1);
+        assert_eq!(sim.settlements.buildings[0].kind, BuildingKind::MarketStall);
+        assert!(!sim.settlements.buildings[0].is_operational());
         assert!(!sim.organisms[0].discoveries.contains("market"));
         assert!(sim.events.iter().all(|event| event.etype != "built"));
 
-        sim.buildings[0].condition = 0.99;
+        sim.settlements.buildings[0].condition = 0.99;
         sim.tick_count = 20;
-        crate::sim::civ_tick::tick_civ(&mut sim, None);
+        crate::sim::simulation::civ_tick::tick_civ(&mut sim, None);
 
-        assert!(sim.buildings[0].is_operational());
+        assert!(sim.settlements.buildings[0].is_operational());
         assert!(sim.organisms[0].discoveries.contains("market_stall"));
         assert!(sim.organisms[0].discoveries.contains("market"));
         assert!(sim
             .events
             .iter()
             .any(|event| { event.etype == "built" && event.detail.contains("market_stall") }));
-        assert_eq!(sim.buildings[0].owner_lineage.as_deref(), Some(lineage.as_str()));
+        assert_eq!(
+            sim.settlements.buildings[0].owner_lineage.as_deref(),
+            Some(lineage.as_str())
+        );
     }
 }

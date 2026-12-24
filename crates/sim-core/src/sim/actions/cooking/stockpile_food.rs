@@ -1,7 +1,7 @@
 use super::super::ctx::ActionCtx;
 use crate::organism::organism::Organism;
-use crate::sim::buildings::{BuildingKind, BuildingList};
-use crate::sim::civ::land::village_stores::GRANARY_CAP;
+use crate::sim::economy::village_stores::GRANARY_CAP;
+use crate::sim::settlements::buildings::{BuildingKind, BuildingList};
 
 const PACK_RESERVE: u8 = 2;
 
@@ -37,12 +37,13 @@ pub(crate) fn destination(o: &Organism, buildings: &BuildingList) -> Option<usiz
 }
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    let Some(i) = destination(ctx.org(), &ctx.sim.buildings) else {
+    let Some(i) = destination(ctx.org(), &ctx.sim.settlements.buildings) else {
         return 0.0;
     };
-    let amount = u32::from(ctx.org().inv_food - PACK_RESERVE).min(GRANARY_CAP - ctx.sim.buildings[i].stock);
+    let amount = u32::from(ctx.org().inv_food - PACK_RESERVE)
+        .min(GRANARY_CAP - ctx.sim.settlements.buildings[i].stock);
     ctx.org_mut().inv_food -= amount as u8;
-    ctx.sim.buildings[i].stock += amount;
+    ctx.sim.settlements.buildings[i].stock += amount;
     ctx.think("putting spare food in the granary");
     ctx.discover("granaries", "stocked food for winter");
     0.004
@@ -51,18 +52,17 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sim::{
-        actions::try_apply,
-        buildings::Building,
-        civ::land::{village_fields::Tribe, village_stores::ration},
-        simulation::Simulation,
-        spatial::SpatialIndex,
-    };
+    use crate::sim::actions::try_apply;
+    use crate::sim::economy::village_stores::ration;
+    use crate::sim::farming::village_fields::Tribe;
+    use crate::sim::settlements::buildings::Building;
+    use crate::sim::simulation::Simulation;
+    use crate::sim::spatial::SpatialIndex;
 
     #[test]
     fn a_neighbour_can_eat_the_food_left_at_the_granary() {
         let mut s = Simulation::new(81);
-        s.buildings.clear();
+        s.settlements.buildings.clear();
         let o = &mut s.organisms[0];
         o.x = 100.;
         o.y = 100.;
@@ -76,31 +76,31 @@ mod tests {
         let store = |s: &mut Simulation| try_apply(s, 0, 146, 100, 100, &spatial).unwrap_or_default();
         let mut granary = Building::new(1, BuildingKind::Granary, 106, 100, Some(owner.to_string()), 0);
         granary.condition = 1.;
-        s.buildings.push(granary);
+        s.settlements.buildings.push(granary);
         assert_eq!(store(&mut s), 0.);
         let mut local = Building::new(2, BuildingKind::Granary, 101, 100, Some("other".into()), 0);
         local.condition = 1.;
-        s.buildings.push(local);
+        s.settlements.buildings.push(local);
         assert_eq!(store(&mut s), 0.);
-        s.buildings[1].owner_lineage = Some(owner);
-        s.buildings[1].damage = 1.;
+        s.settlements.buildings[1].owner_lineage = Some(owner);
+        s.settlements.buildings[1].damage = 1.;
         assert_eq!(store(&mut s), 0.);
-        s.buildings[1].damage = 0.;
+        s.settlements.buildings[1].damage = 0.;
         s.organisms[0].energy = 0.3;
         assert_eq!(store(&mut s), 0.);
         assert_eq!(s.organisms[0].inv_food, 5);
         s.organisms[0].energy = 0.9;
-        s.buildings[1].stock = GRANARY_CAP - 1;
+        s.settlements.buildings[1].stock = GRANARY_CAP - 1;
         assert!(store(&mut s) > 0.);
         assert_eq!(store(&mut s), 0.);
-        assert_eq!(s.buildings[1].stock, GRANARY_CAP);
+        assert_eq!(s.settlements.buildings[1].stock, GRANARY_CAP);
         assert_eq!(s.organisms[0].inv_food, 4);
-        assert_eq!(s.buildings[0].stock, 0);
-        s.buildings[1].stock = 0;
+        assert_eq!(s.settlements.buildings[0].stock, 0);
+        s.settlements.buildings[1].stock = 0;
         assert!(store(&mut s) > 0.);
         assert_eq!(store(&mut s), 0.);
         assert_eq!(s.organisms[0].inv_food, PACK_RESERVE);
-        assert_eq!(s.buildings[1].stock, 2);
+        assert_eq!(s.settlements.buildings[1].stock, 2);
         ration(
             &mut s,
             &Tribe {
@@ -110,6 +110,6 @@ mod tests {
             },
         );
         assert_eq!(s.organisms[1].inv_food, 1);
-        assert_eq!(s.buildings[1].stock, 1);
+        assert_eq!(s.settlements.buildings[1].stock, 1);
     }
 }

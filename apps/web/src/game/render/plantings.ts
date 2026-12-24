@@ -20,15 +20,6 @@ export interface PlantingCell {
   stage: number
 }
 
-export function decodePlantings(flat: readonly number[] | undefined): PlantingCell[] {
-  if (!flat || flat.length < 4) return []
-  const out: PlantingCell[] = []
-  for (let i = 0; i + 3 < flat.length; i += 4) {
-    out.push({ x: flat[i]!, y: flat[i + 1]!, kind: flat[i + 2]!, stage: flat[i + 3]! })
-  }
-  return out
-}
-
 type Ctx = CanvasRenderingContext2D
 
 function px(ctx: Ctx, x: number, y: number, w: number, h: number, c: string) {

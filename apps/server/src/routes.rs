@@ -264,6 +264,7 @@ pub async fn og_handler(State(s): State<AppState>) -> Result<impl IntoResponse, 
             });
         }
         let animals: Vec<OgAnimal> = sim
+            .wildlife
             .animals
             .iter()
             .filter(|a| a.alive)
@@ -607,9 +608,9 @@ pub async fn metrics_handler(State(s): State<AppState>) -> impl IntoResponse {
     };
 
     let pressure_n: u8 = match pressure {
-        crate::sim::memory_pressure::MemoryPressure::Normal => 0,
-        crate::sim::memory_pressure::MemoryPressure::Elevated => 1,
-        crate::sim::memory_pressure::MemoryPressure::Critical => 2,
+        crate::sim::people::memory_pressure::MemoryPressure::Normal => 0,
+        crate::sim::people::memory_pressure::MemoryPressure::Elevated => 1,
+        crate::sim::people::memory_pressure::MemoryPressure::Critical => 2,
     };
 
     let mut body = String::with_capacity(2048);
@@ -785,8 +786,14 @@ pub async fn health_handler(State(s): State<AppState>) -> impl IntoResponse {
     let last_full_age_ms = now.saturating_sub(last_full);
 
     let pressure = s.memory_watch.pressure();
-    let mem_critical = matches!(pressure, crate::sim::memory_pressure::MemoryPressure::Critical);
-    let mem_elevated = matches!(pressure, crate::sim::memory_pressure::MemoryPressure::Elevated);
+    let mem_critical = matches!(
+        pressure,
+        crate::sim::people::memory_pressure::MemoryPressure::Critical
+    );
+    let mem_elevated = matches!(
+        pressure,
+        crate::sim::people::memory_pressure::MemoryPressure::Elevated
+    );
 
     // Sim alive check. This must key off the *tick* heartbeat, not the
     // deep-full frame cadence: a deep full is emitted every 300 ticks

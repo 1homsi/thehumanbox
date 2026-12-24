@@ -4,39 +4,26 @@ pub mod calendar;
 pub mod command;
 pub mod config;
 pub mod cosmos;
-pub mod goals;
+pub mod culture;
+pub mod divine;
+pub mod economy;
+pub mod farming;
+pub mod health;
+pub mod knowledge;
+pub mod nature;
+pub mod pace;
 pub mod par;
-pub mod seasons;
+pub mod people;
+pub mod settlements;
 pub mod simulation;
 pub mod spatial;
 pub mod storage;
+pub mod transport;
+pub mod tribes;
 pub mod utils;
-pub mod world_events;
-
-pub mod agents;
-pub mod civ;
-pub mod tech;
+pub mod war;
+pub mod wildlife;
+pub mod wire;
 
 // Storage keeps its old paths (sim::persistence, sim::serialize).
 pub use storage::{persistence, serialize};
-
-pub use agents::age_stage;
-pub use agents::courtship;
-pub use agents::growth;
-pub use agents::memory_pressure;
-pub use agents::social;
-
-pub use civ::civ_tick;
-pub use civ::culture;
-pub use civ::economy;
-pub use civ::era;
-pub use civ::government;
-pub use civ::warfare;
-pub use civ::world_milestones;
-
-pub use tech::agriculture;
-pub use tech::buildings;
-pub use tech::language_tech;
-pub use tech::medicine;
-pub use tech::tech_progress;
-pub use tech::transportation;

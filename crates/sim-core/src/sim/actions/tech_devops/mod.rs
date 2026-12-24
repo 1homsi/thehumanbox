@@ -1,52 +1,26 @@
 pub mod annotate_logs;
-pub mod approve_pull_request;
-pub mod audit_dependency;
 pub mod audit_iam;
 pub mod audit_perm;
 pub mod audit_policy;
 pub mod audit_role;
 pub mod author_policy;
-pub mod backfill_data;
-pub mod bisect_bug;
-pub mod bump_dependency;
-pub mod cherry_pick_commit;
-pub mod close_pull_request;
-pub mod create_index;
 pub mod cut_release;
 pub mod draft_postmortem;
-pub mod drop_index;
-pub mod dual_write_data;
 pub mod filter_logs;
-pub mod flush_cache;
 pub mod grant_token;
 pub mod grep_logs;
 pub mod hotfix_emergency;
-pub mod lock_dependency;
-pub mod merge_pull_request;
-pub mod open_pull_request;
-pub mod patch_lib;
-pub mod prime_cache;
 pub mod pull_logs;
-pub mod rebase_branch;
-pub mod repartition_table;
-pub mod revert_commit;
 pub mod review_policy;
-pub mod review_pull_request;
 pub mod revoke_token;
 pub mod roll_back;
 pub mod roll_release;
 pub mod rotate_secret_devops;
-pub mod scan_dependency;
 pub mod scan_secrets;
-pub mod shadow_traffic;
 pub mod share_runbook;
-pub mod squash_commits;
-pub mod stamp_etag;
 pub mod tag_release;
 pub mod triage_pager;
 pub mod update_runbook;
-pub mod vendor_dependency;
-pub mod warm_cache;
 pub mod write_runbook;
 
 use super::ctx::ActionCtx;
@@ -67,12 +41,12 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         5531 => roll_release::apply(ctx),
         5532 => roll_back::apply(ctx),
         5533 => hotfix_emergency::apply(ctx),
-        5534 => patch_lib::apply(ctx),
-        5535 => bump_dependency::apply(ctx),
-        5536 => vendor_dependency::apply(ctx),
-        5537 => lock_dependency::apply(ctx),
-        5538 => audit_dependency::apply(ctx),
-        5539 => scan_dependency::apply(ctx),
+        5534 => ctx.study(0.004, "patch a library", "patch a library", 0.04),
+        5535 => ctx.study(0.004, "bump a dependency", "bump a dependency", 0.04),
+        5536 => ctx.study(0.004, "vendor a dependency", "vendor a dependency", 0.04),
+        5537 => ctx.study(0.004, "lock dependencies", "lock dependencies", 0.04),
+        5538 => ctx.study(0.004, "audit a dependency", "audit a dependency", 0.04),
+        5539 => ctx.study(0.004, "scan dependencies", "scan dependencies", 0.04),
         5540 => scan_secrets::apply(ctx),
         5541 => rotate_secret_devops::apply(ctx),
         5542 => revoke_token::apply(ctx),
@@ -83,26 +57,26 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         5547 => audit_policy::apply(ctx),
         5548 => author_policy::apply(ctx),
         5549 => review_policy::apply(ctx),
-        5550 => open_pull_request::apply(ctx),
-        5551 => review_pull_request::apply(ctx),
-        5552 => approve_pull_request::apply(ctx),
-        5553 => merge_pull_request::apply(ctx),
-        5554 => close_pull_request::apply(ctx),
-        5555 => rebase_branch::apply(ctx),
-        5556 => squash_commits::apply(ctx),
-        5557 => cherry_pick_commit::apply(ctx),
-        5558 => revert_commit::apply(ctx),
-        5559 => bisect_bug::apply(ctx),
-        5560 => create_index::apply(ctx),
-        5561 => drop_index::apply(ctx),
-        5562 => repartition_table::apply(ctx),
-        5563 => backfill_data::apply(ctx),
-        5564 => dual_write_data::apply(ctx),
-        5565 => shadow_traffic::apply(ctx),
-        5566 => warm_cache::apply(ctx),
-        5567 => prime_cache::apply(ctx),
-        5568 => flush_cache::apply(ctx),
-        5569 => stamp_etag::apply(ctx),
+        5550 => ctx.study(0.005, "open a pull request", "open a pull request", 0.04),
+        5551 => ctx.study(0.005, "review a pull request", "review a pull request", 0.04),
+        5552 => ctx.study(0.005, "approve a pull request", "approve a pull request", 0.04),
+        5553 => ctx.study(0.005, "merge a pull request", "merge a pull request", 0.04),
+        5554 => ctx.study(0.005, "close a pull request", "close a pull request", 0.04),
+        5555 => ctx.study(0.004, "rebase a branch", "rebase a branch", 0.04),
+        5556 => ctx.study(0.004, "squash commits", "squash commits", 0.04),
+        5557 => ctx.study(0.004, "cherry-pick a commit", "cherry-pick a commit", 0.04),
+        5558 => ctx.study(0.004, "revert a commit", "revert a commit", 0.04),
+        5559 => ctx.study(0.004, "bisect a bug", "bisect a bug", 0.04),
+        5560 => ctx.study(0.005, "create an index", "create an index", 0.05),
+        5561 => ctx.study(0.005, "drop an index", "drop an index", 0.05),
+        5562 => ctx.study(0.005, "repartition a table", "repartition a table", 0.05),
+        5563 => ctx.study(0.005, "backfill data", "backfill data", 0.05),
+        5564 => ctx.study(0.005, "dual-write data", "dual-write data", 0.05),
+        5565 => ctx.study(0.005, "shadow traffic", "shadow traffic", 0.05),
+        5566 => ctx.study(0.003, "warm cache", "warm cache", 0.03),
+        5567 => ctx.study(0.003, "prime cache", "prime cache", 0.03),
+        5568 => ctx.study(0.003, "flush cache", "flush cache", 0.03),
+        5569 => ctx.study(0.003, "stamp etag", "stamp etag", 0.03),
         _ => 0.0,
     }
 }

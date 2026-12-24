@@ -11,6 +11,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     } else {
         let hunter = ctx
             .sim
+            .wildlife
             .animals
             .iter()
             .filter(|a| a.is_hunting() && !a.away && !a.is_tame())
@@ -60,7 +61,7 @@ mod tests {
     fn neighborhood() -> Simulation {
         let mut s = Simulation::new(81);
         s.tick_count = 200;
-        s.animals.clear();
+        s.wildlife.animals.clear();
         s.organisms.truncate(4);
         for (o, x) in s.organisms.iter_mut().zip([100., 101., 105., 107.]) {
             o.x = x;
@@ -103,12 +104,12 @@ mod tests {
         let mut s = neighborhood();
         let mut wolf = Animal::new(1, 104., 100., AnimalKind::Wolf);
         wolf.energy = 1.;
-        s.animals.push(wolf);
+        s.wildlife.animals.push(wolf);
         assert_eq!(call(&mut s), 0.);
-        s.animals[0].energy = 0.3;
-        s.animals[0].sleeping = true;
+        s.wildlife.animals[0].energy = 0.3;
+        s.wildlife.animals[0].sleeping = true;
         assert_eq!(call(&mut s), 0.);
-        s.animals[0].sleeping = false;
+        s.wildlife.animals[0].sleeping = false;
         s.tick_count = 500;
         assert_eq!(call(&mut s), 0.);
         s.tick_count = 800;

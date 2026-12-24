@@ -1,8 +1,8 @@
 use super::super::ctx::ActionCtx;
 use super::{start_project, ProjectSpec};
-use crate::sim::civ::civ_tick::{lineage_can_afford_construction, wants_longhouse, wants_manor};
-use crate::sim::era::Era;
-use crate::sim::tech::buildings::BuildingKind;
+use crate::sim::settlements::buildings::BuildingKind;
+use crate::sim::simulation::civ_tick::{lineage_can_afford_construction, wants_longhouse, wants_manor};
+use crate::sim::tribes::eras::Era;
 use crate::world::tiles::Tile;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
@@ -10,16 +10,16 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         return 0.0;
     }
     // Nobody raises a hut while the tribe already has a bed for everyone.
-    if !crate::sim::civ::vacancy::short_of_housing(ctx.sim, &ctx.lid) {
+    if !crate::sim::settlements::vacancy::short_of_housing(ctx.sim, &ctx.lid) {
         ctx.think("there is room enough at home");
         return 0.0;
     }
-    if crate::sim::civ::civ_tick::construction_capped(ctx.sim) {
+    if crate::sim::simulation::civ_tick::construction_capped(ctx.sim) {
         return 0.0;
     }
 
     // Reward scales with environmental need: storm exposure and poor health
-    let weather_kind = ctx.sim.weather.kind;
+    let weather_kind = ctx.sim.nature.weather.kind;
     let health = ctx.sim.organisms[ctx.idx].health;
     let storm_bonus = if weather_kind >= 2 {
         0.12
@@ -35,6 +35,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let lid = ctx.lid.clone();
     let era = ctx
         .sim
+        .tribes
         .lineage_eras
         .get(lid.as_str())
         .copied()

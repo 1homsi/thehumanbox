@@ -3,7 +3,7 @@ use crate::math::DetMath;
 
 impl Organism {
     pub fn is_rooted(&self) -> bool {
-        use crate::sim::agents::routine::Group;
+        use crate::sim::people::routine::Group;
         self.routine.is_some_and(|r| {
             r.group != Group::Worker || r.centre.is_some() || r.workshop.is_some() || r.work_spot.is_some()
         })

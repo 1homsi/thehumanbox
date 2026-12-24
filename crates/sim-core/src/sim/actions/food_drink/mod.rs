@@ -1,108 +1,57 @@
-pub mod age_cheese;
-pub mod bake_pastry;
-pub mod bake_pie;
-pub mod bake_tart;
-pub mod blend_spice;
-pub mod boil_caramel;
-pub mod boil_jam;
-pub mod braid_challah;
-pub mod brew_ale;
-pub mod brew_cider;
-pub mod brew_mead;
-pub mod brew_porter;
-pub mod brew_wine_home;
-pub mod candy_fruit;
-pub mod churn_butter;
-pub mod clot_cream;
-pub mod crush_garlic;
-pub mod cure_bacon;
-pub mod deglaze_pan;
-pub mod distill_brandy;
-pub mod distill_whiskey;
-pub mod dry_apricot;
-pub mod ferment_cabbage;
-pub mod ferment_kimchi;
-pub mod ferment_kvass;
-pub mod fry_donut;
-pub mod fry_fritter;
-pub mod glaze_pastry;
-pub mod grind_pepper;
-pub mod infuse_oil;
-pub mod julienne_carrot;
-pub mod knead_pretzel;
-pub mod mince_herb;
-pub mod mold_cheese;
-pub mod pickle_cucumber;
-pub mod pickle_egg;
-pub mod pour_syrup;
-pub mod press_cheese;
-pub mod pull_taffy;
-pub mod roast_chestnuts;
-pub mod roast_coffee_beans;
-pub mod salt_fish;
-pub mod shape_baguette;
-pub mod slow_roast_meat;
-pub mod smoke_fish;
-pub mod smoke_meat;
-pub mod spin_sugar;
-pub mod steep_tisane;
-pub mod toast_seed;
-pub mod whip_cream;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        1140 => slow_roast_meat::apply(ctx),
-        1141 => smoke_fish::apply(ctx),
-        1142 => smoke_meat::apply(ctx),
-        1143 => cure_bacon::apply(ctx),
-        1144 => salt_fish::apply(ctx),
-        1145 => pickle_cucumber::apply(ctx),
-        1146 => pickle_egg::apply(ctx),
-        1147 => ferment_cabbage::apply(ctx),
-        1148 => ferment_kimchi::apply(ctx),
-        1149 => ferment_kvass::apply(ctx),
-        1150 => brew_cider::apply(ctx),
-        1151 => brew_mead::apply(ctx),
-        1152 => brew_wine_home::apply(ctx),
-        1153 => brew_ale::apply(ctx),
-        1154 => brew_porter::apply(ctx),
-        1155 => distill_brandy::apply(ctx),
-        1156 => distill_whiskey::apply(ctx),
-        1157 => blend_spice::apply(ctx),
-        1158 => grind_pepper::apply(ctx),
-        1159 => roast_coffee_beans::apply(ctx),
-        1160 => steep_tisane::apply(ctx),
-        1161 => infuse_oil::apply(ctx),
-        1162 => whip_cream::apply(ctx),
-        1163 => churn_butter::apply(ctx),
-        1164 => clot_cream::apply(ctx),
-        1165 => press_cheese::apply(ctx),
-        1166 => mold_cheese::apply(ctx),
-        1167 => age_cheese::apply(ctx),
-        1168 => boil_jam::apply(ctx),
-        1169 => roast_chestnuts::apply(ctx),
-        1170 => candy_fruit::apply(ctx),
-        1171 => dry_apricot::apply(ctx),
-        1172 => bake_pie::apply(ctx),
-        1173 => bake_tart::apply(ctx),
-        1174 => bake_pastry::apply(ctx),
-        1175 => fry_donut::apply(ctx),
-        1176 => fry_fritter::apply(ctx),
-        1177 => knead_pretzel::apply(ctx),
-        1178 => braid_challah::apply(ctx),
-        1179 => shape_baguette::apply(ctx),
-        1180 => glaze_pastry::apply(ctx),
-        1181 => pour_syrup::apply(ctx),
-        1182 => spin_sugar::apply(ctx),
-        1183 => boil_caramel::apply(ctx),
-        1184 => pull_taffy::apply(ctx),
-        1185 => toast_seed::apply(ctx),
-        1186 => crush_garlic::apply(ctx),
-        1187 => mince_herb::apply(ctx),
-        1188 => julienne_carrot::apply(ctx),
-        1189 => deglaze_pan::apply(ctx),
+        1140 => ctx.pastime("slow roast meat"),
+        1141 => ctx.pastime("smoke fish"),
+        1142 => ctx.pastime("smoke meat"),
+        1143 => ctx.pastime("cure bacon"),
+        1144 => ctx.pastime("salt fish"),
+        1145 => ctx.pastime("pickle cucumber"),
+        1146 => ctx.pastime("pickle egg"),
+        1147 => ctx.pastime("ferment cabbage"),
+        1148 => ctx.pastime("ferment kimchi"),
+        1149 => ctx.pastime("ferment kvass"),
+        1150 => ctx.pastime("brew cider"),
+        1151 => ctx.pastime("brew mead"),
+        1152 => ctx.pastime("brew wine home"),
+        1153 => ctx.pastime("brew ale"),
+        1154 => ctx.pastime("brew porter"),
+        1155 => ctx.pastime("distill brandy"),
+        1156 => ctx.pastime("distill whiskey"),
+        1157 => ctx.pastime("blend spice"),
+        1158 => ctx.pastime("grind pepper"),
+        1159 => ctx.pastime("roast coffee beans"),
+        1160 => ctx.pastime("steep tisane"),
+        1161 => ctx.pastime("infuse oil"),
+        1162 => ctx.pastime("whip cream"),
+        1163 => ctx.pastime("churn butter"),
+        1164 => ctx.pastime("clot cream"),
+        1165 => ctx.pastime("press cheese"),
+        1166 => ctx.pastime("mold cheese"),
+        1167 => ctx.pastime("age cheese"),
+        1168 => ctx.pastime("boil jam"),
+        1169 => ctx.pastime("roast chestnuts"),
+        1170 => ctx.pastime("candy fruit"),
+        1171 => ctx.pastime("dry apricot"),
+        1172 => ctx.pastime("bake pie"),
+        1173 => ctx.pastime("bake tart"),
+        1174 => ctx.pastime("bake pastry"),
+        1175 => ctx.pastime("fry donut"),
+        1176 => ctx.pastime("fry fritter"),
+        1177 => ctx.pastime("knead pretzel"),
+        1178 => ctx.pastime("braid challah"),
+        1179 => ctx.pastime("shape baguette"),
+        1180 => ctx.pastime("glaze pastry"),
+        1181 => ctx.pastime("pour syrup"),
+        1182 => ctx.pastime("spin sugar"),
+        1183 => ctx.pastime("boil caramel"),
+        1184 => ctx.pastime("pull taffy"),
+        1185 => ctx.pastime("toast seed"),
+        1186 => ctx.pastime("crush garlic"),
+        1187 => ctx.pastime("mince herb"),
+        1188 => ctx.pastime("julienne carrot"),
+        1189 => ctx.pastime("deglaze pan"),
         _ => 0.0,
     }
 }

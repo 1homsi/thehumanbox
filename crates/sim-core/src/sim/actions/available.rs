@@ -1,7 +1,8 @@
 use super::action_set::range_bits;
 use super::*;
 
-pub fn available_actions(
+#[cfg(test)]
+pub(crate) fn available_actions(
     sim: &Simulation,
     idx: usize,
     ix: i32,
@@ -403,8 +404,8 @@ fn action_passes_judges(
                 && religion_expanded::action_is_possible(sim, idx, action, nearby, sim.tick_count)
                 && sightings::action_is_possible(sim, action, ix, iy)
                 && relationships_deep::action_is_possible(sim, idx, action, nearby)
-                && crate::sim::civ::trade_routes::action_is_possible(sim, idx, action, nearby)
-                && (action != 2704 || crate::sim::civ::trade_routes::can_dispatch_caravan(sim, idx))))
+                && crate::sim::economy::trade_routes::action_is_possible(sim, idx, action, nearby)
+                && (action != 2704 || crate::sim::economy::trade_routes::can_dispatch_caravan(sim, idx))))
         && registry::is_possible(sim, idx, action, ix, iy)
 }
 

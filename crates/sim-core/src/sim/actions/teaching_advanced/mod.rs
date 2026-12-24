@@ -1,108 +1,57 @@
-pub mod assign_homework;
-pub mod award_certificate;
-pub mod coach_one_on_one;
-pub mod demo_experiment;
-pub mod demo_procedure;
-pub mod demo_technique;
-pub mod drill_basics_class;
-pub mod drill_skill_repeat;
-pub mod facilitate_circle;
-pub mod facilitate_critique;
-pub mod facilitate_debate;
-pub mod facilitate_discussion;
-pub mod facilitate_review;
-pub mod give_oral_exam;
-pub mod give_practical;
-pub mod give_test;
-pub mod grade_paper;
-pub mod grade_quiz;
-pub mod lead_seminar;
-pub mod lead_workshop;
-pub mod lecture_class;
-pub mod meet_with_apprentice_parent;
-pub mod meet_with_guardian;
-pub mod meet_with_kin;
-pub mod meet_with_parent;
-pub mod meet_with_ward;
-pub mod model_solving;
-pub mod model_thinking;
-pub mod plan_curriculum;
-pub mod plan_lesson;
-pub mod plan_term;
-pub mod plan_unit;
-pub mod plan_year;
-pub mod proctor_exam;
-pub mod publish_class_anthology;
-pub mod publish_class_book;
-pub mod publish_class_journal;
-pub mod publish_class_paper;
-pub mod publish_class_play;
-pub mod scout_student_interest;
-pub mod scout_student_pace;
-pub mod scout_student_strength;
-pub mod scout_student_style;
-pub mod scout_student_weakness;
-pub mod supervise_lab;
-pub mod tutor_struggling_student;
-pub mod write_diploma;
-pub mod write_evaluation;
-pub mod write_progress_report;
-pub mod write_recommendation;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        3360 => lecture_class::apply(ctx),
-        3361 => lead_seminar::apply(ctx),
-        3362 => lead_workshop::apply(ctx),
-        3363 => coach_one_on_one::apply(ctx),
-        3364 => tutor_struggling_student::apply(ctx),
-        3365 => drill_basics_class::apply(ctx),
-        3366 => drill_skill_repeat::apply(ctx),
-        3367 => assign_homework::apply(ctx),
-        3368 => grade_paper::apply(ctx),
-        3369 => grade_quiz::apply(ctx),
-        3370 => give_test::apply(ctx),
-        3371 => give_oral_exam::apply(ctx),
-        3372 => give_practical::apply(ctx),
-        3373 => proctor_exam::apply(ctx),
-        3374 => supervise_lab::apply(ctx),
-        3375 => demo_experiment::apply(ctx),
-        3376 => demo_technique::apply(ctx),
-        3377 => demo_procedure::apply(ctx),
-        3378 => model_thinking::apply(ctx),
-        3379 => model_solving::apply(ctx),
-        3380 => facilitate_discussion::apply(ctx),
-        3381 => facilitate_debate::apply(ctx),
-        3382 => facilitate_circle::apply(ctx),
-        3383 => facilitate_critique::apply(ctx),
-        3384 => facilitate_review::apply(ctx),
-        3385 => plan_lesson::apply(ctx),
-        3386 => plan_unit::apply(ctx),
-        3387 => plan_term::apply(ctx),
-        3388 => plan_year::apply(ctx),
-        3389 => plan_curriculum::apply(ctx),
-        3390 => scout_student_strength::apply(ctx),
-        3391 => scout_student_weakness::apply(ctx),
-        3392 => scout_student_interest::apply(ctx),
-        3393 => scout_student_pace::apply(ctx),
-        3394 => scout_student_style::apply(ctx),
-        3395 => meet_with_parent::apply(ctx),
-        3396 => meet_with_apprentice_parent::apply(ctx),
-        3397 => meet_with_kin::apply(ctx),
-        3398 => meet_with_ward::apply(ctx),
-        3399 => meet_with_guardian::apply(ctx),
-        3400 => write_recommendation::apply(ctx),
-        3401 => write_evaluation::apply(ctx),
-        3402 => write_progress_report::apply(ctx),
-        3403 => write_diploma::apply(ctx),
-        3404 => award_certificate::apply(ctx),
-        3405 => publish_class_journal::apply(ctx),
-        3406 => publish_class_paper::apply(ctx),
-        3407 => publish_class_anthology::apply(ctx),
-        3408 => publish_class_book::apply(ctx),
-        3409 => publish_class_play::apply(ctx),
+        3360 => ctx.pastime("lecture class"),
+        3361 => ctx.pastime("lead seminar"),
+        3362 => ctx.pastime("lead workshop"),
+        3363 => ctx.pastime("coach one on one"),
+        3364 => ctx.pastime("tutor struggling student"),
+        3365 => ctx.pastime("drill basics class"),
+        3366 => ctx.pastime("drill skill repeat"),
+        3367 => ctx.pastime("assign homework"),
+        3368 => ctx.pastime("grade paper"),
+        3369 => ctx.pastime("grade quiz"),
+        3370 => ctx.pastime("give test"),
+        3371 => ctx.pastime("give oral exam"),
+        3372 => ctx.pastime("give practical"),
+        3373 => ctx.pastime("proctor exam"),
+        3374 => ctx.pastime("supervise lab"),
+        3375 => ctx.pastime("demo experiment"),
+        3376 => ctx.pastime("demo technique"),
+        3377 => ctx.pastime("demo procedure"),
+        3378 => ctx.pastime("model thinking"),
+        3379 => ctx.pastime("model solving"),
+        3380 => ctx.pastime("facilitate discussion"),
+        3381 => ctx.pastime("facilitate debate"),
+        3382 => ctx.pastime("facilitate circle"),
+        3383 => ctx.pastime("facilitate critique"),
+        3384 => ctx.pastime("facilitate review"),
+        3385 => ctx.pastime("plan lesson"),
+        3386 => ctx.pastime("plan unit"),
+        3387 => ctx.pastime("plan term"),
+        3388 => ctx.pastime("plan year"),
+        3389 => ctx.pastime("plan curriculum"),
+        3390 => ctx.pastime("scout student strength"),
+        3391 => ctx.pastime("scout student weakness"),
+        3392 => ctx.pastime("scout student interest"),
+        3393 => ctx.pastime("scout student pace"),
+        3394 => ctx.pastime("scout student style"),
+        3395 => ctx.pastime("meet with parent"),
+        3396 => ctx.pastime("meet with apprentice parent"),
+        3397 => ctx.pastime("meet with kin"),
+        3398 => ctx.pastime("meet with ward"),
+        3399 => ctx.pastime("meet with guardian"),
+        3400 => ctx.pastime("write recommendation"),
+        3401 => ctx.pastime("write evaluation"),
+        3402 => ctx.pastime("write progress report"),
+        3403 => ctx.pastime("write diploma"),
+        3404 => ctx.pastime("award certificate"),
+        3405 => ctx.pastime("publish class journal"),
+        3406 => ctx.pastime("publish class paper"),
+        3407 => ctx.pastime("publish class anthology"),
+        3408 => ctx.pastime("publish class book"),
+        3409 => ctx.pastime("publish class play"),
         _ => 0.0,
     }
 }

@@ -10,6 +10,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     };
     let Some(religion_name) = ctx
         .sim
+        .culture
         .religions
         .iter()
         .find(|religion| religion.id == religion_id)

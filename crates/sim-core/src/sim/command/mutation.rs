@@ -1,6 +1,6 @@
 use super::Simulation;
 use crate::math::DetMath;
-use crate::sim::world_events::push_event;
+use crate::sim::nature::world_events::push_event;
 use rand::RngExt;
 
 /// How far from the click a person may be and still be the one changed, in tiles.

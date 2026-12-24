@@ -1,108 +1,57 @@
-pub mod air_sample;
-pub mod band_bird;
-pub mod beating_sheet;
-pub mod cast_net;
-pub mod collect_sample;
-pub mod dip_net;
-pub mod dropper_aspirator;
-pub mod field_notebook;
-pub mod gill_net;
-pub mod hand_seine;
-pub mod ink_label;
-pub mod leaf_litter_sample;
-pub mod line_transect;
-pub mod mark_release;
-pub mod microchip_animal;
-pub mod moon_log;
-pub mod mount_specimen;
-pub mod net_beetle;
-pub mod net_butterfly;
-pub mod observe_count;
-pub mod permanent_plot;
-pub mod pitfall_trap;
-pub mod point_count;
-pub mod press_specimen;
-pub mod pull_net;
-pub mod pull_trap;
-pub mod radio_collar_animal;
-pub mod radio_track_signal;
-pub mod recapture_mark;
-pub mod retrieve_camera_trap;
-pub mod seine_net;
-pub mod set_camera_trap;
-pub mod set_crayfish_trap;
-pub mod set_minnow_trap;
-pub mod sketch_field;
-pub mod soil_core_sample;
-pub mod stream_flow_log;
-pub mod sun_log;
-pub mod tag_fish;
-pub mod tag_mammal;
-pub mod tag_reptile;
-pub mod tag_specimen;
-pub mod tide_log;
-pub mod trap_passerine;
-pub mod trap_small_mammal;
-pub mod trawl_fish;
-pub mod vegetation_plot;
-pub mod voucher_specimen;
-pub mod water_sample;
-pub mod weather_log;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        4200 => set_camera_trap::apply(ctx),
-        4201 => retrieve_camera_trap::apply(ctx),
-        4202 => field_notebook::apply(ctx),
-        4203 => sketch_field::apply(ctx),
-        4204 => collect_sample::apply(ctx),
-        4205 => press_specimen::apply(ctx),
-        4206 => ink_label::apply(ctx),
-        4207 => voucher_specimen::apply(ctx),
-        4208 => mount_specimen::apply(ctx),
-        4209 => tag_specimen::apply(ctx),
-        4210 => band_bird::apply(ctx),
-        4211 => tag_fish::apply(ctx),
-        4212 => tag_reptile::apply(ctx),
-        4213 => tag_mammal::apply(ctx),
-        4214 => microchip_animal::apply(ctx),
-        4215 => radio_collar_animal::apply(ctx),
-        4216 => radio_track_signal::apply(ctx),
-        4217 => trap_small_mammal::apply(ctx),
-        4218 => trap_passerine::apply(ctx),
-        4219 => net_butterfly::apply(ctx),
-        4220 => net_beetle::apply(ctx),
-        4221 => pitfall_trap::apply(ctx),
-        4222 => dropper_aspirator::apply(ctx),
-        4223 => beating_sheet::apply(ctx),
-        4224 => seine_net::apply(ctx),
-        4225 => trawl_fish::apply(ctx),
-        4226 => gill_net::apply(ctx),
-        4227 => dip_net::apply(ctx),
-        4228 => hand_seine::apply(ctx),
-        4229 => cast_net::apply(ctx),
-        4230 => set_minnow_trap::apply(ctx),
-        4231 => set_crayfish_trap::apply(ctx),
-        4232 => pull_trap::apply(ctx),
-        4233 => pull_net::apply(ctx),
-        4234 => mark_release::apply(ctx),
-        4235 => recapture_mark::apply(ctx),
-        4236 => observe_count::apply(ctx),
-        4237 => line_transect::apply(ctx),
-        4238 => point_count::apply(ctx),
-        4239 => vegetation_plot::apply(ctx),
-        4240 => permanent_plot::apply(ctx),
-        4241 => leaf_litter_sample::apply(ctx),
-        4242 => soil_core_sample::apply(ctx),
-        4243 => water_sample::apply(ctx),
-        4244 => air_sample::apply(ctx),
-        4245 => weather_log::apply(ctx),
-        4246 => stream_flow_log::apply(ctx),
-        4247 => tide_log::apply(ctx),
-        4248 => moon_log::apply(ctx),
-        4249 => sun_log::apply(ctx),
+        4200 => ctx.pastime("set camera trap"),
+        4201 => ctx.pastime("retrieve camera trap"),
+        4202 => ctx.pastime("field notebook"),
+        4203 => ctx.pastime("sketch field"),
+        4204 => ctx.pastime("collect sample"),
+        4205 => ctx.pastime("press specimen"),
+        4206 => ctx.pastime("ink label"),
+        4207 => ctx.pastime("voucher specimen"),
+        4208 => ctx.pastime("mount specimen"),
+        4209 => ctx.pastime("tag specimen"),
+        4210 => ctx.pastime("band bird"),
+        4211 => ctx.pastime("tag fish"),
+        4212 => ctx.pastime("tag reptile"),
+        4213 => ctx.pastime("tag mammal"),
+        4214 => ctx.pastime("microchip animal"),
+        4215 => ctx.pastime("radio collar animal"),
+        4216 => ctx.pastime("radio track signal"),
+        4217 => ctx.pastime("trap small mammal"),
+        4218 => ctx.pastime("trap passerine"),
+        4219 => ctx.pastime("net butterfly"),
+        4220 => ctx.pastime("net beetle"),
+        4221 => ctx.pastime("pitfall trap"),
+        4222 => ctx.pastime("dropper aspirator"),
+        4223 => ctx.pastime("beating sheet"),
+        4224 => ctx.pastime("seine net"),
+        4225 => ctx.pastime("trawl fish"),
+        4226 => ctx.pastime("gill net"),
+        4227 => ctx.pastime("dip net"),
+        4228 => ctx.pastime("hand seine"),
+        4229 => ctx.pastime("cast net"),
+        4230 => ctx.pastime("set minnow trap"),
+        4231 => ctx.pastime("set crayfish trap"),
+        4232 => ctx.pastime("pull trap"),
+        4233 => ctx.pastime("pull net"),
+        4234 => ctx.pastime("mark release"),
+        4235 => ctx.pastime("recapture mark"),
+        4236 => ctx.pastime("observe count"),
+        4237 => ctx.pastime("line transect"),
+        4238 => ctx.pastime("point count"),
+        4239 => ctx.pastime("vegetation plot"),
+        4240 => ctx.pastime("permanent plot"),
+        4241 => ctx.pastime("leaf litter sample"),
+        4242 => ctx.pastime("soil core sample"),
+        4243 => ctx.pastime("water sample"),
+        4244 => ctx.pastime("air sample"),
+        4245 => ctx.pastime("weather log"),
+        4246 => ctx.pastime("stream flow log"),
+        4247 => ctx.pastime("tide log"),
+        4248 => ctx.pastime("moon log"),
+        4249 => ctx.pastime("sun log"),
         _ => 0.0,
     }
 }

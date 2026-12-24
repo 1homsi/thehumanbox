@@ -1,7 +1,7 @@
 use super::simulation::Simulation;
-use crate::sim::age_stage::AgeStage;
-use crate::sim::era::Era;
-use crate::sim::tech::buildings::{BuildingFunction, BuildingKind};
+use crate::sim::people::age_stage::AgeStage;
+use crate::sim::settlements::buildings::{BuildingFunction, BuildingKind};
+use crate::sim::tribes::eras::Era;
 use crate::world::tiles::Tile;
 use ctx::ActionCtx;
 
@@ -15,6 +15,7 @@ mod bonus;
 #[cfg(test)]
 mod building_index_tests;
 mod eligibility;
+mod plain;
 #[cfg(test)]
 mod plan_tests;
 mod registered;
@@ -26,14 +27,16 @@ mod sightings;
 mod tests;
 
 use action_set::ActionSet;
-pub use available::{available_actions, available_actions_into, best_next_q};
+#[cfg(test)]
+pub(crate) use available::available_actions;
+pub use available::{available_actions_into, best_next_q};
 use band_table::*;
 use band_types::*;
 use base_bands::*;
 use bonus::*;
 use eligibility::*;
 use registry::ActionDef;
-pub use registry::{registered_actions, FIRST_REGISTERED_ID, LAST_REGISTERED_ID};
+pub use registry::{FIRST_REGISTERED_ID, LAST_REGISTERED_ID};
 use reservation::*;
 pub(crate) use resolved::discovery_bit;
 use resolved::{OrgGate, ResolvedBand, LAZY_BRIDGE_MATERIALS, LAZY_BRIDGE_SITE, LAZY_NEAR_HUT};
@@ -130,7 +133,8 @@ fn records_experiment(action: usize) -> bool {
         )
 }
 
-pub fn try_apply(
+#[cfg(test)]
+pub(crate) fn try_apply(
     sim: &mut Simulation,
     idx: usize,
     action: usize,

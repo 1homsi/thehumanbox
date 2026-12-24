@@ -1,111 +1,65 @@
-pub mod apprentice_to_master;
 pub mod bake_for_sale;
-pub mod balance_books;
-pub mod barter_for_stock;
 pub mod carry_water_for_pay;
-pub mod cashier_count;
-pub mod catalog_inventory;
-pub mod check_ledger;
-pub mod collect_debt;
-pub mod count_inventory;
-pub mod cut_garment;
-pub mod deliver_message;
-pub mod dictate_letter;
-pub mod draft_memo;
-pub mod dye_cloth;
-pub mod file_papers;
-pub mod forge_hinge;
-pub mod forge_nail;
-pub mod handle_complaint;
-pub mod haul_load;
-pub mod inspect_goods;
-pub mod keep_watch;
-pub mod load_cart;
-pub mod measure_cloth;
-pub mod measure_customer;
-pub mod mend_clothes_for_pay;
-pub mod mend_pot;
 pub mod mend_roof_for_pay;
-pub mod mend_shoe;
-pub mod patrol_route;
-pub mod pay_debt;
-pub mod pour_drink;
-pub mod pour_oil;
-pub mod price_goods;
 pub mod roast_for_sale;
-pub mod run_errand;
-pub mod seal_letter;
 pub mod serve_table;
-pub mod sharpen_blade;
-pub mod sharpen_tools;
-pub mod shoe_horse;
-pub mod sound_horn;
-pub mod stamp_seal;
-pub mod stitch_seam;
 mod street_kitchen;
-pub mod sweep_floor_shop;
-pub mod sweep_shop;
-pub mod temper_blade;
-pub mod train_apprentice;
-pub mod unload_cart;
-pub mod wash_pots_for_pay;
-pub mod weigh_grain;
 
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        780 => file_papers::apply(ctx),
-        781 => count_inventory::apply(ctx),
-        782 => check_ledger::apply(ctx),
-        783 => balance_books::apply(ctx),
-        784 => draft_memo::apply(ctx),
-        785 => seal_letter::apply(ctx),
-        786 => dictate_letter::apply(ctx),
-        787 => mend_clothes_for_pay::apply(ctx),
-        788 => shoe_horse::apply(ctx),
-        789 => forge_nail::apply(ctx),
-        790 => forge_hinge::apply(ctx),
-        791 => sharpen_blade::apply(ctx),
-        792 => temper_blade::apply(ctx),
-        793 => dye_cloth::apply(ctx),
-        794 => cut_garment::apply(ctx),
-        795 => measure_customer::apply(ctx),
-        796 => stitch_seam::apply(ctx),
+        780 => ctx.pastime("file papers"),
+        781 => ctx.pastime("count inventory"),
+        782 => ctx.pastime("check ledger"),
+        783 => ctx.pastime("balance books"),
+        784 => ctx.pastime("draft memo"),
+        785 => ctx.pastime("seal letter"),
+        786 => ctx.pastime("dictate letter"),
+        787 => ctx.pastime("mend clothes for pay"),
+        788 => ctx.pastime("shoe horse"),
+        789 => ctx.pastime("forge nail"),
+        790 => ctx.pastime("forge hinge"),
+        791 => ctx.pastime("sharpen blade"),
+        792 => ctx.pastime("temper blade"),
+        793 => ctx.pastime("dye cloth"),
+        794 => ctx.pastime("cut garment"),
+        795 => ctx.pastime("measure customer"),
+        796 => ctx.pastime("stitch seam"),
         797 => bake_for_sale::apply(ctx),
         798 => roast_for_sale::apply(ctx),
         799 => serve_table::apply(ctx),
-        800 => cashier_count::apply(ctx),
-        801 => handle_complaint::apply(ctx),
-        802 => train_apprentice::apply(ctx),
-        803 => apprentice_to_master::apply(ctx),
-        804 => inspect_goods::apply(ctx),
-        805 => stamp_seal::apply(ctx),
-        806 => weigh_grain::apply(ctx),
-        807 => measure_cloth::apply(ctx),
-        808 => pour_drink::apply(ctx),
-        809 => pour_oil::apply(ctx),
-        810 => sharpen_tools::apply(ctx),
-        811 => mend_pot::apply(ctx),
-        812 => mend_shoe::apply(ctx),
+        800 => ctx.pastime("cashier count"),
+        801 => ctx.pastime("handle complaint"),
+        802 => ctx.pastime("train apprentice"),
+        803 => ctx.pastime("apprentice to master"),
+        804 => ctx.pastime("inspect goods"),
+        805 => ctx.pastime("stamp seal"),
+        806 => ctx.pastime("weigh grain"),
+        807 => ctx.pastime("measure cloth"),
+        808 => ctx.pastime("pour drink"),
+        809 => ctx.pastime("pour oil"),
+        810 => ctx.pastime("sharpen tools"),
+        811 => ctx.pastime("mend pot"),
+        812 => ctx.pastime("mend shoe"),
         813 => mend_roof_for_pay::apply(ctx),
-        814 => haul_load::apply(ctx),
+        814 => ctx.pastime("haul load"),
         815 => carry_water_for_pay::apply(ctx),
-        816 => deliver_message::apply(ctx),
-        817 => run_errand::apply(ctx),
-        818 => wash_pots_for_pay::apply(ctx),
-        819 => sweep_shop::apply(ctx),
-        820 => unload_cart::apply(ctx),
-        821 => load_cart::apply(ctx),
-        822 => catalog_inventory::apply(ctx),
-        823 => price_goods::apply(ctx),
-        824 => barter_for_stock::apply(ctx),
-        825 => collect_debt::apply(ctx),
-        826 => pay_debt::apply(ctx),
-        827 => patrol_route::apply(ctx),
-        828 => sound_horn::apply(ctx),
-        829 => keep_watch::apply(ctx),
-        830 => sweep_floor_shop::apply(ctx),
+        816 => ctx.pastime("deliver message"),
+        817 => ctx.pastime("run errand"),
+        818 => ctx.pastime("wash pots for pay"),
+        819 => ctx.pastime("sweep shop"),
+        820 => ctx.pastime("unload cart"),
+        821 => ctx.pastime("load cart"),
+        822 => ctx.pastime("catalog inventory"),
+        823 => ctx.pastime("price goods"),
+        824 => ctx.pastime("barter for stock"),
+        825 => ctx.pastime("collect debt"),
+        826 => ctx.pastime("pay debt"),
+        827 => ctx.pastime("patrol route"),
+        828 => ctx.pastime("sound horn"),
+        829 => ctx.pastime("keep watch"),
+        830 => ctx.pastime("sweep floor shop"),
         _ => 0.0,
     }
 }

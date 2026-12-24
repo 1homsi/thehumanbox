@@ -1,108 +1,57 @@
-pub mod acid_dip;
-pub mod anneal_glass;
-pub mod bed_putty;
-pub mod bevel_blank;
-pub mod blow_bubble;
-pub mod blow_pipe;
-pub mod cane_pull;
-pub mod cement_putty;
-pub mod charge_pot;
-pub mod copper_wrap;
-pub mod cut_blank;
-pub mod cut_cane;
-pub mod detach_pipe;
-pub mod diamond_engrave;
-pub mod drill_glass;
-pub mod etch_blank;
-pub mod flash_color;
-pub mod flatten_disc;
-pub mod frost_blank;
-pub mod fuse_murrini;
-pub mod fuse_paint;
-pub mod gather_glass;
-pub mod gild_back;
-pub mod glaze_in_frame;
-pub mod glaze_panel;
-pub mod jacks_form;
-pub mod ladle_glass;
-pub mod lay_murrini;
-pub mod leadlight_came;
-pub mod marver_glass;
-pub mod mold_blow;
-pub mod optic_mold;
-pub mod paint_front;
-pub mod paint_reverse;
-pub mod paste_mold;
-pub mod polish_blank;
-pub mod press_pattern;
-pub mod punty_attach;
-pub mod reduce_color;
-pub mod reinforce_came;
-pub mod rib_mold;
-pub mod rod_putty;
-pub mod silver_back;
-pub mod slump_slag;
-pub mod solder_camp;
-pub mod soldered_seam;
-pub mod spot_mold;
-pub mod stipple_engrave;
-pub mod twist_cane;
-pub mod wheel_engrave;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        3900 => charge_pot::apply(ctx),
-        3901 => ladle_glass::apply(ctx),
-        3902 => gather_glass::apply(ctx),
-        3903 => blow_pipe::apply(ctx),
-        3904 => blow_bubble::apply(ctx),
-        3905 => marver_glass::apply(ctx),
-        3906 => jacks_form::apply(ctx),
-        3907 => punty_attach::apply(ctx),
-        3908 => detach_pipe::apply(ctx),
-        3909 => anneal_glass::apply(ctx),
-        3910 => cane_pull::apply(ctx),
-        3911 => twist_cane::apply(ctx),
-        3912 => cut_cane::apply(ctx),
-        3913 => lay_murrini::apply(ctx),
-        3914 => fuse_murrini::apply(ctx),
-        3915 => flatten_disc::apply(ctx),
-        3916 => slump_slag::apply(ctx),
-        3917 => press_pattern::apply(ctx),
-        3918 => mold_blow::apply(ctx),
-        3919 => paste_mold::apply(ctx),
-        3920 => optic_mold::apply(ctx),
-        3921 => spot_mold::apply(ctx),
-        3922 => rib_mold::apply(ctx),
-        3923 => cut_blank::apply(ctx),
-        3924 => polish_blank::apply(ctx),
-        3925 => etch_blank::apply(ctx),
-        3926 => acid_dip::apply(ctx),
-        3927 => frost_blank::apply(ctx),
-        3928 => flash_color::apply(ctx),
-        3929 => reduce_color::apply(ctx),
-        3930 => silver_back::apply(ctx),
-        3931 => gild_back::apply(ctx),
-        3932 => paint_reverse::apply(ctx),
-        3933 => paint_front::apply(ctx),
-        3934 => fuse_paint::apply(ctx),
-        3935 => bevel_blank::apply(ctx),
-        3936 => wheel_engrave::apply(ctx),
-        3937 => diamond_engrave::apply(ctx),
-        3938 => stipple_engrave::apply(ctx),
-        3939 => drill_glass::apply(ctx),
-        3940 => copper_wrap::apply(ctx),
-        3941 => solder_camp::apply(ctx),
-        3942 => leadlight_came::apply(ctx),
-        3943 => soldered_seam::apply(ctx),
-        3944 => reinforce_came::apply(ctx),
-        3945 => glaze_panel::apply(ctx),
-        3946 => cement_putty::apply(ctx),
-        3947 => bed_putty::apply(ctx),
-        3948 => rod_putty::apply(ctx),
-        3949 => glaze_in_frame::apply(ctx),
+        3900 => ctx.pastime("charge pot"),
+        3901 => ctx.pastime("ladle glass"),
+        3902 => ctx.pastime("gather glass"),
+        3903 => ctx.pastime("blow pipe"),
+        3904 => ctx.pastime("blow bubble"),
+        3905 => ctx.pastime("marver glass"),
+        3906 => ctx.pastime("jacks form"),
+        3907 => ctx.pastime("punty attach"),
+        3908 => ctx.pastime("detach pipe"),
+        3909 => ctx.pastime("anneal glass"),
+        3910 => ctx.pastime("cane pull"),
+        3911 => ctx.pastime("twist cane"),
+        3912 => ctx.pastime("cut cane"),
+        3913 => ctx.pastime("lay murrini"),
+        3914 => ctx.pastime("fuse murrini"),
+        3915 => ctx.pastime("flatten disc"),
+        3916 => ctx.pastime("slump slag"),
+        3917 => ctx.pastime("press pattern"),
+        3918 => ctx.pastime("mold blow"),
+        3919 => ctx.pastime("paste mold"),
+        3920 => ctx.pastime("optic mold"),
+        3921 => ctx.pastime("spot mold"),
+        3922 => ctx.pastime("rib mold"),
+        3923 => ctx.pastime("cut blank"),
+        3924 => ctx.pastime("polish blank"),
+        3925 => ctx.pastime("etch blank"),
+        3926 => ctx.pastime("acid dip"),
+        3927 => ctx.pastime("frost blank"),
+        3928 => ctx.pastime("flash color"),
+        3929 => ctx.pastime("reduce color"),
+        3930 => ctx.pastime("silver back"),
+        3931 => ctx.pastime("gild back"),
+        3932 => ctx.pastime("paint reverse"),
+        3933 => ctx.pastime("paint front"),
+        3934 => ctx.pastime("fuse paint"),
+        3935 => ctx.pastime("bevel blank"),
+        3936 => ctx.pastime("wheel engrave"),
+        3937 => ctx.pastime("diamond engrave"),
+        3938 => ctx.pastime("stipple engrave"),
+        3939 => ctx.pastime("drill glass"),
+        3940 => ctx.pastime("copper wrap"),
+        3941 => ctx.pastime("solder camp"),
+        3942 => ctx.pastime("leadlight came"),
+        3943 => ctx.pastime("soldered seam"),
+        3944 => ctx.pastime("reinforce came"),
+        3945 => ctx.pastime("glaze panel"),
+        3946 => ctx.pastime("cement putty"),
+        3947 => ctx.pastime("bed putty"),
+        3948 => ctx.pastime("rod putty"),
+        3949 => ctx.pastime("glaze in frame"),
         _ => 0.0,
     }
 }

@@ -1,5 +1,5 @@
 use super::*;
-use crate::sim::civ::government::LawKind;
+use crate::sim::tribes::government::LawKind;
 
 /// The age at which old age takes a person. Everyone is born with a lifespan (`max_age`); a
 /// person who knows medicine lives a fifth longer, so a tribe that has learned it keeps its
@@ -216,9 +216,9 @@ impl Simulation {
                 format!("died of {cause} at age {}", org.age),
             );
             if matches!(
-                crate::sim::agents::age_stage::AgeStage::from_age(org.age, org.max_age),
-                crate::sim::agents::age_stage::AgeStage::Adult
-                    | crate::sim::agents::age_stage::AgeStage::Elder
+                crate::sim::people::age_stage::AgeStage::from_age(org.age, org.max_age),
+                crate::sim::people::age_stage::AgeStage::Adult
+                    | crate::sim::people::age_stage::AgeStage::Elder
             ) {
                 grave = Some((org.lineage_id.to_string(), org.x, org.y));
             }
@@ -272,9 +272,9 @@ impl Simulation {
             if killed_by.is_none() {
                 self.lay_to_rest_losses_to(id);
             }
-            self.fallen.push_back((id.to_string(), self.tick_count));
-            while self.fallen.len() > 96 {
-                self.fallen.pop_front();
+            self.people.fallen.push_back((id.to_string(), self.tick_count));
+            while self.people.fallen.len() > 96 {
+                self.people.fallen.pop_front();
             }
         }
         if let Some(harm) = killed_by {
@@ -289,8 +289,8 @@ impl Simulation {
             self.chronicle(&lineage, "leader_died", None, Some(&name), place);
         }
         if let Some(g) = grave {
-            if self.grave_queue.len() < 200 {
-                self.grave_queue.push(g);
+            if self.culture.grave_queue.len() < 200 {
+                self.culture.grave_queue.push(g);
             }
         }
 
@@ -315,13 +315,10 @@ impl Simulation {
                 } else {
                     String::new()
                 };
-                self.headlines.push_back((
+                self.add_headline((
                     self.tick_count,
                     format!("{} is gone. What they carried: \"{}\"{}", name, text, suffix),
                 ));
-                while self.headlines.len() > 80 {
-                    self.headlines.pop_front();
-                }
             }
         }
 
@@ -386,7 +383,7 @@ impl Simulation {
                         i != idx
                             && !griever_set.contains(&i)
                             && ((o.x as i32 - dx).abs() + (o.y as i32 - dy).abs() <= 12
-                                || crate::sim::agents::lessons::close_kin(o, dead))
+                                || crate::sim::people::lessons::close_kin(o, dead))
                     })
                     .map(|(i, _)| i)
                     .collect();
@@ -627,7 +624,7 @@ mod lifespan_tests {
 #[cfg(test)]
 mod estate_tests {
     use super::*;
-    use crate::sim::civ::government::{Government, GovernmentKind, Law};
+    use crate::sim::tribes::government::{Government, GovernmentKind, Law};
 
     /// What the widow, the two children and a neighbour hold after someone with `estate` coins dies.
     fn settled(law: bool, estate: u32) -> [u32; 4] {
@@ -663,7 +660,7 @@ mod estate_tests {
                 enacted_tick: 0,
             });
         }
-        sim.governments.insert("clan".into(), government);
+        sim.tribes.governments.insert("clan".into(), government);
         sim.organisms[0].alive = false;
         sim.settle_estate(0);
         assert_eq!(sim.organisms[0].wealth, 0);

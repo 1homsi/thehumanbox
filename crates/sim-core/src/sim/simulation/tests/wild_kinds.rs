@@ -7,7 +7,7 @@ use crate::world::tiles::Biome;
 #[test]
 fn wild_foxes_are_placed_in_their_habitat_and_cats_anywhere() {
     let mut sim = Simulation::new(11);
-    sim.animals.clear();
+    sim.wildlife.animals.clear();
     // Desert everywhere, forest on the western half: a fox should always find
     // the woods, while a cat has no such preference.
     for x in 0..WIDTH as i32 {
@@ -20,8 +20,8 @@ fn wild_foxes_are_placed_in_their_habitat_and_cats_anywhere() {
     for _ in 0..40 {
         sim.spawn_animal_of_kind(AnimalKind::Fox, 1);
     }
-    assert_eq!(sim.animals.len(), 40);
-    for fox in &sim.animals {
+    assert_eq!(sim.wildlife.animals.len(), 40);
+    for fox in &sim.wildlife.animals {
         assert_eq!(
             sim.grid.biome_at(fox.x as i32, fox.y as i32),
             Biome::Forest,
@@ -31,11 +31,12 @@ fn wild_foxes_are_placed_in_their_habitat_and_cats_anywhere() {
         );
     }
 
-    sim.animals.clear();
+    sim.wildlife.animals.clear();
     for _ in 0..200 {
         sim.spawn_animal_of_kind(AnimalKind::Cat, 1);
     }
     let biomes: Vec<Biome> = sim
+        .wildlife
         .animals
         .iter()
         .map(|cat| sim.grid.biome_at(cat.x as i32, cat.y as i32))
@@ -47,7 +48,7 @@ fn wild_foxes_are_placed_in_their_habitat_and_cats_anywhere() {
 #[test]
 fn released_camels_land_in_the_desert_and_whales_only_in_water() {
     let mut sim = Simulation::new(5);
-    sim.animals.clear();
+    sim.wildlife.animals.clear();
     // Sand desert on the western half, grass on the eastern half, with a lake in the middle of the desert.
     for x in 0..WIDTH as i32 {
         for y in 0..HEIGHT as i32 {
@@ -65,8 +66,8 @@ fn released_camels_land_in_the_desert_and_whales_only_in_water() {
     assert!(sim.apply_command_json(
         r#"{"cmd":"spawn_animal","x":60.0,"y":60.0,"kind":"camel","count":12,"radius":12}"#
     ));
-    assert!(sim.animals.len() >= 12);
-    for camel in &sim.animals {
+    assert!(sim.wildlife.animals.len() >= 12);
+    for camel in &sim.wildlife.animals {
         assert_eq!(
             sim.grid.biome_at(camel.x as i32, camel.y as i32),
             Biome::Desert,
@@ -76,12 +77,12 @@ fn released_camels_land_in_the_desert_and_whales_only_in_water() {
         );
     }
 
-    sim.animals.clear();
+    sim.wildlife.animals.clear();
     assert!(sim.apply_command_json(
         r#"{"cmd":"spawn_animal","x":43.0,"y":43.0,"kind":"whale","count":3,"radius":4}"#
     ));
-    assert!(!sim.animals.is_empty(), "a whale finds the lake");
-    for whale in &sim.animals {
+    assert!(!sim.wildlife.animals.is_empty(), "a whale finds the lake");
+    for whale in &sim.wildlife.animals {
         assert_eq!(
             sim.grid.get(whale.x as i32, whale.y as i32),
             Tile::Water,
@@ -105,8 +106,8 @@ fn a_wild_cat_that_stays_by_a_person_takes_to_them() {
     sim.organisms[0].x = 100.0;
     sim.organisms[0].y = 100.0;
     sim.organisms[0].health = 1.0;
-    sim.animals.clear();
-    sim.animals.push(crate::organism::animal::Animal::new(
+    sim.wildlife.animals.clear();
+    sim.wildlife.animals.push(crate::organism::animal::Animal::new(
         9_001,
         101.0,
         100.0,
@@ -121,21 +122,24 @@ fn a_wild_cat_that_stays_by_a_person_takes_to_them() {
         sim.organisms[0].energy = 1.0;
         sim.organisms[0].hydration = 1.0;
         sim.organisms[0].health = 1.0;
-        sim.animals[0].alive = true;
-        sim.animals[0].x = 101.0;
-        sim.animals[0].y = 100.0;
+        sim.wildlife.animals[0].alive = true;
+        sim.wildlife.animals[0].x = 101.0;
+        sim.wildlife.animals[0].y = 100.0;
         sim.tick();
-        if sim.animals[0].bonded_org.is_some() {
+        if sim.wildlife.animals[0].bonded_org.is_some() {
             break;
         }
     }
     assert_eq!(
-        sim.animals[0].bonded_org.as_deref(),
+        sim.wildlife.animals[0].bonded_org.as_deref(),
         Some(owner.as_str()),
         "the cat took to the person beside it"
     );
-    assert!(matches!(sim.animals[0].kind, AnimalKind::Cat), "it stays a cat");
-    assert!(sim.animals[0].name.is_some(), "the cat has a name");
+    assert!(
+        matches!(sim.wildlife.animals[0].kind, AnimalKind::Cat),
+        "it stays a cat"
+    );
+    assert!(sim.wildlife.animals[0].name.is_some(), "the cat has a name");
 }
 
 #[test]
@@ -155,7 +159,7 @@ fn released_monkeys_swing_through_the_jungle_and_no_other_ground() {
     assert_eq!(AnimalKind::Monkey.habitat(), &[Biome::Jungle]);
 
     let mut sim = Simulation::new(19);
-    sim.animals.clear();
+    sim.wildlife.animals.clear();
     // Jungle on the western half, desert on the eastern half, all of it grass.
     for x in 0..WIDTH as i32 {
         for y in 0..HEIGHT as i32 {
@@ -167,8 +171,8 @@ fn released_monkeys_swing_through_the_jungle_and_no_other_ground() {
     assert!(sim.apply_command_json(
         r#"{"cmd":"spawn_animal","x":60.0,"y":60.0,"kind":"monkey","count":12,"radius":12}"#
     ));
-    assert!(sim.animals.len() >= 12);
-    for monkey in &sim.animals {
+    assert!(sim.wildlife.animals.len() >= 12);
+    for monkey in &sim.wildlife.animals {
         assert_eq!(
             sim.grid.biome_at(monkey.x as i32, monkey.y as i32),
             Biome::Jungle,

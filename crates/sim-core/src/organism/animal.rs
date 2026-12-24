@@ -112,7 +112,8 @@ impl AnimalKind {
         AnimalKind::Alien,
         AnimalKind::Ufo,
     ];
-    pub const MONSTERS: [AnimalKind; 5] = [
+    #[cfg(test)]
+    pub(crate) const MONSTERS: [AnimalKind; 5] = [
         AnimalKind::Zombie,
         AnimalKind::Demon,
         AnimalKind::Dragon,

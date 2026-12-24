@@ -1,108 +1,57 @@
-pub mod bake_for_fest;
-pub mod bell_call_to_fest;
-pub mod brew_for_fest;
-pub mod build_bonfire_pile;
-pub mod carve_torch_for_fest;
-pub mod conch_call_to_fest;
-pub mod cook_for_fest;
-pub mod don_costume;
-pub mod don_mask;
-pub mod don_robe;
-pub mod dress_for_fest;
-pub mod drum_call_to_fest;
-pub mod feed_bonfire;
-pub mod gather_costumes;
-pub mod gather_instruments;
-pub mod gather_kindling_fest;
-pub mod gather_offerings;
-pub mod gather_prizes;
-pub mod gather_props;
-pub mod gong_call_to_fest;
-pub mod hang_banners;
-pub mod hang_flags;
-pub mod hang_garlands;
-pub mod hang_lanterns;
-pub mod hang_ribbons;
-pub mod horn_call_to_fest;
-pub mod invoke_ancestors_for_fest;
-pub mod invoke_gods_for_fest;
-pub mod invoke_spirits_for_fest;
-pub mod light_bonfire;
-pub mod paint_face_for_fest;
-pub mod practice_dance_for_fest;
-pub mod practice_play_for_fest;
-pub mod practice_skit_for_fest;
-pub mod practice_song_for_fest;
-pub mod practice_speech_for_fest;
-pub mod recite_blessings_for_fest;
-pub mod recite_prayers_for_fest;
-pub mod rehearse_actors;
-pub mod rehearse_band;
-pub mod rehearse_chorus;
-pub mod rehearse_drummers;
-pub mod rehearse_singers;
-pub mod set_announcers_stand;
-pub mod set_dance_floor;
-pub mod set_judges_table;
-pub mod set_long_table;
-pub mod set_market_stalls;
-pub mod stack_logs_fest;
-pub mod weave_crown_for_fest;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        3600 => weave_crown_for_fest::apply(ctx),
-        3601 => carve_torch_for_fest::apply(ctx),
-        3602 => bake_for_fest::apply(ctx),
-        3603 => cook_for_fest::apply(ctx),
-        3604 => brew_for_fest::apply(ctx),
-        3605 => hang_lanterns::apply(ctx),
-        3606 => hang_banners::apply(ctx),
-        3607 => hang_flags::apply(ctx),
-        3608 => hang_ribbons::apply(ctx),
-        3609 => hang_garlands::apply(ctx),
-        3610 => build_bonfire_pile::apply(ctx),
-        3611 => gather_kindling_fest::apply(ctx),
-        3612 => stack_logs_fest::apply(ctx),
-        3613 => light_bonfire::apply(ctx),
-        3614 => feed_bonfire::apply(ctx),
-        3615 => set_long_table::apply(ctx),
-        3616 => set_market_stalls::apply(ctx),
-        3617 => set_dance_floor::apply(ctx),
-        3618 => set_judges_table::apply(ctx),
-        3619 => set_announcers_stand::apply(ctx),
-        3620 => paint_face_for_fest::apply(ctx),
-        3621 => dress_for_fest::apply(ctx),
-        3622 => don_costume::apply(ctx),
-        3623 => don_mask::apply(ctx),
-        3624 => don_robe::apply(ctx),
-        3625 => practice_dance_for_fest::apply(ctx),
-        3626 => practice_song_for_fest::apply(ctx),
-        3627 => practice_speech_for_fest::apply(ctx),
-        3628 => practice_play_for_fest::apply(ctx),
-        3629 => practice_skit_for_fest::apply(ctx),
-        3630 => rehearse_band::apply(ctx),
-        3631 => rehearse_chorus::apply(ctx),
-        3632 => rehearse_drummers::apply(ctx),
-        3633 => rehearse_singers::apply(ctx),
-        3634 => rehearse_actors::apply(ctx),
-        3635 => gather_props::apply(ctx),
-        3636 => gather_costumes::apply(ctx),
-        3637 => gather_instruments::apply(ctx),
-        3638 => gather_prizes::apply(ctx),
-        3639 => gather_offerings::apply(ctx),
-        3640 => recite_blessings_for_fest::apply(ctx),
-        3641 => recite_prayers_for_fest::apply(ctx),
-        3642 => invoke_ancestors_for_fest::apply(ctx),
-        3643 => invoke_gods_for_fest::apply(ctx),
-        3644 => invoke_spirits_for_fest::apply(ctx),
-        3645 => drum_call_to_fest::apply(ctx),
-        3646 => horn_call_to_fest::apply(ctx),
-        3647 => bell_call_to_fest::apply(ctx),
-        3648 => gong_call_to_fest::apply(ctx),
-        3649 => conch_call_to_fest::apply(ctx),
+        3600 => ctx.pastime("weave crown for fest"),
+        3601 => ctx.pastime("carve torch for fest"),
+        3602 => ctx.pastime("bake for fest"),
+        3603 => ctx.pastime("cook for fest"),
+        3604 => ctx.pastime("brew for fest"),
+        3605 => ctx.pastime("hang lanterns"),
+        3606 => ctx.pastime("hang banners"),
+        3607 => ctx.pastime("hang flags"),
+        3608 => ctx.pastime("hang ribbons"),
+        3609 => ctx.pastime("hang garlands"),
+        3610 => ctx.pastime("build bonfire pile"),
+        3611 => ctx.pastime("gather kindling fest"),
+        3612 => ctx.pastime("stack logs fest"),
+        3613 => ctx.pastime("light bonfire"),
+        3614 => ctx.pastime("feed bonfire"),
+        3615 => ctx.pastime("set long table"),
+        3616 => ctx.pastime("set market stalls"),
+        3617 => ctx.pastime("set dance floor"),
+        3618 => ctx.pastime("set judges table"),
+        3619 => ctx.pastime("set announcers stand"),
+        3620 => ctx.pastime("paint face for fest"),
+        3621 => ctx.pastime("dress for fest"),
+        3622 => ctx.pastime("don costume"),
+        3623 => ctx.pastime("don mask"),
+        3624 => ctx.pastime("don robe"),
+        3625 => ctx.pastime("practice dance for fest"),
+        3626 => ctx.pastime("practice song for fest"),
+        3627 => ctx.pastime("practice speech for fest"),
+        3628 => ctx.pastime("practice play for fest"),
+        3629 => ctx.pastime("practice skit for fest"),
+        3630 => ctx.pastime("rehearse band"),
+        3631 => ctx.pastime("rehearse chorus"),
+        3632 => ctx.pastime("rehearse drummers"),
+        3633 => ctx.pastime("rehearse singers"),
+        3634 => ctx.pastime("rehearse actors"),
+        3635 => ctx.pastime("gather props"),
+        3636 => ctx.pastime("gather costumes"),
+        3637 => ctx.pastime("gather instruments"),
+        3638 => ctx.pastime("gather prizes"),
+        3639 => ctx.pastime("gather offerings"),
+        3640 => ctx.pastime("recite blessings for fest"),
+        3641 => ctx.pastime("recite prayers for fest"),
+        3642 => ctx.pastime("invoke ancestors for fest"),
+        3643 => ctx.pastime("invoke gods for fest"),
+        3644 => ctx.pastime("invoke spirits for fest"),
+        3645 => ctx.pastime("drum call to fest"),
+        3646 => ctx.pastime("horn call to fest"),
+        3647 => ctx.pastime("bell call to fest"),
+        3648 => ctx.pastime("gong call to fest"),
+        3649 => ctx.pastime("conch call to fest"),
         _ => 0.0,
     }
 }

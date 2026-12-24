@@ -1,5 +1,5 @@
 use super::*;
-use crate::sim::civ::society::tongues;
+use crate::sim::culture::tongues;
 
 #[derive(Clone, Copy)]
 pub(super) struct EligibilityContext {
@@ -232,7 +232,7 @@ pub(super) fn near_complete_workspace(
     iy: i32,
     workspace: Workspace,
 ) -> bool {
-    sim.buildings.iter().any(|building| {
+    sim.settlements.buildings.iter().any(|building| {
         if !building.is_operational()
             || !workspace_matches(building.kind, workspace)
             || building
@@ -252,7 +252,7 @@ pub(super) fn near_complete_workspace(
 #[cfg(test)]
 pub(super) fn near_hut(sim: &Simulation, lineage: &str, ix: i32, iy: i32) -> bool {
     (-1..=1).any(|dx| (-1..=1).any(|dy| matches!(sim.grid.get(ix + dx, iy + dy), Tile::Hut)))
-        || sim.buildings.iter().any(|building| {
+        || sim.settlements.buildings.iter().any(|building| {
             if !building.is_operational()
                 || building.kind != BuildingKind::Hut
                 || building
@@ -281,7 +281,7 @@ pub(super) fn local_place_snapshot(sim: &Simulation, lineage: &str, ix: i32, iy:
     };
     // Only buildings within 8 tiles count, so only those near the index cells
     // around here are looked at.
-    sim.buildings.any_near(ix, iy, 8, |building| {
+    sim.settlements.buildings.any_near(ix, iy, 8, |building| {
         if !building.is_operational() {
             return false;
         }
@@ -322,7 +322,7 @@ pub(super) fn local_place_snapshot_reference(
         workspaces: 0,
         building_hut: false,
     };
-    for building in &sim.buildings {
+    for building in &sim.settlements.buildings {
         if !building.is_operational() {
             continue;
         }
@@ -519,9 +519,18 @@ pub(super) fn band_is_eligible(
     }
     (lazy & LAZY_NEAR_HUT == 0 || place_cache.hut(sim, lineage, ix, iy))
         && (lazy & LAZY_BRIDGE_SITE == 0
-            || crate::sim::civ_tick::construction_site_is_valid(sim, BuildingKind::Bridge, ix, iy))
+            || crate::sim::simulation::civ_tick::construction_site_is_valid(
+                sim,
+                BuildingKind::Bridge,
+                ix,
+                iy,
+            ))
         && (lazy & LAZY_BRIDGE_MATERIALS == 0
-            || crate::sim::civ_tick::lineage_can_afford_construction(sim, lineage, BuildingKind::Bridge))
+            || crate::sim::simulation::civ_tick::lineage_can_afford_construction(
+                sim,
+                lineage,
+                BuildingKind::Bridge,
+            ))
 }
 
 /// What `band_is_eligible` asks once the era, age and qualification gates have
@@ -549,9 +558,18 @@ pub(super) fn band_is_eligible_in_place(
     }
     (lazy & LAZY_NEAR_HUT == 0 || place_cache.hut(sim, lineage, ix, iy))
         && (lazy & LAZY_BRIDGE_SITE == 0
-            || crate::sim::civ_tick::construction_site_is_valid(sim, BuildingKind::Bridge, ix, iy))
+            || crate::sim::simulation::civ_tick::construction_site_is_valid(
+                sim,
+                BuildingKind::Bridge,
+                ix,
+                iy,
+            ))
         && (lazy & LAZY_BRIDGE_MATERIALS == 0
-            || crate::sim::civ_tick::lineage_can_afford_construction(sim, lineage, BuildingKind::Bridge))
+            || crate::sim::simulation::civ_tick::lineage_can_afford_construction(
+                sim,
+                lineage,
+                BuildingKind::Bridge,
+            ))
 }
 
 pub(super) fn eligible_band_for_action(

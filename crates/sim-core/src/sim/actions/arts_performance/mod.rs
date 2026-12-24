@@ -1,108 +1,57 @@
-pub mod backflip_act;
-pub mod card_trick;
-pub mod clown_routine;
-pub mod coin_trick;
-pub mod compose_concerto;
-pub mod compose_symphony;
-pub mod conduct_ensemble;
-pub mod dance_ballet;
-pub mod dance_minuet;
-pub mod dance_waltz;
-pub mod disappear_trick;
-pub mod fire_breathe;
-pub mod fire_dance;
-pub mod handstand_act;
-pub mod juggle_balls;
-pub mod juggle_knives;
-pub mod juggle_torches;
-pub mod lead_choir;
-pub mod magic_trick;
-pub mod marionette;
-pub mod mime_act;
-pub mod orchestrate;
-pub mod play_bassoon;
-pub mod play_cello;
-pub mod play_clarinet;
-pub mod play_clavichord;
-pub mod play_double_bass;
-pub mod play_drum_set;
-pub mod play_flute;
-pub mod play_harp;
-pub mod play_harpsichord;
-pub mod play_horn;
-pub mod play_lute;
-pub mod play_lyre;
-pub mod play_oboe;
-pub mod play_pipe_organ;
-pub mod play_trumpet;
-pub mod play_viol;
-pub mod play_violin;
-pub mod puppet_show;
-pub mod shadow_puppet;
-pub mod sing_aria;
-pub mod sing_ballad;
-pub mod sing_lullaby_stage;
-pub mod sing_madrigal;
-pub mod somersault_act;
-pub mod stilt_walk;
-pub mod sword_swallow;
-pub mod tightrope_walk;
-pub mod ventriloquist;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        1860 => juggle_balls::apply(ctx),
-        1861 => juggle_torches::apply(ctx),
-        1862 => juggle_knives::apply(ctx),
-        1863 => tightrope_walk::apply(ctx),
-        1864 => somersault_act::apply(ctx),
-        1865 => backflip_act::apply(ctx),
-        1866 => handstand_act::apply(ctx),
-        1867 => stilt_walk::apply(ctx),
-        1868 => fire_dance::apply(ctx),
-        1869 => fire_breathe::apply(ctx),
-        1870 => sword_swallow::apply(ctx),
-        1871 => magic_trick::apply(ctx),
-        1872 => card_trick::apply(ctx),
-        1873 => coin_trick::apply(ctx),
-        1874 => disappear_trick::apply(ctx),
-        1875 => ventriloquist::apply(ctx),
-        1876 => puppet_show::apply(ctx),
-        1877 => shadow_puppet::apply(ctx),
-        1878 => marionette::apply(ctx),
-        1879 => mime_act::apply(ctx),
-        1880 => clown_routine::apply(ctx),
-        1881 => sing_aria::apply(ctx),
-        1882 => sing_ballad::apply(ctx),
-        1883 => sing_madrigal::apply(ctx),
-        1884 => sing_lullaby_stage::apply(ctx),
-        1885 => play_harpsichord::apply(ctx),
-        1886 => play_clavichord::apply(ctx),
-        1887 => play_lute::apply(ctx),
-        1888 => play_lyre::apply(ctx),
-        1889 => play_harp::apply(ctx),
-        1890 => play_pipe_organ::apply(ctx),
-        1891 => play_violin::apply(ctx),
-        1892 => play_viol::apply(ctx),
-        1893 => play_cello::apply(ctx),
-        1894 => play_double_bass::apply(ctx),
-        1895 => play_flute::apply(ctx),
-        1896 => play_oboe::apply(ctx),
-        1897 => play_clarinet::apply(ctx),
-        1898 => play_bassoon::apply(ctx),
-        1899 => play_trumpet::apply(ctx),
-        1900 => play_horn::apply(ctx),
-        1901 => play_drum_set::apply(ctx),
-        1902 => conduct_ensemble::apply(ctx),
-        1903 => lead_choir::apply(ctx),
-        1904 => compose_symphony::apply(ctx),
-        1905 => compose_concerto::apply(ctx),
-        1906 => orchestrate::apply(ctx),
-        1907 => dance_ballet::apply(ctx),
-        1908 => dance_waltz::apply(ctx),
-        1909 => dance_minuet::apply(ctx),
+        1860 => ctx.handiwork("juggle balls", "juggle balls"),
+        1861 => ctx.handiwork("juggle torches", "juggle torches"),
+        1862 => ctx.handiwork("juggle knives", "juggle knives"),
+        1863 => ctx.handiwork("tightrope walk", "tightrope walk"),
+        1864 => ctx.handiwork("somersault act", "somersault act"),
+        1865 => ctx.handiwork("backflip act", "backflip act"),
+        1866 => ctx.handiwork("handstand act", "handstand act"),
+        1867 => ctx.handiwork("stilt walk", "stilt walk"),
+        1868 => ctx.handiwork("fire dance", "fire dance"),
+        1869 => ctx.handiwork("fire breathe", "fire breathe"),
+        1870 => ctx.handiwork("sword swallow", "sword swallow"),
+        1871 => ctx.handiwork("magic trick", "magic trick"),
+        1872 => ctx.handiwork("card trick", "card trick"),
+        1873 => ctx.handiwork("coin trick", "coin trick"),
+        1874 => ctx.handiwork("disappear trick", "disappear trick"),
+        1875 => ctx.handiwork("ventriloquist", "ventriloquist"),
+        1876 => ctx.handiwork("puppet show", "puppet show"),
+        1877 => ctx.handiwork("shadow puppet", "shadow puppet"),
+        1878 => ctx.handiwork("marionette", "marionette"),
+        1879 => ctx.handiwork("mime act", "mime act"),
+        1880 => ctx.handiwork("clown routine", "clown routine"),
+        1881 => ctx.handiwork("sing aria", "sing aria"),
+        1882 => ctx.handiwork("sing ballad", "sing ballad"),
+        1883 => ctx.handiwork("sing madrigal", "sing madrigal"),
+        1884 => ctx.handiwork("sing lullaby stage", "sing lullaby stage"),
+        1885 => ctx.handiwork("play harpsichord", "play harpsichord"),
+        1886 => ctx.handiwork("play clavichord", "play clavichord"),
+        1887 => ctx.handiwork("play lute", "play lute"),
+        1888 => ctx.handiwork("play lyre", "play lyre"),
+        1889 => ctx.handiwork("play harp", "play harp"),
+        1890 => ctx.handiwork("play pipe organ", "play pipe organ"),
+        1891 => ctx.handiwork("play violin", "play violin"),
+        1892 => ctx.handiwork("play viol", "play viol"),
+        1893 => ctx.handiwork("play cello", "play cello"),
+        1894 => ctx.handiwork("play double bass", "play double bass"),
+        1895 => ctx.handiwork("play flute", "play flute"),
+        1896 => ctx.handiwork("play oboe", "play oboe"),
+        1897 => ctx.handiwork("play clarinet", "play clarinet"),
+        1898 => ctx.handiwork("play bassoon", "play bassoon"),
+        1899 => ctx.handiwork("play trumpet", "play trumpet"),
+        1900 => ctx.handiwork("play horn", "play horn"),
+        1901 => ctx.handiwork("play drum set", "play drum set"),
+        1902 => ctx.handiwork("conduct ensemble", "conduct ensemble"),
+        1903 => ctx.handiwork("lead choir", "lead choir"),
+        1904 => ctx.handiwork("compose symphony", "compose symphony"),
+        1905 => ctx.handiwork("compose concerto", "compose concerto"),
+        1906 => ctx.handiwork("orchestrate", "orchestrate"),
+        1907 => ctx.handiwork("dance ballet", "dance ballet"),
+        1908 => ctx.handiwork("dance waltz", "dance waltz"),
+        1909 => ctx.handiwork("dance minuet", "dance minuet"),
         _ => 0.0,
     }
 }

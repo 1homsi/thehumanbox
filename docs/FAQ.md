@@ -39,7 +39,7 @@ Some are used directly; most are not.
 
 - **Used directly:** the calls people make. When someone finds food, or sees danger or fire, they call
   out their word for it, and everyone nearby remembers the place. How strongly depends on whether the
-  listener's word for that thing matches the speaker's (`crates/sim-core/src/sim/agents/social/signals.rs`):
+  listener's word for that thing matches the speaker's (`crates/sim-core/src/sim/people/social/signals.rs`):
   - **Food:** a listener with a different word keeps 30% of the memory a matching word would give.
   - **Danger and fire:** strength depends on kinship as well as the word. Kin who share the word take in
     0.70, kin with a different word 0.35, outsiders who share the word 0.30, and outsiders with a different
@@ -91,6 +91,6 @@ Yes. Tribes fight at five scales:
 
 The weapons change by era, from brawling and spears to swords, pikes, muskets, rifles and modern arms.
 Battles have attackers, defenders, a place and an outcome, and armies march. Tribes can build field
-fortifications (`crates/sim-core/src/sim/civ/society/warfare/`). Every death in battle makes a tribe
+fortifications (`crates/sim-core/src/sim/war/warfare/`). Every death in battle makes a tribe
 wearier of war; a weary tribe often calls off a raid, and two weary tribes that have fought make peace
-(`crates/sim-core/src/sim/civ/society/war_weariness.rs`).
+(`crates/sim-core/src/sim/war/war_weariness.rs`).

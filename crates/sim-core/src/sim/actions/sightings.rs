@@ -52,7 +52,7 @@ fn fits(action: usize, a: &Animal) -> bool {
 /// The nearest animal `action` could be about, as (index, tile).
 fn nearest(sim: &Simulation, action: usize, x: i32, y: i32) -> Option<(usize, (i32, i32))> {
     let seen = |i: usize| {
-        let a = sim.animals.get(i)?;
+        let a = sim.wildlife.animals.get(i)?;
         if !a.alive || a.away || !fits(action, a) {
             return None;
         }
@@ -60,9 +60,9 @@ fn nearest(sim: &Simulation, action: usize, x: i32, y: i32) -> Option<(usize, (i
         let d = (at.0 - x).abs() + (at.1 - y).abs();
         (d <= SIGHT).then_some((d, i, at))
     };
-    let best = match &sim.animals_about {
+    let best = match &sim.wildlife.animals_about {
         Some(index) => index.query(x, y, SIGHT).into_iter().filter_map(seen).min(),
-        None => (0..sim.animals.len()).filter_map(seen).min(),
+        None => (0..sim.wildlife.animals.len()).filter_map(seen).min(),
     };
     best.map(|(_, i, at)| (i, at))
 }
@@ -104,9 +104,9 @@ pub(super) fn look(ctx: &mut ActionCtx, action: usize, what: &str) -> f32 {
     let Some((seen, (x, y))) = nearest(ctx.sim, action, ctx.ix, ctx.iy) else {
         return 0.0;
     };
-    if ctx.sim.animals[seen].kind.hostile() {
+    if ctx.sim.wildlife.animals[seen].kind.hostile() {
         Organism::remember(&mut ctx.org_mut().danger_memory, x, y, 0.4, trait_);
-    } else if game(&ctx.sim.animals[seen]) {
+    } else if game(&ctx.sim.wildlife.animals[seen]) {
         ctx.org_mut().skills.note_spot(Skill::Hunting, (x, y), true);
     }
     if action == 2169 {
@@ -127,7 +127,7 @@ pub(super) fn look(ctx: &mut ActionCtx, action: usize, what: &str) -> f32 {
 }
 
 fn note(ctx: &mut ActionCtx, what: &str) -> f32 {
-    ctx.sim.library_tally.sightings += 1;
+    ctx.sim.culture.library_tally.sightings += 1;
     ctx.org_mut().comfort = (ctx.org().comfort + 0.02).min(1.0);
     ctx.think(what);
     ctx.event("life", what);
@@ -142,7 +142,7 @@ mod tests {
     fn meadow() -> Simulation {
         let mut sim = Simulation::new(94);
         sim.organisms.truncate(1);
-        sim.animals.clear();
+        sim.wildlife.animals.clear();
         for x in 60..=140 {
             for y in 60..=140 {
                 sim.grid.set(x, y, Tile::Grass);
@@ -163,8 +163,8 @@ mod tests {
     }
 
     fn release(sim: &mut Simulation, kind: AnimalKind, x: f32) {
-        let id = sim.animals.len();
-        sim.animals.push(Animal::new(id, x, 100.0, kind));
+        let id = sim.wildlife.animals.len();
+        sim.wildlife.animals.push(Animal::new(id, x, 100.0, kind));
     }
 
     #[test]
@@ -189,7 +189,7 @@ mod tests {
             release(&mut sim, AnimalKind::Deer, x);
         }
         let plain = nearest(&sim, 910, 100, 100);
-        sim.animals_about = Some(SpatialIndex::build_animals(&sim.animals, 10));
+        sim.wildlife.animals_about = Some(SpatialIndex::build_animals(&sim.wildlife.animals, 10));
         assert_eq!(nearest(&sim, 910, 100, 100), plain);
         assert_eq!(plain.unwrap().1, (111, 100));
     }
@@ -226,7 +226,7 @@ mod tests {
             sim.grid.set(105, 100, tile);
             release(&mut sim, AnimalKind::Duck, 105.0);
             act(&mut sim, 2169);
-            assert_eq!(sim.library_tally.sightings, 1);
+            assert_eq!(sim.culture.library_tally.sightings, 1);
             let o = &sim.organisms[0];
             let remembered = if water { &o.water_memory } else { &o.food_memory };
             assert!(remembered.contains_key(&(105, 100)));

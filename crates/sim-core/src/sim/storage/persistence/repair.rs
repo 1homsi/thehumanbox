@@ -15,7 +15,10 @@ pub(super) fn repaired_next_animal_id(saved_next: usize, animals: &[AnimalSave])
         .fold(saved_next, |next, animal| next.max(animal.id.saturating_add(1)))
 }
 
-pub(super) fn repaired_next_religion_id(saved_next: u32, religions: &[crate::sim::culture::Religion]) -> u32 {
+pub(super) fn repaired_next_religion_id(
+    saved_next: u32,
+    religions: &[crate::sim::culture::works::Religion],
+) -> u32 {
     repaired_next_u32_id(
         saved_next,
         religions.iter().filter_map(|religion| {
@@ -43,7 +46,7 @@ pub(super) fn repaired_next_sequence(saved_next: u32, persisted_count: usize) ->
 /// duplicating ids, so every repeat gets a new id above the highest persisted
 /// one, in load order, and the counter is left past all of them.
 pub(super) fn repaired_building_ids(
-    buildings: &mut [crate::sim::buildings::Building],
+    buildings: &mut [crate::sim::settlements::buildings::Building],
     saved_next: u32,
 ) -> u32 {
     let mut next = repaired_next_u32_id(saved_next, buildings.iter().map(|building| building.id));

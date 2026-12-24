@@ -37,19 +37,6 @@ impl MoonPhase {
         }
     }
 
-    pub fn glyph(self) -> &'static str {
-        match self {
-            MoonPhase::NewMoon => "🌑",
-            MoonPhase::WaxingCrescent => "🌒",
-            MoonPhase::FirstQuarter => "🌓",
-            MoonPhase::WaxingGibbous => "🌔",
-            MoonPhase::FullMoon => "🌕",
-            MoonPhase::WaningGibbous => "🌖",
-            MoonPhase::LastQuarter => "🌗",
-            MoonPhase::WaningCrescent => "🌘",
-        }
-    }
-
     pub fn illumination(self) -> f32 {
         match self {
             MoonPhase::NewMoon => 0.00,
@@ -125,40 +112,6 @@ impl ZodiacSign {
             ZodiacSign::Veil => "veil",
             ZodiacSign::Spear => "spear",
             ZodiacSign::Seed => "seed",
-        }
-    }
-
-    pub fn glyph(self) -> &'static str {
-        match self {
-            ZodiacSign::Ember => "🜂",
-            ZodiacSign::Wave => "🜄",
-            ZodiacSign::Stone => "🜃",
-            ZodiacSign::Root => "꙰",
-            ZodiacSign::Bough => "ᛉ",
-            ZodiacSign::Crane => "ᛯ",
-            ZodiacSign::Wolf => "ᛯ",
-            ZodiacSign::Dawn => "☼",
-            ZodiacSign::Hearth => "ᚦ",
-            ZodiacSign::Veil => "ᛏ",
-            ZodiacSign::Spear => "ᛇ",
-            ZodiacSign::Seed => "᛫",
-        }
-    }
-
-    pub fn flavor(self) -> &'static str {
-        match self {
-            ZodiacSign::Ember => "warm-hearted and quick to act",
-            ZodiacSign::Wave => "fluid, patient, follows the moon",
-            ZodiacSign::Stone => "steady, slow to anger, slow to fall",
-            ZodiacSign::Root => "drawn deep, holds onto kin",
-            ZodiacSign::Bough => "reaches outward, growing always",
-            ZodiacSign::Crane => "watchful, long memory, careful step",
-            ZodiacSign::Wolf => "hunts in silence, trusts the pack",
-            ZodiacSign::Dawn => "born of light, restless until day",
-            ZodiacSign::Hearth => "keeps the fire, tends the home",
-            ZodiacSign::Veil => "quiet, sees what others miss",
-            ZodiacSign::Spear => "true-aimed, blunt, unafraid",
-            ZodiacSign::Seed => "small now, but everything is coming",
         }
     }
 

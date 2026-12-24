@@ -1,7 +1,7 @@
 use super::*;
 use crate::organism::organism::Organism;
-use crate::sim::civ::society::hard_winters::WinterMemory;
-use crate::sim::era::Era;
+use crate::sim::tribes::eras::Era;
+use crate::sim::tribes::hard_winters::WinterMemory;
 use crate::world::tiles::Biome;
 
 const CLAN: &str = "clan";
@@ -35,13 +35,13 @@ fn desert_clan(seed: u64) -> Simulation {
         org.infection = 0.0;
         sim.organisms.push(org);
     }
-    sim.lineage_eras.clear();
-    sim.lineage_era_since.clear();
-    sim.lineage_eras.insert(CLAN.into(), Era::PreStone);
-    sim.lineage_era_since.insert(CLAN.into(), 0);
-    sim.lineage_winter_memory.clear();
-    sim.diplomacy.wars.clear();
-    sim.battles.clear();
+    sim.tribes.lineage_eras.clear();
+    sim.tribes.lineage_era_since.clear();
+    sim.tribes.lineage_eras.insert(CLAN.into(), Era::PreStone);
+    sim.tribes.lineage_era_since.insert(CLAN.into(), 0);
+    sim.tribes.lineage_winter_memory.clear();
+    sim.war.diplomacy.wars.clear();
+    sim.war.battles.clear();
     sim.events.clear();
     sim
 }
@@ -53,7 +53,7 @@ fn branch_of(sim: &Simulation) -> Option<&'static str> {
 #[test]
 fn a_starving_desert_tribe_falls_into_the_hungry_then_climbs_out_onto_its_land() {
     let mut sim = desert_clan(0x1309);
-    sim.lineage_winter_memory.insert(
+    sim.tribes.lineage_winter_memory.insert(
         CLAN.to_string(),
         WinterMemory {
             strength: 0.8,
@@ -73,7 +73,7 @@ fn a_starving_desert_tribe_falls_into_the_hungry_then_climbs_out_onto_its_land()
     let frame = sim.state_json();
     assert_eq!(frame["lineage_branches"][CLAN], "the_hungry");
 
-    sim.lineage_winter_memory.clear();
+    sim.tribes.lineage_winter_memory.clear();
     sim.tick_count += Era::PreStone.branch_stay() - 1;
     sim.update_lineage_branches();
     assert_eq!(branch_of(&sim), Some("the_hungry"), "a branch holds for its stay");
@@ -117,7 +117,7 @@ fn entering_a_new_era_returns_the_tribe_to_the_main_line_for_a_fresh_check() {
     sim.update_lineage_eras();
     assert_eq!(sim.era(CLAN), Era::Stone);
     assert_eq!(branch_of(&sim), None);
-    assert!(!sim.lineage_branches.contains_key(CLAN));
+    assert!(!sim.tribes.lineage_branches.contains_key(CLAN));
 
     sim.update_lineage_branches();
     assert_eq!(branch_of(&sim), Some("sandstone_carvers"));
@@ -137,9 +137,9 @@ fn a_branch_never_draws_from_the_world_dice() {
 
 #[test]
 fn a_lost_war_and_a_won_war_are_read_from_the_record_of_wars() {
-    use crate::sim::warfare::{CasusBelli, War};
+    use crate::sim::war::warfare::{CasusBelli, War};
     let mut sim = desert_clan(0x130d);
-    sim.lineage_eras.insert(CLAN.into(), Era::Iron);
+    sim.tribes.lineage_eras.insert(CLAN.into(), Era::Iron);
     sim.tick_count = 30_000;
     let war = |winner: &str| War {
         id: 1,
@@ -161,14 +161,14 @@ fn a_lost_war_and_a_won_war_are_read_from_the_record_of_wars() {
         towns_ceded: 0,
         tiles_ceded: 0,
     };
-    sim.diplomacy.wars.push(war("rivals"));
+    sim.war.diplomacy.wars.push(war("rivals"));
     sim.update_lineage_branches();
     assert_eq!(branch_of(&sim), Some("the_enslaved"));
 
     let mut sim = desert_clan(0x130d);
-    sim.lineage_eras.insert(CLAN.into(), Era::Modern);
+    sim.tribes.lineage_eras.insert(CLAN.into(), Era::Modern);
     sim.tick_count = 30_000;
-    sim.diplomacy.wars.push(war(CLAN));
+    sim.war.diplomacy.wars.push(war(CLAN));
     sim.update_lineage_branches();
     assert_eq!(branch_of(&sim), Some("war_economy"));
 }

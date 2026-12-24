@@ -1,7 +1,7 @@
 use super::*;
 
 pub(super) fn workshop_bonus(sim: &Simulation, ix: i32, iy: i32, action: usize) -> f32 {
-    use crate::sim::tech::buildings::BuildingKind as BK;
+    use crate::sim::settlements::buildings::BuildingKind as BK;
     let kinds: &[BK] = match action {
         5340..=5449 => &[BK::Cafe, BK::Restaurant, BK::Bakery],
         5460..=5509 => &[
@@ -18,7 +18,7 @@ pub(super) fn workshop_bonus(sim: &Simulation, ix: i32, iy: i32, action: usize) 
         5880..=5929 => &[BK::Brewery, BK::Tavern, BK::Inn, BK::Vineyard],
         _ => return 1.0,
     };
-    let near = sim.buildings.iter().any(|b| {
+    let near = sim.settlements.buildings.iter().any(|b| {
         if !b.is_operational() || !kinds.contains(&b.kind) {
             return false;
         }

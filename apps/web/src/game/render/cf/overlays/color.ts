@@ -88,8 +88,3 @@ export function packRgba(r: number, g: number, b: number, a: number): number {
   const a8 = a <= 0 ? 0 : a >= 1 ? 255 : Math.round(a * 255)
   return (((clamp255(r) << 24) | (clamp255(g) << 16) | (clamp255(b) << 8) | a8) >>> 0) as number
 }
-
-export function packColor(css: string, alpha = 1): number {
-  const c = parseColor(css)
-  return packRgba(c.r, c.g, c.b, c.a * alpha)
-}

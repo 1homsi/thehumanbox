@@ -14,7 +14,7 @@ describe('lawWord', () => {
     const source = readFileSync(
       path.join(
         path.dirname(fileURLToPath(import.meta.url)),
-        '../../../../crates/sim-core/src/sim/civ/society/government.rs',
+        '../../../../crates/sim-core/src/sim/tribes/government.rs',
       ),
       'utf8',
     )

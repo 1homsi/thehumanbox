@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { packColor, packRgba, parseColor } from './color'
+import { packRgba, parseColor } from './color'
 
 describe('CSS colours for sprites and tiles', () => {
   it('parses hex, rgb(a) and hsl(a), the forms the painters use', () => {
@@ -22,7 +22,6 @@ describe('CSS colours for sprites and tiles', () => {
   it('packs to 0xRRGGBBAA with the alpha multiplied in', () => {
     expect(packRgba(255, 0, 0, 1)).toBe(0xff0000ff)
     expect(packRgba(0, 255, 0, 0.5) >>> 0).toBe(0x00ff0080)
-    expect(packColor('rgba(0,0,255,0.5)', 0.5)).toBe(0x0000ff40)
     expect(packRgba(1, 2, 3, -1)).toBe(0x01020300)
   })
 

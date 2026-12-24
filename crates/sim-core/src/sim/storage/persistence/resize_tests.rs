@@ -217,7 +217,7 @@ fn real_old_save_loads_on_the_same_terrain_and_stays_centred_on_reload() {
         );
         assert_eq!((o.prev_x, o.prev_y), (o.x, o.y));
     }
-    for ((x, y), a) in animals.iter().zip(&sim.animals) {
+    for ((x, y), a) in animals.iter().zip(&sim.wildlife.animals) {
         assert_eq!((a.x, a.y), (x + 100.0, y + 50.0));
         assert_eq!(
             sim.grid.get(a.x as i32, a.y as i32) as i8,

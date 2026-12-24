@@ -1,108 +1,57 @@
-pub mod align_course;
-pub mod arch_lay;
-pub mod bond_english;
-pub mod bond_flemish;
-pub mod bond_header;
-pub mod bond_rat_trap;
-pub mod bond_stretcher;
-pub mod decentre_arch;
-pub mod decentre_vault;
-pub mod derrick_stone;
-pub mod dress_block;
-pub mod flush_joint;
-pub mod haul_stone;
-pub mod key_arch;
-pub mod level_course;
-pub mod lift_stone;
-pub mod load_stone;
-pub mod mortar_cement;
-pub mod mortar_clay;
-pub mod mortar_gypsum;
-pub mod mortar_lime;
-pub mod mortar_pozzolana;
-pub mod plumb_block;
-pub mod plumb_course;
-pub mod point_joint;
-pub mod polish_keystone;
-pub mod quarry_stone;
-pub mod repoint_joint;
-pub mod set_capstone;
-pub mod set_corner_stone;
-pub mod set_foundation_stone;
-pub mod set_keystone;
-pub mod set_threshold_stone;
-pub mod shore_arch;
-pub mod shore_vault;
-pub mod split_block;
-pub mod square_block;
-pub mod string_course;
-pub mod trowel_apply;
-pub mod trowel_clean;
-pub mod trowel_finish;
-pub mod trowel_set;
-pub mod trowel_strike;
-pub mod true_course;
-pub mod tuck_joint;
-pub mod unkey_arch;
-pub mod vault_keystone;
-pub mod vault_lay;
-pub mod weather_joint;
-pub mod winch_stone;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        3720 => quarry_stone::apply(ctx),
-        3721 => split_block::apply(ctx),
-        3722 => dress_block::apply(ctx),
-        3723 => square_block::apply(ctx),
-        3724 => plumb_block::apply(ctx),
-        3725 => haul_stone::apply(ctx),
-        3726 => load_stone::apply(ctx),
-        3727 => lift_stone::apply(ctx),
-        3728 => winch_stone::apply(ctx),
-        3729 => derrick_stone::apply(ctx),
-        3730 => set_foundation_stone::apply(ctx),
-        3731 => set_corner_stone::apply(ctx),
-        3732 => set_capstone::apply(ctx),
-        3733 => set_keystone::apply(ctx),
-        3734 => set_threshold_stone::apply(ctx),
-        3735 => bond_english::apply(ctx),
-        3736 => bond_flemish::apply(ctx),
-        3737 => bond_stretcher::apply(ctx),
-        3738 => bond_header::apply(ctx),
-        3739 => bond_rat_trap::apply(ctx),
-        3740 => mortar_lime::apply(ctx),
-        3741 => mortar_clay::apply(ctx),
-        3742 => mortar_gypsum::apply(ctx),
-        3743 => mortar_pozzolana::apply(ctx),
-        3744 => mortar_cement::apply(ctx),
-        3745 => point_joint::apply(ctx),
-        3746 => repoint_joint::apply(ctx),
-        3747 => tuck_joint::apply(ctx),
-        3748 => flush_joint::apply(ctx),
-        3749 => weather_joint::apply(ctx),
-        3750 => trowel_set::apply(ctx),
-        3751 => trowel_apply::apply(ctx),
-        3752 => trowel_strike::apply(ctx),
-        3753 => trowel_finish::apply(ctx),
-        3754 => trowel_clean::apply(ctx),
-        3755 => level_course::apply(ctx),
-        3756 => plumb_course::apply(ctx),
-        3757 => align_course::apply(ctx),
-        3758 => true_course::apply(ctx),
-        3759 => string_course::apply(ctx),
-        3760 => arch_lay::apply(ctx),
-        3761 => key_arch::apply(ctx),
-        3762 => unkey_arch::apply(ctx),
-        3763 => shore_arch::apply(ctx),
-        3764 => decentre_arch::apply(ctx),
-        3765 => vault_lay::apply(ctx),
-        3766 => vault_keystone::apply(ctx),
-        3767 => shore_vault::apply(ctx),
-        3768 => decentre_vault::apply(ctx),
-        3769 => polish_keystone::apply(ctx),
+        3720 => ctx.pastime("quarry stone"),
+        3721 => ctx.pastime("split block"),
+        3722 => ctx.pastime("dress block"),
+        3723 => ctx.pastime("square block"),
+        3724 => ctx.pastime("plumb block"),
+        3725 => ctx.pastime("haul stone"),
+        3726 => ctx.pastime("load stone"),
+        3727 => ctx.pastime("lift stone"),
+        3728 => ctx.pastime("winch stone"),
+        3729 => ctx.pastime("derrick stone"),
+        3730 => ctx.pastime("set foundation stone"),
+        3731 => ctx.pastime("set corner stone"),
+        3732 => ctx.pastime("set capstone"),
+        3733 => ctx.pastime("set keystone"),
+        3734 => ctx.pastime("set threshold stone"),
+        3735 => ctx.pastime("bond english"),
+        3736 => ctx.pastime("bond flemish"),
+        3737 => ctx.pastime("bond stretcher"),
+        3738 => ctx.pastime("bond header"),
+        3739 => ctx.pastime("bond rat trap"),
+        3740 => ctx.pastime("mortar lime"),
+        3741 => ctx.pastime("mortar clay"),
+        3742 => ctx.pastime("mortar gypsum"),
+        3743 => ctx.pastime("mortar pozzolana"),
+        3744 => ctx.pastime("mortar cement"),
+        3745 => ctx.pastime("point joint"),
+        3746 => ctx.pastime("repoint joint"),
+        3747 => ctx.pastime("tuck joint"),
+        3748 => ctx.pastime("flush joint"),
+        3749 => ctx.pastime("weather joint"),
+        3750 => ctx.pastime("trowel set"),
+        3751 => ctx.pastime("trowel apply"),
+        3752 => ctx.pastime("trowel strike"),
+        3753 => ctx.pastime("trowel finish"),
+        3754 => ctx.pastime("trowel clean"),
+        3755 => ctx.pastime("level course"),
+        3756 => ctx.pastime("plumb course"),
+        3757 => ctx.pastime("align course"),
+        3758 => ctx.pastime("true course"),
+        3759 => ctx.pastime("string course"),
+        3760 => ctx.pastime("arch lay"),
+        3761 => ctx.pastime("key arch"),
+        3762 => ctx.pastime("unkey arch"),
+        3763 => ctx.pastime("shore arch"),
+        3764 => ctx.pastime("decentre arch"),
+        3765 => ctx.pastime("vault lay"),
+        3766 => ctx.pastime("vault keystone"),
+        3767 => ctx.pastime("shore vault"),
+        3768 => ctx.pastime("decentre vault"),
+        3769 => ctx.pastime("polish keystone"),
         _ => 0.0,
     }
 }

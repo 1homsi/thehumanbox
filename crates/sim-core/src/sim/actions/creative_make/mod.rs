@@ -1,112 +1,61 @@
-pub mod bead_jewelry;
-pub mod bind_book;
-pub mod blow_glass;
-pub mod braid_hair;
-pub mod carve_bowl;
-pub mod carve_flute;
-pub mod carve_pipe;
-pub mod carve_spoon;
-pub mod cast_bronze;
-pub mod cast_iron;
-pub mod cast_pewter;
-pub mod copy_manuscript;
-pub mod craft_doll;
-pub mod craft_kite;
-pub mod craft_lantern;
-pub mod craft_toy_horse;
-pub mod dip_candle;
-pub mod distill_oil;
-pub mod draft_blueprint;
-pub mod draft_pattern;
-pub mod draft_plan;
-pub mod dye_silk;
-pub mod dye_yarn;
-pub mod engrave_metal;
-pub mod etch_glass;
-pub mod fire_kiln;
-pub mod forge_buckle;
-pub mod forge_ring;
-pub mod glaze_pot;
-pub mod illuminate_letter;
-pub mod inlay_wood;
-pub mod knot_macrame;
-pub mod map_neighborhood;
-pub mod model_figure;
-pub mod paint_banner;
-pub mod paint_sign;
-pub mod perfume_oil;
-pub mod plait_cord;
-pub mod polish_gem;
 pub mod pour_soap;
-pub mod press_paper;
-pub mod sculpt_clay;
-pub mod sculpt_wax;
-pub mod set_stone;
-pub mod shape_candle;
-pub mod sketch_portrait;
-pub mod stamp_paper;
-pub mod string_bracelet;
-pub mod string_necklace;
-pub mod temper_blade_make;
-pub mod throw_pottery;
-pub mod weave_basket_creative;
 
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        1080 => throw_pottery::apply(ctx),
-        1081 => glaze_pot::apply(ctx),
-        1082 => fire_kiln::apply(ctx),
-        1083 => carve_bowl::apply(ctx),
-        1084 => carve_spoon::apply(ctx),
-        1085 => carve_flute::apply(ctx),
-        1086 => carve_pipe::apply(ctx),
-        1087 => craft_doll::apply(ctx),
-        1088 => craft_toy_horse::apply(ctx),
-        1089 => craft_kite::apply(ctx),
-        1090 => craft_lantern::apply(ctx),
-        1091 => weave_basket_creative::apply(ctx),
-        1092 => dye_yarn::apply(ctx),
-        1093 => dye_silk::apply(ctx),
-        1094 => braid_hair::apply(ctx),
-        1095 => plait_cord::apply(ctx),
-        1096 => knot_macrame::apply(ctx),
-        1097 => bead_jewelry::apply(ctx),
-        1098 => string_necklace::apply(ctx),
-        1099 => string_bracelet::apply(ctx),
-        1100 => polish_gem::apply(ctx),
-        1101 => set_stone::apply(ctx),
-        1102 => forge_ring::apply(ctx),
-        1103 => forge_buckle::apply(ctx),
-        1104 => inlay_wood::apply(ctx),
-        1105 => engrave_metal::apply(ctx),
-        1106 => etch_glass::apply(ctx),
-        1107 => blow_glass::apply(ctx),
-        1108 => shape_candle::apply(ctx),
-        1109 => dip_candle::apply(ctx),
+        1080 => ctx.pastime("throw pottery"),
+        1081 => ctx.pastime("glaze pot"),
+        1082 => ctx.pastime("fire kiln"),
+        1083 => ctx.pastime("carve bowl"),
+        1084 => ctx.pastime("carve spoon"),
+        1085 => ctx.pastime("carve flute"),
+        1086 => ctx.pastime("carve pipe"),
+        1087 => ctx.pastime("craft doll"),
+        1088 => ctx.pastime("craft toy horse"),
+        1089 => ctx.pastime("craft kite"),
+        1090 => ctx.pastime("craft lantern"),
+        1091 => ctx.pastime("weave basket creative"),
+        1092 => ctx.pastime("dye yarn"),
+        1093 => ctx.pastime("dye silk"),
+        1094 => ctx.pastime("braid hair"),
+        1095 => ctx.pastime("plait cord"),
+        1096 => ctx.pastime("knot macrame"),
+        1097 => ctx.pastime("bead jewelry"),
+        1098 => ctx.pastime("string necklace"),
+        1099 => ctx.pastime("string bracelet"),
+        1100 => ctx.pastime("polish gem"),
+        1101 => ctx.pastime("set stone"),
+        1102 => ctx.pastime("forge ring"),
+        1103 => ctx.pastime("forge buckle"),
+        1104 => ctx.pastime("inlay wood"),
+        1105 => ctx.pastime("engrave metal"),
+        1106 => ctx.pastime("etch glass"),
+        1107 => ctx.pastime("blow glass"),
+        1108 => ctx.pastime("shape candle"),
+        1109 => ctx.pastime("dip candle"),
         1110 => pour_soap::apply(ctx),
-        1111 => perfume_oil::apply(ctx),
-        1112 => distill_oil::apply(ctx),
-        1113 => press_paper::apply(ctx),
-        1114 => bind_book::apply(ctx),
-        1115 => stamp_paper::apply(ctx),
-        1116 => illuminate_letter::apply(ctx),
-        1117 => copy_manuscript::apply(ctx),
-        1118 => map_neighborhood::apply(ctx),
-        1119 => draft_blueprint::apply(ctx),
-        1120 => draft_plan::apply(ctx),
-        1121 => draft_pattern::apply(ctx),
-        1122 => sketch_portrait::apply(ctx),
-        1123 => sculpt_clay::apply(ctx),
-        1124 => sculpt_wax::apply(ctx),
-        1125 => model_figure::apply(ctx),
-        1126 => cast_pewter::apply(ctx),
-        1127 => cast_bronze::apply(ctx),
-        1128 => cast_iron::apply(ctx),
-        1129 => temper_blade_make::apply(ctx),
-        1130 => paint_sign::apply(ctx),
-        1131 => paint_banner::apply(ctx),
+        1111 => ctx.pastime("perfume oil"),
+        1112 => ctx.pastime("distill oil"),
+        1113 => ctx.pastime("press paper"),
+        1114 => ctx.pastime("bind book"),
+        1115 => ctx.pastime("stamp paper"),
+        1116 => ctx.pastime("illuminate letter"),
+        1117 => ctx.pastime("copy manuscript"),
+        1118 => ctx.pastime("map neighborhood"),
+        1119 => ctx.pastime("draft blueprint"),
+        1120 => ctx.pastime("draft plan"),
+        1121 => ctx.pastime("draft pattern"),
+        1122 => ctx.pastime("sketch portrait"),
+        1123 => ctx.pastime("sculpt clay"),
+        1124 => ctx.pastime("sculpt wax"),
+        1125 => ctx.pastime("model figure"),
+        1126 => ctx.pastime("cast pewter"),
+        1127 => ctx.pastime("cast bronze"),
+        1128 => ctx.pastime("cast iron"),
+        1129 => ctx.pastime("temper blade make"),
+        1130 => ctx.pastime("paint sign"),
+        1131 => ctx.pastime("paint banner"),
         _ => 0.0,
     }
 }

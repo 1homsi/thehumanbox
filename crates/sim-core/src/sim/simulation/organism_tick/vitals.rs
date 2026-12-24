@@ -28,7 +28,7 @@ impl Simulation {
             ticks
         };
         self.grid.add_structure(cx, cy, deposit * packed as f32);
-        self.active_structure_tiles.insert((cx, cy));
+        self.settlements.active_structure_tiles.insert((cx, cy));
         if prev_s < 0.35 && self.grid.structure_at(cx, cy) >= 0.35 {
             let name = self.organisms[idx].name.clone();
             push_event(
@@ -53,7 +53,7 @@ impl Simulation {
 
     /// A raced turn outlasts an armful, so its whole use happens here: carried home if home is in reach,
     /// then packed for as long as it would have lasted. Someone who `fled` stays where they ran to.
-    pub(in crate::sim::simulation) fn use_up_armful(&mut self, idx: usize, fled: bool) {
+    pub(crate) fn use_up_armful(&mut self, idx: usize, fled: bool) {
         let o = &self.organisms[idx];
         let mut left = o.carrying;
         if left == 0 {
@@ -119,7 +119,7 @@ impl Simulation {
             verify_local_danger_memory(
                 &mut self.organisms[idx],
                 &self.grid,
-                &self.animals,
+                &self.wildlife.animals,
                 animal_spatial,
                 spatial_buf,
                 cx,
@@ -207,7 +207,7 @@ impl Simulation {
         let shares = if f.dt <= super::TOWN_STEP {
             u64::from(super::due(self.tick_count, f.dt, 7, idx as u64))
         } else {
-            crate::sim::simulation::town_lod::openings(self.tick_count, f.dt, 7, idx as u64)
+            crate::sim::pace::town_lod::openings(self.tick_count, f.dt, 7, idx as u64)
         };
         if self.organisms[idx].inv_water >= 2 && shares > 0 {
             let (sx, sy) = (self.organisms[idx].x, self.organisms[idx].y);
@@ -261,7 +261,7 @@ impl Simulation {
             }
         }
 
-        if night && crate::sim::simulation::town_lod::due(self.tick_count, f.dt, 17, idx as u64) {
+        if night && crate::sim::pace::town_lod::due(self.tick_count, f.dt, 17, idx as u64) {
             let (sx, sy) = (self.organisms[idx].x as i32, self.organisms[idx].y as i32);
             if safe_campfire(&self.grid, sx, sy, 2) {
                 let (fx, fy) = (self.organisms[idx].x, self.organisms[idx].y);
@@ -330,7 +330,7 @@ impl Simulation {
         }
 
         if self.organisms[idx].energy > 0.75
-            && crate::sim::simulation::town_lod::due(self.tick_count, f.dt, 5, idx as u64)
+            && crate::sim::pace::town_lod::due(self.tick_count, f.dt, 5, idx as u64)
         {
             let (sx, sy) = (self.organisms[idx].x, self.organisms[idx].y);
             let lid = &self.organisms[idx].lineage_id;
@@ -342,7 +342,7 @@ impl Simulation {
                     && o.tools.get("winter_provisions").copied().unwrap_or_default() == 0
                     && (o.x - sx).abs() + (o.y - sy).abs() < 2.5
                     && (o.lineage_id == *lid
-                        || crate::sim::agents::lessons::close_kin(&self.organisms[idx], o))
+                        || crate::sim::people::lessons::close_kin(&self.organisms[idx], o))
             });
             let recipient = spatial_buf
                 .iter()
@@ -407,7 +407,7 @@ impl Simulation {
             let (cx2, cy2) = (self.organisms[idx].x as i32, self.organisms[idx].y as i32);
             let food_trail = self.grid.detect_trail(cx2, cy2, TrailKind::Food, 3);
             if food_trail > 0.45
-                && self.rng.random::<f32>() < crate::sim::simulation::town_lod::chance(0.0025, f.dt)
+                && self.rng.random::<f32>() < crate::sim::pace::town_lod::chance(0.0025, f.dt)
             {
                 self.organisms[idx].energy = (self.organisms[idx].energy + 0.14).min(1.0);
                 self.organisms[idx].think("trap caught something", self.tick_count);
@@ -431,7 +431,7 @@ impl Simulation {
                 _ => 0.00012,
             };
             if self.organisms[idx].infection < 0.05
-                && self.rng.random::<f32>() < crate::sim::simulation::town_lod::chance(pathogen_rate, f.dt)
+                && self.rng.random::<f32>() < crate::sim::pace::town_lod::chance(pathogen_rate, f.dt)
             {
                 self.organisms[idx].infection = 0.35 * (1.0 - self.organisms[idx].traits.resilience * 0.4);
             }
@@ -455,7 +455,7 @@ impl Simulation {
     }
 
     pub(super) fn climate(&self, night: bool) -> Climate {
-        let (heat_thirst, heat_tire) = if self.weather.heat_active(self.tick_count) {
+        let (heat_thirst, heat_tire) = if self.nature.weather.heat_active(self.tick_count) {
             (1.6, 1.25)
         } else {
             (1.0, 1.0)
@@ -464,7 +464,7 @@ impl Simulation {
             night,
             heat_thirst,
             heat_tire,
-            hunger: self.goals.difficulty.hunger_mult(),
+            hunger: self.divine.goals.difficulty.hunger_mult(),
             season_temp: self.season_temperature_now(),
             tick: self.tick_count,
         }
