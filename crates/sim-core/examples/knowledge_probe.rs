@@ -139,7 +139,7 @@ fn main() {
     let mut words = tongues(&sim);
     while sim.tick_count < ticks {
         // Stop at the next mark, so every one gets its row.
-        let to_mark = (mark - sim.tick_count).div_ceil(stride);
+        let to_mark = (mark.min(ticks) - sim.tick_count).div_ceil(stride);
         sim.tick_n(to_mark.min(chunk) as u32);
         let mut now: BTreeMap<String, BTreeSet<u32>> = BTreeMap::new();
         let mut people = BTreeMap::new();
@@ -240,6 +240,8 @@ fn main() {
         if sim.tick_count < mark {
             continue;
         }
+        // A tribe founded since the last look has a language to compare too.
+        words = tongues(&sim);
         mark = (sim.tick_count / every + 1) * every;
         let routes: BTreeSet<(&str, &str)> = sim
             .trade_routes

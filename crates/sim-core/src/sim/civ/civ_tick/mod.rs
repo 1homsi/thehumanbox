@@ -90,10 +90,17 @@ pub fn tick_civ(sim: &mut Simulation, spatial: Option<&SpatialIndex>) {
     if crate::sim::beat::falls(tick, 150) {
         tick_scatter_props(sim);
     }
+    // A racing call covers several days, and what is read late in it must not age by the earlier ones.
+    let mut days = crate::sim::beat::ticks(tick, crate::sim::cosmos::DAY_LENGTH, 0)
+        .filter(|&day| day > 0)
+        .peekable();
     if crate::sim::beat::falls(tick, 400) {
         tick_religion_founding(sim);
         tick_artwork(sim);
-        for _ in 0..crate::sim::beat::beats(tick, 400, 0) {
+        for at in crate::sim::beat::ticks(tick, 400, 0) {
+            while days.next_if(|&day| day < at).is_some() {
+                pass_day(sim);
+            }
             sim.practise_letters();
             sim.tick_library();
         }
@@ -166,9 +173,8 @@ pub fn tick_civ(sim: &mut Simulation, spatial: Option<&SpatialIndex>) {
     }
     if tick > 0 && crate::sim::beat::falls(tick, crate::sim::cosmos::DAY_LENGTH) {
         tick_lunar_observation(sim);
-        for _ in 0..crate::sim::beat::beats(tick, crate::sim::cosmos::DAY_LENGTH, 0) {
-            tick_forgetting(sim);
-            sim.tick_tongues();
+        for _ in days {
+            pass_day(sim);
         }
         super::vacancy::tick_vacancy(sim);
     }
