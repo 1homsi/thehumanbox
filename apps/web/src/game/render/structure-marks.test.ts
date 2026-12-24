@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { paintStructureTile, structureCellKey, structureStrength } from './structure-marks'
+import { paintStructureTile } from './structure-marks'
 
 function recorder() {
   const log: string[] = []
@@ -13,12 +13,6 @@ function recorder() {
 }
 
 describe('settlement structure marks', () => {
-  it('has one look per whole percent', () => {
-    expect(structureCellKey(0.5)).toBe(structureCellKey(0.5004))
-    expect(structureCellKey(0.5)).not.toBe(structureCellKey(0.51))
-    expect(structureStrength(0.6049)).toBe(0.6)
-  })
-
   it('draws a house for dense land, a hut for medium land and a mound for sparse land', () => {
     const calls = (s: number) => {
       const r = recorder()

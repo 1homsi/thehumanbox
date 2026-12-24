@@ -2,7 +2,7 @@ use super::traits::Traits;
 use super::vocabulary::Vocabulary;
 use crate::hashing::FxHashMap;
 use crate::hashing::FxHashMap as HashMap;
-use crate::sim::buildings::BuildingList;
+use crate::sim::settlements::buildings::BuildingList;
 use crate::world::{
     grid::{TrailKind, WorldGrid},
     tiles::Tile,
@@ -158,14 +158,14 @@ pub struct Organism {
     pub last_area_cell: (i32, i32),
     pub wander_target: Option<(i32, i32)>,
     pub journey: Option<Journey>,
-    /// Today's stint of everyday work, if any (see `sim::agents::daily_work`). Runtime only.
-    pub work: Option<crate::sim::agents::daily_work::WorkPlan>,
-    pub routine: Option<crate::sim::agents::routine::Routine>,
+    /// Today's stint of everyday work, if any (see `sim::people::daily_work`). Runtime only.
+    pub work: Option<crate::sim::people::daily_work::WorkPlan>,
+    pub routine: Option<crate::sim::people::routine::Routine>,
     pub lod_turn: u64,
     pub intent: Option<crate::organism::mind::Intent>,
     /// Partner in a short visit. Transient, like the walking intent itself.
     pub visiting: Option<crate::intern::Sym>,
-    pub shift: Option<crate::sim::agents::practice::Shift>,
+    pub shift: Option<crate::sim::people::practice::Shift>,
     pub rethink: bool,
     pub settled_until: u64,
     pub work_sought: u64,
@@ -232,14 +232,14 @@ pub struct Organism {
     /// Where they last walked through standing food, and when.
     pub food_seen: Option<(i32, i32, u64)>,
     /// Food a cairn told them of and they have not been to yet.
-    pub cairn_food: Option<crate::sim::simulation::waymarks::FoodWord>,
+    pub cairn_food: Option<crate::sim::transport::waymarks::FoodWord>,
     /// The cairn whose word of food last proved false, and the day of that word.
     pub cairn_false: Option<(i32, i32, u64)>,
     /// Back from scouting with news not yet told at home.
     pub scouted: bool,
     /// Goods the land gave this person (clay, salt, ore, spice, ochre, fur), each
     /// held up to `LAND_GOOD_CAP`. They ride caravans between tribes; see
-    /// `sim::civ::society::economy::LAND_GOODS`.
+    /// `sim::economy::goods::LAND_GOODS`.
     pub goods: BTreeMap<String, u8>,
     pub diseases: Vec<(String, u64)>,
     pub disease_immunity: BTreeMap<String, u64>,

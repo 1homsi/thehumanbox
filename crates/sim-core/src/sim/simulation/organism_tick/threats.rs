@@ -6,7 +6,7 @@ impl Simulation {
         &mut self,
         f: &mut OrgFrame<'_>,
         look: &super::observe::SenseLook,
-        crowd: Option<crate::sim::agents::wander::KinCrowd>,
+        crowd: Option<crate::sim::people::wander::KinCrowd>,
     ) {
         let idx = f.idx;
         let lineage_members = &mut *f.lineage_members;

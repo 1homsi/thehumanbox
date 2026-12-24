@@ -26,13 +26,6 @@ function canCopyImage(): boolean {
   )
 }
 
-/** Native share first, then the clipboard, then a download. */
-export function chooseShareMethod(canShareFiles: boolean, canCopy: boolean): ShareMethod {
-  if (canShareFiles) return 'native_share'
-  if (canCopy) return 'copy'
-  return 'download'
-}
-
 /** Hooks tests use; every one falls back to the browser's own API. */
 export interface ShareHooks {
   buildCard?: (world: WorldState) => Promise<Blob | null>

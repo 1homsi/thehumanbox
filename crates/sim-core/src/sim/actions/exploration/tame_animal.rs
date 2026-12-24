@@ -10,6 +10,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let id = owner.id;
     let closest = ctx
         .sim
+        .wildlife
         .animals
         .iter()
         .enumerate()
@@ -28,7 +29,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let Some((i, _)) = closest else {
         return 0.;
     };
-    let pet = &mut ctx.sim.animals[i];
+    let pet = &mut ctx.sim.wildlife.animals[i];
     let adopted = pet.bonded_org.is_none();
     pet.energy = (pet.energy + 0.5).min(1.);
     let name = pet
@@ -71,20 +72,20 @@ mod tests {
         dog.bonded_org = Some("neighbor".into());
         let mut cat = Animal::new(2, 101., 100., AnimalKind::Cat);
         cat.energy = 0.1;
-        sim.animals = vec![dog, cat];
+        sim.wildlife.animals = vec![dog, cat];
         let spatial = SpatialIndex::build(&sim.organisms, 10);
         let mut ctx = ActionCtx::new(&mut sim, 0, 100, 100, &spatial);
         assert_eq!(apply(&mut ctx), 0.);
-        assert!(ctx.sim.animals[1].bonded_org.is_none());
+        assert!(ctx.sim.wildlife.animals[1].bonded_org.is_none());
         ctx.org_mut().inv_food = 3;
         assert_eq!(apply(&mut ctx), 0.02);
-        assert_eq!(ctx.sim.animals[0].energy, 0.1);
-        assert_eq!(ctx.sim.animals[1].bonded_org.as_ref(), Some(&id));
-        let name = ctx.sim.animals[1].name.clone().unwrap();
+        assert_eq!(ctx.sim.wildlife.animals[0].energy, 0.1);
+        assert_eq!(ctx.sim.wildlife.animals[1].bonded_org.as_ref(), Some(&id));
+        let name = ctx.sim.wildlife.animals[1].name.clone().unwrap();
         assert_eq!(apply(&mut ctx), 0.);
-        ctx.sim.animals[1].energy = 0.1;
+        ctx.sim.wildlife.animals[1].energy = 0.1;
         assert_eq!(apply(&mut ctx), 0.004);
-        assert_eq!(ctx.sim.animals[1].name.as_ref(), Some(&name));
+        assert_eq!(ctx.sim.wildlife.animals[1].name.as_ref(), Some(&name));
         assert_eq!(ctx.org().inv_food, 1);
         assert!(ctx.org().discoveries.contains("animal-taming"));
     }

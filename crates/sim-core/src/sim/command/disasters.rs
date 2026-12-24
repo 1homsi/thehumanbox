@@ -1,6 +1,7 @@
 use super::*;
 use crate::math::DetMath;
-use crate::sim::civ::land::village_failure::{self, Blow};
+use crate::sim::farming::village_failure;
+use crate::sim::farming::village_failure::Blow;
 
 impl Simulation {
     pub(super) fn cmd_smite(&mut self, x: f32, y: f32, radius: f32) -> bool {
@@ -21,6 +22,7 @@ impl Simulation {
             .filter(|&(_, d)| d <= r)
             .min_by(|a, b| a.1.total_cmp(&b.1));
         let nearest_animal = self
+            .wildlife
             .animals
             .iter()
             .enumerate()
@@ -31,14 +33,14 @@ impl Simulation {
         // Lightning also cracks roofs where it lands, and sometimes
         // sets them alight.
         let (bx, by) = (cmd_tile(x), cmd_tile(y));
-        let roofs = crate::sim::civ::building_damage::strike_buildings(
+        let roofs = crate::sim::settlements::building_damage::strike_buildings(
             self,
             bx,
             by,
             1.5,
             0.45,
             0.2,
-            crate::sim::civ::building_damage::DamageCause::Lightning,
+            crate::sim::settlements::building_damage::DamageCause::Lightning,
         );
         if roofs > 0 && self.rng.random::<f32>() < 0.4 {
             self.ignite(bx, by);
@@ -62,8 +64,8 @@ impl Simulation {
                 true
             }
             (_, Some((i, _))) => {
-                self.animals[i].alive = false;
-                let kind = self.animals[i].kind.a_name();
+                self.wildlife.animals[i].alive = false;
+                let kind = self.wildlife.animals[i].kind.a_name();
                 push_event(
                     &mut self.events,
                     self.tick_count,
@@ -108,48 +110,48 @@ impl Simulation {
         let now = self.tick_count;
         match kind.as_str() {
             "rain" => {
-                self.weather.kind = 1;
-                self.weather.start_tick = now;
-                self.weather.duration = 1800;
-                self.weather.intensity = 0.7;
+                self.nature.weather.kind = 1;
+                self.nature.weather.start_tick = now;
+                self.nature.weather.duration = 1800;
+                self.nature.weather.intensity = 0.7;
             }
             "snow" => {
-                self.weather.kind = 3;
-                self.weather.start_tick = now;
-                self.weather.duration = 1500;
-                self.weather.intensity = 0.6;
+                self.nature.weather.kind = 3;
+                self.nature.weather.start_tick = now;
+                self.nature.weather.duration = 1500;
+                self.nature.weather.intensity = 0.6;
             }
             // A monsoon is a long, heavy rain: the rivers rise and the land stays soaked for days.
             "monsoon" => {
-                self.weather.kind = 1;
-                self.weather.start_tick = now;
-                self.weather.duration = 6000;
-                self.weather.intensity = 1.0;
+                self.nature.weather.kind = 1;
+                self.nature.weather.start_tick = now;
+                self.nature.weather.duration = 6000;
+                self.nature.weather.intensity = 1.0;
             }
             // A cold snap is a short, hard fall of snow that chills everyone out in it.
             "cold_snap" => {
-                self.weather.kind = 3;
-                self.weather.start_tick = now;
-                self.weather.duration = 900;
-                self.weather.intensity = 1.0;
+                self.nature.weather.kind = 3;
+                self.nature.weather.start_tick = now;
+                self.nature.weather.duration = 900;
+                self.nature.weather.intensity = 1.0;
             }
             "fog" => {
-                self.weather.kind = 4;
-                self.weather.start_tick = now;
-                self.weather.duration = 1200;
-                self.weather.intensity = 0.5;
+                self.nature.weather.kind = 4;
+                self.nature.weather.start_tick = now;
+                self.nature.weather.duration = 1200;
+                self.nature.weather.intensity = 0.5;
             }
             "storm" => {
-                self.weather.kind = 2;
-                self.weather.start_tick = now;
-                self.weather.duration = 1800;
-                self.weather.intensity = 0.9;
+                self.nature.weather.kind = 2;
+                self.nature.weather.start_tick = now;
+                self.nature.weather.duration = 1800;
+                self.nature.weather.intensity = 0.9;
             }
             _ => {
-                self.weather.kind = 0;
-                self.weather.duration = 0;
-                self.weather.intensity = 0.0;
-                self.weather.wet_until = 0;
+                self.nature.weather.kind = 0;
+                self.nature.weather.duration = 0;
+                self.nature.weather.intensity = 0.0;
+                self.nature.weather.wet_until = 0;
             }
         }
         true
@@ -160,7 +162,7 @@ impl Simulation {
     /// animal in its funnel, uproots plantings and flattens fields. Returns
     /// whether it hit anything.
     pub(super) fn cmd_tornado(&mut self, x: i32, y: i32, radius: i32) -> bool {
-        use crate::sim::civ::building_damage::{strike_buildings, DamageCause};
+        use crate::sim::settlements::building_damage::{strike_buildings, DamageCause};
         use std::f32::consts::TAU;
         let (x, y) = (clamp_cmd_coord(x), clamp_cmd_coord(y));
         let length = radius.clamp(4, 24);
@@ -181,7 +183,12 @@ impl Simulation {
                     if !WorldGrid::in_bounds(nx, ny) {
                         continue;
                     }
-                    if self.plantings.remove(&(WorldGrid::idx(nx, ny) as u32)).is_some() {
+                    if self
+                        .farming
+                        .plantings
+                        .remove(&(WorldGrid::idx(nx, ny) as u32))
+                        .is_some()
+                    {
                         hit = true;
                     }
                     if self.grid.get(nx, ny) == Tile::Food {
@@ -192,7 +199,7 @@ impl Simulation {
             }
         }
         if hit {
-            self.planting_revision = self.planting_revision.wrapping_add(1);
+            self.farming.planting_revision = self.farming.planting_revision.wrapping_add(1);
         }
         let now = self.tick_count;
         push_event(
@@ -210,9 +217,9 @@ impl Simulation {
     pub(super) fn cmd_gale(&mut self) -> bool {
         use std::f32::consts::TAU;
         let theta = self.rng.random::<f32>() * TAU;
-        self.weather.wind_x = theta.det_cos() * 0.9;
-        self.weather.wind_y = theta.det_sin() * 0.9;
-        self.weather.wind_last_tick = self.tick_count;
+        self.nature.weather.wind_x = theta.det_cos() * 0.9;
+        self.nature.weather.wind_y = theta.det_sin() * 0.9;
+        self.nature.weather.wind_last_tick = self.tick_count;
         const QUARTERS: [&str; 8] = [
             "east",
             "south-east",
@@ -237,13 +244,13 @@ impl Simulation {
 
     pub(super) fn cmd_drought(&mut self, active: bool) -> bool {
         if active {
-            self.drought.active = true;
-            self.drought.start_tick = self.tick_count;
-            self.drought.rain_relief = 0;
+            self.nature.drought.active = true;
+            self.nature.drought.start_tick = self.tick_count;
+            self.nature.drought.rain_relief = 0;
         } else {
-            self.drought.active = false;
-            self.drought.dried_tiles.clear();
-            self.drought.rain_relief = self.tick_count;
+            self.nature.drought.active = false;
+            self.nature.drought.dried_tiles.clear();
+            self.nature.drought.rain_relief = self.tick_count;
         }
         true
     }
@@ -324,7 +331,7 @@ impl Simulation {
                 hurt += 1;
             }
         }
-        let buildings = crate::sim::civ::building_damage::quake_damage(self, x, y, r);
+        let buildings = crate::sim::settlements::building_damage::quake_damage(self, x, y, r);
         push_event(
             &mut self.events,
             self.tick_count,
@@ -364,17 +371,17 @@ impl Simulation {
             n => format!("a meteor fell and killed {n} people"),
         };
         push_event(&mut self.events, self.tick_count, "meteor", "the sky", &what);
-        crate::sim::civ::building_damage::strike_buildings(
+        crate::sim::settlements::building_damage::strike_buildings(
             self,
             x,
             y,
             r as f32 + 1.0,
             1.0,
             0.45,
-            crate::sim::civ::building_damage::DamageCause::Meteor,
+            crate::sim::settlements::building_damage::DamageCause::Meteor,
         );
         self.wither_plantings(x, y, r + 2);
-        for a in self.animals.iter_mut() {
+        for a in self.wildlife.animals.iter_mut() {
             if a.alive && (a.x - fx).det_hypot(a.y - fy) <= fr {
                 a.alive = false;
             }
@@ -429,7 +436,7 @@ impl Simulation {
             radius.min(MAX_BRUSH_REACH)
         };
         let mut banished = 0;
-        for a in self.animals.iter_mut() {
+        for a in self.wildlife.animals.iter_mut() {
             if a.alive && a.kind.hostile() && (a.x - x).det_hypot(a.y - y) <= r {
                 a.alive = false;
                 banished += 1;
@@ -550,7 +557,12 @@ impl Simulation {
                     if !WorldGrid::in_bounds(nx, ny) || (nx - cx) * (nx - cx) + (ny - cy) * (ny - cy) > 4 {
                         continue;
                     }
-                    if self.plantings.remove(&(WorldGrid::idx(nx, ny) as u32)).is_some() {
+                    if self
+                        .farming
+                        .plantings
+                        .remove(&(WorldGrid::idx(nx, ny) as u32))
+                        .is_some()
+                    {
                         hit = true;
                     }
                     if self.grid.get(nx, ny) == Tile::Food {
@@ -567,7 +579,7 @@ impl Simulation {
                     hit = true;
                 }
             }
-            for a in self.animals.iter_mut() {
+            for a in self.wildlife.animals.iter_mut() {
                 if a.alive
                     && matches!(a.kind, AnimalKind::Bird | AnimalKind::Chicken)
                     && (a.x - fx).det_hypot(a.y - fy) <= 2.0
@@ -582,7 +594,7 @@ impl Simulation {
             hit = true;
         }
         if hit {
-            self.planting_revision = self.planting_revision.wrapping_add(1);
+            self.farming.planting_revision = self.farming.planting_revision.wrapping_add(1);
             let now = self.tick_count;
             push_event(
                 &mut self.events,
@@ -620,7 +632,7 @@ impl Simulation {
     /// are hurt and land animals in it drown. Fails when no sea lies near the
     /// click.
     pub(super) fn cmd_tsunami(&mut self, x: i32, y: i32, radius: i32) -> bool {
-        use crate::sim::civ::building_damage::{strike_buildings, DamageCause};
+        use crate::sim::settlements::building_damage::{strike_buildings, DamageCause};
         let Some((sx, sy)) = self.tsunami_coast(x, y) else {
             return false;
         };
@@ -643,9 +655,9 @@ impl Simulation {
                 }
                 self.grid.set(nx, ny, Tile::Flooded);
                 *self.grid.fire_intensity_mut(nx, ny) = 0.0;
-                if self.flood_tiles.len() < crate::sim::world_events::MAX_FLOOD_TILES {
-                    let stay = crate::sim::world_events::FLOOD_RIM_TICKS;
-                    self.flood_tiles.push((nx, ny, self.tick_count + stay));
+                if self.nature.flood_tiles.len() < crate::sim::nature::world_events::MAX_FLOOD_TILES {
+                    let stay = crate::sim::nature::world_events::FLOOD_RIM_TICKS;
+                    self.nature.flood_tiles.push((nx, ny, self.tick_count + stay));
                 }
                 flooded += 1;
             }
@@ -671,7 +683,7 @@ impl Simulation {
                 o.think("a wave swept us off our feet", self.tick_count);
             }
         }
-        for a in self.animals.iter_mut() {
+        for a in self.wildlife.animals.iter_mut() {
             if a.alive
                 && !a.kind.aquatic()
                 && !a.kind.flies()
@@ -715,13 +727,13 @@ impl Simulation {
                 self.grid
                     .set(nx, ny, if deep { Tile::Water } else { Tile::Flooded });
                 *self.grid.fire_intensity_mut(nx, ny) = 0.0;
-                if self.flood_tiles.len() < crate::sim::world_events::MAX_FLOOD_TILES {
+                if self.nature.flood_tiles.len() < crate::sim::nature::world_events::MAX_FLOOD_TILES {
                     let stay = if deep {
-                        crate::sim::world_events::FLOOD_DEEP_TICKS
+                        crate::sim::nature::world_events::FLOOD_DEEP_TICKS
                     } else {
-                        crate::sim::world_events::FLOOD_RIM_TICKS
+                        crate::sim::nature::world_events::FLOOD_RIM_TICKS
                     };
-                    self.flood_tiles.push((nx, ny, self.tick_count + stay));
+                    self.nature.flood_tiles.push((nx, ny, self.tick_count + stay));
                 }
                 flooded += 1;
             }
@@ -744,14 +756,14 @@ impl Simulation {
                 "a flood",
                 "swept over the land",
             );
-            crate::sim::civ::building_damage::strike_buildings(
+            crate::sim::settlements::building_damage::strike_buildings(
                 self,
                 x,
                 y,
                 r as f32,
                 0.35,
                 0.1,
-                crate::sim::civ::building_damage::DamageCause::Flood,
+                crate::sim::settlements::building_damage::DamageCause::Flood,
             );
         }
         flooded > 0 || ruined > 0
@@ -802,14 +814,14 @@ impl Simulation {
                 "a blizzard",
                 "buried the land in snow",
             );
-            crate::sim::civ::building_damage::strike_buildings(
+            crate::sim::settlements::building_damage::strike_buildings(
                 self,
                 x,
                 y,
                 r as f32,
                 0.15,
                 0.05,
-                crate::sim::civ::building_damage::DamageCause::Frost,
+                crate::sim::settlements::building_damage::DamageCause::Frost,
             );
             self.frost_plantings(x, y, r);
         }
@@ -821,10 +833,10 @@ impl Simulation {
     /// the line only catches here and there, and the fire physics carries the
     /// rest. Buildings in reach burn too. Returns whether anything caught.
     pub(super) fn cmd_wildfire(&mut self, x: i32, y: i32, radius: i32) -> bool {
-        use crate::sim::civ::building_damage::{strike_buildings, DamageCause};
+        use crate::sim::settlements::building_damage::{strike_buildings, DamageCause};
         let (x, y) = (clamp_cmd_coord(x), clamp_cmd_coord(y));
         let r = radius.clamp(4, 20);
-        let (wx, wy) = (self.weather.wind_x, self.weather.wind_y);
+        let (wx, wy) = (self.nature.weather.wind_x, self.nature.weather.wind_y);
         let m = wx.det_hypot(wy);
         let (dirx, diry) = if m > 0.05 { (wx / m, wy / m) } else { (1.0, 0.0) };
         let mut lit = 0;
@@ -950,7 +962,7 @@ impl Simulation {
                 o.fear_level = 1.0;
             }
         }
-        for a in self.animals.iter_mut() {
+        for a in self.wildlife.animals.iter_mut() {
             if a.alive && (a.x - x as f32).det_hypot(a.y - y as f32) < rf * 1.2 {
                 a.alive = false;
             }
@@ -967,14 +979,14 @@ impl Simulation {
         }
         // The cone buries what it rises under; the ash fall cracks
         // roofs further out.
-        let hit = crate::sim::civ::building_damage::strike_buildings(
+        let hit = crate::sim::settlements::building_damage::strike_buildings(
             self,
             x,
             y,
             rf * 1.2,
             1.0,
             0.3,
-            crate::sim::civ::building_damage::DamageCause::Lava,
+            crate::sim::settlements::building_damage::DamageCause::Lava,
         );
         self.wither_plantings(x, y, (rf * 1.5) as i32);
         changed || hit > 0

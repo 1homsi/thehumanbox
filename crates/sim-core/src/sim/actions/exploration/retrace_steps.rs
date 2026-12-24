@@ -1,5 +1,5 @@
 use super::super::ctx::ActionCtx;
-use crate::sim::simulation::waymarks::way_back;
+use crate::sim::transport::waymarks::way_back;
 
 /// Turn for home by the last cairn or landmark they marked.
 pub fn apply(ctx: &mut ActionCtx) -> f32 {

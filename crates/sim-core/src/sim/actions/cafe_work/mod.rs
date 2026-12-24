@@ -1,108 +1,57 @@
-pub mod backflush_machine;
-pub mod bake_cookies;
-pub mod bake_croissant;
-pub mod bake_danish;
-pub mod bake_muffin;
-pub mod bake_scone;
-pub mod brew_aeropress;
-pub mod brew_chemex;
-pub mod brew_cold_brew;
-pub mod brew_french_press;
-pub mod brew_pour_over;
-pub mod calibrate_grind;
-pub mod call_drink;
-pub mod clean_steam_wand;
-pub mod descale_machine;
-pub mod draw_americano;
-pub mod draw_cappuccino;
-pub mod draw_flat_white;
-pub mod draw_macchiato;
-pub mod draw_mocha;
-pub mod empty_knockbox;
-pub mod empty_trash;
-pub mod froth_milk;
-pub mod glaze_pastry;
-pub mod greet_customer;
-pub mod grind_beans;
-pub mod grind_for_filter;
-pub mod hand_off_drink;
-pub mod mop_cafe;
-pub mod plate_pastry;
-pub mod pour_latte_art;
-pub mod pull_espresso;
-pub mod purge_steam_wand;
-pub mod refill_water;
-pub mod restock_cups;
-pub mod restock_lids;
-pub mod restock_milk;
-pub mod restock_napkin;
-pub mod restock_pastry;
-pub mod ring_register;
-pub mod slice_pie;
-pub mod slice_quiche;
-pub mod steam_milk;
-pub mod sweep_cafe;
-pub mod take_order;
-pub mod temp_water_brew;
-pub mod time_brew;
-pub mod warm_quiche;
-pub mod weigh_beans;
-pub mod wipe_counter;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        5340 => grind_beans::apply(ctx),
-        5341 => steam_milk::apply(ctx),
-        5342 => pull_espresso::apply(ctx),
-        5343 => pour_latte_art::apply(ctx),
-        5344 => froth_milk::apply(ctx),
-        5345 => draw_americano::apply(ctx),
-        5346 => draw_cappuccino::apply(ctx),
-        5347 => draw_macchiato::apply(ctx),
-        5348 => draw_mocha::apply(ctx),
-        5349 => draw_flat_white::apply(ctx),
-        5350 => brew_pour_over::apply(ctx),
-        5351 => brew_french_press::apply(ctx),
-        5352 => brew_aeropress::apply(ctx),
-        5353 => brew_cold_brew::apply(ctx),
-        5354 => brew_chemex::apply(ctx),
-        5355 => weigh_beans::apply(ctx),
-        5356 => grind_for_filter::apply(ctx),
-        5357 => calibrate_grind::apply(ctx),
-        5358 => temp_water_brew::apply(ctx),
-        5359 => time_brew::apply(ctx),
-        5360 => wipe_counter::apply(ctx),
-        5361 => restock_milk::apply(ctx),
-        5362 => restock_pastry::apply(ctx),
-        5363 => restock_lids::apply(ctx),
-        5364 => restock_cups::apply(ctx),
-        5365 => greet_customer::apply(ctx),
-        5366 => take_order::apply(ctx),
-        5367 => ring_register::apply(ctx),
-        5368 => call_drink::apply(ctx),
-        5369 => hand_off_drink::apply(ctx),
-        5370 => refill_water::apply(ctx),
-        5371 => clean_steam_wand::apply(ctx),
-        5372 => purge_steam_wand::apply(ctx),
-        5373 => backflush_machine::apply(ctx),
-        5374 => descale_machine::apply(ctx),
-        5375 => empty_knockbox::apply(ctx),
-        5376 => empty_trash::apply(ctx),
-        5377 => sweep_cafe::apply(ctx),
-        5378 => mop_cafe::apply(ctx),
-        5379 => restock_napkin::apply(ctx),
-        5380 => bake_muffin::apply(ctx),
-        5381 => bake_scone::apply(ctx),
-        5382 => bake_croissant::apply(ctx),
-        5383 => bake_danish::apply(ctx),
-        5384 => bake_cookies::apply(ctx),
-        5385 => glaze_pastry::apply(ctx),
-        5386 => plate_pastry::apply(ctx),
-        5387 => slice_quiche::apply(ctx),
-        5388 => slice_pie::apply(ctx),
-        5389 => warm_quiche::apply(ctx),
+        5340 => ctx.handiwork("grind beans", "beans"),
+        5341 => ctx.handiwork("steam milk", "milk"),
+        5342 => ctx.handiwork("pull espresso", "espresso"),
+        5343 => ctx.handiwork("pour latte art", "art"),
+        5344 => ctx.handiwork("froth milk", "milk"),
+        5345 => ctx.handiwork("draw americano", "americano"),
+        5346 => ctx.handiwork("draw cappuccino", "cappuccino"),
+        5347 => ctx.handiwork("draw macchiato", "macchiato"),
+        5348 => ctx.handiwork("draw mocha", "mocha"),
+        5349 => ctx.handiwork("draw flat white", "white"),
+        5350 => ctx.handiwork("brew pour over", "over"),
+        5351 => ctx.handiwork("brew french press", "press"),
+        5352 => ctx.handiwork("brew aeropress", "aeropress"),
+        5353 => ctx.handiwork("brew cold brew", "brew"),
+        5354 => ctx.handiwork("brew chemex", "chemex"),
+        5355 => ctx.handiwork("weigh beans", "beans"),
+        5356 => ctx.handiwork("grind for filter", "filter"),
+        5357 => ctx.handiwork("calibrate grind", "grind"),
+        5358 => ctx.handiwork("temp water brew", "brew"),
+        5359 => ctx.handiwork("time brew", "brew"),
+        5360 => ctx.handiwork("wipe counter", "counter"),
+        5361 => ctx.handiwork("restock milk", "milk"),
+        5362 => ctx.handiwork("restock pastry", "pastry"),
+        5363 => ctx.handiwork("restock lids", "lids"),
+        5364 => ctx.handiwork("restock cups", "cups"),
+        5365 => ctx.handiwork("greet customer", "customer"),
+        5366 => ctx.handiwork("take order", "order"),
+        5367 => ctx.handiwork("ring register", "register"),
+        5368 => ctx.handiwork("call drink", "drink"),
+        5369 => ctx.handiwork("hand off drink", "drink"),
+        5370 => ctx.handiwork("refill water", "water"),
+        5371 => ctx.handiwork("clean steam wand", "wand"),
+        5372 => ctx.handiwork("purge steam wand", "wand"),
+        5373 => ctx.handiwork("backflush machine", "machine"),
+        5374 => ctx.handiwork("descale machine", "machine"),
+        5375 => ctx.handiwork("empty knockbox", "knockbox"),
+        5376 => ctx.handiwork("empty trash", "trash"),
+        5377 => ctx.handiwork("sweep cafe", "cafe"),
+        5378 => ctx.handiwork("mop cafe", "cafe"),
+        5379 => ctx.handiwork("restock napkin", "napkin"),
+        5380 => ctx.handiwork("bake muffin", "muffin"),
+        5381 => ctx.handiwork("bake scone", "scone"),
+        5382 => ctx.handiwork("bake croissant", "croissant"),
+        5383 => ctx.handiwork("bake danish", "danish"),
+        5384 => ctx.handiwork("bake cookies", "cookies"),
+        5385 => ctx.handiwork("glaze pastry", "pastry"),
+        5386 => ctx.handiwork("plate pastry", "pastry"),
+        5387 => ctx.handiwork("slice quiche", "quiche"),
+        5388 => ctx.handiwork("slice pie", "pie"),
+        5389 => ctx.handiwork("warm quiche", "quiche"),
         _ => 0.0,
     }
 }

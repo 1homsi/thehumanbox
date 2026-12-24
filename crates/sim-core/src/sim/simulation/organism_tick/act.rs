@@ -4,13 +4,13 @@ impl Simulation {
     /// A road or a building stands here, so nobody digs.
     pub(super) fn underfoot_is_built(&self, x: i32, y: i32) -> bool {
         self.grid.road_at(x, y) != crate::world::grid::ROAD_NONE
-            || self.buildings.iter().any(|b| {
+            || self.settlements.buildings.iter().any(|b| {
                 let (w, h) = b.footprint();
                 (b.x..b.x + i32::from(w)).contains(&x) && (b.y..b.y + i32::from(h)).contains(&y)
             })
     }
 
-    pub(in crate::sim::simulation) fn eat_food_here(&mut self, idx: usize, spatial: &SpatialIndex) -> bool {
+    pub(crate) fn eat_food_here(&mut self, idx: usize, spatial: &SpatialIndex) -> bool {
         let (cx, cy) = (self.organisms[idx].x as i32, self.organisms[idx].y as i32);
         if self.grid.get(cx, cy) != Tile::Food {
             return false;
@@ -81,7 +81,7 @@ impl Simulation {
             // flames. Fire is never a valid destination, so route it through
             // the fallback, which picks the best genuinely safe neighbour and
             // returns `None` when the organism is trapped.
-            let aboard = f.decision_origin == crate::sim::tech::boats::TRAVEL;
+            let aboard = f.decision_origin == crate::sim::transport::boats::TRAVEL;
             let house_exit = (!aboard)
                 .then(|| walled_exit(&self.grid, ix, iy, action, self.organisms[idx].parched()))
                 .flatten();
@@ -148,7 +148,7 @@ impl Simulation {
             let (cx, cy) = self.grid.drink_at(ox, oy).unwrap_or((ox, oy));
             if self.grid.get(cx, cy) == Tile::Ice {
                 action_succeeded = true;
-                *self.water_use.entry((cx, cy)).or_default() += 1;
+                *self.nature.water_use.entry((cx, cy)).or_default() += 1;
                 let o = &mut self.organisms[idx];
                 o.hydration = 1.0;
                 let fill = o.room_for(crate::organism::organism::Carried::Water).min(4) as u8;
@@ -167,7 +167,7 @@ impl Simulation {
                 }
             } else if self.grid.get(cx, cy) == Tile::Water {
                 action_succeeded = true;
-                *self.water_use.entry((cx, cy)).or_insert(0) += 1;
+                *self.nature.water_use.entry((cx, cy)).or_insert(0) += 1;
                 self.organisms[idx].hydration = 1.0;
                 let room = self.organisms[idx].room_for(crate::organism::organism::Carried::Water);
                 let fill = room.min(4) as u8;
@@ -326,7 +326,7 @@ impl Simulation {
                 );
             }
         } else if action == 17 {
-            let sheltered = self.organisms[idx].near_shelter(&self.grid, &self.buildings);
+            let sheltered = self.organisms[idx].near_shelter(&self.grid, &self.settlements.buildings);
             let recovery = if sheltered { 0.045 } else { 0.018 };
             let comfort = if sheltered { 0.055 } else { 0.018 };
             self.organisms[idx].energy = (self.organisms[idx].energy + recovery).min(1.0);
@@ -395,7 +395,7 @@ impl Simulation {
             let fert = self.grid.fertility[fi];
             // Foraging finds what the season grows: plenty in spring, roots
             // and scraps in winter, and little where the land is picked over.
-            let season = crate::sim::seasons::forage_season(self.season());
+            let season = crate::sim::nature::seasons::forage_season(self.season());
             let picked_over = 1.0 / (1.0 + self.grid.pressure[fi] * 0.6);
             let chance = (0.10 + fert * 0.18) * season * picked_over;
             if matches!(self.grid.get(ix, iy), Tile::Grass) && self.rng.random::<f32>() < chance {
@@ -552,7 +552,7 @@ impl Simulation {
         } else if action == 25 {
             self.grid.leave_trail(ix, iy, TrailKind::Path, 1.5);
             self.grid.add_structure(ix, iy, 0.02);
-            self.active_structure_tiles.insert((ix, iy));
+            self.settlements.active_structure_tiles.insert((ix, iy));
             self.organisms[idx].think("marking territory", self.tick_count);
             signal_reward += 0.008;
         } else if action >= 26 {
@@ -574,7 +574,7 @@ impl Simulation {
                     // this exact shipment so delivery can reinforce the
                     // originating Q-table row, including across save/reload.
                     let sender_id = self.organisms[idx].id;
-                    if let Some(caravan) = self.caravans.iter_mut().rev().find(|caravan| {
+                    if let Some(caravan) = self.economy.caravans.iter_mut().rev().find(|caravan| {
                         caravan.sender_org_id == sender_id
                             && caravan.departed_tick == self.tick_count
                             && caravan.dispatch_state.is_empty()

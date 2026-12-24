@@ -4,7 +4,7 @@ use sim_core::organism::{
     organism::{Organism, Sex},
     traits::Traits,
 };
-use sim_core::sim::{agents::growth, config::MAX_POPULATION_LIMIT};
+use sim_core::sim::{config::MAX_POPULATION_LIMIT, people::growth};
 use sim_core::world::{
     grid::WorldGrid,
     tiles::{Biome, Tile},

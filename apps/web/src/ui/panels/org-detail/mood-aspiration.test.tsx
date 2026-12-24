@@ -47,7 +47,7 @@ describe('the words the simulation sends', () => {
 
   it('lists every aspiration the simulation hands out', () => {
     const picked =
-      simSource('sim/civ/civ_tick/people.rs').match(/let pick: &'static str = ([\s\S]*?);\n/)?.[1] ?? ''
+      simSource('sim/people/callings.rs').match(/let pick: &'static str = ([\s\S]*?);\n/)?.[1] ?? ''
     expect(new Set(ASPIRATIONS)).toEqual(quotedWords(picked))
   })
 

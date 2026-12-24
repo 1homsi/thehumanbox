@@ -1,7 +1,7 @@
 //! Unassisted world census. One row per simulated day, including day zero.
-use sim_core::sim::{civ::land::road_net::NetKind, config::DAY_LENGTH, simulation::Simulation};
+use sim_core::sim::{config::DAY_LENGTH, simulation::Simulation, transport::road_net::NetKind};
 use sim_core::{
-    sim::{age_stage::AgeStage, civ::land::smog::emission, era::Era},
+    sim::{nature::smog::emission, people::age_stage::AgeStage, tribes::eras::Era},
     world::tiles::Biome,
 };
 use std::{
@@ -13,9 +13,9 @@ use std::{
 /// Daily observations, never inferred causes of death. Distance measures
 /// proximity only: a river or a queue can still separate a person from food.
 fn food_access(sim: &Simulation) -> BTreeMap<String, [usize; 4]> {
-    use sim_core::sim::buildings::BuildingKind;
+    use sim_core::sim::settlements::buildings::BuildingKind;
     let mut stores = BTreeMap::<&str, Vec<(i32, i32)>>::new();
-    for b in sim.buildings.iter().filter(|b| {
+    for b in sim.settlements.buildings.iter().filter(|b| {
         b.stock > 0
             && b.is_operational()
             && matches!(
@@ -51,7 +51,7 @@ fn food_access(sim: &Simulation) -> BTreeMap<String, [usize; 4]> {
 
 #[test]
 fn food_access_distinguishes_personal_near_distant_and_empty_stores() {
-    use sim_core::sim::buildings::{Building, BuildingKind};
+    use sim_core::sim::settlements::buildings::{Building, BuildingKind};
     let mut sim = Simulation::new(42);
     sim.organisms.truncate(5);
     sim.buildings.clear();
@@ -210,7 +210,7 @@ fn main() {
         let care_gaps = sick.difference(&care).count();
         let mut projects = BTreeSet::new();
         let mut emissions = 0.;
-        for b in &sim.buildings {
+        for b in &sim.settlements.buildings {
             if b.is_operational() {
                 emissions += emission(
                     b.kind,
@@ -234,14 +234,15 @@ fn main() {
             .filter(|&&v| Biome::from_u8(v).wooded())
             .count();
         let wildlife = sim
+            .wildlife
             .animals
             .iter()
             .filter(|a| a.alive && !a.is_tame() && !a.kind.monster())
             .count();
-        let unrest = sim.lineage_unrest.len();
+        let unrest = sim.tribes.lineage_unrest.len();
         let wealth: u64 = people.map(|o| u64::from(o.wealth)).sum();
         let mut connected = BTreeSet::new();
-        for e in &sim.road_net.edges {
+        for e in &sim.transport.road_net.edges {
             if let Some(to) = e.to_town {
                 if e.kind == NetKind::Road
                     && e.complete()
@@ -252,16 +253,26 @@ fn main() {
                 }
             }
         }
-        let towns = sim.towns.iter().filter(|t| t.planned);
-        let plotted = sim.buildings.iter().filter(|b| b.is_operational()).count();
-        let deliveries: u64 = sim.trade_routes.iter().map(|r| u64::from(r.deliveries)).sum();
-        let treasury: u64 = sim.governments.values().map(|g| g.treasury).sum();
+        let towns = sim.settlements.towns.iter().filter(|t| t.planned);
+        let plotted = sim
+            .settlements
+            .buildings
+            .iter()
+            .filter(|b| b.is_operational())
+            .count();
+        let deliveries: u64 = sim
+            .economy
+            .trade_routes
+            .iter()
+            .map(|r| u64::from(r.deliveries))
+            .sum();
+        let treasury: u64 = sim.tribes.governments.values().map(|g| g.treasury).sum();
         let h = &sim.history;
         println!("{day},{alive},{},{},{},{},{generation},{},{},{},{skilled},{},{},{plotted},{deliveries},{wealth},{treasury},{},{},{},{},{},{elapsed:.4},{adults},{unassigned},{switches},{care_gaps},{build_gaps},{empty},{food},{woodland},{wildlife},{emissions:.2},{unrest},{piety:.4},{workers},{seeking},{sales},{active},{recessions},{recoveries},{dependents},{hungry},{thirsty},{recipients}",
             h.births,h.deaths_old_age,h.deaths_starvation,h.deaths_combat,
-            knowledge.len(), remembered.len()-knowledge.len(),sim.lessons_watched,
+            knowledge.len(), remembered.len()-knowledge.len(),sim.people.lessons_watched,
             towns.clone().count(),towns.filter(|t|connected.contains(&t.id)).count(),
-            sim.governments.len(),sim.religions.len(),sim.prayers.active.len(),sim.festivals.len(),sim.current_era);
+            sim.tribes.governments.len(),sim.culture.religions.len(),sim.divine.prayers.active.len(),sim.culture.festivals.len(),sim.current_era);
         if alive == 0 {
             break;
         }

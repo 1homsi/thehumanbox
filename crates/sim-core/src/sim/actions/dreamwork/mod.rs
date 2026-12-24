@@ -1,108 +1,57 @@
-pub mod bless_dreamcatcher;
-pub mod call_ancestor_dream;
-pub mod call_kin_dream;
-pub mod call_lost_dream;
-pub mod craft_dreamcatcher;
-pub mod dream_journal_review;
-pub mod embroider_dream_pillow;
-pub mod gift_a_dream;
-pub mod gift_dreamcatcher;
-pub mod guide_kin_dream;
-pub mod hang_dreamcatcher;
-pub mod hum_to_dreamer;
-pub mod interpret_dream;
-pub mod log_dream_archetype;
-pub mod log_dream_metaphor;
-pub mod log_dream_motif;
-pub mod log_dream_pattern;
-pub mod log_dream_sign;
-pub mod lucid_dream;
-pub mod meditate_on_dream;
-pub mod mend_dreamcatcher;
-pub mod nightmare_quell;
-pub mod paint_dream;
-pub mod practice_anchor;
-pub mod practice_dream_act;
-pub mod practice_dream_speech;
-pub mod practice_lucidity;
-pub mod practice_reality_check;
-pub mod preserve_dream_book;
-pub mod re_enter_dream;
-pub mod read_dream_book;
-pub mod receive_a_dream;
-pub mod record_dream;
-pub mod rock_dreamer;
-pub mod sew_dream_pillow;
-pub mod share_dream_dance;
-pub mod share_dream_path;
-pub mod share_dream_play;
-pub mod share_dream_recipe;
-pub mod share_dream_song;
-pub mod share_dream_with_kin;
-pub mod sit_with_dreamer;
-pub mod sketch_dream;
-pub mod spin_dream_thread;
-pub mod stuff_dream_pillow;
-pub mod teach_dream_book;
-pub mod trade_dream_sign;
-pub mod wake_dreamer_gently;
-pub mod weave_dream_blanket;
-pub mod write_dream_book;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        5040 => record_dream::apply(ctx),
-        5041 => sketch_dream::apply(ctx),
-        5042 => paint_dream::apply(ctx),
-        5043 => interpret_dream::apply(ctx),
-        5044 => share_dream_with_kin::apply(ctx),
-        5045 => re_enter_dream::apply(ctx),
-        5046 => lucid_dream::apply(ctx),
-        5047 => nightmare_quell::apply(ctx),
-        5048 => dream_journal_review::apply(ctx),
-        5049 => meditate_on_dream::apply(ctx),
-        5050 => call_lost_dream::apply(ctx),
-        5051 => call_ancestor_dream::apply(ctx),
-        5052 => call_kin_dream::apply(ctx),
-        5053 => gift_a_dream::apply(ctx),
-        5054 => receive_a_dream::apply(ctx),
-        5055 => spin_dream_thread::apply(ctx),
-        5056 => weave_dream_blanket::apply(ctx),
-        5057 => sew_dream_pillow::apply(ctx),
-        5058 => stuff_dream_pillow::apply(ctx),
-        5059 => embroider_dream_pillow::apply(ctx),
-        5060 => hang_dreamcatcher::apply(ctx),
-        5061 => craft_dreamcatcher::apply(ctx),
-        5062 => gift_dreamcatcher::apply(ctx),
-        5063 => bless_dreamcatcher::apply(ctx),
-        5064 => mend_dreamcatcher::apply(ctx),
-        5065 => guide_kin_dream::apply(ctx),
-        5066 => sit_with_dreamer::apply(ctx),
-        5067 => hum_to_dreamer::apply(ctx),
-        5068 => rock_dreamer::apply(ctx),
-        5069 => wake_dreamer_gently::apply(ctx),
-        5070 => practice_lucidity::apply(ctx),
-        5071 => practice_anchor::apply(ctx),
-        5072 => practice_reality_check::apply(ctx),
-        5073 => practice_dream_speech::apply(ctx),
-        5074 => practice_dream_act::apply(ctx),
-        5075 => share_dream_song::apply(ctx),
-        5076 => share_dream_dance::apply(ctx),
-        5077 => share_dream_play::apply(ctx),
-        5078 => share_dream_recipe::apply(ctx),
-        5079 => share_dream_path::apply(ctx),
-        5080 => log_dream_sign::apply(ctx),
-        5081 => log_dream_pattern::apply(ctx),
-        5082 => log_dream_archetype::apply(ctx),
-        5083 => log_dream_metaphor::apply(ctx),
-        5084 => log_dream_motif::apply(ctx),
-        5085 => trade_dream_sign::apply(ctx),
-        5086 => read_dream_book::apply(ctx),
-        5087 => write_dream_book::apply(ctx),
-        5088 => teach_dream_book::apply(ctx),
-        5089 => preserve_dream_book::apply(ctx),
+        5040 => ctx.pastime("record dream"),
+        5041 => ctx.pastime("sketch dream"),
+        5042 => ctx.pastime("paint dream"),
+        5043 => ctx.pastime("interpret dream"),
+        5044 => ctx.pastime("share dream with kin"),
+        5045 => ctx.pastime("re enter dream"),
+        5046 => ctx.pastime("lucid dream"),
+        5047 => ctx.pastime("nightmare quell"),
+        5048 => ctx.pastime("dream journal review"),
+        5049 => ctx.pastime("meditate on dream"),
+        5050 => ctx.pastime("call lost dream"),
+        5051 => ctx.pastime("call ancestor dream"),
+        5052 => ctx.pastime("call kin dream"),
+        5053 => ctx.pastime("gift a dream"),
+        5054 => ctx.pastime("receive a dream"),
+        5055 => ctx.pastime("spin dream thread"),
+        5056 => ctx.pastime("weave dream blanket"),
+        5057 => ctx.pastime("sew dream pillow"),
+        5058 => ctx.pastime("stuff dream pillow"),
+        5059 => ctx.pastime("embroider dream pillow"),
+        5060 => ctx.pastime("hang dreamcatcher"),
+        5061 => ctx.pastime("craft dreamcatcher"),
+        5062 => ctx.pastime("gift dreamcatcher"),
+        5063 => ctx.pastime("bless dreamcatcher"),
+        5064 => ctx.pastime("mend dreamcatcher"),
+        5065 => ctx.pastime("guide kin dream"),
+        5066 => ctx.pastime("sit with dreamer"),
+        5067 => ctx.pastime("hum to dreamer"),
+        5068 => ctx.pastime("rock dreamer"),
+        5069 => ctx.pastime("wake dreamer gently"),
+        5070 => ctx.pastime("practice lucidity"),
+        5071 => ctx.pastime("practice anchor"),
+        5072 => ctx.pastime("practice reality check"),
+        5073 => ctx.pastime("practice dream speech"),
+        5074 => ctx.pastime("practice dream act"),
+        5075 => ctx.pastime("share dream song"),
+        5076 => ctx.pastime("share dream dance"),
+        5077 => ctx.pastime("share dream play"),
+        5078 => ctx.pastime("share dream recipe"),
+        5079 => ctx.pastime("share dream path"),
+        5080 => ctx.pastime("log dream sign"),
+        5081 => ctx.pastime("log dream pattern"),
+        5082 => ctx.pastime("log dream archetype"),
+        5083 => ctx.pastime("log dream metaphor"),
+        5084 => ctx.pastime("log dream motif"),
+        5085 => ctx.pastime("trade dream sign"),
+        5086 => ctx.pastime("read dream book"),
+        5087 => ctx.pastime("write dream book"),
+        5088 => ctx.pastime("teach dream book"),
+        5089 => ctx.pastime("preserve dream book"),
         _ => 0.0,
     }
 }

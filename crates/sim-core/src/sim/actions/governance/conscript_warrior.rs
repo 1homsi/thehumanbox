@@ -1,11 +1,12 @@
 use super::super::ctx::ActionCtx;
-use crate::sim::age_stage::AgeStage;
-use crate::sim::economy::{military_issue_for_era, Specialty, MILITARY_EQUIPMENT_COST};
-use crate::sim::government::LawKind;
+use crate::sim::economy::goods::{military_issue_for_era, Specialty, MILITARY_EQUIPMENT_COST};
+use crate::sim::people::age_stage::AgeStage;
+use crate::sim::tribes::government::LawKind;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let military_service = ctx
         .sim
+        .tribes
         .governments
         .get(&ctx.lid)
         .is_some_and(|government| government.has_law(LawKind::MilitaryService));
@@ -30,6 +31,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let needs_equipment = !ctx.sim.organisms[ki].has_tool(equipment);
     let government = ctx
         .sim
+        .tribes
         .governments
         .get_mut(&ctx.lid)
         .expect("military-service authority was checked before selecting a recruit");

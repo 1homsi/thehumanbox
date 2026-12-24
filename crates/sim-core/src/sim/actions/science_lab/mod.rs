@@ -1,108 +1,57 @@
-pub mod absorbance_measure;
-pub mod calibrate_balance;
-pub mod calibrate_instrument;
-pub mod calibrate_meter;
-pub mod calibrate_stop_watch;
-pub mod calibrate_thermometer;
-pub mod catalog_specimen;
-pub mod centrifuge_sample;
-pub mod chromatograph_column;
-pub mod chromatograph_paper;
-pub mod chromatograph_thin_layer;
-pub mod count_colony;
-pub mod dialysis_sample;
-pub mod dialysis_set_up;
-pub mod distill_solvent;
-pub mod evaporate_solvent;
-pub mod examine_colony;
-pub mod examine_slide;
-pub mod filter_solution;
-pub mod fluorescence_measure;
-pub mod focus_microscope;
-pub mod harvest_colony;
-pub mod incubate_culture;
-pub mod inoculate_culture;
-pub mod label_specimen;
-pub mod measure_specimen;
-pub mod mix_solution;
-pub mod mount_slide;
-pub mod photograph_specimen;
-pub mod pick_colony;
-pub mod pipette_aliquot;
-pub mod pipette_drop;
-pub mod pipette_serial;
-pub mod pipette_titrate;
-pub mod prepare_buffer;
-pub mod prepare_culture;
-pub mod prepare_media;
-pub mod prepare_slide;
-pub mod read_gauge;
-pub mod recrystallize_compound;
-pub mod spectrophotometer_blank;
-pub mod spectrophotometer_read;
-pub mod stain_slide;
-pub mod streak_plate;
-pub mod test_litmus;
-pub mod test_universal_ph;
-pub mod titrate_acid;
-pub mod titrate_base;
-pub mod vortex_tube;
-pub mod weigh_specimen;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        4140 => weigh_specimen::apply(ctx),
-        4141 => measure_specimen::apply(ctx),
-        4142 => photograph_specimen::apply(ctx),
-        4143 => catalog_specimen::apply(ctx),
-        4144 => label_specimen::apply(ctx),
-        4145 => prepare_slide::apply(ctx),
-        4146 => stain_slide::apply(ctx),
-        4147 => mount_slide::apply(ctx),
-        4148 => focus_microscope::apply(ctx),
-        4149 => examine_slide::apply(ctx),
-        4150 => centrifuge_sample::apply(ctx),
-        4151 => pipette_drop::apply(ctx),
-        4152 => pipette_titrate::apply(ctx),
-        4153 => pipette_aliquot::apply(ctx),
-        4154 => pipette_serial::apply(ctx),
-        4155 => vortex_tube::apply(ctx),
-        4156 => mix_solution::apply(ctx),
-        4157 => titrate_acid::apply(ctx),
-        4158 => titrate_base::apply(ctx),
-        4159 => test_litmus::apply(ctx),
-        4160 => test_universal_ph::apply(ctx),
-        4161 => distill_solvent::apply(ctx),
-        4162 => recrystallize_compound::apply(ctx),
-        4163 => filter_solution::apply(ctx),
-        4164 => evaporate_solvent::apply(ctx),
-        4165 => chromatograph_column::apply(ctx),
-        4166 => chromatograph_paper::apply(ctx),
-        4167 => chromatograph_thin_layer::apply(ctx),
-        4168 => dialysis_set_up::apply(ctx),
-        4169 => dialysis_sample::apply(ctx),
-        4170 => spectrophotometer_blank::apply(ctx),
-        4171 => spectrophotometer_read::apply(ctx),
-        4172 => fluorescence_measure::apply(ctx),
-        4173 => absorbance_measure::apply(ctx),
-        4174 => read_gauge::apply(ctx),
-        4175 => calibrate_instrument::apply(ctx),
-        4176 => calibrate_meter::apply(ctx),
-        4177 => calibrate_balance::apply(ctx),
-        4178 => calibrate_stop_watch::apply(ctx),
-        4179 => calibrate_thermometer::apply(ctx),
-        4180 => prepare_buffer::apply(ctx),
-        4181 => prepare_media::apply(ctx),
-        4182 => prepare_culture::apply(ctx),
-        4183 => inoculate_culture::apply(ctx),
-        4184 => incubate_culture::apply(ctx),
-        4185 => streak_plate::apply(ctx),
-        4186 => count_colony::apply(ctx),
-        4187 => examine_colony::apply(ctx),
-        4188 => pick_colony::apply(ctx),
-        4189 => harvest_colony::apply(ctx),
+        4140 => ctx.pastime("weigh specimen"),
+        4141 => ctx.pastime("measure specimen"),
+        4142 => ctx.pastime("photograph specimen"),
+        4143 => ctx.pastime("catalog specimen"),
+        4144 => ctx.pastime("label specimen"),
+        4145 => ctx.pastime("prepare slide"),
+        4146 => ctx.pastime("stain slide"),
+        4147 => ctx.pastime("mount slide"),
+        4148 => ctx.pastime("focus microscope"),
+        4149 => ctx.pastime("examine slide"),
+        4150 => ctx.pastime("centrifuge sample"),
+        4151 => ctx.pastime("pipette drop"),
+        4152 => ctx.pastime("pipette titrate"),
+        4153 => ctx.pastime("pipette aliquot"),
+        4154 => ctx.pastime("pipette serial"),
+        4155 => ctx.pastime("vortex tube"),
+        4156 => ctx.pastime("mix solution"),
+        4157 => ctx.pastime("titrate acid"),
+        4158 => ctx.pastime("titrate base"),
+        4159 => ctx.pastime("test litmus"),
+        4160 => ctx.pastime("test universal ph"),
+        4161 => ctx.pastime("distill solvent"),
+        4162 => ctx.pastime("recrystallize compound"),
+        4163 => ctx.pastime("filter solution"),
+        4164 => ctx.pastime("evaporate solvent"),
+        4165 => ctx.pastime("chromatograph column"),
+        4166 => ctx.pastime("chromatograph paper"),
+        4167 => ctx.pastime("chromatograph thin layer"),
+        4168 => ctx.pastime("dialysis set up"),
+        4169 => ctx.pastime("dialysis sample"),
+        4170 => ctx.pastime("spectrophotometer blank"),
+        4171 => ctx.pastime("spectrophotometer read"),
+        4172 => ctx.pastime("fluorescence measure"),
+        4173 => ctx.pastime("absorbance measure"),
+        4174 => ctx.pastime("read gauge"),
+        4175 => ctx.pastime("calibrate instrument"),
+        4176 => ctx.pastime("calibrate meter"),
+        4177 => ctx.pastime("calibrate balance"),
+        4178 => ctx.pastime("calibrate stop watch"),
+        4179 => ctx.pastime("calibrate thermometer"),
+        4180 => ctx.pastime("prepare buffer"),
+        4181 => ctx.pastime("prepare media"),
+        4182 => ctx.pastime("prepare culture"),
+        4183 => ctx.pastime("inoculate culture"),
+        4184 => ctx.pastime("incubate culture"),
+        4185 => ctx.pastime("streak plate"),
+        4186 => ctx.pastime("count colony"),
+        4187 => ctx.pastime("examine colony"),
+        4188 => ctx.pastime("pick colony"),
+        4189 => ctx.pastime("harvest colony"),
         _ => 0.0,
     }
 }

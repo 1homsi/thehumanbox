@@ -49,14 +49,20 @@ fn sandbox_spawn_cannot_consume_a_pending_birth_slot() {
     sim.organisms[0].father_id = Some("father".to_string());
     let alive_before = alive(&sim);
 
-    assert_eq!(crate::sim::growth::population_slots_used(&sim.organisms), 120);
+    assert_eq!(
+        crate::sim::people::growth::population_slots_used(&sim.organisms),
+        120
+    );
     // Players can keep adding people past the natural limit, and the
     // pending birth keeps its slot.
     assert!(sim.apply_command_json(r#"{"cmd":"spawn","x":100.0,"y":100.0,"count":1}"#));
     assert_eq!(alive(&sim), alive_before + 1);
     assert!(sim.organisms[1].pregnant, "the pending birth is untouched");
     assert!(sim.apply_command_json(r#"{"cmd":"spawn","x":100.0,"y":100.0,"count":50}"#));
-    assert_eq!(crate::sim::growth::population_slots_used(&sim.organisms), 171);
+    assert_eq!(
+        crate::sim::people::growth::population_slots_used(&sim.organisms),
+        171
+    );
 }
 
 #[test]
@@ -184,11 +190,11 @@ fn smite_strikes_the_nearest_animal_when_no_one_is_closer() {
         o.y = 10.0;
     }
     assert!(sim.apply_command_json(r#"{"cmd":"spawn_animal","x":150.0,"y":150.0,"kind":"deer"}"#));
-    let deer = sim.animals.len() - 1;
-    sim.animals[deer].x = 150.0;
-    sim.animals[deer].y = 150.0;
+    let deer = sim.wildlife.animals.len() - 1;
+    sim.wildlife.animals[deer].x = 150.0;
+    sim.wildlife.animals[deer].y = 150.0;
     assert!(sim.apply_command_json(r#"{"cmd":"smite","x":150.0,"y":150.0,"radius":3.0}"#));
-    assert!(!sim.animals[deer].alive);
+    assert!(!sim.wildlife.animals[deer].alive);
 }
 
 #[test]
@@ -197,7 +203,11 @@ fn a_spawned_tribe_gets_a_name() {
     let before = sim.organisms.len();
     assert!(sim.apply_command_json(r#"{"cmd":"spawn","x":300.0,"y":200.0,"count":5}"#));
     let lid = sim.organisms[before].lineage_id;
-    assert!(sim.lineage_names.get(lid.as_str()).is_some_and(|n| !n.is_empty()));
+    assert!(sim
+        .tribes
+        .lineage_names
+        .get(lid.as_str())
+        .is_some_and(|n| !n.is_empty()));
 }
 
 #[test]
@@ -298,7 +308,7 @@ fn every_animal_kind_can_be_spawned_by_name() {
         );
         assert!(sim.apply_command_json(&cmd), "{}", kind.name());
         assert!(
-            sim.animals.last().unwrap().kind == kind,
+            sim.wildlife.animals.last().unwrap().kind == kind,
             "{} spawned as itself",
             kind.name()
         );
@@ -316,7 +326,7 @@ fn bad_command_rejected() {
 fn spawn_animal_still_works_in_a_crowded_mature_world() {
     let mut sim = Simulation::new(1);
     sim.grid.set(80, 80, crate::world::tiles::Tile::Grass);
-    while sim.animals.iter().filter(|a| a.alive).count() < 700 {
+    while sim.wildlife.animals.iter().filter(|a| a.alive).count() < 700 {
         assert!(sim.apply_command_json(r#"{"cmd":"spawn_animal","x":80.0,"y":80.0,"kind":"deer"}"#));
     }
     assert!(sim.apply_command_json(r#"{"cmd":"spawn_animal","x":80.0,"y":80.0,"kind":"wolf"}"#));
@@ -387,10 +397,14 @@ fn guide_accepts_only_living_lineages_allowed_strategies_and_bounded_duration() 
     }
     assert!(sim.apply_command_json(&guide));
     assert_eq!(
-        sim.lineage_strategies.get(lineage.as_str()),
+        sim.tribes.lineage_strategies.get(lineage.as_str()),
         Some(&("explore".to_string(), 1100))
     );
-    let objective = sim.lineage_strategy_objectives.get(lineage.as_str()).unwrap();
+    let objective = sim
+        .tribes
+        .lineage_strategy_objectives
+        .get(lineage.as_str())
+        .unwrap();
     assert_eq!(objective.strategy, "explore");
     assert_eq!(objective.started_tick, 500);
     assert_eq!(objective.expires_tick, 1100);
@@ -408,16 +422,20 @@ fn guide_accepts_only_living_lineages_allowed_strategies_and_bounded_duration() 
         format!(r#"{{"cmd":"set_strategy","lineage":"{lineage}","strategy":"defend","duration":60}}"#);
     assert!(sim.apply_command_json(&alias));
     assert_eq!(
-        sim.lineage_strategies.get(lineage.as_str()),
+        sim.tribes.lineage_strategies.get(lineage.as_str()),
         Some(&("defend".to_string(), 560))
     );
-    let objective = sim.lineage_strategy_objectives.get(lineage.as_str()).unwrap();
+    let objective = sim
+        .tribes
+        .lineage_strategy_objectives
+        .get(lineage.as_str())
+        .unwrap();
     assert_eq!(objective.strategy, "defend");
     assert_eq!(objective.started_tick, 500);
     assert_eq!(objective.expires_tick, 560);
     assert_eq!(objective.target, 30);
-    assert_eq!(sim.lineage_strategy_history.len(), 1);
-    let redirected = sim.lineage_strategy_history.back().unwrap();
+    assert_eq!(sim.tribes.lineage_strategy_history.len(), 1);
+    let redirected = sim.tribes.lineage_strategy_history.back().unwrap();
     assert_eq!(redirected.lineage_id, lineage);
     assert_eq!(redirected.strategy, "explore");
     assert_eq!(redirected.outcome, "redirected");
@@ -498,18 +516,25 @@ fn helpful_powers_heal_feed_arm_and_protect() {
     assert!(sim.apply_command_json(r#"{"cmd":"douse","x":100,"y":100,"radius":4}"#));
     assert_eq!(sim.grid.get(102, 100), Tile::Ash);
 
-    let id = sim.next_animal_id;
-    sim.next_animal_id += 1;
-    sim.animals
+    let id = sim.wildlife.next_animal_id;
+    sim.wildlife.next_animal_id += 1;
+    sim.wildlife
+        .animals
         .push(Animal::new(id, 103.0, 100.0, AnimalKind::Dragon));
-    sim.animals
+    sim.wildlife
+        .animals
         .push(Animal::new(id + 1, 104.0, 100.0, AnimalKind::Deer));
     assert!(sim.apply_command_json(r#"{"cmd":"banish","x":100.0,"y":100.0,"radius":6.0}"#));
     assert!(!sim
+        .wildlife
         .animals
         .iter()
         .any(|a| a.alive && a.kind == AnimalKind::Dragon));
-    assert!(sim.animals.iter().any(|a| a.alive && a.kind == AnimalKind::Deer));
+    assert!(sim
+        .wildlife
+        .animals
+        .iter()
+        .any(|a| a.alive && a.kind == AnimalKind::Deer));
 }
 
 #[test]
@@ -572,7 +597,7 @@ fn thunder_strikes_someone_in_range() {
             o.y = 10.0;
         }
     }
-    sim.animals.clear();
+    sim.wildlife.animals.clear();
     let mut struck = false;
     for _ in 0..20 {
         sim.apply_command_json(r#"{"cmd":"thunder","x":100.0,"y":100.0,"radius":1.0}"#);
@@ -588,18 +613,21 @@ fn thunder_strikes_someone_in_range() {
 fn zombies_turn_their_victims() {
     use crate::organism::animal::{Animal, AnimalKind};
     let (mut sim, target) = sim_with_person_at_100();
-    sim.animals.clear();
+    sim.wildlife.animals.clear();
     let mut risen = false;
     for _ in 0..400 {
         if !sim
+            .wildlife
             .animals
             .iter()
             .any(|a| a.alive && a.kind == AnimalKind::Zombie)
         {
-            let id = sim.next_animal_id;
-            sim.next_animal_id += 1;
+            let id = sim.wildlife.next_animal_id;
+            sim.wildlife.next_animal_id += 1;
             let (x, y) = (sim.organisms[target].x, sim.organisms[target].y);
-            sim.animals.push(Animal::new(id, x, y, AnimalKind::Zombie));
+            sim.wildlife
+                .animals
+                .push(Animal::new(id, x, y, AnimalKind::Zombie));
         }
         if sim.organisms[target].alive {
             sim.organisms[target].health = sim.organisms[target].health.min(0.05);
@@ -624,11 +652,13 @@ fn biome_brush_volcano_love_and_tame() {
     assert_eq!(sim.grid.get(101, 100), Tile::Sand);
     assert!(!sim.apply_command_json(r#"{"cmd":"paint_biome","x":100,"y":100,"biome":"candy"}"#));
 
-    sim.animals.clear();
-    sim.animals.push(Animal::new(1, 101.0, 100.0, AnimalKind::Wolf));
+    sim.wildlife.animals.clear();
+    sim.wildlife
+        .animals
+        .push(Animal::new(1, 101.0, 100.0, AnimalKind::Wolf));
     assert!(sim.apply_command_json(r#"{"cmd":"tame","x":100.0,"y":100.0,"radius":4.0}"#));
-    assert!(sim.animals[0].kind == AnimalKind::Dog);
-    assert!(sim.animals[0].bonded_org.is_some());
+    assert!(sim.wildlife.animals[0].kind == AnimalKind::Dog);
+    assert!(sim.wildlife.animals[0].bonded_org.is_some());
 
     sim.organisms[target].last_reproduced = 999;
     assert!(sim.apply_command_json(r#"{"cmd":"love","x":100.0,"y":100.0,"radius":2.0}"#));
@@ -656,9 +686,11 @@ fn a_zombie_outbreak_grows_only_by_its_victims() {
         .find(|o| o.alive)
         .map(|o| (o.x, o.y))
         .unwrap();
-    let id = sim.next_animal_id;
-    sim.next_animal_id += 1;
-    sim.animals.push(Animal::new(id, x, y, AnimalKind::Zombie));
+    let id = sim.wildlife.next_animal_id;
+    sim.wildlife.next_animal_id += 1;
+    sim.wildlife
+        .animals
+        .push(Animal::new(id, x, y, AnimalKind::Zombie));
     let mut risen = 0usize;
     for _ in 0..400 {
         sim.tick();
@@ -668,6 +700,7 @@ fn a_zombie_outbreak_grows_only_by_its_victims() {
             .filter(|e| e.tick == sim.tick_count && e.detail == "rose as a zombie")
             .count();
         let zombies = sim
+            .wildlife
             .animals
             .iter()
             .filter(|a| a.alive && a.kind == AnimalKind::Zombie)
@@ -684,18 +717,23 @@ fn a_zombie_outbreak_grows_only_by_its_victims() {
 fn monsters_are_never_born_or_hunted_for_meat() {
     use crate::organism::animal::{Animal, AnimalKind};
     let mut sim = Simulation::new(3);
-    sim.animals.clear();
+    sim.wildlife.animals.clear();
     for (i, kind) in AnimalKind::MONSTERS.into_iter().enumerate() {
         let mut a = Animal::new(i, 60.0 + i as f32 * 20.0, 60.0, kind);
         a.energy = 1.0;
-        sim.animals.push(a);
+        sim.wildlife.animals.push(a);
     }
-    sim.next_animal_id = 100;
+    sim.wildlife.next_animal_id = 100;
     for _ in 0..1_000 {
         sim.tick();
     }
     for kind in AnimalKind::MONSTERS {
-        let count = sim.animals.iter().filter(|a| a.alive && a.kind == kind).count();
+        let count = sim
+            .wildlife
+            .animals
+            .iter()
+            .filter(|a| a.alive && a.kind == kind)
+            .count();
         assert!(
             count <= 1 || kind == AnimalKind::Zombie,
             "{} multiplied to {count}",
@@ -749,15 +787,15 @@ fn a_volcano_leaves_a_cone_on_the_map_that_a_save_keeps() {
 /// zero in release and panics in debug, so a far-off click must not reach anything.
 #[test]
 fn far_off_command_points_do_not_overflow_or_alias_onto_nearby_things() {
-    use crate::sim::buildings::{Building, BuildingKind};
-    use crate::sim::tech::plantings::{PlantKind, Planting};
+    use crate::sim::farming::plantings::{PlantKind, Planting};
+    use crate::sim::settlements::buildings::{Building, BuildingKind};
     use crate::world::grid::WorldGrid;
 
     let mut sim = Simulation::new(3);
-    sim.buildings.clear();
-    sim.plantings.clear();
+    sim.settlements.buildings.clear();
+    sim.farming.plantings.clear();
     let tick = sim.tick_count;
-    sim.buildings.push(Building::new(
+    sim.settlements.buildings.push(Building::new(
         1,
         BuildingKind::Hut,
         100,
@@ -765,9 +803,9 @@ fn far_off_command_points_do_not_overflow_or_alias_onto_nearby_things() {
         Some("tribe".into()),
         tick,
     ));
-    sim.buildings[0].damage = 0.5;
+    sim.settlements.buildings[0].damage = 0.5;
     let key = WorldGrid::idx(100, 100) as u32;
-    sim.plantings.insert(key, Planting::new(PlantKind::Crop));
+    sim.farming.plantings.insert(key, Planting::new(PlantKind::Crop));
 
     for cmd in [
         r#"{"cmd":"demolish","x":65636,"y":100,"radius":3}"#,
@@ -777,9 +815,15 @@ fn far_off_command_points_do_not_overflow_or_alias_onto_nearby_things() {
     ] {
         assert!(!sim.apply_command_json(cmd), "{cmd} reaches nothing");
     }
-    assert_eq!(sim.buildings.len(), 1, "the hut was not demolished");
-    assert!(sim.buildings[0].is_damaged(), "the hut was not repaired");
-    assert!(sim.plantings.contains_key(&key), "the crop was not withered");
+    assert_eq!(sim.settlements.buildings.len(), 1, "the hut was not demolished");
+    assert!(
+        sim.settlements.buildings[0].is_damaged(),
+        "the hut was not repaired"
+    );
+    assert!(
+        sim.farming.plantings.contains_key(&key),
+        "the crop was not withered"
+    );
 
     // None of the extremes may panic (debug builds check overflow).
     for cmd in [

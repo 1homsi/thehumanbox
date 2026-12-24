@@ -32,7 +32,7 @@ private world in WebAssembly, `headless` runs it flat out for measurement.
 
 | Path | What lives there |
 |---|---|
-| `crates/sim-core/src/sim/` | the simulation: `simulation/` (the `Simulation` struct and its tick), `actions/`, `civ/`, `agents/`, `tech/`, `command/`, `storage/`, `world_events/`, `seasons.rs`, `spatial.rs` |
+| `crates/sim-core/src/sim/` | the simulation: one folder per domain (see below), plus `simulation/` (the `Simulation` struct and its tick), `actions/`, `command/` (what the player does), `storage/` (saves and frames), `pace/` (racing and level of detail), `calendar.rs`, `cosmos.rs`, `spatial.rs` |
 | `crates/sim-core/src/organism/` | one person: `organism/` (state, perception, learning, movement, JSON view), `choose_action.rs`, `navigation.rs`, `traits.rs`, `vocabulary.rs`, animals |
 | `crates/sim-core/src/world/` | the tile grid (`grid.rs`, `tiles.rs`) and its layers |
 | `crates/sim-core/src/physics/` | fire, water and weather physics on the grid |
@@ -42,11 +42,32 @@ private world in WebAssembly, `headless` runs it flat out for measurement.
 | `apps/desktop/` | Electron main process (`main/`), preload, installer config |
 | `scripts/` | perf gate, installer, helpers; `docs/` is this folder |
 
-`sim/civ/` is grouped as `society/` (economy, government, warfare, trade routes,
-settlements, graves), `divine/`, `land/` (fields, building damage, smog),
-`progress/` (the era ladder) and `moments/` (ceremonies, inner life, mood),
-plus `civ_tick/` which schedules them. Old paths such as
-`crate::sim::civ::graves` still resolve through re-exports.
+### Domains
+
+Each domain folder holds its rules and its own state. The state is a struct in `state.rs`, kept as a field
+of `Simulation`: `sim.war.battles`, `sim.economy.trades`.
+
+| Folder | What it covers |
+|---|---|
+| `people/` | daily life, households, growing up, moods, social ties, ceremonies |
+| `health/` | diseases, outbreaks, medicine |
+| `tribes/` | tribes, eras, government, rulers, crime, customs, nations |
+| `culture/` | religion, art, languages, books, graves |
+| `knowledge/` | discoveries, the technology tree, how knowledge spreads and fades |
+| `economy/` | goods, trade, work, supply, relief |
+| `settlements/` | buildings, construction, migration, territory, refugees |
+| `farming/` | fields, stores, livestock |
+| `transport/` | roads, bridges, rail, boats |
+| `war/` | battles, treaties, diplomacy |
+| `nature/` | seasons, weather, disasters, water, the event log |
+| `wildlife/` | animals and carcasses |
+| `divine/` | prayers, blessings, goals, perils |
+
+What every domain needs stays directly on `Simulation`: the grid, physics, people, tick count, random
+numbers, events, history and headlines.
+
+Reading another domain's state is fine. Changing it belongs in a method of the domain that owns it.
+`crates/sim-core/tests/domains.rs` counts the direct changes made from outside and fails when a count grows.
 
 ## One tick
 
@@ -78,7 +99,7 @@ needs on entry and writes back the ones it changed.
 ## Who takes a turn
 
 Not everyone takes a full turn on every tick (`lod_awake` in
-`organism_tick/mod.rs`, and `sim/simulation/town_lod.rs`).
+`organism_tick/mod.rs`, and `sim/pace/town_lod.rs`).
 
 - **Awake**: a full turn through every phase. People are awake when they are
   in need (hungry, thirsty, hurt, sick), in water or a vehicle, near a battle,
@@ -186,16 +207,16 @@ less harm per tick.
    remembered food or water starts while there is still time to arrive, and
    someone out late starts for home before dark and stays the night.
    Someone the routine leaves at a loose end gets a **pastime**
-   (`agents/routine.rs`): children run a game together on the village ground,
+   (`people/routine.rs`): children run a game together on the village ground,
    elders take a turn round the square and sit, a worker with no work looks
-   round the village while the work search (`agents/daily_work.rs`) retries.
+   round the village while the work search (`people/daily_work.rs`) retries.
    A worker counts as having no work when they have no plan and the job they
    last did can give nothing more (felling with no room left for wood): their
    post is then the village ground, not the work spot, and they rest there
    between rounds. Water, wood, stone and food each have their own room in a
    pack.
    Someone whose partner is far off takes an intent to walk to them
-   (`civ/moments/mood.rs`), unless a need already has them on their way.
+   (`people/moments/mood.rs`), unless a need already has them on their way.
    Settled people ("rooted": a town, a workshop or a usual work spot, and all
    children and elders) no longer get the random far-off wander hint, and
    they walk a nearby errand (an outing, a friend, a parent) to the end.
@@ -214,7 +235,7 @@ less harm per tick.
    An exact learned value takes precedence. These rows use
    the existing Q-table persistence and inheritance, so this is deliberately
    limited generalization rather than a neural network or learned world model.
-   Each tribe also keeps **customs** (`sim/agents/customs.rs`): one shared
+   Each tribe also keeps **customs** (`sim/tribes/customs.rs`): one shared
    table, keyed by the same grouped perception, that every member's outcome
    feeds. A person who has not met a situation themselves weighs the tribe's
    values for it the way they weigh their own transferred scores, and their
@@ -306,11 +327,11 @@ the app publish `window.__thbBench` so the script can place the camera at an exa
 |---|---|
 | add an action | [ADDING_ACTIONS.md](ADDING_ACTIONS.md): one file in `actions/registered/` plus one line |
 | change when actions are available | the band for that id in `actions/band_table.rs` / `base_bands.rs` |
-| add an era | `sim/civ/progress/eras/<era>.rs` (an `EraSpec`) and the `Era` enum and the `LADDER` array (its length is part of the type) in `eras/mod.rs`; the compiler lists every `match` that needs the new variant |
-| add a building kind | `BuildingKind` in `sim/tech/buildings/` (`kind.rs` lists it; `profile.rs` has footprint, function and era, `costs.rs` the material bill), then its sprite in `apps/web/src/game/render/building-sprites.ts` / `buildings2d.ts` |
+| add an era | `sim/tribes/eras/<era>.rs` (an `EraSpec`) and the `Era` enum and the `LADDER` array (its length is part of the type) in `eras/mod.rs`; the compiler lists every `match` that needs the new variant |
+| add a building kind | `BuildingKind` in `sim/settlements/buildings/` (`kind.rs` lists it; `profile.rs` has footprint, function and era, `costs.rs` the material bill), then its sprite in `apps/web/src/game/render/building-sprites.ts` / `buildings2d.ts` |
 | add a tile | `Tile` in `world/tiles.rs` (`from_i8`, `walkable`), grid rules in `world/grid`, palette in the web renderer |
-| add a discovery or technology | `sim/tech/tech_tree/` (a node goes in the table module for its era span; table order feeds the discovery rolls), `tech_progress.rs`; era specs list the discoveries that open an era |
-| add a world event or disaster | `sim/world_events/` (weather, disasters, evolution, the event log); player-triggered ones in `sim/command/` |
+| add a discovery or technology | `sim/knowledge/tech_tree/` (a node goes in the table module for its era span; table order feeds the discovery rolls), `tech_progress.rs`; era specs list the discoveries that open an era |
+| add a world event or disaster | `sim/nature/world_events/` (weather, disasters, evolution, the event log); player-triggered ones in `sim/command/` |
 | add a god power | `sim/command/` (`blessings`, `disasters`, `creation`, `tribes`), then the toolbar in `apps/web/src/ui/toolbar` |
 | add a server route | `apps/server/src/routes.rs`, wired in `router.rs` |
 | add a UI panel or modal | `apps/web/src/ui/panels` or `ui/modals`; lazy-load rarely used ones |

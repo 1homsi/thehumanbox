@@ -5,9 +5,9 @@ use sim_core::organism::{
     traits::Traits,
 };
 use sim_core::sim::{
-    buildings::{Building, BuildingKind},
-    era::Era,
+    settlements::buildings::{Building, BuildingKind},
     simulation::Simulation,
+    tribes::eras::Era,
 };
 use std::time::Instant;
 fn main() {
@@ -103,7 +103,7 @@ fn main() {
             BuildingKind::ResearchLab,
         ];
         eprintln!("stress fixture: {building_count} completed buildings, information-era lineages");
-        sim.buildings.clear();
+        sim.settlements.buildings.clear();
         for i in 0..building_count {
             let mut building = Building::new(
                 i as u32 + 1,
@@ -114,17 +114,18 @@ fn main() {
                 0,
             );
             building.condition = 1.0;
-            sim.buildings.push(building);
+            sim.settlements.buildings.push(building);
         }
-        sim.next_building_id = building_count as u32 + 1;
+        sim.settlements.next_building_id = building_count as u32 + 1;
         for i in 0..20 {
-            sim.lineage_eras
+            sim.tribes
+                .lineage_eras
                 .insert(format!("clan-{i}").into(), Era::Information);
         }
     }
     if let Some(animal_count) = animal_count {
         eprintln!("stress fixture: {animal_count} animals, {dog_count} bonded dogs");
-        sim.animals.clear();
+        sim.wildlife.animals.clear();
         for i in 0..animal_count {
             let kind = if i < dog_count {
                 AnimalKind::Dog
@@ -142,7 +143,7 @@ fn main() {
             if kind == AnimalKind::Dog {
                 animal.bonded_org = Some(format!("crowd-{}", i * 37 % count));
             }
-            sim.animals.push(animal);
+            sim.wildlife.animals.push(animal);
         }
     }
     let start = Instant::now();

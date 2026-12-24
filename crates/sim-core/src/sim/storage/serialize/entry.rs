@@ -13,7 +13,8 @@ impl Simulation {
         self.state_frame_incremental().into_value()
     }
 
-    pub fn state_json_at(&mut self, vp_cx: i32, vp_cy: i32) -> serde_json::Value {
+    #[cfg(test)]
+    pub(crate) fn state_json_at(&mut self, vp_cx: i32, vp_cy: i32) -> serde_json::Value {
         self.state_frame_inner(vp_cx, vp_cy, false, false).into_value()
     }
 
@@ -56,8 +57,8 @@ impl Simulation {
             "day_progress":       ((self.tick_count % DAY_LENGTH) as f32 / DAY_LENGTH as f32 * 1000.0).round() / 1000.0,
             "season":             self.season(),
             "season_progress":    (self.season_progress() * 1000.0).round() / 1000.0,
-            "drought":            self.drought.active,
-            "weather":            { "kind": self.weather.phase(self.tick_count), "intensity": self.weather.effective_intensity(self.tick_count), "wind_x": self.weather.wind_x, "wind_y": self.weather.wind_y },
+            "drought":            self.nature.drought.active,
+            "weather":            { "kind": self.nature.weather.phase(self.tick_count), "intensity": self.nature.weather.effective_intensity(self.tick_count), "wind_x": self.nature.weather.wind_x, "wind_y": self.nature.weather.wind_y },
             "cosmos": {
                 "moon_phase":    crate::sim::cosmos::moon_phase_at(self.tick_count).label(),
                 "moon_illum":    crate::sim::cosmos::moon_phase_at(self.tick_count).illumination(),
@@ -111,8 +112,8 @@ impl Simulation {
                 "day_progress":       ((self.tick_count % DAY_LENGTH) as f32 / DAY_LENGTH as f32 * 1000.0).round() / 1000.0,
                 "season":             self.season(),
                 "season_progress":    (self.season_progress() * 1000.0).round() / 1000.0,
-                "drought":            self.drought.active,
-                "weather":            { "kind": self.weather.phase(self.tick_count), "intensity": self.weather.effective_intensity(self.tick_count), "wind_x": self.weather.wind_x, "wind_y": self.weather.wind_y },
+                "drought":            self.nature.drought.active,
+                "weather":            { "kind": self.nature.weather.phase(self.tick_count), "intensity": self.nature.weather.effective_intensity(self.tick_count), "wind_x": self.nature.weather.wind_x, "wind_y": self.nature.weather.wind_y },
                 "cosmos": {
                     "moon_phase":    crate::sim::cosmos::moon_phase_at(self.tick_count).label(),
                     "moon_illum":    crate::sim::cosmos::moon_phase_at(self.tick_count).illumination(),
@@ -132,8 +133,8 @@ impl Simulation {
                 "day_progress":       ((self.tick_count % DAY_LENGTH) as f32 / DAY_LENGTH as f32 * 1000.0).round() / 1000.0,
                 "season":             self.season(),
                 "season_progress":    (self.season_progress() * 1000.0).round() / 1000.0,
-                "drought":            self.drought.active,
-                "weather":            { "kind": self.weather.phase(self.tick_count), "intensity": self.weather.effective_intensity(self.tick_count), "wind_x": self.weather.wind_x, "wind_y": self.weather.wind_y },
+                "drought":            self.nature.drought.active,
+                "weather":            { "kind": self.nature.weather.phase(self.tick_count), "intensity": self.nature.weather.effective_intensity(self.tick_count), "wind_x": self.nature.weather.wind_x, "wind_y": self.nature.weather.wind_y },
                 "cosmos": {
                     "moon_phase":    crate::sim::cosmos::moon_phase_at(self.tick_count).label(),
                     "moon_illum":    crate::sim::cosmos::moon_phase_at(self.tick_count).illumination(),
@@ -149,7 +150,8 @@ impl Simulation {
     #[cfg(test)]
     pub(super) fn buildings_value_reference(&self) -> serde_json::Value {
         serde_json::Value::Array(
-            self.buildings
+            self.settlements
+                .buildings
                 .iter()
                 .map(|b| {
                     let mut v = json!({
@@ -172,7 +174,7 @@ impl Simulation {
                         "fh": b.kind.footprint().1,
                         "function": format!("{:?}", b.kind.function()).to_lowercase(),
                     });
-                    if let Some(stage) = crate::sim::tech::ports::slip_stage(b.hull_work) {
+                    if let Some(stage) = crate::sim::transport::ports::slip_stage(b.hull_work) {
                         v["slip"] = json!(stage);
                     }
                     v

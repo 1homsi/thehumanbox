@@ -1,5 +1,5 @@
 use super::super::ctx::ActionCtx;
-use crate::sim::warfare::FieldFortification;
+use crate::sim::war::warfare::FieldFortification;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     if ctx.org().inv_stone == 0 && ctx.org().inv_wood == 0 {
@@ -10,6 +10,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     // One dig makes the position. It can be dug again once it has worn away (see `tick`).
     if ctx
         .sim
+        .war
         .field_fortifications
         .iter()
         .any(|f| f.x == ix && f.y == iy && f.lineage_id == lineage_id)
@@ -19,16 +20,17 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     }
     ctx.consume_material();
     ctx.sim.grid.add_structure(ix, iy, 0.12);
-    ctx.sim.active_structure_tiles.insert((ix, iy));
+    ctx.sim.settlements.active_structure_tiles.insert((ix, iy));
     if let Some(fortification) = ctx
         .sim
+        .war
         .field_fortifications
         .iter_mut()
         .find(|fortification| fortification.x == ix && fortification.y == iy)
     {
         fortification.lineage_id = lineage_id;
     } else {
-        ctx.sim.field_fortifications.push(FieldFortification {
+        ctx.sim.war.field_fortifications.push(FieldFortification {
             x: ix,
             y: iy,
             lineage_id,
@@ -65,9 +67,9 @@ mod tests {
 
         sim.organisms[0].lineage_id = "strangers".into();
         assert!(dig(&mut sim) > 0.0, "another tribe takes it over");
-        assert_eq!(sim.field_fortifications.len(), 1);
+        assert_eq!(sim.war.field_fortifications.len(), 1);
 
-        sim.field_fortifications.clear();
+        sim.war.field_fortifications.clear();
         assert!(dig(&mut sim) > 0.0, "a worn-away position is dug again");
     }
 }

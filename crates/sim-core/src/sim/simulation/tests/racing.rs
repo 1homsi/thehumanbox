@@ -3,12 +3,12 @@
 use super::*;
 use crate::organism::skills::Skill;
 use crate::sim::beat::set_span;
-use crate::sim::civ::civ_tick::town::Town;
-use crate::sim::civ::society::government::{Government, GovernmentKind};
-use crate::sim::civ::society::nations::Nation;
-use crate::sim::civ::society::relations::MemoryKind;
-use crate::sim::civ::warfare::{Treaty, TreatyKind};
 use crate::sim::config::SEASON_LENGTH;
+use crate::sim::settlements::town::Town;
+use crate::sim::tribes::government::{Government, GovernmentKind};
+use crate::sim::tribes::nations::Nation;
+use crate::sim::war::relations::MemoryKind;
+use crate::sim::war::warfare::{Treaty, TreatyKind};
 
 const STRIDE: u64 = 256;
 const STRETCH: u64 = 47 * STRIDE;
@@ -25,7 +25,7 @@ fn world() -> Simulation {
         (o.x, o.y) = (x + (i % 3) as f32, 50.0);
         (o.home_x, o.home_y) = (o.x, o.y);
     }
-    sim.towns = [(1, "hill", 70), (2, "ford", 90)]
+    sim.settlements.towns = [(1, "hill", 70), (2, "ford", 90)]
         .map(|(id, lineage, x)| Town {
             id,
             lineage: lineage.into(),
@@ -33,11 +33,11 @@ fn world() -> Simulation {
             ..Default::default()
         })
         .into();
-    sim.buildings.clear();
-    sim.battles.clear();
-    sim.treaties.clear();
-    sim.road_net = Default::default();
-    sim.diplomacy = Default::default();
+    sim.settlements.buildings.clear();
+    sim.war.battles.clear();
+    sim.war.treaties.clear();
+    sim.transport.road_net = Default::default();
+    sim.war.diplomacy = Default::default();
     sim
 }
 
@@ -64,7 +64,8 @@ fn fired(probe: fn(&mut Simulation) -> u64, start: u64, stride: u64) -> u64 {
 }
 
 fn war_weariness(sim: &mut Simulation) -> u64 {
-    sim.lineage_war_weariness
+    sim.war
+        .lineage_war_weariness
         .entry("hill".into())
         .or_default()
         .weariness = 1.0;
@@ -73,35 +74,46 @@ fn war_weariness(sim: &mut Simulation) -> u64 {
 }
 
 fn game_wariness(sim: &mut Simulation) -> u64 {
-    sim.game_wariness.insert((0, 0), 1.0);
+    sim.wildlife.game_wariness.insert((0, 0), 1.0);
     sim.tick_game_wariness();
     u64::from(sim.game_wariness(0.0, 0.0) < 1.0)
 }
 
 fn relations(sim: &mut Simulation) -> u64 {
-    sim.diplomacy.relations = Default::default();
+    sim.war.diplomacy.relations = Default::default();
     sim.remember("hill", "ford", MemoryKind::Raid, -0.3);
-    let before = sim.diplomacy.relations.weight("hill", "ford", MemoryKind::Raid);
+    let before = sim
+        .war
+        .diplomacy
+        .relations
+        .weight("hill", "ford", MemoryKind::Raid);
     sim.tick_relations();
-    u64::from(sim.diplomacy.relations.weight("hill", "ford", MemoryKind::Raid) != before)
+    u64::from(
+        sim.war
+            .diplomacy
+            .relations
+            .weight("hill", "ford", MemoryKind::Raid)
+            != before,
+    )
 }
 
 fn tribe_crafts(sim: &mut Simulation) -> u64 {
-    sim.lineage_crafts_ready = false;
+    sim.economy.lineage_crafts_ready = false;
     sim.organisms[0].skills.set(Skill::Fishing, 0.5);
     sim.tick_tribe_crafts();
-    u64::from(sim.lineage_crafts_ready)
+    u64::from(sim.economy.lineage_crafts_ready)
 }
 
 fn land_memory(sim: &mut Simulation) -> u64 {
-    sim.smog.clear();
-    sim.land.warming = 200;
+    sim.nature.smog.clear();
+    sim.farming.land.warming = 200;
     sim.tick_land_memory();
-    u64::from(200 - sim.land.warming)
+    u64::from(200 - sim.farming.land.warming)
 }
 
 fn winter_memory(sim: &mut Simulation) -> u64 {
-    sim.lineage_winter_memory
+    sim.tribes
+        .lineage_winter_memory
         .entry("hill".into())
         .or_default()
         .strength = 1.0;
@@ -110,15 +122,15 @@ fn winter_memory(sim: &mut Simulation) -> u64 {
 }
 
 fn supply(sim: &mut Simulation) -> u64 {
-    (sim.towns[0].short, sim.towns[0].spare) = (7, 7);
-    sim.caravans.clear();
+    (sim.settlements.towns[0].short, sim.settlements.towns[0].spare) = (7, 7);
+    sim.economy.caravans.clear();
     sim.tick_supply();
-    u64::from((sim.towns[0].short, sim.towns[0].spare) != (7, 7))
+    u64::from((sim.settlements.towns[0].short, sim.settlements.towns[0].spare) != (7, 7))
 }
 
 fn relief(sim: &mut Simulation) -> u64 {
-    sim.treaties = vec![treaty(TreatyKind::Alliance)];
-    sim.caravans.clear();
+    sim.war.treaties = vec![treaty(TreatyKind::Alliance)];
+    sim.economy.caravans.clear();
     for o in &mut sim.organisms {
         (o.inv_food, o.energy) = if o.lineage_id == "hill" {
             (0, 0.1)
@@ -126,20 +138,20 @@ fn relief(sim: &mut Simulation) -> u64 {
             (9, 0.9)
         };
     }
-    let before = sim.diplomacy.stats.relief_shipments;
+    let before = sim.war.diplomacy.stats.relief_shipments;
     sim.tick_relief();
-    u64::from(sim.diplomacy.stats.relief_shipments - before)
+    u64::from(sim.war.diplomacy.stats.relief_shipments - before)
 }
 
 fn tribute(sim: &mut Simulation) -> u64 {
-    sim.treaties = vec![treaty(TreatyKind::Vassalage)];
-    sim.caravans.clear();
+    sim.war.treaties = vec![treaty(TreatyKind::Vassalage)];
+    sim.economy.caravans.clear();
     for o in &mut sim.organisms {
         (o.inv_food, o.energy) = (8, 0.9);
     }
-    let before = sim.diplomacy.stats.tribute_shipments;
+    let before = sim.war.diplomacy.stats.tribute_shipments;
     sim.tick_relief();
-    u64::from(sim.diplomacy.stats.tribute_shipments - before)
+    u64::from(sim.war.diplomacy.stats.tribute_shipments - before)
 }
 
 fn nation(members: Vec<String>) -> Nation {
@@ -157,19 +169,19 @@ fn nation(members: Vec<String>) -> Nation {
 }
 
 fn nations(sim: &mut Simulation) -> u64 {
-    sim.diplomacy.nations = vec![nation(Vec::new())];
-    let before = sim.diplomacy.stats.nations_dissolved;
+    sim.war.diplomacy.nations = vec![nation(Vec::new())];
+    let before = sim.war.diplomacy.stats.nations_dissolved;
     sim.tick_nations();
-    u64::from(sim.diplomacy.stats.nations_dissolved - before)
+    u64::from(sim.war.diplomacy.stats.nations_dissolved - before)
 }
 
 fn rulers(sim: &mut Simulation) -> u64 {
     let mut g = Government::new("hill".into(), GovernmentKind::Monarchy, 0);
     g.leader_id = Some(sim.organisms[0].id.to_string());
-    sim.governments.insert("hill".into(), g);
-    sim.diplomacy.nations = vec![nation(vec!["hill".into()])];
+    sim.tribes.governments.insert("hill".into(), g);
+    sim.war.diplomacy.nations = vec![nation(vec!["hill".into()])];
     sim.tick_rulers();
-    u64::from(sim.diplomacy.nations[0].sovereign.is_some())
+    u64::from(sim.war.diplomacy.nations[0].sovereign.is_some())
 }
 
 #[test]
@@ -203,13 +215,14 @@ fn a_raced_world_runs_each_daily_and_yearly_pass_as_often_as_a_walked_one() {
 #[test]
 fn a_stride_of_several_days_fades_by_each_of_them() {
     let mut sim = world();
-    sim.lineage_war_weariness
+    sim.war
+        .lineage_war_weariness
         .entry("hill".into())
         .or_default()
         .weariness = 1.0;
-    sim.game_wariness.insert((0, 0), 1.0);
-    sim.land.warming = 200;
-    sim.smog.clear();
+    sim.wildlife.game_wariness.insert((0, 0), 1.0);
+    sim.farming.land.warming = 200;
+    sim.nature.smog.clear();
     set_span(5 * DAY_LENGTH);
     sim.tick_count = 20 * DAY_LENGTH;
     sim.tick_war_weariness();
@@ -218,14 +231,14 @@ fn a_stride_of_several_days_fades_by_each_of_them() {
     set_span(1);
     assert!((sim.war_weariness("hill") - 0.95).abs() < 1e-5);
     assert!((sim.game_wariness(0.0, 0.0) - 0.8).abs() < 1e-5);
-    assert_eq!(sim.land.warming, 195);
+    assert_eq!(sim.farming.land.warming, 195);
 }
 
 #[test]
 fn a_raced_year_tells_of_every_day_and_season() {
     let mut sim = Simulation::new(42);
     sim.tick_n(301);
-    sim.stride = STRIDE;
+    sim.pace.stride = STRIDE;
     let (mut days, mut seasons) = (Vec::new(), 0);
     while sim.tick_count < 301 + 4 * SEASON_LENGTH {
         // The log makes room by dropping everyday lines, so read each call from an empty one.
@@ -247,13 +260,13 @@ fn a_raced_call_wears_structures_down_by_every_tick_it_covers() {
     let worn = |stride: u64| {
         let mut sim = Simulation::new(42);
         sim.organisms.clear();
-        sim.animals.clear();
+        sim.wildlife.animals.clear();
         let (x, y) = (100, 100);
         flatten_test_area(&mut sim, x, y);
         sim.grid.structure[WorldGrid::idx(x, y)] = 0.5;
-        sim.active_structure_tiles.insert((x, y));
-        sim.weather.wet_until = 10_000;
-        sim.stride = stride;
+        sim.settlements.active_structure_tiles.insert((x, y));
+        sim.nature.weather.wet_until = 10_000;
+        sim.pace.stride = stride;
         for _ in 0..STRIDE / stride {
             sim.tick();
         }
@@ -269,26 +282,26 @@ fn a_raced_call_wears_structures_down_by_every_tick_it_covers() {
 fn shelter_after(stride: u64, turns: u64, start: f32, empty: bool) -> f32 {
     let mut sim = Simulation::new(42);
     sim.organisms.truncate(1);
-    sim.animals.clear();
-    sim.buildings.clear();
-    sim.active_structure_tiles.clear();
+    sim.wildlife.animals.clear();
+    sim.settlements.buildings.clear();
+    sim.settlements.active_structure_tiles.clear();
     sim.grid.structure.fill(0.0);
     let (x, y) = (100, 100);
     flatten_test_area(&mut sim, x, y);
     if start > 0.0 {
         sim.grid.structure[WorldGrid::idx(x, y)] = start;
-        sim.active_structure_tiles.insert((x, y));
+        sim.settlements.active_structure_tiles.insert((x, y));
     }
     if empty {
         sim.organisms.clear();
     }
-    sim.weather.wet_until = 100_000;
+    sim.nature.weather.wet_until = 100_000;
     (sim.tick_count, sim.population_limit) = (1536, 1);
-    sim.towns.clear();
-    sim.lineage_homes.clear();
-    sim.stride = stride;
+    sim.settlements.towns.clear();
+    sim.tribes.lineage_homes.clear();
+    sim.pace.stride = stride;
     // A calm town walked slowly packs once in eight ticks: keep the slow one awake.
-    sim.lod = stride > 1;
+    sim.pace.lod = stride > 1;
     for _ in 0..turns {
         if let Some(o) = sim.organisms.first_mut() {
             (o.x, o.y) = (110.0, 100.0);
@@ -389,10 +402,10 @@ fn an_armful_is_not_carried_home_into_a_flood() {
 fn a_raced_carrier_who_backs_away_from_fire_is_not_walked_past_it() {
     let mut sim = carrier_past_a_pond(250);
     flatten_test_area(&mut sim, 100, 100);
-    sim.animals.clear();
-    sim.buildings.clear();
-    sim.weather.wet_until = 100_000;
-    (sim.tick_count, sim.population_limit, sim.stride) = (1280, 1, STRIDE);
+    sim.wildlife.animals.clear();
+    sim.settlements.buildings.clear();
+    sim.nature.weather.wet_until = 100_000;
+    (sim.tick_count, sim.population_limit, sim.pace.stride) = (1280, 1, STRIDE);
     for y in 99..=101 {
         sim.grid.set(107, y, Tile::Fire);
     }

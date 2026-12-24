@@ -37,7 +37,8 @@ pub fn write_packed<W: Write>(mut out: W, payload: &[u8]) -> io::Result<W> {
     gzip.finish()
 }
 
-pub fn pack(payload: &[u8]) -> io::Result<Vec<u8>> {
+#[cfg(test)]
+pub(crate) fn pack(payload: &[u8]) -> io::Result<Vec<u8>> {
     write_packed(Vec::with_capacity(payload.len() / 3 + HEADER_BYTES), payload)
 }
 

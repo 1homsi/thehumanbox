@@ -191,7 +191,7 @@ pub struct SaveState {
     pub(super) wild_gone_since: Vec<(u8, u64)>,
     /// The cairns standing, by place.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(super) waymarks: Vec<crate::sim::simulation::waymarks::Waymark>,
+    pub(super) waymarks: Vec<crate::sim::transport::waymarks::Waymark>,
     /// Spears, nets and the like are things people hold. Absent in a world
     /// saved while knowing of them was enough: its people are outfitted on load.
     #[serde(default)]
@@ -207,34 +207,34 @@ pub struct SaveState {
     #[serde(default)]
     pub(super) lineage_homes: HashMap<String, [i32; 3]>,
     #[serde(default)]
-    pub(super) lineage_eras: HashMap<crate::intern::Sym, crate::sim::era::Era>,
+    pub(super) lineage_eras: HashMap<crate::intern::Sym, crate::sim::tribes::eras::Era>,
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub(super) lineage_era_since: HashMap<crate::intern::Sym, u64>,
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub(super) infrastructure_loss_since: HashMap<crate::intern::Sym, u64>,
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
-    pub(super) recovery_ceiling: HashMap<crate::intern::Sym, crate::sim::era::Era>,
+    pub(super) recovery_ceiling: HashMap<crate::intern::Sym, crate::sim::tribes::eras::Era>,
     #[serde(default)]
-    pub(super) labor: std::collections::BTreeMap<String, crate::sim::civ::society::livelihoods::Market>,
+    pub(super) labor: std::collections::BTreeMap<String, crate::sim::economy::livelihoods::Market>,
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
-    pub(super) historical_eras: HashMap<crate::intern::Sym, crate::sim::era::history::Progress>,
+    pub(super) historical_eras: HashMap<crate::intern::Sym, crate::sim::tribes::eras::history::Progress>,
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub(super) lineage_branches:
-        HashMap<crate::intern::Sym, crate::sim::simulation::era_branches::LineageBranchSave>,
+        HashMap<crate::intern::Sym, crate::sim::tribes::era_branches::LineageBranchSave>,
     #[serde(default)]
     pub(super) lineage_generations_reached: HashMap<String, u32>,
     #[serde(default)]
     pub(super) lineage_unrest: HashMap<String, f32>,
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
-    pub(super) lineage_customs: std::collections::BTreeMap<String, crate::sim::agents::customs::Customs>,
+    pub(super) lineage_customs: std::collections::BTreeMap<String, crate::sim::tribes::customs::Customs>,
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
-    pub(super) lineage_winter_memory: HashMap<String, crate::sim::civ::society::hard_winters::WinterMemory>,
+    pub(super) lineage_winter_memory: HashMap<String, crate::sim::tribes::hard_winters::WinterMemory>,
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
-    pub(super) lineage_war_weariness: HashMap<String, crate::sim::civ::society::war_weariness::WarWeariness>,
+    pub(super) lineage_war_weariness: HashMap<String, crate::sim::war::war_weariness::WarWeariness>,
     #[serde(default)]
-    pub(super) lineage_crime: HashMap<String, crate::sim::civ::society::crime::CrimeTally>,
+    pub(super) lineage_crime: HashMap<String, crate::sim::tribes::crime::CrimeTally>,
     #[serde(default)]
-    pub(super) goals: crate::sim::goals::GoalBook,
+    pub(super) goals: crate::sim::divine::goals::GoalBook,
     pub(super) current_era: String,
     pub(super) sex_words: Vec<String>,
     pub(crate) world_seed: u64,
@@ -248,16 +248,16 @@ pub struct SaveState {
     pub(super) rng: Option<ChaCha8Rng>,
     pub(super) flood_tiles: Vec<(i32, i32, u64)>,
     #[serde(default)]
-    pub(super) wards: Vec<crate::sim::civ::wards::Ward>,
+    pub(super) wards: Vec<crate::sim::divine::wards::Ward>,
     #[serde(default)]
-    pub(super) fallout: Vec<crate::sim::world_events::Fallout>,
+    pub(super) fallout: Vec<crate::sim::nature::world_events::Fallout>,
     /// The recent dead the revive tool may still raise.
     #[serde(default)]
     pub(super) fallen: std::collections::VecDeque<(String, u64)>,
     #[serde(default)]
-    pub(super) plantings: std::collections::BTreeMap<u32, crate::sim::tech::plantings::Planting>,
+    pub(super) plantings: std::collections::BTreeMap<u32, crate::sim::farming::plantings::Planting>,
     #[serde(default)]
-    pub(super) prayers: crate::sim::civ::prayers::PrayerState,
+    pub(super) prayers: crate::sim::divine::prayers::PrayerState,
     #[serde(default)]
     pub(super) hard_winter: bool,
     #[serde(default)]
@@ -269,45 +269,45 @@ pub struct SaveState {
     #[serde(default)]
     pub(super) settlement_tiers: HashMap<String, u8>,
     #[serde(default)]
-    pub(super) buildings: Vec<crate::sim::buildings::Building>,
+    pub(super) buildings: Vec<crate::sim::settlements::buildings::Building>,
     #[serde(default)]
     pub(super) next_building_id: u32,
     #[serde(default)]
-    pub(super) governments: HashMap<String, crate::sim::government::Government>,
+    pub(super) governments: HashMap<String, crate::sim::tribes::government::Government>,
     #[serde(default)]
-    pub(super) religions: Vec<crate::sim::culture::Religion>,
+    pub(super) religions: Vec<crate::sim::culture::works::Religion>,
     #[serde(default)]
     pub(super) next_religion_id: u32,
     #[serde(default)]
-    pub(super) artworks: Vec<crate::sim::culture::Artwork>,
+    pub(super) artworks: Vec<crate::sim::culture::works::Artwork>,
     #[serde(default)]
     pub(super) next_artwork_id: u32,
     #[serde(default)]
-    pub(super) festivals: Vec<crate::sim::culture::Festival>,
+    pub(super) festivals: Vec<crate::sim::culture::works::Festival>,
     #[serde(default)]
     pub(super) next_festival_id: u32,
     #[serde(default)]
     pub(super) last_witness_tick: u64,
     #[serde(default)]
-    pub(super) books: Vec<crate::sim::language_tech::Book>,
+    pub(super) books: Vec<crate::sim::culture::language_tech::Book>,
     #[serde(default)]
     pub(super) next_book_id: u32,
     #[serde(default)]
-    pub(super) farms: Vec<crate::sim::agriculture::Farm>,
+    pub(super) farms: Vec<crate::sim::farming::agriculture::Farm>,
     #[serde(default)]
     pub(super) next_farm_id: u32,
     #[serde(default)]
-    pub(super) vehicles: Vec<crate::sim::transportation::Vehicle>,
+    pub(super) vehicles: Vec<crate::sim::transport::transportation::Vehicle>,
     #[serde(default)]
     pub(super) next_vehicle_id: u32,
     #[serde(default)]
-    pub(super) battles: Vec<crate::sim::warfare::Battle>,
+    pub(super) battles: Vec<crate::sim::war::warfare::Battle>,
     #[serde(default)]
     pub(super) next_battle_id: u32,
     #[serde(default)]
-    pub(super) treaties: Vec<crate::sim::warfare::Treaty>,
+    pub(super) treaties: Vec<crate::sim::war::warfare::Treaty>,
     #[serde(default)]
-    pub(super) outbreaks: Vec<crate::sim::medicine::Outbreak>,
+    pub(super) outbreaks: Vec<crate::sim::health::medicine::Outbreak>,
     #[serde(default)]
     pub(super) milestones_achieved: HashSet<String>,
     #[serde(default)]
@@ -315,11 +315,11 @@ pub struct SaveState {
     #[serde(default)]
     pub(super) headlines: Vec<(u64, String)>,
     #[serde(default)]
-    pub(super) trades: Vec<crate::sim::economy::Trade>,
+    pub(super) trades: Vec<crate::sim::economy::goods::Trade>,
     #[serde(default)]
-    pub(super) trade_routes: Vec<crate::sim::civ::trade_routes::TradeRoute>,
+    pub(super) trade_routes: Vec<crate::sim::economy::trade_routes::TradeRoute>,
     #[serde(default)]
-    pub(super) caravans: Vec<crate::sim::civ::trade_routes::Caravan>,
+    pub(super) caravans: Vec<crate::sim::economy::trade_routes::Caravan>,
     #[serde(default)]
     pub(super) next_trade_route_id: u32,
     #[serde(default)]
@@ -333,37 +333,34 @@ pub struct SaveState {
     #[serde(default)]
     pub(super) water_use: Vec<WaterUseSave>,
     #[serde(default)]
-    pub(super) field_fortifications: Vec<crate::sim::warfare::FieldFortification>,
+    pub(super) field_fortifications: Vec<crate::sim::war::warfare::FieldFortification>,
     #[serde(default)]
-    pub(super) village_roads: Vec<crate::sim::civ::land::village_roads::VillageRoad>,
+    pub(super) village_roads: Vec<crate::sim::transport::village_roads::VillageRoad>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(super) rail_lines: Vec<crate::sim::tech::railways::RailLine>,
+    pub(super) rail_lines: Vec<crate::sim::transport::railways::RailLine>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(super) rail_remnants: Vec<crate::sim::tech::networks::RailRemnant>,
+    pub(super) rail_remnants: Vec<crate::sim::transport::networks::RailRemnant>,
     #[serde(
         default,
-        skip_serializing_if = "crate::sim::civ::land::road_net::RoadNet::is_empty"
+        skip_serializing_if = "crate::sim::transport::road_net::RoadNet::is_empty"
     )]
-    pub(super) road_net: crate::sim::civ::land::road_net::RoadNet,
+    pub(super) road_net: crate::sim::transport::road_net::RoadNet,
     #[serde(
         default,
-        skip_serializing_if = "crate::sim::civ::land::land_memory::LandMemory::is_empty"
+        skip_serializing_if = "crate::sim::farming::land_memory::LandMemory::is_empty"
     )]
-    pub(super) land: crate::sim::civ::land::land_memory::LandMemory,
+    pub(super) land: crate::sim::farming::land_memory::LandMemory,
+    #[serde(default, skip_serializing_if = "crate::sim::nature::waters::Waters::is_empty")]
+    pub(super) waters: crate::sim::nature::waters::Waters,
     #[serde(
         default,
-        skip_serializing_if = "crate::sim::civ::land::waters::Waters::is_empty"
+        skip_serializing_if = "crate::sim::war::diplomacy::Diplomacy::is_empty"
     )]
-    pub(super) waters: crate::sim::civ::land::waters::Waters,
-    #[serde(
-        default,
-        skip_serializing_if = "crate::sim::civ::society::diplomacy::Diplomacy::is_empty"
-    )]
-    pub(super) diplomacy: crate::sim::civ::society::diplomacy::Diplomacy,
+    pub(super) diplomacy: crate::sim::war::diplomacy::Diplomacy,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(super) cart_grain: Vec<crate::sim::civ::land::village_carts::CartGrain>,
+    pub(super) cart_grain: Vec<crate::sim::economy::village_carts::CartGrain>,
     #[serde(default, alias = "town_plazas")]
-    pub(super) towns: Vec<crate::sim::civ::civ_tick::town::Town>,
+    pub(super) towns: Vec<crate::sim::settlements::town::Town>,
     #[serde(default)]
     pub(super) next_town_id: u32,
     #[serde(

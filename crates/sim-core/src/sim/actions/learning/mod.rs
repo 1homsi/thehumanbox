@@ -1,106 +1,56 @@
-pub mod annotate_margin;
-pub mod assay_metal;
-pub mod bind_notes;
-pub mod breeding_test;
-pub mod calibrate_scale;
-pub mod catalog_index;
-pub mod chart_coast;
-pub mod chart_river;
-pub mod chart_road;
-pub mod consult_almanac;
-pub mod consult_elder;
-pub mod consult_master;
-pub mod consult_oracle;
-pub mod copy_passage;
-pub mod crop_trial;
-pub mod cross_examine_text;
-pub mod draft_map;
-pub mod draft_outline;
-pub mod ferment_test;
-pub mod forge_test;
-pub mod germination_test;
-pub mod grafting_test;
-pub mod herd_trial;
-pub mod index_text;
-pub mod irrigation_test;
-pub mod log_seasons;
-pub mod log_tides;
-pub mod log_weather;
-pub mod measure_angle;
-pub mod measure_shadow;
-pub mod measure_volume;
-pub mod memorize_verse;
-pub mod mortality_log;
-pub mod observe_eclipse;
-pub mod observe_planet;
-pub mod query_scribe;
-pub mod recite_passage;
-pub mod sketch_creature;
-pub mod sketch_plant;
-pub mod sketch_terrain;
-pub mod study_at_window;
-pub mod study_by_candle;
-pub mod study_with_partner;
-pub mod study_with_tutor;
-pub mod temper_test;
-pub mod test_alloy;
-pub mod test_solution;
-pub mod track_constellation;
-pub mod write_summary;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        1380 => study_at_window::apply(ctx),
-        1381 => study_by_candle::apply(ctx),
-        1382 => study_with_partner::apply(ctx),
-        1383 => study_with_tutor::apply(ctx),
-        1384 => copy_passage::apply(ctx),
-        1385 => memorize_verse::apply(ctx),
-        1386 => recite_passage::apply(ctx),
-        1387 => write_summary::apply(ctx),
-        1388 => draft_outline::apply(ctx),
-        1389 => consult_oracle::apply(ctx),
-        1390 => consult_almanac::apply(ctx),
-        1391 => consult_elder::apply(ctx),
-        1392 => consult_master::apply(ctx),
-        1393 => query_scribe::apply(ctx),
-        1394 => cross_examine_text::apply(ctx),
-        1395 => annotate_margin::apply(ctx),
-        1396 => index_text::apply(ctx),
-        1397 => bind_notes::apply(ctx),
-        1398 => catalog_index::apply(ctx),
-        1399 => observe_planet::apply(ctx),
-        1400 => observe_eclipse::apply(ctx),
-        1401 => track_constellation::apply(ctx),
-        1402 => log_seasons::apply(ctx),
-        1403 => log_weather::apply(ctx),
-        1404 => log_tides::apply(ctx),
-        1405 => chart_river::apply(ctx),
-        1406 => chart_coast::apply(ctx),
-        1407 => chart_road::apply(ctx),
-        1408 => draft_map::apply(ctx),
-        1409 => sketch_creature::apply(ctx),
-        1410 => sketch_plant::apply(ctx),
-        1411 => sketch_terrain::apply(ctx),
-        1412 => measure_shadow::apply(ctx),
-        1413 => measure_angle::apply(ctx),
-        1414 => measure_volume::apply(ctx),
-        1415 => calibrate_scale::apply(ctx),
-        1416 => test_solution::apply(ctx),
-        1417 => test_alloy::apply(ctx),
-        1418 => assay_metal::apply(ctx),
-        1419 => ferment_test::apply(ctx),
-        1420 => temper_test::apply(ctx),
-        1421 => forge_test::apply(ctx),
-        1422 => breeding_test::apply(ctx),
-        1423 => grafting_test::apply(ctx),
-        1424 => germination_test::apply(ctx),
-        1425 => irrigation_test::apply(ctx),
-        1426 => crop_trial::apply(ctx),
-        1427 => herd_trial::apply(ctx),
-        1428 => mortality_log::apply(ctx),
+        1380 => ctx.pastime("study at window"),
+        1381 => ctx.pastime("study by candle"),
+        1382 => ctx.pastime("study with partner"),
+        1383 => ctx.pastime("study with tutor"),
+        1384 => ctx.pastime("copy passage"),
+        1385 => ctx.pastime("memorize verse"),
+        1386 => ctx.pastime("recite passage"),
+        1387 => ctx.pastime("write summary"),
+        1388 => ctx.pastime("draft outline"),
+        1389 => ctx.pastime("consult oracle"),
+        1390 => ctx.pastime("consult almanac"),
+        1391 => ctx.pastime("consult elder"),
+        1392 => ctx.pastime("consult master"),
+        1393 => ctx.pastime("query scribe"),
+        1394 => ctx.pastime("cross examine text"),
+        1395 => ctx.pastime("annotate margin"),
+        1396 => ctx.pastime("index text"),
+        1397 => ctx.pastime("bind notes"),
+        1398 => ctx.pastime("catalog index"),
+        1399 => ctx.pastime("observe planet"),
+        1400 => ctx.pastime("observe eclipse"),
+        1401 => ctx.pastime("track constellation"),
+        1402 => ctx.pastime("log seasons"),
+        1403 => ctx.pastime("log weather"),
+        1404 => ctx.pastime("log tides"),
+        1405 => ctx.pastime("chart river"),
+        1406 => ctx.pastime("chart coast"),
+        1407 => ctx.pastime("chart road"),
+        1408 => ctx.pastime("draft map"),
+        1409 => ctx.pastime("sketch creature"),
+        1410 => ctx.pastime("sketch plant"),
+        1411 => ctx.pastime("sketch terrain"),
+        1412 => ctx.pastime("measure shadow"),
+        1413 => ctx.pastime("measure angle"),
+        1414 => ctx.pastime("measure volume"),
+        1415 => ctx.pastime("calibrate scale"),
+        1416 => ctx.pastime("test solution"),
+        1417 => ctx.pastime("test alloy"),
+        1418 => ctx.pastime("assay metal"),
+        1419 => ctx.pastime("ferment test"),
+        1420 => ctx.pastime("temper test"),
+        1421 => ctx.pastime("forge test"),
+        1422 => ctx.pastime("breeding test"),
+        1423 => ctx.pastime("grafting test"),
+        1424 => ctx.pastime("germination test"),
+        1425 => ctx.pastime("irrigation test"),
+        1426 => ctx.pastime("crop trial"),
+        1427 => ctx.pastime("herd trial"),
+        1428 => ctx.pastime("mortality log"),
         _ => 0.0,
     }
 }

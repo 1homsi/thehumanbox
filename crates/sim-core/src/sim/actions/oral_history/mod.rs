@@ -1,108 +1,57 @@
-pub mod carry_ancestor_blade;
-pub mod carry_ancestor_charm;
-pub mod carry_ancestor_locket;
-pub mod carry_ancestor_ring;
-pub mod carry_ancestor_token;
-pub mod honor_ancestor;
-pub mod honor_distant_ancestor;
-pub mod honor_first_ancestor;
-pub mod honor_great_ancestor;
-pub mod honor_unknown_ancestor;
-pub mod intone_lineage_canticle;
-pub mod intone_lineage_hymn;
-pub mod intone_lineage_lament;
-pub mod intone_lineage_litany;
-pub mod intone_lineage_song;
-pub mod pass_down_birthright;
-pub mod pass_down_blade_heir;
-pub mod pass_down_field_heir;
-pub mod pass_down_name;
-pub mod pass_down_signet;
-pub mod recall_artisan;
-pub mod recall_chieftain;
-pub mod recall_elder;
-pub mod recall_first_arrival;
-pub mod recall_first_field_of_kin;
-pub mod recall_first_fire_of_kin;
-pub mod recall_first_herd_of_kin;
-pub mod recall_first_house_of_kin;
-pub mod recall_first_smith_of_kin;
-pub mod recall_great_drought;
-pub mod recall_great_flood;
-pub mod recall_great_migration;
-pub mod recall_long_winter;
-pub mod recall_priest;
-pub mod recall_warrior;
-pub mod recite_battle_dates;
-pub mod recite_birth_dates;
-pub mod recite_death_dates;
-pub mod recite_genealogy;
-pub mod recite_kinship;
-pub mod recite_lineage;
-pub mod recite_marriage_dates;
-pub mod recite_pedigree;
-pub mod recite_succession;
-pub mod recite_treaty_dates;
-pub mod visit_ancestral_field;
-pub mod visit_ancestral_grave;
-pub mod visit_ancestral_house;
-pub mod visit_ancestral_tree;
-pub mod visit_ancestral_well;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        3240 => recite_genealogy::apply(ctx),
-        3241 => recite_lineage::apply(ctx),
-        3242 => recite_succession::apply(ctx),
-        3243 => recite_pedigree::apply(ctx),
-        3244 => recite_kinship::apply(ctx),
-        3245 => recite_birth_dates::apply(ctx),
-        3246 => recite_death_dates::apply(ctx),
-        3247 => recite_marriage_dates::apply(ctx),
-        3248 => recite_battle_dates::apply(ctx),
-        3249 => recite_treaty_dates::apply(ctx),
-        3250 => recall_chieftain::apply(ctx),
-        3251 => recall_priest::apply(ctx),
-        3252 => recall_artisan::apply(ctx),
-        3253 => recall_warrior::apply(ctx),
-        3254 => recall_elder::apply(ctx),
-        3255 => recall_first_arrival::apply(ctx),
-        3256 => recall_great_migration::apply(ctx),
-        3257 => recall_long_winter::apply(ctx),
-        3258 => recall_great_drought::apply(ctx),
-        3259 => recall_great_flood::apply(ctx),
-        3260 => recall_first_fire_of_kin::apply(ctx),
-        3261 => recall_first_house_of_kin::apply(ctx),
-        3262 => recall_first_field_of_kin::apply(ctx),
-        3263 => recall_first_herd_of_kin::apply(ctx),
-        3264 => recall_first_smith_of_kin::apply(ctx),
-        3265 => honor_ancestor::apply(ctx),
-        3266 => honor_first_ancestor::apply(ctx),
-        3267 => honor_great_ancestor::apply(ctx),
-        3268 => honor_distant_ancestor::apply(ctx),
-        3269 => honor_unknown_ancestor::apply(ctx),
-        3270 => visit_ancestral_field::apply(ctx),
-        3271 => visit_ancestral_house::apply(ctx),
-        3272 => visit_ancestral_well::apply(ctx),
-        3273 => visit_ancestral_grave::apply(ctx),
-        3274 => visit_ancestral_tree::apply(ctx),
-        3275 => carry_ancestor_token::apply(ctx),
-        3276 => carry_ancestor_locket::apply(ctx),
-        3277 => carry_ancestor_charm::apply(ctx),
-        3278 => carry_ancestor_ring::apply(ctx),
-        3279 => carry_ancestor_blade::apply(ctx),
-        3280 => pass_down_name::apply(ctx),
-        3281 => pass_down_birthright::apply(ctx),
-        3282 => pass_down_signet::apply(ctx),
-        3283 => pass_down_blade_heir::apply(ctx),
-        3284 => pass_down_field_heir::apply(ctx),
-        3285 => intone_lineage_song::apply(ctx),
-        3286 => intone_lineage_lament::apply(ctx),
-        3287 => intone_lineage_hymn::apply(ctx),
-        3288 => intone_lineage_litany::apply(ctx),
-        3289 => intone_lineage_canticle::apply(ctx),
+        3240 => ctx.pastime("recite genealogy"),
+        3241 => ctx.pastime("recite lineage"),
+        3242 => ctx.pastime("recite succession"),
+        3243 => ctx.pastime("recite pedigree"),
+        3244 => ctx.pastime("recite kinship"),
+        3245 => ctx.pastime("recite birth dates"),
+        3246 => ctx.pastime("recite death dates"),
+        3247 => ctx.pastime("recite marriage dates"),
+        3248 => ctx.pastime("recite battle dates"),
+        3249 => ctx.pastime("recite treaty dates"),
+        3250 => ctx.pastime("recall chieftain"),
+        3251 => ctx.pastime("recall priest"),
+        3252 => ctx.pastime("recall artisan"),
+        3253 => ctx.pastime("recall warrior"),
+        3254 => ctx.pastime("recall elder"),
+        3255 => ctx.pastime("recall first arrival"),
+        3256 => ctx.pastime("recall great migration"),
+        3257 => ctx.pastime("recall long winter"),
+        3258 => ctx.pastime("recall great drought"),
+        3259 => ctx.pastime("recall great flood"),
+        3260 => ctx.pastime("recall first fire of kin"),
+        3261 => ctx.pastime("recall first house of kin"),
+        3262 => ctx.pastime("recall first field of kin"),
+        3263 => ctx.pastime("recall first herd of kin"),
+        3264 => ctx.pastime("recall first smith of kin"),
+        3265 => ctx.pastime("honor ancestor"),
+        3266 => ctx.pastime("honor first ancestor"),
+        3267 => ctx.pastime("honor great ancestor"),
+        3268 => ctx.pastime("honor distant ancestor"),
+        3269 => ctx.pastime("honor unknown ancestor"),
+        3270 => ctx.pastime("visit ancestral field"),
+        3271 => ctx.pastime("visit ancestral house"),
+        3272 => ctx.pastime("visit ancestral well"),
+        3273 => ctx.pastime("visit ancestral grave"),
+        3274 => ctx.pastime("visit ancestral tree"),
+        3275 => ctx.pastime("carry ancestor token"),
+        3276 => ctx.pastime("carry ancestor locket"),
+        3277 => ctx.pastime("carry ancestor charm"),
+        3278 => ctx.pastime("carry ancestor ring"),
+        3279 => ctx.pastime("carry ancestor blade"),
+        3280 => ctx.pastime("pass down name"),
+        3281 => ctx.pastime("pass down birthright"),
+        3282 => ctx.pastime("pass down signet"),
+        3283 => ctx.pastime("pass down blade heir"),
+        3284 => ctx.pastime("pass down field heir"),
+        3285 => ctx.pastime("intone lineage song"),
+        3286 => ctx.pastime("intone lineage lament"),
+        3287 => ctx.pastime("intone lineage hymn"),
+        3288 => ctx.pastime("intone lineage litany"),
+        3289 => ctx.pastime("intone lineage canticle"),
         _ => 0.0,
     }
 }

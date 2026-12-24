@@ -103,7 +103,7 @@ fn a_spring_wells_up_on_dry_land_only() {
 #[test]
 fn a_bountiful_hunt_releases_game() {
     let mut sim = flat_world(89);
-    sim.animals.clear();
+    sim.wildlife.animals.clear();
     assert!(sim.apply_command_json(r#"{"cmd":"bountiful_hunt","x":100.0,"y":100.0,"radius":6.0}"#));
-    assert!(sim.animals.len() >= 6);
+    assert!(sim.wildlife.animals.len() >= 6);
 }

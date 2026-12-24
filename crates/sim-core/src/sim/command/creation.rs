@@ -8,13 +8,13 @@ impl Simulation {
     /// two children of theirs. Children start at about an eighth of a full life.
     pub(super) fn cmd_family(&mut self, x: f32, y: f32) -> bool {
         // Four people need room under the sandbox ceiling, or none are added.
-        if crate::sim::growth::population_slots_used(&self.organisms) + 4 > SANDBOX_PEOPLE_LIMIT {
+        if crate::sim::people::growth::population_slots_used(&self.organisms) + 4 > SANDBOX_PEOPLE_LIMIT {
             self.report("world_full", 0, None);
             return false;
         }
-        let lid = format!("L{}", crate::sim::agents::spawn::seeded_id(&mut self.rng, 6));
+        let lid = format!("L{}", crate::sim::people::spawn::seeded_id(&mut self.rng, 6));
         let name = crate::organism::organism::generate_tribe_name(&mut self.rng);
-        self.lineage_names.insert(lid.clone(), name);
+        self.tribes.lineage_names.insert(lid.clone(), name);
         let before = self.organisms.len();
         let place = |sim: &mut Self| {
             let jx = (x + sim.rng.random_range(-2.0..2.0)).clamp(2.0, WIDTH as f32 - 2.0);
@@ -24,7 +24,7 @@ impl Simulation {
         use crate::organism::organism::Sex;
         for sex in [Sex::Female, Sex::Male] {
             let (jx, jy) = place(self);
-            crate::sim::agents::growth::spawn_organism_as(
+            crate::sim::people::growth::spawn_organism_as(
                 &self.grid,
                 &mut self.organisms,
                 jx,
@@ -44,7 +44,7 @@ impl Simulation {
         self.welcome_newcomers(before, &lid);
         for sex in [Sex::Male, Sex::Female] {
             let (jx, jy) = place(self);
-            crate::sim::agents::growth::spawn_organism_as(
+            crate::sim::people::growth::spawn_organism_as(
                 &self.grid,
                 &mut self.organisms,
                 jx,
@@ -60,7 +60,7 @@ impl Simulation {
             child.parent_id = mother.to_string();
             child.father_id = Some(father.to_string());
         }
-        crate::sim::civ::society::tongues::speak_as_one(&mut self.organisms[before..]);
+        crate::sim::culture::tongues::speak_as_one(&mut self.organisms[before..]);
         let added = self.organisms.len() > before;
         self.report(if added { "family_arrived" } else { "world_full" }, 0, None);
         added
@@ -111,12 +111,12 @@ impl Simulation {
                     .then(|| self.nearest_living_lineage(x, y, 30.0))
                     .flatten()
             })
-            .unwrap_or_else(|| format!("L{}", crate::sim::agents::spawn::seeded_id(&mut self.rng, 6)));
+            .unwrap_or_else(|| format!("L{}", crate::sim::people::spawn::seeded_id(&mut self.rng, 6)));
         // A new lineage needs a name, or its people show as
         // "undefined" wherever the tribe name is displayed.
-        if !self.lineage_names.contains_key(&lid) {
+        if !self.tribes.lineage_names.contains_key(&lid) {
             let name = crate::organism::organism::generate_tribe_name(&mut self.rng);
-            self.lineage_names.insert(lid.clone(), name);
+            self.tribes.lineage_names.insert(lid.clone(), name);
         }
         let before = self.organisms.len();
         let sexes = self.newcomer_sexes(&lid, n);
@@ -128,12 +128,12 @@ impl Simulation {
         // keeps a runaway click-fest from freezing the simulation.
         let cap = SANDBOX_PEOPLE_LIMIT;
         for sex in sexes {
-            if crate::sim::growth::population_slots_used(&self.organisms) >= cap {
+            if crate::sim::people::growth::population_slots_used(&self.organisms) >= cap {
                 break;
             }
             let jx = (x + self.rng.random_range(-2.0..2.0)).clamp(2.0, WIDTH as f32 - 2.0);
             let jy = (y + self.rng.random_range(-2.0..2.0)).clamp(2.0, HEIGHT as f32 - 2.0);
-            crate::sim::agents::growth::spawn_organism_as(
+            crate::sim::people::growth::spawn_organism_as(
                 &self.grid,
                 &mut self.organisms,
                 jx,
@@ -173,12 +173,20 @@ impl Simulation {
         let r = radius.clamp(0, MAX_BRUSH_RADIUS);
         // Pouring the sea or raising rock over a building wrecks it.
         let wrecks = match t {
-            Tile::Water => Some(crate::sim::civ::building_damage::DamageCause::Flood),
-            Tile::Rock | Tile::Mineral => Some(crate::sim::civ::building_damage::DamageCause::Buried),
+            Tile::Water => Some(crate::sim::settlements::building_damage::DamageCause::Flood),
+            Tile::Rock | Tile::Mineral => Some(crate::sim::settlements::building_damage::DamageCause::Buried),
             _ => None,
         };
         if let Some(cause) = wrecks {
-            crate::sim::civ::building_damage::strike_buildings(self, x, y, r as f32 + 0.5, 1.0, 1.0, cause);
+            crate::sim::settlements::building_damage::strike_buildings(
+                self,
+                x,
+                y,
+                r as f32 + 0.5,
+                1.0,
+                1.0,
+                cause,
+            );
         }
         let mut painted = 0;
         for dx in -r..=r {
@@ -221,7 +229,7 @@ impl Simulation {
         radius: f32,
     ) -> bool {
         let k = kind.as_deref().map(animal_from_name).unwrap_or(AnimalKind::Deer);
-        let alive = self.animals.iter().filter(|a| a.alive).count();
+        let alive = self.wildlife.animals.iter().filter(|a| a.alive).count();
         let room = SANDBOX_ANIMAL_CAP.saturating_sub(alive);
         let n = (count.clamp(1, 12) as usize).min(room);
         if n == 0 {
@@ -244,15 +252,15 @@ impl Simulation {
         let pool = if at_home.is_empty() { spots } else { at_home };
         for _ in 0..n {
             let (ix, iy) = pool[self.rng.random_range(0..pool.len())];
-            let id = self.next_animal_id;
-            self.next_animal_id += 1;
+            let id = self.wildlife.next_animal_id;
+            self.wildlife.next_animal_id += 1;
             let mut animal = Animal::new(id, ix as f32, iy as f32, k);
             // A wolf the player summons hunts as a pack at night and drives people to shelter (see tick_animals).
             animal.summoned = k == AnimalKind::Wolf;
             if k == AnimalKind::Dog {
                 self.bond_released_dog(&mut animal);
             }
-            self.animals.push(animal);
+            self.wildlife.animals.push(animal);
         }
         self.report("animals", n as u32, None);
         true
@@ -311,7 +319,7 @@ impl Simulation {
     }
 
     pub(super) fn cmd_plant(&mut self, x: i32, y: i32, kind: String, radius: i32) -> bool {
-        let Some(kind) = crate::sim::tech::plantings::PlantKind::parse(&kind) else {
+        let Some(kind) = crate::sim::farming::plantings::PlantKind::parse(&kind) else {
             return false;
         };
         let (x, y) = (clamp_cmd_coord(x), clamp_cmd_coord(y));
@@ -392,7 +400,7 @@ mod family_tests {
         let lineage = family[0].lineage_id;
         assert!(family.iter().all(|o| o.lineage_id == lineage), "one new tribe");
         assert!(
-            sim.lineage_names.contains_key(lineage.as_str()),
+            sim.tribes.lineage_names.contains_key(lineage.as_str()),
             "the tribe has a name"
         );
 

@@ -2,7 +2,7 @@ use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-pub use crate::sim::memory_pressure::MemoryPressure;
+pub use crate::sim::people::memory_pressure::MemoryPressure;
 
 fn pressure_from_u8(v: u8) -> MemoryPressure {
     match v {

@@ -1,5 +1,6 @@
 use super::super::ctx::ActionCtx;
-use crate::sim::{buildings::BuildingKind, simulation::Simulation};
+use crate::sim::settlements::buildings::BuildingKind;
+use crate::sim::simulation::Simulation;
 
 const SHELF_SPACE: u32 = 6;
 
@@ -18,7 +19,7 @@ fn pantry(sim: &Simulation, idx: usize) -> Option<usize> {
         return None;
     }
     let mut best = None;
-    sim.buildings.visit_near(home.0, home.1, 1, |i, b| {
+    sim.settlements.buildings.visit_near(home.0, home.1, 1, |i, b| {
         if b.kind == BuildingKind::Hut
             && !b.decorative
             && b.is_operational()
@@ -34,7 +35,7 @@ fn pantry(sim: &Simulation, idx: usize) -> Option<usize> {
         false
     });
     let (_, _, i) = best?;
-    let (a, b) = sim.buildings[i].closest_footprint_tile(x, y);
+    let (a, b) = sim.settlements.buildings[i].closest_footprint_tile(x, y);
     (x.abs_diff(a) + y.abs_diff(b) <= 1).then_some(i)
 }
 
@@ -47,13 +48,13 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         return 0.;
     };
     let amount = SHELF_SPACE
-        .saturating_sub(ctx.sim.buildings[i].stock)
+        .saturating_sub(ctx.sim.settlements.buildings[i].stock)
         .min(u32::from(o.inv_food - 2));
     if amount == 0 {
         return 0.;
     }
     ctx.org_mut().inv_food -= amount as u8;
-    ctx.sim.buildings[i].stock += amount;
+    ctx.sim.settlements.buildings[i].stock += amount;
     ctx.think("putting grain away at home");
     ctx.discover("grain_storage", "stored grain reserves for the first time");
     ctx.event("life", "put spare grain in the household pantry");
@@ -69,8 +70,8 @@ pub(crate) fn take_home_meal(sim: &mut Simulation, idx: usize) {
     let Some(i) = pantry(sim, idx) else {
         return;
     };
-    if sim.buildings[i].stock > 0 {
-        sim.buildings[i].stock -= 1;
+    if sim.settlements.buildings[i].stock > 0 {
+        sim.settlements.buildings[i].stock -= 1;
         sim.organisms[idx].inv_food = 1;
         sim.organisms[idx].think("taking a meal from the pantry", sim.tick_count);
     }

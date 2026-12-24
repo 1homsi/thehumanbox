@@ -1,5 +1,5 @@
 use super::super::ctx::ActionCtx;
-use crate::sim::civ::trade_routes::dispatch_caravan_on_route;
+use crate::sim::economy::trade_routes::dispatch_caravan_on_route;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     if dispatch_caravan_on_route(ctx.sim, ctx.idx) {

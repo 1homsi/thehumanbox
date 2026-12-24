@@ -9,7 +9,7 @@
 
 use super::organism::Organism;
 use super::skills::Skill;
-use crate::sim::age_stage::AgeStage;
+use crate::sim::people::age_stage::AgeStage;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Gear {

@@ -28,10 +28,10 @@ pub(crate) fn safe_hearth(grid: &WorldGrid, x: i32, y: i32) -> bool {
     }
     found
 }
-use crate::sim::buildings::BuildingKind;
+use crate::sim::settlements::buildings::BuildingKind;
 
 fn at_workplace(ctx: &ActionCtx, kinds: &[BuildingKind]) -> bool {
-    ctx.sim.buildings.any_near(ctx.ix, ctx.iy, 1, |b| {
+    ctx.sim.settlements.buildings.any_near(ctx.ix, ctx.iy, 1, |b| {
         if !kinds.contains(&b.kind) || !b.is_operational() || b.owner_lineage != Some(ctx.org().lineage_id) {
             return false;
         }
@@ -64,7 +64,7 @@ pub(super) fn preserve(ctx: &mut ActionCtx, method: Preservation) -> bool {
         || o.hydration < 0.35
         || o.water_ticks > 0
         || o.mounted_vehicle.is_some()
-        || ctx.good("winter_provisions") >= crate::sim::seasons::PROVISIONS_CAP
+        || ctx.good("winter_provisions") >= crate::sim::nature::seasons::PROVISIONS_CAP
         || ctx.tile == Tile::Fire
         || ctx.sim.grid.hazard_at(ctx.ix, ctx.iy) >= 0.45
     {
@@ -81,7 +81,7 @@ pub(super) fn preserve(ctx: &mut ActionCtx, method: Preservation) -> bool {
     match method {
         Preservation::Smoke if !hearth => return false,
         Preservation::Dry
-            if !hearth && (ctx.is_night() || ctx.sim.weather.kind != 0 || !ctx.tile.road_ground()) =>
+            if !hearth && (ctx.is_night() || ctx.sim.nature.weather.kind != 0 || !ctx.tile.road_ground()) =>
         {
             return false
         }

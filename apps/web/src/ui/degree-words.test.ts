@@ -14,7 +14,7 @@ describe('degreeWord', () => {
     const source = readFileSync(
       path.join(
         path.dirname(fileURLToPath(import.meta.url)),
-        '../../../../crates/sim-core/src/sim/civ/civ_tick/people.rs',
+        '../../../../crates/sim-core/src/sim/people/callings.rs',
       ),
       'utf8',
     )

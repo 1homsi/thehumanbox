@@ -27,6 +27,7 @@ pub(crate) fn inspect(ctx: &mut ActionCtx) -> Option<f32> {
     ctx.org_mut().fishing_weir = Some((x, y, set, now));
     let caught = ctx
         .sim
+        .wildlife
         .animals
         .iter_mut()
         .filter(|a| {
@@ -53,7 +54,7 @@ pub(crate) fn inspect(ctx: &mut ActionCtx) -> Option<f32> {
 fn safe_bank(ctx: &ActionCtx) -> bool {
     ctx.tile.road_ground()
         && !ctx.is_night()
-        && ctx.sim.weather.kind < 2
+        && ctx.sim.nature.weather.kind < 2
         && ctx.org().water_ticks == 0
         && ctx.org().mounted_vehicle.is_none()
         && ctx.sim.grid.hazard_at(ctx.ix, ctx.iy) < 0.45

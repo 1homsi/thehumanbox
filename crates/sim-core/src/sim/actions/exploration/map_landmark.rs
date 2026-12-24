@@ -1,7 +1,7 @@
 use super::super::ctx::ActionCtx;
 use crate::organism::memory::{MemoryEntry, MemoryKind};
 use crate::organism::mind::chebyshev;
-use crate::sim::simulation::waymarks::{HIGH_GROUND, SPACING};
+use crate::sim::transport::waymarks::{HIGH_GROUND, SPACING};
 
 /// Remember a rock, a hill or a shore as a place to steer by. It says nothing about food.
 pub fn apply(ctx: &mut ActionCtx) -> f32 {

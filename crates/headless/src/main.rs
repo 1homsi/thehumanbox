@@ -117,7 +117,7 @@ fn main() {
         }),
         None => Simulation::new(seed),
     };
-    sim.lod = !full;
+    sim.pace.lod = !full;
     let mut peak_pop = 0usize;
     let mut thought_freq: HashMap<String, u64> = HashMap::new();
     let mut trace_writer = trace_out.as_ref().map(|path| {
@@ -172,7 +172,7 @@ fn main() {
             }
         }
         if stride > 1 && sim.tick_count >= stride_at {
-            sim.stride = stride;
+            sim.pace.stride = stride;
         }
         let ticks_before = sim.tick_count;
         sim.tick();
@@ -287,7 +287,7 @@ fn main() {
                 .iter()
                 .filter(|o| o.alive && o.discoveries.contains("shelter"))
                 .count();
-            let animal_count = sim.animals.iter().filter(|a| a.alive).count();
+            let animal_count = sim.wildlife.animals.iter().filter(|a| a.alive).count();
             let lineage_count: std::collections::HashSet<&str> = sim
                 .organisms
                 .iter()
@@ -335,41 +335,54 @@ fn main() {
     motion.print();
     println!(
         "markets:     {} standing, {} trade coin earned",
-        sim.buildings
+        sim.settlements
+            .buildings
             .iter()
-            .filter(|b| b.kind == sim_core::sim::tech::buildings::BuildingKind::Market && b.is_operational())
+            .filter(
+                |b| b.kind == sim_core::sim::settlements::buildings::BuildingKind::Market
+                    && b.is_operational()
+            )
             .count(),
-        sim.trade_income.values().sum::<u64>()
+        sim.economy.trade_income.values().sum::<u64>()
     );
     println!(
         "bakeries:    {} standing, {} started",
-        sim.buildings
+        sim.settlements
+            .buildings
             .iter()
-            .filter(|b| b.kind == sim_core::sim::tech::buildings::BuildingKind::Bakery && b.is_operational())
+            .filter(
+                |b| b.kind == sim_core::sim::settlements::buildings::BuildingKind::Bakery
+                    && b.is_operational()
+            )
             .count(),
-        sim.buildings
+        sim.settlements
+            .buildings
             .iter()
-            .filter(|b| b.kind == sim_core::sim::tech::buildings::BuildingKind::Bakery
-                && !b.decorative
-                && !b.is_ruined())
+            .filter(
+                |b| b.kind == sim_core::sim::settlements::buildings::BuildingKind::Bakery
+                    && !b.decorative
+                    && !b.is_ruined()
+            )
             .count(),
     );
     println!(
         "roads:       {} cells, {} village links",
         sim.grid.road.iter().filter(|&&k| k != 0).count(),
-        sim.village_roads.len()
+        sim.transport.village_roads.len()
     );
     println!(
         "markets:     {} standing, {} started, {} towns with a plaza",
-        sim.buildings
+        sim.settlements
+            .buildings
             .iter()
             .filter(|b| b.kind.name() == "market" && b.is_operational())
             .count(),
-        sim.buildings
+        sim.settlements
+            .buildings
             .iter()
             .filter(|b| b.kind.name() == "market" && !b.decorative && !b.is_ruined())
             .count(),
-        sim.towns.len()
+        sim.settlements.towns.len()
     );
     if let Some(log) = water_log.as_ref() {
         log.print(&sim);

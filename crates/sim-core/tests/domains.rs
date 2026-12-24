@@ -1,0 +1,164 @@
+//! Each domain keeps its own state (`sim.war`, `sim.economy`, ...). This counts how often code outside a
+//! domain changes that state directly, and fails when a count grows. Put the change in a method of the
+//! domain and call that instead. When a count drops, lower its number here.
+
+use std::path::{Path, PathBuf};
+
+/// Direct changes allowed from outside each domain.
+const FROM_OUTSIDE: &[(&str, usize)] = &[
+    ("culture", 6),
+    ("divine", 5),
+    ("economy", 3),
+    ("farming", 38),
+    ("health", 0),
+    ("nature", 67),
+    ("pace", 6),
+    ("people", 10),
+    ("settlements", 80),
+    ("transport", 23),
+    ("tribes", 44),
+    ("war", 50),
+    ("wildlife", 38),
+    ("wire", 10),
+];
+
+/// What follows a path to some state when that state is being changed.
+const CHANGES: &[&str] = &[
+    "push",
+    "push_back",
+    "push_front",
+    "pop",
+    "pop_front",
+    "pop_back",
+    "insert",
+    "remove",
+    "swap_remove",
+    "entry",
+    "retain",
+    "clear",
+    "extend",
+    "drain",
+    "truncate",
+    "append",
+    "get_mut",
+    "iter_mut",
+    "values_mut",
+    "last_mut",
+    "first_mut",
+    "get_or_insert_with",
+    "take",
+    "replace",
+    "sort",
+    "sort_by",
+    "sort_by_key",
+    "sort_unstable",
+];
+
+fn sources(dir: &Path, out: &mut Vec<PathBuf>) {
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            sources(&path, out);
+        } else if path.extension().is_some_and(|e| e == "rs") {
+            out.push(path);
+        }
+    }
+}
+
+/// Whether the text after `sim.<domain>` goes on to change what it names.
+fn changes(after: &str) -> bool {
+    let mut rest = after;
+    loop {
+        rest = rest.trim_start();
+        if let Some(inner) = rest.strip_prefix('[') {
+            let mut depth = 1;
+            let Some(end) = inner.char_indices().find_map(|(i, c)| {
+                depth += i32::from(c == '[') - i32::from(c == ']');
+                (depth == 0).then_some(i)
+            }) else {
+                return false;
+            };
+            rest = &inner[end + 1..];
+        } else if let Some(inner) = rest.strip_prefix('.') {
+            let inner = inner.trim_start();
+            let len = inner
+                .find(|c: char| !c.is_alphanumeric() && c != '_')
+                .unwrap_or(inner.len());
+            if inner[len..].starts_with('(') {
+                return CHANGES.contains(&&inner[..len]);
+            }
+            rest = &inner[len..];
+        } else {
+            let assigned = rest.starts_with('=') && !rest.starts_with("==") && !rest.starts_with("=>");
+            let adjusted = ["+=", "-=", "*=", "/=", "|=", "&=", "^="]
+                .iter()
+                .any(|op| rest.starts_with(op));
+            return assigned || adjusted;
+        }
+    }
+}
+
+fn count(text: &str, domain: &str) -> usize {
+    let mut found = 0;
+    for owner in ["self", "sim"] {
+        let path = format!("{owner}.{domain}.");
+        for (at, _) in text.match_indices(&path) {
+            let before = &text[..at];
+            if before.ends_with(|c: char| c.is_alphanumeric() || c == '_' || c == '.') {
+                continue;
+            }
+            found += usize::from(before.ends_with("&mut ") || changes(&text[at + path.len() - 1..]));
+        }
+    }
+    found
+}
+
+#[test]
+fn domains_are_not_changed_from_outside_more_than_before() {
+    let sim = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/sim");
+    let mut files = Vec::new();
+    sources(&sim, &mut files);
+    let texts: Vec<(String, String)> = files
+        .iter()
+        .map(|path| {
+            let name = path
+                .strip_prefix(&sim)
+                .unwrap()
+                .to_string_lossy()
+                .replace('\\', "/");
+            let text = std::fs::read_to_string(path).unwrap();
+            let end = text.find("#[cfg(test)]\nmod tests {").unwrap_or(text.len());
+            (name, text[..end].to_string())
+        })
+        .filter(|(name, _)| !name.contains("test"))
+        .collect();
+    let now: Vec<(&str, usize)> = FROM_OUTSIDE
+        .iter()
+        .map(|&(domain, _)| {
+            let outside = texts
+                .iter()
+                .filter(|(name, _)| !name.starts_with(&format!("{domain}/")));
+            (domain, outside.map(|(_, text)| count(text, domain)).sum())
+        })
+        .collect();
+    for (&(domain, allowed), &(_, found)) in FROM_OUTSIDE.iter().zip(&now) {
+        assert!(
+            found <= allowed,
+            "code outside sim/{domain} changes its state in {found} places, {allowed} allowed: {now:?}"
+        );
+    }
+}
+
+#[test]
+fn a_change_is_told_from_a_look() {
+    assert_eq!(count("sim.war.battles.push(b);", "war"), 1);
+    assert_eq!(
+        count("self.war.next_battle_id += 1; f(&mut sim.war.treaties)", "war"),
+        2
+    );
+    assert_eq!(count("sim.war.battles[i[0]].side = 2;", "war"), 1);
+    assert_eq!(
+        count("if sim.war.next_battle_id == 1 { sim.war.battles.len() }", "war"),
+        0
+    );
+}

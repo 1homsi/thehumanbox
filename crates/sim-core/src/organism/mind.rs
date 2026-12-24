@@ -17,10 +17,6 @@ pub enum Purpose {
 }
 
 impl Purpose {
-    pub fn is_need(self) -> bool {
-        matches!(self, Purpose::Water | Purpose::Food)
-    }
-
     pub fn fits_night(self) -> bool {
         matches!(
             self,

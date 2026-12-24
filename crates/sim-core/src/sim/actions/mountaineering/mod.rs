@@ -1,108 +1,57 @@
-pub mod ascend_rope;
-pub mod back_up_anchor;
-pub mod belay_lead;
-pub mod belay_second;
-pub mod bivouac_emergency;
-pub mod blue_bag;
-pub mod break_anchor;
-pub mod build_anchor;
-pub mod cache_food;
-pub mod clean_pitch;
-pub mod crampon_step;
-pub mod cross_glacier;
-pub mod emergency_signal;
-pub mod equalize_anchor;
-pub mod extend_anchor;
-pub mod flare_signal;
-pub mod front_point_climb;
-pub mod ice_axe_arrest;
-pub mod kick_step;
-pub mod lead_climb;
-pub mod long_pitch;
-pub mod mark_cache;
-pub mod navigate_storm;
-pub mod navigate_whiteout;
-pub mod pee_bottle;
-pub mod pitch_tent_high;
-pub mod place_cam;
-pub mod place_nut;
-pub mod place_pecker;
-pub mod place_piton;
-pub mod place_screw;
-pub mod plunge_step;
-pub mod pressure_breathe;
-pub mod rack_gear;
-pub mod radio_check;
-pub mod rappel_descend;
-pub mod rest_step;
-pub mod rope_team_glacier;
-pub mod rope_up;
-pub mod second_climb;
-pub mod self_arrest_practice;
-pub mod short_pitch;
-pub mod simul_climb;
-pub mod sling_chock;
-pub mod sling_horn;
-pub mod snow_anchor;
-pub mod snow_wall;
-pub mod test_anchor;
-pub mod wand_route;
-pub mod whistle_three;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        4440 => rope_up::apply(ctx),
-        4441 => lead_climb::apply(ctx),
-        4442 => second_climb::apply(ctx),
-        4443 => belay_lead::apply(ctx),
-        4444 => belay_second::apply(ctx),
-        4445 => rappel_descend::apply(ctx),
-        4446 => ascend_rope::apply(ctx),
-        4447 => simul_climb::apply(ctx),
-        4448 => short_pitch::apply(ctx),
-        4449 => long_pitch::apply(ctx),
-        4450 => place_cam::apply(ctx),
-        4451 => place_nut::apply(ctx),
-        4452 => place_piton::apply(ctx),
-        4453 => place_screw::apply(ctx),
-        4454 => place_pecker::apply(ctx),
-        4455 => clean_pitch::apply(ctx),
-        4456 => rack_gear::apply(ctx),
-        4457 => sling_horn::apply(ctx),
-        4458 => sling_chock::apply(ctx),
-        4459 => build_anchor::apply(ctx),
-        4460 => equalize_anchor::apply(ctx),
-        4461 => extend_anchor::apply(ctx),
-        4462 => back_up_anchor::apply(ctx),
-        4463 => test_anchor::apply(ctx),
-        4464 => break_anchor::apply(ctx),
-        4465 => cross_glacier::apply(ctx),
-        4466 => rope_team_glacier::apply(ctx),
-        4467 => crampon_step::apply(ctx),
-        4468 => front_point_climb::apply(ctx),
-        4469 => ice_axe_arrest::apply(ctx),
-        4470 => self_arrest_practice::apply(ctx),
-        4471 => plunge_step::apply(ctx),
-        4472 => kick_step::apply(ctx),
-        4473 => pressure_breathe::apply(ctx),
-        4474 => rest_step::apply(ctx),
-        4475 => navigate_whiteout::apply(ctx),
-        4476 => navigate_storm::apply(ctx),
-        4477 => wand_route::apply(ctx),
-        4478 => mark_cache::apply(ctx),
-        4479 => cache_food::apply(ctx),
-        4480 => pitch_tent_high::apply(ctx),
-        4481 => snow_anchor::apply(ctx),
-        4482 => snow_wall::apply(ctx),
-        4483 => pee_bottle::apply(ctx),
-        4484 => blue_bag::apply(ctx),
-        4485 => bivouac_emergency::apply(ctx),
-        4486 => emergency_signal::apply(ctx),
-        4487 => flare_signal::apply(ctx),
-        4488 => whistle_three::apply(ctx),
-        4489 => radio_check::apply(ctx),
+        4440 => ctx.pastime("rope up"),
+        4441 => ctx.pastime("lead climb"),
+        4442 => ctx.pastime("second climb"),
+        4443 => ctx.pastime("belay lead"),
+        4444 => ctx.pastime("belay second"),
+        4445 => ctx.pastime("rappel descend"),
+        4446 => ctx.pastime("ascend rope"),
+        4447 => ctx.pastime("simul climb"),
+        4448 => ctx.pastime("short pitch"),
+        4449 => ctx.pastime("long pitch"),
+        4450 => ctx.pastime("place cam"),
+        4451 => ctx.pastime("place nut"),
+        4452 => ctx.pastime("place piton"),
+        4453 => ctx.pastime("place screw"),
+        4454 => ctx.pastime("place pecker"),
+        4455 => ctx.pastime("clean pitch"),
+        4456 => ctx.pastime("rack gear"),
+        4457 => ctx.pastime("sling horn"),
+        4458 => ctx.pastime("sling chock"),
+        4459 => ctx.pastime("build anchor"),
+        4460 => ctx.pastime("equalize anchor"),
+        4461 => ctx.pastime("extend anchor"),
+        4462 => ctx.pastime("back up anchor"),
+        4463 => ctx.pastime("test anchor"),
+        4464 => ctx.pastime("break anchor"),
+        4465 => ctx.pastime("cross glacier"),
+        4466 => ctx.pastime("rope team glacier"),
+        4467 => ctx.pastime("crampon step"),
+        4468 => ctx.pastime("front point climb"),
+        4469 => ctx.pastime("ice axe arrest"),
+        4470 => ctx.pastime("self arrest practice"),
+        4471 => ctx.pastime("plunge step"),
+        4472 => ctx.pastime("kick step"),
+        4473 => ctx.pastime("pressure breathe"),
+        4474 => ctx.pastime("rest step"),
+        4475 => ctx.pastime("navigate whiteout"),
+        4476 => ctx.pastime("navigate storm"),
+        4477 => ctx.pastime("wand route"),
+        4478 => ctx.pastime("mark cache"),
+        4479 => ctx.pastime("cache food"),
+        4480 => ctx.pastime("pitch tent high"),
+        4481 => ctx.pastime("snow anchor"),
+        4482 => ctx.pastime("snow wall"),
+        4483 => ctx.pastime("pee bottle"),
+        4484 => ctx.pastime("blue bag"),
+        4485 => ctx.pastime("bivouac emergency"),
+        4486 => ctx.pastime("emergency signal"),
+        4487 => ctx.pastime("flare signal"),
+        4488 => ctx.pastime("whistle three"),
+        4489 => ctx.pastime("radio check"),
         _ => 0.0,
     }
 }

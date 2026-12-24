@@ -1,108 +1,57 @@
-pub mod align_sequence;
-pub mod analyze_fcs;
-pub mod analyze_gate;
-pub mod analyze_population;
-pub mod annotate_genome;
-pub mod assay_phenotype;
-pub mod assemble_genome;
-pub mod bank_cells;
-pub mod build_phylogeny;
-pub mod clone_gene;
-pub mod compare_genome;
-pub mod count_cells;
-pub mod crystallize_protein;
-pub mod culture_cells;
-pub mod curate_database;
-pub mod electrophoresis_gel;
-pub mod expand_clones;
-pub mod express_protein;
-pub mod extract_dna;
-pub mod extract_protein;
-pub mod extract_rna;
-pub mod fix_cells;
-pub mod flow_cytometry;
-pub mod freeze_cells;
-pub mod image_cells;
-pub mod knockdown_gene;
-pub mod knockout_gene;
-pub mod mine_database;
-pub mod overexpress_gene;
-pub mod passage_cells;
-pub mod pcr_amplify;
-pub mod pick_clone;
-pub mod purify_protein;
-pub mod qc_cells;
-pub mod rescue_phenotype;
-pub mod screen_clones;
-pub mod search_database;
-pub mod sequence_dna;
-pub mod sequence_protein;
-pub mod sequence_rna;
-pub mod solve_structure;
-pub mod sort_cells;
-pub mod stain_cells;
-pub mod submit_database;
-pub mod thaw_cells;
-pub mod transform_cells;
-pub mod trypsinize_cells;
-pub mod view_cells;
-pub mod visualize_data;
-pub mod x_ray_diffract;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        4320 => culture_cells::apply(ctx),
-        4321 => passage_cells::apply(ctx),
-        4322 => freeze_cells::apply(ctx),
-        4323 => thaw_cells::apply(ctx),
-        4324 => count_cells::apply(ctx),
-        4325 => view_cells::apply(ctx),
-        4326 => trypsinize_cells::apply(ctx),
-        4327 => fix_cells::apply(ctx),
-        4328 => stain_cells::apply(ctx),
-        4329 => image_cells::apply(ctx),
-        4330 => pick_clone::apply(ctx),
-        4331 => screen_clones::apply(ctx),
-        4332 => expand_clones::apply(ctx),
-        4333 => bank_cells::apply(ctx),
-        4334 => qc_cells::apply(ctx),
-        4335 => extract_dna::apply(ctx),
-        4336 => extract_rna::apply(ctx),
-        4337 => extract_protein::apply(ctx),
-        4338 => pcr_amplify::apply(ctx),
-        4339 => electrophoresis_gel::apply(ctx),
-        4340 => sequence_dna::apply(ctx),
-        4341 => sequence_rna::apply(ctx),
-        4342 => sequence_protein::apply(ctx),
-        4343 => clone_gene::apply(ctx),
-        4344 => transform_cells::apply(ctx),
-        4345 => express_protein::apply(ctx),
-        4346 => purify_protein::apply(ctx),
-        4347 => crystallize_protein::apply(ctx),
-        4348 => x_ray_diffract::apply(ctx),
-        4349 => solve_structure::apply(ctx),
-        4350 => align_sequence::apply(ctx),
-        4351 => build_phylogeny::apply(ctx),
-        4352 => compare_genome::apply(ctx),
-        4353 => annotate_genome::apply(ctx),
-        4354 => assemble_genome::apply(ctx),
-        4355 => search_database::apply(ctx),
-        4356 => submit_database::apply(ctx),
-        4357 => curate_database::apply(ctx),
-        4358 => mine_database::apply(ctx),
-        4359 => visualize_data::apply(ctx),
-        4360 => knockdown_gene::apply(ctx),
-        4361 => knockout_gene::apply(ctx),
-        4362 => overexpress_gene::apply(ctx),
-        4363 => rescue_phenotype::apply(ctx),
-        4364 => assay_phenotype::apply(ctx),
-        4365 => flow_cytometry::apply(ctx),
-        4366 => sort_cells::apply(ctx),
-        4367 => analyze_fcs::apply(ctx),
-        4368 => analyze_gate::apply(ctx),
-        4369 => analyze_population::apply(ctx),
+        4320 => ctx.handiwork("culture cells", "cells"),
+        4321 => ctx.handiwork("passage cells", "cells"),
+        4322 => ctx.handiwork("freeze cells", "cells"),
+        4323 => ctx.handiwork("thaw cells", "cells"),
+        4324 => ctx.handiwork("count cells", "cells"),
+        4325 => ctx.handiwork("view cells", "cells"),
+        4326 => ctx.handiwork("trypsinize cells", "cells"),
+        4327 => ctx.handiwork("fix cells", "cells"),
+        4328 => ctx.handiwork("stain cells", "cells"),
+        4329 => ctx.handiwork("image cells", "cells"),
+        4330 => ctx.handiwork("pick clone", "clone"),
+        4331 => ctx.handiwork("screen clones", "clones"),
+        4332 => ctx.handiwork("expand clones", "clones"),
+        4333 => ctx.handiwork("bank cells", "cells"),
+        4334 => ctx.handiwork("qc cells", "cells"),
+        4335 => ctx.handiwork("extract dna", "dna"),
+        4336 => ctx.handiwork("extract rna", "rna"),
+        4337 => ctx.handiwork("extract protein", "protein"),
+        4338 => ctx.handiwork("pcr amplify", "amplify"),
+        4339 => ctx.handiwork("electrophoresis gel", "gel"),
+        4340 => ctx.handiwork("sequence dna", "dna"),
+        4341 => ctx.handiwork("sequence rna", "rna"),
+        4342 => ctx.handiwork("sequence protein", "protein"),
+        4343 => ctx.handiwork("clone gene", "gene"),
+        4344 => ctx.handiwork("transform cells", "cells"),
+        4345 => ctx.handiwork("express protein", "protein"),
+        4346 => ctx.handiwork("purify protein", "protein"),
+        4347 => ctx.handiwork("crystallize protein", "protein"),
+        4348 => ctx.handiwork("x ray diffract", "diffract"),
+        4349 => ctx.handiwork("solve structure", "structure"),
+        4350 => ctx.handiwork("align sequence", "sequence"),
+        4351 => ctx.handiwork("build phylogeny", "phylogeny"),
+        4352 => ctx.handiwork("compare genome", "genome"),
+        4353 => ctx.handiwork("annotate genome", "genome"),
+        4354 => ctx.handiwork("assemble genome", "genome"),
+        4355 => ctx.handiwork("search database", "database"),
+        4356 => ctx.handiwork("submit database", "database"),
+        4357 => ctx.handiwork("curate database", "database"),
+        4358 => ctx.handiwork("mine database", "database"),
+        4359 => ctx.handiwork("visualize data", "data"),
+        4360 => ctx.handiwork("knockdown gene", "gene"),
+        4361 => ctx.handiwork("knockout gene", "gene"),
+        4362 => ctx.handiwork("overexpress gene", "gene"),
+        4363 => ctx.handiwork("rescue phenotype", "phenotype"),
+        4364 => ctx.handiwork("assay phenotype", "phenotype"),
+        4365 => ctx.handiwork("flow cytometry", "cytometry"),
+        4366 => ctx.handiwork("sort cells", "cells"),
+        4367 => ctx.handiwork("analyze fcs", "fcs"),
+        4368 => ctx.handiwork("analyze gate", "gate"),
+        4369 => ctx.handiwork("analyze population", "population"),
         _ => 0.0,
     }
 }

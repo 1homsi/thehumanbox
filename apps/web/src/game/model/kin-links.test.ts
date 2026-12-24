@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hasKin, kinLinks, type KinPerson } from './kin-links'
+import { kinLinks, type KinPerson } from './kin-links'
 
 const person = (id: string, extra: Partial<KinPerson> = {}): KinPerson => ({
   id,
@@ -41,10 +41,5 @@ describe('kinLinks', () => {
   it('lists only the strongly distrusted as rivals, worst first', () => {
     const k = kinLinks({ ...self, org_trust: { enemy: -0.8, dad: -0.3, mum: 0.6, pal: -0.1 } }, everyone)
     expect(k.rivals.map((r) => r.id)).toEqual(['enemy', 'dad'])
-  })
-
-  it('has nothing to show for a loner', () => {
-    const loner = person('loner')
-    expect(hasKin(kinLinks(loner, [loner]))).toBe(false)
   })
 })

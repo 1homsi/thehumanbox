@@ -1,98 +1,52 @@
-pub mod apply_engobe;
-pub mod apply_glaze;
-pub mod apply_slip;
-pub mod attach_handle;
-pub mod attach_spout;
-pub mod bisque_fire;
-pub mod bonfire_fire;
-pub mod brick_door;
-pub mod brush_glaze;
-pub mod burnish_fire;
-pub mod burnish_leather_hard;
-pub mod candling_low_fire;
-pub mod carve_pattern;
-pub mod center_on_wheel;
-pub mod collar_neck;
-pub mod double_dip;
-pub mod drip_glaze;
-pub mod etch_design;
-pub mod footring_carved;
-pub mod glaze_fire;
-pub mod impress_seal;
-pub mod knead_clay;
-pub mod load_kiln;
-pub mod open_form;
-pub mod oxidation_fire;
-pub mod pit_fire;
-pub mod prepare_clay;
-pub mod pug_clay;
-pub mod pull_walls;
-pub mod raku_fire;
-pub mod reduction_fire;
-pub mod salt_fire;
-pub mod shape_belly;
-pub mod sieve_clay;
-pub mod slip_inlay;
-pub mod smoke_fire;
-pub mod sponge_glaze;
-pub mod sponge_off;
-pub mod stagger_load;
-pub mod stipple_glaze;
-pub mod trail_glaze;
-pub mod trim_foot;
-pub mod wedge_clay;
-pub mod weigh_clay;
-pub mod wood_fire;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        4080 => prepare_clay::apply(ctx),
-        4081 => wedge_clay::apply(ctx),
-        4082 => knead_clay::apply(ctx),
-        4083 => pug_clay::apply(ctx),
-        4084 => sieve_clay::apply(ctx),
-        4085 => weigh_clay::apply(ctx),
-        4086 => center_on_wheel::apply(ctx),
-        4087 => open_form::apply(ctx),
-        4088 => pull_walls::apply(ctx),
-        4089 => collar_neck::apply(ctx),
-        4090 => shape_belly::apply(ctx),
-        4091 => trim_foot::apply(ctx),
-        4092 => footring_carved::apply(ctx),
-        4093 => attach_handle::apply(ctx),
-        4094 => attach_spout::apply(ctx),
-        4095 => burnish_leather_hard::apply(ctx),
-        4096 => etch_design::apply(ctx),
-        4097 => impress_seal::apply(ctx),
-        4098 => carve_pattern::apply(ctx),
-        4099 => slip_inlay::apply(ctx),
-        4100 => apply_slip::apply(ctx),
-        4101 => apply_engobe::apply(ctx),
-        4102 => apply_glaze::apply(ctx),
-        4103 => double_dip::apply(ctx),
-        4104 => drip_glaze::apply(ctx),
-        4105 => brush_glaze::apply(ctx),
-        4106 => trail_glaze::apply(ctx),
-        4107 => sponge_glaze::apply(ctx),
-        4108 => stipple_glaze::apply(ctx),
-        4109 => sponge_off::apply(ctx),
-        4110 => load_kiln::apply(ctx),
-        4111 => stagger_load::apply(ctx),
-        4112 => brick_door::apply(ctx),
-        4113 => candling_low_fire::apply(ctx),
-        4114 => bisque_fire::apply(ctx),
-        4115 => glaze_fire::apply(ctx),
-        4116 => reduction_fire::apply(ctx),
-        4117 => oxidation_fire::apply(ctx),
-        4118 => wood_fire::apply(ctx),
-        4119 => salt_fire::apply(ctx),
-        4120 => raku_fire::apply(ctx),
-        4121 => pit_fire::apply(ctx),
-        4122 => bonfire_fire::apply(ctx),
-        4123 => smoke_fire::apply(ctx),
-        4124 => burnish_fire::apply(ctx),
+        4080 => ctx.pastime("prepare clay"),
+        4081 => ctx.pastime("wedge clay"),
+        4082 => ctx.pastime("knead clay"),
+        4083 => ctx.pastime("pug clay"),
+        4084 => ctx.pastime("sieve clay"),
+        4085 => ctx.pastime("weigh clay"),
+        4086 => ctx.pastime("center on wheel"),
+        4087 => ctx.pastime("open form"),
+        4088 => ctx.pastime("pull walls"),
+        4089 => ctx.pastime("collar neck"),
+        4090 => ctx.pastime("shape belly"),
+        4091 => ctx.pastime("trim foot"),
+        4092 => ctx.pastime("footring carved"),
+        4093 => ctx.pastime("attach handle"),
+        4094 => ctx.pastime("attach spout"),
+        4095 => ctx.pastime("burnish leather hard"),
+        4096 => ctx.pastime("etch design"),
+        4097 => ctx.pastime("impress seal"),
+        4098 => ctx.pastime("carve pattern"),
+        4099 => ctx.pastime("slip inlay"),
+        4100 => ctx.pastime("apply slip"),
+        4101 => ctx.pastime("apply engobe"),
+        4102 => ctx.pastime("apply glaze"),
+        4103 => ctx.pastime("double dip"),
+        4104 => ctx.pastime("drip glaze"),
+        4105 => ctx.pastime("brush glaze"),
+        4106 => ctx.pastime("trail glaze"),
+        4107 => ctx.pastime("sponge glaze"),
+        4108 => ctx.pastime("stipple glaze"),
+        4109 => ctx.pastime("sponge off"),
+        4110 => ctx.pastime("load kiln"),
+        4111 => ctx.pastime("stagger load"),
+        4112 => ctx.pastime("brick door"),
+        4113 => ctx.pastime("candling low fire"),
+        4114 => ctx.pastime("bisque fire"),
+        4115 => ctx.pastime("glaze fire"),
+        4116 => ctx.pastime("reduction fire"),
+        4117 => ctx.pastime("oxidation fire"),
+        4118 => ctx.pastime("wood fire"),
+        4119 => ctx.pastime("salt fire"),
+        4120 => ctx.pastime("raku fire"),
+        4121 => ctx.pastime("pit fire"),
+        4122 => ctx.pastime("bonfire fire"),
+        4123 => ctx.pastime("smoke fire"),
+        4124 => ctx.pastime("burnish fire"),
         _ => 0.0,
     }
 }

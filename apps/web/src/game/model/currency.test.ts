@@ -14,7 +14,7 @@ describe('currency words', () => {
   it('names every currency the simulation hands out', () => {
     const file = path.join(
       path.dirname(fileURLToPath(import.meta.url)),
-      '../../../../../crates/sim-core/src/sim/civ/society/economy.rs',
+      '../../../../../crates/sim-core/src/sim/economy/goods.rs',
     )
     const body = readFileSync(file, 'utf8').split('fn currency_unit_for_era')[1]!.split('\n}\n')[0]!
     const units = [...body.matchAll(/=> "([a-z]+)"/g)].map((m) => m[1]!)

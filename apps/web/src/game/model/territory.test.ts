@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  buildTerritoryIndex,
-  lineageAtTerritoryTile,
-  territoryStanding,
-  territoryTileToViewport,
-} from './territory'
+import { buildTerritoryIndex, lineageAtTerritoryTile, territoryStanding } from './territory'
 
 describe('territory map interaction', () => {
   const territory = {
@@ -14,10 +9,6 @@ describe('territory map interaction', () => {
     ],
     contested: [[3, 3] as [number, number]],
   }
-
-  it('converts absolute claims into viewport-local tiles', () => {
-    expect(territoryTileToViewport(43, 27, 32, 16)).toEqual([11, 11])
-  })
 
   it('indexes authoritative claims and cycles owners on contested tiles', () => {
     const index = buildTerritoryIndex(territory)

@@ -137,7 +137,7 @@ pub fn lookup(name: &str) -> Option<&'static CommandSpec> {
 
 impl Simulation {
     fn cmd_set_difficulty(&mut self, level: String) -> bool {
-        match crate::sim::goals::Difficulty::parse(&level) {
+        match crate::sim::divine::goals::Difficulty::parse(&level) {
             Some(d) => {
                 self.set_difficulty(d);
                 true

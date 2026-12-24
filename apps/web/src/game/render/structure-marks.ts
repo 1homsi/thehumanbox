@@ -5,11 +5,6 @@ export function structureStrength(s: number): number {
   return Math.round(s * 100) / 100
 }
 
-/** What `paintStructureTile` draws depends on the strength alone: one key per percent. */
-export function structureCellKey(s: number): string {
-  return `St|${Math.round(s * 100)}`
-}
-
 /**
  * The mark of built-up land on one tile, with its top-left at (px, py): a house with a roof for
  * dense structure, a smaller one for medium, a low mound for sparse.

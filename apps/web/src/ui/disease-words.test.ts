@@ -14,7 +14,7 @@ describe('diseaseWord', () => {
     const source = readFileSync(
       path.join(
         path.dirname(fileURLToPath(import.meta.url)),
-        '../../../../crates/sim-core/src/sim/tech/medicine.rs',
+        '../../../../crates/sim-core/src/sim/health/medicine.rs',
       ),
       'utf8',
     )

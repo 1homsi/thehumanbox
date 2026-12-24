@@ -72,13 +72,13 @@ pub struct BuildingJson {
 }
 
 impl BuildingJson {
-    pub(super) fn new(b: &crate::sim::buildings::Building, tick: u64) -> Self {
+    pub(super) fn new(b: &crate::sim::settlements::buildings::Building, tick: u64) -> Self {
         let (fw, fh) = b.kind.footprint();
         BuildingJson {
             condition: Num32(b.condition),
             construction_progress: Num32(b.condition),
             supper_closed: (b.is_operational()
-                && b.unsold_suppers >= crate::sim::civ::society::gatherings::CLOSE_AFTER)
+                && b.unsold_suppers >= crate::sim::culture::gatherings::CLOSE_AFTER)
                 .then_some(true),
             damage: Num32(b.damage_fraction()),
             decorative: b.decorative,
@@ -99,7 +99,7 @@ impl BuildingJson {
             repairing: b.is_repairing_at(tick),
             ruined: b.is_ruined(),
             ruined_at_tick: b.ruined_at_tick,
-            slip: crate::sim::tech::ports::slip_stage(b.hull_work),
+            slip: crate::sim::transport::ports::slip_stage(b.hull_work),
             town: b.town,
             x: b.x,
             y: b.y,
@@ -118,7 +118,8 @@ impl FramePayload {
     }
 
     /// Set the typed grid section.
-    pub fn set_grid(&mut self, grid: crate::world::grid::GridJson) {
+    #[cfg(test)]
+    pub(crate) fn set_grid(&mut self, grid: crate::world::grid::GridJson) {
         self.grid = Some(grid);
     }
 

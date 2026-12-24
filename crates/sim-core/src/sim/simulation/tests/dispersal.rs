@@ -257,7 +257,7 @@ fn lonely_org_with_only_distant_friends_stays_put() {
     lineage_counts.insert("lid-a".into(), 1);
     lineage_counts.insert("lid-b".into(), 1);
     let spatial = SpatialIndex::build(&sim.organisms, 10);
-    let animal_spatial = SpatialIndex::build_animals(&sim.animals, 10);
+    let animal_spatial = SpatialIndex::build_animals(&sim.wildlife.animals, 10);
     let mut buffers = TickBuffers::new();
     let org_idx_by_id: FxHashMap<crate::intern::Sym, usize> = sim
         .organisms
@@ -340,7 +340,7 @@ fn lonely_org_with_nearby_friend_walks_toward_them() {
     lineage_counts.insert("lid-a".into(), 1);
     lineage_counts.insert("lid-b".into(), 1);
     let spatial2 = SpatialIndex::build(&sim.organisms, 10);
-    let animal_spatial2 = SpatialIndex::build_animals(&sim.animals, 10);
+    let animal_spatial2 = SpatialIndex::build_animals(&sim.wildlife.animals, 10);
     let mut buffers2 = TickBuffers::new();
     let org_idx_by_id2: FxHashMap<crate::intern::Sym, usize> = sim
         .organisms

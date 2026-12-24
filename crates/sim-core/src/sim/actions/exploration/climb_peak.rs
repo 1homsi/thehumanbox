@@ -1,5 +1,5 @@
 use super::super::ctx::ActionCtx;
-use crate::sim::simulation::waymarks::HIGH_GROUND;
+use crate::sim::transport::waymarks::HIGH_GROUND;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let here = ctx.sim.grid.elevation.get(ctx.fidx).copied().unwrap_or(0.0);

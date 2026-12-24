@@ -24,7 +24,7 @@ describe('eraWord', () => {
   it('names every era the simulation sends in another language', async () => {
     const dir = path.join(
       path.dirname(fileURLToPath(import.meta.url)),
-      '../../../../crates/sim-core/src/sim/civ/progress/eras',
+      '../../../../crates/sim-core/src/sim/tribes/eras',
     )
     const names = readdirSync(dir)
       .filter((file) => file.endsWith('.rs') && file !== 'mod.rs')

@@ -1,5 +1,5 @@
 // Crime in a tribe, in words. The simulation sends each tribe's thefts,
-// killings and caught thefts (see sim/civ/society/crime.rs).
+// killings and caught thefts (see sim/tribes/crime.rs).
 
 import { formatNumber, t } from '../../i18n'
 

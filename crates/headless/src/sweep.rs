@@ -138,10 +138,16 @@ pub(super) fn run_one_seed(seed: u64, max_ticks: u64) -> SweepResult {
         sim.population_limit(),
     );
 
-    let adherents_total: u32 = sim.religions.iter().map(|r| r.adherents).sum();
-    let era_idx_max = sim.lineage_eras.values().map(|e| *e as u32).max().unwrap_or(0);
-    let era_idx_sum: u32 = sim.lineage_eras.values().map(|e| *e as u32).sum();
-    let n_lin = sim.lineage_eras.len().max(1);
+    let adherents_total: u32 = sim.culture.religions.iter().map(|r| r.adherents).sum();
+    let era_idx_max = sim
+        .tribes
+        .lineage_eras
+        .values()
+        .map(|e| *e as u32)
+        .max()
+        .unwrap_or(0);
+    let era_idx_sum: u32 = sim.tribes.lineage_eras.values().map(|e| *e as u32).sum();
+    let n_lin = sim.tribes.lineage_eras.len().max(1);
     let era_idx_avg = era_idx_sum as f32 / n_lin as f32;
     let partner_pairs = sim
         .organisms
@@ -165,14 +171,14 @@ pub(super) fn run_one_seed(seed: u64, max_ticks: u64) -> SweepResult {
         extinction_tick,
         births: h.births,
         surviving_lineages,
-        religions: sim.religions.len(),
+        religions: sim.culture.religions.len(),
         adherents: adherents_total,
-        governments: sim.governments.len(),
+        governments: sim.tribes.governments.len(),
         leaders: leaders_n,
-        buildings: sim.buildings.len(),
-        books: sim.books.len(),
-        artworks: sim.artworks.len(),
-        trades: sim.trades.len(),
+        buildings: sim.settlements.buildings.len(),
+        books: sim.culture.books.len(),
+        artworks: sim.culture.artworks.len(),
+        trades: sim.economy.trades.len(),
         era_max: era_idx_max,
         era_avg: era_idx_avg,
         partnerships: partner_pairs,

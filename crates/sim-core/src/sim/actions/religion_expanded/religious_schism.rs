@@ -10,6 +10,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     };
     let Some(parent) = ctx
         .sim
+        .culture
         .religions
         .iter()
         .find(|religion| religion.id == parent_id)
@@ -28,7 +29,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         .sim
         .world_seed
         .wrapping_add(ctx.tick)
-        .wrapping_add(u64::from(ctx.sim.next_religion_id));
+        .wrapping_add(u64::from(ctx.sim.culture.next_religion_id));
     let sect_id = create_religion(ctx.sim, parent.kind, &ctx.lid, ctx.tick, name_seed);
     let mut converts = vec![ctx.idx];
     converts.extend(coreligionists.into_iter().take(MIN_SCHISM_MEMBERS - 1));
@@ -41,6 +42,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
 
     let sect_name = ctx
         .sim
+        .culture
         .religions
         .iter()
         .find(|religion| religion.id == sect_id)

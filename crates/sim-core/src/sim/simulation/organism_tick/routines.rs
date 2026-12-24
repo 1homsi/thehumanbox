@@ -6,7 +6,7 @@ mod scouting_tests {
     fn camp() -> Simulation {
         let mut s = Simulation::new(82);
         s.tick_count = 2 * crate::sim::config::SEASON_LENGTH + 120;
-        s.weather.kind = 0;
+        s.nature.weather.kind = 0;
         for x in 80..=120 {
             for y in 80..=120 {
                 s.grid.set(x, y, Tile::Sand);
@@ -95,7 +95,7 @@ impl Simulation {
             || o.wander_target.is_some()
             || o.directive_until > self.tick_count
             || self.is_night()
-            || self.weather.kind >= 2
+            || self.nature.weather.kind >= 2
         {
             return;
         }
@@ -154,7 +154,7 @@ impl Simulation {
     /// they are actually beside. The usual reserve logic decides when to eat.
     fn pack_child_lunch(&mut self, idx: usize, ids: &FxHashMap<crate::intern::Sym, usize>) {
         let child = &self.organisms[idx];
-        if child.age_stage() != crate::sim::age_stage::AgeStage::Child
+        if child.age_stage() != crate::sim::people::age_stage::AgeStage::Child
             || !child.alive
             || child.inv_food != 0
             || child.has_tool("winter_provisions")
@@ -221,7 +221,7 @@ impl Simulation {
         // Any organism with knowledge can teach nearby kin - not just elders.
         // Stagger by idx so not all organisms try to teach on the same tick.
         let can_teach = !self.organisms[idx].discoveries.is_empty() || self.organisms[idx].is_elder;
-        if can_teach && crate::sim::simulation::town_lod::due(self.tick_count, f.dt, 120, idx as u64) {
+        if can_teach && crate::sim::pace::town_lod::due(self.tick_count, f.dt, 120, idx as u64) {
             social::teach(
                 idx,
                 &mut self.organisms,
@@ -232,19 +232,19 @@ impl Simulation {
             );
         }
 
-        self.turn_dt = f.dt;
+        self.pace.turn_dt = f.dt;
         self.keep_routine(idx);
-        if crate::sim::simulation::town_lod::due(
+        if crate::sim::pace::town_lod::due(
             self.tick_count,
             f.dt,
             crate::sim::cosmos::DAY_LENGTH,
-            crate::sim::agents::routine::SCHOOL_START,
+            crate::sim::people::routine::SCHOOL_START,
         ) {
             self.pack_child_lunch(idx, org_idx_by_id);
         }
         // Children keep close to their mother and play near home; elders sit by the fire after dark.
         if !f.dormant
-            || crate::sim::simulation::town_lod::due(
+            || crate::sim::pace::town_lod::due(
                 self.tick_count,
                 f.dt,
                 DORMANT_ROUTINE_EVERY,
@@ -264,7 +264,7 @@ impl Simulation {
             self.household_care(idx, org_idx_by_id);
         }
 
-        if crate::sim::simulation::town_lod::due(self.tick_count, f.dt, 2000, idx as u64) {
+        if crate::sim::pace::town_lod::due(self.tick_count, f.dt, 2000, idx as u64) {
             {
                 let org = &mut self.organisms[idx];
                 if org.danger_memory.len() > 15 {
@@ -290,8 +290,7 @@ impl Simulation {
             let (ox2, oy2) = (self.organisms[idx].x as i32, self.organisms[idx].y as i32);
             let food_near = (-8i32..=8)
                 .any(|ddx| (-8i32..=8).any(|ddy| self.grid.get(ox2 + ddx, oy2 + ddy) == Tile::Food));
-            if !food_near && self.rng.random::<f32>() < crate::sim::simulation::town_lod::chance(0.0015, f.dt)
-            {
+            if !food_near && self.rng.random::<f32>() < crate::sim::pace::town_lod::chance(0.0015, f.dt) {
                 self.scout_for_food(idx);
             }
         }
@@ -340,7 +339,7 @@ impl Simulation {
             && self.organisms[idx].age > 1000
             && self.organisms[idx].traits.social_tendency > 0.15;
 
-        self.turn_dt = 1;
+        self.pace.turn_dt = 1;
         f.is_unpartnered_adult = is_unpartnered_adult;
         f.tc = tc;
     }

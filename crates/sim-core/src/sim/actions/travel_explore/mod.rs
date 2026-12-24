@@ -1,50 +1,3 @@
-pub mod blaze_trail;
-pub mod build_temporary_shelter;
-pub mod camp_overnight;
-pub mod camp_two_nights;
-pub mod chart_constellations;
-pub mod cross_desert;
-pub mod cross_jungle;
-pub mod cross_mountain;
-pub mod cross_steppe;
-pub mod cross_swamp;
-pub mod cross_tundra;
-pub mod follow_animal_trail;
-pub mod ford_river;
-pub mod join_pilgrimage;
-pub mod join_traders;
-pub mod leave_token;
-pub mod lie_in_grass;
-pub mod map_canyon;
-pub mod map_cavern;
-pub mod map_island;
-pub mod map_shoreline;
-pub mod name_bay;
-pub mod name_creek;
-pub mod name_hill;
-pub mod paint_overlook;
-pub mod photograph_overlook;
-pub mod portage_canoe;
-pub mod return_home;
-pub mod scout_cave;
-pub mod scout_coast;
-pub mod scout_island;
-pub mod scout_ridge;
-pub mod scout_river_bend;
-pub mod scout_ruins;
-pub mod scout_valley;
-pub mod seek_pilgrimage;
-pub mod stargaze_alone;
-pub mod sunbathe;
-pub mod tag_along_caravan;
-pub mod trek_with_pack;
-pub mod visit_ancestor_grave;
-pub mod visit_holy_site;
-pub mod visit_hot_spring;
-pub mod visit_oasis;
-pub mod walk_to_neighbor_camp;
-pub mod walk_to_next_village;
-
 use super::ctx::ActionCtx;
 use super::exploration::{build_cairn, map_landmark};
 
@@ -53,54 +6,54 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         return start_travel(action, ctx);
     }
     match action {
-        1440 => walk_to_next_village::apply(ctx),
-        1441 => walk_to_neighbor_camp::apply(ctx),
-        1442 => seek_pilgrimage::apply(ctx),
-        1443 => visit_ancestor_grave::apply(ctx),
-        1444 => visit_holy_site::apply(ctx),
-        1445 => visit_hot_spring::apply(ctx),
-        1446 => visit_oasis::apply(ctx),
-        1447 => cross_desert::apply(ctx),
-        1448 => cross_steppe::apply(ctx),
-        1449 => cross_tundra::apply(ctx),
-        1450 => cross_mountain::apply(ctx),
-        1451 => cross_jungle::apply(ctx),
-        1452 => cross_swamp::apply(ctx),
-        1453 => ford_river::apply(ctx),
-        1454 => portage_canoe::apply(ctx),
-        1455 => trek_with_pack::apply(ctx),
-        1456 => camp_overnight::apply(ctx),
-        1457 => camp_two_nights::apply(ctx),
-        1458 => build_temporary_shelter::apply(ctx),
-        1459 => scout_ridge::apply(ctx),
-        1460 => scout_valley::apply(ctx),
-        1461 => scout_river_bend::apply(ctx),
-        1462 => scout_coast::apply(ctx),
-        1463 => scout_island::apply(ctx),
-        1464 => scout_ruins::apply(ctx),
-        1465 => scout_cave::apply(ctx),
-        1466 => follow_animal_trail::apply(ctx),
-        1467 => tag_along_caravan::apply(ctx),
-        1468 => join_pilgrimage::apply(ctx),
-        1469 => join_traders::apply(ctx),
-        1470 => map_canyon::apply(ctx),
-        1471 => map_island::apply(ctx),
-        1472 => map_shoreline::apply(ctx),
-        1473 => map_cavern::apply(ctx),
-        1474 => photograph_overlook::apply(ctx),
-        1475 => paint_overlook::apply(ctx),
-        1476 => chart_constellations::apply(ctx),
-        1477 => stargaze_alone::apply(ctx),
-        1478 => sunbathe::apply(ctx),
-        1479 => lie_in_grass::apply(ctx),
+        1440 => ctx.pastime("walk to next village"),
+        1441 => ctx.pastime("walk to neighbor camp"),
+        1442 => ctx.pastime("seek pilgrimage"),
+        1443 => ctx.pastime("visit ancestor grave"),
+        1444 => ctx.pastime("visit holy site"),
+        1445 => ctx.pastime("visit hot spring"),
+        1446 => ctx.pastime("visit oasis"),
+        1447 => ctx.pastime("cross desert"),
+        1448 => ctx.pastime("cross steppe"),
+        1449 => ctx.pastime("cross tundra"),
+        1450 => ctx.pastime("cross mountain"),
+        1451 => ctx.pastime("cross jungle"),
+        1452 => ctx.pastime("cross swamp"),
+        1453 => ctx.pastime("ford river"),
+        1454 => ctx.pastime("portage canoe"),
+        1455 => ctx.pastime("trek with pack"),
+        1456 => ctx.pastime("camp overnight"),
+        1457 => ctx.pastime("camp two nights"),
+        1458 => ctx.pastime("build temporary shelter"),
+        1459 => ctx.pastime("scout ridge"),
+        1460 => ctx.pastime("scout valley"),
+        1461 => ctx.pastime("scout river bend"),
+        1462 => ctx.pastime("scout coast"),
+        1463 => ctx.pastime("scout island"),
+        1464 => ctx.pastime("scout ruins"),
+        1465 => ctx.pastime("scout cave"),
+        1466 => super::sightings::look(ctx, 1466, "follow animal trail"),
+        1467 => ctx.pastime("tag along caravan"),
+        1468 => ctx.pastime("join pilgrimage"),
+        1469 => ctx.pastime("join traders"),
+        1470 => ctx.pastime("map canyon"),
+        1471 => ctx.pastime("map island"),
+        1472 => ctx.pastime("map shoreline"),
+        1473 => ctx.pastime("map cavern"),
+        1474 => ctx.pastime("photograph overlook"),
+        1475 => ctx.pastime("paint overlook"),
+        1476 => ctx.pastime("chart constellations"),
+        1477 => ctx.pastime("stargaze alone"),
+        1478 => ctx.pastime("sunbathe"),
+        1479 => ctx.pastime("lie in grass"),
         1480 => map_landmark::apply(ctx),
-        1481 => name_creek::apply(ctx),
-        1482 => name_hill::apply(ctx),
-        1483 => name_bay::apply(ctx),
+        1481 => ctx.pastime("name creek"),
+        1482 => ctx.pastime("name hill"),
+        1483 => ctx.pastime("name bay"),
         1484 | 1486 | 1487 => build_cairn::leave(ctx),
-        1485 => blaze_trail::apply(ctx),
-        1488 => leave_token::apply(ctx),
-        1489 => return_home::apply(ctx),
+        1485 => ctx.pastime("blaze trail"),
+        1488 => ctx.pastime("leave token"),
+        1489 => ctx.pastime("return home"),
         _ => 0.0,
     }
 }
@@ -137,9 +90,10 @@ fn start_travel(action: usize, ctx: &mut ActionCtx) -> f32 {
     let destination = if matches!(action, 1443 | 1489) {
         ctx.sim.nearest_land_from(home.0, home.1, 4)
     } else if matches!(action, 1442 | 1444 | 1468) {
-        use crate::sim::tech::buildings::BuildingKind;
+        use crate::sim::settlements::buildings::BuildingKind;
         let destination = ctx
             .sim
+            .settlements
             .buildings
             .iter()
             .filter(|b| {
@@ -189,6 +143,7 @@ fn start_travel(action: usize, ctx: &mut ActionCtx) -> f32 {
                 1450 | 1459 | 1465 | 1470 | 1473 => grid.elevation[WorldGrid::idx(x, y)] > 0.6,
                 1464 => ctx
                     .sim
+                    .settlements
                     .buildings
                     .iter()
                     .any(|b| b.ruined_at_tick.is_some() && (b.x - x).abs() + (b.y - y).abs() < 8),

@@ -24,7 +24,7 @@ fn put_by(ctx: &mut ActionCtx) -> bool {
         || o.inv_food <= 2
         || o.energy < 0.55
         || o.hydration < 0.35
-        || ctx.good("winter_provisions") >= crate::sim::seasons::PROVISIONS_CAP
+        || ctx.good("winter_provisions") >= crate::sim::nature::seasons::PROVISIONS_CAP
     {
         return false;
     }

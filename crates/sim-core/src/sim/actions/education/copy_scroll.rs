@@ -23,32 +23,36 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sim::settlements::buildings::{Building, BuildingKind};
     use crate::sim::spatial::SpatialIndex;
-    use crate::sim::tech::buildings::{Building, BuildingKind};
 
     #[test]
     fn a_book_with_copies_enough_gives_way_to_the_next() {
         let mut sim = Simulation::new(94);
         sim.organisms.truncate(1);
-        sim.buildings.clear();
+        sim.settlements.buildings.clear();
         let o = &mut sim.organisms[0];
         o.alive = true;
         o.lineage_id = "clan".into();
         (o.x, o.y, o.home_x, o.home_y) = (100.0, 100.0, 100.0, 100.0);
         o.discover("scroll_writing");
         o.inv_wood = 5;
-        sim.lineage_eras
-            .insert("clan".into(), crate::sim::era::Era::Classical);
+        sim.tribes
+            .lineage_eras
+            .insert("clan".into(), crate::sim::tribes::eras::Era::Classical);
         let mut library = Building::new(1, BuildingKind::Library, 101, 100, Some("clan".into()), 1);
         library.condition = 1.0;
-        sim.buildings.push(library);
+        sim.settlements.buildings.push(library);
         sim.write_books(&[0, 0]);
         let spatial = SpatialIndex::build(&sim.organisms, 10);
         let copy = |sim: &mut Simulation| apply(&mut ActionCtx::new(sim, 0, 100, 100, &spatial));
-        sim.books[0].copies = 20;
+        sim.culture.books[0].copies = 20;
         assert!(copy(&mut sim) > 0.0);
-        assert_eq!((sim.books[0].copies, sim.books[1].copies), (20, 2));
-        sim.books[1].copies = 20;
+        assert_eq!(
+            (sim.culture.books[0].copies, sim.culture.books[1].copies),
+            (20, 2)
+        );
+        sim.culture.books[1].copies = 20;
         assert_eq!(copy(&mut sim), 0.0);
         assert_eq!(sim.organisms[0].inv_wood, 4, "no wood spent on nothing");
     }

@@ -23,7 +23,7 @@ pub(super) struct Motion {
 }
 
 fn at_ease(sim: &Simulation, o: &sim_core::organism::organism::Organism, here: (i32, i32)) -> bool {
-    use sim_core::sim::agents::routine::{Activity, Group};
+    use sim_core::sim::people::routine::{Activity, Group};
     let Some(r) = o.routine.as_ref() else {
         return false;
     };

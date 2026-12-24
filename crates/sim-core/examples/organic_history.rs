@@ -1,8 +1,8 @@
 //! Read the same supported eras as the browser, without granting discoveries or buildings.
 use sim_core::sim::{
     config::DAY_LENGTH,
-    era::{history, Era, LADDER},
     simulation::Simulation,
+    tribes::eras::{history, Era, LADDER},
 };
 use std::collections::BTreeSet;
 
@@ -127,13 +127,13 @@ fn main() {
         .unwrap_or(Era::PreStone);
     // A new diagnostic run has a fresh timeout but keeps every real observation.
     let mut recovered = if resume { start } else { last };
-    let mut previous = sim.lineage_eras.clone();
+    let mut previous = sim.tribes.lineage_eras.clone();
     let duration = if resume { 2400 } else { DAYS };
     for day in start..=start + duration {
         if day > start {
             sim.tick_n(DAY_LENGTH as u32);
         }
-        for (&owner, &era) in &sim.lineage_eras {
+        for (&owner, &era) in &sim.tribes.lineage_eras {
             if let Some(&before) = previous.get(&owner) {
                 if era < before {
                     println!(
@@ -143,8 +143,14 @@ fn main() {
                 }
             }
         }
-        previous.clone_from(&sim.lineage_eras);
-        let leader = sim.lineage_eras.values().copied().max().unwrap_or(Era::PreStone);
+        previous.clone_from(&sim.tribes.lineage_eras);
+        let leader = sim
+            .tribes
+            .lineage_eras
+            .values()
+            .copied()
+            .max()
+            .unwrap_or(Era::PreStone);
         if leader > high {
             high = leader;
             recovered = day;

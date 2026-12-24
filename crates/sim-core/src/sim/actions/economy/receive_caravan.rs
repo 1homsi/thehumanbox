@@ -1,5 +1,5 @@
 use super::super::ctx::ActionCtx;
-use crate::sim::civ::trade_routes::receive_due_for_lineage;
+use crate::sim::economy::trade_routes::receive_due_for_lineage;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let lineage_id = ctx.lid.clone();

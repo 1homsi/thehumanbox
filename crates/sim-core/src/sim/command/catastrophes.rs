@@ -6,8 +6,8 @@
 use super::{cmd_tile, Simulation, Tile};
 use crate::math::DetMath;
 use crate::organism::organism::Harm;
-use crate::sim::civ::building_damage::{strike_buildings, DamageCause};
-use crate::sim::world_events::push_event;
+use crate::sim::nature::world_events::push_event;
+use crate::sim::settlements::building_damage::{strike_buildings, DamageCause};
 use crate::world::grid::WorldGrid;
 use rand::RngExt;
 
@@ -53,19 +53,20 @@ impl Simulation {
                 swallowed += 1;
             }
         }
-        for a in self.animals.iter_mut() {
+        for a in self.wildlife.animals.iter_mut() {
             if a.alive && !a.kind.flies() && (a.x - fx).det_hypot(a.y - fy) <= fr {
                 a.alive = false;
             }
         }
         // Buildings over the pit fall in with it, props included, so the lake is left clear.
-        let before = self.buildings.len();
-        self.buildings.retain(|b| {
+        let before = self.settlements.buildings.len();
+        self.settlements.buildings.retain(|b| {
             let (nx, ny) = b.closest_footprint_tile(x, y);
             ((nx - x) as f32).det_hypot((ny - y) as f32) > fr
         });
-        if self.buildings.len() != before {
-            self.building_state_revision = self.building_state_revision.wrapping_add(1);
+        if self.settlements.buildings.len() != before {
+            self.settlements.building_state_revision =
+                self.settlements.building_state_revision.wrapping_add(1);
         }
         self.wither_plantings(x, y, r);
         for dy in -r..=r {
@@ -85,7 +86,7 @@ impl Simulation {
             }
         }
         self.grid.wash_roads(x, y, r);
-        self.planting_revision = self.planting_revision.wrapping_add(1);
+        self.farming.planting_revision = self.farming.planting_revision.wrapping_add(1);
         let what = match swallowed {
             0 => "opened in the ground".to_string(),
             1 => "opened in the ground and swallowed one person".to_string(),
@@ -131,7 +132,7 @@ impl Simulation {
                 o.think("was dragged toward the dark", now);
             }
         }
-        for a in self.animals.iter_mut() {
+        for a in self.wildlife.animals.iter_mut() {
             if a.alive && (a.x - x).det_hypot(a.y - y) <= r {
                 a.alive = false;
             }
@@ -164,7 +165,7 @@ impl Simulation {
             }
         }
         self.grid.wash_roads(tx, ty, ri);
-        self.planting_revision = self.planting_revision.wrapping_add(1);
+        self.farming.planting_revision = self.farming.planting_revision.wrapping_add(1);
         let what = match taken {
             0 => "opened and swallowed the land".to_string(),
             1 => "opened and swallowed one person".to_string(),
@@ -193,14 +194,14 @@ impl Simulation {
                 o.think("the rain burned us", now);
             }
         }
-        for i in 0..self.animals.len() {
-            let a = &self.animals[i];
+        for i in 0..self.wildlife.animals.len() {
+            let a = &self.wildlife.animals[i];
             if a.alive
                 && !a.kind.aquatic()
                 && (a.x - fx).det_hypot(a.y - fy) <= fr
                 && self.rng.random::<f32>() < 0.5
             {
-                self.animals[i].alive = false;
+                self.wildlife.animals[i].alive = false;
             }
         }
         for dy in -r..=r {
@@ -217,7 +218,7 @@ impl Simulation {
             }
         }
         self.wither_plantings(x, y, r);
-        self.planting_revision = self.planting_revision.wrapping_add(1);
+        self.farming.planting_revision = self.farming.planting_revision.wrapping_add(1);
         strike_buildings(self, x, y, fr, 0.3, 0.15, DamageCause::Storm);
         push_event(
             &mut self.events,
@@ -288,7 +289,7 @@ mod tests {
 
     #[test]
     fn a_sinkhole_swallows_what_stood_there_and_leaves_the_ground_around_it_clean() {
-        use crate::sim::buildings::{Building, BuildingKind};
+        use crate::sim::settlements::buildings::{Building, BuildingKind};
         let mut sim = Simulation::new(5);
         let (x, y, r) = (150i32, 150i32, 4i32);
         let rim = r + 2;
@@ -308,12 +309,12 @@ mod tests {
             building.decorative = decorative;
             building
         };
-        sim.buildings.push(standing(9_001, x, y, false));
-        sim.buildings.push(standing(9_002, x + 1, y, true));
+        sim.settlements.buildings.push(standing(9_001, x, y, false));
+        sim.settlements.buildings.push(standing(9_002, x + 1, y, true));
         let mut site = Building::new(9_003, BuildingKind::Hut, x - 1, y, Some("tribe".into()), 0);
         site.condition = 0.4;
-        sim.buildings.push(site);
-        sim.buildings.push(standing(9_004, x + 20, y, false));
+        sim.settlements.buildings.push(site);
+        sim.settlements.buildings.push(standing(9_004, x + 20, y, false));
 
         assert!(sim.apply_command_json(r#"{"cmd":"sinkhole","x":150,"y":150,"radius":4}"#));
         assert_eq!(sim.grid.get(x, y), Tile::Water, "the pit is a lake");
@@ -337,6 +338,7 @@ mod tests {
             "ground past the hole is left alone"
         );
         let left: Vec<u32> = sim
+            .settlements
             .buildings
             .iter()
             .map(|b| b.id)
@@ -348,6 +350,7 @@ mod tests {
             "what stood over the hole is gone, not left as rubble"
         );
         let spared = sim
+            .settlements
             .buildings
             .iter()
             .find(|b| b.id == 9_004)

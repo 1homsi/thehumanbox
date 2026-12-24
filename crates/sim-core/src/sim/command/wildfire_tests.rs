@@ -10,13 +10,13 @@ fn grassland(sim: &mut Simulation) {
             sim.grid.set(x, y, Tile::Grass);
         }
     }
-    sim.weather.wind_x = 0.9;
-    sim.weather.wind_y = 0.0;
+    sim.nature.weather.wind_x = 0.9;
+    sim.nature.weather.wind_y = 0.0;
     for o in sim.organisms.iter_mut() {
         o.x = 10.0;
         o.y = 10.0;
     }
-    sim.animals.clear();
+    sim.wildlife.animals.clear();
 }
 
 #[test]
@@ -49,6 +49,6 @@ fn a_wildfire_over_bare_rock_is_a_failed_command() {
             sim.grid.set(x, y, Tile::Rock);
         }
     }
-    sim.animals.clear();
+    sim.wildlife.animals.clear();
     assert!(!sim.apply_command_json(r#"{"cmd":"wildfire","x":150,"y":150,"radius":10}"#));
 }

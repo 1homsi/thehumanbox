@@ -1,8 +1,9 @@
 use super::super::ctx::ActionCtx;
 use crate::organism::organism::Organism;
-use crate::sim::age_stage::AgeStage;
-use crate::sim::agents::{lessons::close_kin, relations::RIVAL_TRUST};
 use crate::sim::config::DAY_LENGTH;
+use crate::sim::people::age_stage::AgeStage;
+use crate::sim::people::lessons::close_kin;
+use crate::sim::people::relations::RIVAL_TRUST;
 
 const BREAK: u64 = DAY_LENGTH / 8;
 

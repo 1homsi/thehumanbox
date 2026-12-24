@@ -1,5 +1,5 @@
 use super::super::ctx::ActionCtx;
-use crate::sim::government::{Law, LawKind};
+use crate::sim::tribes::government::{Law, LawKind};
 
 const LAW_AGENDA: [LawKind; 19] = [
     LawKind::NoMurder,
@@ -30,7 +30,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         return 0.0;
     }
     let era = ctx.sim.era(&ctx.lid);
-    let Some(government) = ctx.sim.governments.get_mut(&ctx.lid) else {
+    let Some(government) = ctx.sim.tribes.governments.get_mut(&ctx.lid) else {
         ctx.think("there is no government able to enact a law");
         return 0.0;
     };

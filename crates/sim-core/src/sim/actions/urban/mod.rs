@@ -1,110 +1,58 @@
-pub mod attend_auction;
-pub mod attend_lecture;
-pub mod attend_recital;
-pub mod borrow_scroll;
-pub mod browse_market;
-pub mod buy_bread_loaf;
-pub mod buy_cheese;
-pub mod buy_eggs;
-pub mod buy_fish;
-pub mod buy_flower;
-pub mod buy_meat_cut;
-pub mod buy_milk_jug;
-pub mod buy_treat;
-pub mod climb_steps;
-pub mod compare_prices;
-pub mod count_change;
-pub mod cross_bridge;
-pub mod deposit_coin;
-pub mod drop_by_friend;
-pub mod greet_neighbor;
-pub mod haggle_quietly;
-pub mod hail_cart;
-pub mod loiter_at_corner;
-pub mod loiter_in_plaza;
-pub mod mail_invitation;
-pub mod obtain_license;
-pub mod pay_tax_at_office;
-pub mod people_watch;
-pub mod post_letter;
-pub mod register_birth;
-pub mod return_scroll;
-pub mod ride_carriage;
-pub mod send_parcel;
-pub mod sit_at_cafe;
-pub mod submit_petition;
-pub mod tip_busker;
-pub mod try_on_garment;
-pub mod visit_bank;
-pub mod visit_clerk;
-pub mod visit_courthouse;
-pub mod visit_fair;
-pub mod visit_gallery;
-pub mod visit_inn;
-pub mod visit_library_quick;
-pub mod visit_market;
-pub mod visit_museum;
-pub mod visit_post_office;
-pub mod wait_at_dock;
-pub mod wait_in_queue;
-pub mod window_shop;
-pub mod withdraw_coin;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        660 => window_shop::apply(ctx),
-        661 => browse_market::apply(ctx),
-        662 => haggle_quietly::apply(ctx),
-        663 => try_on_garment::apply(ctx),
-        664 => compare_prices::apply(ctx),
-        665 => count_change::apply(ctx),
-        666 => sit_at_cafe::apply(ctx),
-        667 => people_watch::apply(ctx),
-        668 => loiter_in_plaza::apply(ctx),
-        669 => loiter_at_corner::apply(ctx),
-        670 => visit_market::apply(ctx),
-        671 => visit_fair::apply(ctx),
-        672 => attend_auction::apply(ctx),
-        673 => post_letter::apply(ctx),
-        674 => send_parcel::apply(ctx),
-        675 => mail_invitation::apply(ctx),
-        676 => visit_post_office::apply(ctx),
-        677 => wait_in_queue::apply(ctx),
-        678 => visit_bank::apply(ctx),
-        679 => deposit_coin::apply(ctx),
-        680 => withdraw_coin::apply(ctx),
-        681 => visit_courthouse::apply(ctx),
-        682 => pay_tax_at_office::apply(ctx),
-        683 => submit_petition::apply(ctx),
-        684 => obtain_license::apply(ctx),
-        685 => register_birth::apply(ctx),
-        686 => visit_clerk::apply(ctx),
-        687 => visit_library_quick::apply(ctx),
-        688 => borrow_scroll::apply(ctx),
-        689 => return_scroll::apply(ctx),
-        690 => attend_lecture::apply(ctx),
-        691 => attend_recital::apply(ctx),
-        692 => visit_gallery::apply(ctx),
-        693 => visit_museum::apply(ctx),
-        694 => tip_busker::apply(ctx),
-        695 => buy_treat::apply(ctx),
-        696 => buy_flower::apply(ctx),
-        697 => buy_fish::apply(ctx),
-        698 => buy_bread_loaf::apply(ctx),
-        699 => buy_meat_cut::apply(ctx),
-        700 => buy_cheese::apply(ctx),
-        701 => buy_milk_jug::apply(ctx),
-        702 => buy_eggs::apply(ctx),
-        703 => ride_carriage::apply(ctx),
-        704 => hail_cart::apply(ctx),
-        705 => visit_inn::apply(ctx),
-        706 => drop_by_friend::apply(ctx),
-        707 => cross_bridge::apply(ctx),
-        708 => climb_steps::apply(ctx),
-        709 => greet_neighbor::apply(ctx),
-        710 => wait_at_dock::apply(ctx),
+        660 => ctx.pastime("window shop"),
+        661 => ctx.pastime("browse market"),
+        662 => ctx.pastime("haggle quietly"),
+        663 => ctx.pastime("try on garment"),
+        664 => ctx.pastime("compare prices"),
+        665 => ctx.pastime("count change"),
+        666 => ctx.pastime("sit at cafe"),
+        667 => ctx.pastime("people watch"),
+        668 => ctx.pastime("loiter in plaza"),
+        669 => ctx.pastime("loiter at corner"),
+        670 => ctx.pastime("visit market"),
+        671 => ctx.pastime("visit fair"),
+        672 => ctx.pastime("attend auction"),
+        673 => ctx.pastime("post letter"),
+        674 => ctx.pastime("send parcel"),
+        675 => ctx.pastime("mail invitation"),
+        676 => ctx.pastime("visit post office"),
+        677 => ctx.pastime("wait in queue"),
+        678 => ctx.pastime("visit bank"),
+        679 => ctx.pastime("deposit coin"),
+        680 => ctx.pastime("withdraw coin"),
+        681 => ctx.pastime("visit courthouse"),
+        682 => ctx.pastime("pay tax at office"),
+        683 => ctx.pastime("submit petition"),
+        684 => ctx.pastime("obtain license"),
+        685 => ctx.pastime("register birth"),
+        686 => ctx.pastime("visit clerk"),
+        687 => ctx.pastime("visit library quick"),
+        688 => ctx.pastime("borrow scroll"),
+        689 => ctx.pastime("return scroll"),
+        690 => ctx.pastime("attend lecture"),
+        691 => ctx.pastime("attend recital"),
+        692 => ctx.pastime("visit gallery"),
+        693 => ctx.pastime("visit museum"),
+        694 => ctx.pastime("tip busker"),
+        695 => ctx.pastime("buy treat"),
+        696 => ctx.pastime("buy flower"),
+        697 => ctx.pastime("buy fish"),
+        698 => ctx.pastime("buy bread loaf"),
+        699 => ctx.pastime("buy meat cut"),
+        700 => ctx.pastime("buy cheese"),
+        701 => ctx.pastime("buy milk jug"),
+        702 => ctx.pastime("buy eggs"),
+        703 => ctx.pastime("ride carriage"),
+        704 => ctx.pastime("hail cart"),
+        705 => ctx.pastime("visit inn"),
+        706 => ctx.pastime("drop by friend"),
+        707 => ctx.pastime("cross bridge"),
+        708 => ctx.pastime("climb steps"),
+        709 => ctx.pastime("greet neighbor"),
+        710 => ctx.pastime("wait at dock"),
         _ => 0.0,
     }
 }

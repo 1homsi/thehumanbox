@@ -1,6 +1,6 @@
 // How unequally a tribe's wealth is shared, in words. The simulation sends a
 // Gini coefficient per tribe (0 when everyone holds the same, near 1 when one
-// person holds almost all of it); see sim/civ/society/inequality.rs.
+// person holds almost all of it); see sim/economy/inequality.rs.
 
 import { t } from '../../i18n'
 

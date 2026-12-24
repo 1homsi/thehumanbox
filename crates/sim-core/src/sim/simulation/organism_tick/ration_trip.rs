@@ -1,5 +1,5 @@
 use super::*;
-use crate::sim::tech::buildings::BuildingKind;
+use crate::sim::settlements::buildings::BuildingKind;
 
 const REACH: i32 = 18;
 const EAT: usize = 8;
@@ -20,7 +20,7 @@ impl Simulation {
             || o.directive_until > self.tick_count
             || o.journey.is_some()
             || o.fear_level >= 0.6
-            || o.age_stage() == crate::sim::age_stage::AgeStage::Infant
+            || o.age_stage() == crate::sim::people::age_stage::AgeStage::Infant
         {
             return None;
         }
@@ -36,7 +36,7 @@ impl Simulation {
             return None;
         }
         let mut best = None;
-        self.buildings.visit_near(x, y, REACH + 4, |i, b| {
+        self.settlements.buildings.visit_near(x, y, REACH + 4, |i, b| {
             if b.kind != BuildingKind::Granary
                 || !b.is_operational()
                 || b.stock == 0
@@ -88,7 +88,7 @@ impl Simulation {
         let Some((i, EAT)) = self.winter_ration_step(idx) else {
             return false;
         };
-        self.buildings[i].stock -= 1;
+        self.settlements.buildings[i].stock -= 1;
         let o = &mut self.organisms[idx];
         o.inv_food = 1;
         super::super::helpers::eat_reserve(o);
@@ -100,12 +100,13 @@ impl Simulation {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sim::{config::SEASON_LENGTH, tech::buildings::Building};
+    use crate::sim::config::SEASON_LENGTH;
+    use crate::sim::settlements::buildings::Building;
 
     fn village() -> Simulation {
         let mut s = Simulation::new(81);
         s.tick_count = 2 * SEASON_LENGTH + 100;
-        s.buildings.clear();
+        s.settlements.buildings.clear();
         for x in 98..=122 {
             for y in 98..=104 {
                 s.grid.set(x, y, Tile::Grass);
@@ -124,7 +125,7 @@ mod tests {
         let mut b = Building::new(17, BuildingKind::Granary, 115, 100, Some("oak".into()), 0);
         b.condition = 1.;
         b.stock = 1;
-        s.buildings.push(b);
+        s.settlements.buildings.push(b);
         s
     }
 
@@ -136,7 +137,7 @@ mod tests {
             let (_, action) = s.winter_ration_step(0).unwrap();
             assert_eq!(DIRECTIONS[action], (1, 0));
             s.organisms[0].x += 1.;
-            assert_eq!(s.buildings[0].stock, 1);
+            assert_eq!(s.settlements.buildings[0].stock, 1);
         }
         let mut raced = village();
         let mut choice = decide::choice_of("winter_ration", raced.winter_ration_step(0).unwrap().1);
@@ -153,7 +154,7 @@ mod tests {
         assert_eq!(s.organisms[0].energy, 0.5);
         assert_eq!(s.organisms[0].inv_food, 0);
         assert_eq!(s.organisms[1].energy, 0.2);
-        assert_eq!(s.buildings[0].stock, 0);
+        assert_eq!(s.settlements.buildings[0].stock, 0);
     }
 
     #[test]
@@ -167,9 +168,9 @@ mod tests {
         s.organisms[0].give_tool("winter_provisions");
         assert_eq!(s.winter_ration_step(0), None);
         s.organisms[0].tools.clear();
-        s.buildings[0].damage = 1.;
+        s.settlements.buildings[0].damage = 1.;
         assert_eq!(s.winter_ration_step(0), None);
-        s.buildings[0].damage = 0.;
+        s.settlements.buildings[0].damage = 0.;
         s.organisms[0].lineage_id = "elm".into();
         assert_eq!(s.winter_ration_step(0), None);
         s.organisms[0].lineage_id = "oak".into();

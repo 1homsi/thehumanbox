@@ -1,108 +1,57 @@
-pub mod cast_blessing;
-pub mod cast_destiny;
-pub mod cast_doom;
-pub mod cast_omen;
-pub mod cast_prophecy;
-pub mod embellish_legend;
-pub mod embellish_myth;
-pub mod embellish_song;
-pub mod embellish_story;
-pub mod embellish_tale;
-pub mod inscribe_blessing;
-pub mod inscribe_destiny;
-pub mod inscribe_doom;
-pub mod inscribe_omen;
-pub mod inscribe_prophecy;
-pub mod invent_ancestor;
-pub mod invent_founder;
-pub mod invent_judge;
-pub mod invent_lover;
-pub mod invent_oracle;
-pub mod invent_protector;
-pub mod invent_sage;
-pub mod invent_thief;
-pub mod invent_trickster;
-pub mod invent_warrior;
-pub mod name_a_demon;
-pub mod name_a_god;
-pub mod name_a_hero;
-pub mod name_a_titan;
-pub mod name_a_villain;
-pub mod pass_down_legend;
-pub mod pass_down_myth;
-pub mod pass_down_riddle_of_origin;
-pub mod pass_down_song_of_origin;
-pub mod pass_down_tale_of_origin;
-pub mod recount_creation;
-pub mod recount_first_fire;
-pub mod recount_first_flood;
-pub mod recount_first_war;
-pub mod recount_first_word;
-pub mod retell_legend;
-pub mod retell_myth;
-pub mod retell_riddle;
-pub mod retell_song;
-pub mod retell_tale;
-pub mod shape_a_chronicle;
-pub mod shape_a_cycle;
-pub mod shape_a_lay;
-pub mod shape_a_saga;
-pub mod shape_an_epic;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        3120 => name_a_hero::apply(ctx),
-        3121 => name_a_villain::apply(ctx),
-        3122 => name_a_god::apply(ctx),
-        3123 => name_a_demon::apply(ctx),
-        3124 => name_a_titan::apply(ctx),
-        3125 => recount_creation::apply(ctx),
-        3126 => recount_first_war::apply(ctx),
-        3127 => recount_first_flood::apply(ctx),
-        3128 => recount_first_fire::apply(ctx),
-        3129 => recount_first_word::apply(ctx),
-        3130 => shape_an_epic::apply(ctx),
-        3131 => shape_a_saga::apply(ctx),
-        3132 => shape_a_chronicle::apply(ctx),
-        3133 => shape_a_lay::apply(ctx),
-        3134 => shape_a_cycle::apply(ctx),
-        3135 => invent_ancestor::apply(ctx),
-        3136 => invent_founder::apply(ctx),
-        3137 => invent_protector::apply(ctx),
-        3138 => invent_trickster::apply(ctx),
-        3139 => invent_oracle::apply(ctx),
-        3140 => invent_judge::apply(ctx),
-        3141 => invent_sage::apply(ctx),
-        3142 => invent_thief::apply(ctx),
-        3143 => invent_lover::apply(ctx),
-        3144 => invent_warrior::apply(ctx),
-        3145 => cast_destiny::apply(ctx),
-        3146 => cast_doom::apply(ctx),
-        3147 => cast_blessing::apply(ctx),
-        3148 => cast_omen::apply(ctx),
-        3149 => cast_prophecy::apply(ctx),
-        3150 => inscribe_destiny::apply(ctx),
-        3151 => inscribe_doom::apply(ctx),
-        3152 => inscribe_blessing::apply(ctx),
-        3153 => inscribe_omen::apply(ctx),
-        3154 => inscribe_prophecy::apply(ctx),
-        3155 => pass_down_legend::apply(ctx),
-        3156 => pass_down_myth::apply(ctx),
-        3157 => pass_down_song_of_origin::apply(ctx),
-        3158 => pass_down_tale_of_origin::apply(ctx),
-        3159 => pass_down_riddle_of_origin::apply(ctx),
-        3160 => retell_legend::apply(ctx),
-        3161 => retell_myth::apply(ctx),
-        3162 => retell_tale::apply(ctx),
-        3163 => retell_song::apply(ctx),
-        3164 => retell_riddle::apply(ctx),
-        3165 => embellish_story::apply(ctx),
-        3166 => embellish_song::apply(ctx),
-        3167 => embellish_tale::apply(ctx),
-        3168 => embellish_legend::apply(ctx),
-        3169 => embellish_myth::apply(ctx),
+        3120 => ctx.pastime("name a hero"),
+        3121 => ctx.pastime("name a villain"),
+        3122 => ctx.pastime("name a god"),
+        3123 => ctx.pastime("name a demon"),
+        3124 => ctx.pastime("name a titan"),
+        3125 => ctx.pastime("recount creation"),
+        3126 => ctx.pastime("recount first war"),
+        3127 => ctx.pastime("recount first flood"),
+        3128 => ctx.pastime("recount first fire"),
+        3129 => ctx.pastime("recount first word"),
+        3130 => ctx.pastime("shape an epic"),
+        3131 => ctx.pastime("shape a saga"),
+        3132 => ctx.pastime("shape a chronicle"),
+        3133 => ctx.pastime("shape a lay"),
+        3134 => ctx.pastime("shape a cycle"),
+        3135 => ctx.pastime("invent ancestor"),
+        3136 => ctx.pastime("invent founder"),
+        3137 => ctx.pastime("invent protector"),
+        3138 => ctx.pastime("invent trickster"),
+        3139 => ctx.pastime("invent oracle"),
+        3140 => ctx.pastime("invent judge"),
+        3141 => ctx.pastime("invent sage"),
+        3142 => ctx.pastime("invent thief"),
+        3143 => ctx.pastime("invent lover"),
+        3144 => ctx.pastime("invent warrior"),
+        3145 => ctx.pastime("cast destiny"),
+        3146 => ctx.pastime("cast doom"),
+        3147 => ctx.pastime("cast blessing"),
+        3148 => ctx.pastime("cast omen"),
+        3149 => ctx.pastime("cast prophecy"),
+        3150 => ctx.pastime("inscribe destiny"),
+        3151 => ctx.pastime("inscribe doom"),
+        3152 => ctx.pastime("inscribe blessing"),
+        3153 => ctx.pastime("inscribe omen"),
+        3154 => ctx.pastime("inscribe prophecy"),
+        3155 => ctx.pastime("pass down legend"),
+        3156 => ctx.pastime("pass down myth"),
+        3157 => ctx.pastime("pass down song of origin"),
+        3158 => ctx.pastime("pass down tale of origin"),
+        3159 => ctx.pastime("pass down riddle of origin"),
+        3160 => ctx.pastime("retell legend"),
+        3161 => ctx.pastime("retell myth"),
+        3162 => ctx.pastime("retell tale"),
+        3163 => ctx.pastime("retell song"),
+        3164 => ctx.pastime("retell riddle"),
+        3165 => ctx.pastime("embellish story"),
+        3166 => ctx.pastime("embellish song"),
+        3167 => ctx.pastime("embellish tale"),
+        3168 => ctx.pastime("embellish legend"),
+        3169 => ctx.pastime("embellish myth"),
         _ => 0.0,
     }
 }

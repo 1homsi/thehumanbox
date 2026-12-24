@@ -1,108 +1,57 @@
-pub mod arrange_pebbles;
-pub mod build_diorama;
-pub mod build_model;
-pub mod carve_chess_piece;
-pub mod catalogue_finds;
-pub mod collect_coins;
-pub mod collect_feathers;
-pub mod collect_pebbles;
-pub mod collect_seashells;
-pub mod collect_stamps;
-pub mod crochet_blanket;
-pub mod daydream;
-pub mod do_puzzle;
-pub mod doodle;
-pub mod dry_herbs_hobby;
-pub mod embroider_cloth;
-pub mod fold_paper_bird;
-pub mod hum_tune;
-pub mod juggle_pebbles;
-pub mod keep_diary;
-pub mod knit_scarf;
-pub mod organize_collection;
-pub mod paint_figurine;
-pub mod paint_watercolor;
-pub mod play_chess_at_home;
-pub mod play_marbles;
-pub mod polish_keepsake;
-pub mod practice_calligraphy;
-pub mod practice_drums;
-pub mod practice_lute;
-pub mod practice_recitation;
-pub mod practice_writing;
-pub mod press_flowers;
-pub mod press_leaves;
-pub mod read_book_for_fun;
-pub mod read_poetry_alone;
-pub mod reread_favorite;
-pub mod sew_patches;
-pub mod shadow_box;
-pub mod sing_for_self;
-pub mod sketch_subject;
-pub mod solve_riddle;
-pub mod spin_top;
-pub mod teach_self;
-pub mod trade_trinket;
-pub mod watch_clouds;
-pub mod watch_stars_alone;
-pub mod whistle_song;
-pub mod whittle_wood;
-pub mod write_journal;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        600 => read_book_for_fun::apply(ctx),
-        601 => write_journal::apply(ctx),
-        602 => sketch_subject::apply(ctx),
-        603 => doodle::apply(ctx),
-        604 => whittle_wood::apply(ctx),
-        605 => collect_pebbles::apply(ctx),
-        606 => collect_feathers::apply(ctx),
-        607 => press_flowers::apply(ctx),
-        608 => paint_watercolor::apply(ctx),
-        609 => practice_lute::apply(ctx),
-        610 => practice_drums::apply(ctx),
-        611 => sing_for_self::apply(ctx),
-        612 => hum_tune::apply(ctx),
-        613 => knit_scarf::apply(ctx),
-        614 => crochet_blanket::apply(ctx),
-        615 => sew_patches::apply(ctx),
-        616 => embroider_cloth::apply(ctx),
-        617 => carve_chess_piece::apply(ctx),
-        618 => play_chess_at_home::apply(ctx),
-        619 => solve_riddle::apply(ctx),
-        620 => do_puzzle::apply(ctx),
-        621 => fold_paper_bird::apply(ctx),
-        622 => build_model::apply(ctx),
-        623 => build_diorama::apply(ctx),
-        624 => paint_figurine::apply(ctx),
-        625 => collect_coins::apply(ctx),
-        626 => collect_stamps::apply(ctx),
-        627 => practice_calligraphy::apply(ctx),
-        628 => keep_diary::apply(ctx),
-        629 => read_poetry_alone::apply(ctx),
-        630 => reread_favorite::apply(ctx),
-        631 => collect_seashells::apply(ctx),
-        632 => dry_herbs_hobby::apply(ctx),
-        633 => press_leaves::apply(ctx),
-        634 => shadow_box::apply(ctx),
-        635 => arrange_pebbles::apply(ctx),
-        636 => daydream::apply(ctx),
-        637 => play_marbles::apply(ctx),
-        638 => spin_top::apply(ctx),
-        639 => juggle_pebbles::apply(ctx),
-        640 => whistle_song::apply(ctx),
-        641 => polish_keepsake::apply(ctx),
-        642 => catalogue_finds::apply(ctx),
-        643 => organize_collection::apply(ctx),
-        644 => trade_trinket::apply(ctx),
-        645 => teach_self::apply(ctx),
-        646 => practice_recitation::apply(ctx),
-        647 => practice_writing::apply(ctx),
-        648 => watch_clouds::apply(ctx),
-        649 => watch_stars_alone::apply(ctx),
+        600 => ctx.pastime("read book for fun"),
+        601 => ctx.pastime("write journal"),
+        602 => ctx.pastime("sketch subject"),
+        603 => ctx.pastime("doodle"),
+        604 => ctx.pastime("whittle wood"),
+        605 => ctx.pastime("collect pebbles"),
+        606 => ctx.pastime("collect feathers"),
+        607 => ctx.pastime("press flowers"),
+        608 => ctx.pastime("paint watercolor"),
+        609 => ctx.pastime("practice lute"),
+        610 => ctx.pastime("practice drums"),
+        611 => ctx.pastime("sing for self"),
+        612 => ctx.pastime("hum tune"),
+        613 => ctx.pastime("knit scarf"),
+        614 => ctx.pastime("crochet blanket"),
+        615 => ctx.pastime("sew patches"),
+        616 => ctx.pastime("embroider cloth"),
+        617 => ctx.pastime("carve chess piece"),
+        618 => ctx.pastime("play chess at home"),
+        619 => ctx.pastime("solve riddle"),
+        620 => ctx.pastime("do puzzle"),
+        621 => ctx.pastime("fold paper bird"),
+        622 => ctx.pastime("build model"),
+        623 => ctx.pastime("build diorama"),
+        624 => ctx.pastime("paint figurine"),
+        625 => ctx.pastime("collect coins"),
+        626 => ctx.pastime("collect stamps"),
+        627 => ctx.pastime("practice calligraphy"),
+        628 => ctx.pastime("keep diary"),
+        629 => ctx.pastime("read poetry alone"),
+        630 => ctx.pastime("reread favorite"),
+        631 => ctx.pastime("collect seashells"),
+        632 => ctx.pastime("dry herbs hobby"),
+        633 => ctx.pastime("press leaves"),
+        634 => ctx.pastime("shadow box"),
+        635 => ctx.pastime("arrange pebbles"),
+        636 => ctx.pastime("daydream"),
+        637 => ctx.pastime("play marbles"),
+        638 => ctx.pastime("spin top"),
+        639 => ctx.pastime("juggle pebbles"),
+        640 => ctx.pastime("whistle song"),
+        641 => ctx.pastime("polish keepsake"),
+        642 => ctx.pastime("catalogue finds"),
+        643 => ctx.pastime("organize collection"),
+        644 => ctx.pastime("trade trinket"),
+        645 => ctx.pastime("teach self"),
+        646 => ctx.pastime("practice recitation"),
+        647 => ctx.pastime("practice writing"),
+        648 => ctx.pastime("watch clouds"),
+        649 => ctx.pastime("watch stars alone"),
         _ => 0.0,
     }
 }

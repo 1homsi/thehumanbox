@@ -1,108 +1,57 @@
-pub mod batik_dye;
-pub mod bleach_linen;
-pub mod brake_flax;
-pub mod build_loom;
-pub mod card_wool;
-pub mod carve_arrow_shaft;
-pub mod dye_indigo;
-pub mod dye_madder;
-pub mod dye_woad;
-pub mod fletch_arrow;
-pub mod flint_blade;
-pub mod forge_axe;
-pub mod forge_blade;
-pub mod forge_chainmail;
-pub mod forge_helm;
-pub mod forge_polearm;
-pub mod full_cloth;
-pub mod gild_letter;
-pub mod grind_pigment;
-pub mod hand_paint_silk;
-pub mod illuminate_initial;
-pub mod knap_obsidian;
-pub mod lime_wash;
-pub mod marble_paper;
-pub mod mix_fresco;
-pub mod mix_oil_paint;
-pub mod mix_tempera;
-pub mod mordant_cloth;
-pub mod nap_cloth;
-pub mod plaster_wall;
-pub mod prime_canvas;
-pub mod print_block_pattern;
-pub mod quench_steel;
-pub mod retted_flax;
-pub mod set_arrow_tip;
-pub mod set_quiver;
-pub mod spin_flax;
-pub mod spin_wool;
-pub mod stipple_finish;
-pub mod stretch_canvas;
-pub mod string_bow;
-pub mod temper_iron;
-pub mod thread_loom;
-pub mod tie_dye;
-pub mod waulk_cloth;
-pub mod weave_linen;
-pub mod weave_silk;
-pub mod weave_wool;
-pub mod weld_steel;
-pub mod whitewash_wall;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        1200 => knap_obsidian::apply(ctx),
-        1201 => flint_blade::apply(ctx),
-        1202 => temper_iron::apply(ctx),
-        1203 => quench_steel::apply(ctx),
-        1204 => weld_steel::apply(ctx),
-        1205 => forge_chainmail::apply(ctx),
-        1206 => forge_helm::apply(ctx),
-        1207 => forge_blade::apply(ctx),
-        1208 => forge_axe::apply(ctx),
-        1209 => forge_polearm::apply(ctx),
-        1210 => fletch_arrow::apply(ctx),
-        1211 => string_bow::apply(ctx),
-        1212 => carve_arrow_shaft::apply(ctx),
-        1213 => set_arrow_tip::apply(ctx),
-        1214 => set_quiver::apply(ctx),
-        1215 => build_loom::apply(ctx),
-        1216 => thread_loom::apply(ctx),
-        1217 => weave_linen::apply(ctx),
-        1218 => weave_wool::apply(ctx),
-        1219 => weave_silk::apply(ctx),
-        1220 => dye_indigo::apply(ctx),
-        1221 => dye_madder::apply(ctx),
-        1222 => dye_woad::apply(ctx),
-        1223 => mordant_cloth::apply(ctx),
-        1224 => print_block_pattern::apply(ctx),
-        1225 => hand_paint_silk::apply(ctx),
-        1226 => batik_dye::apply(ctx),
-        1227 => tie_dye::apply(ctx),
-        1228 => gild_letter::apply(ctx),
-        1229 => illuminate_initial::apply(ctx),
-        1230 => card_wool::apply(ctx),
-        1231 => spin_wool::apply(ctx),
-        1232 => spin_flax::apply(ctx),
-        1233 => retted_flax::apply(ctx),
-        1234 => brake_flax::apply(ctx),
-        1235 => bleach_linen::apply(ctx),
-        1236 => waulk_cloth::apply(ctx),
-        1237 => full_cloth::apply(ctx),
-        1238 => nap_cloth::apply(ctx),
-        1239 => stretch_canvas::apply(ctx),
-        1240 => prime_canvas::apply(ctx),
-        1241 => grind_pigment::apply(ctx),
-        1242 => mix_oil_paint::apply(ctx),
-        1243 => mix_tempera::apply(ctx),
-        1244 => mix_fresco::apply(ctx),
-        1245 => whitewash_wall::apply(ctx),
-        1246 => lime_wash::apply(ctx),
-        1247 => plaster_wall::apply(ctx),
-        1248 => stipple_finish::apply(ctx),
-        1249 => marble_paper::apply(ctx),
+        1200 => ctx.pastime("knap obsidian"),
+        1201 => ctx.pastime("flint blade"),
+        1202 => ctx.pastime("temper iron"),
+        1203 => ctx.pastime("quench steel"),
+        1204 => ctx.pastime("weld steel"),
+        1205 => ctx.pastime("forge chainmail"),
+        1206 => ctx.pastime("forge helm"),
+        1207 => ctx.pastime("forge blade"),
+        1208 => ctx.pastime("forge axe"),
+        1209 => ctx.pastime("forge polearm"),
+        1210 => ctx.pastime("fletch arrow"),
+        1211 => ctx.pastime("string bow"),
+        1212 => ctx.pastime("carve arrow shaft"),
+        1213 => ctx.pastime("set arrow tip"),
+        1214 => ctx.pastime("set quiver"),
+        1215 => ctx.pastime("build loom"),
+        1216 => ctx.pastime("thread loom"),
+        1217 => ctx.pastime("weave linen"),
+        1218 => ctx.pastime("weave wool"),
+        1219 => ctx.pastime("weave silk"),
+        1220 => ctx.pastime("dye indigo"),
+        1221 => ctx.pastime("dye madder"),
+        1222 => ctx.pastime("dye woad"),
+        1223 => ctx.pastime("mordant cloth"),
+        1224 => ctx.pastime("print block pattern"),
+        1225 => ctx.pastime("hand paint silk"),
+        1226 => ctx.pastime("batik dye"),
+        1227 => ctx.pastime("tie dye"),
+        1228 => ctx.pastime("gild letter"),
+        1229 => ctx.pastime("illuminate initial"),
+        1230 => ctx.pastime("card wool"),
+        1231 => ctx.pastime("spin wool"),
+        1232 => ctx.pastime("spin flax"),
+        1233 => ctx.pastime("retted flax"),
+        1234 => ctx.pastime("brake flax"),
+        1235 => ctx.pastime("bleach linen"),
+        1236 => ctx.pastime("waulk cloth"),
+        1237 => ctx.pastime("full cloth"),
+        1238 => ctx.pastime("nap cloth"),
+        1239 => ctx.pastime("stretch canvas"),
+        1240 => ctx.pastime("prime canvas"),
+        1241 => ctx.pastime("grind pigment"),
+        1242 => ctx.pastime("mix oil paint"),
+        1243 => ctx.pastime("mix tempera"),
+        1244 => ctx.pastime("mix fresco"),
+        1245 => ctx.pastime("whitewash wall"),
+        1246 => ctx.pastime("lime wash"),
+        1247 => ctx.pastime("plaster wall"),
+        1248 => ctx.pastime("stipple finish"),
+        1249 => ctx.pastime("marble paper"),
         _ => 0.0,
     }
 }

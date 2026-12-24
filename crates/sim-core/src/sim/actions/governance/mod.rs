@@ -50,12 +50,12 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sim::age_stage::AgeStage;
-    use crate::sim::era::Era;
-    use crate::sim::government::{Government, GovernmentKind, Law, LawKind};
+    use crate::sim::people::age_stage::AgeStage;
     use crate::sim::simulation::Simulation;
     use crate::sim::spatial::SpatialIndex;
-    use crate::sim::warfare::{has_active_treaty, TreatyKind};
+    use crate::sim::tribes::eras::Era;
+    use crate::sim::tribes::government::{Government, GovernmentKind, Law, LawKind};
+    use crate::sim::war::warfare::{has_active_treaty, TreatyKind};
     use crate::world::tiles::Tile;
 
     const LINEAGE: &str = "institution-test-lineage";
@@ -76,8 +76,8 @@ mod tests {
             organism.specialty = None;
         }
         sim.grid.set(100, 100, Tile::Grass);
-        sim.governments.clear();
-        sim.governments.insert(
+        sim.tribes.governments.clear();
+        sim.tribes.governments.insert(
             LINEAGE.into(),
             Government::new(LINEAGE.into(), GovernmentKind::Republic, 1),
         );
@@ -91,7 +91,7 @@ mod tests {
             organism.x = 101.0 + index as f32;
         }
         sim.organisms[0].is_leader = true;
-        crate::sim::civ::society::tongues::speak_alike(&mut sim);
+        crate::sim::culture::tongues::speak_alike(&mut sim);
         sim
     }
 
@@ -106,11 +106,11 @@ mod tests {
         let mut sim = prepare_lineage(0x60_0001);
         sim.tick_count = 77;
         sim.organisms[0].is_elder = true;
-        sim.lineage_eras.insert(LINEAGE.into(), Era::PreStone);
+        sim.tribes.lineage_eras.insert(LINEAGE.into(), Era::PreStone);
 
         assert!(run_action(&mut sim, 297) > 0.0);
 
-        let government = &sim.governments[LINEAGE];
+        let government = &sim.tribes.governments[LINEAGE];
         assert_eq!(government.laws.len(), 1);
         assert_eq!(government.laws[0].kind, LawKind::NoMurder);
         assert_eq!(government.laws[0].enacted_tick, 77);
@@ -119,11 +119,11 @@ mod tests {
     #[test]
     fn levy_tax_changes_public_policy_without_moving_food_to_the_actor() {
         let mut sim = prepare_lineage(0x60_0002);
-        sim.governments.get_mut(LINEAGE).unwrap().laws.push(Law {
+        sim.tribes.governments.get_mut(LINEAGE).unwrap().laws.push(Law {
             kind: LawKind::Taxation,
             enacted_tick: 1,
         });
-        sim.governments.get_mut(LINEAGE).unwrap().tax_rate = 0.10;
+        sim.tribes.governments.get_mut(LINEAGE).unwrap().tax_rate = 0.10;
         for (index, organism) in sim.organisms.iter_mut().enumerate() {
             organism.inv_food = 2 + index as u8;
         }
@@ -131,7 +131,7 @@ mod tests {
 
         assert!(run_action(&mut sim, 301) > 0.0);
 
-        assert!((sim.governments[LINEAGE].tax_rate - 0.12).abs() < f32::EPSILON);
+        assert!((sim.tribes.governments[LINEAGE].tax_rate - 0.12).abs() < f32::EPSILON);
         assert_eq!(
             sim.organisms
                 .iter()
@@ -144,47 +144,47 @@ mod tests {
     #[test]
     fn a_tribe_raises_its_tax_once_in_a_fiscal_cycle() {
         let mut sim = prepare_lineage(0x60_0008);
-        sim.governments.get_mut(LINEAGE).unwrap().laws.push(Law {
+        sim.tribes.governments.get_mut(LINEAGE).unwrap().laws.push(Law {
             kind: LawKind::Taxation,
             enacted_tick: 1,
         });
         sim.tick_count = 241;
         assert!(run_action(&mut sim, 301) > 0.0);
-        let raised = sim.governments[LINEAGE].tax_rate;
+        let raised = sim.tribes.governments[LINEAGE].tax_rate;
         sim.tick_count = 479;
         assert_eq!(run_action(&mut sim, 301), 0.0);
-        assert_eq!(sim.governments[LINEAGE].tax_rate, raised);
+        assert_eq!(sim.tribes.governments[LINEAGE].tax_rate, raised);
         sim.tick_count = 480;
         assert!(run_action(&mut sim, 301) > 0.0);
-        assert!((sim.governments[LINEAGE].tax_rate - raised - 0.02).abs() < 1e-6);
+        assert!((sim.tribes.governments[LINEAGE].tax_rate - raised - 0.02).abs() < 1e-6);
     }
 
     #[test]
     fn a_tax_raised_in_every_cycle_levels_off_and_falls_when_the_levies_stop() {
         let mut sim = prepare_lineage(0x60_0009);
-        sim.governments.get_mut(LINEAGE).unwrap().laws.push(Law {
+        sim.tribes.governments.get_mut(LINEAGE).unwrap().laws.push(Law {
             kind: LawKind::Taxation,
             enacted_tick: 1,
         });
         for cycle in 1..=100u64 {
             sim.tick_count = cycle * 240;
-            crate::sim::civ::economy_tick::tick_economy(&mut sim, cycle * 240);
+            crate::sim::economy::economy_tick::tick_economy(&mut sim, cycle * 240);
             run_action(&mut sim, 301);
         }
-        let high = sim.governments[LINEAGE].tax_rate;
+        let high = sim.tribes.governments[LINEAGE].tax_rate;
         assert!((0.28..0.32).contains(&high), "levied to {high}");
         for cycle in 101..=130u64 {
             sim.tick_count = cycle * 240;
-            crate::sim::civ::economy_tick::tick_economy(&mut sim, cycle * 240);
+            crate::sim::economy::economy_tick::tick_economy(&mut sim, cycle * 240);
         }
-        assert!(sim.governments[LINEAGE].tax_rate < 0.12);
+        assert!(sim.tribes.governments[LINEAGE].tax_rate < 0.12);
     }
 
     #[test]
     fn conscription_skips_children_and_elders_and_funds_a_trained_equipped_soldier() {
         let mut sim = prepare_lineage(0x60_0003);
-        sim.lineage_eras.insert(LINEAGE.into(), Era::Industrial);
-        let government = sim.governments.get_mut(LINEAGE).unwrap();
+        sim.tribes.lineage_eras.insert(LINEAGE.into(), Era::Industrial);
+        let government = sim.tribes.governments.get_mut(LINEAGE).unwrap();
         government.treasury = 10;
         government.laws.push(Law {
             kind: LawKind::MilitaryService,
@@ -207,15 +207,15 @@ mod tests {
         assert_eq!(recruit.specialty.as_deref(), Some("soldier"));
         assert!(recruit.discoveries.contains("military_training"));
         assert!(recruit.has_tool("rifle"));
-        assert_eq!(sim.governments[LINEAGE].treasury, 6);
-        assert!(sim.governments[LINEAGE].conscription);
+        assert_eq!(sim.tribes.governments[LINEAGE].treasury, 6);
+        assert!(sim.tribes.governments[LINEAGE].conscription);
     }
 
     #[test]
     fn conscription_leaves_teens_alone_under_a_child_labour_ban() {
         for banned in [false, true] {
             let mut sim = prepare_lineage(0x60_0003);
-            let government = sim.governments.get_mut(LINEAGE).unwrap();
+            let government = sim.tribes.governments.get_mut(LINEAGE).unwrap();
             government.treasury = 10;
             government.laws.push(Law {
                 kind: LawKind::MilitaryService,
@@ -244,13 +244,13 @@ mod tests {
 
         assert!(run_action(&mut sim, 308) > 0.0);
 
-        assert_eq!(sim.treaties.len(), 1);
-        let treaty = &sim.treaties[0];
+        assert_eq!(sim.war.treaties.len(), 1);
+        let treaty = &sim.war.treaties[0];
         assert_eq!(treaty.kind, TreatyKind::NonAggression);
         assert_eq!(treaty.signed_tick, 40);
         assert!(treaty.expires_tick > sim.tick_count);
         assert!(has_active_treaty(
-            &sim.treaties,
+            &sim.war.treaties,
             LINEAGE,
             FOREIGN_LINEAGE,
             sim.tick_count
@@ -270,14 +270,14 @@ mod tests {
         let mut sim = prepare_neighboring_lineages(0x60_0005);
         sim.tick_count = 40;
         assert!(run_action(&mut sim, 308) > 0.0);
-        let first_expiry = sim.treaties[0].expires_tick;
+        let first_expiry = sim.war.treaties[0].expires_tick;
 
         sim.tick_count = 400;
         assert!(run_action(&mut sim, 308) > 0.0);
 
-        assert_eq!(sim.treaties.len(), 1);
-        assert_eq!(sim.treaties[0].signed_tick, 400);
-        assert!(sim.treaties[0].expires_tick > first_expiry);
+        assert_eq!(sim.war.treaties.len(), 1);
+        assert_eq!(sim.war.treaties[0].signed_tick, 400);
+        assert!(sim.war.treaties[0].expires_tick > first_expiry);
     }
 
     #[test]
@@ -285,11 +285,11 @@ mod tests {
         let mut sim = prepare_neighboring_lineages(0x60_0006);
         sim.organisms[0].is_leader = false;
         assert_eq!(run_action(&mut sim, 308), 0.0);
-        assert!(sim.treaties.is_empty());
+        assert!(sim.war.treaties.is_empty());
 
-        sim.governments.get_mut(LINEAGE).unwrap().council_ids = vec![sim.organisms[0].id.to_string()];
+        sim.tribes.governments.get_mut(LINEAGE).unwrap().council_ids = vec![sim.organisms[0].id.to_string()];
         assert!(run_action(&mut sim, 308) > 0.0);
-        assert_eq!(sim.treaties.len(), 1);
+        assert_eq!(sim.war.treaties.len(), 1);
     }
 
     #[test]
@@ -301,10 +301,10 @@ mod tests {
 
         let loaded = Simulation::from_save(seed, sim.to_save_state());
 
-        assert_eq!(loaded.treaties.len(), 1);
-        assert_eq!(loaded.treaties[0].kind, TreatyKind::NonAggression);
+        assert_eq!(loaded.war.treaties.len(), 1);
+        assert_eq!(loaded.war.treaties[0].kind, TreatyKind::NonAggression);
         assert!(has_active_treaty(
-            &loaded.treaties,
+            &loaded.war.treaties,
             LINEAGE,
             FOREIGN_LINEAGE,
             loaded.tick_count

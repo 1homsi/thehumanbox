@@ -1,108 +1,57 @@
-pub mod aim_cannon;
-pub mod bear_away;
-pub mod brace_yard;
-pub mod careen_hull;
-pub mod cast_lead;
-pub mod catfish_anchor;
-pub mod caulk_seams;
-pub mod clean_cannon;
-pub mod coil_rope;
-pub mod come_about;
-pub mod fire_cannon;
-pub mod fix_position;
-pub mod flake_anchor;
-pub mod fly_pennant;
-pub mod furl_jib;
-pub mod handle_tiller;
-pub mod haul_yard;
-pub mod heave_lead;
-pub mod heave_to;
-pub mod hoist_jib;
-pub mod hoist_signal_flag;
-pub mod holystone_deck;
-pub mod inspect_rigging;
-pub mod load_cannon;
-pub mod mend_sail;
-pub mod patch_sail;
-pub mod pitch_hull;
-pub mod prime_cannon;
-pub mod pump_bilge;
-pub mod read_chart;
-pub mod record_log;
-pub mod reef_topsail;
-pub mod ride_chop;
-pub mod ride_swell;
-pub mod rivet_plate;
-pub mod run_before_wind;
-pub mod sound_depth;
-pub mod splice_rope;
-pub mod stow_powder;
-pub mod strike_colors;
-pub mod swab_cannon;
-pub mod swab_deck;
-pub mod tack_into_wind;
-pub mod take_bearing;
-pub mod tar_rope;
-pub mod tar_seam;
-pub mod tie_bowline;
-pub mod tie_clove_hitch;
-pub mod tie_reef_knot;
-pub mod weigh_kedge;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        1800 => splice_rope::apply(ctx),
-        1801 => coil_rope::apply(ctx),
-        1802 => tie_bowline::apply(ctx),
-        1803 => tie_clove_hitch::apply(ctx),
-        1804 => tie_reef_knot::apply(ctx),
-        1805 => pump_bilge::apply(ctx),
-        1806 => swab_deck::apply(ctx),
-        1807 => holystone_deck::apply(ctx),
-        1808 => careen_hull::apply(ctx),
-        1809 => caulk_seams::apply(ctx),
-        1810 => tar_rope::apply(ctx),
-        1811 => tar_seam::apply(ctx),
-        1812 => pitch_hull::apply(ctx),
-        1813 => rivet_plate::apply(ctx),
-        1814 => reef_topsail::apply(ctx),
-        1815 => haul_yard::apply(ctx),
-        1816 => brace_yard::apply(ctx),
-        1817 => handle_tiller::apply(ctx),
-        1818 => bear_away::apply(ctx),
-        1819 => come_about::apply(ctx),
-        1820 => tack_into_wind::apply(ctx),
-        1821 => run_before_wind::apply(ctx),
-        1822 => sound_depth::apply(ctx),
-        1823 => heave_lead::apply(ctx),
-        1824 => heave_to::apply(ctx),
-        1825 => cast_lead::apply(ctx),
-        1826 => read_chart::apply(ctx),
-        1827 => take_bearing::apply(ctx),
-        1828 => fix_position::apply(ctx),
-        1829 => record_log::apply(ctx),
-        1830 => hoist_signal_flag::apply(ctx),
-        1831 => fly_pennant::apply(ctx),
-        1832 => strike_colors::apply(ctx),
-        1833 => load_cannon::apply(ctx),
-        1834 => swab_cannon::apply(ctx),
-        1835 => prime_cannon::apply(ctx),
-        1836 => aim_cannon::apply(ctx),
-        1837 => fire_cannon::apply(ctx),
-        1838 => clean_cannon::apply(ctx),
-        1839 => stow_powder::apply(ctx),
-        1840 => inspect_rigging::apply(ctx),
-        1841 => mend_sail::apply(ctx),
-        1842 => patch_sail::apply(ctx),
-        1843 => furl_jib::apply(ctx),
-        1844 => hoist_jib::apply(ctx),
-        1845 => flake_anchor::apply(ctx),
-        1846 => catfish_anchor::apply(ctx),
-        1847 => weigh_kedge::apply(ctx),
-        1848 => ride_swell::apply(ctx),
-        1849 => ride_chop::apply(ctx),
+        1800 => ctx.pastime("splice rope"),
+        1801 => ctx.pastime("coil rope"),
+        1802 => ctx.pastime("tie bowline"),
+        1803 => ctx.pastime("tie clove hitch"),
+        1804 => ctx.pastime("tie reef knot"),
+        1805 => ctx.pastime("pump bilge"),
+        1806 => ctx.pastime("swab deck"),
+        1807 => ctx.pastime("holystone deck"),
+        1808 => ctx.pastime("careen hull"),
+        1809 => ctx.pastime("caulk seams"),
+        1810 => ctx.pastime("tar rope"),
+        1811 => ctx.pastime("tar seam"),
+        1812 => ctx.pastime("pitch hull"),
+        1813 => ctx.pastime("rivet plate"),
+        1814 => ctx.pastime("reef topsail"),
+        1815 => ctx.pastime("haul yard"),
+        1816 => ctx.pastime("brace yard"),
+        1817 => ctx.pastime("handle tiller"),
+        1818 => ctx.pastime("bear away"),
+        1819 => ctx.pastime("come about"),
+        1820 => ctx.pastime("tack into wind"),
+        1821 => ctx.pastime("run before wind"),
+        1822 => ctx.pastime("sound depth"),
+        1823 => ctx.pastime("heave lead"),
+        1824 => ctx.pastime("heave to"),
+        1825 => ctx.pastime("cast lead"),
+        1826 => ctx.pastime("read chart"),
+        1827 => ctx.pastime("take bearing"),
+        1828 => ctx.pastime("fix position"),
+        1829 => ctx.pastime("record log"),
+        1830 => ctx.pastime("hoist signal flag"),
+        1831 => ctx.pastime("fly pennant"),
+        1832 => ctx.pastime("strike colors"),
+        1833 => ctx.pastime("load cannon"),
+        1834 => ctx.pastime("swab cannon"),
+        1835 => ctx.pastime("prime cannon"),
+        1836 => ctx.pastime("aim cannon"),
+        1837 => ctx.pastime("fire cannon"),
+        1838 => ctx.pastime("clean cannon"),
+        1839 => ctx.pastime("stow powder"),
+        1840 => ctx.pastime("inspect rigging"),
+        1841 => ctx.pastime("mend sail"),
+        1842 => ctx.pastime("patch sail"),
+        1843 => ctx.pastime("furl jib"),
+        1844 => ctx.pastime("hoist jib"),
+        1845 => ctx.pastime("flake anchor"),
+        1846 => ctx.pastime("catfish anchor"),
+        1847 => ctx.pastime("weigh kedge"),
+        1848 => ctx.pastime("ride swell"),
+        1849 => ctx.pastime("ride chop"),
         _ => 0.0,
     }
 }

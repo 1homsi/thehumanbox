@@ -1,110 +1,61 @@
-pub mod admit_mistake;
-pub mod ask_forgiveness;
-pub mod bow_to_elder;
-pub mod braid_kid_hair;
-pub mod braid_rope_circle;
-pub mod break_bread;
-pub mod carry_kid;
-pub mod chat_under_tree;
-pub mod clasp_shoulders;
-pub mod confide_in_kin;
-pub mod cool_temper;
-pub mod defuse_tension;
-pub mod gossip_in_alley;
-pub mod harvest_circle;
-pub mod hold_hands;
-pub mod host_dinner;
-pub mod host_picnic;
-pub mod host_potluck;
-pub mod host_supper;
-pub mod host_tea;
-pub mod hush_anger;
-pub mod joke_at_well;
-pub mod kneel_for_blessing;
-pub mod link_arms;
-pub mod mediate_quarrel;
-pub mod offer_apology;
-pub mod pass_calumet;
-pub mod pass_torch;
-pub mod piggyback_kid;
-pub mod plant_circle;
-pub mod play_horsey;
-pub mod read_to_child;
-pub mod referee_fight;
-pub mod ride_along;
-pub mod roughhouse_kid;
-pub mod share_blanket;
-pub mod share_dream;
-pub mod share_lamp;
-pub mod share_meal;
-pub mod share_secret;
-pub mod share_water_jug;
-pub mod sing_lullaby;
-pub mod stroll_arm_in_arm;
-pub mod tease_friend;
 pub mod tell_bedtime_story;
-pub mod toast_ancestor;
-pub mod toast_health;
-pub mod toast_kin;
-pub mod trade_gift_circle;
-pub mod tuck_in_kid;
 pub mod warm_by_fire;
 
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        1260 => host_dinner::apply(ctx),
-        1261 => host_picnic::apply(ctx),
-        1262 => host_potluck::apply(ctx),
-        1263 => host_tea::apply(ctx),
-        1264 => host_supper::apply(ctx),
-        1265 => share_meal::apply(ctx),
-        1266 => break_bread::apply(ctx),
-        1267 => toast_health::apply(ctx),
-        1268 => toast_kin::apply(ctx),
-        1269 => toast_ancestor::apply(ctx),
-        1270 => trade_gift_circle::apply(ctx),
-        1271 => pass_calumet::apply(ctx),
-        1272 => braid_rope_circle::apply(ctx),
-        1273 => plant_circle::apply(ctx),
-        1274 => harvest_circle::apply(ctx),
-        1275 => ride_along::apply(ctx),
-        1276 => stroll_arm_in_arm::apply(ctx),
-        1277 => chat_under_tree::apply(ctx),
-        1278 => gossip_in_alley::apply(ctx),
-        1279 => joke_at_well::apply(ctx),
-        1280 => tease_friend::apply(ctx),
-        1281 => roughhouse_kid::apply(ctx),
-        1282 => carry_kid::apply(ctx),
-        1283 => piggyback_kid::apply(ctx),
-        1284 => play_horsey::apply(ctx),
-        1285 => read_to_child::apply(ctx),
-        1286 => sing_lullaby::apply(ctx),
+        1260 => ctx.pastime("host dinner"),
+        1261 => ctx.pastime("host picnic"),
+        1262 => ctx.pastime("host potluck"),
+        1263 => ctx.pastime("host tea"),
+        1264 => ctx.pastime("host supper"),
+        1265 => ctx.pastime("share meal"),
+        1266 => ctx.pastime("break bread"),
+        1267 => ctx.pastime("toast health"),
+        1268 => ctx.pastime("toast kin"),
+        1269 => ctx.pastime("toast ancestor"),
+        1270 => ctx.pastime("trade gift circle"),
+        1271 => ctx.pastime("pass calumet"),
+        1272 => ctx.pastime("braid rope circle"),
+        1273 => ctx.pastime("plant circle"),
+        1274 => ctx.pastime("harvest circle"),
+        1275 => ctx.pastime("ride along"),
+        1276 => ctx.pastime("stroll arm in arm"),
+        1277 => ctx.pastime("chat under tree"),
+        1278 => ctx.pastime("gossip in alley"),
+        1279 => ctx.pastime("joke at well"),
+        1280 => ctx.pastime("tease friend"),
+        1281 => ctx.pastime("roughhouse kid"),
+        1282 => ctx.pastime("carry kid"),
+        1283 => ctx.pastime("piggyback kid"),
+        1284 => ctx.pastime("play horsey"),
+        1285 => ctx.pastime("read to child"),
+        1286 => ctx.pastime("sing lullaby"),
         1287 => tell_bedtime_story::apply(ctx),
-        1288 => braid_kid_hair::apply(ctx),
-        1289 => tuck_in_kid::apply(ctx),
-        1290 => share_dream::apply(ctx),
-        1291 => share_secret::apply(ctx),
-        1292 => confide_in_kin::apply(ctx),
-        1293 => admit_mistake::apply(ctx),
-        1294 => offer_apology::apply(ctx),
-        1295 => ask_forgiveness::apply(ctx),
-        1296 => mediate_quarrel::apply(ctx),
-        1297 => referee_fight::apply(ctx),
-        1298 => defuse_tension::apply(ctx),
-        1299 => hush_anger::apply(ctx),
-        1300 => cool_temper::apply(ctx),
-        1301 => share_blanket::apply(ctx),
+        1288 => ctx.pastime("braid kid hair"),
+        1289 => ctx.pastime("tuck in kid"),
+        1290 => ctx.pastime("share dream"),
+        1291 => ctx.pastime("share secret"),
+        1292 => ctx.pastime("confide in kin"),
+        1293 => ctx.pastime("admit mistake"),
+        1294 => ctx.pastime("offer apology"),
+        1295 => ctx.pastime("ask forgiveness"),
+        1296 => ctx.pastime("mediate quarrel"),
+        1297 => ctx.pastime("referee fight"),
+        1298 => ctx.pastime("defuse tension"),
+        1299 => ctx.pastime("hush anger"),
+        1300 => ctx.pastime("cool temper"),
+        1301 => ctx.pastime("share blanket"),
         1302 => warm_by_fire::apply(ctx),
-        1303 => share_water_jug::apply(ctx),
-        1304 => pass_torch::apply(ctx),
-        1305 => share_lamp::apply(ctx),
-        1306 => link_arms::apply(ctx),
-        1307 => hold_hands::apply(ctx),
-        1308 => clasp_shoulders::apply(ctx),
-        1309 => bow_to_elder::apply(ctx),
-        1310 => kneel_for_blessing::apply(ctx),
+        1303 => ctx.pastime("share water jug"),
+        1304 => ctx.pastime("pass torch"),
+        1305 => ctx.pastime("share lamp"),
+        1306 => ctx.pastime("link arms"),
+        1307 => ctx.pastime("hold hands"),
+        1308 => ctx.pastime("clasp shoulders"),
+        1309 => ctx.pastime("bow to elder"),
+        1310 => ctx.pastime("kneel for blessing"),
         _ => 0.0,
     }
 }

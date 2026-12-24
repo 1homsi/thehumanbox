@@ -1,7 +1,7 @@
 use super::super::ctx::ActionCtx;
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     use crate::organism::organism::Carried;
-    use crate::sim::buildings::BuildingKind::Bakery;
+    use crate::sim::settlements::buildings::BuildingKind::Bakery;
     use crate::world::tiles::Tile;
     if ctx.org().inv_water < 2
         || ctx.org().hydration < 0.35

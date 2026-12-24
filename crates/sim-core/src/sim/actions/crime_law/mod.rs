@@ -1,110 +1,58 @@
-pub mod ambush_target;
-pub mod appeal_verdict;
-pub mod argue_defense;
-pub mod argue_prosecution;
-pub mod arrest_suspect;
-pub mod blackmail;
-pub mod break_lock;
-pub mod bury_loot;
-pub mod climb_window;
-pub mod collect_evidence;
-pub mod commute_sentence;
-pub mod copy_deed;
-pub mod cut_purse;
-pub mod deliberate_verdict;
-pub mod detain_suspect;
-pub mod distract_guard;
-pub mod draft_indictment;
-pub mod evict_squatter;
-pub mod extort;
-pub mod fence_goods;
-pub mod file_complaint;
-pub mod interrogate;
-pub mod intimidate;
-pub mod investigate_scene;
-pub mod notarize_deed;
-pub mod pardon_petition;
-pub mod pick_lock;
-pub mod pick_pocket;
-pub mod present_case;
-pub mod pronounce_verdict;
-pub mod pursue_thief;
-pub mod raise_alarm;
-pub mod raise_hue;
-pub mod recover_debt;
-pub mod register_oath;
-pub mod run_with_loot;
-pub mod seal_document;
-pub mod seize_property;
-pub mod sell_stolen;
-pub mod serve_warrant;
-pub mod silent_step;
-pub mod smuggle_goods;
-pub mod stash_loot;
-pub mod steal_purse;
-pub mod subdue_criminal;
-pub mod swear_in_witness;
-pub mod tail_suspect;
-pub mod testify;
-pub mod threaten;
-pub mod witness_report;
-pub mod witness_signature;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        1740 => steal_purse::apply(ctx),
-        1741 => pick_pocket::apply(ctx),
-        1742 => cut_purse::apply(ctx),
-        1743 => run_with_loot::apply(ctx),
-        1744 => stash_loot::apply(ctx),
-        1745 => bury_loot::apply(ctx),
-        1746 => fence_goods::apply(ctx),
-        1747 => sell_stolen::apply(ctx),
-        1748 => smuggle_goods::apply(ctx),
-        1749 => break_lock::apply(ctx),
-        1750 => pick_lock::apply(ctx),
-        1751 => silent_step::apply(ctx),
-        1752 => climb_window::apply(ctx),
-        1753 => distract_guard::apply(ctx),
-        1754 => tail_suspect::apply(ctx),
-        1755 => ambush_target::apply(ctx),
-        1756 => blackmail::apply(ctx),
-        1757 => extort::apply(ctx),
-        1758 => intimidate::apply(ctx),
-        1759 => threaten::apply(ctx),
-        1760 => witness_report::apply(ctx),
-        1761 => file_complaint::apply(ctx),
-        1762 => pursue_thief::apply(ctx),
-        1763 => raise_hue::apply(ctx),
-        1764 => raise_alarm::apply(ctx),
-        1765 => subdue_criminal::apply(ctx),
-        1766 => arrest_suspect::apply(ctx),
-        1767 => detain_suspect::apply(ctx),
-        1768 => interrogate::apply(ctx),
-        1769 => testify::apply(ctx),
-        1770 => swear_in_witness::apply(ctx),
-        1771 => investigate_scene::apply(ctx),
-        1772 => collect_evidence::apply(ctx),
-        1773 => draft_indictment::apply(ctx),
-        1774 => present_case::apply(ctx),
-        1775 => argue_defense::apply(ctx),
-        1776 => argue_prosecution::apply(ctx),
-        1777 => deliberate_verdict::apply(ctx),
-        1778 => pronounce_verdict::apply(ctx),
-        1779 => commute_sentence::apply(ctx),
-        1780 => appeal_verdict::apply(ctx),
-        1781 => pardon_petition::apply(ctx),
-        1782 => serve_warrant::apply(ctx),
-        1783 => evict_squatter::apply(ctx),
-        1784 => recover_debt::apply(ctx),
-        1785 => seize_property::apply(ctx),
-        1786 => notarize_deed::apply(ctx),
-        1787 => copy_deed::apply(ctx),
-        1788 => witness_signature::apply(ctx),
-        1789 => seal_document::apply(ctx),
-        1790 => register_oath::apply(ctx),
+        1740 => ctx.pastime("steal purse"),
+        1741 => ctx.pastime("pick pocket"),
+        1742 => ctx.pastime("cut purse"),
+        1743 => ctx.pastime("run with loot"),
+        1744 => ctx.pastime("stash loot"),
+        1745 => ctx.pastime("bury loot"),
+        1746 => ctx.pastime("fence goods"),
+        1747 => ctx.pastime("sell stolen"),
+        1748 => ctx.pastime("smuggle goods"),
+        1749 => ctx.pastime("break lock"),
+        1750 => ctx.pastime("pick lock"),
+        1751 => ctx.pastime("silent step"),
+        1752 => ctx.pastime("climb window"),
+        1753 => ctx.pastime("distract guard"),
+        1754 => ctx.pastime("tail suspect"),
+        1755 => ctx.pastime("ambush target"),
+        1756 => ctx.pastime("blackmail"),
+        1757 => ctx.pastime("extort"),
+        1758 => ctx.pastime("intimidate"),
+        1759 => ctx.pastime("threaten"),
+        1760 => ctx.pastime("witness report"),
+        1761 => ctx.pastime("file complaint"),
+        1762 => ctx.pastime("pursue thief"),
+        1763 => ctx.pastime("raise hue"),
+        1764 => ctx.pastime("raise alarm"),
+        1765 => ctx.pastime("subdue criminal"),
+        1766 => ctx.pastime("arrest suspect"),
+        1767 => ctx.pastime("detain suspect"),
+        1768 => ctx.pastime("interrogate"),
+        1769 => ctx.pastime("testify"),
+        1770 => ctx.pastime("swear in witness"),
+        1771 => ctx.pastime("investigate scene"),
+        1772 => ctx.pastime("collect evidence"),
+        1773 => ctx.pastime("draft indictment"),
+        1774 => ctx.pastime("present case"),
+        1775 => ctx.pastime("argue defense"),
+        1776 => ctx.pastime("argue prosecution"),
+        1777 => ctx.pastime("deliberate verdict"),
+        1778 => ctx.pastime("pronounce verdict"),
+        1779 => ctx.pastime("commute sentence"),
+        1780 => ctx.pastime("appeal verdict"),
+        1781 => ctx.pastime("pardon petition"),
+        1782 => ctx.pastime("serve warrant"),
+        1783 => ctx.pastime("evict squatter"),
+        1784 => ctx.pastime("recover debt"),
+        1785 => ctx.pastime("seize property"),
+        1786 => ctx.pastime("notarize deed"),
+        1787 => ctx.pastime("copy deed"),
+        1788 => ctx.pastime("witness signature"),
+        1789 => ctx.pastime("seal document"),
+        1790 => ctx.pastime("register oath"),
         _ => 0.0,
     }
 }

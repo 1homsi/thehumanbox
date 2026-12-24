@@ -19,7 +19,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let o = ctx.org_mut();
     Organism::remember(&mut o.water_memory, x, y, 1., o.traits.memory_strength);
     if ctx.sim.grid.get(x, y) == Tile::Water {
-        *ctx.sim.water_use.entry((x, y)).or_default() += 1;
+        *ctx.sim.nature.water_use.entry((x, y)).or_default() += 1;
         ctx.sim.grid.leave_trail(x, y, TrailKind::Water, 1.);
         ctx.think("filling a canteen");
     } else {
@@ -62,7 +62,7 @@ mod tests {
         assert!(fill(&mut s) > 0.);
         assert_eq!(fill(&mut s), 0.);
         assert_eq!(s.organisms[0].inv_water, cap);
-        assert_eq!(s.water_use[&(99, 100)], 1);
+        assert_eq!(s.nature.water_use[&(99, 100)], 1);
         assert!(s.organisms[0].water_memory.contains_key(&(99, 100)));
     }
 }

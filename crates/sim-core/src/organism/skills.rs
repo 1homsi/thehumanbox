@@ -6,7 +6,7 @@
 //! success, and the young learn fastest. Someone working near kin or friends
 //! shows them how: a child who grows up beside a fisher starts out ahead.
 
-use crate::sim::age_stage::AgeStage;
+use crate::sim::people::age_stage::AgeStage;
 use std::collections::BTreeMap;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]

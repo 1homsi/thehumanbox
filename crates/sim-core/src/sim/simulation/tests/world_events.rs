@@ -34,7 +34,7 @@ fn newcomers_follow_faith_and_never_revive_a_silent_world() {
 
     let mut faithful = Simulation::new(5);
     dwindle(&mut faithful);
-    faithful.prayers.faith.insert("someone".into(), 3);
+    faithful.divine.prayers.faith.insert("someone".into(), 3);
     let before = survivors(&faithful);
     faithful.tick();
     assert!(
@@ -55,7 +55,7 @@ fn a_flood_drains_and_leaves_rich_silt() {
             sim.grid.fertility[i] = 0.4;
         }
     }
-    sim.flood_tiles.clear();
+    sim.nature.flood_tiles.clear();
     assert!(sim.apply_command(crate::sim::command::Command::Flood {
         x: 100,
         y: 100,
@@ -70,16 +70,16 @@ fn a_flood_drains_and_leaves_rich_silt() {
     let mut rim_dry_at = None;
     while tick < start + 6000 {
         tick += 300;
-        crate::sim::world_events::tick_world_evolution(
+        crate::sim::nature::world_events::tick_world_evolution(
             &mut sim.grid,
             &mut sim.organisms,
-            &mut sim.flood_tiles,
-            &mut sim.waters,
+            &mut sim.nature.flood_tiles,
+            &mut sim.nature.waters,
             &held,
             tick,
             "abundance",
             false,
-            &sim.weather,
+            &sim.nature.weather,
             &mut sim.events,
             &mut sim.rng,
         );

@@ -1,5 +1,5 @@
 use super::{clamp_cmd_coord, Simulation};
-use crate::sim::buildings::{Building, BuildingKind};
+use crate::sim::settlements::buildings::{Building, BuildingKind};
 use crate::world::grid::WorldGrid;
 use crate::world::tiles::Tile;
 
@@ -42,10 +42,15 @@ impl Simulation {
                 }
             }
         }
-        if self.buildings.any_near(x, y, 8, |b| overlaps(b, x, y, w, h)) {
+        if self
+            .settlements
+            .buildings
+            .any_near(x, y, 8, |b| overlaps(b, x, y, w, h))
+        {
             return false;
         }
         let id = self
+            .settlements
             .buildings
             .iter()
             .map(|b| b.id)
@@ -54,8 +59,8 @@ impl Simulation {
             .saturating_add(1);
         let mut building = Building::new(id, kind, x, y, None, self.tick_count);
         building.condition = 1.0;
-        self.buildings.push(building);
-        self.building_state_revision = self.building_state_revision.wrapping_add(1);
+        self.settlements.buildings.push(building);
+        self.settlements.building_state_revision = self.settlements.building_state_revision.wrapping_add(1);
         true
     }
 }
@@ -68,15 +73,15 @@ mod tests {
     #[test]
     fn place_adds_a_finished_unowned_building_of_the_named_kind() {
         let mut sim = Simulation::new(10);
-        sim.buildings.clear();
+        sim.settlements.buildings.clear();
         for dx in 0..6 {
             for dy in 0..6 {
                 sim.grid.set(40 + dx, 40 + dy, Tile::Grass);
             }
         }
         assert!(sim.apply_command_json(r#"{"cmd":"place_building","x":40,"y":40,"kind":"house"}"#));
-        assert_eq!(sim.buildings.len(), 1);
-        let placed = &sim.buildings[0];
+        assert_eq!(sim.settlements.buildings.len(), 1);
+        let placed = &sim.settlements.buildings[0];
         assert_eq!((placed.x, placed.y), (40, 40));
         assert!(placed.is_complete());
         assert!(placed.owner_lineage.is_none());
@@ -86,7 +91,7 @@ mod tests {
     #[test]
     fn place_refuses_water_overlap_and_unknown_kinds() {
         let mut sim = Simulation::new(10);
-        sim.buildings.clear();
+        sim.settlements.buildings.clear();
         sim.grid.set(60, 60, Tile::Grass);
         sim.grid.set(61, 60, Tile::Water);
         assert!(
@@ -103,6 +108,6 @@ mod tests {
             !sim.apply_command_json(r#"{"cmd":"place_building","x":70,"y":70,"kind":"hut"}"#),
             "already built here"
         );
-        assert_eq!(sim.buildings.len(), 1);
+        assert_eq!(sim.settlements.buildings.len(), 1);
     }
 }

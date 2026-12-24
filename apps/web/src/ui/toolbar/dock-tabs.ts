@@ -58,10 +58,6 @@ export function isLargeBrush(value: number): boolean {
   return LARGE_BRUSH_SIZES.some(([, v]) => v === value) || value > (BRUSH_SIZES.at(-1)?.[1] ?? 0)
 }
 
-export function brushTiles(value: number): number {
-  return [...BRUSH_SIZES, ...LARGE_BRUSH_SIZES].find(([, v]) => v === value)?.[0] ?? value + 1
-}
-
 /**
  * The brush value one step from `value` in `direction` (+1 bigger), or null at the end of the sizes.
  * A value between two sizes steps to the nearest size in the direction asked for.

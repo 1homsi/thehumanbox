@@ -23,15 +23,6 @@ export function territoryTileKey(x: number, y: number): string {
   return `${x},${y}`
 }
 
-export function territoryTileToViewport(
-  x: number,
-  y: number,
-  originX: number,
-  originY: number,
-): [number, number] {
-  return [x - originX, y - originY]
-}
-
 export function buildTerritoryIndex(territory: Territory | undefined): TerritoryIndex {
   if (territory === cachedTerritory && cachedIndex) return cachedIndex
   const ownersByTile = new Map<string, string[]>()

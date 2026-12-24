@@ -1,6 +1,6 @@
 use super::super::ctx::ActionCtx;
 use crate::organism::skills::Skill;
-use crate::sim::civ::society::vacancy::is_home;
+use crate::sim::settlements::vacancy::is_home;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let worker = ctx.org();
@@ -16,6 +16,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     // A repair contract needs a resident at home with a coin to spare.
     let job = ctx
         .sim
+        .settlements
         .buildings
         .iter()
         .enumerate()
@@ -60,10 +61,10 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     };
     let id = worker.id.to_string();
     let amount = 0.06 + worker.skills.level(Skill::Building) * 0.09;
-    let roof = &mut ctx.sim.buildings[i];
+    let roof = &mut ctx.sim.settlements.buildings[i];
     roof.damage = (roof.damage_fraction() - amount).max(0.);
     roof.last_repair_tick = Some(ctx.tick);
-    ctx.sim.building_state_revision = ctx.sim.building_state_revision.wrapping_add(1);
+    ctx.sim.settlements.building_state_revision = ctx.sim.settlements.building_state_revision.wrapping_add(1);
     let customer = &mut ctx.sim.organisms[j];
     customer.wealth -= 1;
     customer.comfort = (customer.comfort + 0.05).min(1.);
@@ -71,7 +72,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     *trust = (*trust + 0.03).min(1.);
     ctx.org_mut().inv_wood -= 1;
     ctx.org_mut().wealth += 1;
-    ctx.sim.labor.entry(ctx.lid.clone()).or_default().receipts += 1;
+    ctx.sim.economy.labor.entry(ctx.lid.clone()).or_default().receipts += 1;
     ctx.think("mend roof for pay");
     ctx.event("life", "mend roof for pay");
     0.005
@@ -80,16 +81,14 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sim::{
-        buildings::{Building, BuildingKind},
-        simulation::Simulation,
-        spatial::SpatialIndex,
-    };
+    use crate::sim::settlements::buildings::{Building, BuildingKind};
+    use crate::sim::simulation::Simulation;
+    use crate::sim::spatial::SpatialIndex;
     fn street() -> Simulation {
         let mut s = Simulation::new(17);
         s.tick_count = 600;
         s.organisms.truncate(2);
-        s.buildings.clear();
+        s.settlements.buildings.clear();
         for o in &mut s.organisms {
             o.age = 2000;
             o.max_age = 4000;
@@ -115,7 +114,7 @@ mod tests {
             );
             b.condition = 1.;
             b.damage = 0.15 + i as f32 * 0.2;
-            s.buildings.push(b);
+            s.settlements.buildings.push(b);
         }
         s
     }
@@ -127,13 +126,13 @@ mod tests {
     fn repairs_the_worst_roof_and_pays_once() {
         let mut s = street();
         assert!(repair(&mut s) > 0.);
-        assert_eq!(s.buildings[0].damage, 0.15);
-        assert!(s.buildings[1].damage < 0.35);
-        assert!(s.buildings[1].is_repairing_at(600));
-        s.buildings[0].damage = 0.;
+        assert_eq!(s.settlements.buildings[0].damage, 0.15);
+        assert!(s.settlements.buildings[1].damage < 0.35);
+        assert!(s.settlements.buildings[1].is_repairing_at(600));
+        s.settlements.buildings[0].damage = 0.;
         assert_eq!(repair(&mut s), 0.);
         assert_eq!(s.organisms[0].inv_wood, 1);
-        assert_eq!(s.labor["oak"].receipts, 1);
+        assert_eq!(s.economy.labor["oak"].receipts, 1);
         assert_eq!((s.organisms[0].wealth, s.organisms[1].wealth), (4, 2));
     }
     #[test]

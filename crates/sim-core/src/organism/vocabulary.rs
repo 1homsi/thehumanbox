@@ -833,17 +833,6 @@ impl Vocabulary {
         self.set(i, &next);
     }
 
-    pub fn word_for<'a>(&'a self, concept: &'a str) -> &'a str {
-        let idx = concept_index();
-        if let Some(&i) = idx.get(concept) {
-            let w = self.text(i);
-            if !w.is_empty() {
-                return w;
-            }
-        }
-        concept
-    }
-
     /// The words this organism currently knows, keyed by concept.
     ///
     /// This is the view for anything that *reads* the vocabulary as
@@ -901,7 +890,8 @@ impl Vocabulary {
     /// the forgetting clock to 0 and `decay` treated each word as unused
     /// since tick 0. Never pass this to a consumer that treats the map
     /// as words; use [`Vocabulary::words`] there.
-    pub fn as_hashmap(&self) -> HashMap<String, String> {
+    #[cfg(test)]
+    pub(crate) fn as_hashmap(&self) -> HashMap<String, String> {
         let mut out = self.words();
         if self.last_used.iter().any(|&t| t != 0) {
             let packed = self
@@ -946,7 +936,8 @@ impl Vocabulary {
     }
 
     /// Length accessor for callers that previously did `.words.len()`.
-    pub fn len(&self) -> usize {
+    #[cfg(test)]
+    pub(crate) fn len(&self) -> usize {
         self.slots.iter().filter(|s| !s.is_empty()).count()
     }
 

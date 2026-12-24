@@ -17,13 +17,13 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         // the village brings it in; what the stores cannot take stays in hand.
         let lineage = ctx.org().lineage_id;
         let units = harvest.yield_units.saturating_add(extra);
-        let grain = (units as f32 * crate::sim::civ::land::village_stores::yield_factor(ctx.sim, &lineage))
+        let grain = (units as f32 * crate::sim::economy::village_stores::yield_factor(ctx.sim, &lineage))
             .round() as u32;
         let o = ctx.org_mut();
         o.inv_food = carried;
         let at = (ctx.ix, ctx.iy);
-        if !crate::sim::civ::land::village_carts::haul_harvest(ctx.sim, &lineage, at, grain) {
-            let left = crate::sim::civ::land::village_stores::deposit(ctx.sim, &lineage, grain);
+        if !crate::sim::economy::village_carts::haul_harvest(ctx.sim, &lineage, at, grain) {
+            let left = crate::sim::economy::village_stores::deposit(ctx.sim, &lineage, grain);
             let o = ctx.org_mut();
             o.inv_food = o.inv_food.saturating_add(left.min(255) as u8);
         }
@@ -46,21 +46,21 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sim::farming::agriculture::{CropKind, Farm};
+    use crate::sim::settlements::buildings::{Building, BuildingKind};
     use crate::sim::simulation::Simulation;
     use crate::sim::spatial::SpatialIndex;
-    use crate::sim::tech::agriculture::{CropKind, Farm};
-    use crate::sim::tech::buildings::{Building, BuildingKind};
 
     #[test]
     fn bringing_a_field_into_the_granary_leaves_the_worker_their_own_food() {
         let mut sim = Simulation::new(5_001);
-        sim.buildings.clear();
+        sim.settlements.buildings.clear();
         let lineage = sim.organisms[0].lineage_id;
         let (x, y) = (sim.organisms[0].x as i32, sim.organisms[0].y as i32);
         let mut granary = Building::new(1, BuildingKind::Granary, x + 3, y, Some(lineage.to_string()), 0);
         granary.condition = 1.0;
-        sim.buildings.push(granary);
-        sim.farms.push(Farm {
+        sim.settlements.buildings.push(granary);
+        sim.farming.farms.push(Farm {
             id: 1,
             x,
             y,
@@ -82,7 +82,10 @@ mod tests {
             apply(&mut ctx)
         };
         assert!(reward > 0.0);
-        assert!(sim.buildings[0].stock > 0, "the crop reached the granary");
+        assert!(
+            sim.settlements.buildings[0].stock > 0,
+            "the crop reached the granary"
+        );
         assert_eq!(sim.organisms[0].inv_food, 250);
     }
 }

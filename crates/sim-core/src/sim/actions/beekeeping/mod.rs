@@ -1,108 +1,57 @@
-pub mod add_brood_box;
-pub mod add_super;
-pub mod bottle_propolis;
-pub mod catch_swarm;
-pub mod clip_queen;
-pub mod count_dead_bees;
-pub mod extract_honey;
-pub mod feed_pollen_patty;
-pub mod feed_syrup;
-pub mod feed_water;
-pub mod feed_winter_patty;
-pub mod filter_honey;
-pub mod filter_wax;
-pub mod find_queen;
-pub mod harvest_super;
-pub mod hive_swarm;
-pub mod inspect_hive;
-pub mod inspect_landing_board;
-pub mod install_queen_excluder;
-pub mod insulate_hive;
-pub mod jar_honey;
-pub mod mark_queen;
-pub mod medicate_for_foulbrood;
-pub mod medicate_for_mite;
-pub mod merge_hive;
-pub mod moisture_check;
-pub mod mold_wax;
-pub mod process_royal_jelly;
-pub mod reduce_brood_box;
-pub mod reduce_super;
-pub mod remove_queen_excluder;
-pub mod render_wax;
-pub mod replace_bottom_board;
-pub mod replace_queen;
-pub mod reposition_hive;
-pub mod reuse_wax;
-pub mod scrape_burr_comb;
-pub mod scrape_floor_board;
-pub mod scrape_propolis;
-pub mod shake_swarm;
-pub mod shape_wax;
-pub mod smoke_hive;
-pub mod split_hive;
-pub mod store_pollen;
-pub mod store_propolis;
-pub mod store_royal_jelly;
-pub mod uncap_frame;
-pub mod ventilate_hive;
-pub mod wing_queen;
-pub mod winterize_hive;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        5280 => inspect_hive::apply(ctx),
-        5281 => smoke_hive::apply(ctx),
-        5282 => scrape_propolis::apply(ctx),
-        5283 => scrape_burr_comb::apply(ctx),
-        5284 => add_super::apply(ctx),
-        5285 => add_brood_box::apply(ctx),
-        5286 => reduce_super::apply(ctx),
-        5287 => reduce_brood_box::apply(ctx),
-        5288 => install_queen_excluder::apply(ctx),
-        5289 => remove_queen_excluder::apply(ctx),
-        5290 => find_queen::apply(ctx),
-        5291 => mark_queen::apply(ctx),
-        5292 => clip_queen::apply(ctx),
-        5293 => wing_queen::apply(ctx),
-        5294 => replace_queen::apply(ctx),
-        5295 => catch_swarm::apply(ctx),
-        5296 => shake_swarm::apply(ctx),
-        5297 => hive_swarm::apply(ctx),
-        5298 => split_hive::apply(ctx),
-        5299 => merge_hive::apply(ctx),
-        5300 => feed_syrup::apply(ctx),
-        5301 => feed_pollen_patty::apply(ctx),
-        5302 => feed_water::apply(ctx),
-        5303 => medicate_for_mite::apply(ctx),
-        5304 => medicate_for_foulbrood::apply(ctx),
-        5305 => harvest_super::apply(ctx),
-        5306 => uncap_frame::apply(ctx),
-        5307 => extract_honey::apply(ctx),
-        5308 => filter_honey::apply(ctx),
-        5309 => jar_honey::apply(ctx),
-        5310 => reuse_wax::apply(ctx),
-        5311 => render_wax::apply(ctx),
-        5312 => filter_wax::apply(ctx),
-        5313 => shape_wax::apply(ctx),
-        5314 => mold_wax::apply(ctx),
-        5315 => store_pollen::apply(ctx),
-        5316 => store_propolis::apply(ctx),
-        5317 => store_royal_jelly::apply(ctx),
-        5318 => process_royal_jelly::apply(ctx),
-        5319 => bottle_propolis::apply(ctx),
-        5320 => winterize_hive::apply(ctx),
-        5321 => insulate_hive::apply(ctx),
-        5322 => ventilate_hive::apply(ctx),
-        5323 => moisture_check::apply(ctx),
-        5324 => feed_winter_patty::apply(ctx),
-        5325 => inspect_landing_board::apply(ctx),
-        5326 => count_dead_bees::apply(ctx),
-        5327 => scrape_floor_board::apply(ctx),
-        5328 => replace_bottom_board::apply(ctx),
-        5329 => reposition_hive::apply(ctx),
+        5280 => ctx.handiwork("inspect hive", "inspect hive"),
+        5281 => ctx.handiwork("smoke hive", "smoke hive"),
+        5282 => ctx.handiwork("scrape propolis", "scrape propolis"),
+        5283 => ctx.handiwork("scrape burr comb", "scrape burr comb"),
+        5284 => ctx.handiwork("add super", "add super"),
+        5285 => ctx.handiwork("add brood box", "add brood box"),
+        5286 => ctx.handiwork("reduce super", "reduce super"),
+        5287 => ctx.handiwork("reduce brood box", "reduce brood box"),
+        5288 => ctx.handiwork("install queen excluder", "install queen excluder"),
+        5289 => ctx.handiwork("remove queen excluder", "remove queen excluder"),
+        5290 => ctx.handiwork("find queen", "find queen"),
+        5291 => ctx.handiwork("mark queen", "mark queen"),
+        5292 => ctx.handiwork("clip queen", "clip queen"),
+        5293 => ctx.handiwork("wing queen", "wing queen"),
+        5294 => ctx.handiwork("replace queen", "replace queen"),
+        5295 => ctx.handiwork("catch swarm", "catch swarm"),
+        5296 => ctx.handiwork("shake swarm", "shake swarm"),
+        5297 => ctx.handiwork("hive swarm", "hive swarm"),
+        5298 => ctx.handiwork("split hive", "split hive"),
+        5299 => ctx.handiwork("merge hive", "merge hive"),
+        5300 => ctx.handiwork("feed syrup", "feed syrup"),
+        5301 => ctx.handiwork("feed pollen patty", "feed pollen patty"),
+        5302 => ctx.handiwork("feed water", "feed water"),
+        5303 => ctx.handiwork("medicate for mite", "medicate for mite"),
+        5304 => ctx.handiwork("medicate for foulbrood", "medicate for foulbrood"),
+        5305 => ctx.handiwork("harvest super", "harvest super"),
+        5306 => ctx.handiwork("uncap frame", "uncap frame"),
+        5307 => ctx.handiwork("extract honey", "extract honey"),
+        5308 => ctx.handiwork("filter honey", "filter honey"),
+        5309 => ctx.handiwork("jar honey", "jar honey"),
+        5310 => ctx.handiwork("reuse wax", "reuse wax"),
+        5311 => ctx.handiwork("render wax", "render wax"),
+        5312 => ctx.handiwork("filter wax", "filter wax"),
+        5313 => ctx.handiwork("shape wax", "shape wax"),
+        5314 => ctx.handiwork("mold wax", "mold wax"),
+        5315 => ctx.handiwork("store pollen", "store pollen"),
+        5316 => ctx.handiwork("store propolis", "store propolis"),
+        5317 => ctx.handiwork("store royal jelly", "store royal jelly"),
+        5318 => ctx.handiwork("process royal jelly", "process royal jelly"),
+        5319 => ctx.handiwork("bottle propolis", "bottle propolis"),
+        5320 => ctx.handiwork("winterize hive", "winterize hive"),
+        5321 => ctx.handiwork("insulate hive", "insulate hive"),
+        5322 => ctx.handiwork("ventilate hive", "ventilate hive"),
+        5323 => ctx.handiwork("moisture check", "moisture check"),
+        5324 => ctx.handiwork("feed winter patty", "feed winter patty"),
+        5325 => ctx.handiwork("inspect landing board", "inspect landing board"),
+        5326 => ctx.handiwork("count dead bees", "count dead bees"),
+        5327 => ctx.handiwork("scrape floor board", "scrape floor board"),
+        5328 => ctx.handiwork("replace bottom board", "replace bottom board"),
+        5329 => ctx.handiwork("reposition hive", "reposition hive"),
         _ => 0.0,
     }
 }

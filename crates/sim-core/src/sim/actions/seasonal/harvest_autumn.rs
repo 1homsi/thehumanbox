@@ -2,7 +2,7 @@ use super::super::agriculture::farm_ops;
 use super::super::ctx::ActionCtx;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if ctx.sim.season() != crate::sim::civ::land::village_fields::HARVEST_SEASON {
+    if ctx.sim.season() != crate::sim::farming::village_fields::HARVEST_SEASON {
         return 0.0;
     }
     let Some(harvest) = farm_ops::harvest_crop(ctx.sim, ctx.idx, ctx.ix, ctx.iy) else {

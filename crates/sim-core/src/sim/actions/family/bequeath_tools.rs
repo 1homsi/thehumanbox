@@ -1,5 +1,6 @@
 use super::super::ctx::ActionCtx;
-use crate::sim::{age_stage::AgeStage, agents::lessons::close_kin};
+use crate::sim::people::age_stage::AgeStage;
+use crate::sim::people::lessons::close_kin;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let elder = ctx.org();

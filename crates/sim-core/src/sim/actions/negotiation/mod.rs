@@ -1,108 +1,57 @@
-pub mod absorb_pain;
-pub mod accelerate_negotiation;
-pub mod accept_offer;
-pub mod acknowledge_pain;
-pub mod address_breach;
-pub mod amend_clause;
-pub mod appeal_to_custom;
-pub mod appeal_to_fairness;
-pub mod appeal_to_law;
-pub mod appeal_to_pity;
-pub mod appeal_to_pride;
-pub mod bracket_pain;
-pub mod build_rapport;
-pub mod caucus_with_other_side;
-pub mod caucus_with_partner;
-pub mod commit_to_follow;
-pub mod compromise_clause;
-pub mod concede_clause;
-pub mod conclude_negotiation;
-pub mod cool_negotiation;
-pub mod counter_offer;
-pub mod deposit_settlement;
-pub mod draft_clause;
-pub mod draft_settlement;
-pub mod exchange_clause;
-pub mod extend_negotiation;
-pub mod follow_up;
-pub mod insist_clause;
-pub mod invoke_arbiter;
-pub mod invoke_authority;
-pub mod invoke_precedent;
-pub mod invoke_principle;
-pub mod invoke_witness;
-pub mod mediate_breach;
-pub mod mirror_partner;
-pub mod open_offer;
-pub mod pace_partner;
-pub mod pause_negotiation;
-pub mod read_settlement;
-pub mod reframe_position;
-pub mod reject_offer;
-pub mod release_pain;
-pub mod review_progress;
-pub mod seal_settlement;
-pub mod sign_settlement;
-pub mod strike_clause;
-pub mod swap_clause;
-pub mod table_offer;
-pub mod transfer_pain;
-pub mod validate_concern;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        5100 => open_offer::apply(ctx),
-        5101 => counter_offer::apply(ctx),
-        5102 => accept_offer::apply(ctx),
-        5103 => reject_offer::apply(ctx),
-        5104 => table_offer::apply(ctx),
-        5105 => caucus_with_partner::apply(ctx),
-        5106 => caucus_with_other_side::apply(ctx),
-        5107 => draft_clause::apply(ctx),
-        5108 => amend_clause::apply(ctx),
-        5109 => strike_clause::apply(ctx),
-        5110 => insist_clause::apply(ctx),
-        5111 => concede_clause::apply(ctx),
-        5112 => compromise_clause::apply(ctx),
-        5113 => exchange_clause::apply(ctx),
-        5114 => swap_clause::apply(ctx),
-        5115 => invoke_precedent::apply(ctx),
-        5116 => invoke_principle::apply(ctx),
-        5117 => invoke_authority::apply(ctx),
-        5118 => invoke_witness::apply(ctx),
-        5119 => invoke_arbiter::apply(ctx),
-        5120 => appeal_to_fairness::apply(ctx),
-        5121 => appeal_to_law::apply(ctx),
-        5122 => appeal_to_custom::apply(ctx),
-        5123 => appeal_to_pity::apply(ctx),
-        5124 => appeal_to_pride::apply(ctx),
-        5125 => build_rapport::apply(ctx),
-        5126 => mirror_partner::apply(ctx),
-        5127 => pace_partner::apply(ctx),
-        5128 => reframe_position::apply(ctx),
-        5129 => validate_concern::apply(ctx),
-        5130 => acknowledge_pain::apply(ctx),
-        5131 => bracket_pain::apply(ctx),
-        5132 => release_pain::apply(ctx),
-        5133 => absorb_pain::apply(ctx),
-        5134 => transfer_pain::apply(ctx),
-        5135 => pause_negotiation::apply(ctx),
-        5136 => cool_negotiation::apply(ctx),
-        5137 => extend_negotiation::apply(ctx),
-        5138 => accelerate_negotiation::apply(ctx),
-        5139 => conclude_negotiation::apply(ctx),
-        5140 => draft_settlement::apply(ctx),
-        5141 => read_settlement::apply(ctx),
-        5142 => sign_settlement::apply(ctx),
-        5143 => seal_settlement::apply(ctx),
-        5144 => deposit_settlement::apply(ctx),
-        5145 => follow_up::apply(ctx),
-        5146 => commit_to_follow::apply(ctx),
-        5147 => review_progress::apply(ctx),
-        5148 => address_breach::apply(ctx),
-        5149 => mediate_breach::apply(ctx),
+        5100 => ctx.pastime("open offer"),
+        5101 => ctx.pastime("counter offer"),
+        5102 => ctx.pastime("accept offer"),
+        5103 => ctx.pastime("reject offer"),
+        5104 => ctx.pastime("table offer"),
+        5105 => ctx.pastime("caucus with partner"),
+        5106 => ctx.pastime("caucus with other side"),
+        5107 => ctx.pastime("draft clause"),
+        5108 => ctx.pastime("amend clause"),
+        5109 => ctx.pastime("strike clause"),
+        5110 => ctx.pastime("insist clause"),
+        5111 => ctx.pastime("concede clause"),
+        5112 => ctx.pastime("compromise clause"),
+        5113 => ctx.pastime("exchange clause"),
+        5114 => ctx.pastime("swap clause"),
+        5115 => ctx.pastime("invoke precedent"),
+        5116 => ctx.pastime("invoke principle"),
+        5117 => ctx.pastime("invoke authority"),
+        5118 => ctx.pastime("invoke witness"),
+        5119 => ctx.pastime("invoke arbiter"),
+        5120 => ctx.pastime("appeal to fairness"),
+        5121 => ctx.pastime("appeal to law"),
+        5122 => ctx.pastime("appeal to custom"),
+        5123 => ctx.pastime("appeal to pity"),
+        5124 => ctx.pastime("appeal to pride"),
+        5125 => ctx.pastime("build rapport"),
+        5126 => ctx.pastime("mirror partner"),
+        5127 => ctx.pastime("pace partner"),
+        5128 => ctx.pastime("reframe position"),
+        5129 => ctx.pastime("validate concern"),
+        5130 => ctx.pastime("acknowledge pain"),
+        5131 => ctx.pastime("bracket pain"),
+        5132 => ctx.pastime("release pain"),
+        5133 => ctx.pastime("absorb pain"),
+        5134 => ctx.pastime("transfer pain"),
+        5135 => ctx.pastime("pause negotiation"),
+        5136 => ctx.pastime("cool negotiation"),
+        5137 => ctx.pastime("extend negotiation"),
+        5138 => ctx.pastime("accelerate negotiation"),
+        5139 => ctx.pastime("conclude negotiation"),
+        5140 => ctx.pastime("draft settlement"),
+        5141 => ctx.pastime("read settlement"),
+        5142 => ctx.pastime("sign settlement"),
+        5143 => ctx.pastime("seal settlement"),
+        5144 => ctx.pastime("deposit settlement"),
+        5145 => ctx.pastime("follow up"),
+        5146 => ctx.pastime("commit to follow"),
+        5147 => ctx.pastime("review progress"),
+        5148 => ctx.pastime("address breach"),
+        5149 => ctx.pastime("mediate breach"),
         _ => 0.0,
     }
 }

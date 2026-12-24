@@ -80,20 +80,6 @@ export function roadStyle(era: string | undefined): RoadStyle {
 }
 
 /**
- * Where a road cell continues: the four neighbours that hold a road (off the map counts as none).
- * `roads[row][col]` is the kind of a cell; any non-zero kind joins.
- */
-export function roadMask(roads: readonly ArrayLike<number>[], row: number, col: number): number {
-  const at = (r: number, c: number) => (roads[r]?.[c] ?? 0) !== 0
-  let mask = 0
-  if (at(row - 1, col)) mask |= ROAD_N
-  if (at(row, col + 1)) mask |= ROAD_E
-  if (at(row + 1, col)) mask |= ROAD_S
-  if (at(row, col - 1)) mask |= ROAD_W
-  return mask
-}
-
-/**
  * A bridge runs across the way the road goes: north to south when the road joins from above or below
  * and not from the sides (a bridge with no joins runs east to west).
  */

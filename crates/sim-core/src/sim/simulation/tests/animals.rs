@@ -184,25 +184,25 @@ fn wolf_encounters_keep_population_order_and_pack_defence_at_bucket_edges() {
 #[test]
 fn animal_population_does_not_respawn_without_living_adults() {
     let mut sim = Simulation::new(29);
-    sim.animals.clear();
+    sim.wildlife.animals.clear();
 
     let resident_indices = alive_resident_indices(&sim);
     sim.tick_animals(&resident_indices);
 
-    assert_eq!(sim.animals.iter().filter(|a| a.alive).count(), 0);
+    assert_eq!(sim.wildlife.animals.iter().filter(|a| a.alive).count(), 0);
 }
 
 #[test]
 fn dense_animal_clusters_stop_reproducing() {
     let mut sim = Simulation::new(31);
-    sim.animals.clear();
+    sim.wildlife.animals.clear();
     for i in 0..20 {
         let mut a = Animal::new(i, 50.0, 50.0, AnimalKind::Rabbit);
         a.energy = 0.95;
         a.last_reproduced = 0;
-        sim.animals.push(a);
+        sim.wildlife.animals.push(a);
     }
-    sim.next_animal_id = 100;
+    sim.wildlife.next_animal_id = 100;
     sim.tick_count = 5_000;
 
     let resident_indices = alive_resident_indices(&sim);
@@ -210,7 +210,7 @@ fn dense_animal_clusters_stop_reproducing() {
         sim.tick_animals(&resident_indices);
     }
 
-    let alive = sim.animals.iter().filter(|a| a.alive).count();
+    let alive = sim.wildlife.animals.iter().filter(|a| a.alive).count();
     assert!(
         alive <= 35,
         "dense cluster ran away to {alive} animals - carrying-capacity factor isn't working"
@@ -237,10 +237,10 @@ fn bonded_dog_still_comforts_living_owner_but_ignores_stale_dead_owner_entry() {
     owner.boredom = 0.5;
     owner.comfort = 0.5;
     sim.organisms.push(owner);
-    sim.animals.clear();
+    sim.wildlife.animals.clear();
     let mut dog = Animal::new(1, 50.0, 50.0, AnimalKind::Dog);
     dog.bonded_org = Some("owner".into());
-    sim.animals.push(dog);
+    sim.wildlife.animals.push(dog);
     sim.tick_count = 100;
     let resident_indices = alive_resident_indices(&sim);
 
@@ -287,10 +287,10 @@ fn archive_compaction_keeps_bonded_dog_owner_index_valid() {
         crate::organism::traits::Traits::default(),
     );
     sim.organisms.push(owner);
-    sim.animals.clear();
+    sim.wildlife.animals.clear();
     let mut dog = Animal::new(1, 50.0, 50.0, AnimalKind::Dog);
     dog.bonded_org = Some("owner".into());
-    sim.animals.push(dog);
+    sim.wildlife.animals.push(dog);
     sim.tick_count = 1199;
     sim.last_immigration_tick = 1199;
 
@@ -299,6 +299,7 @@ fn archive_compaction_keeps_bonded_dog_owner_index_valid() {
     assert_eq!(sim.organisms.len(), 801);
     assert_eq!(sim.organisms[800].id, "owner");
     assert!(sim
+        .wildlife
         .animals
         .iter()
         .any(|animal| animal.bonded_org.as_deref() == Some("owner")));
@@ -334,12 +335,12 @@ fn armed_kin_fight_back_and_kill_attacking_wolves() {
         let id = 90_000 + round;
         let mut wolf = Animal::new(id, 120.5, 90.0, AnimalKind::Wolf);
         wolf.energy = 0.3;
-        sim.animals.push(wolf);
+        sim.wildlife.animals.push(wolf);
         sim.tick();
-        if !sim.animals.iter().any(|a| a.id == id && a.alive) {
+        if !sim.wildlife.animals.iter().any(|a| a.id == id && a.alive) {
             killed += 1;
         }
-        sim.animals.retain(|a| a.id != id);
+        sim.wildlife.animals.retain(|a| a.id != id);
     }
     assert!(killed > 0, "armed defenders killed at least one wolf");
 }
@@ -349,7 +350,7 @@ fn armed_kin_fight_back_and_kill_attacking_wolves() {
 fn wild_bears_hibernate_through_winter() {
     use crate::organism::animal::{Animal, AnimalKind};
     let mut sim = Simulation::new(12);
-    sim.animals.clear();
+    sim.wildlife.animals.clear();
     // A quiet patch of grass far from everyone.
     for y in 20..30 {
         for x in 20..30 {
@@ -358,18 +359,25 @@ fn wild_bears_hibernate_through_winter() {
     }
     sim.organisms
         .retain(|o| (o.x - 25.0).det_hypot(o.y - 25.0) > 60.0);
-    sim.animals.push(Animal::new(9001, 25.0, 25.0, AnimalKind::Bear));
+    sim.wildlife
+        .animals
+        .push(Animal::new(9001, 25.0, 25.0, AnimalKind::Bear));
     sim.tick_count = crate::sim::config::SEASON_LENGTH * 2 + 5;
     for _ in 0..30 {
         sim.tick();
     }
-    let bear = sim.animals.iter().find(|a| a.id == 9001).expect("bear");
+    let bear = sim.wildlife.animals.iter().find(|a| a.id == 9001).expect("bear");
     assert!(bear.sleeping, "a wild bear sleeps in winter");
     assert_eq!((bear.x, bear.y), (25.0, 25.0), "and stays where it lay down");
     sim.tick_count = crate::sim::config::SEASON_LENGTH * 3 + 5;
     sim.tick();
     assert!(
-        !sim.animals.iter().find(|a| a.id == 9001).unwrap().sleeping,
+        !sim.wildlife
+            .animals
+            .iter()
+            .find(|a| a.id == 9001)
+            .unwrap()
+            .sleeping,
         "it wakes in spring"
     );
 }
@@ -387,12 +395,13 @@ fn birds_migrate_and_animals_breed_in_season() {
     for _ in 0..3 {
         sim.spawn_animal_of_kind(AnimalKind::Bird, 1);
     }
-    let before = sim.animals.iter().filter(|a| a.alive).count();
-    let max_id = sim.animals.iter().map(|a| a.id).max().unwrap_or(0);
+    let before = sim.wildlife.animals.iter().filter(|a| a.alive).count();
+    let max_id = sim.wildlife.animals.iter().map(|a| a.id).max().unwrap_or(0);
     for _ in 0..200 {
         sim.tick();
     }
     let birds: Vec<_> = sim
+        .wildlife
         .animals
         .iter()
         .filter(|a| a.alive && a.kind == AnimalKind::Bird)
@@ -401,6 +410,7 @@ fn birds_migrate_and_animals_breed_in_season() {
     assert!(birds.iter().all(|b| b.away), "every wild bird is away in winter");
     // Respawn floors may top up, but no young are born in winter.
     let born = sim
+        .wildlife
         .animals
         .iter()
         .filter(|a| a.id > max_id && a.kind != AnimalKind::Zombie)
@@ -409,7 +419,8 @@ fn birds_migrate_and_animals_breed_in_season() {
     sim.tick_count = crate::sim::config::SEASON_LENGTH * 3 + 5;
     sim.tick();
     assert!(
-        sim.animals
+        sim.wildlife
+            .animals
             .iter()
             .filter(|a| a.kind == AnimalKind::Bird)
             .all(|b| !b.away),
@@ -437,10 +448,10 @@ fn family_dogs_walk_home_and_sleep_by_the_hearth_at_night() {
     owner.home_x = 50.0;
     owner.home_y = 50.0;
     sim.organisms.push(owner);
-    sim.animals.clear();
+    sim.wildlife.animals.clear();
     let mut dog = Animal::new(1, 44.0, 44.0, AnimalKind::Dog);
     dog.bonded_org = Some("owner".into());
-    sim.animals.push(dog);
+    sim.wildlife.animals.push(dog);
     // Night: the last 30 percent of the day.
     sim.tick_count = 500;
 
@@ -448,7 +459,7 @@ fn family_dogs_walk_home_and_sleep_by_the_hearth_at_night() {
     let mut slept = false;
     for _ in 0..80 {
         sim.tick_animals(&resident_indices);
-        let dog = &sim.animals[0];
+        let dog = &sim.wildlife.animals[0];
         if dog.sleeping {
             slept = true;
             assert!(
@@ -464,7 +475,7 @@ fn family_dogs_walk_home_and_sleep_by_the_hearth_at_night() {
     // Morning: the dog wakes and goes back to following its owner.
     sim.tick_count = 100;
     sim.tick_animals(&resident_indices);
-    assert!(!sim.animals[0].sleeping);
+    assert!(!sim.wildlife.animals[0].sleeping);
 }
 
 #[test]
@@ -475,12 +486,14 @@ fn fish_with_schoolmates_drift_together_through_the_water() {
             sim.grid.set(x, y, Tile::Water);
         }
     }
-    sim.animals.clear();
+    sim.wildlife.animals.clear();
     for (id, x) in [(1usize, 46.0f32), (2, 50.0), (3, 54.0)] {
-        sim.animals.push(Animal::new(id, x, 50.0, AnimalKind::Fish));
+        sim.wildlife
+            .animals
+            .push(Animal::new(id, x, 50.0, AnimalKind::Fish));
     }
     let spread = |sim: &Simulation| {
-        let xs: Vec<f32> = sim.animals.iter().map(|a| a.x).collect();
+        let xs: Vec<f32> = sim.wildlife.animals.iter().map(|a| a.x).collect();
         xs.iter().cloned().fold(f32::MIN, f32::max) - xs.iter().cloned().fold(f32::MAX, f32::min)
     };
     let before = spread(&sim);
@@ -494,6 +507,7 @@ fn fish_with_schoolmates_drift_together_through_the_water() {
         spread(&sim)
     );
     assert!(sim
+        .wildlife
         .animals
         .iter()
         .all(|a| sim.grid.get(a.x as i32, a.y as i32) == Tile::Water));
@@ -502,21 +516,22 @@ fn fish_with_schoolmates_drift_together_through_the_water() {
 #[test]
 fn fishing_a_shoal_lands_a_fish_from_it() {
     let mut sim = Simulation::new(0xF15);
-    sim.animals.clear();
+    sim.wildlife.animals.clear();
     for i in 0..6usize {
-        sim.animals
+        sim.wildlife
+            .animals
             .push(Animal::new(i + 1, 30.0 + i as f32, 30.0, AnimalKind::Fish));
     }
     assert_eq!(sim.fish_school_near(30.0, 30.0), 6);
     sim.take_nearest_fish(30.0, 30.0);
-    assert_eq!(sim.animals.iter().filter(|a| a.alive).count(), 5);
+    assert_eq!(sim.wildlife.animals.iter().filter(|a| a.alive).count(), 5);
 }
 
 #[test]
 fn birds_that_fly_close_together_settle_on_one_heading() {
     let mut sim = Simulation::new(0xB12D);
     flatten_test_area(&mut sim, 50, 50);
-    sim.animals.clear();
+    sim.wildlife.animals.clear();
     for i in 0..8usize {
         let mut bird = Animal::new(
             i + 1,
@@ -525,11 +540,11 @@ fn birds_that_fly_close_together_settle_on_one_heading() {
             AnimalKind::Bird,
         );
         bird.heading = i as u8;
-        sim.animals.push(bird);
+        sim.wildlife.animals.push(bird);
     }
     let majority = |sim: &Simulation| {
         let mut votes = [0usize; 8];
-        for a in &sim.animals {
+        for a in &sim.wildlife.animals {
             votes[usize::from(a.heading % 8)] += 1;
         }
         votes.into_iter().max().unwrap_or(0)
@@ -557,14 +572,14 @@ fn people_kill_an_animal_only_for_a_reason() {
         o.inv_food = 0;
         o.give_tool(COAT);
         person(o);
-        sim.animals.clear();
+        sim.wildlife.animals.clear();
         let mut a = Animal::new(1, 100.0 + x, 100.0, kind);
         a.energy = energy;
-        sim.animals.push(a);
+        sim.wildlife.animals.push(a);
         for _ in 0..400 {
             sim.check_animal_catches();
         }
-        sim.animals.is_empty()
+        sim.wildlife.animals.is_empty()
     };
     let full = |o: &mut Organism| o.inv_food = 250;
     let hungry = |o: &mut Organism| o.energy = 0.3;
@@ -620,7 +635,7 @@ fn a_weapon_wears_when_it_brings_down_an_attacking_wolf() {
         sim.events.clear();
         let mut wolf = Animal::new(90_000 + round, 120.0, 90.0, AnimalKind::Wolf);
         wolf.energy = 0.3;
-        sim.animals = vec![wolf];
+        sim.wildlife.animals = vec![wolf];
         sim.tick_animals(&Default::default());
         let won = sim.events.iter().any(|e| e.detail.contains("killed the wolf"));
         fought_off += usize::from(won);
@@ -646,14 +661,14 @@ fn a_spear_that_breaks_on_the_first_rabbit_is_no_help_with_the_rest() {
             o.skills = Default::default();
             o.tools.clear();
             assert!(o.receive_gear(Gear::Spear, worn));
-            sim.game_wariness.clear();
-            sim.animals = (1..=12)
+            sim.wildlife.game_wariness.clear();
+            sim.wildlife.animals = (1..=12)
                 .map(|id| Animal::new(id, 120.0, 90.0, AnimalKind::Rabbit))
                 .collect();
             sim.check_animal_catches();
-            caught += 12 - sim.animals.iter().filter(|a| a.alive).count() as u64;
+            caught += 12 - sim.wildlife.animals.iter().filter(|a| a.alive).count() as u64;
         }
-        assert_eq!(sim.gear_tally.passing[1].landed, caught);
+        assert_eq!(sim.people.gear_tally.passing[1].landed, caught);
         caught
     };
     let (sound, worn_out) = (caught(0), caught(Gear::Spear.uses() - 1));

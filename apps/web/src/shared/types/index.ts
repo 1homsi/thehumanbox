@@ -805,7 +805,7 @@ export interface GridWire {
   roads?: [number, number, number][]
 }
 
-/** One of a tribe's customs, as the simulation tells it (sim `agents/customs_summary.rs`). */
+/** One of a tribe's customs, as the simulation tells it (sim `tribes/customs_summary.rs`). */
 export interface CustomWay {
   /** What the situation holds, as tags: `hungry`, `food_here`, `danger`; `calm` when nothing presses. */
   when: string[]

@@ -1,6 +1,8 @@
 //! A stranded resident can ask someone beside them for a packed meal.
 //! This is a transfer of inventory; normal eating still handles nutrition.
-use crate::sim::{agents::lessons::close_kin, simulation::Simulation, spatial::SpatialIndex};
+use crate::sim::people::lessons::close_kin;
+use crate::sim::simulation::Simulation;
+use crate::sim::spatial::SpatialIndex;
 
 const DELIVERY: &str = "bringing winter food";
 

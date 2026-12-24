@@ -1,6 +1,6 @@
 // Generations as people see them. The simulation stores a person's generation
 // from 0 (the founders); people count from 1 (the founders are the first
-// generation). See sim/agents/generations.rs.
+// generation). See sim/people/generations.rs.
 
 import { t } from '../../i18n'
 

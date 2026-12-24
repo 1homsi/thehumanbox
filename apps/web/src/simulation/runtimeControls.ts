@@ -1,5 +1,4 @@
 import type { CommandOutcome } from './command-outcome'
-import type { TimeControl } from './sandbox'
 
 export type RuntimeControl = 'pause' | 'resume' | 'speed'
 
@@ -124,17 +123,6 @@ export function reconcileRuntimeState(current: RuntimeState, result: RuntimeCont
     paused: typeof result.paused === 'boolean' ? result.paused : current.paused,
     speed: typeof result.speed === 'number' ? result.speed : current.speed,
   }
-}
-
-export function isRuntimeControlActive(
-  time: TimeControl | undefined,
-  paused: boolean,
-  speed: number,
-): boolean {
-  if (!time) return false
-  if (time.control === 'pause') return paused
-  if (time.control === 'resume') return !paused
-  return typeof time.mult === 'number' && Math.abs(time.mult - speed) < 0.001
 }
 
 export function parseRuntimeControlResult(httpOk: boolean, body: unknown): RuntimeControlResult {

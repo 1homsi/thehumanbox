@@ -222,7 +222,7 @@ pub(crate) struct OrgSave {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) food_seen: Option<(i32, i32, u64)>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(super) cairn_food: Option<crate::sim::simulation::waymarks::FoodWord>,
+    pub(super) cairn_food: Option<crate::sim::transport::waymarks::FoodWord>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) cairn_false: Option<(i32, i32, u64)>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -315,7 +315,7 @@ pub(super) fn mem_decode(m: HashMap<String, f32>) -> FxHashMap<(i32, i32), f32> 
 }
 
 pub(super) fn org_to_save(o: &Organism) -> OrgSave {
-    let slim = !o.alive && !crate::sim::growth::is_pending_birth(o);
+    let slim = !o.alive && !crate::sim::people::growth::is_pending_birth(o);
     OrgSave {
         id: o.id.to_string(),
         name: o.name.clone(),

@@ -1,12 +1,12 @@
 use super::super::ctx::ActionCtx;
-use crate::sim::government::{LawKind, FISCAL_CYCLE};
+use crate::sim::tribes::government::{LawKind, FISCAL_CYCLE};
 
 const TAX_RATE_STEP: f32 = 0.02;
 const MAX_TAX_RATE: f32 = 0.5;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let cycle = ctx.tick / FISCAL_CYCLE;
-    let Some(government) = ctx.sim.governments.get_mut(&ctx.lid) else {
+    let Some(government) = ctx.sim.tribes.governments.get_mut(&ctx.lid) else {
         ctx.think("there is no government able to levy a tax");
         return 0.0;
     };

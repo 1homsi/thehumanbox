@@ -1,5 +1,5 @@
 use super::super::ctx::ActionCtx;
-use crate::sim::age_stage::AgeStage;
+use crate::sim::people::age_stage::AgeStage;
 
 pub(crate) const COAT: &str = "winter_coat";
 

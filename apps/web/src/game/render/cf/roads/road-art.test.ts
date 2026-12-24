@@ -4,14 +4,12 @@ import {
   ROAD_E,
   ROAD_N,
   ROAD_S,
-  ROAD_TRACK,
   ROAD_W,
   RAIL_COLOR,
   bridgeCellPixels,
   bridgeIsVertical,
   isRoadPixel,
   roadCellPixels,
-  roadMask,
   roadStyle,
   roadStyleOfCode,
   roadStyleOfTier,
@@ -43,28 +41,6 @@ describe('dug irrigation channels', () => {
     expect(alone.some(([, , c]) => c === CANAL_WATER || c === '#7fb4d2')).toBe(true)
     expect(colourAt(alone, 0, 0)).toBeUndefined()
     expect(canalCellKey(ROAD_N)).not.toBe(canalCellKey(0))
-  })
-})
-
-describe('road joins', () => {
-  // A plus of road around (1, 1) on a 3x3 grid.
-  const roads = [
-    [0, ROAD_TRACK, 0],
-    [ROAD_TRACK, ROAD_TRACK, ROAD_TRACK],
-    [0, ROAD_TRACK, 0],
-  ]
-
-  it('joins a cell to each neighbour that holds a road', () => {
-    expect(roadMask(roads, 1, 1)).toBe(ROAD_N | ROAD_E | ROAD_S | ROAD_W)
-    expect(roadMask(roads, 1, 0)).toBe(ROAD_E)
-    expect(roadMask(roads, 0, 1)).toBe(ROAD_S)
-  })
-
-  it('treats the edge of the map as no road', () => {
-    // The top row of the plus has no road above it: no north join there.
-    expect(roadMask(roads, 0, 1) & ROAD_N).toBe(0)
-    // A lone cell in the corner joins to nothing.
-    expect(roadMask([[ROAD_TRACK]], 0, 0)).toBe(0)
   })
 })
 

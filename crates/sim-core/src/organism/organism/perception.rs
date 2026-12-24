@@ -3,7 +3,8 @@ use crate::organism::columns::NeighbourCols;
 use crate::world::grid::{HEIGHT, WIDTH};
 
 impl Organism {
-    pub fn perceive(
+    #[cfg(test)]
+    pub(crate) fn perceive(
         &self,
         grid: &WorldGrid,
         organisms: &[Organism],
@@ -328,7 +329,7 @@ impl Organism {
     pub(crate) fn has_shelter_within_reference(
         &self,
         grid: &WorldGrid,
-        buildings: &[crate::sim::buildings::Building],
+        buildings: &[crate::sim::settlements::buildings::Building],
         radius: i32,
     ) -> bool {
         let (ix, iy) = (self.x as i32, self.y as i32);
@@ -424,7 +425,7 @@ impl Organism {
     pub(crate) fn find_shelter_tile_reference(
         &self,
         grid: &WorldGrid,
-        buildings: &[crate::sim::buildings::Building],
+        buildings: &[crate::sim::settlements::buildings::Building],
         radius: i32,
     ) -> Option<(i32, i32)> {
         let (ix, iy) = (self.x as i32, self.y as i32);

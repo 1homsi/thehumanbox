@@ -15,7 +15,7 @@ fn open_ground(sim: &mut Simulation) {
         o.x = 10.0;
         o.y = 10.0;
     }
-    sim.animals.clear();
+    sim.wildlife.animals.clear();
 }
 
 #[test]
@@ -23,10 +23,13 @@ fn a_swarm_strips_the_crops_in_its_path() {
     let mut sim = Simulation::new(5);
     open_ground(&mut sim);
     assert!(sim.apply_command_json(r#"{"cmd":"plant","x":150,"y":150,"kind":"crop","radius":8}"#));
-    let before = sim.plantings.len();
+    let before = sim.farming.plantings.len();
     assert!(before > 20, "a field to strip: {before}");
     assert!(sim.apply_command_json(r#"{"cmd":"locusts","x":150,"y":150,"radius":14}"#));
-    assert!(sim.plantings.len() < before, "the swarm eats some of the field");
+    assert!(
+        sim.farming.plantings.len() < before,
+        "the swarm eats some of the field"
+    );
 }
 
 #[test]
@@ -50,23 +53,26 @@ fn a_swarm_halves_what_people_carry_and_leaves_them_alive() {
 fn birds_feast_on_a_swarm_while_deer_are_left_alone() {
     let mut sim = Simulation::new(5);
     open_ground(&mut sim);
-    let bird = Animal::new(sim.next_animal_id, 150.0, 150.0, AnimalKind::Bird);
-    sim.next_animal_id += 1;
-    let deer = Animal::new(sim.next_animal_id, 150.0, 151.0, AnimalKind::Deer);
-    sim.next_animal_id += 1;
-    sim.animals.push(bird);
-    sim.animals.push(deer);
-    sim.animals[0].energy = 0.4;
-    sim.animals[1].energy = 0.4;
+    let bird = Animal::new(sim.wildlife.next_animal_id, 150.0, 150.0, AnimalKind::Bird);
+    sim.wildlife.next_animal_id += 1;
+    let deer = Animal::new(sim.wildlife.next_animal_id, 150.0, 151.0, AnimalKind::Deer);
+    sim.wildlife.next_animal_id += 1;
+    sim.wildlife.animals.push(bird);
+    sim.wildlife.animals.push(deer);
+    sim.wildlife.animals[0].energy = 0.4;
+    sim.wildlife.animals[1].energy = 0.4;
     assert!(sim.apply_command_json(r#"{"cmd":"locusts","x":150,"y":150,"radius":6}"#));
-    assert!(sim.animals[0].energy > 0.4, "the bird feasts");
-    assert_eq!(sim.animals[1].energy, 0.4, "the deer is not fed by locusts");
+    assert!(sim.wildlife.animals[0].energy > 0.4, "the bird feasts");
+    assert_eq!(
+        sim.wildlife.animals[1].energy, 0.4,
+        "the deer is not fed by locusts"
+    );
 }
 
 #[test]
 fn a_swarm_over_bare_ground_is_a_failed_command() {
     let mut sim = Simulation::new(5);
     open_ground(&mut sim);
-    sim.plantings.clear();
+    sim.farming.plantings.clear();
     assert!(!sim.apply_command_json(r#"{"cmd":"locusts","x":150,"y":150,"radius":6}"#));
 }

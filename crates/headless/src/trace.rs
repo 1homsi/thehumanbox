@@ -32,7 +32,7 @@ pub(super) fn infer_event_type(org: &organism::organism::Organism) -> &'static s
 
 pub(super) fn write_trace_rows(sim: &Simulation, writer: &mut BufWriter<File>, trace_limit: usize) {
     let season = sim.season().to_string();
-    let weather = sim.weather.kind;
+    let weather = sim.nature.weather.kind;
     let mut written = 0usize;
 
     for org in sim.organisms.iter().filter(|o| o.alive) {

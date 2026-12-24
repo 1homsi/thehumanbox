@@ -118,7 +118,7 @@ fn main() {
         "EVERY must be at least STRIDE, or marks would be skipped"
     );
     let mut sim = Simulation::new(seed);
-    sim.stride = stride;
+    sim.pace.stride = stride;
     let chunk = (64 / stride).max(1);
     let mut known_by: BTreeMap<String, Vec<u64>> = BTreeMap::new();
     let mut ever: BTreeMap<String, BTreeSet<u32>> = BTreeMap::new();
@@ -222,14 +222,14 @@ fn main() {
             (Some(a), Some(b)) => alike(a, b),
             _ => 0.0,
         };
-        for t in &sim.treaties {
+        for t in &sim.war.treaties {
             let key = (t.lineage_a.to_string(), t.lineage_b.to_string(), t.signed_tick);
             if treaties.insert(key) {
                 met.insert(pair(&t.lineage_a, &t.lineage_b));
                 signed[usize::from(between(&t.lineage_a, &t.lineage_b) >= 0.25)] += 1;
             }
         }
-        for r in &sim.trade_routes {
+        for r in &sim.economy.trade_routes {
             let before = deliveries.insert(r.id, r.deliveries).unwrap_or(0);
             if r.deliveries > 0 {
                 met.insert(pair(&r.lineage_a, &r.lineage_b));
@@ -244,6 +244,7 @@ fn main() {
         words = tongues(&sim);
         mark = (sim.tick_count / every + 1) * every;
         let routes: BTreeSet<(&str, &str)> = sim
+            .economy
             .trade_routes
             .iter()
             .map(|r| (r.lineage_a.as_str(), r.lineage_b.as_str()))
@@ -301,17 +302,18 @@ fn main() {
             "readers": alive.iter().filter(|o| o.literacy >= 0.3).count(),
             "person_lost": person_lost, "farming_lost": farming_lost, "antibiotics_lost": antibiotics_lost,
             "tribe_lost": tribe_lost, "tribe_regained": tribe_regained, "tribe_farming_lost": tribe_farming_lost,
-            "books_written": sim.next_book_id - 1, "books": sim.books.len(), "shared_pairs": shared_pairs,
+            "books_written": sim.culture.next_book_id - 1, "books": sim.culture.books.len(), "shared_pairs": shared_pairs,
             "alike_partners": mean(understood_treaty), "alike_others": mean(understood_none),
             "treaties_shared": signed[1], "treaties_unshared": signed[0],
             "deliveries_shared": delivered[1], "deliveries_unshared": delivered[0],
-            "routes": sim.trade_routes.len(), "gifts": h.gifts_total,
+            "routes": sim.economy.trade_routes.len(), "gifts": h.gifts_total,
         });
         let grown: Vec<_> = alive.iter().filter(|o| o.age_stage().can_teach()).collect();
         let (agree, wordless) = own_tongue(&sim);
         let has = |o: &sim_core::organism::organism::Organism, what: &str| o.discoveries.contains(what);
         let buildings = |kinds: &[&str]| {
-            sim.buildings
+            sim.settlements
+                .buildings
                 .iter()
                 .filter(|b| b.is_operational() && kinds.contains(&b.kind.name()))
                 .count()
@@ -330,7 +332,7 @@ fn main() {
             "literacy_of_writing": grown.iter().filter(|o| has(o, "writing")).map(|o| f64::from(o.literacy)).sum::<f64>()
                 / grown.iter().filter(|o| has(o, "writing")).count().max(1) as f64,
             "tribes_writing": held.iter().filter(|(_, k)| k.iter().any(|&d| discovery_name(d) == "writing")).count(),
-            "tribes_bronze_on": held.keys().filter(|t| sim.era(t) >= sim_core::sim::era::Era::Bronze).count(),
+            "tribes_bronze_on": held.keys().filter(|t| sim.era(t) >= sim_core::sim::tribes::eras::Era::Bronze).count(),
             "schools": buildings(&["school"]), "libraries": buildings(&["library", "scribe", "university", "book_store", "bookstore"]),
             "scholars": grown.iter().filter(|o| matches!(o.specialty.as_deref(), Some("scholar" | "teacher" | "scribe" | "professor"))).count(),
         });

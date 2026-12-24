@@ -3,7 +3,7 @@
 
 use super::super::ctx::ActionCtx;
 use crate::organism::gear::Gear;
-use crate::sim::agents::lessons::close_kin;
+use crate::sim::people::lessons::close_kin;
 
 /// Wood left in the pack before someone makes a spare to trade.
 const WOOD_TO_SPARE: u8 = 2;
@@ -122,6 +122,6 @@ mod tests {
         assert_eq!(sim.organisms[0].tools["spear"], 2);
         assert_eq!(sim.organisms[1].tools["spear"], 1);
         assert_eq!(sim.organisms[0].inv_wood, 9, "wood went into nothing");
-        assert_eq!(sim.gear_tally.given, 1);
+        assert_eq!(sim.people.gear_tally.given, 1);
     }
 }

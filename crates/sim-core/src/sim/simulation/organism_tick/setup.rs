@@ -13,7 +13,7 @@ impl Simulation {
         let prev_inv_food = self.organisms[idx].inv_food;
         let prev_inv_water = self.organisms[idx].inv_water;
 
-        let weather_kind = self.weather.kind;
+        let weather_kind = self.nature.weather.kind;
         let tick_now = self.tick_count;
         self.organisms[idx].tick_inner_state(
             look.kin_near,
@@ -55,6 +55,7 @@ impl Simulation {
         {
             let (ox_i, oy_i) = (self.organisms[idx].x as i32, self.organisms[idx].y as i32);
             let rival_lid: Option<crate::intern::Sym> = self
+                .settlements
                 .tile_owner
                 .get(&(ox_i, oy_i))
                 .filter(|lid| **lid != self.organisms[idx].lineage_id)

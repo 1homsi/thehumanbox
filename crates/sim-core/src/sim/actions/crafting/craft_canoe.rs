@@ -4,7 +4,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     build(ctx, false)
 }
 
-/// Makes a raft or a canoe and leaves it on the bank (see `sim/tech/own_boats.rs`). A family with a boat
+/// Makes a raft or a canoe and leaves it on the bank (see `sim/transport/own_boats.rs`). A family with a boat
 /// already, or a bank with nothing to cross to, uses no wood: they only practise the craft.
 pub(super) fn build(ctx: &mut ActionCtx, raft: bool) -> f32 {
     if !ctx.water_near || ctx.org().inv_wood == 0 {

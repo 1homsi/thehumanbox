@@ -1,5 +1,5 @@
 use super::{Simulation, MAX_BRUSH_REACH};
-use crate::sim::world_events::push_event;
+use crate::sim::nature::world_events::push_event;
 use crate::world::grid::{HEIGHT, WIDTH};
 use rand::RngExt;
 
@@ -46,6 +46,7 @@ impl Simulation {
             given += 1;
         }
         let name = self
+            .tribes
             .lineage_names
             .get(&lineage)
             .cloned()
@@ -90,6 +91,7 @@ impl Simulation {
             moved += 1;
         }
         let name = self
+            .tribes
             .lineage_names
             .get(&lineage)
             .cloned()
@@ -163,11 +165,13 @@ impl Simulation {
             *warmth = (*warmth + 0.2).min(1.0);
         }
         let from = self
+            .tribes
             .lineage_names
             .get(giver.as_str())
             .cloned()
             .unwrap_or_else(|| "a tribe".into());
         let to = self
+            .tribes
             .lineage_names
             .get(taker.as_str())
             .cloned()

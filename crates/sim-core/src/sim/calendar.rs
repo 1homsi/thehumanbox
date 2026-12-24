@@ -12,8 +12,6 @@ use crate::sim::simulation::Simulation;
 
 /// Ticks in one year (four seasons).
 pub const YEAR_TICKS: u64 = YEAR_LENGTH_TICKS;
-/// Days in one season.
-pub const SEASON_DAYS: u64 = SEASON_LENGTH / DAY_LENGTH;
 
 /// A moment on the calendar, for display.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -54,7 +52,8 @@ pub fn date_at(tick: u64) -> CalendarDate {
 }
 
 /// An age in ticks, as fractional years.
-pub fn years_of(age_ticks: u64) -> f32 {
+#[cfg(test)]
+pub(crate) fn years_of(age_ticks: u64) -> f32 {
     age_ticks as f32 / YEAR_TICKS as f32
 }
 
@@ -72,12 +71,8 @@ impl Simulation {
         }
         let year = date_at(tick).year;
         let detail = format!("Year {year} begins. The seasons turn again.");
-        crate::sim::world_events::push_event(&mut self.events, tick, "calendar", "the sky", &detail);
-        self.headlines
-            .push_back((tick, format!("\u{1F4C5} Year {year} begins.")));
-        while self.headlines.len() > 80 {
-            self.headlines.pop_front();
-        }
+        crate::sim::nature::world_events::push_event(&mut self.events, tick, "calendar", "the sky", &detail);
+        self.add_headline((tick, format!("\u{1F4C5} Year {year} begins.")));
     }
 }
 

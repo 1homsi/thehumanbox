@@ -27,7 +27,7 @@ impl Simulation {
                 healed += 1;
             }
         }
-        for a in self.animals.iter_mut() {
+        for a in self.wildlife.animals.iter_mut() {
             if a.alive && (a.x - x).det_hypot(a.y - y) <= r {
                 if a.energy < 1.0 {
                     animals_fed += 1;
@@ -201,7 +201,7 @@ impl Simulation {
         } else {
             radius.min(MAX_BRUSH_REACH)
         };
-        let tech = crate::sim::tech::tech_tree::all_tech();
+        let tech = crate::sim::knowledge::tech_tree::all_tech();
         let tick = self.tick_count;
         let mut inspired = 0;
         let mut last_name = None;
@@ -478,8 +478,8 @@ impl Simulation {
             radius.min(MAX_BRUSH_REACH)
         };
         let mut tamed = 0;
-        for ai in 0..self.animals.len() {
-            let a = &self.animals[ai];
+        for ai in 0..self.wildlife.animals.len() {
+            let a = &self.wildlife.animals[ai];
             if !a.alive
                 || !matches!(a.kind, AnimalKind::Wolf | AnimalKind::Bear)
                 || (a.x - x).det_hypot(a.y - y) > r
@@ -497,7 +497,7 @@ impl Simulation {
                         .total_cmp(&(q.x - ax).det_hypot(q.y - ay))
                 })
                 .map(|o| o.id.to_string());
-            let a = &mut self.animals[ai];
+            let a = &mut self.wildlife.animals[ai];
             a.kind = AnimalKind::Dog;
             a.energy = 1.0;
             a.bonded_org = owner;

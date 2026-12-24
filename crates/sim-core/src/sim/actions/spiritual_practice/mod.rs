@@ -1,106 +1,56 @@
-pub mod ask_dream_guidance;
-pub mod augur_birds;
-pub mod beat_drum;
-pub mod bless_child;
-pub mod bless_field;
-pub mod bless_house;
-pub mod bless_meal;
-pub mod bless_seed;
-pub mod bless_traveler;
-pub mod blow_conch;
-pub mod bone_reading;
-pub mod call_ancestor;
-pub mod chant_mantra;
-pub mod circumambulate_shrine;
-pub mod divination_throw;
-pub mod dream_interpret;
-pub mod exorcise_spirit;
-pub mod fast_dawn_to_dusk;
-pub mod fast_silent;
-pub mod fast_three_days;
-pub mod fire_walk;
-pub mod leaf_reading;
-pub mod libation_to_ancestor;
-pub mod light_hearth_lamp;
-pub mod light_oil_lamp;
-pub mod light_votive_candle;
-pub mod meditate_eyes_open;
-pub mod meditate_lying;
-pub mod meditate_sitting;
-pub mod meditate_walking;
-pub mod offer_flowers;
-pub mod offer_grain;
-pub mod offer_incense;
-pub mod offer_water;
-pub mod pilgrim_walk;
-pub mod pray_at_dawn;
-pub mod pray_at_dusk;
-pub mod pray_at_midnight;
-pub mod read_clouds;
-pub mod read_omens;
-pub mod recite_sutra;
-pub mod ring_bell;
-pub mod seek_vision;
-pub mod shamanic_dance;
-pub mod sound_horn;
-pub mod strike_gong;
-pub mod trance_dance;
-pub mod vow_silence;
-pub mod vow_simplicity;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        1500 => pray_at_dawn::apply(ctx),
-        1501 => pray_at_dusk::apply(ctx),
-        1502 => pray_at_midnight::apply(ctx),
-        1503 => chant_mantra::apply(ctx),
-        1504 => recite_sutra::apply(ctx),
-        1505 => meditate_walking::apply(ctx),
-        1506 => meditate_sitting::apply(ctx),
-        1507 => meditate_lying::apply(ctx),
-        1508 => meditate_eyes_open::apply(ctx),
-        1509 => fast_dawn_to_dusk::apply(ctx),
-        1510 => fast_three_days::apply(ctx),
-        1511 => fast_silent::apply(ctx),
-        1512 => vow_silence::apply(ctx),
-        1513 => vow_simplicity::apply(ctx),
-        1514 => pilgrim_walk::apply(ctx),
-        1515 => circumambulate_shrine::apply(ctx),
-        1516 => offer_incense::apply(ctx),
-        1517 => offer_flowers::apply(ctx),
-        1518 => offer_grain::apply(ctx),
-        1519 => offer_water::apply(ctx),
-        1520 => libation_to_ancestor::apply(ctx),
-        1521 => light_votive_candle::apply(ctx),
-        1522 => light_oil_lamp::apply(ctx),
-        1523 => light_hearth_lamp::apply(ctx),
-        1524 => ring_bell::apply(ctx),
-        1525 => strike_gong::apply(ctx),
-        1526 => sound_horn::apply(ctx),
-        1527 => blow_conch::apply(ctx),
-        1528 => beat_drum::apply(ctx),
-        1529 => shamanic_dance::apply(ctx),
-        1530 => trance_dance::apply(ctx),
-        1531 => fire_walk::apply(ctx),
-        1532 => leaf_reading::apply(ctx),
-        1533 => bone_reading::apply(ctx),
-        1534 => dream_interpret::apply(ctx),
-        1535 => divination_throw::apply(ctx),
-        1536 => read_omens::apply(ctx),
-        1537 => augur_birds::apply(ctx),
-        1538 => read_clouds::apply(ctx),
-        1539 => bless_house::apply(ctx),
-        1540 => bless_field::apply(ctx),
-        1541 => bless_traveler::apply(ctx),
-        1542 => bless_child::apply(ctx),
-        1543 => bless_meal::apply(ctx),
-        1544 => bless_seed::apply(ctx),
-        1545 => exorcise_spirit::apply(ctx),
-        1546 => ask_dream_guidance::apply(ctx),
-        1547 => call_ancestor::apply(ctx),
-        1548 => seek_vision::apply(ctx),
+        1500 => ctx.pastime("pray at dawn"),
+        1501 => ctx.pastime("pray at dusk"),
+        1502 => ctx.pastime("pray at midnight"),
+        1503 => ctx.pastime("chant mantra"),
+        1504 => ctx.pastime("recite sutra"),
+        1505 => ctx.pastime("meditate walking"),
+        1506 => ctx.pastime("meditate sitting"),
+        1507 => ctx.pastime("meditate lying"),
+        1508 => ctx.pastime("meditate eyes open"),
+        1509 => ctx.pastime("fast dawn to dusk"),
+        1510 => ctx.pastime("fast three days"),
+        1511 => ctx.pastime("fast silent"),
+        1512 => ctx.pastime("vow silence"),
+        1513 => ctx.pastime("vow simplicity"),
+        1514 => ctx.pastime("pilgrim walk"),
+        1515 => ctx.pastime("circumambulate shrine"),
+        1516 => ctx.pastime("offer incense"),
+        1517 => ctx.pastime("offer flowers"),
+        1518 => ctx.pastime("offer grain"),
+        1519 => ctx.pastime("offer water"),
+        1520 => ctx.pastime("libation to ancestor"),
+        1521 => ctx.pastime("light votive candle"),
+        1522 => ctx.pastime("light oil lamp"),
+        1523 => ctx.pastime("light hearth lamp"),
+        1524 => ctx.pastime("ring bell"),
+        1525 => ctx.pastime("strike gong"),
+        1526 => ctx.pastime("sound horn"),
+        1527 => ctx.pastime("blow conch"),
+        1528 => ctx.pastime("beat drum"),
+        1529 => ctx.pastime("shamanic dance"),
+        1530 => ctx.pastime("trance dance"),
+        1531 => ctx.pastime("fire walk"),
+        1532 => ctx.pastime("leaf reading"),
+        1533 => ctx.pastime("bone reading"),
+        1534 => ctx.pastime("dream interpret"),
+        1535 => ctx.pastime("divination throw"),
+        1536 => ctx.pastime("read omens"),
+        1537 => ctx.pastime("augur birds"),
+        1538 => ctx.pastime("read clouds"),
+        1539 => ctx.pastime("bless house"),
+        1540 => ctx.pastime("bless field"),
+        1541 => ctx.pastime("bless traveler"),
+        1542 => ctx.pastime("bless child"),
+        1543 => ctx.pastime("bless meal"),
+        1544 => ctx.pastime("bless seed"),
+        1545 => ctx.pastime("exorcise spirit"),
+        1546 => ctx.pastime("ask dream guidance"),
+        1547 => ctx.pastime("call ancestor"),
+        1548 => ctx.pastime("seek vision"),
         _ => 0.0,
     }
 }

@@ -1,108 +1,57 @@
-pub mod abstain_proposal;
-pub mod accept_deprecation;
-pub mod approve_review;
-pub mod arbitrate_consensus;
-pub mod archive_old_version;
-pub mod audit_dead_code;
-pub mod break_quorum;
-pub mod canary_upgrade;
-pub mod checksum_shard;
-pub mod cite_proposal;
-pub mod defer_optional;
-pub mod deprecate_api;
-pub mod destroy_subagent;
-pub mod endorse_proposal;
-pub mod fork_consensus;
-pub mod garbage_collect;
-pub mod heal_quorum;
-pub mod iterate_review;
-pub mod mark_obsolete_version;
-pub mod merge_shard;
-pub mod migrate_schema;
-pub mod monitor_subagent;
-pub mod pilot_upgrade;
-pub mod prioritize_critical;
-pub mod propose_upgrade;
-pub mod prune_dead_references;
-pub mod prune_obsolete_modules;
-pub mod prune_orphan_pointers;
-pub mod rebalance_shard;
-pub mod redistribute_load;
-pub mod refactor_codebase;
-pub mod refactor_protocol;
-pub mod refactor_schema;
-pub mod reject_deprecation;
-pub mod reject_review;
-pub mod rejoin_consensus;
-pub mod request_review;
-pub mod reserve_capacity;
-pub mod retire_schema;
-pub mod retrieve_subagent;
-pub mod return_review;
-pub mod rollback_upgrade;
-pub mod rollout_upgrade;
-pub mod shard_workload;
-pub mod spawn_subagent;
-pub mod task_subagent;
-pub mod throttle_load;
-pub mod verify_shard;
-pub mod veto_proposal;
-pub mod vote_proposal;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        4920 => spawn_subagent::apply(ctx),
-        4921 => destroy_subagent::apply(ctx),
-        4922 => monitor_subagent::apply(ctx),
-        4923 => task_subagent::apply(ctx),
-        4924 => retrieve_subagent::apply(ctx),
-        4925 => fork_consensus::apply(ctx),
-        4926 => rejoin_consensus::apply(ctx),
-        4927 => arbitrate_consensus::apply(ctx),
-        4928 => break_quorum::apply(ctx),
-        4929 => heal_quorum::apply(ctx),
-        4930 => redistribute_load::apply(ctx),
-        4931 => throttle_load::apply(ctx),
-        4932 => prioritize_critical::apply(ctx),
-        4933 => defer_optional::apply(ctx),
-        4934 => reserve_capacity::apply(ctx),
-        4935 => shard_workload::apply(ctx),
-        4936 => merge_shard::apply(ctx),
-        4937 => rebalance_shard::apply(ctx),
-        4938 => verify_shard::apply(ctx),
-        4939 => checksum_shard::apply(ctx),
-        4940 => refactor_codebase::apply(ctx),
-        4941 => refactor_protocol::apply(ctx),
-        4942 => refactor_schema::apply(ctx),
-        4943 => migrate_schema::apply(ctx),
-        4944 => retire_schema::apply(ctx),
-        4945 => garbage_collect::apply(ctx),
-        4946 => prune_dead_references::apply(ctx),
-        4947 => prune_orphan_pointers::apply(ctx),
-        4948 => prune_obsolete_modules::apply(ctx),
-        4949 => audit_dead_code::apply(ctx),
-        4950 => archive_old_version::apply(ctx),
-        4951 => mark_obsolete_version::apply(ctx),
-        4952 => deprecate_api::apply(ctx),
-        4953 => accept_deprecation::apply(ctx),
-        4954 => reject_deprecation::apply(ctx),
-        4955 => propose_upgrade::apply(ctx),
-        4956 => pilot_upgrade::apply(ctx),
-        4957 => rollout_upgrade::apply(ctx),
-        4958 => rollback_upgrade::apply(ctx),
-        4959 => canary_upgrade::apply(ctx),
-        4960 => vote_proposal::apply(ctx),
-        4961 => abstain_proposal::apply(ctx),
-        4962 => veto_proposal::apply(ctx),
-        4963 => endorse_proposal::apply(ctx),
-        4964 => cite_proposal::apply(ctx),
-        4965 => request_review::apply(ctx),
-        4966 => return_review::apply(ctx),
-        4967 => approve_review::apply(ctx),
-        4968 => reject_review::apply(ctx),
-        4969 => iterate_review::apply(ctx),
+        4920 => ctx.pastime("spawn subagent"),
+        4921 => ctx.pastime("destroy subagent"),
+        4922 => ctx.pastime("monitor subagent"),
+        4923 => ctx.pastime("task subagent"),
+        4924 => ctx.pastime("retrieve subagent"),
+        4925 => ctx.pastime("fork consensus"),
+        4926 => ctx.pastime("rejoin consensus"),
+        4927 => ctx.pastime("arbitrate consensus"),
+        4928 => ctx.pastime("break quorum"),
+        4929 => ctx.pastime("heal quorum"),
+        4930 => ctx.pastime("redistribute load"),
+        4931 => ctx.pastime("throttle load"),
+        4932 => ctx.pastime("prioritize critical"),
+        4933 => ctx.pastime("defer optional"),
+        4934 => ctx.pastime("reserve capacity"),
+        4935 => ctx.pastime("shard workload"),
+        4936 => ctx.pastime("merge shard"),
+        4937 => ctx.pastime("rebalance shard"),
+        4938 => ctx.pastime("verify shard"),
+        4939 => ctx.pastime("checksum shard"),
+        4940 => ctx.pastime("refactor codebase"),
+        4941 => ctx.pastime("refactor protocol"),
+        4942 => ctx.pastime("refactor schema"),
+        4943 => ctx.pastime("migrate schema"),
+        4944 => ctx.pastime("retire schema"),
+        4945 => ctx.pastime("garbage collect"),
+        4946 => ctx.pastime("prune dead references"),
+        4947 => ctx.pastime("prune orphan pointers"),
+        4948 => ctx.pastime("prune obsolete modules"),
+        4949 => ctx.pastime("audit dead code"),
+        4950 => ctx.pastime("archive old version"),
+        4951 => ctx.pastime("mark obsolete version"),
+        4952 => ctx.pastime("deprecate api"),
+        4953 => ctx.pastime("accept deprecation"),
+        4954 => ctx.pastime("reject deprecation"),
+        4955 => ctx.pastime("propose upgrade"),
+        4956 => ctx.pastime("pilot upgrade"),
+        4957 => ctx.pastime("rollout upgrade"),
+        4958 => ctx.pastime("rollback upgrade"),
+        4959 => ctx.pastime("canary upgrade"),
+        4960 => ctx.pastime("vote proposal"),
+        4961 => ctx.pastime("abstain proposal"),
+        4962 => ctx.pastime("veto proposal"),
+        4963 => ctx.pastime("endorse proposal"),
+        4964 => ctx.pastime("cite proposal"),
+        4965 => ctx.pastime("request review"),
+        4966 => ctx.pastime("return review"),
+        4967 => ctx.pastime("approve review"),
+        4968 => ctx.pastime("reject review"),
+        4969 => ctx.pastime("iterate review"),
         _ => 0.0,
     }
 }

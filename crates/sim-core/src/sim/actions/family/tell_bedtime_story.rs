@@ -1,6 +1,8 @@
 use super::super::ctx::ActionCtx;
 use crate::organism::organism::Organism;
-use crate::sim::{age_stage::AgeStage, agents::lessons::close_kin, config::DAY_LENGTH};
+use crate::sim::config::DAY_LENGTH;
+use crate::sim::people::age_stage::AgeStage;
+use crate::sim::people::lessons::close_kin;
 
 pub(crate) fn can_tell(narrator: &Organism, day: u64) -> bool {
     matches!(

@@ -1,6 +1,6 @@
 use super::Simulation;
-use crate::sim::civ::progress::eras::{Era, LADDER};
-use crate::sim::world_events::push_event;
+use crate::sim::nature::world_events::push_event;
+use crate::sim::tribes::eras::{Era, LADDER};
 
 impl Simulation {
     /// A tribe founded already knowing the discoveries of an age: a family settles where you click, and its
@@ -41,8 +41,8 @@ impl Simulation {
             .filter(|e| living >= e.population_gate(limit))
             .last();
         if let Some(reached) = reached {
-            self.lineage_eras.insert(lineage, reached);
-            self.lineage_era_since.insert(lineage, self.tick_count);
+            self.tribes.lineage_eras.insert(lineage, reached);
+            self.tribes.lineage_era_since.insert(lineage, self.tick_count);
         }
         push_event(
             &mut self.events,
@@ -60,8 +60,8 @@ impl Simulation {
 
 #[cfg(test)]
 mod tests {
-    use crate::sim::civ::progress::eras::{Era, LADDER};
     use crate::sim::simulation::Simulation;
+    use crate::sim::tribes::eras::{Era, LADDER};
 
     #[test]
     fn a_bronze_age_tribe_knows_what_the_stone_and_bronze_ages_knew() {
@@ -96,8 +96,8 @@ mod tests {
         assert!(living >= Era::Bronze.population_gate(sim.population_limit()));
         assert!(sim.apply_command_json(r#"{"cmd":"era_tribe","x":100.0,"y":100.0,"era":"bronze"}"#));
         let lineage = sim.organisms[before].lineage_id;
-        assert_eq!(sim.lineage_eras.get(&lineage), Some(&Era::Bronze));
-        assert_eq!(sim.lineage_era_since.get(&lineage), Some(&7_000));
+        assert_eq!(sim.tribes.lineage_eras.get(&lineage), Some(&Era::Bronze));
+        assert_eq!(sim.tribes.lineage_era_since.get(&lineage), Some(&7_000));
     }
 
     #[test]
@@ -110,7 +110,7 @@ mod tests {
         assert!(sim.apply_command_json(r#"{"cmd":"era_tribe","x":100.0,"y":100.0,"era":"rebirth"}"#));
         let lineage = sim.organisms[before].lineage_id;
         let living = sim.organisms.iter().filter(|o| o.alive).count();
-        let era = sim.lineage_eras[&lineage];
+        let era = sim.tribes.lineage_eras[&lineage];
         assert!(era < Era::Rebirth);
         assert!(living >= era.population_gate(limit));
         assert!(era

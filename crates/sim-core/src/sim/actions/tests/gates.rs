@@ -63,7 +63,9 @@ fn era_and_profession_unlock_modern_technology_actions() {
     assert!(!actions_for(&sim, idx)
         .iter()
         .any(|action| (840..=889).contains(action)));
-    sim.lineage_eras.insert(lineage.to_string().into(), Era::Modern);
+    sim.tribes
+        .lineage_eras
+        .insert(lineage.to_string().into(), Era::Modern);
     assert!(actions_for(&sim, idx)
         .iter()
         .any(|action| (840..=889).contains(action)));
@@ -74,7 +76,8 @@ fn research_actions_require_an_operational_owned_workspace() {
     let mut sim = Simulation::new(13);
     let idx = 0;
     let lineage = sim.organisms[idx].lineage_id;
-    sim.lineage_eras
+    sim.tribes
+        .lineage_eras
         .insert(lineage.to_string().into(), Era::Information);
     sim.organisms[idx].age = sim.organisms[idx].max_age / 2;
     sim.organisms[idx].specialty = Some("programmer".to_string());
@@ -96,18 +99,18 @@ fn research_actions_require_an_operational_owned_workspace() {
 
     lab.condition = 1.0;
     lab.decorative = true;
-    sim.buildings.push(lab);
+    sim.settlements.buildings.push(lab);
     assert!(!actions_for(&sim, idx)
         .iter()
         .any(|action| (5520..=5569).contains(action)));
 
-    sim.buildings[0].decorative = false;
-    sim.buildings[0].owner_lineage = Some("other-lineage".to_string().into());
+    sim.settlements.buildings[0].decorative = false;
+    sim.settlements.buildings[0].owner_lineage = Some("other-lineage".to_string().into());
     assert!(!actions_for(&sim, idx)
         .iter()
         .any(|action| (5520..=5569).contains(action)));
 
-    sim.buildings[0].owner_lineage = Some(sim.organisms[idx].lineage_id);
+    sim.settlements.buildings[0].owner_lineage = Some(sim.organisms[idx].lineage_id);
     assert!(actions_for(&sim, idx)
         .iter()
         .any(|action| (5520..=5569).contains(action)));
@@ -139,7 +142,9 @@ fn formal_astronomy_and_cartography_require_era_training_and_context() {
     let mut sim = Simulation::new(0xA570);
     let idx = 0;
     let lineage = sim.organisms[idx].lineage_id;
-    sim.lineage_eras.insert(lineage.to_string().into(), Era::Iron);
+    sim.tribes
+        .lineage_eras
+        .insert(lineage.to_string().into(), Era::Iron);
     sim.organisms[idx].age = sim.organisms[idx].max_age / 2;
     sim.organisms[idx].specialty = Some("scholar".to_string());
     sim.organisms[idx].literacy = 0.4;
@@ -159,7 +164,7 @@ fn formal_astronomy_and_cartography_require_era_training_and_context() {
         sim.tick_count,
     );
     observatory.condition = 1.0;
-    sim.buildings.push(observatory);
+    sim.settlements.buildings.push(observatory);
 
     let actions = actions_for(&sim, idx);
     assert!(actions.contains(&68));
@@ -186,7 +191,9 @@ fn stranger_gated_actions_in_the_436_range_are_reachable_without_kin() {
     let mut sim = Simulation::new(0xB0A7);
     let idx = 0;
     let lineage = sim.organisms[idx].lineage_id;
-    sim.lineage_eras.insert(lineage.to_string().into(), Era::Medieval);
+    sim.tribes
+        .lineage_eras
+        .insert(lineage.to_string().into(), Era::Medieval);
 
     // Adult, wealthy enough to qualify, with the two discoveries band 446
     // requires. `move_other_organisms_far_away` clears the default roster
@@ -267,7 +274,7 @@ fn pre_stone_cannot_bypass_advanced_build_farming_or_siege_gates() {
         sim.tick_count,
     );
     barracks.condition = 1.0;
-    sim.buildings.push(barracks);
+    sim.settlements.buildings.push(barracks);
 
     sim.organisms[idx].specialty = Some("builder".to_string());
     assert!(

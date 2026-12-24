@@ -373,9 +373,9 @@ mod tests {
     /// sorted), for every kind in odd states.
     #[test]
     fn typed_buildings_encode_like_the_value_frame() {
-        use crate::sim::buildings::{Building, BuildingKind};
+        use crate::sim::settlements::buildings::{Building, BuildingKind};
         let mut sim = Simulation::new(42);
-        sim.buildings.clear();
+        sim.settlements.buildings.clear();
         sim.tick_count = 5_000;
         for (i, kind) in BuildingKind::all().iter().enumerate() {
             let owner = (i % 3 != 0).then(|| format!("lineage-{}", i % 5));
@@ -395,7 +395,7 @@ mod tests {
                 }
                 _ => {}
             }
-            sim.buildings.push(b);
+            sim.settlements.buildings.push(b);
         }
         // Through `Value` the grid's byte layers turn into number arrays; this test is about buildings.
         let mut typed = sim.state_frame();

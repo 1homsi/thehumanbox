@@ -333,7 +333,8 @@ impl Organism {
     /// depend on the order they are listed in). `OrgJson` and its serde
     /// output stay as they are for the detail API; the tests keep the two in
     /// step.
-    pub fn to_json_value_with(&self, include_cold: bool) -> serde_json::Value {
+    #[cfg(test)]
+    pub(crate) fn to_json_value_with(&self, include_cold: bool) -> serde_json::Value {
         self.to_json_value_with_options(include_cold, true)
     }
 

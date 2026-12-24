@@ -1,6 +1,6 @@
 use super::super::ctx::ActionCtx;
 use super::{start_project, ProjectSpec};
-use crate::sim::tech::buildings::BuildingKind;
+use crate::sim::settlements::buildings::BuildingKind;
 use crate::world::tiles::Tile;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {

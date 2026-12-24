@@ -1,108 +1,57 @@
-pub mod airway_open;
-pub mod apply_tourniquet;
-pub mod arrive_scene;
-pub mod backboard_carry;
-pub mod breach_door;
-pub mod breach_wall;
-pub mod breach_window;
-pub mod brief_team;
-pub mod call_emergency;
-pub mod chair_carry;
-pub mod chest_compression;
-pub mod climb_ladder;
-pub mod debrief_team;
-pub mod defibrillate_aed;
-pub mod document_call;
-pub mod establish_command;
-pub mod evacuate_patient;
-pub mod exterior_attack;
-pub mod extinguish_small_fire;
-pub mod firefighter_carry;
-pub mod interior_attack;
-pub mod investigate_origin;
-pub mod lay_ladder;
-pub mod mark_perimeter;
-pub mod overhaul_post_fire;
-pub mod pressure_dressing;
-pub mod primary_search;
-pub mod rapid_intervention;
-pub mod recovery_position;
-pub mod report_crime;
-pub mod report_fire;
-pub mod report_flood;
-pub mod report_injury;
-pub mod rescue_breath;
-pub mod rescue_window;
-pub mod roof_op;
-pub mod room_clear;
-pub mod secondary_search;
-pub mod secure_scene;
-pub mod splint_fracture;
-pub mod start_iv;
-pub mod stretcher_carry;
-pub mod triage_assign;
-pub mod triage_patient;
-pub mod triage_priority;
-pub mod triage_recheck;
-pub mod triage_record;
-pub mod vent_smoke;
-pub mod ventilate_after_fire;
-pub mod wrap_burn;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        4620 => call_emergency::apply(ctx),
-        4621 => report_fire::apply(ctx),
-        4622 => report_flood::apply(ctx),
-        4623 => report_injury::apply(ctx),
-        4624 => report_crime::apply(ctx),
-        4625 => arrive_scene::apply(ctx),
-        4626 => secure_scene::apply(ctx),
-        4627 => mark_perimeter::apply(ctx),
-        4628 => establish_command::apply(ctx),
-        4629 => brief_team::apply(ctx),
-        4630 => triage_patient::apply(ctx),
-        4631 => triage_priority::apply(ctx),
-        4632 => triage_assign::apply(ctx),
-        4633 => triage_record::apply(ctx),
-        4634 => triage_recheck::apply(ctx),
-        4635 => start_iv::apply(ctx),
-        4636 => splint_fracture::apply(ctx),
-        4637 => wrap_burn::apply(ctx),
-        4638 => airway_open::apply(ctx),
-        4639 => chest_compression::apply(ctx),
-        4640 => rescue_breath::apply(ctx),
-        4641 => defibrillate_aed::apply(ctx),
-        4642 => apply_tourniquet::apply(ctx),
-        4643 => pressure_dressing::apply(ctx),
-        4644 => recovery_position::apply(ctx),
-        4645 => evacuate_patient::apply(ctx),
-        4646 => stretcher_carry::apply(ctx),
-        4647 => chair_carry::apply(ctx),
-        4648 => firefighter_carry::apply(ctx),
-        4649 => backboard_carry::apply(ctx),
-        4650 => primary_search::apply(ctx),
-        4651 => secondary_search::apply(ctx),
-        4652 => room_clear::apply(ctx),
-        4653 => rapid_intervention::apply(ctx),
-        4654 => extinguish_small_fire::apply(ctx),
-        4655 => vent_smoke::apply(ctx),
-        4656 => breach_door::apply(ctx),
-        4657 => breach_window::apply(ctx),
-        4658 => breach_wall::apply(ctx),
-        4659 => lay_ladder::apply(ctx),
-        4660 => climb_ladder::apply(ctx),
-        4661 => rescue_window::apply(ctx),
-        4662 => roof_op::apply(ctx),
-        4663 => interior_attack::apply(ctx),
-        4664 => exterior_attack::apply(ctx),
-        4665 => overhaul_post_fire::apply(ctx),
-        4666 => ventilate_after_fire::apply(ctx),
-        4667 => investigate_origin::apply(ctx),
-        4668 => debrief_team::apply(ctx),
-        4669 => document_call::apply(ctx),
+        4620 => ctx.pastime("call emergency"),
+        4621 => ctx.pastime("report fire"),
+        4622 => ctx.pastime("report flood"),
+        4623 => ctx.pastime("report injury"),
+        4624 => ctx.pastime("report crime"),
+        4625 => ctx.pastime("arrive scene"),
+        4626 => ctx.pastime("secure scene"),
+        4627 => ctx.pastime("mark perimeter"),
+        4628 => ctx.pastime("establish command"),
+        4629 => ctx.pastime("brief team"),
+        4630 => ctx.pastime("triage patient"),
+        4631 => ctx.pastime("triage priority"),
+        4632 => ctx.pastime("triage assign"),
+        4633 => ctx.pastime("triage record"),
+        4634 => ctx.pastime("triage recheck"),
+        4635 => ctx.pastime("start iv"),
+        4636 => ctx.pastime("splint fracture"),
+        4637 => ctx.pastime("wrap burn"),
+        4638 => ctx.pastime("airway open"),
+        4639 => ctx.pastime("chest compression"),
+        4640 => ctx.pastime("rescue breath"),
+        4641 => ctx.pastime("defibrillate aed"),
+        4642 => ctx.pastime("apply tourniquet"),
+        4643 => ctx.pastime("pressure dressing"),
+        4644 => ctx.pastime("recovery position"),
+        4645 => ctx.pastime("evacuate patient"),
+        4646 => ctx.pastime("stretcher carry"),
+        4647 => ctx.pastime("chair carry"),
+        4648 => ctx.pastime("firefighter carry"),
+        4649 => ctx.pastime("backboard carry"),
+        4650 => ctx.pastime("primary search"),
+        4651 => ctx.pastime("secondary search"),
+        4652 => ctx.pastime("room clear"),
+        4653 => ctx.pastime("rapid intervention"),
+        4654 => ctx.pastime("extinguish small fire"),
+        4655 => ctx.pastime("vent smoke"),
+        4656 => ctx.pastime("breach door"),
+        4657 => ctx.pastime("breach window"),
+        4658 => ctx.pastime("breach wall"),
+        4659 => ctx.pastime("lay ladder"),
+        4660 => ctx.pastime("climb ladder"),
+        4661 => ctx.pastime("rescue window"),
+        4662 => ctx.pastime("roof op"),
+        4663 => ctx.pastime("interior attack"),
+        4664 => ctx.pastime("exterior attack"),
+        4665 => ctx.pastime("overhaul post fire"),
+        4666 => ctx.pastime("ventilate after fire"),
+        4667 => ctx.pastime("investigate origin"),
+        4668 => ctx.pastime("debrief team"),
+        4669 => ctx.pastime("document call"),
         _ => 0.0,
     }
 }

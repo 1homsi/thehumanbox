@@ -1,5 +1,5 @@
 use super::super::ctx::ActionCtx;
-use crate::sim::civ::society::tongues;
+use crate::sim::culture::tongues;
 
 const WORDS_A_LESSON: usize = 4;
 

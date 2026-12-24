@@ -101,11 +101,11 @@ fn equal_gate_keys_pass_the_same_bands() {
         }
         org.is_elder = next() % 5 == 0;
         let era = [
-            crate::sim::era::Era::PreStone,
-            crate::sim::era::Era::Stone,
-            crate::sim::era::Era::Bronze,
-            crate::sim::era::Era::Medieval,
-            crate::sim::era::Era::Industrial,
+            crate::sim::tribes::eras::Era::PreStone,
+            crate::sim::tribes::eras::Era::Stone,
+            crate::sim::tribes::eras::Era::Bronze,
+            crate::sim::tribes::eras::Era::Medieval,
+            crate::sim::tribes::eras::Era::Industrial,
         ][(next() % 5) as usize];
         let gate = tables.org_gate(&org);
         let key = tables.gate_key(&gate, era);

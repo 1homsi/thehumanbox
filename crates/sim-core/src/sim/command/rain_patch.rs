@@ -1,6 +1,6 @@
 use super::{cmd_tile, Simulation, MAX_BRUSH_REACH};
 use crate::math::DetMath;
-use crate::sim::world_events::push_event;
+use crate::sim::nature::world_events::push_event;
 use crate::world::grid::WorldGrid;
 use crate::world::tiles::Tile;
 

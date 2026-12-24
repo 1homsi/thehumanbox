@@ -37,7 +37,7 @@ impl Simulation {
         let distance = x.abs_diff(site.0) + y.abs_diff(site.1);
         if distance > 8
             || night
-            || self.weather.kind >= 2
+            || self.nature.weather.kind >= 2
             || org.intent.is_some()
             || org.journey.is_some()
             || org.work.is_some()
@@ -70,7 +70,7 @@ impl Simulation {
         let o = &self.organisms[idx];
         let (x, y, set, last) = o.fishing_weir?;
         if night
-            || self.weather.kind >= 2
+            || self.nature.weather.kind >= 2
             || self.tick_count.saturating_sub(set) >= 3 * DAY_LENGTH
             || self.tick_count.saturating_sub(last) < DAY_LENGTH / 4
             || o.intent.is_some()
@@ -152,7 +152,7 @@ pub(super) fn choice_of(origin: &'static str, action: usize) -> Choice {
 fn weir_round_reaches_a_dry_bank_and_respects_interruptions() {
     let mut s = Simulation::new(81);
     s.tick_count = 300;
-    s.weather.kind = 0;
+    s.nature.weather.kind = 0;
     let o = &mut s.organisms[0];
     o.x = 100.;
     o.y = 100.;
@@ -209,7 +209,7 @@ fn weir_round_reaches_a_dry_bank_and_respects_interruptions() {
 
 /// What a person chose this tick, worked out from the world as the choosing began (see
 /// [`Simulation::org_choose`]); their turn applies it in order with everyone else's.
-pub(in crate::sim::simulation) struct Choice {
+pub(crate) struct Choice {
     pub(super) action: usize,
     pub(super) thought: Option<String>,
     pub(super) origin: &'static str,
@@ -237,7 +237,7 @@ type ChoiceParts = (
 /// same whichever core works it out, and whatever order the cores take people in. A SplitMix64 stream:
 /// seeding a full ChaCha generator for every person every tick cost more than the choice it served.
 #[derive(Clone)]
-pub(in crate::sim::simulation) struct ChoiceRng(u64);
+pub(crate) struct ChoiceRng(u64);
 
 pub(super) fn choice_rng(tick_seed: u64, idx: usize) -> ChoiceRng {
     ChoiceRng(tick_seed ^ (idx as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15))
@@ -468,12 +468,12 @@ impl Simulation {
         let mut mind = crate::organism::mind::IntentOp::Keep;
         let chosen = org.decide(
             &self.grid,
-            &self.buildings,
+            &self.settlements.buildings,
             self.tick_count,
             s.epsilon,
             &self.organisms,
             s.night,
-            self.weather.kind,
+            self.nature.weather.kind,
             rng,
             s.animal_near,
             &s.perception,
@@ -565,7 +565,7 @@ impl Simulation {
         self.apply_mind(idx, choice.mind, f.dormant);
         let (action, new_thought, decision_origin) = if let Some(boat_action) = self.boat_action(idx) {
             // Paddling over a river is a step on the way to what they were doing.
-            if boat_action.2 != crate::sim::tech::own_boats::ORIGIN {
+            if boat_action.2 != crate::sim::transport::own_boats::ORIGIN {
                 self.organisms[idx].intent = None;
             }
             boat_action

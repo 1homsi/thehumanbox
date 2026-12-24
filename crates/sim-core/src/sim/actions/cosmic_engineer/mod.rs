@@ -1,108 +1,57 @@
-pub mod align_swarm_pattern;
-pub mod archive_galactic_data;
-pub mod broadcast_galactic_data;
-pub mod chart_belt_orbit;
-pub mod chart_moon_orbit;
-pub mod chart_nebula_lane;
-pub mod chart_planet_orbit;
-pub mod chart_star_lane;
-pub mod chart_void_lane;
-pub mod connect_ring_segment;
-pub mod cool_ring_segment;
-pub mod cool_star_lift;
-pub mod cool_swarm_unit;
-pub mod coordinate_swarm_pattern;
-pub mod correlate_galactic_data;
-pub mod dampen_star_lift;
-pub mod deploy_ring_segment;
-pub mod deploy_swarm_unit;
-pub mod diffuse_solar_beam;
-pub mod dissolve_swarm_pattern;
-pub mod filter_galactic_data;
-pub mod focus_solar_beam;
-pub mod form_swarm_pattern;
-pub mod heat_star_lift;
-pub mod inspect_ring_seal;
-pub mod parse_galactic_data;
-pub mod plot_planet_orbit;
-pub mod plot_star_lane;
-pub mod power_ring_segment;
-pub mod power_swarm_unit;
-pub mod pulse_solar_beam;
-pub mod re_align_ring;
-pub mod recycle_swarm_unit;
-pub mod redirect_solar_beam;
-pub mod repair_ring_seal;
-pub mod retract_swarm_unit;
-pub mod schedule_lunar_lift;
-pub mod schedule_orbit_lift;
-pub mod schedule_planet_lift;
-pub mod schedule_starcraft;
-pub mod schedule_starlift;
-pub mod seal_ring_segment;
-pub mod shut_solar_beam;
-pub mod spin_down_ring;
-pub mod spin_up_ring;
-pub mod stabilize_star_lift;
-pub mod steer_star_lift;
-pub mod survey_planet_neighborhood;
-pub mod survey_star_neighborhood;
-pub mod upgrade_swarm_unit;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        4980 => survey_star_neighborhood::apply(ctx),
-        4981 => plot_star_lane::apply(ctx),
-        4982 => chart_star_lane::apply(ctx),
-        4983 => chart_void_lane::apply(ctx),
-        4984 => chart_nebula_lane::apply(ctx),
-        4985 => survey_planet_neighborhood::apply(ctx),
-        4986 => plot_planet_orbit::apply(ctx),
-        4987 => chart_planet_orbit::apply(ctx),
-        4988 => chart_moon_orbit::apply(ctx),
-        4989 => chart_belt_orbit::apply(ctx),
-        4990 => schedule_starlift::apply(ctx),
-        4991 => schedule_starcraft::apply(ctx),
-        4992 => schedule_orbit_lift::apply(ctx),
-        4993 => schedule_lunar_lift::apply(ctx),
-        4994 => schedule_planet_lift::apply(ctx),
-        4995 => deploy_ring_segment::apply(ctx),
-        4996 => connect_ring_segment::apply(ctx),
-        4997 => seal_ring_segment::apply(ctx),
-        4998 => power_ring_segment::apply(ctx),
-        4999 => cool_ring_segment::apply(ctx),
-        5000 => spin_up_ring::apply(ctx),
-        5001 => spin_down_ring::apply(ctx),
-        5002 => re_align_ring::apply(ctx),
-        5003 => inspect_ring_seal::apply(ctx),
-        5004 => repair_ring_seal::apply(ctx),
-        5005 => deploy_swarm_unit::apply(ctx),
-        5006 => form_swarm_pattern::apply(ctx),
-        5007 => align_swarm_pattern::apply(ctx),
-        5008 => coordinate_swarm_pattern::apply(ctx),
-        5009 => dissolve_swarm_pattern::apply(ctx),
-        5010 => retract_swarm_unit::apply(ctx),
-        5011 => recycle_swarm_unit::apply(ctx),
-        5012 => upgrade_swarm_unit::apply(ctx),
-        5013 => power_swarm_unit::apply(ctx),
-        5014 => cool_swarm_unit::apply(ctx),
-        5015 => redirect_solar_beam::apply(ctx),
-        5016 => focus_solar_beam::apply(ctx),
-        5017 => diffuse_solar_beam::apply(ctx),
-        5018 => pulse_solar_beam::apply(ctx),
-        5019 => shut_solar_beam::apply(ctx),
-        5020 => steer_star_lift::apply(ctx),
-        5021 => stabilize_star_lift::apply(ctx),
-        5022 => cool_star_lift::apply(ctx),
-        5023 => heat_star_lift::apply(ctx),
-        5024 => dampen_star_lift::apply(ctx),
-        5025 => archive_galactic_data::apply(ctx),
-        5026 => broadcast_galactic_data::apply(ctx),
-        5027 => parse_galactic_data::apply(ctx),
-        5028 => filter_galactic_data::apply(ctx),
-        5029 => correlate_galactic_data::apply(ctx),
+        4980 => ctx.pastime("survey star neighborhood"),
+        4981 => ctx.pastime("plot star lane"),
+        4982 => ctx.pastime("chart star lane"),
+        4983 => ctx.pastime("chart void lane"),
+        4984 => ctx.pastime("chart nebula lane"),
+        4985 => ctx.pastime("survey planet neighborhood"),
+        4986 => ctx.pastime("plot planet orbit"),
+        4987 => ctx.pastime("chart planet orbit"),
+        4988 => ctx.pastime("chart moon orbit"),
+        4989 => ctx.pastime("chart belt orbit"),
+        4990 => ctx.pastime("schedule starlift"),
+        4991 => ctx.pastime("schedule starcraft"),
+        4992 => ctx.pastime("schedule orbit lift"),
+        4993 => ctx.pastime("schedule lunar lift"),
+        4994 => ctx.pastime("schedule planet lift"),
+        4995 => ctx.pastime("deploy ring segment"),
+        4996 => ctx.pastime("connect ring segment"),
+        4997 => ctx.pastime("seal ring segment"),
+        4998 => ctx.pastime("power ring segment"),
+        4999 => ctx.pastime("cool ring segment"),
+        5000 => ctx.pastime("spin up ring"),
+        5001 => ctx.pastime("spin down ring"),
+        5002 => ctx.pastime("re align ring"),
+        5003 => ctx.pastime("inspect ring seal"),
+        5004 => ctx.pastime("repair ring seal"),
+        5005 => ctx.pastime("deploy swarm unit"),
+        5006 => ctx.pastime("form swarm pattern"),
+        5007 => ctx.pastime("align swarm pattern"),
+        5008 => ctx.pastime("coordinate swarm pattern"),
+        5009 => ctx.pastime("dissolve swarm pattern"),
+        5010 => ctx.pastime("retract swarm unit"),
+        5011 => ctx.pastime("recycle swarm unit"),
+        5012 => ctx.pastime("upgrade swarm unit"),
+        5013 => ctx.pastime("power swarm unit"),
+        5014 => ctx.pastime("cool swarm unit"),
+        5015 => ctx.pastime("redirect solar beam"),
+        5016 => ctx.pastime("focus solar beam"),
+        5017 => ctx.pastime("diffuse solar beam"),
+        5018 => ctx.pastime("pulse solar beam"),
+        5019 => ctx.pastime("shut solar beam"),
+        5020 => ctx.pastime("steer star lift"),
+        5021 => ctx.pastime("stabilize star lift"),
+        5022 => ctx.pastime("cool star lift"),
+        5023 => ctx.pastime("heat star lift"),
+        5024 => ctx.pastime("dampen star lift"),
+        5025 => ctx.pastime("archive galactic data"),
+        5026 => ctx.pastime("broadcast galactic data"),
+        5027 => ctx.pastime("parse galactic data"),
+        5028 => ctx.pastime("filter galactic data"),
+        5029 => ctx.pastime("correlate galactic data"),
         _ => 0.0,
     }
 }

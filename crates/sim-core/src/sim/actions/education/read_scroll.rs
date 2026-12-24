@@ -22,26 +22,27 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sim::settlements::buildings::{Building, BuildingKind};
     use crate::sim::simulation::Simulation;
     use crate::sim::spatial::SpatialIndex;
-    use crate::sim::tech::buildings::{Building, BuildingKind};
 
     #[test]
     fn a_scroll_teaches_what_it_records_and_needs_to_be_there() {
         let mut sim = Simulation::new(94);
         sim.organisms.truncate(2);
-        sim.buildings.clear();
+        sim.settlements.buildings.clear();
         for o in &mut sim.organisms {
             o.alive = true;
             o.lineage_id = "clan".into();
             (o.x, o.y, o.home_x, o.home_y) = (100.0, 100.0, 100.0, 100.0);
             o.discoveries.clear();
         }
-        sim.lineage_eras
-            .insert("clan".into(), crate::sim::era::Era::Classical);
+        sim.tribes
+            .lineage_eras
+            .insert("clan".into(), crate::sim::tribes::eras::Era::Classical);
         let mut library = Building::new(1, BuildingKind::Library, 101, 100, Some("clan".into()), 1);
         library.condition = 1.0;
-        sim.buildings.push(library);
+        sim.settlements.buildings.push(library);
         let spatial = SpatialIndex::build(&sim.organisms, 10);
         assert_eq!(apply(&mut ActionCtx::new(&mut sim, 1, 100, 100, &spatial)), 0.0);
         sim.organisms[0].discover("herding");

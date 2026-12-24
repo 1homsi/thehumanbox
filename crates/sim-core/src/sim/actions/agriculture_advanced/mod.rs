@@ -1,108 +1,57 @@
-pub mod add_compost;
-pub mod add_lime;
-pub mod add_manure;
-pub mod bud_rose;
-pub mod build_cold_frame;
-pub mod build_hotbed;
-pub mod build_hugelkultur;
-pub mod build_keyline;
-pub mod build_lasagna_bed;
-pub mod build_root_cellar;
-pub mod build_terrace;
-pub mod check_soil_ph;
-pub mod clone_cutting;
-pub mod cover_crop_clover;
-pub mod cross_pollinate;
-pub mod dig_swale;
-pub mod divide_hosta;
-pub mod divide_iris;
-pub mod divide_rhubarb;
-pub mod drain_field;
-pub mod dry_seed;
-pub mod espalier_apple;
-pub mod espalier_pear;
-pub mod fallow_field;
-pub mod flood_field;
-pub mod graft_apple;
-pub mod graft_olive;
-pub mod graft_pear;
-pub mod graft_plum;
-pub mod graft_root;
-pub mod green_manure_alfalfa;
-pub mod hybridize_seed;
-pub mod intercrop_three_sisters;
-pub mod layer_grape;
-pub mod layer_strawberry;
-pub mod line_breed;
-pub mod mulch_grass;
-pub mod mulch_leaf;
-pub mod mulch_straw;
-pub mod pollinate_by_hand;
-pub mod prep_raised_bed;
-pub mod prep_seedbed;
-pub mod rotate_brassicas;
-pub mod rotate_legumes;
-pub mod save_heirloom;
-pub mod select_for_color;
-pub mod select_for_taste;
-pub mod select_for_yield;
-pub mod test_germination;
-pub mod winnow_grain;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        1920 => graft_apple::apply(ctx),
-        1921 => graft_pear::apply(ctx),
-        1922 => graft_plum::apply(ctx),
-        1923 => graft_olive::apply(ctx),
-        1924 => bud_rose::apply(ctx),
-        1925 => layer_strawberry::apply(ctx),
-        1926 => layer_grape::apply(ctx),
-        1927 => divide_iris::apply(ctx),
-        1928 => divide_hosta::apply(ctx),
-        1929 => divide_rhubarb::apply(ctx),
-        1930 => espalier_apple::apply(ctx),
-        1931 => espalier_pear::apply(ctx),
-        1932 => pollinate_by_hand::apply(ctx),
-        1933 => cross_pollinate::apply(ctx),
-        1934 => hybridize_seed::apply(ctx),
-        1935 => test_germination::apply(ctx),
-        1936 => winnow_grain::apply(ctx),
-        1937 => dry_seed::apply(ctx),
-        1938 => save_heirloom::apply(ctx),
-        1939 => select_for_yield::apply(ctx),
-        1940 => select_for_taste::apply(ctx),
-        1941 => select_for_color::apply(ctx),
-        1942 => line_breed::apply(ctx),
-        1943 => clone_cutting::apply(ctx),
-        1944 => graft_root::apply(ctx),
-        1945 => build_cold_frame::apply(ctx),
-        1946 => build_hotbed::apply(ctx),
-        1947 => build_root_cellar::apply(ctx),
-        1948 => build_terrace::apply(ctx),
-        1949 => dig_swale::apply(ctx),
-        1950 => build_keyline::apply(ctx),
-        1951 => build_hugelkultur::apply(ctx),
-        1952 => build_lasagna_bed::apply(ctx),
-        1953 => prep_seedbed::apply(ctx),
-        1954 => prep_raised_bed::apply(ctx),
-        1955 => rotate_brassicas::apply(ctx),
-        1956 => rotate_legumes::apply(ctx),
-        1957 => intercrop_three_sisters::apply(ctx),
-        1958 => cover_crop_clover::apply(ctx),
-        1959 => green_manure_alfalfa::apply(ctx),
-        1960 => fallow_field::apply(ctx),
-        1961 => flood_field::apply(ctx),
-        1962 => drain_field::apply(ctx),
-        1963 => check_soil_ph::apply(ctx),
-        1964 => add_lime::apply(ctx),
-        1965 => add_compost::apply(ctx),
-        1966 => add_manure::apply(ctx),
-        1967 => mulch_straw::apply(ctx),
-        1968 => mulch_leaf::apply(ctx),
-        1969 => mulch_grass::apply(ctx),
+        1920 => ctx.tend_soil(" graft_apple"),
+        1921 => ctx.tend_soil(" graft_pear"),
+        1922 => ctx.tend_soil(" graft_plum"),
+        1923 => ctx.tend_soil(" graft_olive"),
+        1924 => ctx.tend_soil(" bud_rose"),
+        1925 => ctx.tend_soil(" layer_strawberry"),
+        1926 => ctx.tend_soil(" layer_grape"),
+        1927 => ctx.tend_soil(" divide_iris"),
+        1928 => ctx.tend_soil(" divide_hosta"),
+        1929 => ctx.tend_soil(" divide_rhubarb"),
+        1930 => ctx.tend_soil(" espalier_apple"),
+        1931 => ctx.tend_soil(" espalier_pear"),
+        1932 => ctx.tend_soil(" pollinate_by_hand"),
+        1933 => ctx.tend_soil(" cross_pollinate"),
+        1934 => ctx.tend_soil(" hybridize_seed"),
+        1935 => ctx.tend_soil(" test_germination"),
+        1936 => ctx.tend_soil(" winnow_grain"),
+        1937 => ctx.tend_soil(" dry_seed"),
+        1938 => ctx.tend_soil(" save_heirloom"),
+        1939 => ctx.tend_soil(" select_for_yield"),
+        1940 => ctx.tend_soil(" select_for_taste"),
+        1941 => ctx.tend_soil(" select_for_color"),
+        1942 => ctx.tend_soil(" line_breed"),
+        1943 => ctx.tend_soil(" clone_cutting"),
+        1944 => ctx.tend_soil(" graft_root"),
+        1945 => ctx.tend_soil(" build_cold_frame"),
+        1946 => ctx.tend_soil(" build_hotbed"),
+        1947 => ctx.tend_soil(" build_root_cellar"),
+        1948 => ctx.tend_soil(" build_terrace"),
+        1949 => ctx.tend_soil(" dig_swale"),
+        1950 => ctx.tend_soil(" build_keyline"),
+        1951 => ctx.tend_soil(" build_hugelkultur"),
+        1952 => ctx.tend_soil(" build_lasagna_bed"),
+        1953 => ctx.tend_soil(" prep_seedbed"),
+        1954 => ctx.tend_soil(" prep_raised_bed"),
+        1955 => ctx.tend_soil(" rotate_brassicas"),
+        1956 => ctx.tend_soil(" rotate_legumes"),
+        1957 => ctx.tend_soil(" intercrop_three_sisters"),
+        1958 => ctx.tend_soil(" cover_crop_clover"),
+        1959 => ctx.tend_soil(" green_manure_alfalfa"),
+        1960 => ctx.tend_soil(" fallow_field"),
+        1961 => ctx.tend_soil(" flood_field"),
+        1962 => ctx.tend_soil(" drain_field"),
+        1963 => ctx.tend_soil(" check_soil_ph"),
+        1964 => ctx.tend_soil(" add_lime"),
+        1965 => ctx.tend_soil(" add_compost"),
+        1966 => ctx.tend_soil(" add_manure"),
+        1967 => ctx.tend_soil(" mulch_straw"),
+        1968 => ctx.tend_soil(" mulch_leaf"),
+        1969 => ctx.tend_soil(" mulch_grass"),
         _ => 0.0,
     }
 }

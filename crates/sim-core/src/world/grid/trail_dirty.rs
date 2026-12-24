@@ -18,21 +18,20 @@ impl TrailDirty {
         true
     }
 
-    pub fn contains(&self, i: u32) -> bool {
+    #[cfg(test)]
+    pub(crate) fn contains(&self, i: u32) -> bool {
         self.member
             .get((i / 64) as usize)
             .is_some_and(|w| w & (1u64 << (i % 64)) != 0)
     }
 
-    pub fn len(&self) -> usize {
+    #[cfg(test)]
+    pub(crate) fn len(&self) -> usize {
         self.cells.len()
     }
 
-    pub fn is_empty(&self) -> bool {
-        self.cells.is_empty()
-    }
-
-    pub fn iter(&self) -> std::slice::Iter<'_, u32> {
+    #[cfg(test)]
+    pub(crate) fn iter(&self) -> std::slice::Iter<'_, u32> {
         self.cells.iter()
     }
 

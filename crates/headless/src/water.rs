@@ -1,8 +1,8 @@
 //! `--water`: land and water tiles over time, and what the water does to people, farms and buildings.
 
 use super::*;
-use sim_core::sim::civ::smog::emission;
-use sim_core::sim::transportation::TransportKind;
+use sim_core::sim::nature::smog::emission;
+use sim_core::sim::transport::transportation::TransportKind;
 use std::collections::HashMap as Lookup;
 
 const SEASONS: [&str; 4] = ["summer", "autumn", "winter", "spring"];
@@ -29,7 +29,7 @@ pub(super) struct WaterLog {
 
 impl WaterLog {
     pub(super) fn observe(&mut self, sim: &Simulation) {
-        for v in sim.vehicles.iter() {
+        for v in sim.transport.vehicles.iter() {
             if v.kind != TransportKind::Boat || v.harbour.is_some() || v.ferry.is_some() {
                 continue;
             }
@@ -59,7 +59,7 @@ impl WaterLog {
         self.samples[season] += 1;
         self.flooded[season] += flooded as u64;
         self.flooded_peak = self.flooded_peak.max(flooded);
-        for f in &sim.farms {
+        for f in &sim.farming.farms {
             match sim.grid.get(f.x, f.y) {
                 Tile::Water | Tile::Ice => {
                     self.farms_wet.insert(f.id);
@@ -70,7 +70,7 @@ impl WaterLog {
                 _ => {}
             }
         }
-        for b in sim.buildings.iter() {
+        for b in sim.settlements.buildings.iter() {
             let (w, h) = b.footprint();
             let wet = (b.y..b.y + i32::from(h))
                 .flat_map(|y| (b.x..b.x + i32::from(w)).map(move |x| (x, y)))
@@ -89,6 +89,7 @@ impl WaterLog {
             .filter(|&(&r, &t)| matches!(r, 1 | 3) && (t == Tile::Water as i8 || t == Tile::Ice as i8))
             .count() as u64;
         let works: Vec<(i32, i32)> = sim
+            .settlements
             .buildings
             .iter()
             .filter(|b| b.is_operational())
@@ -96,7 +97,7 @@ impl WaterLog {
                 let era = b
                     .owner_lineage
                     .as_deref()
-                    .map_or(sim::era::Era::Industrial, |l| sim.era(l));
+                    .map_or(sim::tribes::eras::Era::Industrial, |l| sim.era(l));
                 emission(b.kind, era) > 0.0
             })
             .map(|b| (b.x, b.y))
@@ -109,7 +110,12 @@ impl WaterLog {
                 .iter()
                 .any(|&(wx, wy)| (wx - x as i32).abs().max((wy - y as i32).abs()) <= DOWNSTREAM)
         };
-        for a in sim.animals.iter().filter(|a| a.alive && a.kind.name() == "fish") {
+        for a in sim
+            .wildlife
+            .animals
+            .iter()
+            .filter(|a| a.alive && a.kind.name() == "fish")
+        {
             if near(a.x, a.y) {
                 self.fish_near += 1;
             } else {
@@ -141,10 +147,10 @@ impl WaterLog {
             ice,
             flooded,
             n[13],
-            sim.farms.len(),
+            sim.farming.farms.len(),
             self.farms_wet.len(),
             self.farms_flooded.len(),
-            sim.waters.stats.buildings_hit,
+            sim.nature.waters.stats.buildings_hit,
             self.buildings_under.len(),
             self.roads_lost,
             sim.history.deaths_drowning,
@@ -156,14 +162,14 @@ impl WaterLog {
         let mean = |i: usize| self.flooded[i] as f64 / self.samples[i].max(1) as f64;
         println!(
             "floods       bursts={} peak={} {}",
-            sim.waters.stats.bursts,
+            sim.nature.waters.stats.bursts,
             self.flooded_peak,
             (0..4)
                 .map(|i| format!("{}={:.1}", SEASONS[i], mean(i)))
                 .collect::<Vec<_>>()
                 .join(" ")
         );
-        let w = &sim.waters;
+        let w = &sim.nature.waters;
         println!(
             "crossings    ford={} swim={} sailed={} own_boat={} passenger={} rescue={}",
             w.stats.fords,

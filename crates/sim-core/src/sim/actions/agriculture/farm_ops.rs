@@ -1,7 +1,7 @@
-use crate::sim::agriculture::{CropKind, Farm};
-use crate::sim::civ::land::village_fields::irrigated;
-use crate::sim::era::Era;
+use crate::sim::farming::agriculture::{CropKind, Farm};
+use crate::sim::farming::village_fields::irrigated;
 use crate::sim::simulation::Simulation;
+use crate::sim::tribes::eras::Era;
 use crate::world::tiles::Tile;
 
 const MIN_FARM_FERTILITY: f32 = 0.20;
@@ -31,11 +31,14 @@ pub(crate) struct HarvestResult {
 }
 
 pub(crate) fn has_farm_at(sim: &Simulation, x: i32, y: i32) -> bool {
-    sim.farms.iter().any(|farm| farm.x == x && farm.y == y)
+    sim.farming.farms.iter().any(|farm| farm.x == x && farm.y == y)
 }
 
 fn farm_index_at(sim: &Simulation, x: i32, y: i32) -> Option<usize> {
-    sim.farms.iter().position(|farm| farm.x == x && farm.y == y)
+    sim.farming
+        .farms
+        .iter()
+        .position(|farm| farm.x == x && farm.y == y)
 }
 
 /// Choose a food crop the lineage can actually cultivate. New fields vary by
@@ -58,7 +61,7 @@ pub(crate) fn crop_for_plot(sim: &Simulation, idx: usize, x: i32, y: i32, water_
     }
 
     let previous = farm_index_at(sim, x, y)
-        .and_then(|farm_idx| sim.farms.get(farm_idx))
+        .and_then(|farm_idx| sim.farming.farms.get(farm_idx))
         .filter(|farm| farm.harvested)
         .map(|farm| farm.crop);
     // Dryland barley tolerates a bad season. A legume break restores
@@ -66,11 +69,11 @@ pub(crate) fn crop_for_plot(sim: &Simulation, idx: usize, x: i32, y: i32, water_
     if unlocked.contains(&CropKind::Beans)
         && previous != Some(CropKind::Beans)
         && (sim.grid.fertility_at(x, y) < 0.4
-            || (!water_near && sim.drought.active && previous == Some(CropKind::Barley)))
+            || (!water_near && sim.nature.drought.active && previous == Some(CropKind::Barley)))
     {
         return CropKind::Beans;
     }
-    if sim.drought.active
+    if sim.nature.drought.active
         && !water_near
         && unlocked.contains(&CropKind::Barley)
         && previous != Some(CropKind::Barley)
@@ -138,11 +141,11 @@ pub(crate) fn can_prepare_plot(sim: &Simulation, idx: usize, x: i32, y: i32) -> 
     }
     match farm_index_at(sim, x, y) {
         Some(farm_idx) => {
-            let farm = &sim.farms[farm_idx];
+            let farm = &sim.farming.farms[farm_idx];
             farm.harvested && !farm.prepared && can_claim_plot(sim, &farm.owner_lineage, &org.lineage_id)
         }
         // New ground only while the tribe has fewer plots than it can use.
-        None => crate::sim::civ::fields::can_open_new_plot(sim, &org.lineage_id),
+        None => crate::sim::farming::fields::can_open_new_plot(sim, &org.lineage_id),
     }
 }
 
@@ -166,12 +169,12 @@ pub(crate) fn can_plant_crop(
     }
     match farm_index_at(sim, x, y) {
         Some(farm_idx) => {
-            let farm = &sim.farms[farm_idx];
+            let farm = &sim.farming.farms[farm_idx];
             farm.harvested
                 && (!require_prepared || farm.prepared)
                 && can_claim_plot(sim, &farm.owner_lineage, &org.lineage_id)
         }
-        None => !require_prepared && crate::sim::civ::fields::can_open_new_plot(sim, &org.lineage_id),
+        None => !require_prepared && crate::sim::farming::fields::can_open_new_plot(sim, &org.lineage_id),
     }
 }
 
@@ -182,7 +185,7 @@ pub(crate) fn can_tend_crop(sim: &Simulation, idx: usize, x: i32, y: i32, care: 
     let Some(farm_idx) = farm_index_at(sim, x, y) else {
         return false;
     };
-    let farm = &sim.farms[farm_idx];
+    let farm = &sim.farming.farms[farm_idx];
     if farm.owner_lineage != org.lineage_id {
         return false;
     }
@@ -197,7 +200,7 @@ pub(crate) fn can_harvest_crop(sim: &Simulation, idx: usize, x: i32, y: i32) -> 
         return false;
     };
     farm_index_at(sim, x, y).is_some_and(|farm_idx| {
-        let farm = &sim.farms[farm_idx];
+        let farm = &sim.farming.farms[farm_idx];
         farm.owner_lineage == org.lineage_id && !farm.withered && farm.is_mature(sim.tick_count)
     })
 }
@@ -213,13 +216,13 @@ pub(crate) fn prepare_plot(sim: &mut Simulation, idx: usize, x: i32, y: i32) -> 
 
     if let Some(farm_idx) = farm_index_at(sim, x, y) {
         let (harvested, prepared, owner) = {
-            let farm = &sim.farms[farm_idx];
+            let farm = &sim.farming.farms[farm_idx];
             (farm.harvested, farm.prepared, farm.owner_lineage.clone())
         };
         if !harvested || prepared || !can_claim_plot(sim, &owner, &lineage_id) {
             return None;
         }
-        let farm = &mut sim.farms[farm_idx];
+        let farm = &mut sim.farming.farms[farm_idx];
         farm.owner_lineage = lineage_id.to_string();
         farm.prepared = true;
         farm.planted_tick = tick;
@@ -228,9 +231,9 @@ pub(crate) fn prepare_plot(sim: &mut Simulation, idx: usize, x: i32, y: i32) -> 
         return Some(farm.id);
     }
 
-    let id = sim.next_farm_id.max(1);
-    sim.next_farm_id = id.saturating_add(1);
-    sim.farms.push(Farm {
+    let id = sim.farming.next_farm_id.max(1);
+    sim.farming.next_farm_id = id.saturating_add(1);
+    sim.farming.farms.push(Farm {
         id,
         x,
         y,
@@ -264,7 +267,7 @@ pub(crate) fn plant_crop(
 
     let existing_idx = farm_index_at(sim, x, y);
     if let Some(farm_idx) = existing_idx {
-        let farm = &sim.farms[farm_idx];
+        let farm = &sim.farming.farms[farm_idx];
         if !farm.harvested
             || (require_prepared && !farm.prepared)
             || !can_claim_plot(sim, &farm.owner_lineage, &lineage_id)
@@ -282,7 +285,7 @@ pub(crate) fn plant_crop(
     let tick = sim.tick_count;
     let ready_tick = tick.saturating_add(crop.growth_ticks() as u64);
     if let Some(farm_idx) = existing_idx {
-        let farm = &mut sim.farms[farm_idx];
+        let farm = &mut sim.farming.farms[farm_idx];
         farm.owner_lineage = lineage_id.to_string();
         farm.crop = crop;
         farm.planted_tick = tick;
@@ -293,9 +296,9 @@ pub(crate) fn plant_crop(
         farm.prepared = false;
         Some(farm.id)
     } else {
-        let id = sim.next_farm_id.max(1);
-        sim.next_farm_id = id.saturating_add(1);
-        sim.farms.push(Farm {
+        let id = sim.farming.next_farm_id.max(1);
+        sim.farming.next_farm_id = id.saturating_add(1);
+        sim.farming.farms.push(Farm {
             id,
             x,
             y,
@@ -317,9 +320,9 @@ pub(crate) fn tend_crop(sim: &mut Simulation, idx: usize, x: i32, y: i32, care: 
         return false;
     }
     let farm_idx = farm_index_at(sim, x, y).expect("validated farm plot");
-    let harvested = sim.farms[farm_idx].harvested;
+    let harvested = sim.farming.farms[farm_idx].harvested;
 
-    let base_growth = sim.farms[farm_idx].crop.growth_ticks() as i64;
+    let base_growth = sim.farming.farms[farm_idx].crop.growth_ticks() as i64;
     let (deadline_delta, fertility_gain) = match care {
         FarmCare::Tend => (-(base_growth / 80).max(8), 0.01),
         FarmCare::Weed => (-(base_growth / 60).max(10), 0.015),
@@ -332,11 +335,11 @@ pub(crate) fn tend_crop(sim: &mut Simulation, idx: usize, x: i32, y: i32, care: 
     let before_fertility = sim.grid.fertility_at(x, y);
     let moved = if harvested {
         if matches!(care, FarmCare::Rotate { .. }) {
-            sim.farms[farm_idx].prepared = true;
+            sim.farming.farms[farm_idx].prepared = true;
         }
         0
     } else {
-        sim.farms[farm_idx].adjust_ready_tick(sim.tick_count, deadline_delta)
+        sim.farming.farms[farm_idx].adjust_ready_tick(sim.tick_count, deadline_delta)
     };
     sim.grid.restore_fertility(x, y, fertility_gain);
     moved != 0 || sim.grid.fertility_at(x, y) > before_fertility
@@ -351,7 +354,7 @@ pub(crate) fn harvest_crop(sim: &mut Simulation, idx: usize, x: i32, y: i32) -> 
     }
     let lineage_id = sim.organisms[idx].lineage_id;
     let farm_idx = farm_index_at(sim, x, y).expect("validated farm plot");
-    let farm = &sim.farms[farm_idx];
+    let farm = &sim.farming.farms[farm_idx];
 
     let era = sim.era(&lineage_id);
     let fertility = sim.grid.fertility_at(x, y);
@@ -362,7 +365,7 @@ pub(crate) fn harvest_crop(sim: &mut Simulation, idx: usize, x: i32, y: i32) -> 
     } else {
         base
     };
-    let farm = &sim.farms[farm_idx];
+    let farm = &sim.farming.farms[farm_idx];
     let result = HarvestResult {
         yield_units,
         soil_depletion: if farm.crop == CropKind::Beans {
@@ -372,7 +375,7 @@ pub(crate) fn harvest_crop(sim: &mut Simulation, idx: usize, x: i32, y: i32) -> 
             farm.soil_depletion(era, fertility)
         },
     };
-    let farm = &mut sim.farms[farm_idx];
+    let farm = &mut sim.farming.farms[farm_idx];
     farm.harvested = true;
     farm.prepared = false;
     sim.organisms[idx].inv_food = sim.organisms[idx].inv_food.saturating_add(result.yield_units);
@@ -397,7 +400,8 @@ mod tests {
         sim.organisms[idx].y = y as f32;
         sim.organisms[idx].inv_food = 2;
         let lineage_id = sim.organisms[idx].lineage_id;
-        sim.lineage_eras
+        sim.tribes
+            .lineage_eras
             .insert(lineage_id.to_string().into(), Era::Bronze);
         sim.grid.set(x, y, Tile::Grass);
         sim.grid.biome[WorldGrid::idx(x, y)] = Biome::Grassland as u8;
@@ -411,13 +415,13 @@ mod tests {
         for dx in 0..16 {
             assert_ne!(crop_for_plot(&s, i, x + dx, y, false), CropKind::Rice);
         }
-        s.drought.active = true;
+        s.nature.drought.active = true;
         assert_eq!(crop_for_plot(&s, i, x, y, false), CropKind::Barley);
-        s.lineage_eras.insert(s.organisms[i].lineage_id, Era::Iron);
+        s.tribes.lineage_eras.insert(s.organisms[i].lineage_id, Era::Iron);
         s.grid.fertility[WorldGrid::idx(x, y)] = 0.3;
         assert_eq!(crop_for_plot(&s, i, x, y, false), CropKind::Beans);
         plant_crop(&mut s, i, x, y, CropKind::Beans, false).unwrap();
-        s.tick_count = s.farms[0].ready_tick;
+        s.tick_count = s.farming.farms[0].ready_tick;
         let before = s.grid.fertility_at(x, y);
         harvest_crop(&mut s, i, x, y).unwrap();
         assert!(s.grid.fertility_at(x, y) > before);
@@ -428,7 +432,7 @@ mod tests {
     fn plow_sow_and_harvest_reuse_one_plot_and_one_deadline() {
         let (mut sim, idx, x, y) = farm_sim();
         let plot_id = prepare_plot(&mut sim, idx, x, y).expect("plow creates plot");
-        assert_eq!(sim.farms.len(), 1);
+        assert_eq!(sim.farming.farms.len(), 1);
         assert_eq!(sim.organisms[idx].inv_food, 2);
 
         assert_eq!(
@@ -436,11 +440,11 @@ mod tests {
             Some(plot_id)
         );
         assert_eq!(sim.organisms[idx].inv_food, 1, "one seed is consumed");
-        assert_eq!(sim.farms.len(), 1);
+        assert_eq!(sim.farming.farms.len(), 1);
         assert!(plant_crop(&mut sim, idx, x, y, CropKind::Wheat, false).is_none());
-        assert_eq!(sim.farms.len(), 1, "active plot cannot be duplicated");
+        assert_eq!(sim.farming.farms.len(), 1, "active plot cannot be duplicated");
 
-        let ready_tick = sim.farms[0].ready_tick;
+        let ready_tick = sim.farming.farms[0].ready_tick;
         sim.tick_count = ready_tick - 1;
         assert!(harvest_crop(&mut sim, idx, x, y).is_none());
         assert_eq!(sim.organisms[idx].inv_food, 1);
@@ -453,13 +457,13 @@ mod tests {
         assert_eq!(sim.organisms[idx].inv_food, food_after, "harvest is single-use");
 
         assert!(prepare_plot(&mut sim, idx, x, y).is_some());
-        assert_eq!(sim.farms.len(), 1);
+        assert_eq!(sim.farming.farms.len(), 1);
         sim.organisms[idx].tools.insert("seeds".to_string(), 1);
         assert_eq!(
             plant_crop(&mut sim, idx, x, y, CropKind::Wheat, true),
             Some(plot_id)
         );
-        assert_eq!(sim.farms.len(), 1);
+        assert_eq!(sim.farming.farms.len(), 1);
         assert!(!sim.organisms[idx].tools.contains_key("seeds"));
     }
 
@@ -478,7 +482,7 @@ mod tests {
             }
             prepare_plot(&mut sim, idx, x, y).expect("plow creates plot");
             plant_crop(&mut sim, idx, x, y, CropKind::Wheat, true).expect("sow");
-            sim.tick_count = sim.farms[0].ready_tick;
+            sim.tick_count = sim.farming.farms[0].ready_tick;
             harvest_crop(&mut sim, idx, x, y)
                 .expect("mature crop harvests")
                 .yield_units
@@ -496,11 +500,11 @@ mod tests {
     fn tending_moves_deadline_but_never_beyond_crop_bound() {
         let (mut sim, idx, x, y) = farm_sim();
         plant_crop(&mut sim, idx, x, y, CropKind::Wheat, false).unwrap();
-        let planted = sim.farms[0].planted_tick;
+        let planted = sim.farming.farms[0].planted_tick;
         for _ in 0..200 {
             tend_crop(&mut sim, idx, x, y, FarmCare::Water { irrigated: true });
         }
-        assert_eq!(sim.farms[0].ready_tick, planted + 1200 * 3 / 5);
+        assert_eq!(sim.farming.farms[0].ready_tick, planted + 1200 * 3 / 5);
     }
 
     #[test]
@@ -512,7 +516,7 @@ mod tests {
             CropKind::Wheat | CropKind::Barley | CropKind::Rice
         ));
         plant_crop(&mut sim, idx, x, y, first, false).unwrap();
-        sim.tick_count = sim.farms[0].ready_tick;
+        sim.tick_count = sim.farming.farms[0].ready_tick;
         harvest_crop(&mut sim, idx, x, y).unwrap();
 
         assert!(tend_crop(
@@ -522,7 +526,7 @@ mod tests {
             y,
             FarmCare::Rotate { practiced: true }
         ));
-        assert!(sim.farms[0].prepared);
+        assert!(sim.farming.farms[0].prepared);
         let next = crop_for_plot(&sim, idx, x, y, false);
         assert_ne!(next, first);
         assert!(sim.era(&sim.organisms[idx].lineage_id) >= next.era_introduced());

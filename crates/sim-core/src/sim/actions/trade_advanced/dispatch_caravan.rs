@@ -1,5 +1,5 @@
 use super::super::ctx::ActionCtx;
-use crate::sim::civ::trade_routes::dispatch_caravan_on_route;
+use crate::sim::economy::trade_routes::dispatch_caravan_on_route;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     if dispatch_caravan_on_route(ctx.sim, ctx.idx) {
@@ -14,8 +14,8 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sim::buildings::{Building, BuildingKind};
-    use crate::sim::civ::trade_routes::establish_route;
+    use crate::sim::economy::trade_routes::establish_route;
+    use crate::sim::settlements::buildings::{Building, BuildingKind};
     use crate::sim::simulation::Simulation;
     use crate::sim::spatial::SpatialIndex;
 
@@ -43,9 +43,11 @@ mod tests {
             organism.tools.clear();
         }
         sim.organisms[0].inv_wood = 3;
-        sim.buildings.clear();
-        sim.buildings.push(completed_hut(1, "river", 100, 100));
-        sim.buildings.push(completed_hut(2, "hill", 220, 160));
+        sim.settlements.buildings.clear();
+        sim.settlements
+            .buildings
+            .push(completed_hut(1, "river", 100, 100));
+        sim.settlements.buildings.push(completed_hut(2, "hill", 220, 160));
         sim
     }
 
@@ -59,7 +61,7 @@ mod tests {
         };
         assert_eq!(unavailable_reward, 0.0);
         assert_eq!(sim.organisms[0].inv_wood, 3);
-        assert!(sim.caravans.is_empty());
+        assert!(sim.economy.caravans.is_empty());
 
         assert!(establish_route(&mut sim, 0, 1));
         let spatial = SpatialIndex::build(&sim.organisms, 10);
@@ -70,8 +72,8 @@ mod tests {
 
         assert!(dispatch_reward > 0.0);
         assert_eq!(sim.organisms[0].inv_wood, 0);
-        assert_eq!(sim.caravans.len(), 1);
-        assert_eq!(sim.caravans[0].cargo, "wood");
-        assert_eq!(sim.caravans[0].amount, 3);
+        assert_eq!(sim.economy.caravans.len(), 1);
+        assert_eq!(sim.economy.caravans[0].cargo, "wood");
+        assert_eq!(sim.economy.caravans[0].amount, 3);
     }
 }
