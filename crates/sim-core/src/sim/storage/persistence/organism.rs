@@ -69,6 +69,10 @@ pub(crate) struct OrgSave {
     pub(super) last_coat_tick: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) fishing_weir: Option<(i32, i32, u64, u64)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) flood_escape: Option<[i32; 2]>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) swim: Option<f32>,
     pub(super) partner_id: Option<String>,
     pub(super) children_count: u32,
     pub(super) sex: String,
@@ -205,6 +209,24 @@ pub(crate) struct OrgSave {
     pub(super) degrees: Vec<String>,
     #[serde(default)]
     pub(super) tools: std::collections::BTreeMap<String, u8>,
+    #[serde(default, skip_serializing_if = "unworn")]
+    pub(super) gear_worn: [u8; crate::organism::gear::KINDS],
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) last_mark: Option<(i32, i32)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) outlook: Option<(i32, i32, u64)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) cairn_read: Option<(i32, i32, u64)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) cairn_way: Option<(i32, i32)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) food_seen: Option<(i32, i32, u64)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) cairn_food: Option<crate::sim::simulation::waymarks::FoodWord>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) cairn_false: Option<(i32, i32, u64)>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(super) scouted: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) snare: Option<((i32, i32), u64, u64)>,
     #[serde(default)]
@@ -260,6 +282,15 @@ pub(crate) struct AnimalSave {
     /// A wolf the player summoned; old saves have none, so they are all wild.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(super) summoned: bool,
+    /// The land a wild animal lives on, and the one it left for the winter.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) range: Option<(i32, i32)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) summer_range: Option<(i32, i32)>,
+}
+
+fn unworn(worn: &[u8; crate::organism::gear::KINDS]) -> bool {
+    worn.iter().all(|&uses| uses == 0)
 }
 
 fn is_zero_tick(t: &u64) -> bool {
@@ -342,6 +373,9 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         winter_circle_day: o.winter_circle_day,
         last_coat_tick: o.last_coat_tick,
         fishing_weir: o.fishing_weir,
+        flood_escape: o.flood_escape.map(|(x, y)| [x, y]),
+        // Someone told how to swim who never has: leaving the zero out would read as an older save.
+        swim: (o.swim > 0.0 || o.discoveries.contains("swimming")).then_some(o.swim),
         partner_id: o.partner_id.clone(),
         children_count: o.children_count,
         sex: o.sex.as_str().to_string(),
@@ -421,6 +455,15 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         religion_id: o.religion_id.clone(),
         degrees: o.degrees.clone(),
         tools: o.tools.clone(),
+        gear_worn: o.gear_worn,
+        last_mark: o.last_mark.filter(|_| !slim),
+        outlook: o.outlook.filter(|_| !slim),
+        cairn_read: o.cairn_read.filter(|_| !slim),
+        cairn_way: o.cairn_way.filter(|_| !slim),
+        food_seen: o.food_seen.filter(|_| !slim),
+        cairn_food: o.cairn_food.filter(|_| !slim),
+        cairn_false: o.cairn_false.filter(|_| !slim),
+        scouted: o.scouted && !slim,
         snare: o.snare,
         goods: o.goods.clone(),
         diseases: o.diseases.clone(),
@@ -510,6 +553,10 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
     o.winter_circle_day = s.winter_circle_day;
     o.last_coat_tick = s.last_coat_tick;
     o.fishing_weir = s.fishing_weir;
+    o.flood_escape = s.flood_escape.map(|[x, y]| (x, y));
+    // Swimmers saved before ability was kept knew how, and no more than that.
+    let knew = o.discoveries.contains("swimming");
+    o.swim = s.swim.unwrap_or(if knew { 0.4 } else { 0.0 }).clamp(0.0, 1.0);
     o.partner_id = s.partner_id;
     o.children_count = s.children_count;
     o.sex = crate::organism::organism::Sex::from_str(&s.sex);
@@ -589,6 +636,15 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
         o.religion_id = s.religion_id;
         o.degrees = s.degrees;
         o.tools = s.tools;
+        o.gear_worn = s.gear_worn;
+        o.last_mark = s.last_mark;
+        o.outlook = s.outlook;
+        o.cairn_read = s.cairn_read;
+        o.cairn_way = s.cairn_way;
+        o.food_seen = s.food_seen;
+        o.cairn_food = s.cairn_food;
+        o.cairn_false = s.cairn_false;
+        o.scouted = s.scouted;
         o.goods = s.goods;
         o.diseases = s.diseases;
         o.disease_immunity = s.disease_immunity;
@@ -707,6 +763,8 @@ pub(super) fn animal_to_save(a: &Animal) -> AnimalSave {
         keeper: a.keeper.clone(),
         pen: a.pen,
         summoned: a.summoned,
+        range: a.range,
+        summer_range: a.summer_range,
     }
 }
 
@@ -724,5 +782,7 @@ pub(super) fn animal_from_save(s: AnimalSave) -> Animal {
     a.keeper = s.keeper;
     a.pen = s.pen;
     a.summoned = s.summoned;
+    a.range = s.range;
+    a.summer_range = s.summer_range;
     a
 }

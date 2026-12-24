@@ -10,6 +10,9 @@ const CAT_BOND_CHANCE: f32 = 0.002;
 const PACK_RANGE: f32 = 4.0;
 /// How far (Manhattan tiles) a predator in a pack reaches prey; alone it reaches 1.5.
 const PACK_REACH: f32 = 3.0;
+/// How much ground a predator gains on its prey each tick of a chase, and how far off it starts one.
+const CHASE_GAIN: f32 = 0.05;
+const CHASE_REACH: f32 = 17.0;
 /// How close (Manhattan tiles) another summoned wolf must be for a summoned wolf to bite as part of a pack.
 const SUMMONED_PACK_RANGE: f32 = 3.0;
 /// Bite chance for a summoned wolf hunting in a pack / alone (a wild wolf bites at 0.18 + 0.10 × energy).
@@ -20,102 +23,36 @@ pub(super) const SUMMONED_ALARM: f32 = 10.0;
 /// Damage a bite from a hunting summoned wolf does (a wild wolf does 0.12): a few bites kill a person.
 const SUMMONED_BITE_DAMAGE: f32 = 0.30;
 
+/// Energy below which someone with nothing to eat takes any animal they can.
+const HUNGRY_HUNTER: f32 = 0.5;
+/// Age from which people take on a wolf or a bear (as in the fight after a bite).
+const FIGHTING_AGE: u32 = 700;
+
+/// Whether someone has a reason to kill an animal within their reach: food they can eat or carry, a hide
+/// for a winter coat, or a beast about to bite. Nobody takes on a beast for the larder.
+fn worth_taking(o: &Organism, a: &Animal, apart: i32) -> bool {
+    let no_coat = !o.has_tool(crate::sim::actions::crafting::clothing::COAT)
+        && !o.has_tool("leather")
+        && !o.has_tool("cloth");
+    let hungry = o.energy < HUNGRY_HUNTER && o.inv_food == 0;
+    match a.kind {
+        AnimalKind::Wolf | AnimalKind::Bear => {
+            let bites = (a.is_hunting() || a.hunting) && apart <= 1;
+            bites || (o.age >= FIGHTING_AGE && (hungry || no_coat))
+        }
+        AnimalKind::Fox => hungry || no_coat,
+        AnimalKind::Bird | AnimalKind::Fish | AnimalKind::Chicken => {
+            hungry || o.room_for(crate::organism::organism::Carried::Food) > 0
+        }
+        _ => hungry || no_coat || o.room_for(crate::organism::organism::Carried::Food) > 0,
+    }
+}
+
 impl Simulation {
-    pub(super) fn spawn_animals(&mut self, count: usize) {
-        for _ in 0..count {
-            let r = self.rng.random::<f32>();
-            let kind = if r < 0.22 {
-                AnimalKind::Rabbit
-            } else if r < 0.24 {
-                AnimalKind::Fox
-            } else if r < 0.40 {
-                AnimalKind::Deer
-            } else if r < 0.50 {
-                AnimalKind::Boar
-            } else if r < 0.62 {
-                AnimalKind::Bird
-            } else if r < 0.70 {
-                AnimalKind::Fish
-            } else if r < 0.76 {
-                AnimalKind::Wolf
-            } else if r < 0.79 {
-                AnimalKind::Bear
-            } else if r < 0.87 {
-                AnimalKind::Sheep
-            } else if r < 0.93 {
-                AnimalKind::Cow
-            } else if r < 0.97 {
-                AnimalKind::Horse
-            } else if r < 0.99 {
-                AnimalKind::Chicken
-            } else {
-                AnimalKind::Cat
-            };
-            self.spawn_animal_of_kind(kind);
-        }
-    }
-
-    pub(super) fn spawn_animal_of_kind(&mut self, kind: AnimalKind) {
-        let habitat = kind.habitat();
-        // Prefer the kind's habitat for a few tries, then take any free tile.
-        for attempt in 0..60 {
-            let x = self.rng.random_range(3..(WIDTH as i32 - 3)) as f32;
-            let y = self.rng.random_range(3..(HEIGHT as i32 - 3)) as f32;
-            let tile = self.grid.get(x as i32, y as i32);
-            let at_home = habitat.is_empty()
-                || attempt >= 40
-                || habitat.contains(&self.grid.biome_at(x as i32, y as i32));
-            if kind.fits_ground(tile) && at_home {
-                let id = self.next_animal_id;
-                self.next_animal_id += 1;
-                self.animals.push(Animal::new(id, x, y, kind));
-                return;
-            }
-        }
-    }
-
     pub(super) fn tick_animals(&mut self, org_idx_by_id: &FxHashMap<crate::intern::Sym, usize>) {
         self.tick_animal_census();
-        // Passive respawn floor. Without this, a transient extinction
-        // (drought + hunting + wolves eating prey then starving) leaves
-        // the world animal-less forever, since reproduction requires
-        // living parents. Every 600 ticks, if the population dipped
-        // below the floor, drip-spawn some back.
-        if self.tick_count > 0 && crate::sim::beat::falls(self.tick_count, 600) {
-            let alive = self.animals.iter().filter(|a| a.alive).count();
-            const ANIMAL_FLOOR: usize = 40;
-            if alive < ANIMAL_FLOOR {
-                let to_add = (ANIMAL_FLOOR - alive).min(10);
-                self.spawn_animals(to_add);
-            }
-
-            const PER_KIND_FLOOR: &[(AnimalKind, usize)] = &[
-                (AnimalKind::Rabbit, 14),
-                (AnimalKind::Deer, 10),
-                (AnimalKind::Boar, 6),
-                (AnimalKind::Bird, 8),
-                (AnimalKind::Fish, 6),
-                (AnimalKind::Wolf, 4),
-                (AnimalKind::Bear, 2),
-                (AnimalKind::Sheep, 6),
-                (AnimalKind::Cow, 4),
-                (AnimalKind::Horse, 4),
-                (AnimalKind::Chicken, 4),
-                (AnimalKind::Fox, 4),
-                (AnimalKind::Cat, 3),
-            ];
-            for &(kind, floor) in PER_KIND_FLOOR {
-                let count = self.animals.iter().filter(|a| a.alive && a.kind == kind).count();
-                if count < floor {
-                    let need = (floor - count).min(3);
-                    for _ in 0..need {
-                        self.spawn_animal_of_kind(kind);
-                    }
-                }
-            }
-        }
-
-        use crate::world::tiles::Biome;
+        self.tick_newcomers();
+        let span = self.stride.max(1);
 
         // Wild bears sleep the winter through: they keep still, need little
         // and neither hunt nor frighten anyone until spring.
@@ -205,8 +142,12 @@ impl Simulation {
                 &wolf_pos_for_flee,
                 &mut self.rng,
             );
+            if span > 1 && animal.homing {
+                animal.walk_home(&self.grid, span - 1);
+            }
         }
 
+        self.tick_foraging();
         self.tick_fish_schools();
         self.tick_bird_flocks();
         self.tick_scavengers();
@@ -237,6 +178,7 @@ impl Simulation {
             .filter(|(_, a)| a.alive && !a.away && a.kind.is_prey() && a.is_kept())
             .map(|(i, a)| (i, a.x, a.y, a.kind))
             .collect();
+        let chase = ((span - 1) as f32 * CHASE_GAIN).min(CHASE_REACH);
         for (pi, pred) in self.animals.iter().enumerate() {
             if !pred.alive || !pred.kind.predator() || pred.sleeping {
                 continue;
@@ -247,7 +189,8 @@ impl Simulation {
             let packed = hunters.iter().any(|&(oi, ox, oy, okind)| {
                 oi != pi && okind == pred.kind && (ox - pred.x).abs() + (oy - pred.y).abs() <= PACK_RANGE
             });
-            let reach = if packed { PACK_REACH } else { 1.5 };
+            // One turn of a racing world is a whole chase.
+            let reach = if packed { PACK_REACH } else { 1.5 } + chase;
             let raid: &[(usize, f32, f32, AnimalKind)] = if pred.hunting { &livestock } else { &[] };
             let quarry = pred.pack_quarry.and_then(|(qid, _, _)| {
                 prey_positions
@@ -260,15 +203,15 @@ impl Simulation {
                 kills.push((pi, vi));
                 continue;
             }
-            for (vi, vx, vy, _) in prey_positions.iter().chain(raid.iter()).copied() {
-                if vi == pi {
-                    continue;
-                }
-                let d = (vx - pred.x).abs() + (vy - pred.y).abs();
-                if d <= reach {
-                    kills.push((pi, vi));
-                    break;
-                }
+            let nearest = prey_positions
+                .iter()
+                .chain(raid.iter())
+                .filter(|&&(vi, ..)| vi != pi)
+                .map(|&(vi, vx, vy, _)| ((vx - pred.x).abs() + (vy - pred.y).abs(), vi))
+                .filter(|&(d, _)| d <= reach)
+                .min_by(|a, b| a.0.total_cmp(&b.0));
+            if let Some((_, vi)) = nearest {
+                kills.push((pi, vi));
             }
         }
         for (pi, vi) in kills {
@@ -592,10 +535,7 @@ impl Simulation {
                 .take(4)
                 .collect();
             let strike = |o: &crate::organism::organism::Organism| -> f32 {
-                let armed = o.discoveries.contains("spear")
-                    || o.discoveries.contains("hunting")
-                    || o.discoveries.contains("bow");
-                0.10 + if armed { 0.16 } else { 0.0 } + o.traits.aggression * 0.10
+                0.10 + o.defence_edge() + o.traits.aggression * 0.10
             };
             // A bear takes far more to bring down than a wolf, and a dragon
             // more than anything.
@@ -616,6 +556,9 @@ impl Simulation {
                     let o = &mut self.organisms[k];
                     o.fear_level = (o.fear_level - 0.2).max(0.0);
                     o.think(&format!("fought off {}", beast.a_name()), self.tick_count);
+                    if let Some(weapon) = o.gear_for(crate::organism::skills::Skill::Hunting) {
+                        self.use_gear(k, weapon);
+                    }
                 }
                 if !beast.monster() {
                     let o = &mut self.organisms[oi];
@@ -639,152 +582,9 @@ impl Simulation {
         }
         self.tick_monsters(&human_spatial);
 
-        let breeding_season = matches!(self.season(), "recovery" | "abundance");
-        let candidates: Vec<(usize, f32, f32, AnimalKind)> = self
-            .animals
-            .iter()
-            // Young are born in spring and summer, not in the lean months.
-            .filter(|a| {
-                a.alive
-                    && breeding_season
-                    && !a.is_kept()
-                    && !a.is_young(self.tick_count)
-                    && !a.away
-                    && a.energy > 0.70
-                    && self.tick_count.saturating_sub(a.last_reproduced) > 800
-            })
-            .map(|a| (a.id, a.x, a.y, a.kind))
-            .collect();
-
-        let kind_cap = |k: AnimalKind| -> usize {
-            match k {
-                AnimalKind::Rabbit => 130,
-                AnimalKind::Deer => 110,
-                AnimalKind::Boar => 90,
-                AnimalKind::Bird => 120,
-                AnimalKind::Fish => 110,
-                AnimalKind::Wolf => 45,
-                AnimalKind::Dog => 40,
-                AnimalKind::Bear => 18,
-                AnimalKind::Sheep => 90,
-                AnimalKind::Cow => 70,
-                AnimalKind::Horse => 60,
-                AnimalKind::Chicken => 80,
-                AnimalKind::Fox => 70,
-                AnimalKind::Cat => 60,
-                AnimalKind::Penguin => 60,
-                AnimalKind::Camel => 40,
-                AnimalKind::Frog => 90,
-                AnimalKind::Whale => 40,
-                AnimalKind::Duck => 70,
-                AnimalKind::Bee => 60,
-                AnimalKind::Owl => 30,
-                AnimalKind::Eagle => 24,
-                AnimalKind::Snake => 30,
-                AnimalKind::Crocodile => 20,
-                AnimalKind::Monkey => 40,
-                AnimalKind::Goat => 50,
-                AnimalKind::Elephant => 25,
-                AnimalKind::Lion => 25,
-                AnimalKind::Zebra => 40,
-                AnimalKind::PolarBear => 15,
-                AnimalKind::Kangaroo => 30,
-                // Summoned, never born.
-                AnimalKind::Zombie
-                | AnimalKind::Demon
-                | AnimalKind::Dragon
-                | AnimalKind::Alien
-                | AnimalKind::Ufo => 0,
-            }
-        };
-        let mut kind_alive: HashMap<AnimalKind, usize> = HashMap::default();
-        for a in self.animals.iter().filter(|a| a.alive) {
-            *kind_alive.entry(a.kind).or_insert(0) += 1;
-        }
-
-        for (pid, px, py, kind) in candidates {
-            if kind_alive.get(&kind).copied().unwrap_or(0) >= kind_cap(kind) {
-                continue;
-            }
-            let biome = self.grid.biome_at(px as i32, py as i32);
-            let biome_mult: f32 = match (kind, biome) {
-                (AnimalKind::Bird | AnimalKind::Boar, Biome::Jungle) => 1.5,
-                (AnimalKind::Deer | AnimalKind::Horse | AnimalKind::Cow, Biome::Savanna) => 1.4,
-                (AnimalKind::Rabbit, Biome::Grassland) => 1.5,
-                (AnimalKind::Rabbit, Biome::Wetland) => 1.3,
-                (AnimalKind::Rabbit, Biome::Forest) => 1.0,
-                (AnimalKind::Rabbit, Biome::Desert) => 0.4,
-                (AnimalKind::Rabbit, Biome::Tundra) => 0.5,
-                (AnimalKind::Rabbit, Biome::Volcanic) => 0.1,
-                (AnimalKind::Deer, Biome::Forest) => 1.6,
-                (AnimalKind::Deer, Biome::Grassland) => 1.2,
-                (AnimalKind::Deer, Biome::Wetland) => 1.0,
-                (AnimalKind::Deer, Biome::Tundra) => 0.6,
-                (AnimalKind::Deer, Biome::Desert) => 0.3,
-                (AnimalKind::Deer, Biome::Volcanic) => 0.1,
-                (AnimalKind::Boar, Biome::Forest) => 1.8,
-                (AnimalKind::Boar, Biome::Wetland) => 1.5,
-                (AnimalKind::Boar, Biome::Grassland) => 1.0,
-                (AnimalKind::Boar, _) => 0.3,
-                (AnimalKind::Bird, Biome::Forest) => 1.4,
-                (AnimalKind::Bird, Biome::Wetland) => 1.3,
-                (AnimalKind::Bird, Biome::Grassland) => 1.1,
-                (AnimalKind::Bird, Biome::Tundra) => 0.7,
-                (AnimalKind::Bird, Biome::Desert) => 0.4,
-                (AnimalKind::Bird, Biome::Volcanic) => 0.1,
-                (AnimalKind::Fish, Biome::Wetland) => 1.0,
-                (AnimalKind::Fish, _) => 0.7,
-                (AnimalKind::Wolf, Biome::Forest) => 1.2,
-                (AnimalKind::Wolf, Biome::Tundra) => 1.4,
-                (AnimalKind::Wolf, Biome::Grassland) => 0.8,
-                (AnimalKind::Wolf, _) => 0.3,
-                (AnimalKind::Dog, _) => 0.0,
-                (AnimalKind::Bear, Biome::Forest) => 1.3,
-                (AnimalKind::Bear, Biome::Tundra) => 1.1,
-                (AnimalKind::Bear, _) => 0.2,
-                (AnimalKind::Sheep, Biome::Grassland) => 1.5,
-                (AnimalKind::Sheep, Biome::Tundra) => 0.8,
-                (AnimalKind::Sheep, _) => 0.5,
-                (AnimalKind::Cow, Biome::Grassland) => 1.4,
-                (AnimalKind::Cow, Biome::Wetland) => 1.0,
-                (AnimalKind::Cow, _) => 0.3,
-                (AnimalKind::Horse, Biome::Grassland) => 1.5,
-                (AnimalKind::Horse, _) => 0.4,
-                (AnimalKind::Chicken, Biome::Grassland) => 1.2,
-                (AnimalKind::Chicken, Biome::Forest) => 0.8,
-                (AnimalKind::Chicken, _) => 0.4,
-                // Monsters never breed.
-                _ => 0.0,
-            };
-
-            let local_density = self
-                .animals
-                .iter()
-                .filter(|a| a.alive && (a.x - px).abs() + (a.y - py).abs() <= 14.0)
-                .count() as f32;
-            let density_factor = (1.0 - (local_density / 3.0).min(1.0)).max(0.0);
-
-            let total_alive = self.animals.iter().filter(|a| a.alive).count() as f32;
-            let global_factor = (1.0 - (total_alive - 600.0).max(0.0) / 400.0).max(0.0);
-
-            let p = 0.0005 * biome_mult * density_factor * global_factor;
-            if p > 0.0 && self.rng.random::<f32>() < p {
-                let nid = self.next_animal_id;
-                self.next_animal_id += 1;
-                let ox = self.rng.random_range(-3.0..3.0f32);
-                let oy = self.rng.random_range(-3.0..3.0f32);
-                let nx = (px + ox).max(1.0).min(WIDTH as f32 - 2.0);
-                let ny = (py + oy).max(1.0).min(HEIGHT as f32 - 2.0);
-                let mut young = Animal::new(nid, nx, ny, kind);
-                young.born_tick = self.tick_count.max(1);
-                self.animals.push(young);
-                *kind_alive.entry(kind).or_insert(0) += 1;
-                if let Some(p) = self.animals.iter_mut().find(|a| a.id == pid) {
-                    p.last_reproduced = self.tick_count;
-                }
-            }
-        }
-
+        self.tick_wild_births();
+        self.tick_wild_ranges();
+        self.tick_pasture();
         self.animals.retain(|a| a.alive);
     }
 
@@ -874,7 +674,8 @@ impl Simulation {
     }
 
     pub(super) fn check_animal_catches(&mut self) {
-        let mut to_catch: Vec<(usize, usize)> = Vec::new();
+        // Who caught what, and whether only the weapon in their hand made it so.
+        let mut to_catch: Vec<(usize, usize, bool)> = Vec::new();
         let organism_spatial = SpatialIndex::build(&self.organisms, 10);
         let animal_spatial = SpatialIndex::build_animals(&self.animals, 10);
         let mut nearby_animals: Vec<usize> = Vec::with_capacity(16);
@@ -895,6 +696,9 @@ impl Simulation {
                     if matches!(animal.kind, AnimalKind::Dog) {
                         continue;
                     }
+                    if !worth_taking(org, animal, manh) {
+                        continue;
+                    }
                     let base_p = match animal.kind {
                         AnimalKind::Rabbit => 0.32,
                         AnimalKind::Deer => 0.18,
@@ -909,25 +713,18 @@ impl Simulation {
                         AnimalKind::Chicken => 0.34,
                         _ => 0.0,
                     };
-                    let weapon_bonus = if org.discoveries.contains("spear") {
-                        0.22
-                    } else if org.discoveries.contains("stone_tools") {
-                        0.12
-                    } else if org.discoveries.contains("hunt") {
-                        0.06
-                    } else {
-                        0.0
-                    };
                     let dist_penalty = if manh == 2 { 0.6 } else { 1.0 };
-                    let p = (base_p + org.traits.aggression * 0.18 + weapon_bonus) * dist_penalty;
-                    // A practised hunter closes in without spooking the game.
-                    let p = if p > 0.0 {
-                        crate::organism::skills::success_chance(
-                            p,
-                            org.skills.level(crate::organism::skills::Skill::Hunting),
-                        )
-                    } else {
-                        p
+                    let odds = |weapon_bonus: f32| {
+                        let p = (base_p + org.traits.aggression * 0.18 + weapon_bonus) * dist_penalty;
+                        // A practised hunter closes in without spooking the game.
+                        if p > 0.0 {
+                            crate::organism::skills::success_chance(
+                                p,
+                                org.skills.level(crate::organism::skills::Skill::Hunting),
+                            )
+                        } else {
+                            p
+                        }
                     };
                     // Game that has been hunted here keeps its distance; fish
                     // in the water know nothing of it.
@@ -936,17 +733,39 @@ impl Simulation {
                     } else {
                         super::wary_game::wariness_in(&self.game_wariness, animal.x, animal.y)
                     };
-                    let p = p * (1.0 - super::wary_game::ESCAPE_AT_FULL * wary);
-                    if self.rng.random::<f32>() < p {
-                        to_catch.push((oi, ai));
+                    let unspooked = 1.0 - super::wary_game::ESCAPE_AT_FULL * wary;
+                    // A long turn gives the hunter as many tries as it has ticks.
+                    let tries = self.stride.clamp(1, 64);
+                    let in_turn = |p: f32| 1.0 - (0..tries).fold(1.0f32, |missed, _| missed * (1.0 - p));
+                    let p = in_turn(odds(org.hunting_edge()) * unspooked);
+                    let roll = self.rng.random::<f32>();
+                    let caught = roll < p;
+                    let armed = org.gear_for(crate::organism::skills::Skill::Hunting).is_some();
+                    if p > 0.0 {
+                        let count = &mut self.gear_tally.passing[usize::from(armed)];
+                        count.tries += 1;
+                        count.landed += u64::from(caught);
+                    }
+                    if caught {
+                        let by_weapon = armed && roll >= in_turn(odds(org.unarmed_edge()) * unspooked);
+                        to_catch.push((oi, ai, by_weapon));
                     }
                 }
             }
         }
 
         let mut caught: crate::hashing::FxHashSet<usize> = crate::hashing::FxHashSet::default();
-        for (oi, ai) in to_catch {
+        for (oi, ai, by_weapon) in to_catch {
             if caught.contains(&ai) {
+                continue;
+            }
+            // An earlier catch may have broken the weapon this one hung on.
+            if by_weapon
+                && self.organisms[oi]
+                    .gear_for(crate::organism::skills::Skill::Hunting)
+                    .is_none()
+            {
+                self.gear_tally.passing[1].landed -= 1;
                 continue;
             }
             caught.insert(ai);
@@ -995,8 +814,11 @@ impl Simulation {
                 self.spook_game(ax as f32, ay as f32, oi);
             }
             let ms = self.organisms[oi].traits.memory_strength;
-            let has_tools = self.organisms[oi].discoveries.contains("stone_tools")
-                || self.organisms[oi].discoveries.contains("spear");
+            let weapon = self.organisms[oi].gear_for(crate::organism::skills::Skill::Hunting);
+            if let Some(weapon) = weapon {
+                self.use_gear(oi, weapon);
+            }
+            let has_tools = weapon.is_some() || self.organisms[oi].discoveries.contains("stone_tools");
             let tool_bonus = if has_tools { 0.10 } else { 0.0 };
             let hunter_lid = self.organisms[oi].lineage_id;
             let hunter_x = self.organisms[oi].x;
@@ -1109,44 +931,5 @@ impl Simulation {
         }
 
         self.animals.retain(|a| a.alive);
-    }
-
-    pub(super) fn apply_water_fatigue(&mut self, idx: usize, x: i32, y: i32) {
-        if self.grid.get(x, y) != Tile::Water
-            || self.vehicles.iter().any(|v| {
-                v.kind == crate::sim::transportation::TransportKind::Boat
-                    && v.x == x
-                    && v.y == y
-                    && v.occupants
-                        .first()
-                        .is_some_and(|id| self.organisms[idx].id == *id)
-            })
-        {
-            self.organisms[idx].water_ticks = 0;
-            return;
-        }
-
-        let depth = self.grid.depth_at(x, y);
-        let ticks = self.organisms[idx].water_ticks.saturating_add(1);
-        self.organisms[idx].water_ticks = ticks;
-
-        let fatigue = (ticks.saturating_sub(4) as f32 * 0.00045) + 0.0015 + depth * 0.004;
-        self.organisms[idx].energy = (self.organisms[idx].energy - fatigue).max(0.0);
-
-        if ticks > 12 || depth > 0.45 {
-            let panic = (ticks.saturating_sub(12) as f32 * 0.0007) + depth * 0.0025;
-            self.organisms[idx].health = (self.organisms[idx].health - panic).max(0.0);
-            self.organisms[idx].mark_harm(crate::organism::organism::Harm::Drowning, self.tick_count);
-            self.organisms[idx].fear_level = (self.organisms[idx].fear_level + 0.025 + depth * 0.04).min(1.0);
-            self.organisms[idx].think("struggling in water", self.tick_count);
-            let ms = self.organisms[idx].traits.memory_strength;
-            Organism::remember(&mut self.organisms[idx].danger_memory, x, y, 0.85, ms);
-        }
-
-        if ticks > 6 {
-            if let Some(land) = self.nearest_land_from(x, y, 18) {
-                self.organisms[idx].wander_target = Some(land);
-            }
-        }
     }
 }

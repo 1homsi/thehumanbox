@@ -1506,3 +1506,59 @@ fn someone_out_late_starts_for_home_before_dark_and_stays_the_night() {
     let (_, thought, _) = think(&org, &grid, &mut rng, 100);
     assert_ne!(thought.as_deref(), Some("heading home before dark"));
 }
+
+#[test]
+fn the_thirsty_pass_foul_water_by_when_they_decide_for_themselves() {
+    use crate::organism::mind::{Intent, Purpose, Pursuit};
+    let (mut org, mut grid, mut rng) = thinker(Some(((51, 50), Tile::Water)));
+    grid.set(44, 50, Tile::Water);
+    org.hydration = 0.3;
+    assert_eq!(think(&org, &grid, &mut rng, 100).0, 9);
+    grid.set_foul_water([(51, 50)].into_iter());
+    let west = |action: usize| DIRECTIONS[action].0 == -1;
+    let (action, thought, _) = think(&org, &grid, &mut rng, 100);
+    assert!(west(action), "{action} {thought:?}");
+    // Foul ice is no better.
+    grid.set(51, 50, Tile::Ice);
+    assert!(west(think(&org, &grid, &mut rng, 100).0));
+    // Nor do they stop at it on the way to clean water.
+    let to = |x| {
+        Intent::new(
+            Purpose::Water,
+            (50, 50),
+            (x, 50),
+            1,
+            Some(9),
+            "fetching water",
+            100,
+        )
+    };
+    assert!(matches!(org.pursue(&to(44), &grid, 101, true), Pursuit::Step(a) if west(a)));
+    assert_eq!(org.pursue(&to(51), &grid, 101, true), Pursuit::Arrived(Some(9)));
+    // Too weak with thirst to walk there, or with nowhere to walk to, they drink what there is.
+    org.hydration = 0.05;
+    assert_eq!(think(&org, &grid, &mut rng, 100).0, 9);
+    org.hydration = 0.3;
+    grid.set(44, 50, Tile::Grass);
+    assert_eq!(think(&org, &grid, &mut rng, 100).0, 9);
+}
+
+#[test]
+fn thirst_sends_people_to_the_clean_water_they_remember() {
+    let (mut org, mut grid, _) = thinker(None);
+    grid.set(90, 50, Tile::Water);
+    grid.set(20, 50, Tile::Water);
+    org.hydration = 0.2;
+    org.water_memory.insert((90, 50), 1.0);
+    org.water_memory.insert((20, 50), 0.8);
+    let target = |org: &mut Organism, grid: &WorldGrid| {
+        org.wander_target = None;
+        org.tick_inner_state(0, false, false, 0, 101, false, grid);
+        org.wander_target
+    };
+    assert_eq!(target(&mut org, &grid), Some((90, 50)));
+    grid.set_foul_water([(90, 50)].into_iter());
+    assert_eq!(target(&mut org, &grid), Some((20, 50)));
+    grid.set_foul_water([(20, 50), (90, 50)].into_iter());
+    assert_eq!(target(&mut org, &grid), Some((90, 50)));
+}

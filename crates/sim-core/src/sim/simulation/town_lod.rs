@@ -1,4 +1,5 @@
 use super::*;
+use crate::organism::gear::Gear;
 use crate::sim::agents::family_outings::chebyshev;
 use crate::sim::agents::routine::Activity;
 use crate::sim::cosmos::DAY_LENGTH;
@@ -80,6 +81,8 @@ const REACH_MOST: usize = 2500;
 const TICKS_PER_MEAL: u64 = 90;
 const KIN_REACH: i32 = 24;
 const CATCH_TICKS: u64 = 4;
+/// How long a fish takes with a hook or a net.
+const GEARED_CATCH_TICKS: u64 = 3;
 const CATCH_MOST: u64 = 10;
 const KIN_SPARE: u8 = 8;
 const KIN_KEEPS: u8 = 4;
@@ -933,13 +936,30 @@ impl Simulation {
         let night = self.is_night();
         let seek = (SEEK + (steps / 2) as i32).min(SEEK_AT_MOST);
         let mut near = Vec::new();
+        let voyagers: HashSet<String> = self
+            .vehicles
+            .iter()
+            .filter(|v| v.kind == crate::sim::transportation::TransportKind::Boat && v.ferry.is_none())
+            .filter_map(|v| v.occupants.first().cloned())
+            .collect();
         for idx in 0..self.organisms.len() {
             let o = &self.organisms[idx];
             if !o.alive || o.mounted_vehicle.is_some() {
                 continue;
             }
-            let at = (o.x as i32, o.y as i32);
             let mut steps = steps;
+            if voyagers.contains(o.id.as_str()) {
+                steps -= self.sail(idx, steps);
+                // Still aboard: the boat waits, and they wait with it unless they are out of food or water.
+                let o = &self.organisms[idx];
+                let needy =
+                    (o.hydration < NEEDY && o.inv_water == 0) || (o.energy < hungry && o.inv_food == 0);
+                if steps == 0 || (!needy && self.voyage_of(idx).is_some()) {
+                    continue;
+                }
+            }
+            let o = &self.organisms[idx];
+            let at = (o.x as i32, o.y as i32);
             if o.water_ticks > 0 || self.grid.is_wet(self.grid.get(at.0, at.1), at.0, at.1) {
                 let way = carried::way_to_nearest(
                     &self.grid,
@@ -965,6 +985,12 @@ impl Simulation {
                 // Ashore with most of the call still ahead of them, they see to food and water like anyone.
                 o.water_ticks = 0;
             }
+            if self.organisms[idx].flood_escape.is_some() {
+                steps -= self.run_from_the_flood(idx, steps);
+                if steps == 0 {
+                    continue;
+                }
+            }
             let o = &self.organisms[idx];
             let here = (o.x as i32, o.y as i32);
             let thirsty = o.hydration < NEEDY && o.inv_water == 0 && o.hydration <= o.energy;
@@ -973,7 +999,7 @@ impl Simulation {
             let want = if thirsty {
                 Some((
                     carried::Want::Water,
-                    Organism::best_remembered(&o.water_memory, o.x, o.y),
+                    o.known_water(&self.grid, &Default::default(), 0.5, |_| true),
                 ))
             } else if starving {
                 let want = if fishes {
@@ -993,8 +1019,12 @@ impl Simulation {
             }
             let o = &self.organisms[idx];
             if let Some((want, remembered)) = want {
-                let otherwise = o.wander_target.or(remembered);
-                let way = carried::way_to_nearest(&self.grid, here, want, seek, REACH_MOST, otherwise);
+                let otherwise = o.cairn_before(remembered).or(o.wander_target).or(remembered);
+                let way = if want == carried::Want::Water {
+                    self.way_to_water(idx, seek, steps, otherwise)
+                } else {
+                    carried::way_to_nearest(&self.grid, here, want, seek, REACH_MOST, otherwise)
+                };
                 let taken = way.steps.len().min(steps as usize);
                 let in_reach = way.found && taken == way.steps.len();
                 if let Some(&(x, y)) = taken.checked_sub(1).and_then(|last| way.steps.get(last)) {
@@ -1008,10 +1038,7 @@ impl Simulation {
                     o.rethink = true;
                     o.wander_target = None;
                     if starving && fishes && self.grid.get(o.x as i32, o.y as i32) != Tile::Food {
-                        let catch = (left / CATCH_TICKS).clamp(1, CATCH_MOST);
-                        left = left.saturating_sub(catch * CATCH_TICKS);
-                        o.inv_food = o.inv_food.saturating_add(catch as u8);
-                        o.think("caught a fish", tick);
+                        left = self.carried_catch(idx, left);
                     }
                     left = self.carried_meal(idx, left, hungry, spatial);
                 } else if way.found {
@@ -1021,6 +1048,9 @@ impl Simulation {
                     .is_some_and(|t| chebyshev((o.x as i32, o.y as i32), t) <= 3)
                 {
                     o.wander_target = None;
+                }
+                if !way.found && self.heed_waymark(idx) {
+                    left = self.go_by_the_cairn(idx, want, left, seek);
                 }
                 if thirsty {
                     left = self.find_water(idx, left, seek);
@@ -1158,7 +1188,50 @@ impl Simulation {
         true
     }
 
+    /// Fish for the time left in the call, and say how much of it is over. Each fish is a use of the hook or
+    /// net it was landed with.
+    fn carried_catch(&mut self, idx: usize, ticks: u64) -> u64 {
+        let gear = self.fishing_gear(idx);
+        let mut each = CATCH_TICKS;
+        let mut catch = (ticks / each).clamp(1, CATCH_MOST);
+        if gear.is_some() {
+            // The gear lands more only while there is room to carry it.
+            let room = self.organisms[idx].room_for(crate::organism::organism::Carried::Food);
+            each = GEARED_CATCH_TICKS;
+            catch = (ticks / each)
+                .clamp(1, CATCH_MOST)
+                .min(u64::from(room))
+                .max(catch);
+        }
+        if let Some(gear) = gear {
+            for _ in 0..catch {
+                self.use_gear(idx, gear);
+            }
+        }
+        let tick = self.tick_count;
+        let o = &mut self.organisms[idx];
+        o.inv_food = o.inv_food.saturating_add(catch as u8);
+        o.think("caught a fish", tick);
+        ticks.saturating_sub(catch * each)
+    }
+
+    /// Picks up to `most` times from the patches around, and says how often. A basket holds two patches a pick,
+    /// when there is room to carry the second.
     fn gather_around(&mut self, idx: usize, most: u64) -> u64 {
+        for pick in 0..most {
+            let basket = self.organisms[idx].holds(Gear::Basket);
+            let room = self.organisms[idx].room_for(crate::organism::organism::Carried::Food);
+            if self.pick_around(idx, 1 + u64::from(basket && room > 1)) == 0 {
+                return pick;
+            }
+            if basket {
+                self.use_gear(idx, Gear::Basket);
+            }
+        }
+        most
+    }
+
+    fn pick_around(&mut self, idx: usize, most: u64) -> u64 {
         let o = &self.organisms[idx];
         let here = (o.x as i32, o.y as i32);
         let mut spare = most;
@@ -1208,6 +1281,99 @@ impl Simulation {
         left
     }
 
+    /// A boat sails a tile a tick, so in a raced call it goes on for the ticks the call covers, or until it
+    /// lands or has to wait. Returns the ticks it took.
+    fn sail(&mut self, idx: usize, ticks: u64) -> u64 {
+        use crate::sim::tech::boats::{DRINK_ABOARD, TRAVEL};
+        for sailed in 0..ticks {
+            if self.voyage_of(idx).is_none() {
+                return sailed;
+            }
+            let Some((action, thought, origin)) = self.boat_action(idx) else {
+                return sailed;
+            };
+            match origin {
+                TRAVEL => {
+                    let (dx, dy) = DIRECTIONS[action];
+                    let o = &mut self.organisms[idx];
+                    o.x += dx as f32;
+                    o.y += dy as f32;
+                }
+                DRINK_ABOARD => self.take_a_drink(idx),
+                _ => return sailed,
+            }
+            if let Some(thought) = thought {
+                self.organisms[idx].think(&thought, self.tick_count);
+            }
+        }
+        ticks
+    }
+
+    /// The way to the nearest clean water they reach in this call or have the time to walk to, else to any.
+    fn way_to_water(&self, idx: usize, seek: i32, left: u64, otherwise: Option<(i32, i32)>) -> carried::Way {
+        let o = &self.organisms[idx];
+        let here = (o.x as i32, o.y as i32);
+        if self.grid.has_foul_water() {
+            let clean = carried::Want::CleanWater;
+            let way = carried::way_to_nearest(&self.grid, here, clean, seek, REACH_MOST, None);
+            let far = way.steps.len();
+            let walks = far <= crate::organism::thirst::WATER_WALK as usize && o.has_time_to_walk(far as i32);
+            if way.found && (far as u64 <= left || walks) {
+                return way;
+            }
+        }
+        carried::way_to_nearest(
+            &self.grid,
+            here,
+            carried::Want::Water,
+            seek,
+            REACH_MOST,
+            otherwise,
+        )
+    }
+
+    /// Someone caught by a flood goes on to dry ground. Returns the steps it took.
+    fn run_from_the_flood(&mut self, idx: usize, steps: u64) -> u64 {
+        let o = &self.organisms[idx];
+        let here = (o.x as i32, o.y as i32);
+        let want = carried::Want::Dry;
+        let way = carried::way_to_nearest(&self.grid, here, want, SEEK_AT_MOST, REACH_MOST, o.flood_escape);
+        let taken = way.steps.len().min(steps as usize);
+        let o = &mut self.organisms[idx];
+        if let Some(&(x, y)) = taken.checked_sub(1).and_then(|last| way.steps.get(last)) {
+            (o.x, o.y) = (x as f32, y as f32);
+        }
+        if way.found && taken == way.steps.len() {
+            o.flood_escape = None;
+        }
+        taken as u64
+    }
+
+    /// Walks on from a cairn just read, to the place it told of or the home it points to.
+    fn go_by_the_cairn(&mut self, idx: usize, want: carried::Want, left: u64, seek: i32) -> u64 {
+        let o = &self.organisms[idx];
+        let known = if want == carried::Want::Water {
+            o.known_water(&self.grid, &Default::default(), 0.5, |_| true)
+        } else {
+            Organism::best_remembered(&o.food_memory, o.x, o.y)
+        };
+        let Some(onward) = o.cairn_before(known).or(known) else {
+            return left;
+        };
+        let here = (o.x as i32, o.y as i32);
+        let way = if want == carried::Want::Water {
+            self.way_to_water(idx, seek, left, Some(onward))
+        } else {
+            carried::way_to_nearest(&self.grid, here, want, seek, REACH_MOST, Some(onward))
+        };
+        let taken = way.steps.len().min(left as usize);
+        if let Some(&(x, y)) = taken.checked_sub(1).and_then(|last| way.steps.get(last)) {
+            let o = &mut self.organisms[idx];
+            (o.x, o.y) = (x as f32, y as f32);
+        }
+        left - taken as u64
+    }
+
     /// Goes on towards water until there is some to drink, or the call runs out.
     fn find_water(&mut self, idx: usize, mut left: u64, seek: i32) -> u64 {
         for _ in 0..WATER_LEGS {
@@ -1215,10 +1381,9 @@ impl Simulation {
             if o.hydration >= NEEDY || o.inv_water > 0 {
                 break;
             }
-            let here = (o.x as i32, o.y as i32);
-            let remembered = Organism::best_remembered(&o.water_memory, o.x, o.y);
-            let want = carried::Want::Water;
-            let way = carried::way_to_nearest(&self.grid, here, want, seek, REACH_MOST, remembered);
+            let remembered = o.known_water(&self.grid, &Default::default(), 0.5, |_| true);
+            let remembered = o.cairn_before(remembered).or(remembered);
+            let way = self.way_to_water(idx, seek, left, remembered);
             if (!way.found && (remembered.is_none() || way.steps.is_empty())) || way.steps.len() as u64 > left
             {
                 break;
@@ -1229,7 +1394,7 @@ impl Simulation {
                 (o.x, o.y) = (x as f32, y as f32);
             }
             if way.found {
-                self.drink_here(idx);
+                self.drink_at_hand(idx);
                 break;
             }
         }
@@ -1261,18 +1426,31 @@ impl Simulation {
     }
 
     fn drink_here(&mut self, idx: usize) {
+        if self.organisms[idx].drinks_here(&self.grid).is_some() {
+            self.drink_at_hand(idx);
+        }
+    }
+
+    /// Drinks whatever water is here, foul or not.
+    fn drink_at_hand(&mut self, idx: usize) {
+        if self.organisms[idx].hydration < NEEDY {
+            self.take_a_drink(idx);
+        }
+    }
+
+    fn take_a_drink(&mut self, idx: usize) {
         let tick = self.tick_count;
         let o = &self.organisms[idx];
         let here = (o.x as i32, o.y as i32);
-        if o.hydration < NEEDY
-            && (self.grid.get(here.0, here.1) == Tile::Water
-                || self.grid.water_beside(here.0, here.1).is_some()
-                || self.grid.ice_beside(here.0, here.1).is_some())
-        {
+        if let Some((x, y)) = self.grid.drink_at(here.0, here.1) {
             let o = &mut self.organisms[idx];
             o.hydration = 1.0;
             let room = o.room_for(crate::organism::organism::Carried::Water).min(4) as u8;
             o.inv_water = o.inv_water.saturating_add(room);
+            if self.drink_foul_water(idx, x, y) {
+                return;
+            }
+            let o = &mut self.organisms[idx];
             let ms = o.traits.memory_strength;
             Organism::remember(&mut o.water_memory, here.0, here.1, 1.0, ms);
             o.think("water consumed here", tick);
@@ -1299,8 +1477,11 @@ impl Simulation {
                 continue;
             }
             let tile = self.grid.get(x, y);
+            // Those the flood has reached wade on; nobody walks into it off dry ground.
+            let into_the_flood = tile == Tile::Flooded && self.grid.get(here.0, here.1) != Tile::Flooded;
             if tile.walkable()
                 && tile != Tile::Fire
+                && !into_the_flood
                 && (!self.grid.is_wet(tile, x, y) || (ford && self.grid.depth_at(x, y) <= FORDABLE))
             {
                 best = Some((r, (x, y)));
@@ -1925,5 +2106,198 @@ mod tests {
             assert_eq!(o.inv_food, 2, "gathers both patches in {steps}");
             assert_eq!(o.hydration > 0.5, drinks, "in {steps} ticks");
         }
+    }
+
+    #[test]
+    fn a_racing_world_drinks_clean_water_first_and_sickens_on_foul() {
+        use crate::sim::civ::land::waters::Fouled;
+        for (clean, drinks_foul) in [(true, 0), (false, 1)] {
+            let mut sim = Simulation::new(42);
+            sim.organisms.truncate(1);
+            for y in 50..=150 {
+                for x in 50..=150 {
+                    sim.grid.set(x, y, Tile::Grass);
+                }
+            }
+            sim.grid.set(102, 100, Tile::Water);
+            if clean {
+                sim.grid.set(90, 100, Tile::Water);
+            }
+            sim.set_fouled(vec![Fouled {
+                at: [102, 100],
+                level: 0.8,
+            }]);
+            let o = &mut sim.organisms[0];
+            (o.x, o.y, o.energy, o.hydration, o.inv_water) = (100.0, 100.0, 0.9, 0.3, 0);
+            (o.infection, o.water_ticks, o.intent, o.journey) = (0.0, 0, None, None);
+            o.water_memory.clear();
+            let spatial = SpatialIndex::build(&sim.organisms, 10);
+            sim.carry_walks(256, &spatial);
+            let o = &sim.organisms[0];
+            assert!(o.hydration > 0.9, "they went thirsty");
+            assert_eq!(sim.waters.stats.foul_drinks, drinks_foul);
+            assert_eq!(o.infection > 0.1, drinks_foul > 0);
+        }
+    }
+
+    /// Alone on open grass at (102, 100), hungry, with water two tiles west.
+    fn by_the_water() -> Simulation {
+        use crate::world::tiles::Tile;
+        let mut s = Simulation::new(81);
+        s.organisms.truncate(1);
+        s.buildings.clear();
+        s.animals.clear();
+        for x in 55..=145 {
+            for y in 55..=145 {
+                s.grid.set(x, y, Tile::Grass);
+            }
+        }
+        for y in 99..=101 {
+            s.grid.set(100, y, Tile::Water);
+        }
+        let o = &mut s.organisms[0];
+        (o.x, o.y) = (102.0, 100.0);
+        (o.energy, o.hydration, o.water_ticks) = (0.15, 0.9, 0);
+        (o.inv_food, o.inv_water) = (0, 0);
+        o.tools.clear();
+        s
+    }
+
+    #[test]
+    fn a_raced_fisher_wears_the_hook_once_for_every_fish() {
+        let mut bare = by_the_water();
+        bare.carried_catch(0, 12);
+        assert_eq!(bare.organisms[0].inv_food, 3);
+
+        let mut hooked = by_the_water();
+        assert!(hooked.organisms[0].receive_gear(Gear::Hook, 0));
+        hooked.carried_catch(0, 12);
+        assert_eq!(hooked.organisms[0].inv_food, 4, "the hook was no help");
+        assert_eq!(hooked.organisms[0].gear_worn[Gear::Hook as usize], 4);
+
+        let mut raced = by_the_water();
+        raced.organisms[0].discover("fishing");
+        assert!(raced.organisms[0].receive_gear(Gear::Hook, 0));
+        let spatial = SpatialIndex::build(&raced.organisms, 10);
+        raced.carry_walks(255, &spatial);
+        assert!(raced.organisms[0].inv_food >= Gear::Hook.uses());
+        assert!(
+            !raced.organisms[0].holds(Gear::Hook),
+            "a whole day's fishing cost one use"
+        );
+    }
+
+    #[test]
+    fn a_raced_forager_fills_a_basket_and_wears_it_once_a_pick() {
+        use crate::world::tiles::Tile;
+        for (basket, berries, worn) in [(false, 4, 0), (true, 8, 4)] {
+            let mut s = by_the_water();
+            for x in 100..105 {
+                for y in 102..104 {
+                    s.grid.set(x, y, Tile::Food);
+                }
+            }
+            if basket {
+                assert!(s.organisms[0].receive_gear(Gear::Basket, 0));
+            }
+            assert_eq!(s.gather_around(0, 4), 4);
+            assert_eq!(s.organisms[0].inv_food, berries);
+            assert_eq!(s.organisms[0].gear_worn[Gear::Basket as usize], worn);
+        }
+    }
+
+    #[test]
+    fn a_racing_world_carries_the_flooded_to_dry_ground() {
+        let mut sim = Simulation::new(42);
+        sim.organisms.truncate(1);
+        for y in 80..=120 {
+            for x in 80..=120 {
+                let tile = if x < 104 { Tile::Flooded } else { Tile::Grass };
+                sim.grid.set(x, y, tile);
+            }
+        }
+        let o = &mut sim.organisms[0];
+        (o.x, o.y, o.energy, o.hydration) = (100.0, 100.0, 0.9, 0.9);
+        (o.water_ticks, o.intent, o.journey, o.routine) = (0, None, None, None);
+        (o.wander_target, o.flood_escape) = (None, Some((104, 100)));
+        let spatial = SpatialIndex::build(&sim.organisms, 10);
+        sim.carry_walks(3, &spatial);
+        assert_eq!(
+            (sim.organisms[0].x, sim.organisms[0].flood_escape),
+            (103.0, Some((104, 100)))
+        );
+        sim.carry_walks(1, &spatial);
+        assert_eq!((sim.organisms[0].x, sim.organisms[0].flood_escape), (104.0, None));
+    }
+
+    #[test]
+    fn a_racers_gear_adds_no_more_than_there_is_room_for() {
+        use crate::world::tiles::Tile;
+        // Catch in twelve ticks, then berries from four picks, with room for `room`.
+        let day = |geared: bool, room: u8| {
+            let mut s = by_the_water();
+            for x in 100..105 {
+                for y in 102..104 {
+                    s.grid.set(x, y, Tile::Food);
+                }
+            }
+            for gear in [Gear::Hook, Gear::Basket] {
+                assert!(!geared || s.organisms[0].receive_gear(gear, 0));
+            }
+            let held = s.organisms[0].carry_max() as u8 - room;
+            s.organisms[0].inv_food = held;
+            s.carried_catch(0, 12);
+            let fish = s.organisms[0].inv_food - held;
+            s.organisms[0].inv_food = held;
+            s.gather_around(0, 4);
+            let worn = s.organisms[0].gear_worn;
+            assert!(
+                !geared || worn[Gear::Hook as usize] == fish,
+                "wear for fish not landed"
+            );
+            (fish, s.organisms[0].inv_food - held)
+        };
+        assert_eq!((day(false, 3), day(true, 3)), ((3, 4), (3, 5)));
+        assert_eq!((day(false, 8), day(true, 8)), ((3, 4), (4, 8)));
+    }
+
+    #[test]
+    fn a_raced_thirsty_traveller_follows_the_cairn_and_not_a_far_memory() {
+        use crate::world::tiles::Tile;
+        let mut s = by_the_water();
+        for x in 20..180 {
+            for y in 60..140 {
+                s.grid.set(x, y, Tile::Sand);
+            }
+        }
+        s.grid.set(40, 102, Tile::Water);
+        s.waymarks.insert(
+            crate::sim::simulation::waymarks::patch((100, 100)),
+            crate::sim::simulation::waymarks::Waymark {
+                x: 100,
+                y: 100,
+                lineage: s.organisms[0].lineage_id,
+                home: (40, 100),
+                water: None,
+                food: None,
+                told: 0,
+                passed: 0,
+            },
+        );
+        let o = &mut s.organisms[0];
+        (o.x, o.y) = (110.0, 100.0);
+        (o.home_x, o.home_y) = (170.0, 60.0);
+        (o.energy, o.hydration) = (0.9, 0.3);
+        (o.journey, o.intent, o.wander_target) = (None, None, None);
+        o.water_memory.clear();
+        o.water_memory.insert((170, 100), 0.9);
+        for _ in 0..4 {
+            s.tick_count += 1;
+            s.tick_waymarks(&[]);
+        }
+        let spatial = SpatialIndex::build(&s.organisms, 10);
+        s.carry_walks(255, &spatial);
+        let o = &s.organisms[0];
+        assert!(o.x < 50.0 && o.hydration > 0.9, "at {} with {}", o.x, o.hydration);
     }
 }

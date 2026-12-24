@@ -6,6 +6,7 @@ pub(super) fn best_remembered_cell(
     cy: f32,
     danger: &FxHashMap<(i32, i32), f32>,
     urgency: f32,
+    usable: impl Fn((i32, i32)) -> bool,
 ) -> Option<(i32, i32)> {
     let mut best_score = 0.03f32;
     let mut best: Option<(i32, i32)> = None;
@@ -41,7 +42,7 @@ pub(super) fn best_remembered_cell(
             nearby_memory_strength(danger, cell, 1)
         };
         let score = base - local_danger * danger_weight;
-        if score > best_score {
+        if score > best_score && usable(cell) {
             best_score = score;
             best = Some(cell);
         }
@@ -111,7 +112,7 @@ pub(super) fn remembered_dir_char(
     danger: &FxHashMap<(i32, i32), f32>,
     urgency: f32,
 ) -> char {
-    if let Some((tx, ty)) = best_remembered_cell(memory, cx, cy, danger, urgency) {
+    if let Some((tx, ty)) = best_remembered_cell(memory, cx, cy, danger, urgency, |_| true) {
         dir_char(tx - cx as i32, ty - cy as i32)
     } else {
         'X'

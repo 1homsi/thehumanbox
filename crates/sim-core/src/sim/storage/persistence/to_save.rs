@@ -80,6 +80,22 @@ impl Simulation {
                 patches.sort_by_key(|&(x, y, _)| (x, y));
                 patches
             },
+            pasture: self.pasture.to_save(),
+            wild_gone_since: {
+                let mut gone: Vec<(u8, u64)> = self
+                    .wild_gone_since
+                    .iter()
+                    .map(|(&kind, &since)| (kind_code(kind), since))
+                    .collect();
+                gone.sort_unstable();
+                gone
+            },
+            waymarks: {
+                let mut marks: Vec<_> = self.waymarks.values().cloned().collect();
+                marks.sort_by_key(|mark| (mark.x, mark.y));
+                marks
+            },
+            gear_is_real: true,
             carcasses: self
                 .carcasses
                 .iter()
@@ -172,6 +188,7 @@ impl Simulation {
             rail_remnants: self.rail_remnants.clone(),
             road_net: self.road_net.clone(),
             land: self.land.clone(),
+            waters: self.waters.clone(),
             diplomacy: self.diplomacy.clone(),
             cart_grain: self.cart_grain.clone(),
             towns: self.towns.clone(),

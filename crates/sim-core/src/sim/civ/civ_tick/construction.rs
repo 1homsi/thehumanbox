@@ -320,6 +320,9 @@ pub(super) fn automatic_site_has_clearance(sim: &Simulation, kind: BuildingKind,
     if clearance_exempt(kind) {
         return true;
     }
+    if sim.flood_ground(kind, x, y) {
+        return false;
+    }
     let (w, h) = kind.footprint();
     !sim.buildings.iter().filter(|b| !b.decorative).any(|b| {
         let (bw, bh) = b.footprint();
@@ -498,6 +501,7 @@ impl<'a> SiteSearch<'a> {
             && self.workers.iter().any(|&(worker_x, worker_y)| {
                 (worker_x - x as f32).abs() + (worker_y - y as f32).abs() <= CONSTRUCTION_WORKER_REACH
             })
+            && !self.sim.flood_ground(self.kind, x, y)
     }
 }
 
@@ -1163,11 +1167,19 @@ pub(super) fn housing_target(
 ) -> Option<BuildingKind> {
     use BuildingKind::*;
     let tribe = crate::intern::Sym::existing(lineage);
-    let capacity: usize = sim.buildings.iter()
+    let capacity: usize = sim
+        .buildings
+        .iter()
         .filter(|b| tribe.is_some() && b.owner_lineage == tribe && !b.decorative && !b.is_ruined())
-        .filter(|b| matches!(b.kind, Hut | House | Longhouse | Manor | TownHouse | Apartment | Skyscraper))
+        .filter(|b| {
+            matches!(
+                b.kind,
+                Hut | House | Longhouse | Manor | TownHouse | Apartment | Skyscraper
+            )
+        })
         // Reserved homes count too, so unfinished projects cannot cause a building flood.
-        .map(|b| usize::from(b.kind.capacity())).sum();
+        .map(|b| usize::from(b.kind.capacity()))
+        .sum();
     if capacity >= population {
         return None;
     }

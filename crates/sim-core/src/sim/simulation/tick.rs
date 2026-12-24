@@ -135,7 +135,7 @@ impl Simulation {
 
         let season_str: &str = season;
         let drought_was_active = self.drought.active;
-        tick_drought(
+        let drought_over = tick_drought(
             &mut self.drought,
             &mut self.grid,
             &self.organisms,
@@ -147,6 +147,17 @@ impl Simulation {
             &mut self.events,
             &mut self.rng,
         );
+        if drought_over {
+            let held = self.shore_held_cells();
+            end_drought(
+                &mut self.drought,
+                &mut self.waters,
+                &held,
+                &mut self.grid,
+                self.tick_count,
+                &mut self.events,
+            );
+        }
         if self.drought.active && !drought_was_active {
             self.headlines.push_back((
                 self.tick_count,
@@ -180,6 +191,7 @@ impl Simulation {
         tick_heat_wave(
             &mut self.weather,
             &mut self.grid,
+            &mut self.waters,
             &mut self.farms,
             self.tick_count,
             &mut self.events,
@@ -220,10 +232,13 @@ impl Simulation {
         }
 
         if crate::sim::beat::falls(self.tick_count, 300) {
+            let held = self.shore_held_cells();
             let ignited_fires = tick_world_evolution(
                 &mut self.grid,
                 &mut self.organisms,
                 &mut self.flood_tiles,
+                &mut self.waters,
+                &held,
                 self.tick_count,
                 season_str,
                 self.drought.active,
@@ -234,7 +249,9 @@ impl Simulation {
             for (x, y) in ignited_fires {
                 self.physics.register_fire(x, y);
             }
+            self.tick_shores(&held);
         }
+        self.tick_rivers();
 
         // Drought, flood, and shoreline evolution mutate terrain after a
         // building's one-time completion effect. Operational wells and
@@ -366,6 +383,11 @@ impl Simulation {
                 },
             );
             self.record_fallen_leaders(&standing);
+            for (idx, &stood) in standing.iter().enumerate() {
+                if stood && !self.organisms[idx].alive {
+                    self.leave_gear_behind(idx);
+                }
+            }
             // The fallen are their tribes' war dead.
             let fallen: Vec<usize> = (0..standing.len())
                 .filter(|&i| standing[i] && !self.organisms[i].alive)
@@ -477,6 +499,7 @@ impl Simulation {
 
         let mut population_slots_used = growth::population_slots_used(&self.organisms);
 
+        let before_walking = self.before_walking();
         if stride > 1 {
             self.organism_columns.sync_from(&self.organisms);
             let before = SpatialIndex::build_columns(&self.organism_columns, 10);
@@ -665,6 +688,7 @@ impl Simulation {
         self.dormant_upkeep(&dormant, &spatial, &animal_spatial);
         self.hand_out_pastimes(&tiers);
         self.glide(&tiers);
+        self.tick_waymarks(&before_walking);
         self.coarse_conceptions(&tiers, population_slots_used, &mut lineage_counts, &org_idx_by_id);
         self.learn_from_the_tick(&spatial);
         self.animals_about = None;

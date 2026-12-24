@@ -176,6 +176,7 @@ fn industrial_pressure_changes_seasons_gradually_and_clean_air_recovers() {
         x: 100.,
         y: 100.,
         strength: 1.,
+        wind: [0.0; 2],
     });
     for _ in 0..6 {
         sim.tick_land_memory();

@@ -183,6 +183,19 @@ pub struct SaveState {
     /// Wary game by patch of land: (patch x, patch y, wariness), sorted.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) game_wariness: Vec<(i32, i32, f32)>,
+    /// Grazed-down land (see `simulation::pasture`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) pasture: Vec<(u32, f32, f32)>,
+    /// Kinds with no wild pair left, by saved number, and since when.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) wild_gone_since: Vec<(u8, u64)>,
+    /// The cairns standing, by place.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) waymarks: Vec<crate::sim::simulation::waymarks::Waymark>,
+    /// Spears, nets and the like are things people hold. Absent in a world
+    /// saved while knowing of them was enough: its people are outfitted on load.
+    #[serde(default)]
+    pub(super) gear_is_real: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) focus_points: Vec<(i32, i32, u64)>,
     #[serde(default)]
@@ -337,6 +350,11 @@ pub struct SaveState {
         skip_serializing_if = "crate::sim::civ::land::land_memory::LandMemory::is_empty"
     )]
     pub(super) land: crate::sim::civ::land::land_memory::LandMemory,
+    #[serde(
+        default,
+        skip_serializing_if = "crate::sim::civ::land::waters::Waters::is_empty"
+    )]
+    pub(super) waters: crate::sim::civ::land::waters::Waters,
     #[serde(
         default,
         skip_serializing_if = "crate::sim::civ::society::diplomacy::Diplomacy::is_empty"

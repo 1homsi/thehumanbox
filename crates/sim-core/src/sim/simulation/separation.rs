@@ -212,6 +212,7 @@ mod tests {
             bound_for: None,
             ferry: None,
             rail_line: None,
+            keeper: None,
         });
         for _ in 0..30 {
             sim.separate_crowds();

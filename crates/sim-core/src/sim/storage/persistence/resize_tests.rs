@@ -46,6 +46,7 @@ fn old_world_preserves_every_grid_layer_and_coordinate() {
     v["drought"]["dried_tiles"] = json!([[12, 24]]);
     v["flood_tiles"] = json!([[12, 24, 900]]);
     v["plantings"] = json!({"14412":{"kind":"crop","growth":2,"ripe":false}});
+    v["pasture"] = json!([[226, 0.5, 0.25]]);
     v["artworks"] = json!([{"id":1,"kind":"Painting","creator_id":"a","creator_name":"A","location":[12,24],"tick":0,"title":"A"}]);
     v["festivals"] = json!([{"id":1,"lineage_id":"a","name":"A","kind":"Harvest","start_tick":0,"duration_ticks":900,"center":[12,24]}]);
     v["battles"] = json!([{"id":"a","attackers":[],"defenders":[],"attacker_orgs":[],"defender_orgs":[],"scale":"Skirmish","location":[12,24],"started_tick":0,"ended_tick":null,"casualties_a":0,"casualties_d":0,"outcome":null,"initial_a":0,"initial_d":0}]);
@@ -197,6 +198,8 @@ fn old_world_preserves_every_grid_layer_and_coordinate() {
         s.plantings.keys().copied().collect::<Vec<_>>(),
         vec![(74 * WIDTH + 112) as u32]
     );
+    assert_eq!(before["pasture"], json!([[226, 0.5, 0.25]]));
+    assert!(s.pasture.is_empty(), "grazed patches would land on other ground");
 }
 
 #[test]

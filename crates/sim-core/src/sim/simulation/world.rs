@@ -20,7 +20,7 @@ impl Simulation {
             .unwrap_or(crate::sim::era::Era::PreStone)
     }
 
-    pub(super) fn tick_water_depletion(&mut self) {
+    pub(crate) fn tick_water_depletion(&mut self) {
         const OVERDRINK_THRESHOLD: u32 = 200;
         const KEEP_FRACTION: f32 = 0.6;
         if self.water_use.is_empty() {
@@ -42,8 +42,7 @@ impl Simulation {
                     water_neighbours += 1
                 }
             }
-            if water_neighbours <= 1 {
-                self.grid.set(cx, cy, Tile::Sand);
+            if water_neighbours <= 1 && self.waters.dry_up(&mut self.grid, cx, cy, Tile::Sand) {
                 self.water_use.swap_remove(&(cx, cy));
                 push_event(
                     &mut self.events,

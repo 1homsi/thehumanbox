@@ -346,6 +346,7 @@ fn legacy_default_counters_advance_past_all_persisted_ids() {
         bound_for: None,
         ferry: None,
         rail_line: None,
+        keeper: None,
     });
     state.battles.push(saved_battle("legacy-battle-a"));
     state.battles.push(saved_battle("legacy-battle-b"));
@@ -1245,4 +1246,18 @@ fn events_saved_without_their_news_mark_reload_marked_by_type() {
     let loaded = Simulation::from_save(seed, state);
     let news: Vec<bool> = loaded.events.iter().map(|e| e.news).collect();
     assert_eq!(news, [true, false]);
+}
+
+#[test]
+fn someone_who_only_heard_how_to_swim_still_cannot_after_a_save() {
+    let mut sim = Simulation::new(7);
+    let o = &mut sim.organisms[0];
+    o.discover("swimming");
+    o.swim = 0.0;
+    let mut data = serde_json::to_value(sim.to_save_state()).unwrap();
+    let load =
+        |data: &serde_json::Value| Simulation::from_save(7, serde_json::from_value(data.clone()).unwrap());
+    assert_eq!(load(&data).organisms[0].swim, 0.0);
+    data["organisms"][0].as_object_mut().unwrap().remove("swim");
+    assert_eq!(load(&data).organisms[0].swim, 0.4, "an older save");
 }

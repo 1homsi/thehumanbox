@@ -4,6 +4,7 @@ pub mod customs;
 pub mod customs_summary;
 pub mod daily_work;
 pub mod family_outings;
+pub mod gear;
 pub mod generations;
 pub mod growth;
 pub mod head_start;

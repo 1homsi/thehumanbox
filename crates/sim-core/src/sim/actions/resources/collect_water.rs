@@ -7,19 +7,18 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     if fill == 0 {
         return 0.;
     }
-    let source = if ctx.tile == Tile::Water {
-        Some((ctx.ix, ctx.iy))
-    } else {
-        ctx.sim.grid.water_beside(ctx.ix, ctx.iy)
-    };
-    let Some((x, y)) = source.or_else(|| ctx.sim.grid.ice_beside(ctx.ix, ctx.iy)) else {
+    let Some((x, y)) = ctx.org().drinks_here(&ctx.sim.grid) else {
         ctx.think("seeking water to carry");
         return 0.;
     };
     let o = ctx.org_mut();
     o.inv_water += fill;
+    if ctx.sim.drink_foul_water(ctx.idx, x, y) {
+        return 0.;
+    }
+    let o = ctx.org_mut();
     Organism::remember(&mut o.water_memory, x, y, 1., o.traits.memory_strength);
-    if source.is_some() {
+    if ctx.sim.grid.get(x, y) == Tile::Water {
         *ctx.sim.water_use.entry((x, y)).or_default() += 1;
         ctx.sim.grid.leave_trail(x, y, TrailKind::Water, 1.);
         ctx.think("filling a canteen");

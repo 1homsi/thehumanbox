@@ -18,13 +18,15 @@ fn drought_never_dries_ocean_or_border() {
     use rand::SeedableRng;
     let mut grid = WorldGrid::new(42);
     let mut drought = DroughtState::default();
+    let mut waters = crate::sim::civ::land::waters::Waters::default();
+    let held = vec![false; WIDTH * HEIGHT];
     let mut history = super::super::simulation::History::default();
     let mut events = VecDeque::new();
     let mut rng = rand::rngs::StdRng::seed_from_u64(7);
 
     for _ in 0..40 {
         start_drought(&mut drought, &mut grid, 0, &mut history, &mut events, &mut rng);
-        end_drought(&mut drought, &mut grid, 0, &mut events);
+        end_drought(&mut drought, &mut waters, &held, &mut grid, 0, &mut events);
     }
 
     for y in 0..HEIGHT as i32 {

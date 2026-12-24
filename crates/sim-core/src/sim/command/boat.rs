@@ -25,7 +25,7 @@ impl Simulation {
         let boats = self
             .vehicles
             .iter()
-            .filter(|v| v.kind == TransportKind::Boat)
+            .filter(|v| v.kind == TransportKind::Boat && v.keeper.is_none())
             .count();
         if !beside_land || boats >= MAX_BOATS {
             return false;
@@ -51,6 +51,7 @@ impl Simulation {
             bound_for: None,
             ferry: None,
             rail_line: None,
+            keeper: None,
         });
         self.next_vehicle_id += 1;
         true

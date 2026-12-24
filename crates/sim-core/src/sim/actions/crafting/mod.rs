@@ -10,6 +10,7 @@ pub mod drum;
 pub mod fishing_hook;
 pub mod fishing_line;
 pub mod flute;
+mod gear;
 pub mod knife;
 pub mod lantern;
 pub mod leatherwork;

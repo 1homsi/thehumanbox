@@ -194,15 +194,27 @@ pub fn tick_battles(
             organisms[di].health = (organisms[di].health - a_dmg).max(0.0);
             let (a_id, d_id) = (organisms[ai].id, organisms[di].id);
             organisms[di].struck_by(crate::organism::organism::Harm::War, a_id, tick);
-            if organisms[di].health <= 0.0 && organisms[di].alive {
+            let di_falls = organisms[di].health <= 0.0 && organisms[di].alive;
+            if di_falls {
                 fall_in_battle(&mut organisms[di], tick, history);
                 battle.casualties_d += 1;
             }
             organisms[ai].health = (organisms[ai].health - d_dmg).max(0.0);
             organisms[ai].struck_by(crate::organism::organism::Harm::War, d_id, tick);
-            if organisms[ai].health <= 0.0 && organisms[ai].alive {
+            let ai_falls = organisms[ai].health <= 0.0 && organisms[ai].alive;
+            if ai_falls {
                 fall_in_battle(&mut organisms[ai], tick, history);
                 battle.casualties_a += 1;
+            }
+            // Felling someone wears a weapon as a kill in the hunt does, and the winner takes up the fallen's.
+            for (falls, fallen, victor) in [(di_falls, di, ai), (ai_falls, ai, di)] {
+                if !falls {
+                    continue;
+                }
+                if let Some(weapon) = organisms[victor].own_weapon() {
+                    organisms[victor].wear_gear(weapon);
+                }
+                take_from_the_fallen(organisms, fallen, victor, tick);
             }
         }
 
@@ -390,8 +402,11 @@ pub(super) fn soldier_bonus(o: &crate::organism::organism::Organism) -> f32 {
         0.25
     } else if o.has_tool("sword") || o.has_tool("bow") {
         0.16
-    } else if o.has_tool("spear") || o.discoveries.contains("spear") {
+    } else if o.has_tool("spear") {
         0.10
+    } else if o.discoveries.contains("spear") {
+        // Sharpened sticks and stones, by someone who knows what a spear is.
+        0.04
     } else {
         0.0
     };

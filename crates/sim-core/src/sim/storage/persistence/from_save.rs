@@ -88,6 +88,7 @@ impl Simulation {
         };
 
         let save_version = state.version;
+        let gear_is_real = state.gear_is_real;
         let mut organisms: Vec<_> = state
             .organisms
             .into_iter()
@@ -179,6 +180,15 @@ impl Simulation {
                 .iter()
                 .map(|&(x, y, w)| ((x, y), w.clamp(0.0, 1.0)))
                 .collect(),
+            waymarks: state
+                .waymarks
+                .into_iter()
+                .filter(|mark| crate::world::grid::WorldGrid::in_bounds(mark.x, mark.y))
+                .take(crate::sim::simulation::waymarks::MOST)
+                .map(|mark| (crate::sim::simulation::waymarks::patch((mark.x, mark.y)), mark))
+                .collect(),
+            waymark_tally: Default::default(),
+            gear_tally: Default::default(),
             carcasses: state
                 .carcasses
                 .into_iter()
@@ -295,6 +305,12 @@ impl Simulation {
             world_seed: seed,
             next_animal_id,
             animal_census: Vec::new(),
+            pasture: crate::sim::simulation::pasture::Pasture::from_save(&state.pasture),
+            wild_gone_since: state
+                .wild_gone_since
+                .iter()
+                .map(|&(kind, since)| (kind_from_code(kind), since))
+                .collect(),
             lineage_names: state.lineage_names,
             rng: state
                 .rng
@@ -382,6 +398,7 @@ impl Simulation {
             rail_remnants: state.rail_remnants,
             road_net: state.road_net,
             land: state.land,
+            waters: state.waters,
             diplomacy: state.diplomacy,
             cart_grain: state.cart_grain,
             towns: state.towns,
@@ -413,8 +430,14 @@ impl Simulation {
             }
             sim.tile_owner = owner;
         }
+        if !gear_is_real {
+            sim.outfit_everyone();
+        }
         sim.grid.enforce_ocean_border();
+        let fouled = std::mem::take(&mut sim.waters.fouled);
+        sim.set_fouled(fouled);
         sim.relocate_edge_squatters();
+        sim.release_the_parted();
         // Strategy guidance existed before campaign objectives. Upgrade active
         // legacy guidance in-place so an imported local world immediately
         // gains a real target instead of displaying 0/0 forever.

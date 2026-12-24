@@ -24,13 +24,7 @@ pub(super) fn cross(ctx: &mut ActionCtx, swim: bool) -> f32 {
         return 0.;
     };
     let remaining = |a: i32, b: i32| a.abs_diff(goal.0).saturating_add(b.abs_diff(goal.1));
-    let limit = if !swim {
-        0.18
-    } else if o.discoveries.contains("swimming") {
-        0.5
-    } else {
-        0.3
-    };
+    let limit = if !swim { 0.18 } else { 0.3 + 0.35 * o.swim };
     let grid = &ctx.sim.grid;
     let bank = [(1, 0), (-1, 0), (0, 1), (0, -1)]
         .into_iter()
@@ -58,9 +52,11 @@ pub(super) fn cross(ctx: &mut ActionCtx, swim: bool) -> f32 {
     o.route = Default::default();
     o.water_ticks = 0;
     ctx.sim.grid.stamp_pressure(tx, ty);
+    let stats = &mut ctx.sim.waters.stats;
+    *(if swim { &mut stats.swims } else { &mut stats.fords }) += 1;
     if swim {
         ctx.think("swimming across");
-        ctx.discover("swimming", "learned to swim");
+        ctx.sim.practise_swimming(ctx.idx, 1.0);
     } else {
         for (bx, by) in [(x, y), (tx, ty)] {
             ctx.sim.grid.leave_trail(bx, by, TrailKind::Path, 0.8);
@@ -116,6 +112,12 @@ mod tests {
         assert_eq!(attempt(&mut sim, false), 0.);
         assert_eq!(sim.organisms[0].energy, 0.8);
         assert_eq!(sim.organisms[0].x, 100.);
+        // Deeper than someone new to it can swim, and within a good swimmer's reach.
+        sim.grid.depth[channel] = 0.45;
+        assert_eq!(attempt(&mut sim, true), 0.);
+        sim.organisms[0].swim = 0.9;
+        assert!(attempt(&mut sim, true) > 0.);
+        (sim.organisms[0].x, sim.organisms[0].energy) = (100., 0.8);
         sim.grid.depth[channel] = 0.12;
         assert!(attempt(&mut sim, false) > 0.);
         assert_eq!(sim.organisms[0].x, 102.);

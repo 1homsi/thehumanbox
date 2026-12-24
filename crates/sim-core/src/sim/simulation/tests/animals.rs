@@ -385,7 +385,7 @@ fn birds_migrate_and_animals_breed_in_season() {
     // Birds are placed explicitly: which kinds a seed spawns depends on the
     // habitat rules, so the seed alone no longer guarantees any.
     for _ in 0..3 {
-        sim.spawn_animal_of_kind(AnimalKind::Bird);
+        sim.spawn_animal_of_kind(AnimalKind::Bird, 1);
     }
     let before = sim.animals.iter().filter(|a| a.alive).count();
     let max_id = sim.animals.iter().map(|a| a.id).max().unwrap_or(0);
@@ -542,5 +542,123 @@ fn birds_that_fly_close_together_settle_on_one_heading() {
         majority(&sim) >= 6,
         "a flock should fly one way (majority {})",
         majority(&sim)
+    );
+}
+
+#[test]
+fn people_kill_an_animal_only_for_a_reason() {
+    use crate::sim::actions::crafting::clothing::COAT;
+    // Whether anyone in this state kills an animal two tiles off (or beside them) in many tries.
+    let killed = |kind: AnimalKind, energy: f32, x: f32, person: &dyn Fn(&mut Organism)| {
+        let mut sim = Simulation::new(0xFA17);
+        sim.organisms.truncate(1);
+        let o = &mut sim.organisms[0];
+        (o.x, o.y, o.age, o.energy) = (100.0, 100.0, 3_000, 0.95);
+        o.inv_food = 0;
+        o.give_tool(COAT);
+        person(o);
+        sim.animals.clear();
+        let mut a = Animal::new(1, 100.0 + x, 100.0, kind);
+        a.energy = energy;
+        sim.animals.push(a);
+        for _ in 0..400 {
+            sim.check_animal_catches();
+        }
+        sim.animals.is_empty()
+    };
+    let full = |o: &mut Organism| o.inv_food = 250;
+    let hungry = |o: &mut Organism| o.energy = 0.3;
+    let cold = |o: &mut Organism| {
+        o.tools.clear();
+        o.inv_food = 250;
+    };
+    for beast in [AnimalKind::Wolf, AnimalKind::Bear] {
+        assert!(
+            !killed(beast, 0.95, 1.0, &|_| {}),
+            "a fed {} was killed",
+            beast.name()
+        );
+        assert!(
+            !killed(beast, 0.7, 2.0, &full),
+            "a passing {} was killed",
+            beast.name()
+        );
+        assert!(killed(beast, 0.7, 1.0, &full), "nobody struck first");
+        assert!(killed(beast, 0.95, 1.0, &hungry));
+        assert!(killed(beast, 0.95, 1.0, &cold), "a coat needs a hide");
+        let child = |o: &mut Organism| (o.age, o.energy) = (300, 0.3);
+        assert!(!killed(beast, 0.95, 1.0, &child));
+    }
+    assert!(!killed(AnimalKind::Fox, 0.95, 1.0, &|_| {}));
+    assert!(
+        killed(AnimalKind::Deer, 0.95, 1.0, &|_| {}),
+        "food for the larder"
+    );
+    assert!(killed(AnimalKind::Boar, 0.95, 1.0, &hungry));
+    assert!(
+        !killed(AnimalKind::Boar, 0.95, 1.0, &full),
+        "killed with full hands"
+    );
+}
+
+#[test]
+fn a_weapon_wears_when_it_brings_down_an_attacking_wolf() {
+    use crate::organism::animal::{Animal, AnimalKind};
+    use crate::organism::gear::Gear;
+    let mut sim = Simulation::new(3);
+    sim.organisms.truncate(1);
+    let mut fought_off = 0;
+    for round in 0..400 {
+        let o = &mut sim.organisms[0];
+        o.alive = true;
+        (o.x, o.y) = (120.0, 90.0);
+        (o.age, o.max_age) = (2000, 6000);
+        (o.health, o.energy) = (1.0, 0.9);
+        o.traits.aggression = 0.9;
+        o.tools.clear();
+        assert!(o.receive_gear(Gear::Spear, 0));
+        sim.events.clear();
+        let mut wolf = Animal::new(90_000 + round, 120.0, 90.0, AnimalKind::Wolf);
+        wolf.energy = 0.3;
+        sim.animals = vec![wolf];
+        sim.tick_animals(&Default::default());
+        let won = sim.events.iter().any(|e| e.detail.contains("killed the wolf"));
+        fought_off += usize::from(won);
+        assert_eq!(sim.organisms[0].gear_worn[Gear::Spear as usize], u8::from(won));
+    }
+    assert!(fought_off > 5, "only {fought_off} wolves were fought off");
+}
+
+#[test]
+fn a_spear_that_breaks_on_the_first_rabbit_is_no_help_with_the_rest() {
+    use crate::organism::animal::{Animal, AnimalKind};
+    use crate::organism::gear::Gear;
+    // Twelve rabbits underfoot, for a hundred hunters whose spear has this many uses behind it.
+    let caught = |worn: u8| {
+        let mut sim = Simulation::new(3);
+        sim.organisms.truncate(1);
+        let mut caught = 0;
+        for _ in 0..100 {
+            let o = &mut sim.organisms[0];
+            (o.x, o.y) = (120.0, 90.0);
+            o.traits.aggression = 0.0;
+            o.discoveries.clear();
+            o.skills = Default::default();
+            o.tools.clear();
+            assert!(o.receive_gear(Gear::Spear, worn));
+            sim.game_wariness.clear();
+            sim.animals = (1..=12)
+                .map(|id| Animal::new(id, 120.0, 90.0, AnimalKind::Rabbit))
+                .collect();
+            sim.check_animal_catches();
+            caught += 12 - sim.animals.iter().filter(|a| a.alive).count() as u64;
+        }
+        assert_eq!(sim.gear_tally.passing[1].landed, caught);
+        caught
+    };
+    let (sound, worn_out) = (caught(0), caught(Gear::Spear.uses() - 1));
+    assert!(
+        worn_out + 100 < sound,
+        "{worn_out} with a spear about to break, {sound} with a sound one"
     );
 }

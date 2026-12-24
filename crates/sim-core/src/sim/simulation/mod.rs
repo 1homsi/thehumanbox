@@ -4,7 +4,7 @@ use super::config::{
 };
 use super::spatial::SpatialIndex;
 use super::world_events::{
-    push_event, tick_drought, tick_heat_wave, tick_ice, tick_lava, tick_outbreak, tick_weather,
+    end_drought, push_event, tick_drought, tick_heat_wave, tick_ice, tick_lava, tick_outbreak, tick_weather,
     tick_world_evolution, DroughtState, WeatherState,
 };
 use super::{courtship, growth, social};
@@ -39,15 +39,19 @@ mod lineage;
 mod living;
 mod memory;
 mod organism_tick;
+pub(crate) mod pasture;
 mod schools;
 mod separation;
 mod strategy;
+mod swimming;
 mod territory;
 mod tick;
 pub(crate) mod town_lod;
 mod tribe_chronicle;
 mod types;
 pub(crate) mod wary_game;
+pub mod waymarks;
+mod wild_herds;
 mod wolf_packs;
 mod world;
 
@@ -76,6 +80,10 @@ pub struct Simulation {
     pub animals: Vec<Animal>,
     /// How wary the game in each patch of land has grown of hunters (see `wary_game`).
     pub game_wariness: crate::hashing::FxHashMap<(i32, i32), f32>,
+    /// The cairns standing, by patch of land (see `waymarks`).
+    pub waymarks: crate::hashing::FxHashMap<(i32, i32), waymarks::Waymark>,
+    pub waymark_tally: waymarks::WaymarkTally,
+    pub gear_tally: crate::sim::agents::gear::GearTally,
     /// Where predators made kills, and what is left of the prey (see `carcasses`).
     pub carcasses: Vec<Carcass>,
     pub tick_count: u64,
@@ -231,6 +239,7 @@ pub struct Simulation {
     pub rail_remnants: Vec<super::tech::networks::RailRemnant>,
     pub road_net: super::civ::land::road_net::RoadNet,
     pub land: super::civ::land::land_memory::LandMemory,
+    pub waters: super::civ::land::waters::Waters,
     pub diplomacy: super::civ::society::diplomacy::Diplomacy,
     /// Harvests waiting at their fields for a village cart (see `civ::land::village_carts`).
     pub cart_grain: Vec<super::civ::land::village_carts::CartGrain>,
@@ -256,6 +265,10 @@ pub struct Simulation {
     /// Wild animals of each censused kind at the last census (not saved: a
     /// reload takes a fresh census before it announces anything).
     pub(crate) animal_census: Vec<u32>,
+    /// How cropped the land is where wild animals graze.
+    pub(crate) pasture: pasture::Pasture,
+    /// Kinds with no wild pair left, and since when.
+    pub(crate) wild_gone_since: FxHashMap<AnimalKind, u64>,
     pub(crate) rng: ChaCha8Rng,
     pub last_immigration_tick: u64,
     pub(crate) cached_tribal_relations: serde_json::Value,
@@ -302,7 +315,7 @@ impl Simulation {
     pub fn new(seed: u64) -> Self {
         let mut sim = Self::on_grid(seed, WorldGrid::new(seed));
         sim.spawn_founders();
-        sim.spawn_animals(14);
+        sim.spawn_first_herds();
         sim
     }
 
@@ -342,6 +355,9 @@ impl Simulation {
             organism_columns: OrganismColumns::new(),
             animals: Vec::new(),
             game_wariness: Default::default(),
+            waymarks: Default::default(),
+            waymark_tally: Default::default(),
+            gear_tally: Default::default(),
             carcasses: Vec::new(),
             tick_count: 0,
             population_limit: DEFAULT_MAX_POPULATION,
@@ -449,6 +465,7 @@ impl Simulation {
             rail_remnants: Vec::new(),
             road_net: Default::default(),
             land: Default::default(),
+            waters: Default::default(),
             diplomacy: Default::default(),
             cart_grain: Vec::new(),
             towns: Vec::new(),
@@ -466,6 +483,8 @@ impl Simulation {
             world_seed: seed,
             next_animal_id: 0,
             animal_census: Vec::new(),
+            pasture: Default::default(),
+            wild_gone_since: Default::default(),
             rng,
             last_immigration_tick: 0,
             cached_tribal_relations: serde_json::Value::Array(vec![]),

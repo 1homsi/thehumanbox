@@ -17,6 +17,7 @@ impl Organism {
         weather_kind: u8,
         tick: u64,
         night: bool,
+        grid: &WorldGrid,
     ) {
         const DAY_LENGTH_LOCAL: u32 = 600;
         self.memories
@@ -202,16 +203,30 @@ impl Organism {
         if self.wander_target.is_none() {
             if self.energy < 0.4 && !self.food_memory.is_empty() {
                 let urgency = (0.4 - self.energy) / 0.4;
-                if let Some(target) =
-                    best_remembered_cell(&self.food_memory, self.x, self.y, &self.danger_memory, urgency)
-                {
+                if let Some(target) = best_remembered_cell(
+                    &self.food_memory,
+                    self.x,
+                    self.y,
+                    &self.danger_memory,
+                    urgency,
+                    |_| true,
+                ) {
                     self.wander_target = Some(target);
                 }
             } else if self.hydration < 0.4 && !self.water_memory.is_empty() {
                 let urgency = (0.4 - self.hydration) / 0.4;
-                if let Some(target) =
-                    best_remembered_cell(&self.water_memory, self.x, self.y, &self.danger_memory, urgency)
-                {
+                let best = |fit: &dyn Fn((i32, i32)) -> bool| {
+                    best_remembered_cell(
+                        &self.water_memory,
+                        self.x,
+                        self.y,
+                        &self.danger_memory,
+                        urgency,
+                        fit,
+                    )
+                };
+                let clean = best(&|t| grid.clean_drink(t));
+                if let Some(target) = clean.or_else(|| best(&|_| true)) {
                     self.wander_target = Some(target);
                 }
             }

@@ -698,7 +698,7 @@ mod tests {
         let tick = sim.tick_count + 1;
         for child in [1, 2] {
             let o = &mut sim.organisms[child];
-            o.tick_inner_state(0, false, false, 0, tick, false);
+            o.tick_inner_state(0, false, false, 0, tick, false, &sim.grid);
             assert!(matches!(
                 o.pursue(&o.intent.unwrap(), &sim.grid, tick, true),
                 crate::organism::mind::Pursuit::Step(_)

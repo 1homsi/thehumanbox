@@ -330,6 +330,7 @@ impl Simulation {
         if !self.organisms[idx].alive {
             self.settle_estate(idx);
             self.pass_family_home(idx);
+            self.leave_gear_behind(idx);
         }
         if let Some((dx, dy, dlid)) = death_grief {
             let dead_name = self.organisms[idx].name.clone();

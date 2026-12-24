@@ -325,6 +325,17 @@ impl Simulation {
     ) -> ChoiceParts {
         let idx = s.idx;
         let (ox, oy) = (s.ox, s.oy);
+        if self.flight(s).is_none() {
+            if let Some(action) = self.flood_step(idx) {
+                return (
+                    action,
+                    Some("making for dry ground".into()),
+                    "emergency_reflex",
+                    None,
+                    crate::organism::mind::IntentOp::Done,
+                );
+            }
+        }
         if let Some((action, thought)) = s.storm_build.clone() {
             return (
                 action,
@@ -553,7 +564,10 @@ impl Simulation {
         };
         self.apply_mind(idx, choice.mind, f.dormant);
         let (action, new_thought, decision_origin) = if let Some(boat_action) = self.boat_action(idx) {
-            self.organisms[idx].intent = None;
+            // Paddling over a river is a step on the way to what they were doing.
+            if boat_action.2 != crate::sim::tech::own_boats::ORIGIN {
+                self.organisms[idx].intent = None;
+            }
             boat_action
         } else {
             if let Some((target, fear)) = choice.flight {
