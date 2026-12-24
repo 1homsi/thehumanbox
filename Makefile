@@ -11,7 +11,7 @@ CARGO_RELEASE := cargo
 
 .PHONY: help sim client desktop-dev desktop-pack desktop-release \
         headless test test-backend test-frontend test-desktop \
-        lint lint-rust lint-client fmt fmt-rust fmt-client \
+        hooks lint lint-rust lint-client fmt fmt-rust fmt-client \
         build build-client build-sim build-desktop wasm \
         wipe wipe-archive logs profile metrics snapshot \
         install install-client install-desktop install-sim \
@@ -157,7 +157,10 @@ logs: ## Tail the local sim log (only when launched via redirect)
 
 # ── Install ─────────────────────────────────────────────────────────
 
-install: install-client install-desktop install-sim ## Install every JS + Rust dep
+install: hooks install-client install-desktop install-sim ## Install every JS + Rust dep
+
+hooks: ## Lint before every push (CI does not lint)
+	git config core.hooksPath .githooks
 
 install-client: ## pnpm install in apps/web/
 	cd apps/web && pnpm install

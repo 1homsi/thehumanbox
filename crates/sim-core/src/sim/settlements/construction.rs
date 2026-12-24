@@ -1210,7 +1210,8 @@ pub(crate) fn housing_target(
     use BuildingKind::*;
     let tribe = crate::intern::Sym::existing(lineage);
     let capacity: usize = sim
-        .settlements.buildings
+        .settlements
+        .buildings
         .iter()
         .filter(|b| tribe.is_some() && b.owner_lineage == tribe && !b.decorative && !b.is_ruined())
         .filter(|b| {

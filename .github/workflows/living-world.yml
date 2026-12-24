@@ -84,6 +84,9 @@ jobs:
           test "$(cat candidate.sha)" = "$GITHUB_SHA"
           echo "Baseline $EXPECTED_BASE, candidate $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
           cp crates/sim-core/examples/living_probe.rs baseline/crates/sim-core/examples/
+          # A change that moves fields leaves a probe the baseline cannot compile; it then uses its own.
+          (cd baseline && cargo build --release --locked -p sim-core --example living_probe) ||
+            git -C baseline checkout -- crates/sim-core/examples/living_probe.rs
           (cd baseline && cargo run --release --locked -p sim-core --example living_probe -- "$SEED" "$DAYS" ../base-markets.jsonl) >base.csv
           cargo run --release --locked -p sim-core --example living_probe -- "$SEED" "$DAYS" candidate-markets.jsonl >candidate.csv
           python3 scripts/living_report.py "$SEED" "$DAYS" >> "$GITHUB_STEP_SUMMARY"

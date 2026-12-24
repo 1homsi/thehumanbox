@@ -2,12 +2,11 @@
 
 ## Setup
 
-You need Rust (stable; CI uses the newest, which lints more strictly than older
-toolchains), Node 24 with `pnpm`, and for the browser build `wasm-pack`
+You need Rust (stable, kept up to date: newer toolchains lint more strictly), Node 24 with `pnpm`, and for the browser build `wasm-pack`
 (`rustup target add wasm32-unknown-unknown`).
 
 ```bash
-make install        # pnpm install for web and desktop, cargo fetch
+make install        # pnpm install for web and desktop, cargo fetch, and the pre-push hook
 make sim            # native simulation server on ws://localhost:8000
 make client         # Vite dev server for the web client
 make desktop-dev    # Electron app from source
@@ -17,6 +16,12 @@ make help           # every target
 `make wasm` rebuilds the WebAssembly engine into
 `apps/web/src/wasm/sim-core`; the client runs a private world on it without a
 server. Server options are in `apps/server/.env.example`.
+
+## Linting
+
+CI does not lint. The pre-push hook (`.githooks/pre-push`) does: rustfmt and clippy when a push changes
+Rust, eslint and prettier when it changes the web app. `make install` or `make hooks` turns it on, `make
+lint` runs the same checks by hand, and `make fmt` fixes the formatting.
 
 ## The checks CI runs
 
@@ -32,8 +37,8 @@ cut.
 
 | Area | Commands |
 |---|---|
-| Rust | `cargo fmt --all` then `cargo clippy --workspace --all-targets --locked --release -- -D warnings` then `cargo nextest run --release --locked --workspace` (CI splits it into three shards) and `cargo test --release --locked --workspace --doc`; plain `cargo test` works too, only slower |
-| Web (`apps/web`) | `pnpm exec prettier --check "src/**/*.{ts,tsx,js,jsx,json,css}"`, `pnpm exec tsc -b --noEmit`, `pnpm exec eslint src`, `pnpm exec vitest run`, `pnpm run build` |
+| Rust | `cargo nextest run --release --locked --workspace` (CI splits it into three shards) and `cargo test --release --locked --workspace --doc`; plain `cargo test` works too, only slower |
+| Web (`apps/web`) | `pnpm exec tsc -b --noEmit`, `pnpm exec vitest run`, `pnpm run build` |
 | Desktop (`apps/desktop`) | `pnpm exec tsc -p tsconfig.json --noEmit` and `pnpm run test:main` |
 | Performance budget | `make perf-gate` (`scripts/perf-gate.sh`): three seeds at 8,000 ticks and one 25,000-tick run; max, p99 and mean time per tick, and memory |
 

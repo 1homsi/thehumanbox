@@ -155,7 +155,7 @@ mod wasm_facade {
 
         #[wasm_bindgen(js_name = setStride)]
         pub fn set_stride(&mut self, ticks: u32) {
-            self.inner.stride = u64::from(ticks.max(1));
+            self.inner.pace.stride = u64::from(ticks.max(1));
         }
 
         #[wasm_bindgen(js_name = tickN)]

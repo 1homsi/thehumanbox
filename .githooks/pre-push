@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Lints what a push changes. CI does not lint, so this is the only place it happens.
+# `make hooks` turns it on; `make fmt` fixes the formatting it complains about.
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+none='^0+$'
+changed=""
+while read -r _ local_sha _ remote_sha; do
+  [[ "$local_sha" =~ $none ]] && continue # deleting a branch
+  # What the remote does not have yet: since its copy of the branch, or since main for a new branch.
+  if [[ "$remote_sha" =~ $none ]] || ! git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+    base=$(git merge-base "$local_sha" origin/main 2>/dev/null || git hash-object -t tree /dev/null)
+  else
+    base=$remote_sha
+  fi
+  changed+=$(git diff --name-only "$base" "$local_sha")$'\n'
+done
+
+if grep -qE '\.rs$|(^|/)Cargo\.(toml|lock)$|^(rustfmt|clippy)\.toml$' <<<"$changed"; then
+  echo "pre-push: linting Rust"
+  make --no-print-directory lint-rust
+fi
+if grep -qE '^apps/web/' <<<"$changed"; then
+  echo "pre-push: linting the web app"
+  [ -e apps/web/node_modules ] || { echo "pre-push: run 'make install-client' first" >&2; exit 1; }
+  make --no-print-directory lint-client
+fi
