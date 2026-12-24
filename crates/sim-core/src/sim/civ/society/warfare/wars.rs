@@ -688,6 +688,9 @@ impl Simulation {
             }
             WarOutcome::Tribute | WarOutcome::Peace | WarOutcome::Independence => {}
         }
+        if winner.is_some() && !absorbed {
+            self.carry_off_books(&l, &w, front);
+        }
         let treaty_ends = now + 5_000 + self.rng.random::<u64>() % 3_000;
         if outcome == WarOutcome::Tribute {
             establish_treaty(
@@ -862,7 +865,7 @@ impl Simulation {
                 && o.lineage_id == from
                 && chebyshev([o.home_x as i32, o.home_y as i32], centre) <= TOWN_PEOPLE_REACH
             {
-                o.lineage_id = to.to_string().into();
+                crate::sim::civ::society::tongues::join_people(o, to.into());
             }
         }
         self.organism_columns.refresh_lineages(&self.organisms);
@@ -884,7 +887,7 @@ impl Simulation {
             .iter_mut()
             .filter(|o| o.alive && o.lineage_id == from)
         {
-            o.lineage_id = to.to_string().into();
+            crate::sim::civ::society::tongues::join_people(o, to.into());
         }
         self.organism_columns.refresh_lineages(&self.organisms);
         let land: Vec<(i32, i32)> = self.territory.get(from).map_or_else(Vec::new, |tiles| {

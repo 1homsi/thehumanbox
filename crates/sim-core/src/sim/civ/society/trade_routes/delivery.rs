@@ -229,9 +229,21 @@ pub(super) fn deliver_caravan(sim: &mut Simulation, caravan_id: u32, members: Op
         .map(|index| sim.organisms[index].id)
         .unwrap_or_else(|| caravan.sender_org_id.clone().into());
     if caravan.sender_lineage != caravan.receiver_lineage {
-        sim.organisms[primary_recipient].update_attitude(&caravan.sender_lineage, 0.025);
+        let warmth = 0.025
+            * match sender_idx {
+                Some(seller) => {
+                    0.6 + 0.4
+                        * crate::sim::civ::society::tongues::between(
+                            &sim.organisms[primary_recipient],
+                            &sim.organisms[seller],
+                        )
+                }
+                None => 0.6,
+            };
+        sim.organisms[primary_recipient].update_attitude(&caravan.sender_lineage, warmth);
         if let Some(sender_idx) = sender_idx {
-            sim.organisms[sender_idx].update_attitude(&caravan.receiver_lineage, 0.025);
+            sim.organisms[sender_idx].update_attitude(&caravan.receiver_lineage, warmth);
+            sim.talk_over_trade(primary_recipient, sender_idx);
         }
         sim.share_craft_by_trade(&caravan.sender_lineage, primary_recipient, sender_idx);
     }

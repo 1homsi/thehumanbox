@@ -32,6 +32,7 @@ impl Simulation {
         let first = self.organisms.len();
         self.place_founders();
         self.grow_founders(first);
+        crate::sim::civ::society::tongues::speak_as_one(&mut self.organisms);
     }
 
     fn place_founders(&mut self) {
@@ -304,6 +305,7 @@ impl Simulation {
             self.organisms.push(org);
         }
 
+        crate::sim::civ::society::tongues::speak_as_one(&mut self.organisms[start_idx..]);
         let n = self.organisms.len() - start_idx;
         for k in (0..n).step_by(2) {
             if k + 1 >= n {
@@ -394,7 +396,7 @@ impl Simulation {
         let tick = self.tick_count;
         for &member in std::iter::once(&idx).chain(followers.iter()) {
             let o = &mut self.organisms[member];
-            o.lineage_id = new_lid.clone().into();
+            crate::sim::civ::society::tongues::found_people(o, new_lid.as_str().into());
             o.home_x = anchor_x as f32;
             o.home_y = anchor_y as f32;
             o.begin_journey((anchor_x, anchor_y), "founding new tribe", tick);

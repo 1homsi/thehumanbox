@@ -243,23 +243,19 @@ impl Organism {
     }
 
     pub fn discover(&mut self, what: &str) -> bool {
+        let relearned = self.discoveries.once_knew(what);
         let inserted = self.discoveries.insert(what.to_string());
-        if inserted {
+        if inserted && !relearned {
             // Learning something new is a genuine high.
             self.joy_ticks = (self.joy_ticks + 220).min(1200);
         }
-        // Cap so a future free-form discovery string (e.g. a generated
-        // verb-noun pair) can't grow the set unboundedly. 64 is well
-        // above the current ~25 hand-written discoveries. Eviction is
-        // arbitrary because HashSet has no insertion-order - we drop
-        // a random element which, on a stable interner-style set, is
-        // fine: the dropped knowledge is rare or stale.
-        if inserted && self.discoveries.len() > 64 {
-            if let Some(victim) = self.discoveries.iter().next().cloned() {
-                self.discoveries.remove(&victim);
-            }
-        }
         inserted
+    }
+
+    /// Put a piece of know-how to use, learning it if need be. True the first time ever.
+    pub fn put_to_use(&mut self, what: &str) -> bool {
+        let first = !self.discoveries.once_knew(what);
+        self.discoveries.insert(what.to_string()) && first
     }
 
     pub fn log_event(&mut self, text: String) {

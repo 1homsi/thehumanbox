@@ -91,6 +91,7 @@ mod tests {
             organism.x = 101.0 + index as f32;
         }
         sim.organisms[0].is_leader = true;
+        crate::sim::civ::society::tongues::speak_alike(&mut sim);
         sim
     }
 

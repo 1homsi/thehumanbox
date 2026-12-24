@@ -196,5 +196,5 @@ pub(super) const BASE_ACTION_BANDS: &[ActionBand] = &[
     band!(517, 517, Iron, AdultOrElder, Anyone, PlaceGate::Workspace(Workspace::Education), None, qualification(&["writing"], &["teacher", "scholar"], 0.4)),
     band!(518, 518, Medieval, AdultOrElder, None, PlaceGate::Workspace(Workspace::Writing), Materials, qualification_all_discoveries(&["writing", "paper"], &["scholar", "scribe"], 0.5)),
     band!(519, 519, Renaissance, Elder, Kin, PlaceGate::Workspace(Workspace::Education), None, qualification_all_discoveries(&["writing", "printing"], &["teacher", "scholar"], 0.55)),
-    band!(520, 520, Iron, AdultOrElder, Stranger, PlaceGate::Workspace(Workspace::Education), None, qualification(&["language"], &["teacher", "scholar", "scribe"], 0.25)),
+    band!(520, 520, Iron, AdultOrElder, OtherSpeaker, PlaceGate::Workspace(Workspace::Education), None, qualification(&["language"], &["teacher", "scholar", "scribe"], 0.25)),
 ];

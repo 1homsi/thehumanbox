@@ -428,6 +428,18 @@ pub const CONCEPTS: &[&str] = &[
     "wide",
 ];
 
+/// The everyday things two peoples try to talk about when they meet.
+pub const EVERYDAY: [&str; 24] = [
+    "food", "water", "fire", "danger", "friend", "foe", "shelter", "hunt", "night", "day", "sick", "home",
+    "sun", "moon", "rain", "river", "tree", "stone", "path", "child", "mother", "father", "trust", "hunger",
+];
+
+/// Slot of each everyday thing in a vocabulary.
+fn everyday_slots() -> &'static [usize; EVERYDAY.len()] {
+    static SLOTS: OnceLock<[usize; EVERYDAY.len()]> = OnceLock::new();
+    SLOTS.get_or_init(|| EVERYDAY.map(|concept| concept_index()[concept]))
+}
+
 const CONSONANTS: &[u8] = b"bdfghjklmnprstvwz";
 const VOWELS: &[u8] = b"aeiou";
 
@@ -761,6 +773,44 @@ impl Vocabulary {
     pub fn word(&self, concept: &str) -> Option<&str> {
         let i = *concept_index().get(concept)?;
         Some(self.text(i)).filter(|w| !w.is_empty())
+    }
+
+    /// The word for the `i`th of the [`EVERYDAY`] things, if there is one.
+    pub fn everyday_word(&self, i: usize) -> Option<&str> {
+        Some(self.text(everyday_slots()[i])).filter(|w| !w.is_empty())
+    }
+
+    /// Start using `word` for the `i`th of the [`EVERYDAY`] things.
+    pub fn take_up(&mut self, i: usize, word: &str, tick: u64) {
+        self.ensure_capacity();
+        self.set(everyday_slots()[i], word);
+        self.touch(everyday_slots()[i], tick);
+    }
+
+    /// Learn up to `most` everyday words from `other`, wherever the two differ
+    /// or this one has none. Returns how many were learned.
+    pub fn learn_everyday(
+        &mut self,
+        other: &Vocabulary,
+        most: usize,
+        tick: u64,
+        rng: &mut impl Rng,
+    ) -> usize {
+        let mut differing: Vec<usize> = (0..EVERYDAY.len())
+            .filter(|&i| {
+                other
+                    .everyday_word(i)
+                    .is_some_and(|w| self.everyday_word(i) != Some(w))
+            })
+            .collect();
+        let learned = most.min(differing.len());
+        for _ in 0..learned {
+            let i = differing.swap_remove(rng.random_range(0..differing.len()));
+            if let Some(word) = other.everyday_word(i) {
+                self.take_up(i, word, tick);
+            }
+        }
+        learned
     }
 
     /// Replace the word for `concept` with a different one. Used when a

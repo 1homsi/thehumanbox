@@ -226,6 +226,7 @@ impl GateReq {
             SocialGate::KinCount(count) => ctx::kin_count_at_least(count),
             SocialGate::Stranger => ctx::STRANGER,
             SocialGate::KinAndStranger => ctx::KIN_AND_STRANGER,
+            SocialGate::OtherSpeaker => ctx::OTHER_SPEAKER,
         };
         match band.place {
             PlaceGate::Anywhere => {}

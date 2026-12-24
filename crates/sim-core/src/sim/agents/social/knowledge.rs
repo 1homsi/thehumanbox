@@ -49,8 +49,10 @@ pub fn gift_knowledge(
     let prev_att = organisms[org_idx].attitude_toward(&target_lid);
     Organism::remember(&mut organisms[ti].food_memory, bx, by, 0.4, mem_trait);
 
-    organisms[org_idx].update_attitude(&target_lid, 0.015);
-    organisms[ti].update_attitude(&org_lineage, 0.030);
+    // A gift says most when the words that go with it are understood.
+    let clear = 0.6 + 0.4 * crate::sim::civ::society::tongues::between(&organisms[org_idx], &organisms[ti]);
+    organisms[org_idx].update_attitude(&target_lid, 0.015 * clear);
+    organisms[ti].update_attitude(&org_lineage, 0.030 * clear);
 
     let t_trust = organisms[ti].org_trust.entry(org_id.to_string()).or_insert(0.0);
     *t_trust = (*t_trust + 0.15).min(1.0);
@@ -247,6 +249,9 @@ pub fn teach(
         }
     }
     for disc in &learned {
+        organisms[org_idx]
+            .discoveries
+            .touch(crate::organism::organism::discovery_id(disc));
         let teacher_short = organisms[org_idx].name.clone();
         let ti_id_str = organisms[ti].id;
         let _ = ti_id_str; // suppress warning

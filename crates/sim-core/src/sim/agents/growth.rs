@@ -326,6 +326,7 @@ pub fn try_reproduce(
         .label()
         .to_string();
     child.vocabulary = Vocabulary::inherit_from(&organisms[org_idx].vocabulary, rng);
+    crate::sim::civ::society::tongues::raise_among(&mut child, &organisms[org_idx], organisms, tick);
 
     {
         use crate::organism::memory::{MemoryEntry, MemoryKind};

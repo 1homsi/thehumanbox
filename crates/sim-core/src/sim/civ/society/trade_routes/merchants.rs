@@ -1,4 +1,5 @@
 use super::*;
+use crate::sim::civ::society::tongues::understanding;
 use std::collections::BTreeMap;
 
 /// Two tribes whose settlement centres are this close (Manhattan distance) can open a route.
@@ -69,6 +70,11 @@ fn caravan_interval(sim: &Simulation, first: &str, second: &str) -> u64 {
         CARAVAN_INTERVAL_TICKS
     }
 }
+
+/// Longest wait bargaining without a common language adds, as a share of the interval.
+const BARGAINING: f32 = 0.5;
+/// Most a seller who cannot explain the goods loses on the price.
+const POOR_BARGAIN: f32 = 0.25;
 
 fn is_merchant(org: &crate::organism::organism::Organism) -> bool {
     org.alive && org.specialty.as_deref() == Some("merchant")
@@ -304,9 +310,10 @@ fn send_merchant_caravan(sim: &mut Simulation, route_index: usize, sender: &str,
         1.0
     };
     let scarcity = (1.0 - per_person / full).clamp(0.0, 1.0);
+    let bargain = 1.0 - POOR_BARGAIN * (1.0 - understanding(sim, sender, receiver));
     if let Some(caravan) = sim.caravans.last_mut() {
         let base = caravan.unit_price as f32;
-        caravan.unit_price = (base * (1.0 + scarcity)).round().clamp(1.0, 200.0) as u32;
+        caravan.unit_price = (base * (1.0 + scarcity) * bargain).round().clamp(1.0, 200.0) as u32;
     }
     true
 }
@@ -331,6 +338,14 @@ pub(super) fn run_merchant_caravans(sim: &mut Simulation) {
         }
         if sim.caravans.iter().any(|caravan| caravan.route_id == route_id) {
             continue;
+        }
+        let waited = tick.saturating_sub(last_dispatch);
+        let longest = interval + (interval as f32 * BARGAINING) as u64;
+        if last_dispatch != 0 && waited < longest {
+            let strange = 1.0 - understanding(sim, &lineage_a, &lineage_b);
+            if waited < interval + (interval as f32 * BARGAINING * strange) as u64 {
+                continue;
+            }
         }
         // Alternate which side is tried first, so neither tribe always sends.
         let a_first = (u64::from(route_id) + tick / CARAVAN_INTERVAL_TICKS).is_multiple_of(2);

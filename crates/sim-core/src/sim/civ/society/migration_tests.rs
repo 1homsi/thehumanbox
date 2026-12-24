@@ -300,3 +300,26 @@ fn a_poor_applicant_gets_the_first_vacancy_in_a_slump() {
     arrive(&mut s);
     assert_eq!(s.organisms[5].specialty.as_deref(), Some("smith"));
 }
+
+#[test]
+fn a_near_stranger_takes_people_in_when_no_road_leads_to_those_they_understand() {
+    let far = [[165, 100], [175, 100], [165, 140], [175, 140]];
+    let mut tribes = vec![("hungry", 9, [100, 100], 0), ("near", 6, [120, 100], 9)];
+    let names = ["far_a", "far_b", "far_c", "far_d"];
+    tribes.extend(names.iter().zip(far).map(|(name, at)| (*name, 6, at, 9)));
+    let mut sim = world(&tribes);
+    assert_eq!(sim.organisms.len(), 39);
+    sim.towns = tribes
+        .iter()
+        .enumerate()
+        .map(|(i, &(lineage, _, at, _))| town(i as u32 + 1, lineage, at))
+        .collect();
+    crate::sim::civ::society::tongues::speak_apart(&mut sim);
+    let words = sim.organisms[0].vocabulary.clone();
+    for o in sim.organisms.iter_mut().filter(|o| o.lineage_id != "near") {
+        o.vocabulary = words.clone();
+    }
+    pass(&mut sim, 2);
+    assert_eq!(sim.land.migrations.len(), 1);
+    assert_eq!(sim.land.migrations[0].host, "near");
+}

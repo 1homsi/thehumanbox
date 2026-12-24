@@ -1,5 +1,8 @@
 use super::*;
 
+/// Extra goodwill an alliance takes between peoples without a word in common.
+const STRANGE_TONGUE: f32 = 0.12;
+
 pub(super) fn tick_diplomacy(sim: &mut Simulation) {
     use crate::intern::Sym;
     use crate::sim::civ::warfare::{
@@ -49,9 +52,16 @@ pub(super) fn tick_diplomacy(sim: &mut Simulation) {
             if ab.is_none() && ba.is_none() && sim.diplomacy.relations.memories(&a, &b).is_empty() {
                 continue;
             }
-            let warm = sim.opinion_with_mood(&a, &b, ab.unwrap_or(0.0)) > 0.35
-                && sim.opinion_with_mood(&b, &a, ba.unwrap_or(0.0)) > 0.35;
-            if !warm {
+            let opinion = sim
+                .opinion_with_mood(&a, &b, ab.unwrap_or(0.0))
+                .min(sim.opinion_with_mood(&b, &a, ba.unwrap_or(0.0)));
+            // Peoples who cannot follow each other need more goodwill to come to terms.
+            if opinion <= 0.35
+                || opinion
+                    <= 0.35
+                        + STRANGE_TONGUE
+                            * (1.0 - crate::sim::civ::society::tongues::understanding(sim, &a, &b))
+            {
                 continue;
             }
             if !establish_treaty(
@@ -600,5 +610,46 @@ mod election_tests {
     fn suffrage_gives_the_poor_a_vote() {
         assert_eq!(winner(false), (false, "won 3 of 3 votes".to_string()));
         assert_eq!(winner(true), (true, "won 4 of 7 votes".to_string()));
+    }
+}
+
+#[cfg(test)]
+mod language_tests {
+    use super::*;
+
+    /// Two friendly peoples without a word in common.
+    fn friendly_strangers(goodwill: f32) -> Simulation {
+        let mut sim = Simulation::new(94);
+        sim.organisms.truncate(8);
+        sim.treaties.clear();
+        for (i, o) in sim.organisms.iter_mut().enumerate() {
+            o.alive = true;
+            o.lineage_id = if i < 4 { "river".into() } else { "hill".into() };
+            o.lineage_attitudes.clear();
+            let other = if i < 4 { "hill" } else { "river" };
+            o.lineage_attitudes.insert(
+                other.into(),
+                goodwill / crate::sim::civ::society::relations::MOOD_SHARE,
+            );
+        }
+        crate::sim::civ::society::tongues::speak_apart(&mut sim);
+        sim
+    }
+
+    #[test]
+    fn an_interpreter_brings_the_same_two_peoples_to_a_treaty_sooner() {
+        let mut sim = friendly_strangers(0.44);
+        tick_diplomacy(&mut sim);
+        assert!(sim.treaties.is_empty(), "they cannot follow each other yet");
+        sim.organisms[0].tongues.insert("hill".into(), 1.0);
+        tick_diplomacy(&mut sim);
+        assert_eq!(sim.treaties.len(), 1);
+    }
+
+    #[test]
+    fn enough_goodwill_needs_no_common_language() {
+        let mut sim = friendly_strangers(0.55);
+        tick_diplomacy(&mut sim);
+        assert_eq!(sim.treaties.len(), 1);
     }
 }

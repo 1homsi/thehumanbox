@@ -236,6 +236,8 @@ impl Simulation {
             pending_memory_flushes: Vec::new(),
             pending_learning: Vec::new(),
             choosing_tribes: None,
+            animals_about: None,
+            library_tally: Default::default(),
             focus_points: state.focus_points,
             lineage_strategies: state.lineage_strategies,
             lineage_strategy_objectives: state.lineage_strategy_objectives,

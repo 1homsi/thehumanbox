@@ -145,7 +145,7 @@ impl Simulation {
             let members = tribes[&lineage].members.clone();
             for &i in &members {
                 let o = &mut self.organisms[i];
-                o.lineage_id = host.clone().into();
+                crate::sim::civ::society::tongues::join_people(o, host.as_str().into());
                 o.home_x = hx as f32;
                 o.home_y = hy as f32;
                 o.is_leader = false;

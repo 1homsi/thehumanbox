@@ -722,9 +722,11 @@ pub(super) fn print_progress(sim: &Simulation) {
             d.stats.towns_ceded
         );
         println!(
-            "Causes of war at end: proclaimed {}, ended by signing {}, joined attackers {}, joined defenders {}, calls refused {}, losses {}, vengeance {}, blows {}, blood prices {}, losses held {}",
+            "Causes of war at end: proclaimed {}, ended by signing {}, peace talks {} ({} not understood), joined attackers {}, joined defenders {}, calls refused {}, losses {}, vengeance {}, blows {}, blood prices {}, losses held {}",
             d.stats.wars_proclaimed,
             d.stats.wars_ended_by_signing,
+            d.stats.peace_talks,
+            d.stats.peace_talks_failed,
             d.stats.attack_allies_joined,
             d.stats.allies_joined,
             d.stats.calls_refused,

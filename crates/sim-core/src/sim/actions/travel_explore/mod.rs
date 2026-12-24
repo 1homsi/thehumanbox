@@ -49,7 +49,7 @@ use super::ctx::ActionCtx;
 use super::exploration::{build_cairn, map_landmark};
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
-    if matches!(action, 1440..=1455 | 1459..=1473 | 1489) {
+    if matches!(action, 1440..=1455 | 1459..=1465 | 1467..=1473 | 1489) {
         return start_travel(action, ctx);
     }
     match action {

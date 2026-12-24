@@ -30,7 +30,7 @@ impl Simulation {
             .iter_mut()
             .filter(|o| o.alive && o.lineage_id == loser)
         {
-            o.lineage_id = winner;
+            crate::sim::civ::society::tongues::join_people(o, winner);
         }
         // Neither tribe keeps an attitude toward the other once they are one.
         for o in self.organisms.iter_mut() {
@@ -94,7 +94,7 @@ impl Simulation {
         let name = crate::organism::organism::generate_tribe_name(&mut self.rng);
         self.lineage_names.insert(new_lid.clone(), name.clone());
         for &i in &movers {
-            self.organisms[i].lineage_id = new_lid.clone().into();
+            crate::sim::civ::society::tongues::found_people(&mut self.organisms[i], new_lid.as_str().into());
         }
         self.inherit_era(old.as_str(), &new_lid);
         let old_name = self
@@ -158,6 +158,12 @@ mod tests {
         assert_eq!(tribe_of(&sim, 1), "LA");
         assert_eq!(tribe_of(&sim, 2), "LA");
         assert_eq!(tribe_of(&sim, 3), "LC", "a third tribe is untouched");
+        assert_eq!(sim.organisms[1].tongues.get("LB"), Some(&1.0));
+        assert_eq!(
+            sim.organisms[1].tongues.get("LA"),
+            Some(&0.0),
+            "a language still to learn"
+        );
     }
 
     #[test]

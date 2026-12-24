@@ -668,14 +668,8 @@ fn run_barter(sim: &mut Simulation, tick: u64) {
         give(bi, &bsur.0, 1, sim);
         take(ai, &bsur.0, 1, sim);
         let mut first_barter = false;
-        if !sim.organisms[ai].discoveries.contains("barter") {
-            sim.organisms[ai].discoveries.insert("barter".to_string());
-            first_barter = true;
-        }
-        if !sim.organisms[bi].discoveries.contains("barter") {
-            sim.organisms[bi].discoveries.insert("barter".to_string());
-            first_barter = true;
-        }
+        first_barter |= sim.organisms[ai].put_to_use("barter");
+        first_barter |= sim.organisms[bi].put_to_use("barter");
         let detail = format!("{} traded {} for {} with {}", aname, asur.0, bsur.0, bname);
         push_event(&mut sim.events, tick, "trade", &aname, &detail);
         if first_barter {
@@ -881,14 +875,8 @@ fn run_currency_trade(sim: &mut Simulation, tick: u64) {
         let seller_id = sim.organisms[si].id;
         let lid = sim.organisms[si].lineage_id;
         let mut first_currency = false;
-        if !sim.organisms[si].discoveries.contains("currency") {
-            sim.organisms[si].discoveries.insert("currency".to_string());
-            first_currency = true;
-        }
-        if !sim.organisms[bi].discoveries.contains("currency") {
-            sim.organisms[bi].discoveries.insert("currency".to_string());
-            first_currency = true;
-        }
+        first_currency |= sim.organisms[si].put_to_use("currency");
+        first_currency |= sim.organisms[bi].put_to_use("currency");
         sim.labor.entry(lid.to_string()).or_default().receipts += u64::from(price);
         sim.trades.push_back(Trade {
             tick,

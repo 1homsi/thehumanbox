@@ -123,6 +123,12 @@ pub struct Book {
     pub lineage_id: String,
     pub topic: BookTopic,
     pub copies: u32,
+    /// The discoveries it explains. Empty for books from before they held any.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub records: Vec<String>,
+    /// The building its copies stand in, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shelf: Option<u32>,
 }
 
 pub const BOOK_TITLE_PREFIX: &[&str] = &[

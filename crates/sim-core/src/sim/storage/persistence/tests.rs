@@ -316,6 +316,8 @@ fn legacy_default_counters_advance_past_all_persisted_ids() {
         lineage_id: "lineage-a".to_string(),
         topic: BookTopic::History,
         copies: 1,
+        records: vec!["smelting".to_string()],
+        shelf: Some(7),
     });
     state.farms.push(Farm {
         id: 101,

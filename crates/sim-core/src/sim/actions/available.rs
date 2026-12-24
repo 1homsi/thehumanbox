@@ -401,6 +401,7 @@ fn action_passes_judges(
         && (!context_check
             || (agriculture::action_is_possible(sim, idx, action, ix, iy, near_water)
                 && religion_expanded::action_is_possible(sim, idx, action, nearby, sim.tick_count)
+                && sightings::action_is_possible(sim, action, ix, iy)
                 && relationships_deep::action_is_possible(sim, idx, action, nearby)
                 && crate::sim::civ::trade_routes::action_is_possible(sim, idx, action, nearby)
                 && (action != 2704 || crate::sim::civ::trade_routes::can_dispatch_caravan(sim, idx))))
@@ -491,6 +492,7 @@ pub(super) const CONTEXT_CHECKED: [bool; crate::organism::organism::ACTION_ID_SP
     let mut action = 0;
     while action < table.len() {
         table[action] = matches!(action, 38 | 287..=289 | 336..=355 | 456..=469 | 473 | 474 | 2220 | 2221 | 2704)
+            || sightings::is_sighting(action)
             || butchery::output_key(action).is_some();
         action += 1;
     }

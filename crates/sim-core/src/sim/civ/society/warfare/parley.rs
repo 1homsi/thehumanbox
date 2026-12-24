@@ -4,7 +4,9 @@
 
 use super::*;
 use crate::sim::civ::society::relations::MemoryKind;
+use crate::sim::civ::society::tongues::understanding;
 use crate::sim::simulation::Simulation;
+use rand::RngExt;
 
 /// How long a signed peace holds.
 const PEACE_LASTS: u64 = 12_000;
@@ -12,6 +14,8 @@ const PEACE_LASTS: u64 = 12_000;
 const TOO_WEARY: f32 = 0.35;
 /// An overlord lets a vassal go free once it thinks this well of them.
 const OVERLORD_CONSENTS: f32 = 0.2;
+/// The chance that terms are followed between peoples who share no word.
+const FOLLOWED: f32 = 0.4;
 
 impl Simulation {
     /// Whether this person leads their tribe or sits on its council.
@@ -108,7 +112,8 @@ impl Simulation {
     }
 
     /// `idx` signs a peace with `them`. A war between the two ends on terms that fit its score; an ally may leave
-    /// the war by itself. A vassal goes free only when its overlord agrees.
+    /// the war by itself. A vassal goes free only when its overlord agrees. The less the two understand of each other,
+    /// the likelier that nothing is agreed.
     pub(crate) fn conclude_peace(&mut self, idx: usize, them: &str) -> Result<(), &'static str> {
         if !self.speaks_for_tribe(idx) {
             return Err("treaties are for the leader, the council and envoys to sign");
@@ -118,12 +123,12 @@ impl Simulation {
         if has_active_battle_between(&self.battles, &us, them) {
             return Err("cannot sign a treaty while our peoples are still fighting");
         }
-        if let Some(wi) = self
+        let war = self
             .diplomacy
             .wars
             .iter()
-            .position(|w| w.active() && w.opposes(&us, them))
-        {
+            .position(|w| w.active() && w.opposes(&us, them));
+        if let Some(wi) = war {
             if !self.diplomacy.wars[wi].between(&us, them) {
                 let war = &self.diplomacy.wars[wi];
                 let engaged = self.engaged_lineages();
@@ -136,16 +141,6 @@ impl Simulation {
                     return Err("an ally cannot leave the war in the middle of a battle");
                 }
             }
-            self.diplomacy.stats.wars_ended_by_signing += 1;
-            if self.diplomacy.wars[wi].between(&us, them) {
-                let winner = self.leader_by_score(wi);
-                self.end_war(wi, winner);
-                return Ok(());
-            }
-            let war = &mut self.diplomacy.wars[wi];
-            let leaving = |l: &String| *l == us || l == them;
-            war.allies.retain(|l| !leaving(l));
-            war.attacker_allies.retain(|l| !leaving(l));
         } else if let Some(t) = self.treaties.iter().find(|t| {
             t.expires_tick > now
                 && ((t.lineage_a == us && t.lineage_b == *them)
@@ -162,6 +157,25 @@ impl Simulation {
                     return Err("our peoples are bound by a better treaty");
                 }
             }
+        }
+        // Peoples who cannot follow each other's words often fail to agree on terms.
+        let clear = understanding(self, &us, them);
+        self.diplomacy.stats.peace_talks += 1;
+        if self.rng.random::<f32>() >= FOLLOWED + (1.0 - FOLLOWED) * clear {
+            self.diplomacy.stats.peace_talks_failed += 1;
+            return Err("they do not follow our terms, and we do not follow theirs");
+        }
+        if let Some(wi) = war {
+            self.diplomacy.stats.wars_ended_by_signing += 1;
+            if self.diplomacy.wars[wi].between(&us, them) {
+                let winner = self.leader_by_score(wi);
+                self.end_war(wi, winner);
+                return Ok(());
+            }
+            let war = &mut self.diplomacy.wars[wi];
+            let leaving = |l: &String| *l == us || l == them;
+            war.allies.retain(|l| !leaving(l));
+            war.attacker_allies.retain(|l| !leaving(l));
         }
         let signed = establish_treaty(
             &mut self.treaties,

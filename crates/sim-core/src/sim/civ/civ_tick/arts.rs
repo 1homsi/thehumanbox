@@ -65,53 +65,22 @@ pub(super) fn pick_art_kind(era: Era) -> ArtKind {
 }
 
 pub(super) fn tick_books(sim: &mut Simulation) {
-    let era_map = sim.lineage_eras.clone();
-    let mut new_books: Vec<Book> = Vec::new();
-    for o in &sim.organisms {
+    let mut authors: Vec<usize> = Vec::new();
+    for (i, o) in sim.organisms.iter().enumerate() {
         if !o.alive || o.literacy < 0.4 {
             continue;
         }
         if o.age_stage() != AgeStage::Adult && o.age_stage() != AgeStage::Elder {
             continue;
         }
-        if sim.rng.random::<f32>() > 0.05 {
-            continue;
+        if sim.rng.random::<f32>() <= 0.05 {
+            authors.push(i);
         }
-        let era = era_map.get(o.lineage_id.as_str()).copied().unwrap_or(Era::Iron);
-        if era < Era::Bronze {
-            continue;
-        }
-        let id = sim.next_book_id;
-        sim.next_book_id += 1;
-        let title = pick_book_title(sim.tick_count + id as u64);
-        let topic = pick_topic(era, sim.tick_count + id as u64);
-        new_books.push(Book {
-            id,
-            title: title.clone(),
-            author_org_id: o.id.to_string(),
-            author_name: o.name.clone(),
-            written_tick: sim.tick_count,
-            lineage_id: o.lineage_id.to_string(),
-            topic,
-            copies: if era >= Era::Renaissance { 50 } else { 1 },
-        });
     }
-    for b in &new_books {
-        push_event(
-            &mut sim.events,
-            sim.tick_count,
-            "book_written",
-            &b.author_name,
-            &format!("wrote '{}'", b.title),
-        );
-    }
-    sim.books.extend(new_books);
-    while sim.books.len() > 500 {
-        sim.books.remove(0);
-    }
+    sim.write_books(&authors);
 }
 
-pub(super) fn pick_topic(era: Era, seed: u64) -> BookTopic {
+pub(crate) fn pick_topic(era: Era, seed: u64) -> BookTopic {
     let mut opts = vec![BookTopic::History, BookTopic::Religion, BookTopic::Poetry];
     if era >= Era::Classical {
         opts.extend([

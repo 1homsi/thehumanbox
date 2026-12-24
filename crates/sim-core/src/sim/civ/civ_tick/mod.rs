@@ -7,7 +7,7 @@ use crate::sim::culture::{ArtKind, Artwork, Religion, ReligionKind};
 use crate::sim::economy::Specialty;
 use crate::sim::era::Era;
 use crate::sim::government::{Government, GovernmentKind, Law, LawKind};
-use crate::sim::language_tech::{pick_book_title, Book, BookTopic};
+use crate::sim::language_tech::BookTopic;
 use crate::sim::medicine::DiseaseKind;
 use crate::sim::simulation::Simulation;
 use crate::sim::spatial::SpatialIndex;
@@ -36,6 +36,7 @@ mod tests;
 pub mod town;
 mod watches;
 
+pub(crate) use arts::pick_topic;
 use arts::*;
 use construction::*;
 pub(crate) use construction::{
@@ -92,6 +93,10 @@ pub fn tick_civ(sim: &mut Simulation, spatial: Option<&SpatialIndex>) {
     if crate::sim::beat::falls(tick, 400) {
         tick_religion_founding(sim);
         tick_artwork(sim);
+        for _ in 0..crate::sim::beat::beats(tick, 400, 0) {
+            sim.practise_letters();
+            sim.tick_library();
+        }
         tick_books(sim);
     }
     if crate::sim::beat::falls(tick, 1600) {
@@ -161,6 +166,10 @@ pub fn tick_civ(sim: &mut Simulation, spatial: Option<&SpatialIndex>) {
     }
     if tick > 0 && crate::sim::beat::falls(tick, crate::sim::cosmos::DAY_LENGTH) {
         tick_lunar_observation(sim);
+        for _ in 0..crate::sim::beat::beats(tick, crate::sim::cosmos::DAY_LENGTH, 0) {
+            tick_forgetting(sim);
+            sim.tick_tongues();
+        }
         super::vacancy::tick_vacancy(sim);
     }
     if tick > 0 && crate::sim::beat::falls(tick, crate::sim::cosmos::DAY_LENGTH * 6) {
