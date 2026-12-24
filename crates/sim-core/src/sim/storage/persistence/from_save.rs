@@ -303,6 +303,12 @@ impl Simulation {
             world_seed: seed,
             next_animal_id,
             animal_census: Vec::new(),
+            pasture: crate::sim::simulation::pasture::Pasture::from_save(&state.pasture),
+            wild_gone_since: state
+                .wild_gone_since
+                .iter()
+                .map(|&(kind, since)| (kind_from_code(kind), since))
+                .collect(),
             lineage_names: state.lineage_names,
             rng: state
                 .rng

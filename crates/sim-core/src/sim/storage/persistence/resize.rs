@@ -94,7 +94,10 @@ fn shift_coordinates(s: &mut SaveState, dx: i32, dy: i32) {
     for animal in &mut s.animals {
         animal.x += dx as f32;
         animal.y += dy as f32;
-        if let Some(p) = &mut animal.pen {
+        for p in [&mut animal.pen, &mut animal.range, &mut animal.summer_range]
+            .into_iter()
+            .flatten()
+        {
             shift_pair(p, dx, dy);
         }
     }
@@ -170,6 +173,9 @@ fn shift_coordinates(s: &mut SaveState, dx: i32, dy: i32) {
             ((y * WIDTH + x) as u32, planting)
         })
         .collect();
+    // Pasture is kept by patch number, and the move is not a whole number of patches. The grass is simply lush
+    // again; it would have grown back within a season.
+    s.pasture.clear();
     for artwork in &mut s.artworks {
         shift_array(&mut artwork.location, dx, dy);
     }

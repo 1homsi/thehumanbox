@@ -275,6 +275,11 @@ pub(crate) struct AnimalSave {
     /// A wolf the player summoned; old saves have none, so they are all wild.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(super) summoned: bool,
+    /// The land a wild animal lives on, and the one it left for the winter.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) range: Option<(i32, i32)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) summer_range: Option<(i32, i32)>,
 }
 
 fn unworn(worn: &[u8; crate::organism::gear::KINDS]) -> bool {
@@ -743,6 +748,8 @@ pub(super) fn animal_to_save(a: &Animal) -> AnimalSave {
         keeper: a.keeper.clone(),
         pen: a.pen,
         summoned: a.summoned,
+        range: a.range,
+        summer_range: a.summer_range,
     }
 }
 
@@ -760,5 +767,7 @@ pub(super) fn animal_from_save(s: AnimalSave) -> Animal {
     a.keeper = s.keeper;
     a.pen = s.pen;
     a.summoned = s.summoned;
+    a.range = s.range;
+    a.summer_range = s.summer_range;
     a
 }

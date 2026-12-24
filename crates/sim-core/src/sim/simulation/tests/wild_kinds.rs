@@ -18,7 +18,7 @@ fn wild_foxes_are_placed_in_their_habitat_and_cats_anywhere() {
         }
     }
     for _ in 0..40 {
-        sim.spawn_animal_of_kind(AnimalKind::Fox);
+        sim.spawn_animal_of_kind(AnimalKind::Fox, 1);
     }
     assert_eq!(sim.animals.len(), 40);
     for fox in &sim.animals {
@@ -33,7 +33,7 @@ fn wild_foxes_are_placed_in_their_habitat_and_cats_anywhere() {
 
     sim.animals.clear();
     for _ in 0..200 {
-        sim.spawn_animal_of_kind(AnimalKind::Cat);
+        sim.spawn_animal_of_kind(AnimalKind::Cat, 1);
     }
     let biomes: Vec<Biome> = sim
         .animals

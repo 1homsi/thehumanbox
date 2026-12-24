@@ -4,21 +4,30 @@ use super::*;
 fn everyone_ages_one_tick_per_tick_awake_or_dormant() {
     let mut sim = Simulation::new(11);
     sim.tick_n(300);
-    let before: FxHashMap<String, u32> = sim
+    let before: FxHashMap<String, (u32, u64)> = sim
         .organisms
         .iter()
         .filter(|o| o.alive)
-        .map(|o| (o.id.to_string(), o.age))
+        .map(|o| (o.id.to_string(), (o.age, sim.tick_count - o.lod_turn)))
         .collect();
     sim.tick_n(64);
     let mut checked = 0;
     for o in sim.organisms.iter().filter(|o| o.alive) {
-        if let Some(&age) = before.get(o.id.as_str()) {
+        if let Some(&(age, behind)) = before.get(o.id.as_str()) {
             let aged = u64::from(o.age - age);
-            // A calm region applies its age on the coarse step, so between
-            // steps a body can sit up to one step behind the clock.
-            let slack = town_lod::step_for(sim.tick_count);
-            assert!(aged.abs_diff(64) < slack, "{} aged {aged} in 64 ticks", o.id);
+            // A body's age is right as of its last turn, so what it aged is the
+            // ticks between its last turns before the two counts.
+            let still_behind = sim.tick_count - o.lod_turn;
+            assert_eq!(
+                aged + still_behind,
+                64 + behind,
+                "{} aged {aged} in 64 ticks",
+                o.id
+            );
+            // A calm region turns once a step. Someone moved to another region
+            // changes beat and can wait out part of a second one.
+            let most = 2 * town_lod::step_for(sim.tick_count);
+            assert!(still_behind < most, "{} waited {still_behind} ticks", o.id);
             checked += 1;
         }
     }

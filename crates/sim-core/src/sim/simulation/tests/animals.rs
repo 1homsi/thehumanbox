@@ -385,7 +385,7 @@ fn birds_migrate_and_animals_breed_in_season() {
     // Birds are placed explicitly: which kinds a seed spawns depends on the
     // habitat rules, so the seed alone no longer guarantees any.
     for _ in 0..3 {
-        sim.spawn_animal_of_kind(AnimalKind::Bird);
+        sim.spawn_animal_of_kind(AnimalKind::Bird, 1);
     }
     let before = sim.animals.iter().filter(|a| a.alive).count();
     let max_id = sim.animals.iter().map(|a| a.id).max().unwrap_or(0);
@@ -542,6 +542,62 @@ fn birds_that_fly_close_together_settle_on_one_heading() {
         majority(&sim) >= 6,
         "a flock should fly one way (majority {})",
         majority(&sim)
+    );
+}
+
+#[test]
+fn people_kill_an_animal_only_for_a_reason() {
+    use crate::sim::actions::crafting::clothing::COAT;
+    // Whether anyone in this state kills an animal two tiles off (or beside them) in many tries.
+    let killed = |kind: AnimalKind, energy: f32, x: f32, person: &dyn Fn(&mut Organism)| {
+        let mut sim = Simulation::new(0xFA17);
+        sim.organisms.truncate(1);
+        let o = &mut sim.organisms[0];
+        (o.x, o.y, o.age, o.energy) = (100.0, 100.0, 3_000, 0.95);
+        o.inv_food = 0;
+        o.give_tool(COAT);
+        person(o);
+        sim.animals.clear();
+        let mut a = Animal::new(1, 100.0 + x, 100.0, kind);
+        a.energy = energy;
+        sim.animals.push(a);
+        for _ in 0..400 {
+            sim.check_animal_catches();
+        }
+        sim.animals.is_empty()
+    };
+    let full = |o: &mut Organism| o.inv_food = 250;
+    let hungry = |o: &mut Organism| o.energy = 0.3;
+    let cold = |o: &mut Organism| {
+        o.tools.clear();
+        o.inv_food = 250;
+    };
+    for beast in [AnimalKind::Wolf, AnimalKind::Bear] {
+        assert!(
+            !killed(beast, 0.95, 1.0, &|_| {}),
+            "a fed {} was killed",
+            beast.name()
+        );
+        assert!(
+            !killed(beast, 0.7, 2.0, &full),
+            "a passing {} was killed",
+            beast.name()
+        );
+        assert!(killed(beast, 0.7, 1.0, &full), "nobody struck first");
+        assert!(killed(beast, 0.95, 1.0, &hungry));
+        assert!(killed(beast, 0.95, 1.0, &cold), "a coat needs a hide");
+        let child = |o: &mut Organism| (o.age, o.energy) = (300, 0.3);
+        assert!(!killed(beast, 0.95, 1.0, &child));
+    }
+    assert!(!killed(AnimalKind::Fox, 0.95, 1.0, &|_| {}));
+    assert!(
+        killed(AnimalKind::Deer, 0.95, 1.0, &|_| {}),
+        "food for the larder"
+    );
+    assert!(killed(AnimalKind::Boar, 0.95, 1.0, &hungry));
+    assert!(
+        !killed(AnimalKind::Boar, 0.95, 1.0, &full),
+        "killed with full hands"
     );
 }
 
