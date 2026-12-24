@@ -1167,11 +1167,19 @@ pub(super) fn housing_target(
 ) -> Option<BuildingKind> {
     use BuildingKind::*;
     let tribe = crate::intern::Sym::existing(lineage);
-    let capacity: usize = sim.buildings.iter()
+    let capacity: usize = sim
+        .buildings
+        .iter()
         .filter(|b| tribe.is_some() && b.owner_lineage == tribe && !b.decorative && !b.is_ruined())
-        .filter(|b| matches!(b.kind, Hut | House | Longhouse | Manor | TownHouse | Apartment | Skyscraper))
+        .filter(|b| {
+            matches!(
+                b.kind,
+                Hut | House | Longhouse | Manor | TownHouse | Apartment | Skyscraper
+            )
+        })
         // Reserved homes count too, so unfinished projects cannot cause a building flood.
-        .map(|b| usize::from(b.kind.capacity())).sum();
+        .map(|b| usize::from(b.kind.capacity()))
+        .sum();
     if capacity >= population {
         return None;
     }
