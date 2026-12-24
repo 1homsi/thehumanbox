@@ -15,6 +15,7 @@
 
 use super::age_stage::AgeStage;
 use crate::organism::animal::AnimalKind;
+use crate::organism::gear::Gear;
 use crate::organism::skills::Skill;
 use crate::sim::civ::government::LawKind;
 use crate::sim::civ::land::village_stores;
@@ -33,6 +34,8 @@ const WOOD_LOAD: u8 = 3;
 const STONE_LOAD: u8 = 4;
 /// Food someone gathers before taking it home.
 const FOOD_LOAD: u8 = 3;
+/// Berries a basket holds.
+const BASKET_LOAD: u8 = 5;
 /// Children this close to a parent setting out to work go along to learn.
 const APPRENTICE_REACH: i32 = 10;
 /// At most this many children follow one parent to work.
@@ -131,6 +134,8 @@ fn hands_full(o: &crate::organism::organism::Organism, skill: Skill) -> bool {
         Skill::Quarrying => o.inv_stone >= STONE_LOAD,
         // A field's crop goes to the tribe's stores, not into their hands.
         Skill::Farming => false,
+        // A basket brings home nearly twice what two hands can.
+        Skill::Foraging if o.holds(Gear::Basket) => o.inv_food >= BASKET_LOAD,
         _ => o.inv_food >= FOOD_LOAD,
     }
 }
@@ -403,6 +408,7 @@ impl Simulation {
                 misses: 0,
             });
             self.organisms[idx].work_sought = 0;
+            self.ready_gear(idx, skill);
             self.take_apprentices(idx, skill, spot);
             if remembered.is_some() {
                 let thought = format!("going back to my {} spot", skill.name());

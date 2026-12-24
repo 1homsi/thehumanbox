@@ -544,3 +544,65 @@ fn birds_that_fly_close_together_settle_on_one_heading() {
         majority(&sim)
     );
 }
+
+#[test]
+fn a_weapon_wears_when_it_brings_down_an_attacking_wolf() {
+    use crate::organism::animal::{Animal, AnimalKind};
+    use crate::organism::gear::Gear;
+    let mut sim = Simulation::new(3);
+    sim.organisms.truncate(1);
+    let mut fought_off = 0;
+    for round in 0..400 {
+        let o = &mut sim.organisms[0];
+        o.alive = true;
+        (o.x, o.y) = (120.0, 90.0);
+        (o.age, o.max_age) = (2000, 6000);
+        (o.health, o.energy) = (1.0, 0.9);
+        o.traits.aggression = 0.9;
+        o.tools.clear();
+        assert!(o.receive_gear(Gear::Spear, 0));
+        sim.events.clear();
+        let mut wolf = Animal::new(90_000 + round, 120.0, 90.0, AnimalKind::Wolf);
+        wolf.energy = 0.3;
+        sim.animals = vec![wolf];
+        sim.tick_animals(&Default::default());
+        let won = sim.events.iter().any(|e| e.detail.contains("killed the wolf"));
+        fought_off += usize::from(won);
+        assert_eq!(sim.organisms[0].gear_worn[Gear::Spear as usize], u8::from(won));
+    }
+    assert!(fought_off > 5, "only {fought_off} wolves were fought off");
+}
+
+#[test]
+fn a_spear_that_breaks_on_the_first_rabbit_is_no_help_with_the_rest() {
+    use crate::organism::animal::{Animal, AnimalKind};
+    use crate::organism::gear::Gear;
+    // Twelve rabbits underfoot, for a hundred hunters whose spear has this many uses behind it.
+    let caught = |worn: u8| {
+        let mut sim = Simulation::new(3);
+        sim.organisms.truncate(1);
+        let mut caught = 0;
+        for _ in 0..100 {
+            let o = &mut sim.organisms[0];
+            (o.x, o.y) = (120.0, 90.0);
+            o.traits.aggression = 0.0;
+            o.discoveries.clear();
+            o.skills = Default::default();
+            o.tools.clear();
+            assert!(o.receive_gear(Gear::Spear, worn));
+            sim.game_wariness.clear();
+            sim.animals = (1..=12)
+                .map(|id| Animal::new(id, 120.0, 90.0, AnimalKind::Rabbit))
+                .collect();
+            sim.check_animal_catches();
+            caught += 12 - sim.animals.iter().filter(|a| a.alive).count() as u64;
+        }
+        assert_eq!(sim.gear_tally.passing[1].landed, caught);
+        caught
+    };
+    let (sound, worn_out) = (caught(0), caught(Gear::Spear.uses() - 1));
+    assert!(
+        worn_out + 100 < sound,
+        "{worn_out} with a spear about to break, {sound} with a sound one"
+    );
+}

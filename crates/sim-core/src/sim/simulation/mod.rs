@@ -48,6 +48,7 @@ pub(crate) mod town_lod;
 mod tribe_chronicle;
 mod types;
 pub(crate) mod wary_game;
+pub mod waymarks;
 mod wolf_packs;
 mod world;
 
@@ -76,6 +77,10 @@ pub struct Simulation {
     pub animals: Vec<Animal>,
     /// How wary the game in each patch of land has grown of hunters (see `wary_game`).
     pub game_wariness: crate::hashing::FxHashMap<(i32, i32), f32>,
+    /// The cairns standing, by patch of land (see `waymarks`).
+    pub waymarks: crate::hashing::FxHashMap<(i32, i32), waymarks::Waymark>,
+    pub waymark_tally: waymarks::WaymarkTally,
+    pub gear_tally: crate::sim::agents::gear::GearTally,
     /// Where predators made kills, and what is left of the prey (see `carcasses`).
     pub carcasses: Vec<Carcass>,
     pub tick_count: u64,
@@ -339,6 +344,9 @@ impl Simulation {
             organism_columns: OrganismColumns::new(),
             animals: Vec::new(),
             game_wariness: Default::default(),
+            waymarks: Default::default(),
+            waymark_tally: Default::default(),
+            gear_tally: Default::default(),
             carcasses: Vec::new(),
             tick_count: 0,
             population_limit: DEFAULT_MAX_POPULATION,

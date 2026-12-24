@@ -88,6 +88,7 @@ impl Simulation {
         };
 
         let save_version = state.version;
+        let gear_is_real = state.gear_is_real;
         let mut organisms: Vec<_> = state
             .organisms
             .into_iter()
@@ -179,6 +180,15 @@ impl Simulation {
                 .iter()
                 .map(|&(x, y, w)| ((x, y), w.clamp(0.0, 1.0)))
                 .collect(),
+            waymarks: state
+                .waymarks
+                .into_iter()
+                .filter(|mark| crate::world::grid::WorldGrid::in_bounds(mark.x, mark.y))
+                .take(crate::sim::simulation::waymarks::MOST)
+                .map(|mark| (crate::sim::simulation::waymarks::patch((mark.x, mark.y)), mark))
+                .collect(),
+            waymark_tally: Default::default(),
+            gear_tally: Default::default(),
             carcasses: state
                 .carcasses
                 .into_iter()
@@ -410,6 +420,9 @@ impl Simulation {
                 }
             }
             sim.tile_owner = owner;
+        }
+        if !gear_is_real {
+            sim.outfit_everyone();
         }
         sim.grid.enforce_ocean_border();
         sim.relocate_edge_squatters();
