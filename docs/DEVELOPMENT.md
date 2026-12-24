@@ -50,6 +50,7 @@ rather than simulate the time in between.
 cargo run --release -p headless -- --seed 42 --ticks 6000 --every 1000
 make profile OUT=profile.csv TICKS=12000      # time per tick and RSS over a run
 cargo run --release -p headless -- --sweep-seeds 8   # world-health sweep
+cargo run --release -p headless -- --seed 42 --ticks 40000 --every 10000 --water   # land, floods, boats and foul water
 ```
 
 Runs are deterministic: the same seed and tick count give the same world.

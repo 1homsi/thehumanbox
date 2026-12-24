@@ -31,6 +31,8 @@ pub(super) struct Args {
     /// cost and size in the `--profile` CSV (the perf gate's crowd run checks them).
     pub(super) frames: bool,
     pub(super) biomes: bool,
+    /// `--water`: every `--every` ticks and at the end, print land and water tiles and what the water did.
+    pub(super) water: bool,
     pub(super) branches: bool,
 }
 
@@ -145,6 +147,7 @@ pub(super) fn parse() -> Args {
     let full = args.iter().any(|a| a == "--full");
     let frames = args.iter().any(|a| a == "--frames");
     let biomes = args.iter().any(|a| a == "--biomes");
+    let water = args.iter().any(|a| a == "--water");
     let branches = args.iter().any(|a| a == "--branches");
     Args {
         seed,
@@ -172,6 +175,7 @@ pub(super) fn parse() -> Args {
         full,
         frames,
         biomes,
+        water,
         branches,
     }
 }

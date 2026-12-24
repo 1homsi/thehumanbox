@@ -2,19 +2,28 @@
 //! air around them: the soil sours, and people who live in the smoke wear
 //! down. Woodland drinks the smoke in, so a tribe or a god who plants trees
 //! around its mills breathes easier, and the later ages learn to build clean.
+//! The wind carries the smoke, so the downwind side of a mill is the bad one,
+//! and rain washes it into the water, where it stays a while after the mill
+//! has gone and sickens what drinks or swims there.
 
 use crate::hashing::FxHashMap;
 use crate::math::DetMath;
 use crate::sim::civ::eras::Era;
 use crate::sim::civ::government::LawKind;
+use crate::sim::civ::land::waters::Fouled;
 use crate::sim::cosmos::DAY_LENGTH;
+use crate::sim::simulation::town_lod::chance;
 use crate::sim::simulation::Simulation;
 use crate::sim::tech::buildings::BuildingKind;
+use crate::world::grid::WorldGrid;
 use crate::world::tiles::Tile;
+use rand::RngExt;
 use serde::{Deserialize, Serialize};
 
 /// How far a source's smoke reaches, in tiles.
 pub const SMOG_REACH: f32 = 9.0;
+/// How far a gale draws a plume out: at 0 the smoke spreads evenly, near 1 it all goes downwind.
+const WIND_DRAW: f32 = 0.7;
 /// Smog thicker than this wears on the people living in it.
 const BREATHLESS: f32 = 0.25;
 /// Health a day in the thickest smoke costs.
@@ -25,6 +34,22 @@ const SMOG_SOURING: f32 = 0.004;
 const PROTECTED_EMISSION: f32 = 0.6;
 /// Most smoke the trees around a source can drink in.
 const MAX_ABSORB: f32 = 0.7;
+/// Share of its foulness water keeps from one day to the next once nothing fouls it.
+const STAYS_FOUL: f32 = 0.7;
+/// Water less foul than this is clean again.
+const CLEAN: f32 = 0.08;
+/// Most fouled water cells kept.
+const MAX_FOULED: usize = 6000;
+/// Water fouler than this is seen to be bad, and avoided while there is any other.
+pub(crate) const LOOKS_FOUL: f32 = 0.2;
+/// The infection a drink of the foulest water leaves in someone with no resilience.
+const FOUL_DOSE: f32 = 0.7;
+/// Chance a day that a fish in the foulest water dies.
+const FISH_TOLL: f32 = 0.2;
+/// Chance a day that a kept animal watered at the foulest water dies.
+const STOCK_TOLL: f32 = 0.05;
+/// How far livestock go to drink.
+const STOCK_DRINKS: i32 = 4;
 
 /// A chimney or pit fouling the air, with the trees around it accounted for.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -32,6 +57,36 @@ pub struct SmogSource {
     pub x: f32,
     pub y: f32,
     pub strength: f32,
+    /// The wind when the smoke was last looked at.
+    #[serde(default)]
+    pub wind: [f32; 2],
+}
+
+impl SmogSource {
+    /// How thick this source's smoke is `dx`, `dy` tiles from it. The plume is an ellipse with the source
+    /// at one focus, longer and narrower the harder the wind blows.
+    fn smoke(&self, dx: f32, dy: f32) -> f32 {
+        let d = dx.det_hypot(dy);
+        let force = self.wind[0].det_hypot(self.wind[1]);
+        let reach = if d < 0.01 || force < 0.01 {
+            SMOG_REACH
+        } else {
+            let draw = WIND_DRAW * force.min(1.0);
+            let along = (dx * self.wind[0] + dy * self.wind[1]) / (d * force);
+            SMOG_REACH * (1.0 - draw * draw) / (1.0 - draw * along)
+        };
+        if d >= reach {
+            0.0
+        } else {
+            self.strength * (1.0 - d / reach)
+        }
+    }
+
+    /// The farthest the smoke goes, straight downwind.
+    fn farthest(&self) -> i32 {
+        let force = self.wind[0].det_hypot(self.wind[1]).min(1.0);
+        (SMOG_REACH * (1.0 + WIND_DRAW * force)).ceil() as i32
+    }
 }
 
 /// How much smoke a building gives off in its owner's age.
@@ -57,17 +112,7 @@ pub fn emission(kind: BuildingKind, era: Era) -> f32 {
 impl Simulation {
     /// How thick the smog is at (x, y): 0 clear, 1 and up choking.
     pub(crate) fn smog_at(&self, x: f32, y: f32) -> f32 {
-        self.smog
-            .iter()
-            .map(|s| {
-                let d = (s.x - x).det_hypot(s.y - y);
-                if d >= SMOG_REACH {
-                    0.0
-                } else {
-                    s.strength * (1.0 - d / SMOG_REACH)
-                }
-            })
-            .sum()
+        self.smog.iter().map(|s| s.smoke(x - s.x, y - s.y)).sum()
     }
 
     fn smog_sources(&self) -> Vec<SmogSource> {
@@ -101,28 +146,39 @@ impl Simulation {
                 x,
                 y,
                 strength: raw * (1.0 - absorbed),
+                wind: [self.weather.wind_x, self.weather.wind_y],
             });
         }
         out
     }
 
-    /// Rain washes industrial fallout into surface water. Rebuild from live
-    /// emitters so that closing a plant or filtering its smoke clears the plume.
+    /// Rain washes industrial fallout into surface water, and the stream carries it: far downhill, a little
+    /// way across still water, hardly at all upstream.
     fn runoff(&self, exposure: &mut FxHashMap<(i32, i32), f32>) {
         let mut edge: Vec<_> = exposure
             .iter()
             .filter(|&(&(x, y), &v)| v > BREATHLESS && self.grid.get(x, y) == Tile::Water)
             .map(|(&p, &v)| (p, v))
             .collect();
-        for _ in 0..6 {
+        edge.sort_unstable_by_key(|&(p, _)| p);
+        for _ in 0..24 {
             let mut next = Vec::new();
             for ((x, y), value) in edge {
-                let diluted = value * 0.82;
-                if diluted < 0.05 {
-                    continue;
-                }
+                let height = self.grid.elevation[WorldGrid::idx(x, y)];
                 for point in [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)] {
                     if self.grid.get(point.0, point.1) != Tile::Water {
+                        continue;
+                    }
+                    let fall = height - self.grid.elevation[WorldGrid::idx(point.0, point.1)];
+                    let diluted = value
+                        * if fall > 0.0005 {
+                            0.94
+                        } else if fall < -0.0005 {
+                            0.6
+                        } else {
+                            0.82
+                        };
+                    if diluted < 0.05 {
                         continue;
                     }
                     let old = exposure.entry(point).or_default();
@@ -134,6 +190,91 @@ impl Simulation {
             }
             edge = next;
         }
+    }
+
+    /// The water takes up what runs into it today and rinses out some of what was there.
+    fn foul_the_water(&mut self, days: u64, exposure: &FxHashMap<(i32, i32), f32>) {
+        let mut levels: std::collections::BTreeMap<[i32; 2], f32> = self
+            .waters
+            .fouled
+            .iter()
+            .map(|f| (f.at, f.level * STAYS_FOUL.det_powf(days as f32)))
+            .collect();
+        for (&(x, y), &smoke) in exposure {
+            if smoke > BREATHLESS && self.grid.get(x, y) == Tile::Water {
+                let level = levels.entry([x, y]).or_default();
+                *level = level.max(smoke.min(1.0));
+            }
+        }
+        let fouled = levels
+            .into_iter()
+            .filter(|&([x, y], level)| {
+                level > CLEAN && matches!(self.grid.get(x, y), Tile::Water | Tile::Ice)
+            })
+            .map(|(at, level)| Fouled { at, level })
+            .take(MAX_FOULED)
+            .collect();
+        self.set_fouled(fouled);
+    }
+
+    /// The water industry has fouled is now this. The grid keeps which of it looks foul, for the thirsty.
+    pub(crate) fn set_fouled(&mut self, fouled: Vec<Fouled>) {
+        self.waters.fouled = fouled;
+        let foul = self.waters.fouled.iter().filter(|f| f.level > LOOKS_FOUL);
+        self.grid.set_foul_water(foul.map(|f| (f.at[0], f.at[1])));
+    }
+
+    /// Foul water kills some of the fish in it and of the livestock watered at it.
+    fn foul_water_takes_its_toll(&mut self, days: u64) {
+        if self.waters.fouled.is_empty() {
+            return;
+        }
+        for a in self.animals.iter_mut().filter(|a| a.alive && !a.away) {
+            let (x, y) = (a.x as i32, a.y as i32);
+            if a.kind.aquatic() {
+                let foul = self.waters.foulness(x, y);
+                if foul > LOOKS_FOUL && self.rng.random::<f32>() < chance(foul * FISH_TOLL, days) {
+                    a.alive = false;
+                    self.waters.stats.fish_killed += 1;
+                }
+            } else if a.is_kept() {
+                let nearest = (-STOCK_DRINKS..=STOCK_DRINKS)
+                    .flat_map(|dx| (-STOCK_DRINKS..=STOCK_DRINKS).map(move |dy| (dx, dy)))
+                    .filter(|&(dx, dy)| self.grid.get(x + dx, y + dy) == Tile::Water)
+                    .min_by_key(|&(dx, dy)| (dx * dx + dy * dy, dx, dy));
+                if let Some((dx, dy)) = nearest {
+                    let foul = self.waters.foulness(x + dx, y + dy);
+                    if foul > LOOKS_FOUL && self.rng.random::<f32>() < chance(foul * STOCK_TOLL, days) {
+                        a.alive = false;
+                        self.waters.stats.stock_killed += 1;
+                    }
+                }
+            }
+        }
+    }
+
+    /// Someone drinks at (x, y). Foul water makes them ill; a second mouthful of it makes them no worse
+    /// than the first. True when the water was foul.
+    pub(crate) fn drink_foul_water(&mut self, idx: usize, x: i32, y: i32) -> bool {
+        let foul = self.waters.foulness(x, y);
+        if foul <= LOOKS_FOUL {
+            return false;
+        }
+        let o = &mut self.organisms[idx];
+        let dose = foul * FOUL_DOSE * (1.0 - 0.6 * o.traits.resilience.clamp(0.0, 1.0));
+        if o.infection < 0.15 && dose >= 0.15 {
+            self.history.sickness_events += 1;
+        }
+        o.infection = o.infection.max(dose);
+        // Nobody is sent to bad water, and they would rather not come back.
+        for place in [(x, y), (o.x as i32, o.y as i32)] {
+            if let Some(v) = o.water_memory.get_mut(&place) {
+                *v *= 0.3;
+            }
+        }
+        o.think("the water tastes foul", self.tick_count);
+        self.waters.stats.foul_drinks += 1;
+        true
     }
 
     fn avoid_pollution(&mut self, exposure: &FxHashMap<(i32, i32), f32>) {
@@ -163,23 +304,23 @@ impl Simulation {
     /// Once a day: recompute the smoke, sour the soil under it, and wear on
     /// the people breathing it.
     pub(crate) fn tick_smog(&mut self) {
-        if !crate::sim::beat::falls(self.tick_count, DAY_LENGTH) {
+        let days = crate::sim::beat::beats(self.tick_count, DAY_LENGTH, 0);
+        if days == 0 {
             return;
         }
         self.smog = self.smog_sources();
-        if self.smog.is_empty() {
+        if self.smog.is_empty() && self.waters.fouled.is_empty() {
             return;
         }
         let mut exposure = FxHashMap::default();
-        let reach = SMOG_REACH as i32;
         for s in &self.smog {
+            let reach = s.farthest();
             for dy in -reach..=reach {
                 for dx in -reach..=reach {
-                    let d = ((dx * dx + dy * dy) as f32).sqrt();
-                    if d >= SMOG_REACH {
+                    let smoke = s.smoke(dx as f32, dy as f32);
+                    if smoke <= 0.0 {
                         continue;
                     }
-                    let smoke = s.strength * (1.0 - d / SMOG_REACH);
                     *exposure.entry((s.x as i32 + dx, s.y as i32 + dy)).or_default() += smoke;
                     let amount = SMOG_SOURING * smoke;
                     self.grid
@@ -188,6 +329,8 @@ impl Simulation {
             }
         }
         self.runoff(&mut exposure);
+        self.foul_the_water(days, &exposure);
+        self.foul_water_takes_its_toll(days);
         self.avoid_pollution(&exposure);
         let now = self.tick_count;
         let thick: Vec<(usize, f32)> = self
@@ -211,7 +354,6 @@ impl Simulation {
 mod tests {
     use super::*;
     use crate::sim::tech::buildings::Building;
-    use crate::world::grid::WorldGrid;
     use crate::world::tiles::Biome;
 
     fn factory_world(trees: bool) -> Simulation {
@@ -287,6 +429,85 @@ mod tests {
             "the soil under the smoke never soured"
         );
         assert_eq!(sim.grid.fertility_at(130, 130), far, "the smoke reached too far");
+    }
+
+    /// A factory beside a river that runs downhill to the east, in still air.
+    fn millstream() -> Simulation {
+        let mut sim = factory_world(false);
+        (sim.weather.wind_x, sim.weather.wind_y) = (0.0, 0.0);
+        for y in 95..=105 {
+            for x in 95..=140 {
+                sim.grid.set(x, y, Tile::Grass);
+            }
+        }
+        for x in 95..=135 {
+            sim.grid.set(x, 103, Tile::Water);
+            sim.grid.elevation[WorldGrid::idx(x, 103)] = 0.6 - 0.002 * x as f32;
+        }
+        sim.tick_count = DAY_LENGTH;
+        sim.tick_smog();
+        sim
+    }
+
+    #[test]
+    fn the_wind_carries_the_smoke_to_one_side() {
+        let mut sim = factory_world(false);
+        (sim.weather.wind_x, sim.weather.wind_y) = (0.8, 0.0);
+        sim.tick_count = DAY_LENGTH;
+        sim.tick_smog();
+        let (down, up) = (sim.smog_at(107.0, 101.0), sim.smog_at(95.0, 101.0));
+        assert!(down > up * 2.0, "downwind {down}, upwind {up}");
+        assert!(sim.smog_at(113.0, 101.0) > 0.0, "the plume is drawn out");
+        assert!(sim.grid.fertility_at(107, 101) < sim.grid.fertility_at(95, 101));
+    }
+
+    #[test]
+    fn drinking_below_the_works_sickens_and_drinking_above_does_not() {
+        let mut sim = millstream();
+        let drink = |sim: &mut Simulation, x: i32| {
+            sim.organisms[0].infection = 0.0;
+            sim.organisms[0].traits.resilience = 0.3;
+            for _ in 0..3 {
+                sim.drink_foul_water(0, x, 103);
+            }
+            sim.organisms[0].infection
+        };
+        let below = drink(&mut sim, 112);
+        assert!(below > 0.15, "{below}");
+        assert!(below < 0.6, "one bad drink should not kill: {below}");
+        assert_eq!(drink(&mut sim, 135), 0.0);
+        assert_eq!(drink(&mut sim, 96).max(below), below);
+    }
+
+    #[test]
+    fn the_water_clears_after_the_works_close() {
+        let mut sim = millstream();
+        assert!(sim.waters.foulness(108, 103) > LOOKS_FOUL);
+        sim.buildings.clear();
+        sim.tick_count += DAY_LENGTH;
+        sim.tick_smog();
+        assert!(sim.waters.foulness(108, 103) > 0.0, "it stays foul for a while");
+        for _ in 0..12 {
+            sim.tick_count += DAY_LENGTH;
+            sim.tick_smog();
+        }
+        assert!(sim.waters.fouled.is_empty());
+    }
+
+    #[test]
+    fn fish_die_in_foul_water() {
+        use crate::organism::animal::{Animal, AnimalKind};
+        let mut sim = millstream();
+        let fish = |x: f32| -> Vec<Animal> {
+            (0..200)
+                .map(|id| Animal::new(id, x, 103.0, AnimalKind::Fish))
+                .collect()
+        };
+        for (x, dies) in [(104.0, true), (135.0, false)] {
+            sim.animals = fish(x);
+            sim.foul_water_takes_its_toll(1);
+            assert_eq!(sim.animals.iter().any(|a| !a.alive), dies, "at {x}");
+        }
     }
 
     #[test]

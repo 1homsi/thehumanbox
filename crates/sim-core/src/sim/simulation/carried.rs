@@ -12,9 +12,12 @@ const FORDABLE: f32 = 0.18;
 pub(super) enum Want {
     Food,
     Water,
+    CleanWater,
     Catch,
-    /// Dry ground, for someone in the water.
+    /// Out of the water, for someone in it.
     Land,
+    /// Ground no flood covers.
+    Dry,
 }
 
 struct Scratch {
@@ -89,8 +92,9 @@ pub(super) fn way_to_nearest(
             }
             let tile = grid.get(x, y);
             if match want {
-                Want::Water => false,
+                Want::Water | Want::CleanWater => false,
                 Want::Land => !grid.is_wet(tile, x, y),
+                Want::Dry => !grid.is_wet(tile, x, y) && tile != Tile::Flooded,
                 Want::Food | Want::Catch => tile == Tile::Food,
             } {
                 found = Some((x, y));
@@ -102,7 +106,14 @@ pub(super) fn way_to_nearest(
                 if (dx, dy) == (0, 0) || (nx - start.0).abs() > radius || (ny - start.1).abs() > radius {
                     continue;
                 }
-                if matches!(want, Want::Water | Want::Catch) && grid.get(nx, ny) == Tile::Water {
+                let drinkable = match want {
+                    Want::Water | Want::Catch => grid.get(nx, ny) == Tile::Water,
+                    Want::CleanWater => {
+                        matches!(grid.get(nx, ny), Tile::Water | Tile::Ice) && !grid.looks_foul(nx, ny)
+                    }
+                    _ => false,
+                };
+                if drinkable {
                     beside_water = true;
                     break;
                 }

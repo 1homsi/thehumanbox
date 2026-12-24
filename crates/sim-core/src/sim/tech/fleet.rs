@@ -183,6 +183,7 @@ impl Simulation {
         self.tick_trade();
         self.move_fleet_boats();
         self.tick_stranded_boats();
+        self.tick_own_boats();
     }
 
     /// In fair weather a moored fishing boat takes food from the people on its quay and sails to the
@@ -497,6 +498,7 @@ mod tests {
             bound_for: None,
             ferry: None,
             rail_line: None,
+            keeper: None,
         }
     }
 
@@ -640,6 +642,7 @@ mod tests {
                 bound_for: None,
                 ferry: None,
                 rail_line: None,
+                keeper: None,
             },
         ];
         sim.weather.kind = 0;
@@ -716,6 +719,7 @@ mod ship_tests {
             bound_for: None,
             ferry: None,
             rail_line: None,
+            keeper: None,
         });
         sim.next_vehicle_id += 1;
     }

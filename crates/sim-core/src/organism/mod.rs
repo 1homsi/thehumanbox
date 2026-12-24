@@ -15,5 +15,6 @@ pub mod organism;
 pub mod people_index;
 pub mod personality;
 pub mod skills;
+pub(crate) mod thirst;
 pub mod traits;
 pub mod vocabulary;

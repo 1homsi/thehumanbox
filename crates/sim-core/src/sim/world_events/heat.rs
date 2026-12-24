@@ -1,4 +1,5 @@
 use super::*;
+use crate::sim::civ::land::waters::Waters;
 use crate::sim::tech::agriculture::Farm;
 
 /// How long a heat wave lasts, in ticks.
@@ -19,10 +20,11 @@ impl WeatherState {
 }
 
 /// Drying and wilting for a heat wave, once per tick. Draws from the RNG only while a wave is on,
-/// so a world without one keeps its random sequence.
+/// so a world without one keeps its random sequence. The shore it dries fills again with rain.
 pub fn tick_heat_wave(
     weather: &mut WeatherState,
     grid: &mut WorldGrid,
+    waters: &mut Waters,
     farms: &mut [Farm],
     tick: u64,
     events: &mut std::collections::VecDeque<crate::sim::simulation::Event>,
@@ -43,7 +45,7 @@ pub fn tick_heat_wave(
             for x in 1..WIDTH as i32 - 1 {
                 if grid.get(x, y) == Tile::Water && has_land_beside(grid, x, y) && rng.random::<f32>() < dries
                 {
-                    grid.set(x, y, Tile::Sand);
+                    waters.dry_up(grid, x, y, Tile::Sand);
                 }
             }
         }
