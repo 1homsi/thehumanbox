@@ -281,18 +281,6 @@ pub(super) fn apply_weather(
         return;
     }
 
-    for _ in 0..3 {
-        let x = rng.random_range(1..WIDTH as i32 - 1);
-        let y = rng.random_range(1..HEIGHT as i32 - 1);
-        if grid.get(x, y) == Tile::Grass {
-            let near_water =
-                (-2i32..=2).any(|dx| (-2i32..=2).any(|dy| grid.get(x + dx, y + dy) == Tile::Water));
-            if near_water {
-                grid.set(x, y, Tile::Water);
-            }
-        }
-    }
-
     let eff = weather.effective_intensity(tick);
     let snuff_passes = (10.0 + eff * 18.0) as i32;
     for _ in 0..snuff_passes {

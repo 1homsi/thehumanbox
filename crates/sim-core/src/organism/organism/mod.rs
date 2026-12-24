@@ -110,6 +110,10 @@ pub struct Organism {
     pub last_coat_tick: Option<u64>,
     /// Water tile, placement tick and last inspection tick.
     pub fishing_weir: Option<(i32, i32, u64, u64)>,
+    /// Where someone a flood caught is making for, until they stand on dry ground.
+    pub flood_escape: Option<(i32, i32)>,
+    /// How well they swim, 0 to 1, from time spent in the water (see `simulation/swimming.rs`).
+    pub swim: f32,
 
     pub directive: String,
     pub directive_until: u64,
@@ -328,6 +332,8 @@ impl Organism {
             winter_circle_day: None,
             last_coat_tick: None,
             fishing_weir: None,
+            flood_escape: None,
+            swim: 0.0,
             directive: String::new(),
             directive_until: 0,
             loneliness: 0.0,

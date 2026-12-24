@@ -136,6 +136,7 @@ impl Simulation {
                     bound_for: None,
                     ferry: None,
                     rail_line: None,
+                    keeper: None,
                 });
                 self.next_vehicle_id += 1;
                 seats -= 1;

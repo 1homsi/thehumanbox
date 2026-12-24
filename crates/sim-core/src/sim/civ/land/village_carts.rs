@@ -241,6 +241,7 @@ fn spawn_carts(sim: &mut Simulation) {
             bound_for: None,
             ferry: None,
             rail_line: None,
+            keeper: None,
         });
     }
 }

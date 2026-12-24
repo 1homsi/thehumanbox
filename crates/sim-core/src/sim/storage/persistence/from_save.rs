@@ -396,6 +396,7 @@ impl Simulation {
             rail_remnants: state.rail_remnants,
             road_net: state.road_net,
             land: state.land,
+            waters: state.waters,
             diplomacy: state.diplomacy,
             cart_grain: state.cart_grain,
             towns: state.towns,
@@ -431,7 +432,10 @@ impl Simulation {
             sim.outfit_everyone();
         }
         sim.grid.enforce_ocean_border();
+        let fouled = std::mem::take(&mut sim.waters.fouled);
+        sim.set_fouled(fouled);
         sim.relocate_edge_squatters();
+        sim.release_the_parted();
         // Strategy guidance existed before campaign objectives. Upgrade active
         // legacy guidance in-place so an imported local world immediately
         // gains a real target instead of displaying 0/0 forever.

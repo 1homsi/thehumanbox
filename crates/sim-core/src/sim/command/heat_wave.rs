@@ -70,6 +70,7 @@ mod tests {
         tick_heat_wave(
             &mut sim.weather,
             &mut sim.grid,
+            &mut sim.waters,
             &mut farms,
             end,
             &mut events,
@@ -95,6 +96,7 @@ mod tests {
             tick_heat_wave(
                 &mut sim.weather,
                 &mut sim.grid,
+                &mut sim.waters,
                 &mut farms,
                 k * 60,
                 &mut events,
@@ -108,6 +110,9 @@ mod tests {
             (100..112).any(|x| sim.grid.get(x, 105) == Tile::Sand),
             "dried shore cells become sand"
         );
+        let held = vec![false; WIDTH * HEIGHT];
+        sim.waters.refill(&mut sim.grid, &held, 1.0, &mut sim.rng);
+        assert_eq!(water_count(&sim, 100, 100, 12), before, "rain brings it back");
     }
 
     #[test]

@@ -22,7 +22,9 @@ impl Simulation {
             weather_kind,
             tick_now,
             night,
+            &self.grid,
         );
+        self.keep_fleeing_the_flood(idx);
 
         for &intruder_lid in &look.intruders {
             let att = self.organisms[idx]

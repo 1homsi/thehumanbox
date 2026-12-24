@@ -1,6 +1,15 @@
 use super::*;
 
 impl Simulation {
+    /// A road or a building stands here, so nobody digs.
+    pub(super) fn underfoot_is_built(&self, x: i32, y: i32) -> bool {
+        self.grid.road_at(x, y) != crate::world::grid::ROAD_NONE
+            || self.buildings.iter().any(|b| {
+                let (w, h) = b.footprint();
+                (b.x..b.x + i32::from(w)).contains(&x) && (b.y..b.y + i32::from(h)).contains(&y)
+            })
+    }
+
     pub(in crate::sim::simulation) fn eat_food_here(&mut self, idx: usize, spatial: &SpatialIndex) -> bool {
         let (cx, cy) = (self.organisms[idx].x as i32, self.organisms[idx].y as i32);
         if self.grid.get(cx, cy) != Tile::Food {
@@ -72,8 +81,14 @@ impl Simulation {
             // flames. Fire is never a valid destination, so route it through
             // the fallback, which picks the best genuinely safe neighbour and
             // returns `None` when the organism is trapped.
-            let house_exit = walled_exit(&self.grid, ix, iy, action, self.organisms[idx].parched());
-            let destination = if house_exit.is_some() {
+            let aboard = f.decision_origin == crate::sim::tech::boats::TRAVEL;
+            let house_exit = (!aboard)
+                .then(|| walled_exit(&self.grid, ix, iy, action, self.organisms[idx].parched()))
+                .flatten();
+            let destination = if aboard {
+                // The boat has already moved, and its passenger goes where it goes.
+                Some((nx, ny))
+            } else if house_exit.is_some() {
                 house_exit
             } else if (next_tile.walkable() && next_tile != Tile::Fire)
                 || (next_tile == Tile::Hut && self.organisms[idx].parched())
@@ -129,31 +144,27 @@ impl Simulation {
         } else if action == 9 {
             let (ox, oy) = (self.organisms[idx].x as i32, self.organisms[idx].y as i32);
             // Drink where they stand, or from the bank at the water beside them.
-            let (cx, cy) = if self.grid.get(ox, oy) == Tile::Water {
-                (ox, oy)
-            } else {
-                self.grid.water_beside(ox, oy).unwrap_or((ox, oy))
-            };
             // A frozen lake is still water: they break the ice to drink.
-            let ice = (self.grid.get(cx, cy) != Tile::Water)
-                .then(|| self.grid.ice_beside(ox, oy))
-                .flatten();
-            if let Some((ix2, iy2)) = ice {
+            let (cx, cy) = self.grid.drink_at(ox, oy).unwrap_or((ox, oy));
+            if self.grid.get(cx, cy) == Tile::Ice {
                 action_succeeded = true;
-                *self.water_use.entry((ix2, iy2)).or_default() += 1;
+                *self.water_use.entry((cx, cy)).or_default() += 1;
                 let o = &mut self.organisms[idx];
                 o.hydration = 1.0;
                 let fill = o.room_for(crate::organism::organism::Carried::Water).min(4) as u8;
                 o.inv_water = o.inv_water.saturating_add(fill);
-                Organism::remember(&mut o.water_memory, ix2, iy2, 1.0, o.traits.memory_strength);
-                o.think(
-                    if fill > 0 {
-                        "filling up through the ice"
-                    } else {
-                        "broke the ice to drink"
-                    },
-                    self.tick_count,
-                );
+                if !self.drink_foul_water(idx, cx, cy) {
+                    let o = &mut self.organisms[idx];
+                    Organism::remember(&mut o.water_memory, cx, cy, 1.0, o.traits.memory_strength);
+                    o.think(
+                        if fill > 0 {
+                            "filling up through the ice"
+                        } else {
+                            "broke the ice to drink"
+                        },
+                        self.tick_count,
+                    );
+                }
             } else if self.grid.get(cx, cy) == Tile::Water {
                 action_succeeded = true;
                 *self.water_use.entry((cx, cy)).or_insert(0) += 1;
@@ -161,15 +172,17 @@ impl Simulation {
                 let room = self.organisms[idx].room_for(crate::organism::organism::Carried::Water);
                 let fill = room.min(4) as u8;
                 self.organisms[idx].inv_water = self.organisms[idx].inv_water.saturating_add(fill);
-                let ms = self.organisms[idx].traits.memory_strength;
-                Organism::remember(&mut self.organisms[idx].water_memory, cx, cy, 1.0, ms);
-                self.organisms[idx].think("water consumed here", self.tick_count);
-                self.organisms[idx].log_event(format!("drank from water at ({},{})", cx, cy));
-                self.grid.leave_trail(cx, cy, TrailKind::Water, 2.0);
-                self.broadcast_discovery(idx, cx, cy, "water", 8, spatial);
                 self.organisms[idx].discover("water");
-                if self.organisms[idx].infection > 0.01 {
-                    self.organisms[idx].infection *= 0.94;
+                if !self.drink_foul_water(idx, cx, cy) {
+                    let ms = self.organisms[idx].traits.memory_strength;
+                    Organism::remember(&mut self.organisms[idx].water_memory, cx, cy, 1.0, ms);
+                    self.organisms[idx].think("water consumed here", self.tick_count);
+                    self.organisms[idx].log_event(format!("drank from water at ({},{})", cx, cy));
+                    self.grid.leave_trail(cx, cy, TrailKind::Water, 2.0);
+                    self.broadcast_discovery(idx, cx, cy, "water", 8, spatial);
+                    if self.organisms[idx].infection > 0.01 {
+                        self.organisms[idx].infection *= 0.94;
+                    }
                 }
             } else {
                 for dx in -1i32..=1 {
@@ -341,6 +354,9 @@ impl Simulation {
         } else if action == 18 {
             let tile = self.grid.get(ix, iy);
             match tile {
+                Tile::Sand if self.underfoot_is_built(ix, iy) => {
+                    self.organisms[idx].think("no place to dig a well", self.tick_count);
+                }
                 Tile::Sand => {
                     if self.rng.random::<f32>() < 0.06 {
                         self.grid.set(ix, iy, Tile::Water);

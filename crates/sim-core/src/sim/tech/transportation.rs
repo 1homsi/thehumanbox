@@ -84,6 +84,18 @@ pub struct Vehicle {
     /// save when empty, so a world with no railway saves exactly as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rail_line: Option<u32>,
+    /// Who made this raft or canoe and left it on the bank (see `own_boats.rs`); `None` for every other
+    /// vehicle.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keeper: Option<Keeper>,
+}
+
+/// The person a raft or canoe belongs to. Their family uses it too.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Keeper {
+    pub id: String,
+    pub raft: bool,
+    pub built: u64,
 }
 
 /// A ferry line: the water tile at each landing of a strait.

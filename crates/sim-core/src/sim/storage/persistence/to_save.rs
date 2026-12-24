@@ -188,6 +188,7 @@ impl Simulation {
             rail_remnants: self.rail_remnants.clone(),
             road_net: self.road_net.clone(),
             land: self.land.clone(),
+            waters: self.waters.clone(),
             diplomacy: self.diplomacy.clone(),
             cart_grain: self.cart_grain.clone(),
             towns: self.towns.clone(),

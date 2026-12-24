@@ -135,7 +135,7 @@ impl Simulation {
 
         let season_str: &str = season;
         let drought_was_active = self.drought.active;
-        tick_drought(
+        let drought_over = tick_drought(
             &mut self.drought,
             &mut self.grid,
             &self.organisms,
@@ -147,6 +147,17 @@ impl Simulation {
             &mut self.events,
             &mut self.rng,
         );
+        if drought_over {
+            let held = self.shore_held_cells();
+            end_drought(
+                &mut self.drought,
+                &mut self.waters,
+                &held,
+                &mut self.grid,
+                self.tick_count,
+                &mut self.events,
+            );
+        }
         if self.drought.active && !drought_was_active {
             self.headlines.push_back((
                 self.tick_count,
@@ -180,6 +191,7 @@ impl Simulation {
         tick_heat_wave(
             &mut self.weather,
             &mut self.grid,
+            &mut self.waters,
             &mut self.farms,
             self.tick_count,
             &mut self.events,
@@ -220,10 +232,13 @@ impl Simulation {
         }
 
         if crate::sim::beat::falls(self.tick_count, 300) {
+            let held = self.shore_held_cells();
             let ignited_fires = tick_world_evolution(
                 &mut self.grid,
                 &mut self.organisms,
                 &mut self.flood_tiles,
+                &mut self.waters,
+                &held,
                 self.tick_count,
                 season_str,
                 self.drought.active,
@@ -234,7 +249,9 @@ impl Simulation {
             for (x, y) in ignited_fires {
                 self.physics.register_fire(x, y);
             }
+            self.tick_shores(&held);
         }
+        self.tick_rivers();
 
         // Drought, flood, and shoreline evolution mutate terrain after a
         // building's one-time completion effect. Operational wells and

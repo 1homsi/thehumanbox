@@ -379,6 +379,7 @@ impl Simulation {
             bound_for: None,
             ferry: None,
             rail_line: Some(id),
+            keeper: None,
         });
         // The first train waits at its own platform while the townsfolk there walk to it.
         call_townsfolk(self, a.0, sa_stop);

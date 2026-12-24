@@ -62,6 +62,10 @@ pub(crate) struct OrgSave {
     pub(super) last_coat_tick: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) fishing_weir: Option<(i32, i32, u64, u64)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) flood_escape: Option<[i32; 2]>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) swim: Option<f32>,
     pub(super) partner_id: Option<String>,
     pub(super) children_count: u32,
     pub(super) sex: String,
@@ -359,6 +363,9 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         winter_circle_day: o.winter_circle_day,
         last_coat_tick: o.last_coat_tick,
         fishing_weir: o.fishing_weir,
+        flood_escape: o.flood_escape.map(|(x, y)| [x, y]),
+        // Someone told how to swim who never has: leaving the zero out would read as an older save.
+        swim: (o.swim > 0.0 || o.discoveries.contains("swimming")).then_some(o.swim),
         partner_id: o.partner_id.clone(),
         children_count: o.children_count,
         sex: o.sex.as_str().to_string(),
@@ -531,6 +538,10 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
     o.winter_circle_day = s.winter_circle_day;
     o.last_coat_tick = s.last_coat_tick;
     o.fishing_weir = s.fishing_weir;
+    o.flood_escape = s.flood_escape.map(|[x, y]| (x, y));
+    // Swimmers saved before ability was kept knew how, and no more than that.
+    let knew = o.discoveries.contains("swimming");
+    o.swim = s.swim.unwrap_or(if knew { 0.4 } else { 0.0 }).clamp(0.0, 1.0);
     o.partner_id = s.partner_id;
     o.children_count = s.children_count;
     o.sex = crate::organism::organism::Sex::from_str(&s.sex);

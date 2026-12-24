@@ -932,43 +932,4 @@ impl Simulation {
 
         self.animals.retain(|a| a.alive);
     }
-
-    pub(super) fn apply_water_fatigue(&mut self, idx: usize, x: i32, y: i32) {
-        if self.grid.get(x, y) != Tile::Water
-            || self.vehicles.iter().any(|v| {
-                v.kind == crate::sim::transportation::TransportKind::Boat
-                    && v.x == x
-                    && v.y == y
-                    && v.occupants
-                        .first()
-                        .is_some_and(|id| self.organisms[idx].id == *id)
-            })
-        {
-            self.organisms[idx].water_ticks = 0;
-            return;
-        }
-
-        let depth = self.grid.depth_at(x, y);
-        let ticks = self.organisms[idx].water_ticks.saturating_add(1);
-        self.organisms[idx].water_ticks = ticks;
-
-        let fatigue = (ticks.saturating_sub(4) as f32 * 0.00045) + 0.0015 + depth * 0.004;
-        self.organisms[idx].energy = (self.organisms[idx].energy - fatigue).max(0.0);
-
-        if ticks > 12 || depth > 0.45 {
-            let panic = (ticks.saturating_sub(12) as f32 * 0.0007) + depth * 0.0025;
-            self.organisms[idx].health = (self.organisms[idx].health - panic).max(0.0);
-            self.organisms[idx].mark_harm(crate::organism::organism::Harm::Drowning, self.tick_count);
-            self.organisms[idx].fear_level = (self.organisms[idx].fear_level + 0.025 + depth * 0.04).min(1.0);
-            self.organisms[idx].think("struggling in water", self.tick_count);
-            let ms = self.organisms[idx].traits.memory_strength;
-            Organism::remember(&mut self.organisms[idx].danger_memory, x, y, 0.85, ms);
-        }
-
-        if ticks > 6 {
-            if let Some(land) = self.nearest_land_from(x, y, 18) {
-                self.organisms[idx].wander_target = Some(land);
-            }
-        }
-    }
 }

@@ -355,6 +355,7 @@ impl Simulation {
             bound_for: None,
             ferry: Some(FerryLine { a, b }),
             rail_line: None,
+            keeper: None,
         });
         self.next_vehicle_id += 1;
         let name = self

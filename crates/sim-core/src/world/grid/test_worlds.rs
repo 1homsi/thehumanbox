@@ -140,6 +140,7 @@ fn encode(grid: &WorldGrid, seed: u64) -> Vec<u8> {
         elevation,
         depth,
         road,
+        foul: _,
         trail_dirty,
     } = grid;
     let mut out = Vec::with_capacity(WIDTH * HEIGHT * 48);
@@ -281,6 +282,7 @@ fn decode(bytes: &[u8], seed: u64) -> Option<WorldGrid> {
         return None;
     }
     Some(WorldGrid {
+        foul: Vec::new(),
         tiles,
         fire_intensity,
         food_trail,

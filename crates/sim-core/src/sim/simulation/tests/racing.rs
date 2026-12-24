@@ -364,6 +364,28 @@ fn someone_who_fled_with_an_armful_is_not_walked_back() {
 }
 
 #[test]
+fn an_armful_is_not_carried_home_into_a_flood() {
+    let mut sim = carrier_past_a_pond(250);
+    for y in 90..=112 {
+        for x in 98..=107 {
+            sim.grid.set(x, y, Tile::Flooded);
+        }
+    }
+    sim.use_up_armful(0, false);
+    let o = &sim.organisms[0];
+    let here = sim.grid.get(o.x as i32, o.y as i32);
+    assert!(
+        o.x < 110.0 && here != Tile::Flooded,
+        "{here:?} at {},{}",
+        o.x,
+        o.y
+    );
+    // Someone the water already stands around can still wade towards home.
+    (sim.organisms[0].x, sim.organisms[0].y) = (105.0, 100.0);
+    assert!(sim.walk_within_call(0, (100, 100), 3) > 0);
+}
+
+#[test]
 fn a_raced_carrier_who_backs_away_from_fire_is_not_walked_past_it() {
     let mut sim = carrier_past_a_pond(250);
     flatten_test_area(&mut sim, 100, 100);
