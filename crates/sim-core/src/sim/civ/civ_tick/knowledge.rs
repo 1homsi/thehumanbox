@@ -156,6 +156,12 @@ fn known_among(
     tribes
 }
 
+/// What a day does to what people know and speak.
+pub(super) fn pass_day(sim: &mut Simulation) {
+    tick_forgetting(sim);
+    sim.tick_tongues();
+}
+
 /// Once a day, people lose some of what they have not used or taught for long
 /// and few around them know. It can be learned again, from others or from a book.
 pub(super) fn tick_forgetting(sim: &mut Simulation) {

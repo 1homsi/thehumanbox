@@ -100,6 +100,7 @@ pub(crate) fn once_per_decision(action: usize) -> bool {
             | 456..=470
             | 486..=500
             | 521..=535
+            | 1466
             | 1480
             | 1484
             | 1486

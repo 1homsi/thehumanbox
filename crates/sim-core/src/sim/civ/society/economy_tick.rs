@@ -877,6 +877,9 @@ fn run_currency_trade(sim: &mut Simulation, tick: u64) {
         let mut first_currency = false;
         first_currency |= sim.organisms[si].put_to_use("currency");
         first_currency |= sim.organisms[bi].put_to_use("currency");
+        sim.organisms[si]
+            .discoveries
+            .touch(crate::organism::organism::discovery_id("barter"));
         sim.labor.entry(lid.to_string()).or_default().receipts += u64::from(price);
         sim.trades.push_back(Trade {
             tick,

@@ -86,6 +86,20 @@ fn distance(b: &Building, x: i32, y: i32) -> i32 {
     (nx - x).abs().max((ny - y).abs())
 }
 
+fn owners(buildings: &[Building]) -> FxHashMap<u32, Sym> {
+    buildings
+        .iter()
+        .filter_map(|b| Some((b.id, b.owner_lineage?)))
+        .collect()
+}
+
+/// The tribe a book belongs to now: whoever owns the shelf it stands on, or else its author's.
+fn holder(book: &Book, owners: &FxHashMap<u32, Sym>) -> Sym {
+    book.shelf
+        .and_then(|id| owners.get(&id).copied())
+        .unwrap_or_else(|| book.lineage_id.as_str().into())
+}
+
 /// Where a tribe's book from a home at `home` belongs: the nearest place of
 /// learning, or the nearest house.
 fn shelf_for(buildings: &[Building], lineage: Sym, home: (i32, i32)) -> Option<u32> {
@@ -132,14 +146,15 @@ fn topic_of(name: &str) -> BookTopic {
     }
 }
 
-/// How many books of each tribe record each discovery.
-fn recorded(books: &[Book]) -> FxHashMap<(&str, &str), u32> {
+/// How many of the books each tribe holds record each discovery. A captured book
+/// counts for those who took it.
+fn recorded<'a>(books: &'a [Book], buildings: &[Building]) -> FxHashMap<(Sym, &'a str), u32> {
     let mut counts = FxHashMap::default();
+    let owners = owners(buildings);
     for book in books {
+        let holder = holder(book, &owners);
         for name in &book.records {
-            *counts
-                .entry((book.lineage_id.as_str(), name.as_str()))
-                .or_insert(0) += 1;
+            *counts.entry((holder, name.as_str())).or_insert(0) += 1;
         }
     }
     counts
@@ -151,7 +166,7 @@ fn recorded(books: &[Book]) -> FxHashMap<(&str, &str), u32> {
 fn what_to_record(
     author: &Organism,
     organisms: &[Organism],
-    counts: &FxHashMap<(&str, &str), u32>,
+    counts: &FxHashMap<(Sym, &str), u32>,
     turn: u64,
 ) -> (Vec<String>, Option<BookTopic>) {
     let mut known: BTreeMap<&str, u32> = author.discoveries.iter().map(|d| (d.as_str(), 0)).collect();
@@ -179,10 +194,7 @@ fn what_to_record(
     let first = (turn % known.len() as u64) as usize;
     let mut ranked: Vec<(u32, u32, usize, usize)> = (0..known.len())
         .map(|i| {
-            let written = counts
-                .get(&(author.lineage_id.as_str(), known[i].0))
-                .copied()
-                .unwrap_or(0);
+            let written = counts.get(&(author.lineage_id, known[i].0)).copied().unwrap_or(0);
             (written, known[i].1, (i + first) % known.len(), i)
         })
         .collect();
@@ -197,16 +209,17 @@ fn what_to_record(
 }
 
 /// Makes room for one more book. The first to go is one whose every record
-/// stands in another book of the same tribe, so knowledge is the last thing lost.
-fn drop_spare_books(books: &mut Vec<Book>, keep: usize) {
+/// stands in another book the same tribe holds, so knowledge is the last thing lost.
+fn drop_spare_books(books: &mut Vec<Book>, buildings: &[Building], keep: usize) {
     while books.len() > keep {
-        let counts = recorded(books);
+        let counts = recorded(books, buildings);
+        let owners = owners(buildings);
         let spare = books
             .iter()
             .position(|b| {
                 b.records
                     .iter()
-                    .all(|r| counts[&(b.lineage_id.as_str(), r.as_str())] > 1)
+                    .all(|r| counts[&(holder(b, &owners), r.as_str())] > 1)
             })
             .unwrap_or(0);
         books.remove(spare);
@@ -240,7 +253,7 @@ impl Simulation {
 
     /// Each author writes down some of what they know, if their people have reached writing.
     pub(crate) fn write_books(&mut self, authors: &[usize]) {
-        let counts = recorded(&self.books);
+        let counts = recorded(&self.books, &self.buildings);
         let mut written: Vec<Book> = Vec::new();
         for &i in authors {
             let o = &self.organisms[i];
@@ -279,7 +292,7 @@ impl Simulation {
             );
         }
         self.books.extend(written);
-        drop_spare_books(&mut self.books, MOST_BOOKS);
+        drop_spare_books(&mut self.books, &self.buildings, MOST_BOOKS);
     }
 
     /// People who live by letters learn them at their work. Without this a scribe
@@ -809,7 +822,7 @@ mod tests {
         for d in known {
             sim.organisms[0].discover(d);
         }
-        let pick = |turn: u64| what_to_record(&sim.organisms[0], &sim.organisms, &recorded(&[]), turn).0;
+        let pick = |turn: u64| what_to_record(&sim.organisms[0], &sim.organisms, &recorded(&[], &[]), turn).0;
         assert_ne!(pick(0), pick(1));
         for turn in [1 << 32, u64::MAX - 1, u64::MAX] {
             assert_eq!(pick(turn), pick(turn % known.len() as u64), "turn {turn}");
@@ -848,8 +861,28 @@ mod tests {
         sim.organisms[0].discover("weaving");
         sim.write_books(&[0]);
         sim.write_books(&[0]);
-        drop_spare_books(&mut sim.books, 2);
+        drop_spare_books(&mut sim.books, &sim.buildings, 2);
         assert_eq!(sim.books[0].records, ["herding"]);
         assert_eq!(sim.books[1].records, ["weaving"]);
+    }
+
+    #[test]
+    fn a_captured_book_counts_for_those_who_took_it() {
+        let mut sim = town();
+        sim.organisms[0].discover("herding");
+        sim.write_books(&[0]);
+        let home = sim.books[0].shelf.unwrap();
+        let author = sim.organisms[0].lineage_id;
+        let count = |sim: &Simulation, who: Sym| {
+            recorded(&sim.books, &sim.buildings)
+                .get(&(who, "herding"))
+                .copied()
+        };
+        assert_eq!(count(&sim, author), Some(1));
+        for b in sim.buildings.iter_mut().filter(|b| b.id == home) {
+            b.owner_lineage = Some("takers".into());
+        }
+        assert_eq!(count(&sim, author), None);
+        assert_eq!(count(&sim, "takers".into()), Some(1));
     }
 }
