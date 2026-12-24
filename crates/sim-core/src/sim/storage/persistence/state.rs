@@ -189,6 +189,13 @@ pub struct SaveState {
     /// Kinds with no wild pair left, by saved number, and since when.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) wild_gone_since: Vec<(u8, u64)>,
+    /// The cairns standing, by place.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) waymarks: Vec<crate::sim::simulation::waymarks::Waymark>,
+    /// Spears, nets and the like are things people hold. Absent in a world
+    /// saved while knowing of them was enough: its people are outfitted on load.
+    #[serde(default)]
+    pub(super) gear_is_real: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) focus_points: Vec<(i32, i32, u64)>,
     #[serde(default)]

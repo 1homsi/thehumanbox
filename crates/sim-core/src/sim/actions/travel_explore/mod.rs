@@ -9,14 +9,10 @@ pub mod cross_mountain;
 pub mod cross_steppe;
 pub mod cross_swamp;
 pub mod cross_tundra;
-pub mod drop_marker;
 pub mod follow_animal_trail;
 pub mod ford_river;
-pub mod identify_landmark;
 pub mod join_pilgrimage;
 pub mod join_traders;
-pub mod leave_cairn;
-pub mod leave_marker;
 pub mod leave_token;
 pub mod lie_in_grass;
 pub mod map_canyon;
@@ -50,6 +46,7 @@ pub mod walk_to_neighbor_camp;
 pub mod walk_to_next_village;
 
 use super::ctx::ActionCtx;
+use super::exploration::{build_cairn, map_landmark};
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     if matches!(action, 1440..=1455 | 1459..=1473 | 1489) {
@@ -96,14 +93,12 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         1477 => stargaze_alone::apply(ctx),
         1478 => sunbathe::apply(ctx),
         1479 => lie_in_grass::apply(ctx),
-        1480 => identify_landmark::apply(ctx),
+        1480 => map_landmark::apply(ctx),
         1481 => name_creek::apply(ctx),
         1482 => name_hill::apply(ctx),
         1483 => name_bay::apply(ctx),
-        1484 => drop_marker::apply(ctx),
+        1484 | 1486 | 1487 => build_cairn::leave(ctx),
         1485 => blaze_trail::apply(ctx),
-        1486 => leave_cairn::apply(ctx),
-        1487 => leave_marker::apply(ctx),
         1488 => leave_token::apply(ctx),
         1489 => return_home::apply(ctx),
         _ => 0.0,

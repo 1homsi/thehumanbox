@@ -209,6 +209,27 @@ fn training_and_equipment_create_real_combat_advantage() {
 }
 
 #[test]
+fn a_crafted_bow_changes_how_someone_fights_and_a_spear_must_be_held() {
+    let mut sim = Simulation::new(81);
+    let o = &mut sim.organisms[0];
+    o.tools.clear();
+    let bare = soldier_bonus(o);
+    o.discover("spear");
+    o.discover("bow");
+    let knows = soldier_bonus(o);
+    assert_eq!(combat_style_for(o, Era::Stone), CombatStyle::Brawl);
+    o.receive_gear(crate::organism::gear::Gear::Spear, 0);
+    let spear = soldier_bonus(o);
+    o.receive_gear(crate::organism::gear::Gear::Bow, 0);
+    assert_eq!(combat_style_for(o, Era::Stone), CombatStyle::Sword);
+    let bow = soldier_bonus(o);
+    assert!(
+        bare < knows && knows < spear && spear < bow,
+        "{bare} {knows} {spear} {bow}"
+    );
+}
+
+#[test]
 fn firearm_style_applies_only_to_the_equipped_combatant() {
     let mut sim = Simulation::new(82);
     let mut indices = sim

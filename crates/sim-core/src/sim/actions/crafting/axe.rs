@@ -1,6 +1,6 @@
 use super::super::ctx::ActionCtx;
+use crate::organism::gear::Gear;
+
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    let r = ctx.craft("axe", 0.014);
-    ctx.think("hafting an axe");
-    r
+    super::gear::make(ctx, Gear::Axe, "axe", 0.014, "hafting an axe")
 }

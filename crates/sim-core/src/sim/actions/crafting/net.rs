@@ -1,6 +1,6 @@
 use super::super::ctx::ActionCtx;
+use crate::organism::gear::Gear;
+
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    let r = ctx.craft("net", 0.012);
-    ctx.think("knotting a net");
-    r
+    super::gear::make(ctx, Gear::Net, "net", 0.012, "knotting a net")
 }
