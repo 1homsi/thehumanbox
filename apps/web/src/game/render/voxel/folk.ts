@@ -374,6 +374,17 @@ const CAST = 1.15
 /** How far out the float lies, in map pixels. */
 const REACH = 15
 
+/** Whether a float `d` pixels out from someone facing `yaw` lies on water: the rod is held to one side. */
+const overWater = (
+  x: number,
+  z: number,
+  yaw: number,
+  d: number,
+  heightAt: (x: number, z: number) => number,
+) =>
+  heightAt(x + Math.sin(yaw) * d + Math.cos(yaw) * ASIDE, z + Math.cos(yaw) * d - Math.sin(yaw) * ASIDE) <
+  -2.4
+
 /** A thin rod bent up over the water, its line, and a float on it; `end` says what hangs there. */
 function buildRod(end: 'dry' | 'float' | 'fish', stage: AgeStage): THREE.BufferGeometry | null {
   if (stage === 'infant') return null
@@ -719,7 +730,9 @@ export class Folk {
         add(`pack|${stone}|${stage}`, () => buildPack(stone, stage))
       }
       if (doing === 'fish') {
-        const end = !fishing || !w.wet ? 'dry' : /caught/.test(org.thought ?? '') ? 'fish' : 'float'
+        // Nothing hangs from the rod until it has swung out over the water.
+        const out = fishing && w.wet && overWater(x, z, w.yaw, REACH, heightAt)
+        const end = !out ? 'dry' : /caught/.test(org.thought ?? '') ? 'fish' : 'float'
         if (fishing) add(`rod|${end}|${stage}`, () => buildRod(end, stage))
       } else if (doing) add(`tool|${doing}|${stage}`, () => buildTool(doing, stage))
       if (!shadows && blobs < 512) {
@@ -757,10 +770,7 @@ export class Folk {
       let least = Infinity
       for (let k = 0; k < 16; k++) {
         const a = (k * Math.PI) / 8
-        // Where the float would lie: the rod is held to one side.
-        const wet = (d: number) =>
-          heightAt(w.x + Math.sin(a) * d + Math.cos(a) * ASIDE, w.z + Math.cos(a) * d - Math.sin(a) * ASIDE) <
-          -2.4
+        const wet = (d: number) => overWater(w.x, w.z, a, d, heightAt)
         if (!wet(REACH)) continue
         const turn = Math.abs(Math.atan2(Math.sin(a - w.yaw), Math.cos(a - w.yaw)))
         // Water right in front of the feet beats a pond across the bank.
