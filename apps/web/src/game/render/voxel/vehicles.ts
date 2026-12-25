@@ -66,7 +66,7 @@ function car(out: Block[], paint: number) {
   wheels(out, 4, -4, 6)
   out.push([0, 1.2, 0, 13, 2.9, 5.8, paint])
   out.push([0, 0.9, 0, 12.4, 0.5, 5, TYRE])
-  out.push([-0.8, 4.1, 0, 7, 2.4, 5, GLASS])
+  out.push([-0.8, 4.1, 0, 7, 2.4, 5, GLASS, 1])
   // Pillars and roof round the glass.
   for (const x of [-4.1, -0.8, 2.5]) out.push([x, 4.1, 0, 0.7, 2.4, 5.2, paint])
   out.push([-0.8, 6.5, 0, 7.2, 0.8, 5.3, shade(paint, 1.1)])
@@ -99,7 +99,7 @@ function truck(out: Block[], paint: number) {
   out.push([-2.8, 4.6, 0, 11.5, 1.2, 7.1, shade(paint, 0.72)])
   out.push([-2.8, 10.5, 0, 11, 0.5, 6.6, shade(paint, 1.15)])
   out.push([5.9, 2.5, 0, 5, 3, 6.4, 0xd8dde2])
-  out.push([5.6, 5.5, 0, 4.2, 2.4, 5.8, GLASS])
+  out.push([5.6, 5.5, 0, 4.2, 2.4, 5.8, GLASS, 1])
   out.push([5.5, 7.9, 0, 4.6, 0.8, 6.2, 0xe8ecef])
   for (const side of [-1, 1]) out.push([8.5, 3, side * 2.2, 0.5, 1, 1.2, LAMP, 1])
 }
@@ -166,7 +166,7 @@ function train(out: Block[], engine: number, wagons: number, trim: number, steam
     out.push([0.4, 1.8, 0, 10.6, 5, 6, engine])
     out.push([-0.4, 6.8, 0, 9, 0.9, 5.2, shade(engine, 0.9)])
     out.push([6.1, 1.8, 0, 1.6, 3.2, 5.2, engine])
-    out.push([4.6, 4.9, 0, 2.4, 1.5, 6.2, GLASS])
+    out.push([4.6, 4.9, 0, 2.4, 1.5, 6.2, GLASS, 1])
     out.push([0.5, 3.2, 0, 10.7, 0.7, 6.2, trim])
   }
   out.push([steam ? 5.8 : 7, 4, 0, 0.6, 1.1, 1.4, LAMP, 1])

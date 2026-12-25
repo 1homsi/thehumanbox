@@ -13,7 +13,7 @@ const PAGES = [512]
 export function CfLanduse({ registry }: { registry: CfRegistry }) {
   const a = useCellAtlas(PAGES, LANDUSE_CLASSES)
   const layer = useSpriteLayer({ atlases: a.atlases, zIndex: LANDUSE_Z, sampling: 'nearest' })
-  exposeLayer('landuse', layer)
+  exposeLayer('landuse', layer, () => a.atlas.epoch)
   const driver = useMemo(() => new LanduseDriver(layer, a.atlas), [layer, a.atlas])
   useLayoutEffect(() => registry.add('landuse', driver), [registry, driver])
   return null

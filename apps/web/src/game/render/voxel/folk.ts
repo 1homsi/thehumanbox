@@ -40,6 +40,10 @@ const LEG_R = 5
 /** Held out still in front (a fishing rod), and what bobs on the water at the end of it. */
 const HELD = 6
 const FLOAT = 7
+/** The same, lying on the water however high the fisher stands. */
+const AFLOAT = 8
+/** How far to the side the rod is held. */
+const ASIDE = 3
 
 type Paint = (part: number, x: number, up: number, z: number, c: number) => void
 const N = 40
@@ -388,13 +392,14 @@ function buildRod(end: 'dry' | 'float' | 'fish', stage: AgeStage): THREE.BufferG
   }
   const steps = 11
   let tip = 0
+  let lower = { piece: -1, part: FLOAT, below: 0 }
   for (let i = -2; i <= steps; i++) {
     const k = i / steps
     const y = y0 + k * 7 - k * k * 1.5
     const thick = 0.8 - Math.max(0, k) * 0.4
     box(
       HELD,
-      3,
+      ASIDE,
       y,
       z0 + k * (REACH - z0),
       thick,
@@ -406,13 +411,16 @@ function buildRod(end: 'dry' | 'float' | 'fish', stage: AgeStage): THREE.BufferG
   }
   if (end !== 'dry') {
     const low = end === 'fish' ? tip - 6 : -2.4
-    box(HELD, 3, (tip + low) / 2, REACH, 0.22, tip - low, 0.22, 0xe9e4d4)
+    // The line: its top stays on the rod, its lower end goes with what hangs there.
+    box(HELD, ASIDE, (tip + low) / 2, REACH, 0.22, tip - low, 0.22, 0xe9e4d4)
+    const line = joints.length - 1
+    lower = { piece: line, part: end === 'float' ? AFLOAT : FLOAT, below: (tip + low) / 2 }
     if (end === 'float') {
-      box(FLOAT, 3, -2.1, REACH, 1.5, 0.9, 1.5, 0xd8412f)
-      box(FLOAT, 3, -2.8, REACH, 1.5, 0.7, 1.5, 0xf4efe2)
+      box(AFLOAT, ASIDE, -2.1, REACH, 1.5, 0.9, 1.5, 0xd8412f)
+      box(AFLOAT, ASIDE, -2.8, REACH, 1.5, 0.7, 1.5, 0xf4efe2)
     } else {
-      box(FLOAT, 3, low - 1.6, REACH, 1, 3.4, 1.8, 0x8fb4c4)
-      box(FLOAT, 3, low - 3.8, REACH, 0.8, 1, 2.8, 0x6f9fb0)
+      box(FLOAT, ASIDE, low - 1.6, REACH, 1, 3.4, 1.8, 0x8fb4c4)
+      box(FLOAT, ASIDE, low - 3.8, REACH, 0.8, 1, 2.8, 0x6f9fb0)
     }
   }
   const g = new THREE.BufferGeometry()
@@ -429,7 +437,8 @@ function buildRod(end: 'dry' | 'float' | 'fish', stage: AgeStage): THREE.BufferG
     for (let v = 0; v < 24; v++) {
       nor.push(n[v * 3] * 127, n[v * 3 + 1] * 127, n[v * 3 + 2] * 127, 0)
       col.push(c >> 16, (c >> 8) & 255, c & 255, 255)
-      joint.push(joints[i], 0)
+      const hangs = i === lower.piece && p.getAttribute('position').getY(v) < lower.below
+      joint.push(hangs ? lower.part : joints[i], 0)
     }
     for (const k of p.getIndex()!.array) idx.push(b + k)
   })
@@ -455,7 +464,8 @@ function buildTool(kind: string, stage: AgeStage): THREE.BufferGeometry | null {
   return parts.geometry(0.04)
 }
 
-/** Swings a figure's limbs. `iGait`: stride angle, how much it is walking, how busy its hands are, a seed. */
+/** Swings a figure's limbs. `iGait`: stride angle, how much it is walking, how busy its hands are (from 2 up: fishing,
+ * 4 plus the height above the water), a seed. */
 const POSE = /* glsl */ `
 attribute vec2 aJoint;
 attribute vec4 iGait;
@@ -479,6 +489,7 @@ vec3 pose(vec3 p, bool isPoint) {
   if (isPoint) {
     p += o;
     p.y += abs(cos(iGait.x)) * .7 * iGait.y;
+    if (part > 7.5) p.y -= iGait.z - 4.;
     if (part > 6.5) p.y += .35 * sin(uTimeV * 1.9 + iGait.w);
     if (part < 3.5) p.y += .22 * sin(uTimeV * 1.7 + iGait.w * 2.) * (1. - iGait.y) * step(.5, p.y);
   }
@@ -669,7 +680,11 @@ export class Folk {
       const doing =
         (flags & 16) !== 0 ? 'build' : (flags & 4) !== 0 ? (workActivity(org.thought ?? '', false) ?? '') : ''
       const fishing = doing === 'fish' && w.walk < 0.3
-      const busy = fishing ? 2 : doing ? (EFFORT[doing] ?? 1) : 0
+      const busy = fishing
+        ? 4 + Math.max(-2, heightAt(x, z) * pop - 3 * (1 - pop))
+        : doing
+          ? (EFFORT[doing] ?? 1)
+          : 0
       if (doing !== w.job) Object.assign(w, { job: doing, faceAt: -Infinity })
       if (doing && w.walk < 0.3) {
         if (now - w.faceAt > 1500) {
@@ -742,7 +757,10 @@ export class Folk {
       let least = Infinity
       for (let k = 0; k < 16; k++) {
         const a = (k * Math.PI) / 8
-        const wet = (d: number) => heightAt(w.x + Math.sin(a) * d, w.z + Math.cos(a) * d) < -2.4
+        // Where the float would lie: the rod is held to one side.
+        const wet = (d: number) =>
+          heightAt(w.x + Math.sin(a) * d + Math.cos(a) * ASIDE, w.z + Math.cos(a) * d - Math.sin(a) * ASIDE) <
+          -2.4
         if (!wet(REACH)) continue
         const turn = Math.abs(Math.atan2(Math.sin(a - w.yaw), Math.cos(a - w.yaw)))
         // Water right in front of the feet beats a pond across the bank.

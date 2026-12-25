@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { SPRITE_FLIP_X, SPRITE_HIDDEN, SPRITE_UNTEXTURED, type SpriteLayer } from 'xipjs'
 import type { Building, WorldState } from '../../../shared/types'
+import { motionTime } from '../../../shared/motion'
 import { TILE } from '../../model/palette'
 import { normKind, resolveBuildingFootprint } from '../building-draw/footprints'
 import { atmosphereTints } from '../cf/overlays/atmosphere'
@@ -73,8 +74,9 @@ export class VoxelScene {
   private readonly material = modelMaterial()
   private readonly spriteFolk = modelMaterial(true)
   private readonly pickers = {
-    building: modelPickMaterial(true),
-    other: modelPickMaterial(false),
+    building: modelPickMaterial('building'),
+    other: modelPickMaterial('foot'),
+    cones: modelPickMaterial('slope'),
     ground: groundPickMaterial(),
   }
   private readonly pickTargets = new Map<number, THREE.WebGLRenderTarget>()
@@ -204,9 +206,13 @@ export class VoxelScene {
     const region = voxelRegion(cam, world.grid.width, world.grid.height, dims)
     // The small things rise out of the ground picture part of the way in, and sink back into it on the way out.
     const enough = this.quality.now.coarse !== 'always'
-    this.ground.bare = enough && pop > (this.ground.bare ? 0.08 : 0.15)
     const g = this.ground
+    const bare = enough && pop > (g.bare ? 0.08 : 0.15)
+    const turned = bare !== g.bare
+    g.bare = bare
     if (
+      // The picture and the solids change over in the same frame.
+      turned ||
       region.c0 !== g.region.c0 ||
       region.r0 !== g.region.r0 ||
       region.c1 !== g.region.c1 ||
@@ -219,12 +225,13 @@ export class VoxelScene {
     uniforms.uPop.value = Math.max(0.0001, pop)
     // Kept small: phones lose precision on large numbers.
     uniforms.uTime.value = (now / 1000) % 600
+    uniforms.uMotion.value = (motionTime(now) / 1000) % 600
     uniforms.uMorph.value = smooth(0.1, 0.4, pop)
     this.aim(cam, dims, pop)
     this.place(world)
     this.sprouts.update(world, this.ground, this.ground.bare)
     this.volcanoes(world, now)
-    this.traffic(now)
+    this.traffic(motionTime(now))
     const q = this.quality.now
     const high = (x: number, y: number) => g.heightAt(x, y)
     const near = (x: number, y: number) => this.inView(x, y, 40)
@@ -491,7 +498,10 @@ export class VoxelScene {
       if (as === 'people') {
         b.mesh.visible = false
         spriteFolk.push(b.mesh)
-      } else wear(b.mesh, as === 'buildings' ? this.pickers.building : this.pickers.other)
+      } else {
+        const { building, cones, other } = this.pickers
+        wear(b.mesh, as === 'buildings' ? building : as === 'cones' ? cones : other)
+      }
     }
     const r = this.renderer
     r.shadowMap.needsUpdate = false

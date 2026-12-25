@@ -404,7 +404,7 @@ export function buildModel(img: ImageData, spec: ModelSpec): VoxelModel {
       const { p, top } = faceCorners(axis, sign, x, y, z, du, dv)
       for (let i = 0; i < 4; i++) {
         pos.push(p[i][0] * k + x0 - w / 2, p[i][1] * k, p[i][2] * k - (plot ? 0 : D))
-        nor.push(axis === 0 ? sign * 127 : 0, axis === 1 ? 127 : 0, axis === 2 ? sign * 127 : 0, 0)
+        nor.push(axis === 0 ? sign * 127 : 0, axis === 1 ? sign * 127 : 0, axis === 2 ? sign * 127 : 0, 0)
         col.push(c >> 16, (c >> 8) & 255, c & 255, glow)
         col2.push(
           c2 >> 16,
@@ -415,6 +415,7 @@ export function buildModel(img: ImageData, spec: ModelSpec): VoxelModel {
       }
       idx.push(b, b + 1, b + 2, b, b + 2, b + 3)
     },
+    plot ? 'back' : 'under',
   )
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))

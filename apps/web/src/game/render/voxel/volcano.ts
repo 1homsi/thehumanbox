@@ -189,7 +189,7 @@ export class Plumes {
       this.geometry,
       new THREE.ShaderMaterial({
         uniforms: {
-          uTime: uniforms.uTime,
+          uMotion: uniforms.uMotion,
           uPop: uniforms.uPop,
           uMorph: uniforms.uMorph,
           uNight: uniforms.uNight,
@@ -198,15 +198,15 @@ export class Plumes {
         },
         vertexShader: /* glsl */ `
           attribute vec4 iAt; attribute float iSize;
-          uniform float uTime, uPop, uMorph; varying vec3 vC; varying float vLit;
+          uniform float uMotion, uPop, uMorph; varying vec3 vC; varying float vLit;
           float h(float n) { return fract(sin(n) * 43758.5453); }
           void main() {
             float s = iAt.w, ember = step(.8, h(s + 9.));
-            float k = fract(h(s) + uTime * mix(.11, .32, ember) * (.8 + h(s + 3.) * .4));
+            float k = fract(h(s) + uMotion * mix(.11, .32, ember) * (.8 + h(s + 3.) * .4));
             float wide = iSize * mix(5. + k * 17., 6. + k * 14., ember);
             vec3 to = vec3(h(s + 1.) - .5, 0., h(s + 2.) - .5) * wide;
             to.y = k * mix(66., 40., ember) * iSize;
-            to.x += k * k * 20. * iSize + sin(uTime * .6 + s) * k * 2.;
+            to.x += k * k * 20. * iSize + sin(uMotion * .6 + s) * k * 2.;
             float size = mix(mix(4., 11., k) * (.65 + h(s + 5.) * .7) * iSize, 1.3, ember);
             size *= smoothstep(0., .06, k) * (1. - smoothstep(.72, 1., k)) * uMorph;
             float dark = mix(.2, .42, k) + h(s + 6.) * .07;

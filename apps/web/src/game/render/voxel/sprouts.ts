@@ -120,6 +120,7 @@ const BOX_INDEX = [...BOX.getIndex()!.array].filter((v) => BOX_NORMAL[v * 3 + 1]
 export class Sprouts {
   readonly mesh: THREE.InstancedMesh
   private key = ''
+  private epochs = ''
   private readonly cells = new Map<string, Bit[]>()
 
   constructor(material: THREE.Material, depth: THREE.Material) {
@@ -135,10 +136,19 @@ export class Sprouts {
   update(world: WorldState, ground: Ground, on: boolean) {
     this.mesh.visible = on
     if (!on) return
+    let epochs = ''
     let key = `${ground.revision}|${ground.region.c0},${ground.region.r0}`
-    for (const n of [...SCATTER, 'structure', 'landuse']) key += `|${exposedLayer(n)?.layer.version ?? '-'}`
+    for (const n of [...SCATTER, 'structure', 'landuse']) {
+      const e = exposedLayer(n)
+      key += `|${e?.layer.version ?? '-'}`
+      epochs += `|${e?.epoch() ?? '-'}`
+    }
+    key += epochs
     if (key === this.key) return
     this.key = key
+    // An atlas that filled up starts over: its cells may hold other pictures now.
+    if (epochs !== this.epochs) this.cells.clear()
+    this.epochs = epochs
     this.build(world, ground)
   }
 

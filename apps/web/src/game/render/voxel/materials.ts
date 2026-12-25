@@ -4,6 +4,8 @@ export const uniforms = {
   uPop: { value: 0 },
   uNight: { value: 0 },
   uTime: { value: 0 },
+  /** The same clock for what is only decoration: it stands still for players who want less motion. */
+  uMotion: { value: 0 },
   /** Lightning lighting up the land. */
   uFlash: { value: 0 },
   /** Voxel seams and tones: off on weak devices. */
@@ -160,8 +162,16 @@ export function groundMaterial(map: THREE.Texture): THREE.MeshLambertMaterial {
 export const pickUniforms = { uAt: { value: new THREE.Vector2() }, uPop: uniforms.uPop }
 const PICK_FRAG = 'varying vec4 vHit; void main() { gl_FragColor = vHit; }'
 
-/** Building: the sprite pixel it was made from. Anything else that stands: its foot. */
-export const modelPickMaterial = (building: boolean) =>
+/**
+ * Building: the sprite pixel it was made from. A mountainside: the very spot, on the flat map or in 3D.
+ * Anything else that stands: its foot.
+ */
+const HIT = {
+  building: 'vec4(w.x - uAt.x, foot.y - position.y, min(w.z - uAt.y, foot.y - 1.), -2.)',
+  slope: 'vec4(w.x - uAt.x, vec2(mix(foot.y - position.y, w.z - uAt.y, uPop)), -1.)',
+  foot: 'vec4(foot, foot.y, -1.)',
+}
+export const modelPickMaterial = (what: keyof typeof HIT) =>
   new THREE.ShaderMaterial({
     uniforms: pickUniforms,
     fragmentShader: PICK_FRAG,
@@ -174,7 +184,7 @@ export const modelPickMaterial = (building: boolean) =>
         p.y += (aGround + floor(aCol2.a * 255. + .5)) * uPop;
         vec4 w = instanceMatrix * vec4(p, 1.);
         vec2 foot = instanceMatrix[3].xz - uAt;
-        vHit = ${building ? 'vec4(w.x - uAt.x, foot.y - position.y, min(w.z - uAt.y, foot.y - 1.), -2.)' : 'vec4(foot, foot.y, -1.)'};
+        vHit = ${HIT[what]};
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
   })

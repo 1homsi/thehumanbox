@@ -20,6 +20,8 @@ export function meshVoxels(
   solid: (x: number, y: number, z: number) => boolean,
   keyOf: (x: number, y: number, z: number, axis: number, sign: number) => number,
   emit: EmitFace,
+  /** The side nobody sees: the underside, or the back of a model that is laid on its back. */
+  unseen: 'under' | 'back' = 'under',
 ): void {
   const q = [0, 0, 0]
   for (let axis = 0; axis < 3; axis++) {
@@ -28,7 +30,7 @@ export function meshVoxels(
     const U = dims[u]
     const V = dims[v]
     const mask = new Float64Array(U * V)
-    for (const sign of axis === 1 ? [1] : [1, -1]) {
+    for (const sign of axis === (unseen === 'under' ? 1 : 2) ? [1] : [1, -1]) {
       for (let d = 0; d < dims[axis]; d++) {
         q[axis] = d
         let any = false

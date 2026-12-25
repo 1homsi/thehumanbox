@@ -59,12 +59,12 @@ export function CfGround({ registry }: { registry: CfRegistry }) {
 
   exposeLayer('chart', chart)
   exposeLayer('shore', shore)
-  exposeLayer('patches', patches)
+  exposeLayer('patches', patches, () => patchAtlas.atlas.epoch)
   exposeLayer('accents', accents)
   exposeLayer('fringe', fringe)
   exposeLayer('waterPlants', waterPlants)
   exposeLayer('cattails', cattails)
-  exposeLayer('structure', structure)
+  exposeLayer('structure', structure, () => structureAtlas.atlas.epoch)
   const drivers = useMemo(
     () => ({
       chart: new SeaChartDriver(chart, chartAtlas.atlas),

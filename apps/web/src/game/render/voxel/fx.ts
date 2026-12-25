@@ -290,7 +290,8 @@ export class Effects {
     const w = layer.w[i]
     const h = layer.h[i]
     const deep = Math.max(1, Math.min(2.4, w, h))
-    const front = name === 'fx-effects' ? 3 : 0
+    // Painter's order: what is drawn later shows in front, however thin it is.
+    const front = (name === 'fx-effects' ? 3 : 0) + 1.2 + Math.min(40, place) * 0.06 - deep / 2
     b.at.setXYZW(n, x, level, y, Math.min(40, place))
     b.box.setXYZW(n, offX, offY, w, h)
     b.turn.setXYZ(n, name === 'fx-ground' ? 1 : 0, 0, deep)
@@ -392,7 +393,8 @@ export class Effects {
       next.mesh.castShadow = true
       next.mesh.customDepthMaterial = new THREE.ShaderMaterial({
         vertexShader: SOLID_VERT,
-        fragmentShader: '#include <packing>\nvoid main() { gl_FragColor = packDepthToRGBA(gl_FragCoord.z); }',
+        fragmentShader:
+          '#include <packing>\nvarying vec4 vC;\nvoid main() { if (vC.a < .98 && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) >= vC.a) discard; gl_FragColor = packDepthToRGBA(gl_FragCoord.z); }',
         uniforms: own,
       })
     } else next.mesh.renderOrder = 10 + order
