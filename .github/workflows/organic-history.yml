@@ -1,10 +1,5 @@
 name: Organic history
 on:
-  pull_request:
-    paths:
-      - 'crates/sim-core/examples/organic_history.rs'
-      - 'scripts/long-ages.txt'
-      - '.github/workflows/organic-history.yml'
   workflow_dispatch:
     inputs:
       resume:

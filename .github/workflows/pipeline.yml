@@ -177,22 +177,14 @@ jobs:
         # cache: the incremental-compilation cache the shard restores, and
         # save: the one shard of each that saves it.
         include:
-          - shard: 1/4
+          - shard: 1/2
             build: --workspace
-            run: --partition hash:1/4 -E 'not test(=sim::simulation::tests::dispersal::population_stays_dispersed_after_many_days)'
+            run: --partition hash:1/2 -E 'not test(=sim::simulation::tests::dispersal::population_stays_dispersed_after_many_days)'
             cache: workspace
             save: true
-          - shard: 2/4
+          - shard: 2/2
             build: --workspace
-            run: --partition hash:2/4 -E 'not test(=sim::simulation::tests::dispersal::population_stays_dispersed_after_many_days)'
-            cache: workspace
-          - shard: 3/4
-            build: --workspace
-            run: --partition hash:3/4 -E 'not test(=sim::simulation::tests::dispersal::population_stays_dispersed_after_many_days)'
-            cache: workspace
-          - shard: 4/4
-            build: --workspace
-            run: --partition hash:4/4 -E 'not test(=sim::simulation::tests::dispersal::population_stays_dispersed_after_many_days)'
+            run: --partition hash:2/2 -E 'not test(=sim::simulation::tests::dispersal::population_stays_dispersed_after_many_days)'
             cache: workspace
           - shard: dispersal
             build: -p sim-core --features parallel --lib
@@ -257,7 +249,7 @@ jobs:
           exit "$(cat nextest.status)"
       # nextest does not run doc tests.
       - name: cargo test --doc
-        if: matrix.shard == '1/4'
+        if: matrix.shard == '1/2'
         env:
           CARGO_INCREMENTAL: 1
         run: cargo test --release --locked --workspace --doc
@@ -361,32 +353,14 @@ jobs:
           cat native-fingerprint.txt
           { echo 'fingerprint<<EOF_FINGERPRINT'; cat native-fingerprint.txt; echo 'EOF_FINGERPRINT'; } >> "$GITHUB_OUTPUT"
 
-  # Each run of the gate on a runner of its own: one run alone on a machine is
-  # what keeps its timings steady (see scripts/perf-gate.sh), and the long
-  # mature-world run no longer waits behind the three short ones.
+  # The runs go one after the other: one run alone on a machine is what keeps
+  # its timings steady (see scripts/perf-gate.sh).
   simulation-performance:
-    name: Simulation performance budget (${{ matrix.runs }})
+    name: Simulation performance budget
     needs: [changes]
     if: ${{ needs.changes.outputs.sim == 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # This also covers the old headless smoke test: seed 42 runs 8000 ticks.
-          - runs: 3 seeds x 8000 ticks
-            seeds: "42 1337 2026"
-            long_ticks: 0
-            crowd: 0
-          - runs: seed 42 x 25000 ticks
-            seeds: ""
-            long_ticks: 25000
-            crowd: 0
-          - runs: 2900 people spawned at tick 2000
-            seeds: ""
-            long_ticks: 0
-            crowd: 2900
+    timeout-minutes: 15
     env:
       CARGO_INCREMENTAL: 0
       CARGO_NET_RETRY: 10
@@ -394,9 +368,10 @@ jobs:
       TICKS: 8000
       MAX_TICK_MS: 80
       MAX_RSS_MB: 256
-      SEEDS: ${{ matrix.seeds }}
-      LONG_TICKS: ${{ matrix.long_ticks }}
-      CROWD: ${{ matrix.crowd }}
+      # Three seeds for 8000 ticks, seed 42 for 25000, and 2900 people spawned at tick 2000.
+      SEEDS: "42 1337 2026"
+      LONG_TICKS: 25000
+      CROWD: 2900
     steps:
       - uses: actions/checkout@v7
       - uses: rui314/setup-mold@v1
@@ -411,22 +386,13 @@ jobs:
       - name: Enforce multi-seed tick budget
         run: scripts/perf-gate.sh
 
-  # The vitest suite, split over two runners. Linting is the pre-push hook's job
-  # (.githooks/pre-push), for the web app and for Rust.
+  # Linting is the pre-push hook's job (.githooks/pre-push), for the web app and for Rust.
   test-frontend:
-    name: Test frontend (${{ matrix.part }})
+    name: Test frontend
     needs: [changes]
     if: ${{ needs.changes.outputs.client == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - part: tests 1/2
-            run: pnpm audit --prod --audit-level high && pnpm test --shard=1/2 --sequence.shuffle
-          - part: tests 2/2
-            run: pnpm test --shard=2/2 --sequence.shuffle
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -441,9 +407,12 @@ jobs:
         working-directory: apps/web
         run: pnpm install --frozen-lockfile
 
-      - name: ${{ matrix.part }}
+      - name: no high or critical advisories in shipped dependencies
         working-directory: apps/web
-        run: ${{ matrix.run }}
+        run: pnpm audit --prod --audit-level high
+      - name: vitest
+        working-directory: apps/web
+        run: pnpm test --sequence.shuffle
 
   # The SIMD, the scalar and the threaded module, each on a runner of its own:
   # every one is a fat-LTO build plus wasm-opt of about five minutes, and the

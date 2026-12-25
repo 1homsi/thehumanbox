@@ -1,9 +1,5 @@
 name: World probes
 on:
-  pull_request:
-    paths:
-      - 'crates/sim-core/examples/*_probe.rs'
-      - '.github/workflows/world-probes.yml'
   workflow_dispatch:
 permissions:
   contents: read
