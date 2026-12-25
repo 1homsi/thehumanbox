@@ -1,6 +1,6 @@
 import {
   initialMapCamera,
-  MAX_MAP_ZOOM,
+  maxMapZoom,
   minMapZoom,
   zoomMapAt,
   type MapCamera,
@@ -46,12 +46,12 @@ export function commandCamera(
 ): MapCamera | null {
   if (command.kind === 'fit') return initialMapCamera(world, viewport)
   if (command.kind === 'zoom') {
-    const zoom = Math.max(minMapZoom(world, viewport), Math.min(MAX_MAP_ZOOM, current.zoom * command.factor))
+    const zoom = Math.max(minMapZoom(world, viewport), Math.min(maxMapZoom(), current.zoom * command.factor))
     return zoomMapAt(current, zoom, { x: viewport.w / 2, y: viewport.h / 2 }, viewport)
   }
   return {
     x: command.x,
     y: command.y,
-    zoom: Math.min(MAX_MAP_ZOOM, Math.max(current.zoom, command.zoom ?? 2)),
+    zoom: Math.min(maxMapZoom(), Math.max(current.zoom, command.zoom ?? 2)),
   }
 }

@@ -1,3 +1,4 @@
+import { anchor, unanchor } from '../../voxel/anchors'
 import { lineageColor } from '../../../../shared/constants'
 import { motionTime } from '../../../../shared/motion'
 import { TILE } from '../../../model/palette'
@@ -52,6 +53,7 @@ export function paintEffects(ctx: Ctx, f: CfFrame): void {
       ctx.arc(centerX, centerY, pulse + 7, 0, Math.PI * 2)
       ctx.stroke()
 
+      anchor(ctx, centerX, centerY)
       const label = `${strategy.symbol} ${strategy.label} · ${strategyTimeLabel(strategy.ticksRemaining)}`
       ctx.font = 'bold 11px monospace'
       ctx.textAlign = 'center'
@@ -68,6 +70,7 @@ export function paintEffects(ctx: Ctx, f: CfFrame): void {
       ctx.fillStyle = strategy.color
       ctx.fillText(label, centerX, labelY + 0.5)
       ctx.restore()
+      unanchor(ctx)
     }
   }
 
@@ -75,8 +78,10 @@ export function paintEffects(ctx: Ctx, f: CfFrame): void {
     const sx = (source.x - ox) * TILE
     const sy = (source.y - oy) * TILE
     if (!seen(sx, sy)) continue
+    anchor(ctx, sx, sy)
     drawSmog(ctx, source, sx, sy, TILE, motionTime(t))
   }
+  unanchor(ctx)
   // Aircraft and rockets are small moving marks: they are for close zoom, not the whole-map view.
   if (zoomDetailLevel(zoom) !== 'overview') drawEraTraffic(ctx, world, ox, oy, f.W, f.H, zoom, t)
   for (const battle of world.battles ?? []) {
@@ -86,6 +91,7 @@ export function paintEffects(ctx: Ctx, f: CfFrame): void {
     const cx = (bx - ox) * TILE + TILE / 2
     const cy = (by - oy) * TILE + TILE / 2
     if (!seen(cx, cy)) continue
+    anchor(ctx, cx, cy)
     drawBattle(
       ctx,
       battle,
@@ -104,8 +110,10 @@ export function paintEffects(ctx: Ctx, f: CfFrame): void {
     const cx = (fest.x - ox) * TILE + TILE / 2
     const cy = (fest.y - oy) * TILE + TILE / 2
     if (!seen(cx, cy)) continue
+    anchor(ctx, cx, cy)
     drawFestival(ctx, fest, cx, cy, TILE, world.tick, motionTime(t), lineageColor(fest.lineage_id))
   }
+  unanchor(ctx)
   for (const zone of world.fallout ?? []) {
     const cx = (zone.x - ox) * TILE + TILE / 2
     const cy = (zone.y - oy) * TILE + TILE / 2

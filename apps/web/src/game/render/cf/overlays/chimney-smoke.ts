@@ -1,3 +1,4 @@
+import { anchor } from '../../voxel/anchors'
 import type { Building } from '../../../../shared/types'
 import { TILE } from '../../../model/palette'
 import { unitHash } from './weather-fx'
@@ -116,6 +117,7 @@ export function paintChimneySmoke(
     if (!sendsSmoke(b, homes?.has(b.id))) continue
     const fw = b.fw ?? 2
     if (b.x + fw < bounds.c0 || b.x > bounds.c1 || b.y + (b.fh ?? 2) < bounds.r0 || b.y > bounds.r1) continue
+    anchor(ctx, (b.x + fw - ox) * TILE - 6, (b.y + (b.fh ?? 2) - oy) * TILE - 6)
     for (let k = 0; k < PUFFS_PER_CHIMNEY; k++) {
       const p = puffOf(b, k, t, ox, oy)
       ctx.globalAlpha = p.a

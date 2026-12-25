@@ -37,6 +37,8 @@
     "section": "Affichage",
     "nerdStats": "Statistiques pour experts",
     "nerdStatsDesc": "Affiche les chiffres bruts du jeu : valeurs exactes des traits, besoins en pourcentage, codes de famille, générations et compteurs, ainsi que le tick et le build dans l'en-tête. Désactivé, tout reste en mots simples.",
+    "closeUp3d": "Vue rapprochée en 3D",
+    "closeUp3dDesc": "En zoomant de près, la carte passe en vue 3D ; faites glisser avec le bouton droit pour la tourner. Elle affiche moins de détails sur les appareils lents. Désactivé, la carte reste plate à tous les zooms.",
     "photoMode": "Mode photo",
     "photoModeDesc": "Masque tous les panneaux et la barre inférieure pour des captures d'écran propres. Appuyez sur Échap ou placez le curseur sur le bord supérieur pour rétablir l'en-tête.",
     "headlineTicker": "Bandeau d'actualités",

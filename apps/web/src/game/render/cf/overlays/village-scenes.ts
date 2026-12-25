@@ -1,3 +1,4 @@
+import { anchor, unanchor } from '../../voxel/anchors'
 import { motionTime } from '../../../../shared/motion'
 import { DAY_TICKS } from '../../../model/calendar'
 import { TILE } from '../../../model/palette'
@@ -65,6 +66,7 @@ export class VillageScenes {
       if (festival.x == null || festival.y == null || !visible(festival.x, festival.y)) continue
       const x = X(festival.x),
         y = Y(festival.y)
+      anchor(ctx, x, y)
       for (const dx of [-13, 13]) dot(x + dx, y - 17, '#674429', 1, 17)
       for (let dx = -12; dx <= 12; dx++) {
         const top = y - 17 + Math.round(3 * (1 - (dx / 12) ** 2))
@@ -79,6 +81,7 @@ export class VillageScenes {
       if (!visible(house.x, house.y)) continue
       const x = X(house.x + ((house.fw ?? 2) - 1) / 2),
         y = Y(house.y + (house.fh ?? 2) - 1)
+      anchor(ctx, x, y + TILE / 2)
       if (house.ruined) {
         const age = Math.max(0, tick - (house.ruined_at_tick ?? tick))
         for (let i = 0; i < 6; i++) {
@@ -151,6 +154,7 @@ export class VillageScenes {
     for (const o of people) {
       const x = X(o.x),
         y = Y(o.y)
+      anchor(ctx, x, y)
       const col = Math.floor(o.x - ox),
         row = Math.floor(o.y - oy)
       const tile = w.grid.tiles?.[row]?.[col]
@@ -245,6 +249,7 @@ export class VillageScenes {
       }
     }
     if (this.steps.length > 384) this.steps.splice(0, this.steps.length - 384)
+    unanchor(ctx)
     for (const s of this.steps) {
       if (!visible(s.x, s.y)) continue
       ctx.globalAlpha = 0.7 * (1 - (tick - s.tick) / 70)
@@ -256,6 +261,7 @@ export class VillageScenes {
       if (a.away || !visible(a.x, a.y)) continue
       const x = X(a.x),
         y = Y(a.y) - 10
+      anchor(ctx, x, y + 10)
       if (a.sleeping) {
         const h = y - ((phase + a.id) % 4)
         dot(x, h, '#eee7cd', 3, 1)
@@ -266,6 +272,7 @@ export class VillageScenes {
         dot(x + 1, y, '#ff9c54', 2, 1)
       }
     }
+    unanchor(ctx)
     ctx.restore()
   }
 }

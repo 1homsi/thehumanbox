@@ -1,3 +1,4 @@
+import { anchor, unanchor } from '../../voxel/anchors'
 import { isFloatingKind } from '../../../../shared/types'
 import type { OrganismState, PrayerInfo, VehicleInfo } from '../../../../shared/types'
 import type { ViewFlags } from '../../../../state/store'
@@ -413,8 +414,11 @@ export function paintPeopleLabels(ctx: CanvasRenderingContext2D, input: PeopleLa
     const org = orgs[j]
     const mask = flags[j]
     const alpha = isFocused(org, focus) ? 1 : 0.12
+    anchor(ctx, people.px[j], people.py[j])
 
     if (mask & WORK) {
+      // The 3D figures swing a tool of their own.
+      unanchor(ctx)
       const activity =
         (people.labelFlags?.[j] ?? 0) & LABEL_CREW
           ? 'build'
@@ -456,6 +460,7 @@ export function paintPeopleLabels(ctx: CanvasRenderingContext2D, input: PeopleLa
       }
       // A person with only a pose to draw has nothing to place.
       if (mask === WORK) continue
+      anchor(ctx, people.px[j], people.py[j])
     }
 
     ctx.globalAlpha = alpha

@@ -254,10 +254,15 @@ function DisplayTab() {
   const toolNames = useViewFlag('toolNames')
   const nerdStats = useNerdStats()
   const setNerdStats = useUIStore((s) => s.setNerdStats)
+  const closeUp3d = useUIStore((s) => s.closeUp3d)
+  const setCloseUp3d = useUIStore((s) => s.setCloseUp3d)
   return (
     <>
       <SettingRow title={t('settings.display.nerdStats')} desc={t('settings.display.nerdStatsDesc')}>
         <Switch checked={nerdStats} onChange={setNerdStats} label={t('settings.display.nerdStats')} />
+      </SettingRow>
+      <SettingRow title={t('settings.display.closeUp3d')} desc={t('settings.display.closeUp3dDesc')}>
+        <Switch checked={closeUp3d} onChange={setCloseUp3d} label={t('settings.display.closeUp3d')} />
       </SettingRow>
       <SettingRow title={t('settings.display.toolNames')} desc={t('settings.display.toolNamesDesc')}>
         <Switch

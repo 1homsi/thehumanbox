@@ -1,3 +1,4 @@
+import { exposeLayer } from '../../voxel/bridge'
 import { useLayoutEffect, useMemo } from 'react'
 import { useSpriteLayer } from 'xipjs'
 import { useCellAtlas } from '../atlas/useCellAtlas'
@@ -48,6 +49,10 @@ export function CfBuildings({ registry }: { registry: CfRegistry }) {
   const g = useCellAtlas(GLOW_PAGES, GLOW_CLASSES)
   const glow = useSpriteLayer({ atlases: g.atlases, sortByKey: true, zIndex: GLOW_Z, sampling: 'nearest' })
 
+  exposeLayer('buildings', buildings, () => b.atlas.epoch)
+  exposeLayer('props', props, () => p.atlas.epoch)
+  exposeLayer('hits', hits)
+  exposeLayer('yards', yards)
   const buildingsDriver = useMemo(
     () => new BuildingsDriver(buildings, b.atlas, hits),
     [buildings, b.atlas, hits],

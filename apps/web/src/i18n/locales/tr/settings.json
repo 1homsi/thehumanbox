@@ -37,6 +37,8 @@
     "section": "Ekran",
     "nerdStats": "Ayrıntılı istatistikler",
     "nerdStatsDesc": "Oyunun arkasındaki ham sayıları gösterir: kesin özellik değerleri, yüzde olarak ihtiyaçlar, aile kodları, kuşaklar ve sayaçlar, ayrıca üst başlıkta tik ve derleme bilgisi. Kapalıyken her şey sade sözcüklerle kalır.",
+    "closeUp3d": "3D yakın görünüm",
+    "closeUp3dDesc": "Çok yakınlaştırınca harita 3D görünüme geçer; sağ tuşla sürükleyerek döndürebilirsin. Yavaş cihazlarda daha az ayrıntı gösterir. Kapalıyken harita her yakınlıkta düz kalır.",
     "photoMode": "Fotoğraf modu",
     "photoModeDesc": "Temiz ekran görüntüleri için tüm panelleri ve dock'u gizler. Üst başlığı geri getirmek için Esc tuşuna basın ya da üst kenara gelin.",
     "headlineTicker": "Manşet bandı",

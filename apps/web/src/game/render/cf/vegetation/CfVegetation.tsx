@@ -1,3 +1,4 @@
+import { exposeLayer } from '../../voxel/bridge'
 import { useLayoutEffect, useMemo } from 'react'
 import { useSpriteLayer } from 'xipjs'
 import { useCellAtlas } from '../atlas/useCellAtlas'
@@ -35,6 +36,9 @@ export function CfVegetation({ registry }: { registry: CfRegistry }) {
   const sway = useSpriteLayer({ atlases: t.atlases, sortByKey: true, zIndex: SWAY_Z, sampling: 'nearest' })
   const dress = useSpriteLayer({ atlases: t.atlases, zIndex: DRESS_Z, sampling: 'nearest' })
 
+  exposeLayer('decor', decor)
+  exposeLayer('mountains', mountains)
+  exposeLayer('trees', trees, () => t.atlas.epoch)
   const driver = useMemo(
     () =>
       new VegetationDriver(

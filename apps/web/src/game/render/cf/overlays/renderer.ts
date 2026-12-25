@@ -1,3 +1,5 @@
+import { exposeLayer } from '../../voxel/bridge'
+import { anchor, hover, unanchor } from '../../voxel/anchors'
 import { VillageScenes } from './village-scenes'
 import { SPRITE_UNTEXTURED, SpriteLayer, TextLayer } from 'xipjs'
 import { TILE } from '../../../model/palette'
@@ -276,6 +278,21 @@ export class CfOverlayRenderer {
     this.names = new PeopleNameLayer(names)
     this.effects = new SpriteRecorder(shape(Z.effects), text(Z.effects), this.shapes, this.glyphs)
     this.hud = new SpriteRecorder(shape(Z.hud), text(Z.hud), this.shapes, this.glyphs)
+    const named: Record<string, SpriteRecorder> = {
+      still: this.groundStill,
+      borders: this.groundStatic,
+      ground: this.ground,
+      lanes: this.roads,
+      traffic: this.traffic,
+      smoke: this.smoke,
+      poses: this.labels,
+      effects: this.effects,
+      hud: this.hud,
+    }
+    for (const [name, r] of Object.entries(named)) {
+      exposeLayer(`fx-${name}`, r.shapeSprites, () => this.shapes.bakes, r.shapeAnchors)
+      exposeLayer(`fx-${name}-text`, r.textSprites, () => this.glyphs.bakes, r.textAnchors)
+    }
   }
 
   private addLayer(layer: SpriteLayer): SpriteLayer {
@@ -471,6 +488,7 @@ export class CfOverlayRenderer {
       if (f.viewFlags.owners) paintOwners(this.effects.asContext(), f)
       paintEraFlourish(this.effects.asContext(), f, this.eraWatch.active(f.world.tick))
       this.paintWeather(this.effects.asContext(), f)
+      hover(this.effects, 46)
       if (detailed) paintSkyFlyers(this.effects.asContext(), f)
       this.effects.end()
     }
@@ -557,6 +575,7 @@ export class CfOverlayRenderer {
       )
         continue
       const heading = v.next ? ([v.next[0] - v.x, v.next[1] - v.y] as const) : null
+      anchor(ctx, x, y + 3)
       if (v.kind === 'automobile') drawShuttle(ctx, x, y, heading)
       else if (v.kind === 'cart') drawCart(ctx, x, y, heading, (v.cargo ?? 0) > 0, !!v.sailing, t)
       else drawTrain(ctx, x, y, heading, eraTier(v.era), !!v.sailing, t)
@@ -604,9 +623,16 @@ export class CfOverlayRenderer {
     const intensity = Math.max(0, Math.min(1, world.weather?.intensity ?? 0))
     if (kind === 'storm') {
       const strike = strikeAt(t, intensity, view)
-      if (strike) paintBolt(ctx, strike, view.cy - view.hh)
+      if (strike) {
+        anchor(ctx, strike.x, strike.y)
+        paintBolt(ctx, strike, view.cy - view.hh)
+      }
       const tornado = tornadoAt(t, intensity, view)
-      if (tornado) paintTornado(ctx, tornado, t)
+      if (tornado) {
+        anchor(ctx, tornado.x, tornado.y)
+        paintTornado(ctx, tornado, t)
+      }
+      unanchor(ctx)
     }
     if (kind === 'rain' || kind === 'storm') {
       const { bounds, ox, oy } = f

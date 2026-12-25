@@ -1,3 +1,5 @@
+import { exposeLayer } from '../../voxel/bridge'
+import { peopleAtlasVersion } from '../atlas-hooks'
 import { useEffect, useMemo, useRef } from 'react'
 import { useGame, useSpriteLayer } from 'xipjs'
 import type { WorldState } from '../../../../shared/types'
@@ -87,6 +89,11 @@ export function PeopleSpriteLayers({
 
   const emote = useSpriteLayer({ atlases: emoteAtlases, zIndex: PEOPLE_Z.emote, sampling: 'nearest' })
 
+  exposeLayer('people', body, peopleAtlasVersion)
+  exposeLayer('afloat', afloat)
+  exposeLayer('people-soft', soft)
+  exposeLayer('people-over', over)
+  exposeLayer('people-emote', emote)
   const sprites = useMemo(
     () => new PeopleSprites({ body, afloat, soft, over, emote }),
     [body, afloat, soft, over, emote],

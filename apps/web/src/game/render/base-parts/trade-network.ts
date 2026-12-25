@@ -1,3 +1,4 @@
+import { anchor, unanchor } from '../voxel/anchors'
 import { drawLocalTraffic } from './local-traffic'
 import { emitMapCue } from '../../audio/map-events'
 import { lineageEraTiers } from '../draw-helpers'
@@ -248,6 +249,7 @@ export function drawTradeNetwork2D(
       y: y + 0.5,
       direction: Math.sign(Math.cos(angle)),
     })
+    anchor(ctx, px, py + 3)
     drawCaravanSprite(
       ctx,
       px,
@@ -287,10 +289,12 @@ export function drawMigration(
   const u = Math.max(1, Math.round(TILE / 5))
   const px = Math.round((tx + 0.5) * TILE)
   const py = Math.round((ty + 0.5) * TILE)
+  anchor(ctx, px, py)
   ctx.fillStyle = '#3b2a1a'
   ctx.fillRect(px, py - u * 8, u, u * 8)
   ctx.fillStyle = color
   ctx.fillRect(px + u, py - u * 8, u * 4, u * 3)
   ctx.fillStyle = migration.cause === 'war' ? '#c8352b' : migration.cause === 'work' ? '#67b6bd' : '#e9b949'
   ctx.fillRect(px + u * 2, py - u * 7, u * 2, u)
+  unanchor(ctx)
 }

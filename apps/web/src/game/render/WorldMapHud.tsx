@@ -1,5 +1,6 @@
 import { useEffect, useRef, type MutableRefObject } from 'react'
 import type { WorldState } from '../../shared/types'
+import { mapToScreen, voxelLive, voxelState } from './voxel/bridge'
 import { TILE } from '../model/palette'
 import { isMapControl, screenToMap, type MapCamera, type MapSize } from './camera-controls'
 import { ToolSprite } from '../../ui/toolbar/ToolSprite'
@@ -41,7 +42,9 @@ export function WorldMapHud({
       }
       const rect = container.getBoundingClientRect()
       const point = { x: e.clientX - rect.left, y: e.clientY - rect.top }
-      const position = screenToMap(cameraRef.current, point, viewport)
+      const position =
+        (voxelLive() && voxelState.pick?.(point.x, point.y)) ||
+        screenToMap(cameraRef.current, point, viewport)
       const tileX = Math.round(position.x / TILE + ox) - ox
       const tileY = Math.round(position.y / TILE + oy) - oy
       const inside = tileX >= 0 && tileY >= 0 && tileX < world.grid.width && tileY < world.grid.height
@@ -58,8 +61,13 @@ export function WorldMapHud({
       ring.style.backgroundSize = cell >= 5 ? cell + 'px ' + cell + 'px' : '0 0'
       ring.style.width = `${size}px`
       ring.style.height = `${size}px`
-      ring.style.left = `${((tileX + 0.5) * TILE - cameraRef.current.x) * cameraRef.current.zoom + viewport.w / 2}px`
-      ring.style.top = `${((tileY + 0.5) * TILE - cameraRef.current.y) * cameraRef.current.zoom + viewport.h / 2}px`
+      const at = mapToScreen((tileX + 0.5) * TILE, (tileY + 0.5) * TILE, cameraRef.current, viewport)
+      ring.style.left = `${at.x}px`
+      ring.style.top = `${at.y}px`
+      // Up close the ring lies on the tilted, turned ground.
+      ring.style.transform = voxelLive()
+        ? `translate(-50%, -50%) scaleY(${voxelState.squash}) rotate(${voxelState.yaw}rad)`
+        : ''
     }
     const leave = () => {
       if (badge.current) badge.current.style.display = 'none'

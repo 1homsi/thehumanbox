@@ -5,6 +5,7 @@ import {
   DOUBLE_CLICK_ZOOM_MS,
   initialMapCamera,
   MAX_MAP_ZOOM,
+  maxMapZoom,
   minMapZoom,
   openingMapCamera,
   screenToMap,
@@ -130,7 +131,7 @@ describe('opening map camera', () => {
     ).toEqual({ camera: { x: 1500, y: 900, zoom: 2 }, usedRequest: false })
     // A saved zoom past the limits comes back inside them.
     const far = openingMapCamera(world, viewport, { x: 2400, y: 1200, zoom: 99 }, null)!
-    expect(far.camera.zoom).toBe(MAX_MAP_ZOOM)
+    expect(far.camera.zoom).toBe(maxMapZoom())
   })
 
   it('does not spend a fit or zoom request on the opening', () => {

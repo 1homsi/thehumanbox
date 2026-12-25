@@ -1,3 +1,4 @@
+import { exposeLayer } from '../../voxel/bridge'
 import { useLayoutEffect, useMemo } from 'react'
 import { useSpriteLayer } from 'xipjs'
 import { useCellAtlas } from '../atlas/useCellAtlas'
@@ -56,6 +57,14 @@ export function CfGround({ registry }: { registry: CfRegistry }) {
     sampling: 'nearest',
   })
 
+  exposeLayer('chart', chart)
+  exposeLayer('shore', shore)
+  exposeLayer('patches', patches)
+  exposeLayer('accents', accents)
+  exposeLayer('fringe', fringe)
+  exposeLayer('waterPlants', waterPlants)
+  exposeLayer('cattails', cattails)
+  exposeLayer('structure', structure)
   const drivers = useMemo(
     () => ({
       chart: new SeaChartDriver(chart, chartAtlas.atlas),

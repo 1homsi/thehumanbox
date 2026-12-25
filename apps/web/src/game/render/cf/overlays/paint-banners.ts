@@ -1,3 +1,4 @@
+import { anchor, unanchor } from '../../voxel/anchors'
 import { emblem } from '../../../model/heraldry'
 import type { WorldState } from '../../../../shared/types'
 import { lineageColor } from '../../../../shared/constants'
@@ -56,6 +57,7 @@ export function paintTownBanners(
     const px = Math.round(b.x * TILE + TILE / 2)
     const base = Math.round((b.y + 1) * TILE)
     const top = base - u * 14
+    anchor(ctx, px, base)
     ctx.fillStyle = POLE
     ctx.fillRect(px, top, u, u * 14)
     if (b.dedication) {
@@ -83,6 +85,7 @@ export function paintTownBanners(
       ctx.fillRect(px - u, top - u, u * 3, u)
     }
   }
+  unanchor(ctx)
 }
 
 type TownBounds = { c0: number; c1: number; r0: number; r1: number }

@@ -1,3 +1,4 @@
+import { anchor, unanchor } from '../../voxel/anchors'
 import { prefersReducedMotion } from '../../../../shared/motion'
 import { t } from '../../../../i18n'
 import { TILE } from '../../../model/palette'
@@ -29,6 +30,7 @@ export function paintEraFlourish(ctx: Ctx, f: CfFrame, changes: readonly EraChan
     // The rings grow with the map (world units). The plate is a screen-sized label: the map is drawn
     // zoomed, so its sizes are divided by the zoom to stay readable at every zoom.
     const s = 1 / Math.max(1, f.zoom)
+    unanchor(ctx)
     ctx.save()
     if (!prefersReducedMotion()) {
       for (let i = 0; i < 18; i++) {
@@ -55,6 +57,7 @@ export function paintEraFlourish(ctx: Ctx, f: CfFrame, changes: readonly EraChan
       ctx.stroke()
     }
 
+    anchor(ctx, cx, cy + 52 * s)
     // The plate fades in quickly and out over the last third of its time.
     const alpha = Math.min(1, age * 8) * Math.min(1, (1 - age) / 0.3)
     const name = world.lineage_names?.[change.lineage] ?? settlement.name ?? change.lineage.slice(0, 6)
@@ -73,6 +76,7 @@ export function paintEraFlourish(ctx: Ctx, f: CfFrame, changes: readonly EraChan
     ctx.globalAlpha = alpha
     ctx.fillStyle = GOLD
     ctx.fillText(text, cx, top)
+    unanchor(ctx)
     ctx.restore()
   }
 }

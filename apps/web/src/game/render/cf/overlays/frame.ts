@@ -1,5 +1,6 @@
 import type { WorldState } from '../../../../shared/types'
 import type { ViewFlags } from '../../../../state/store'
+import { voxelState } from '../../voxel/bridge'
 import { TILE } from '../../../model/palette'
 
 interface TileWindow {
@@ -52,9 +53,11 @@ function visibleWindow(
   gridH: number,
   margin = 2,
 ): TileWindow {
-  const halfW = viewport.w / Math.max(0.01, zoom) / 2
-  const halfH = viewport.h / Math.max(0.01, zoom) / 2
+  let halfW = viewport.w / Math.max(0.01, zoom) / 2
+  let halfH = viewport.h / Math.max(0.01, zoom) / 2
+  if (voxelState.pop > 0) halfW = halfH = Math.hypot(halfW, halfH * 1.7) * (0.9 + voxelState.pop * 0.25)
   return {
+    // (The 3D close-up sees further: it looks across the land, turned.)
     c0: Math.max(0, Math.floor((cam.x - halfW) / TILE) - margin),
     c1: Math.min(gridW, Math.ceil((cam.x + halfW) / TILE) + margin),
     r0: Math.max(0, Math.floor((cam.y - halfH) / TILE) - margin),

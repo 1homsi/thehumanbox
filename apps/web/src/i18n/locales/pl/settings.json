@@ -37,6 +37,8 @@
     "section": "Ekran",
     "nerdStats": "Statystyki dla zaawansowanych",
     "nerdStatsDesc": "Pokazuje surowe liczby stojące za grą: dokładne wartości cech, potrzeby w procentach, kody rodów, pokolenia i liczniki oraz takt i kompilację w nagłówku. Wyłączone zostawia wszystko w prostych słowach.",
+    "closeUp3d": "Zbliżenie 3D",
+    "closeUp3dDesc": "Po dużym przybliżeniu mapa zmienia się w widok 3D; przeciągnij prawym przyciskiem, aby go obrócić. Na wolniejszych urządzeniach pokazuje mniej szczegółów. Wyłączone zostawia płaską mapę przy każdym zbliżeniu.",
     "photoMode": "Tryb zdjęć",
     "photoModeDesc": "Ukrywa wszystkie panele i dolny pasek, aby robić czyste zrzuty ekranu. Naciśnij Esc lub najedź na górną krawędź, aby przywrócić nagłówek.",
     "headlineTicker": "Pasek nagłówków",

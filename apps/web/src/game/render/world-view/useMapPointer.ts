@@ -4,6 +4,7 @@ import type { PrayerInfo, WorldState } from '../../../shared/types'
 import { useUIStore, type ViewFlags } from '../../../state/store'
 import { useSceneStore } from '../../../state/scene'
 import type { TerritoryIndex } from '../../model/territory'
+import { voxelLive, voxelState } from '../voxel/bridge'
 import { TILE } from '../../model/palette'
 import { prayerTimeLeft } from '../../model/prayers'
 import { prayerAtPoint } from '../prayer-bubbles'
@@ -87,7 +88,7 @@ export function useMapPointer({
         onOrgSelect(outcome.orgId)
     }
   }
-  const resolve = (mapX: number, mapY: number, zoom: number) =>
+  const resolve = (mapX: number, mapY: number, zoom: number, voxelPerson?: string | null) =>
     resolveMapClick({
       mapX,
       mapY,
@@ -101,7 +102,8 @@ export function useMapPointer({
       focus,
       territoryIndex,
       coarsePointer: typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches,
-      pickPerson: pickPersonAt,
+      pickPerson: voxelPerson === undefined ? pickPersonAt : () => voxelPerson,
+      exact: voxelPerson !== undefined,
       pickBuilding: pickBuildingAt,
     })
   const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -124,9 +126,43 @@ export function useMapPointer({
    * point and the container point it landed on. Same rules as a click.
    */
   const handleTap = (tap: { worldX: number; worldY: number; screenX: number; screenY: number }) => {
-    act(resolve(tap.worldX, tap.worldY, cameraStateRef.current.zoom))
+    const zoom = cameraStateRef.current.zoom
+    if (!voxelLive()) return act(resolve(tap.worldX, tap.worldY, zoom))
+    // Up close: what the 3D view shows under the pointer, walls included.
+    const armed = !!sandboxArmed && !!onSandboxApply
+    if (!armed && onPrayerClick && !viewFlags.hideUI) {
+      const prayer = voxelPrayerAt(tap.screenX, tap.screenY, zoom)
+      if (prayer) return act({ kind: 'prayer', prayer })
+    }
+    const fingers = !!window.matchMedia?.('(pointer: coarse)').matches
+    const hit = voxelState.probe?.(tap.screenX, tap.screenY, fingers ? 15 : 5)
+    if (!hit) return
+    if (armed) act(resolve(hit.groundX, hit.groundY, zoom, null))
+    else act(resolve(hit.x, hit.y, zoom, hit.person))
   }
 
+  /** A prayer bubble under a point of the 3D view: it floats over its tile, facing the player. */
+  const voxelPrayerAt = (sx: number, sy: number, zoom: number): PrayerInfo | null => {
+    for (const p of world.prayers ?? []) {
+      const x = (p.x - ox) * TILE + TILE / 2
+      const y = (p.y - oy) * TILE
+      const at = voxelState.project!(x, y, 0)
+      const hit = prayerAtPoint(
+        [p],
+        x + (sx - at.x) / zoom,
+        y + (sy - at.y) / zoom,
+        { x: ox, y: oy },
+        TILE,
+        zoom,
+        (q) => prayerTimeLeft(q, world.tick),
+      )
+      if (hit) return hit
+    }
+    return null
+  }
+
+  const lastProbe = useRef(0)
+  const overPerson = useRef<string | null>(null)
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const down = pointerDownPos.current
     if (down && ((e.clientX - down.x) ** 2 + (e.clientY - down.y) ** 2 > 36 || e.pointerId !== down.id))
@@ -139,11 +175,24 @@ export function useMapPointer({
       const { x: camX, y: camY, zoom } = cameraStateRef.current
       const mx = camX + (e.clientX - rect.left - dims.w / 2) / zoom
       const my = camY + (e.clientY - rect.top - dims.h / 2) / zoom
-      if (!sandboxArmed && world.prayers?.length)
+      if (voxelLive()) {
+        const sx = e.clientX - rect.left
+        const sy = e.clientY - rect.top
+        if (!sandboxArmed) {
+          hovering = !!voxelPrayerAt(sx, sy, zoom)
+          // Reading the picture back costs the graphics card a stop: a few times a second is plenty.
+          const now = performance.now()
+          if (now - lastProbe.current > 90) {
+            lastProbe.current = now
+            overPerson.current = voxelState.probe?.(sx, sy, 3)?.person ?? null
+          }
+          person = overPerson.current
+        }
+      } else if (!sandboxArmed && world.prayers?.length)
         hovering = !!prayerAtPoint(world.prayers, mx, my, { x: ox, y: oy }, TILE, zoom, (p) =>
           prayerTimeLeft(p, world.tick),
         )
-      if (!sandboxArmed) person = pickPersonAt(mx, my) ?? null
+      if (!sandboxArmed && !voxelLive()) person = pickPersonAt(mx, my) ?? null
     }
     if (hovering !== overPrayer) setOverPrayer(hovering)
     if (setHoveredPerson(person)) {
