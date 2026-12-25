@@ -28,6 +28,9 @@ export const LEVELS: readonly Quality[] = [
 /** Frames measured before each decision, after the first few of a level are let go (they compile and upload). */
 const SAMPLE = 50
 const SETTLE = 25
+/** Very slow frames decide sooner: this many ms of them, and at least this many. */
+const LONG_ENOUGH = 2500
+const FEWEST = 8
 /** Slower than this (ms) at the median and a level is too much: about 42 frames a second. */
 const TOO_SLOW = 24
 /** At the lowest level, slower than this and the device keeps the flat map: 20 frames a second. */
@@ -48,25 +51,34 @@ export class QualityControl {
   private samples: number[] = []
   private skip = SETTLE
   private last = 0
+  private spent = 0
 
   get now(): Quality {
     return LEVELS[this.level]
   }
 
+  /** Drawing stopped for a while (hidden tab, covered map, zoomed out): the gap is not a slow frame. */
+  rest() {
+    this.last = 0
+  }
+
   /** Call once per drawn frame; true when the level just changed. */
   tick(at: number): boolean {
     const dt = at - this.last
+    const first = this.last === 0
     this.last = at
-    // A gap is a hidden tab or a pause, not a slow frame.
-    if (dt > 400 || dt <= 0) return false
+    if (first || dt <= 0) return false
     if (this.skip > 0) {
-      this.skip--
+      this.skip -= dt > 100 ? 5 : 1
       return false
     }
     this.samples.push(dt)
-    if (this.samples.length < SAMPLE) return false
-    const mid = this.samples.sort((a, b) => a - b)[SAMPLE >> 1]
+    this.spent += dt
+    const n = this.samples.length
+    if (n < SAMPLE && (n < FEWEST || this.spent < LONG_ENOUGH)) return false
+    const mid = this.samples.sort((a, b) => a - b)[n >> 1]
     this.samples = []
+    this.spent = 0
     if (mid <= TOO_SLOW) return false
     if (this.level < LEVELS.length - 1) {
       // Far too slow: do not make the player wait through every level.

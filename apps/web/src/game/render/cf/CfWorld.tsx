@@ -127,7 +127,16 @@ export function CfWorld({
         showTradeRef.current,
       )
       // The close-up looks further than the flat map: feed the layers all the land it shows.
-      if (voxelOn() && camera.zoom >= Z_LOAD) frame.win = voxelRegion(camera, grid.width, grid.height)
+      if (voxelOn() && camera.zoom >= Z_LOAD) {
+        const more = voxelRegion(camera, grid.width, grid.height, viewportDims)
+        const { win } = frame
+        frame.win = {
+          c0: Math.min(win.c0, more.c0),
+          c1: Math.max(win.c1, more.c1),
+          r0: Math.min(win.r0, more.r0),
+          r1: Math.max(win.r1, more.r1),
+        }
+      }
       // The first paint of the ground is drawn whole, so the cover comes off a finished map; after it, the
       // drivers keep to the frame budget.
       if (registry.update(frame, painted.current)) wakeEngine(engine, 30)

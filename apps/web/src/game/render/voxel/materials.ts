@@ -186,3 +186,13 @@ export const groundPickMaterial = () =>
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
   })
+
+/**
+ * Frees an instanced copy of a geometry that is being replaced, but not the attributes named in `shared`:
+ * the replacement still draws with those.
+ */
+export function retire(geometry: THREE.BufferGeometry, shared: Iterable<string>) {
+  for (const name of shared) geometry.deleteAttribute(name)
+  geometry.setIndex(null)
+  geometry.dispose()
+}

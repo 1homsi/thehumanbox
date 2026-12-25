@@ -3,7 +3,7 @@ import type { WorldState } from '../../../shared/types'
 import type { InterpRefs } from '../../../simulation/useSimulation'
 import { drawLabels, nameTags } from './labels'
 import { VoxelScene } from './scene'
-import { voxelState, Z_LOAD } from './bridge'
+import { uncover, voxelState, Z_LOAD } from './bridge'
 import type { MapCamera } from '../camera-controls'
 
 export interface VoxelViewProps {
@@ -12,10 +12,12 @@ export interface VoxelViewProps {
   cameraStateRef: MutableRefObject<MapCamera>
   dims: { w: number; h: number }
   container: HTMLDivElement | null
+  /** The map is covered (a sheet over it on a phone): draw nothing. */
+  paused: boolean
 }
 
 /** The close-up: a 3D canvas over the map that fades in as the player zooms past the switch. */
-export function VoxelView({ world, interp, cameraStateRef, dims, container }: VoxelViewProps) {
+export function VoxelView({ world, interp, cameraStateRef, dims, container, paused }: VoxelViewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const namesRef = useRef<HTMLCanvasElement>(null)
   const shadeRef = useRef<HTMLDivElement>(null)
@@ -23,6 +25,8 @@ export function VoxelView({ world, interp, cameraStateRef, dims, container }: Vo
   worldRef.current = world
   const dimsRef = useRef(dims)
   dimsRef.current = dims
+  const pausedRef = useRef(paused)
+  pausedRef.current = paused
 
   useEffect(() => {
     const canvas = canvasRef.current!
@@ -37,18 +41,22 @@ export function VoxelView({ world, interp, cameraStateRef, dims, container }: Vo
     canvas.addEventListener('webglcontextlost', lost)
     voxelState.probe = (sx, sy, reach) => {
       const hit = scene.probe(sx, sy, reach)
-      if (!hit || hit.person) return hit
-      // Someone behind a roof or a tree still has their name showing: it stands for them.
+      if (!hit) return hit
+      // A name is written over the picture and stands for its owner, whoever or whatever is behind it.
       const tag = nameTags.find((t) => sx >= t.x0 && sx <= t.x1 && sy >= t.y0 && sy <= t.y1)
       return tag ? { ...hit, person: tag.id } : hit
     }
     voxelState.project = (x, y, up) => scene.project(x, y, up, dimsRef.current)
+    const hidden = () => scene.quality.rest()
+    document.addEventListener('visibilitychange', hidden)
     let raf = 0
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop)
+      if (pausedRef.current) return scene.quality.rest()
       const cam = cameraStateRef.current
       if (cam.zoom < Z_LOAD || voxelState.off) {
-        voxelState.covers = false
+        uncover()
+        scene.quality.rest()
         if (canvas.style.visibility !== 'hidden') {
           canvas.style.visibility = 'hidden'
           shadeRef.current!.style.opacity = '0'
@@ -60,7 +68,8 @@ export function VoxelView({ world, interp, cameraStateRef, dims, container }: Vo
       }
       const w = interp?.current.current ?? worldRef.current
       const fade = scene.frame(w, cam, dimsRef.current, now)
-      voxelState.covers = fade >= 1
+      if (fade >= 1) voxelState.covers = true
+      else uncover()
       canvas.style.visibility = fade > 0 ? 'visible' : 'hidden'
       canvas.style.opacity = String(fade)
       shadeRef.current!.style.opacity = String(voxelState.pop)
@@ -76,6 +85,7 @@ export function VoxelView({ world, interp, cameraStateRef, dims, container }: Vo
     raf = requestAnimationFrame(loop)
     return () => {
       cancelAnimationFrame(raf)
+      document.removeEventListener('visibilitychange', hidden)
       canvas.removeEventListener('webglcontextlost', lost)
       container?.classList.remove('voxel-close')
       voxelState.pop = 0
@@ -84,7 +94,7 @@ export function VoxelView({ world, interp, cameraStateRef, dims, container }: Vo
       voxelState.pick = null
       voxelState.probe = null
       voxelState.project = null
-      voxelState.covers = false
+      uncover()
       scene.dispose()
     }
   }, [interp, cameraStateRef, container])

@@ -11,6 +11,7 @@ import { Folk } from './folk'
 import { QualityControl } from './quality'
 import {
   exposedLayer,
+  regionSize,
   smooth,
   voxelRegion,
   voxelState,
@@ -27,6 +28,7 @@ import {
   modelMaterial,
   modelPickMaterial,
   pickUniforms,
+  retire,
   uniforms,
 } from './materials'
 import { buildModel, type ModelSpec, type VoxelModel } from './models'
@@ -152,7 +154,10 @@ export class VoxelScene {
     this.weather.dispose()
     this.flames.dispose()
     for (const t of this.pickTargets.values()) t.dispose()
-    for (const b of this.batches.values()) b.mesh.dispose()
+    for (const b of this.batches.values()) {
+      b.mesh.geometry.dispose()
+      b.mesh.dispose()
+    }
     for (const m of this.models.values()) m.geometry.dispose()
     this.ground.geometry.dispose()
     this.ground.texture.dispose()
@@ -176,14 +181,16 @@ export class VoxelScene {
     this.carveUntil = t0 + (fade > 0 ? CARVE_MS : CARVE_MS * 1.6)
     this.owed = false
 
-    const region = voxelRegion(cam, world.grid.width, world.grid.height)
+    const region = voxelRegion(cam, world.grid.width, world.grid.height, dims)
     const g = this.ground
     if (
       region.c0 !== g.region.c0 ||
       region.r0 !== g.region.r0 ||
+      region.c1 !== g.region.c1 ||
+      region.r1 !== g.region.r1 ||
       now - this.lastPaint > (this.quality.level > 1 ? 2600 : 700)
     ) {
-      if (g.update(world, region)) this.lastPaint = now
+      if (g.update(world, region, regionSize(dims))) this.lastPaint = now
     }
 
     uniforms.uPop.value = Math.max(0.0001, pop)
@@ -216,7 +223,10 @@ export class VoxelScene {
       this.renderer.shadowMap.needsUpdate = q.shadow > 0 && pop > 0.02 && this.frameNo % q.shadowEvery === 0
       this.renderer.render(this.scene, this.camera)
       if (this.quality.tick(now)) this.applyQuality()
-    } else if (this.warm === 'cold' && !this.folk.owed && !this.owed && this.frameNo > 20) {
+      return fade
+    }
+    this.quality.rest()
+    if (this.warm === 'cold' && !this.folk.owed && !this.owed && this.frameNo > 20) {
       // Shaders are built in the background while the player is still on the map...
       this.warm = 'building'
       void this.renderer.compileAsync(this.scene, this.camera).then(() => (this.warm = 'built'))
@@ -415,10 +425,12 @@ export class VoxelScene {
    */
   probe(sx: number, sy: number, reach = 5): VoxelHit | null {
     const n = reach * 2 + 1
+    // Half floats count people exactly only up to 2048, so they are for devices that cannot do better.
+    const full = this.renderer.extensions.has('EXT_color_buffer_float')
     let target = this.pickTargets.get(n)
     if (!target) {
       target = new THREE.WebGLRenderTarget(n, n, {
-        type: THREE.HalfFloatType,
+        type: full ? THREE.FloatType : THREE.HalfFloatType,
         minFilter: THREE.NearestFilter,
         magFilter: THREE.NearestFilter,
       })
@@ -456,8 +468,8 @@ export class VoxelScene {
     r.setRenderTarget(target)
     r.clear()
     r.render(this.scene, this.camera)
-    const half = new Uint16Array(n * n * 4)
-    r.readRenderTargetPixels(target, 0, 0, n, n, half)
+    const read = full ? new Float32Array(n * n * 4) : new Uint16Array(n * n * 4)
+    r.readRenderTargetPixels(target, 0, 0, n, n, read)
     r.setRenderTarget(null)
     r.setClearColor(uniforms.uFog.value, 1)
     this.camera.clearViewOffset()
@@ -466,8 +478,10 @@ export class VoxelScene {
     blobs.visible = blobsShown
     for (const o of spriteFolk) o.visible = true
 
-    const get = (px: number, py: number, k: number) =>
-      THREE.DataUtils.fromHalfFloat(half[(py * n + px) * 4 + k])
+    const get = (px: number, py: number, k: number) => {
+      const v = read[(py * n + px) * 4 + k]
+      return full ? v : THREE.DataUtils.fromHalfFloat(v)
+    }
     let person: string | null = null
     let best = Infinity
     for (let y = 0; y < n; y++)
@@ -662,6 +676,7 @@ export class VoxelScene {
       next.n = old.n
       this.scene.remove(old.mesh)
       old.mesh.dispose()
+      retire(old.mesh.geometry, Object.keys(model.geometry.attributes))
     }
     this.scene.add(mesh)
     this.batches.set(id, next)
@@ -673,6 +688,7 @@ export class VoxelScene {
       if (b.mesh.visible) continue
       this.scene.remove(b.mesh)
       b.mesh.dispose()
+      b.mesh.geometry.dispose()
       this.batches.delete(id)
       this.models.get(id)?.geometry.dispose()
       this.models.delete(id)

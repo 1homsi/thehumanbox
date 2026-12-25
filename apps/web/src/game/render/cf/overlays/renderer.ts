@@ -290,10 +290,15 @@ export class CfOverlayRenderer {
       hud: this.hud,
     }
     for (const [name, r] of Object.entries(named)) {
-      exposeLayer(`fx-${name}`, r.shapeSprites, () => this.shapes.bakes, r.shapeAnchors)
-      exposeLayer(`fx-${name}-text`, r.textSprites, () => this.glyphs.bakes, r.textAnchors)
+      this.hide.push(
+        exposeLayer(`fx-${name}`, r.shapeSprites, () => this.shapes.bakes, r.shapeAnchors),
+        exposeLayer(`fx-${name}-text`, r.textSprites, () => this.glyphs.bakes, r.textAnchors),
+      )
     }
   }
+
+  /** Takes this renderer's layers back from the 3D close-up. */
+  private readonly hide: (() => void)[] = []
 
   private addLayer(layer: SpriteLayer): SpriteLayer {
     this.layers.push(layer)
@@ -309,6 +314,7 @@ export class CfOverlayRenderer {
   }
 
   dispose(): void {
+    for (const hide of this.hide) hide()
     for (const l of this.layers) this.host.removeLayer(l)
     this.host.removeTextLayer(this.names.layer)
     this.host.unregister(this.heatId)

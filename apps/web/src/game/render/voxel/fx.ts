@@ -9,8 +9,8 @@ import { uniforms } from './materials'
 
 interface Source {
   name: string
-  /** `foot`: stands where its painter said (`anchor`), else lies flat. `owner`: hangs on a person. `flat`: lies. */
-  by: 'foot' | 'owner' | 'flat'
+  /** `foot`: stands where its painter said (`anchor`), else lies flat. `owner`: hangs on a person, `animal`: on an animal. `flat`: lies. */
+  by: 'foot' | 'owner' | 'animal' | 'flat'
   /** Leave out what has no foot (screen furniture the 3D view draws itself). */
   footOnly?: boolean
 }
@@ -24,10 +24,12 @@ const SOURCES: Source[] = [
   { name: 'fx-traffic', by: 'foot' },
   { name: 'fx-smoke', by: 'foot' },
   { name: 'people-emote', by: 'owner' },
+  { name: 'animals-sleep', by: 'animal' },
   { name: 'fx-poses', by: 'foot', footOnly: true },
   { name: 'fx-effects', by: 'foot' },
   { name: 'fx-effects-text', by: 'foot' },
   { name: 'fx-hud', by: 'foot', footOnly: true },
+  { name: 'fx-hud-text', by: 'foot', footOnly: true },
 ]
 
 const VERT = /* glsl */ `
@@ -148,6 +150,7 @@ export class Effects {
     heightAt: (x: number, y: number) => number,
     inView: (x: number, y: number) => boolean,
   ) {
+    const herd = source.by === 'animal' ? exposedLayer('animals')?.layer : undefined
     for (let i = 0; i < layer.count; i++) {
       const f = layer.flags[i]
       const rgba = layer.color[i]
@@ -167,6 +170,16 @@ export class Effects {
         offY = y - ay
         x = ax
         y = ay
+        stands = true
+      } else if (source.by === 'animal') {
+        let o = 0
+        while (herd && o < herd.count && herd.ids[o] !== layer.ids[i]) o++
+        if (!herd || o >= herd.count) continue
+        const foot = herd.y[o] + herd.h[o] / 2
+        offX = x - herd.x[o]
+        offY = y - foot
+        x = herd.x[o]
+        y = foot
         stands = true
       } else if (source.by === 'foot' && anchors) {
         const ax = anchors.x[i]

@@ -3,7 +3,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { MAX_MAP_ZOOM, maxMapZoom } from '../../../game/render/camera-controls'
-import { voxelOn, voxelState } from '../../../game/render/voxel/bridge'
+import { setVoxelBackend, voxelOn, voxelState } from '../../../game/render/voxel/bridge'
 import { DesktopSettingsModal } from '../../../ui/modals/DesktopSettingsModal'
 import { useUIStore } from '../../store'
 
@@ -29,6 +29,13 @@ it('stays on the flat map on a device that cannot run it, whatever the setting',
   voxelState.off = true
   expect(useUIStore.getState().closeUp3d).toBe(true)
   expect(voxelOn()).toBe(false)
+})
+
+it('keeps the flat zoom limit when the map is drawn without the graphics card', () => {
+  setVoxelBackend(false)
+  expect(maxMapZoom()).toBe(MAX_MAP_ZOOM)
+  setVoxelBackend(true)
+  expect(maxMapZoom()).toBeGreaterThan(MAX_MAP_ZOOM)
 })
 
 it('has a switch in the Display settings', async () => {

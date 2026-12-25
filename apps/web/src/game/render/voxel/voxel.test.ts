@@ -1,6 +1,18 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { SpriteLayer } from 'xipjs'
 import { anchor, AnchorTrack, hover, unanchor } from './anchors'
-import { mapToScreen, voxelDelta, voxelRegion, voxelState, REGION_H, REGION_W } from './bridge'
+import {
+  exposedLayer,
+  exposeLayer,
+  mapToScreen,
+  uncover,
+  restWhenCovered,
+  voxelDelta,
+  voxelRegion,
+  voxelState,
+  REGION_H,
+  REGION_W,
+} from './bridge'
 import { faceCorners, meshVoxels } from './mesher'
 import { LEVELS, QualityControl } from './quality'
 
@@ -66,11 +78,47 @@ describe('meshVoxels', () => {
   })
 })
 
+const HD = { w: 1920, h: 1080 }
+
 describe('bridge', () => {
+  it('takes in more land on a very wide screen', () => {
+    const { c0, c1 } = voxelRegion({ x: 4000, y: 4000 }, 1000, 1000, { w: 5120, h: 1440 })
+    // The middle of the screen's sides at the zoom where the flat map is gone.
+    expect(c0 * 8).toBeLessThan(3212)
+    expect(c1 * 8).toBeGreaterThan(4788)
+  })
+
+  it('forgets a layer when its owner goes, but not the one that replaced it', () => {
+    const [a, b] = [{}, {}] as SpriteLayer[]
+    const forgetA = exposeLayer('test', a)
+    const forgetB = exposeLayer('test', b)
+    forgetA()
+    expect(exposedLayer('test')?.layer).toBe(b)
+    forgetB()
+    expect(exposedLayer('test')).toBeUndefined()
+  })
+
+  it('has the flat map draw again as soon as it is uncovered', () => {
+    vi.useFakeTimers()
+    const markDirty = vi.fn()
+    const draw = vi.fn()
+    const engine = { activeRenderSystem: { update: draw }, loop: { markDirty } }
+    restWhenCovered(engine)
+    voxelState.covers = true
+    engine.activeRenderSystem.update()
+    expect(draw).not.toHaveBeenCalled()
+    uncover()
+    vi.runAllTimers()
+    vi.useRealTimers()
+    expect(markDirty).toHaveBeenCalledOnce()
+    engine.activeRenderSystem.update()
+    expect(draw).toHaveBeenCalledOnce()
+  })
+
   it('keeps the 3D region inside the world', () => {
-    expect(voxelRegion({ x: 0, y: 0 }, 800, 400)).toEqual({ c0: 0, r0: 0, c1: REGION_W, r1: REGION_H })
-    expect(voxelRegion({ x: 99999, y: 99999 }, 800, 400)).toMatchObject({ c1: 800, r1: 400 })
-    expect(voxelRegion({ x: 0, y: 0 }, 50, 40)).toEqual({ c0: 0, r0: 0, c1: 50, r1: 40 })
+    expect(voxelRegion({ x: 0, y: 0 }, 800, 400, HD)).toEqual({ c0: 0, r0: 0, c1: REGION_W, r1: REGION_H })
+    expect(voxelRegion({ x: 99999, y: 99999 }, 800, 400, HD)).toMatchObject({ c1: 800, r1: 400 })
+    expect(voxelRegion({ x: 0, y: 0 }, 50, 40, HD)).toEqual({ c0: 0, r0: 0, c1: 50, r1: 40 })
   })
 
   it('places a map point flat, or through the 3D camera while that is showing', () => {
@@ -133,6 +181,22 @@ describe('QualityControl', () => {
   it('hands back to the flat map when even the lowest level crawls', () => {
     run(new QualityControl(), 90, 1000)
     expect(voxelState.off).toBe(true)
+  })
+
+  it('hands back just as well when frames take half a second or more', () => {
+    run(new QualityControl(), 600, 60)
+    expect(voxelState.off).toBe(true)
+  })
+
+  it('does not take a pause for a slow frame', () => {
+    const q = new QualityControl()
+    const before = q.level
+    for (let i = 0; i < 200; i++) {
+      q.rest()
+      q.tick(1000 + i * 5000)
+      q.tick(1016 + i * 5000)
+    }
+    expect(q.level).toBe(before)
   })
 
   it('starts low without a graphics card', () => {

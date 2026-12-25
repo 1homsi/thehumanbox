@@ -60,7 +60,8 @@ export function drawLabels(
     r0: cam.y / TILE - span,
     r1: cam.y / TILE + span,
   }
-  for (const s of collectSettlementLabels(world, bounds, cam.zoom)) {
+  const { viewFlags, selectedOrgId: selected } = useUIStore.getState()
+  for (const s of viewFlags.hideUI ? [] : collectSettlementLabels(world, bounds, cam.zoom)) {
     const p = project(s.x, s.y, 34)
     if (p.ahead && p.x > -80 && p.x < dims.w + 80 && p.y > 0 && p.y < dims.h)
       write(s.title, p.x, p.y, 24, true, '#f0dca6', false)
@@ -68,7 +69,6 @@ export function drawLabels(
   const src = peopleLabelSource()
   if (!src) return
   const hovered = hoveredPerson()
-  const selected = useUIStore.getState().selectedOrgId
   const reach = Math.max(dims.w, dims.h) / cam.zoom
   const near: { i: number; d: number }[] = []
   for (let i = 0; i < src.orgs.length; i++) {
@@ -109,7 +109,8 @@ export function drawLabels(
         ctx.fillRect(p.x - 16, y + k * 3, 32 * Math.max(0, Math.min(1, v)), 2)
       })
     }
-    if (p.ahead || d < 0)
+    // As on the flat map: with names turned off only the selected person keeps theirs.
+    if ((p.ahead || d < 0) && (viewFlags.names || d === -2))
       write(org.name!, p.x, p.y, d < 0 ? 16 : 13, d < 0, d < 0 ? '#ffffff' : '#f3e8cb', d < 0, org.id)
   }
 }

@@ -50,6 +50,9 @@ export class Ground {
   readonly texture: THREE.CanvasTexture
   readonly geometry = new THREE.BufferGeometry()
   region: Region = { c0: -1, r0: 0, c1: 0, r1: 0 }
+  /** Room for this many tiles; the land in it may be less on a small world. */
+  private gw = REGION_W
+  private gh = REGION_H
   heights = new Float32Array(REGION_W * REGION_H)
   revision = 0
   private readonly ctx: CanvasRenderingContext2D
@@ -82,13 +85,25 @@ export class Ground {
       )
     const c = Math.floor(x / TILE) - this.region.c0
     const r = Math.floor(y / TILE) - this.region.r0
-    if (c < 0 || r < 0 || c >= REGION_W || r >= REGION_H) return 0
-    return this.heights[r * REGION_W + c]
+    if (c < 0 || r < 0 || c >= this.gw || r >= this.gh) return 0
+    return this.heights[r * this.gw + c]
   }
 
-  update(world: WorldState, region: Region): boolean {
-    let key = `${region.c0},${region.r0}`
-    const moved = this.region.c0 !== region.c0 || this.region.r0 !== region.r0
+  /** Makes room for a bigger or smaller screen's worth of land; true when that changed. */
+  private fit(size: { w: number; h: number }): boolean {
+    if (size.w === this.gw && size.h === this.gh) return false
+    this.gw = size.w
+    this.gh = size.h
+    this.canvas.width = size.w * TILE
+    this.canvas.height = size.h * TILE
+    this.heights = new Float32Array(size.w * size.h)
+    this.texture.dispose()
+    return true
+  }
+
+  update(world: WorldState, region: Region, size: { w: number; h: number }): boolean {
+    let key = `${region.c0},${region.r0},${size.w},${size.h}`
+    const moved = this.fit(size) || this.region.c0 !== region.c0 || this.region.r0 !== region.r0
     for (const n of FLAT_LAYERS) key += `|${exposedLayer(n)?.layer.version ?? '-'}`
     key += `|${voxelTerrain.current?.revision}`
     const ui = useUIStore.getState()
@@ -210,8 +225,8 @@ export class Ground {
     const { c0, r0 } = this.region
     const H = this.heights
     // A crater or a few loose rocks is rubble on the ground, not a mountain of its own.
-    const rock = (i: number) => m[(((i / REGION_W) | 0) + r0) * width + (i % REGION_W) + c0] > 0
-    const patch = new Uint8Array(REGION_W * REGION_H)
+    const rock = (i: number) => m[(((i / this.gw) | 0) + r0) * width + (i % this.gw) + c0] > 0
+    const patch = new Uint8Array(this.gw * this.gh)
     const todo: number[] = []
     for (let start = 0; start < patch.length; start++) {
       if (patch[start] || !rock(start)) continue
@@ -221,14 +236,14 @@ export class Ground {
       let edge = false
       for (let k = 0; k < todo.length; k++) {
         const i = todo[k]
-        const c = i % REGION_W
-        const r = (i / REGION_W) | 0
-        edge ||= c === 0 || r === 0 || c === REGION_W - 1 || r === REGION_H - 1
+        const c = i % this.gw
+        const r = (i / this.gw) | 0
+        edge ||= c === 0 || r === 0 || c === this.gw - 1 || r === this.gh - 1
         for (const [n, ok] of [
           [i - 1, c > 0],
-          [i + 1, c < REGION_W - 1],
-          [i - REGION_W, r > 0],
-          [i + REGION_W, r < REGION_H - 1],
+          [i + 1, c < this.gw - 1],
+          [i - this.gw, r > 0],
+          [i + this.gw, r < this.gh - 1],
         ] as const)
           if (ok && !patch[n] && rock(n)) {
             patch[n] = 1
@@ -237,24 +252,24 @@ export class Ground {
       }
       if (!edge && todo.length < 45) for (const i of todo) patch[i] = 2
     }
-    const shore = new Uint8Array(REGION_W * REGION_H).fill(9)
+    const shore = new Uint8Array(this.gw * this.gh).fill(9)
     const wet = (c: number, r: number) => isWaterTile(tiles[r]?.[c]) || tiles[r]?.[c] === TILE_ID.ICE
     for (let pass = 0; pass < 2; pass++)
       for (let k = 0; k < H.length; k++) {
         const i = pass ? H.length - 1 - k : k
-        const c = i % REGION_W
-        const r = (i - c) / REGION_W
+        const c = i % this.gw
+        const r = (i - c) / this.gw
         if (wet(c + c0, r + r0)) shore[i] = 0
         else {
           const s = pass ? 1 : -1
-          const a = c + s >= 0 && c + s < REGION_W ? shore[i + s] : 9
-          const b = r + s >= 0 && r + s < REGION_H ? shore[i + s * REGION_W] : 9
+          const a = c + s >= 0 && c + s < this.gw ? shore[i + s] : 9
+          const b = r + s >= 0 && r + s < this.gh ? shore[i + s * this.gw] : 9
           shore[i] = Math.min(shore[i], a + 1, b + 1)
         }
       }
-    for (let r = 0; r < REGION_H; r++)
-      for (let c = 0; c < REGION_W; c++) {
-        const i = r * REGION_W + c
+    for (let r = 0; r < this.gh; r++)
+      for (let c = 0; c < this.gw; c++) {
+        const i = r * this.gw + c
         const x = c + c0
         const y = r + r0
         const d = shore[i]
@@ -283,10 +298,10 @@ export class Ground {
         const r = Math.round(hits.y[i] / TILE) - r0
         const fw = Math.round(hits.w[i] / TILE)
         const fh = Math.round(hits.h[i] / TILE)
-        if (c < 0 || r < 0 || c + fw > REGION_W || r + fh > REGION_H) continue
-        const door = H[(r + fh - 1) * REGION_W + c + (fw >> 1)]
+        if (c < 0 || r < 0 || c + fw > this.gw || r + fh > this.gh) continue
+        const door = H[(r + fh - 1) * this.gw + c + (fw >> 1)]
         for (let y = r; y < r + fh; y++)
-          for (let x = c; x < c + fw; x++) if (shore[y * REGION_W + x]) H[y * REGION_W + x] = door
+          for (let x = c; x < c + fw; x++) if (shore[y * this.gw + x]) H[y * this.gw + x] = door
       }
   }
 
@@ -299,8 +314,8 @@ export class Ground {
     const uv: number[] = []
     const side: number[] = []
     const idx: number[] = []
-    const TW = REGION_W * TILE
-    const TH = REGION_H * TILE
+    const TW = this.gw * TILE
+    const TH = this.gh * TILE
     const quad = (p: number[], n: number[], t: number[], top: number, kind: number) => {
       const b = pos.length / 3
       for (let k = 0; k < 4; k++) {
@@ -314,7 +329,7 @@ export class Ground {
     const T = TILE
     const cols = c1 - c0
     const rows = r1 - r0
-    const h = (lc: number, lr: number) => H[lr * REGION_W + lc]
+    const h = (lc: number, lr: number) => H[lr * this.gw + lc]
     const kinds = new Uint8Array(cols * rows)
     for (let r = 0; r < rows; r++)
       for (let c = 0; c < cols; c++) {

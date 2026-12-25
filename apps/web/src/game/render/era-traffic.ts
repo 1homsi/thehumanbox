@@ -105,9 +105,8 @@ export function flightPosition(
   }
 }
 
-/** A small airliner at (x, y) in map pixels heading along `angle`, with contrails. */
-export function drawPlane(ctx: Ctx, x: number, y: number, angle: number, scale: number) {
-  // Its shadow falls straight down, far below: that reads as altitude.
+/** The shadow of a plane at (x, y): it falls straight down, far below, which reads as altitude. */
+export function drawPlaneShadow(ctx: Ctx, x: number, y: number, scale: number) {
   ctx.fillStyle = 'rgba(0,0,0,0.16)'
   ctx.fillRect(
     Math.round(x - 4 * scale),
@@ -115,6 +114,10 @@ export function drawPlane(ctx: Ctx, x: number, y: number, angle: number, scale: 
     Math.round(9 * scale),
     Math.round(2 * scale),
   )
+}
+
+/** A small airliner at (x, y) in map pixels heading along `angle`, with contrails. */
+export function drawPlane(ctx: Ctx, x: number, y: number, angle: number, scale: number) {
   ctx.save()
   ctx.translate(Math.round(x), Math.round(y))
   ctx.rotate(angle)

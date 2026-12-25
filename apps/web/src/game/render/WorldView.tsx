@@ -1,4 +1,5 @@
 import { VoxelGate } from './voxel/VoxelGate'
+import { setVoxelBackend, useVoxelOn } from './voxel/bridge'
 import { useGameAudio } from '../audio/useGameAudio'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Game, World, Camera2D } from 'xipjs'
@@ -71,7 +72,7 @@ export function WorldView({
   const selectedOrgId = useUIStore((s) => s.selectedOrgId)
   const followOrgId = useUIStore((s) => s.followOrgId)
   const overlay = useUIStore((s) => s.overlay)
-  const closeUp3d = useUIStore((s) => s.closeUp3d)
+  const closeUp3d = useVoxelOn()
   const focus = useUIStore((s) => s.focus)
   const setFocus = useUIStore((s) => s.setFocus)
   const viewFlags = useUIStore((s) => s.viewFlags)
@@ -166,7 +167,9 @@ export function WorldView({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `maxMapZoom` follows `closeUp3d`
     [closeUp3d, W, H, dims.w, dims.h],
   )
-  // Turned off while looking closer than the flat map goes: step back to its limit.
+  // Before the camera controllers' own (passive) effects, which read the zoom limit.
+  useLayoutEffect(() => setVoxelBackend(renderBackend === 'gpu'), [renderBackend])
+  // Turned off, or given up on by a slow device, while looking closer than the flat map goes: step back to its limit.
   useEffect(() => {
     const { zoom } = cameraStateRef.current
     if (!closeUp3d && zoom > MAX_MAP_ZOOM) commandRef.current = { kind: 'zoom', factor: MAX_MAP_ZOOM / zoom }
@@ -368,6 +371,7 @@ export function WorldView({
           cameraStateRef={cameraStateRef}
           dims={dims}
           container={containerRef.current}
+          paused={rendererPaused}
         />
       )}
       {drawError && (

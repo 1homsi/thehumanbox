@@ -55,7 +55,11 @@ function visibleWindow(
 ): TileWindow {
   let halfW = viewport.w / Math.max(0.01, zoom) / 2
   let halfH = viewport.h / Math.max(0.01, zoom) / 2
-  if (voxelState.pop > 0) halfW = halfH = Math.hypot(halfW, halfH * 1.7) * (0.9 + voxelState.pop * 0.25)
+  if (voxelState.pop > 0) {
+    const round = Math.hypot(halfW, halfH * 1.7) * (0.9 + voxelState.pop * 0.25)
+    halfW = Math.max(halfW, round)
+    halfH = Math.max(halfH, round)
+  }
   return {
     // (The 3D close-up sees further: it looks across the land, turned.)
     c0: Math.max(0, Math.floor((cam.x - halfW) / TILE) - margin),

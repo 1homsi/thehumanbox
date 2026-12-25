@@ -4,7 +4,7 @@ import { lineageEraTiers } from './draw-helpers'
 
 import type { WorldState } from '../../shared/types'
 
-import { drawLaunch, drawPlane, flightPosition, launchProgress } from './era-traffic'
+import { drawLaunch, drawPlane, drawPlaneShadow, flightPosition, launchProgress } from './era-traffic'
 
 import { TILE } from '../model/palette'
 
@@ -50,6 +50,8 @@ export function drawEraTraffic(
     const y = (f.y - oy) * TILE - 18
     if (x < -80 || x > W + 80 || y < -80 || y > H + 80) continue
     emitMapCue({ traffic: 'plane', x: x / TILE, y: y / TILE, direction: Math.sign(Math.cos(f.angle)) })
+    hover(ctx, 0)
+    drawPlaneShadow(ctx, x, y, scale)
     hover(ctx, 60)
     drawPlane(ctx, x, y, f.angle, scale)
   }

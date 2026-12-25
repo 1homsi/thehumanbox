@@ -17,7 +17,7 @@ import { professionMarks } from '../cf/people/profession-marks'
 import { workActivity } from '../activity-visuals'
 import { figureCell } from '../pixel-art/people/figure'
 import { exposedLayer } from './bridge'
-import { pickUniforms, uniforms, COMMON } from './materials'
+import { pickUniforms, retire, uniforms, COMMON } from './materials'
 import { faceCorners, meshVoxels } from './mesher'
 
 /** Rows of the figure, counted from the top of the head (see `PLAN` in `figure.ts`). */
@@ -413,15 +413,20 @@ function patch(shader: Shader, lit: boolean) {
   shader.uniforms.uTimeV = uniforms.uTime
   shader.vertexShader =
     POSE +
-    (lit ? 'attribute vec4 aCol; varying vec3 vCol, vCell, vCellN, vWorldP;\n' : '') +
+    (lit
+      ? 'attribute vec4 aCol; attribute float iSolid; varying float vSolid; varying vec3 vCol, vCell, vCellN, vWorldP;\n'
+      : '') +
     shader.vertexShader
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = pose(normal, false);')
       .replace(
         '#include <begin_vertex>',
         `vec3 transformed = pose(position, true);
-        ${lit ? 'vCol = aCol.rgb; vCell = position + .5; vCellN = normal; vWorldP = (instanceMatrix * vec4(transformed, 1.)).xyz;' : ''}`,
+        ${lit ? 'vSolid = iSolid; vCol = aCol.rgb; vCell = position + .5; vCellN = normal; vWorldP = (instanceMatrix * vec4(transformed, 1.)).xyz;' : ''}`,
       )
 }
+
+/** The parts of a figure's geometry that every copy of it draws with. */
+const SHARED = ['position', 'normal', 'aCol', 'aJoint']
 
 interface Walker {
   x: number
@@ -436,6 +441,8 @@ interface Look {
   mesh: THREE.InstancedMesh
   gait: THREE.InstancedBufferAttribute
   id: THREE.InstancedBufferAttribute
+  /** 1, or less for someone faded out of the current focus. */
+  solid: THREE.InstancedBufferAttribute
   n: number
 }
 
@@ -477,11 +484,11 @@ export class Folk {
       patch(shader, true)
       shader.fragmentShader =
         COMMON +
-        'varying vec3 vCol;\n' +
+        'varying vec3 vCol; varying float vSolid;\n' +
         shader.fragmentShader
           .replace(
             '#include <color_fragment>',
-            'if (screenHash() >= uMorph) discard;\ndiffuseColor.rgb = voxelise(vCol, .7);',
+            'if (screenHash() >= uMorph * vSolid) discard;\ndiffuseColor.rgb = voxelise(vCol, .7);',
           )
           .replace(
             '#include <opaque_fragment>',
@@ -568,6 +575,7 @@ export class Folk {
         (flags & 16) !== 0 ? 'build' : (flags & 4) !== 0 ? (workActivity(org.thought ?? '', false) ?? '') : ''
       const busy = doing ? (EFFORT[doing] ?? 1) : 0
       const num = this.ids.push(id)
+      const solid = (body.color[j] & 255) / 255
       const add = (key: string, make: () => THREE.BufferGeometry | null) => {
         const look = this.look(key, make)
         if (!look) return
@@ -575,6 +583,7 @@ export class Folk {
         look.mesh.setMatrixAt(n, this.m4)
         look.gait.setXYZW(n, w!.stride, w!.walk, busy, src.phase[j] % 97)
         look.id.setX(n, num)
+        look.solid.setX(n, solid)
       }
       add(`${row}|${era}`, () => buildFigure(row, era))
       const trade = org.is_leader ? 'chief' : (flags & 16) !== 0 ? 'construction' : org.specialty
@@ -600,6 +609,7 @@ export class Folk {
       l.mesh.instanceMatrix.needsUpdate = true
       l.gait.needsUpdate = true
       l.id.needsUpdate = true
+      l.solid.needsUpdate = true
     }
     if (this.stamp % 600 === 0)
       for (const [id, w] of this.walkers) if (w.seen < this.stamp - 300) this.walkers.delete(id)
@@ -620,24 +630,28 @@ export class Folk {
       return null
     }
     const g = new THREE.BufferGeometry()
-    for (const name of ['position', 'normal', 'aCol', 'aJoint']) g.setAttribute(name, base.getAttribute(name))
+    for (const name of SHARED) g.setAttribute(name, base.getAttribute(name))
     g.setIndex(base.getIndex())
     const gait = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4)
     g.setAttribute('iGait', gait)
     const id = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1)
     g.setAttribute('iId', id)
+    const solid = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1)
+    g.setAttribute('iSolid', solid)
     const mesh = new THREE.InstancedMesh(g, this.material, cap)
     mesh.customDepthMaterial = this.depth
     mesh.castShadow = mesh.receiveShadow = true
     mesh.frustumCulled = false
-    const next: Look = { mesh, gait, id, n: 0 }
+    const next: Look = { mesh, gait, id, solid, n: 0 }
     if (old) {
       ;(mesh.instanceMatrix.array as Float32Array).set(old.mesh.instanceMatrix.array as Float32Array)
       ;(gait.array as Float32Array).set(old.gait.array as Float32Array)
       ;(id.array as Float32Array).set(old.id.array as Float32Array)
+      ;(solid.array as Float32Array).set(old.solid.array as Float32Array)
       next.n = old.n
       this.root.remove(old.mesh)
       old.mesh.dispose()
+      retire(old.mesh.geometry, SHARED)
     }
     this.root.add(mesh)
     this.looks.set(key, next)
