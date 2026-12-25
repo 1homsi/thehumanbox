@@ -48,7 +48,10 @@ vec3 finish(vec3 flatC, vec3 lit, float ground, float glow) {
 
 type Shader = { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }
 
-function patchModelVertex(shader: Shader, varyings: boolean) {
+/** `where` the model's points are: round its own foot, or already on the map (many small things in one mesh). */
+type Placed = 'foot' | 'map'
+
+function patchModelVertex(shader: Shader, varyings: boolean, where: Placed) {
   shader.vertexShader =
     /* glsl */ `attribute float aGround; attribute vec4 aCol2;\nuniform float uPopV;\n` +
     (varyings
@@ -58,7 +61,7 @@ varying vec3 vCol, vFlat, vCell, vCellN, vWorldP; varying float vGlow;\n`
     shader.vertexShader.replace(
       '#include <begin_vertex>',
       /* glsl */ `#include <begin_vertex>
-      transformed.z *= uPopV;
+      transformed.${where === 'map' ? 'y' : 'z'} *= uPopV;
       transformed.y += (aGround + floor(aCol2.a * 255. + .5)) * uPopV;
       ${
         varyings
@@ -71,11 +74,11 @@ varying vec3 vCol, vFlat, vCell, vCellN, vWorldP; varying float vGlow;\n`
 }
 
 /** Everything that stands on the ground: instanced voxel models. */
-export function modelMaterial(people = false): THREE.MeshLambertMaterial {
+export function modelMaterial(people = false, where: Placed = 'foot'): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial()
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
-    patchModelVertex(shader, true)
+    patchModelVertex(shader, true, where)
     shader.fragmentShader =
       COMMON +
       'varying vec3 vCol, vFlat; varying float vGlow;\n' +
@@ -90,13 +93,14 @@ export function modelMaterial(people = false): THREE.MeshLambertMaterial {
           'outgoingLight = finish(vFlat, outgoingLight, 0., vGlow);\n#include <opaque_fragment>',
         )
   }
-  m.customProgramCacheKey = () => `voxel-model-${people}`
+  m.customProgramCacheKey = () => `voxel-model-${people}-${where}`
   return m
 }
 
-export function modelDepthMaterial(): THREE.MeshDepthMaterial {
+export function modelDepthMaterial(where: Placed = 'foot'): THREE.MeshDepthMaterial {
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })
-  m.onBeforeCompile = (shader) => patchModelVertex(shader, false)
+  m.onBeforeCompile = (shader) => patchModelVertex(shader, false, where)
+  m.customProgramCacheKey = () => `voxel-depth-${where}`
   return m
 }
 
@@ -126,7 +130,8 @@ export function groundMaterial(map: THREE.Texture): THREE.MeshLambertMaterial {
             float deep = vSide.x - vCell.y;
             vec3 cell = floor(vCell - vCellN * .5 + .001);
             float r = vhash(cell);
-            if (vSide.y > .5) diffuseColor.rgb *= .8 + .16 * r;
+            if (vSide.y > 2.5) diffuseColor.rgb *= .97;
+            else if (vSide.y > .5) diffuseColor.rgb *= .8 + .16 * r;
             else if (deep > 2. + floor(vhash(vec3(cell.xz, 3.)) * 2.)) {
               vec3 earth = mix(vec3(.47, .32, .22), vec3(.36, .24, .18), smoothstep(3., 9., deep));
               diffuseColor.rgb = earth * (.86 + .24 * r);
@@ -145,7 +150,7 @@ export function groundMaterial(map: THREE.Texture): THREE.MeshLambertMaterial {
         )
         .replace(
           '#include <opaque_fragment>',
-          'outgoingLight = finish(flatC, outgoingLight, 1., 0.);\n#include <opaque_fragment>',
+          'if (vSide.y > 2.5) outgoingLight = diffuseColor.rgb * mix(.92, .7, uNight);\noutgoingLight = finish(flatC, outgoingLight, 1., 0.);\n#include <opaque_fragment>',
         )
   }
   return m

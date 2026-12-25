@@ -37,6 +37,9 @@ const ARM_L = 2
 const ARM_R = 3
 const LEG_L = 4
 const LEG_R = 5
+/** Held out still in front (a fishing rod), and what bobs on the water at the end of it. */
+const HELD = 6
+const FLOAT = 7
 
 type Paint = (part: number, x: number, up: number, z: number, c: number) => void
 const N = 40
@@ -317,9 +320,6 @@ const TOOL: Record<string, (put: (z: number, y: number, c: number) => void) => v
     for (let z = -2; z <= 6; z++) put(z, 0, WOOD)
     for (const z of [7, 8, 9]) for (const y of [0, -1]) put(z, y, STEEL)
   },
-  fish: (put) => {
-    for (let z = -1; z <= 13; z++) put(z, 0, WOOD)
-  },
   hunt: (put) => {
     for (let z = -6; z <= 8; z++) put(z, 0, WOOD)
     for (const z of [9, 10]) put(z, 0, STEEL)
@@ -336,7 +336,6 @@ TOOL.farm = TOOL.gather = TOOL.till
 TOOL.fight = TOOL.hunt
 /** How high the working arm goes, 0 to 1 (1 is a full swing). */
 const EFFORT: Partial<Record<string, number>> = {
-  fish: 0.45,
   study: 0.5,
   drink: 0.7,
   eat: 0.7,
@@ -366,6 +365,82 @@ function buildPack(stone: boolean, stage: AgeStage): THREE.BufferGeometry | null
   return parts.geometry(0.02)
 }
 
+/** Arm angle of someone fishing: held out over the water, not swinging (see `POSE`). */
+const CAST = 1.15
+/** How far out the float lies, in map pixels. */
+const REACH = 15
+
+/** A thin rod bent up over the water, its line, and a float on it; `end` says what hangs there. */
+function buildRod(end: 'dry' | 'float' | 'fish', stage: AgeStage): THREE.BufferGeometry | null {
+  if (stage === 'infant') return null
+  const tall = HUMAN_HEIGHT[stage]
+  const shoulder = tall - (ROWS[stage].chin + 1) - 0.5
+  const arm = HUMAN_HAND_ROW[stage] - ROWS[stage].chin - 0.5
+  const y0 = shoulder - Math.cos(CAST) * arm
+  const z0 = Math.sin(CAST) * arm - 0.5
+  const pieces: THREE.BoxGeometry[] = []
+  const joints: number[] = []
+  const box = (part: number, x: number, y: number, z: number, w: number, h: number, d: number, c: number) => {
+    const g = new THREE.BoxGeometry(w, h, d).translate(x, y, z)
+    g.userData.c = c
+    pieces.push(g)
+    joints.push(part)
+  }
+  const steps = 11
+  let tip = 0
+  for (let i = -2; i <= steps; i++) {
+    const k = i / steps
+    const y = y0 + k * 7 - k * k * 1.5
+    const thick = 0.8 - Math.max(0, k) * 0.4
+    box(
+      HELD,
+      3,
+      y,
+      z0 + k * (REACH - z0),
+      thick,
+      thick + 0.25,
+      (REACH - z0) / steps + 0.05,
+      i < 1 ? 0x5d3d24 : 0x8a5f3a,
+    )
+    tip = y
+  }
+  if (end !== 'dry') {
+    const low = end === 'fish' ? tip - 6 : -2.4
+    box(HELD, 3, (tip + low) / 2, REACH, 0.22, tip - low, 0.22, 0xe9e4d4)
+    if (end === 'float') {
+      box(FLOAT, 3, -2.1, REACH, 1.5, 0.9, 1.5, 0xd8412f)
+      box(FLOAT, 3, -2.8, REACH, 1.5, 0.7, 1.5, 0xf4efe2)
+    } else {
+      box(FLOAT, 3, low - 1.6, REACH, 1, 3.4, 1.8, 0x8fb4c4)
+      box(FLOAT, 3, low - 3.8, REACH, 0.8, 1, 2.8, 0x6f9fb0)
+    }
+  }
+  const g = new THREE.BufferGeometry()
+  const pos: number[] = []
+  const nor: number[] = []
+  const col: number[] = []
+  const joint: number[] = []
+  const idx: number[] = []
+  pieces.forEach((p, i) => {
+    const b = pos.length / 3
+    const c = p.userData.c as number
+    pos.push(...p.getAttribute('position').array)
+    const n = p.getAttribute('normal').array
+    for (let v = 0; v < 24; v++) {
+      nor.push(n[v * 3] * 127, n[v * 3 + 1] * 127, n[v * 3 + 2] * 127, 0)
+      col.push(c >> 16, (c >> 8) & 255, c & 255, 255)
+      joint.push(joints[i], 0)
+    }
+    for (const k of p.getIndex()!.array) idx.push(b + k)
+  })
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(nor), 4, true))
+  g.setAttribute('aCol', new THREE.BufferAttribute(new Uint8Array(col), 4, true))
+  g.setAttribute('aJoint', new THREE.Float32BufferAttribute(joint, 2))
+  g.setIndex(idx)
+  return g
+}
+
 function buildTool(kind: string, stage: AgeStage): THREE.BufferGeometry | null {
   const tool = TOOL[kind]
   if (!tool || stage === 'infant') return null
@@ -387,10 +462,13 @@ attribute vec4 iGait;
 uniform float uTimeV;
 vec3 pose(vec3 p, bool isPoint) {
   float part = floor(aJoint.x + .5), s = sin(iGait.x) * iGait.y, a = 0., turn = 0.;
-  if (part > 3.5) a = (part > 4.5 ? s : -s) * .85;
+  if (part > 5.5) a = 0.;
+  else if (part > 3.5) a = (part > 4.5 ? s : -s) * .85;
   else if (part > 1.5) {
     a = (part > 2.5 ? -s : s) * .8;
-    if (part > 2.5) a = mix(a, -1.35 - .65 * sin(uTimeV * 7. + iGait.w), iGait.z * (1. - iGait.y));
+    if (part > 2.5) a = mix(a, -1.35 - .65 * sin(uTimeV * 7. + iGait.w), min(1., iGait.z) * (1. - iGait.y));
+    // Fishing: the arm is held out, still.
+    if (part > 2.5 && iGait.z > 1.5) a = mix(-s * .8, -1.15 + .03 * sin(uTimeV * 1.3 + iGait.w), 1. - iGait.y);
   } else if (part < .5) turn = sin(uTimeV * .45 + iGait.w * 3.) * .38 * (1. - iGait.y);
   vec3 o = vec3(0., aJoint.y, 0.);
   if (isPoint) p -= o;
@@ -401,6 +479,7 @@ vec3 pose(vec3 p, bool isPoint) {
   if (isPoint) {
     p += o;
     p.y += abs(cos(iGait.x)) * .7 * iGait.y;
+    if (part > 6.5) p.y += .35 * sin(uTimeV * 1.9 + iGait.w);
     if (part < 3.5) p.y += .22 * sin(uTimeV * 1.7 + iGait.w * 2.) * (1. - iGait.y) * step(.5, p.y);
   }
   return p;
@@ -435,6 +514,11 @@ interface Walker {
   stride: number
   walk: number
   seen: number
+  /** Where to turn while standing at work, and when that was last looked up. */
+  face: number
+  faceAt: number
+  job: string
+  wet: boolean
 }
 
 interface Look {
@@ -546,7 +630,21 @@ export class Folk {
       const id = src.orgs[j].id
       let w = this.walkers.get(id)
       if (!w)
-        this.walkers.set(id, (w = { x, z, yaw: (src.phase[j] % 7) * 0.2 - 0.6, stride: 0, walk: 0, seen: 0 }))
+        this.walkers.set(
+          id,
+          (w = {
+            x,
+            z,
+            yaw: (src.phase[j] % 7) * 0.2 - 0.6,
+            stride: 0,
+            walk: 0,
+            seen: 0,
+            face: NaN,
+            faceAt: -Infinity,
+            job: '',
+            wet: false,
+          }),
+        )
       const dx = x - w.x
       const dz = z - w.z
       const gone = Math.hypot(dx, dz)
@@ -567,13 +665,26 @@ export class Folk {
       const era = Math.max(0, eraOfColumn(frame % HUMAN_ATLAS_COLS))
       const org = src.orgs[j]
       const stage = stageOf(row)
-      this.m4.makeRotationY(w.yaw)
-      const y = heightAt(x, z) * pop
-      this.m4.setPosition(x, y, z)
       const flags = src.labelFlags?.[j] ?? 0
       const doing =
         (flags & 16) !== 0 ? 'build' : (flags & 4) !== 0 ? (workActivity(org.thought ?? '', false) ?? '') : ''
-      const busy = doing ? (EFFORT[doing] ?? 1) : 0
+      const fishing = doing === 'fish' && w.walk < 0.3
+      const busy = fishing ? 2 : doing ? (EFFORT[doing] ?? 1) : 0
+      if (doing !== w.job) Object.assign(w, { job: doing, faceAt: -Infinity })
+      if (doing && w.walk < 0.3) {
+        if (now - w.faceAt > 1500) {
+          w.faceAt = now
+          w.face = this.faceFor(doing, w, j, src, heightAt)
+          w.wet = doing === 'fish' && w.face === w.face
+        }
+        if (w.face === w.face) {
+          const turn = w.face - w.yaw
+          w.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 5)
+        }
+      }
+      this.m4.makeRotationY(w.yaw)
+      const y = heightAt(x, z) * pop
+      this.m4.setPosition(x, y, z)
       const num = this.ids.push(id)
       const solid = (body.color[j] & 255) / 255
       const add = (key: string, make: () => THREE.BufferGeometry | null) => {
@@ -592,7 +703,10 @@ export class Folk {
         const stone = org.carrying_type === 2
         add(`pack|${stone}|${stage}`, () => buildPack(stone, stage))
       }
-      if (doing) add(`tool|${doing}|${stage}`, () => buildTool(doing, stage))
+      if (doing === 'fish') {
+        const end = !fishing || !w.wet ? 'dry' : /caught/.test(org.thought ?? '') ? 'fish' : 'float'
+        if (fishing) add(`rod|${end}|${stage}`, () => buildRod(end, stage))
+      } else if (doing) add(`tool|${doing}|${stage}`, () => buildTool(doing, stage))
       if (!shadows && blobs < 512) {
         this.m4.makeTranslation(x, y + 0.3, z)
         this.blobs.setMatrixAt(blobs++, this.m4)
@@ -613,6 +727,49 @@ export class Folk {
     }
     if (this.stamp % 600 === 0)
       for (const [id, w] of this.walkers) if (w.seen < this.stamp - 300) this.walkers.delete(id)
+  }
+
+  /** The way someone at work should turn: a fisher to the water, a woodcutter to the tree, talkers to each other. */
+  private faceFor(
+    doing: string,
+    w: { x: number; z: number; yaw: number },
+    self: number,
+    src: NonNullable<ReturnType<typeof peopleLabelSource>>,
+    heightAt: (x: number, z: number) => number,
+  ): number {
+    if (doing === 'fish') {
+      let best = NaN
+      let least = Infinity
+      for (let k = 0; k < 16; k++) {
+        const a = (k * Math.PI) / 8
+        const wet = (d: number) => heightAt(w.x + Math.sin(a) * d, w.z + Math.cos(a) * d) < -2.4
+        if (!wet(REACH)) continue
+        const turn = Math.abs(Math.atan2(Math.sin(a - w.yaw), Math.cos(a - w.yaw)))
+        // Water right in front of the feet beats a pond across the bank.
+        const cost = turn * 0.3 + (wet(9) ? 0 : 1)
+        if (cost < least) {
+          least = cost
+          best = a
+        }
+      }
+      return best
+    }
+    let near = NaN
+    let reach = 26
+    const look = (x: number, z: number) => {
+      const d = Math.hypot(x - w.x, z - w.z)
+      if (d < 1 || d >= reach) return
+      reach = d
+      near = Math.atan2(x - w.x, z - w.z)
+    }
+    if (doing === 'talk') {
+      for (let k = 0; k < src.orgs.length; k++)
+        if (k !== self && src.hidden[k] !== 1) look(src.px[k], src.py[k])
+    } else {
+      const layer = exposedLayer(doing === 'chop' ? 'trees' : doing === 'build' ? 'buildings' : '')?.layer
+      if (layer) for (let k = 0; k < layer.count; k++) look(layer.x[k], layer.y[k] + layer.h[k] / 2)
+    }
+    return near
   }
 
   private look(key: string, make: () => THREE.BufferGeometry | null): Look | null {

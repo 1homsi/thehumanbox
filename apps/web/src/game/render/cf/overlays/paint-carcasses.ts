@@ -1,3 +1,4 @@
+import { anchor, unanchor } from '../../voxel/anchors'
 import { TILE } from '../../../model/palette'
 import type { CfFrame } from './frame'
 
@@ -54,9 +55,11 @@ export function paintCarcasses(ctx: Ctx, f: CfFrame): void {
     if (col < bounds.c0 - 1 || col > bounds.c1 + 1 || row < bounds.r0 - 1 || row > bounds.r1 + 1) continue
     const cx = Math.round(col * TILE + TILE / 2)
     const cy = Math.round(row * TILE + TILE / 2)
+    anchor(ctx, cx, cy + 2)
     for (const [x, y, w, h, colour] of carcassPixels(c.kind, c.picked, c.age, cx, cy)) {
       ctx.fillStyle = colour
       ctx.fillRect(x, y, w, h)
     }
   }
+  unanchor(ctx)
 }

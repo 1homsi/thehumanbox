@@ -1,11 +1,11 @@
 import { exposeLayer } from '../../voxel/bridge'
-import { anchor, hover, unanchor } from '../../voxel/anchors'
+import { anchor, hover, unanchor, travel, flatOnly } from '../../voxel/anchors'
 import { VillageScenes } from './village-scenes'
 import { SPRITE_UNTEXTURED, SpriteLayer, TextLayer } from 'xipjs'
 import { TILE } from '../../../model/palette'
 import { drawTradeNetwork2D } from '../../base-parts/trade-network'
 import { drawShuttle } from '../../roads'
-import { drawCart, drawTrain } from '../../era-traffic'
+import { drawCart, drawTrain, trainStyle } from '../../era-traffic'
 import { eraTier } from '../../../model/era-tier'
 import { lineageLife } from '../../../../shared/lineageEras'
 import { paintPeopleLabels, type HeldLabel, type PeopleLabelSource } from '../people/people-labels'
@@ -388,6 +388,7 @@ export class CfOverlayRenderer {
       if (detailed) paintWaterShimmer(ground, f)
       paintPlagueHaze(ground, f.organisms, f.bounds, f.ox, f.oy, f.t)
       const vents = { ...f.bounds, ox: f.ox, oy: f.oy }
+      flatOnly(ground)
       paintEruption(
         ground,
         f.world.grid.tiles,
@@ -397,6 +398,7 @@ export class CfOverlayRenderer {
         !f.world.is_day,
         f.world.volcanoes,
       )
+      unanchor(ground)
       const floodView = { ...f.bounds, ox: f.ox, oy: f.oy }
       paintFloodFront(ground, f.world.grid.tiles, floodView, f.t)
       paintFireGlow(ground, f)
@@ -407,6 +409,7 @@ export class CfOverlayRenderer {
       if (detailed) paintStars(ground, f.bounds, f.ox, f.oy, f.t, nightLevel(f.world))
       const { c0, c1, r0, r1 } = f.bounds
       const win = { x0: c0, y0: r0, x1: c1, y1: r1 }
+      hover(ground, 3)
       if (extras.people) this.dust.observeSlots(extras.people, f.t, win)
       this.dust.paint(ground, f.ox, f.oy, f.t)
       const animals = f.world.viewport_animals ?? f.world.animals ?? []
@@ -416,6 +419,7 @@ export class CfOverlayRenderer {
         win,
       )
       this.animalDust.paint(ground, f.ox, f.oy, f.t)
+      hover(ground, 14)
       if (detailed && vegetationSeason(terrainSeason(f.world)) === 'autumn') {
         const { c0, c1, r0, r1 } = f.bounds
         paintFallingLeaves(
@@ -434,13 +438,16 @@ export class CfOverlayRenderer {
           1,
         )
       }
+      unanchor(ground)
       const dew = dewLevel(f.world)
       if (dew > 0 && vegetationSeason(terrainSeason(f.world)) !== 'winter') {
         paintDew(ground, f.bounds, f.ox, f.oy, f.t, dew, f.world.grid.tiles)
       }
       const night = nightLevel(f.world)
       if (detailed && night > 0 && vegetationSeason(terrainSeason(f.world)) === 'summer') {
+        hover(ground, 9)
         paintFireflies(ground, f.bounds, f.ox, f.oy, f.t, night, f.world.grid.tiles)
+        unanchor(ground)
       }
       this.paintContested(ground, f)
       this.ground.end()
@@ -581,11 +588,27 @@ export class CfOverlayRenderer {
       )
         continue
       const heading = v.next ? ([v.next[0] - v.x, v.next[1] - v.y] as const) : null
-      anchor(ctx, x, y + 3)
+      const tier = eraTier(v.era)
+      const style = trainStyle(tier)
+      travel(ctx, {
+        kind: v.kind === 'automobile' ? 'bus' : v.kind,
+        x,
+        y,
+        dir: heading ? Math.atan2(heading[1], heading[0]) : 0,
+        moving: !!v.sailing,
+        loaded: (v.cargo ?? 0) > 0,
+        ...(v.kind === 'train' && {
+          paint: style.engine,
+          load: style.car,
+          trim: style.trim,
+          steam: tier < 6,
+        }),
+      })
       if (v.kind === 'automobile') drawShuttle(ctx, x, y, heading)
       else if (v.kind === 'cart') drawCart(ctx, x, y, heading, (v.cargo ?? 0) > 0, !!v.sailing, t)
-      else drawTrain(ctx, x, y, heading, eraTier(v.era), !!v.sailing, t)
+      else drawTrain(ctx, x, y, heading, tier, !!v.sailing, t)
     }
+    unanchor(ctx)
   }
 
   // ── atmosphere ─────────────────────────────────────────────────────────────

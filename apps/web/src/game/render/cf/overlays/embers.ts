@@ -1,3 +1,4 @@
+import { anchor, unanchor } from '../../voxel/anchors'
 import { TILE } from '../../../model/palette'
 import { TILE_ID } from '../../../model/terrain-ids'
 import { unitHash } from './weather-fx'
@@ -70,6 +71,7 @@ function paintEmberCells(
     const cx = col * TILE + TILE / 2
     const cy = row * TILE + TILE * 0.3
     const seed = (col + view.ox) * 7919 + (row + view.oy) * 104729
+    anchor(ctx, cx, cy + 2)
     for (let e = 0; e < perCell; e++) {
       const pose = emberAt(seed, e, t, cx, cy)
       ctx.globalAlpha = Math.min(1, heat) * (1 - pose.age) * 0.9
@@ -88,6 +90,7 @@ function paintEmberCells(
       }
     }
   }
+  unanchor(ctx)
   ctx.restore()
 }
 

@@ -8,6 +8,9 @@ import { lightningFlash } from '../cf/overlays/weather-fx'
 import { peopleLabelSource } from '../cf/picking'
 import { Effects, Flames, Weather } from './fx'
 import { Folk } from './folk'
+import { Sprouts } from './sprouts'
+import { buildPuff, buildRide, rideKey } from './vehicles'
+import { buildCone, mouthsOf, Plumes, VENT, type Mouth } from './volcano'
 import { QualityControl } from './quality'
 import {
   exposedLayer,
@@ -40,6 +43,9 @@ const SQUARE =
 /** Kinds drawn from above: they lie on the ground, one voxel thick. */
 const LYING =
   /^(Plaza|Pond|Garden|Orchard|Vineyard|MushroomFarm|Reservoir|SolarArray|Aquaculture|Cemetery|PlayGround|ParkingLot|Dock|Harbou?r|Road|Bridge|Field|Farm$)/
+
+/** Of those, the ones with things drawn standing in rows on them. */
+const STANDING = /^(Orchard|Vineyard|MushroomFarm|Cemetery|PlayGround|ParkingLot)/
 
 interface Batch {
   mesh: THREE.InstancedMesh
@@ -76,6 +82,10 @@ export class VoxelScene {
   readonly effects = new Effects()
   private readonly weather = new Weather()
   private readonly flames = new Flames()
+  private readonly plumes = new Plumes()
+  private readonly sprouts = new Sprouts(modelMaterial(false, 'map'), modelDepthMaterial('map'))
+  private mouths: Mouth[] = []
+  private conesKey = ''
   readonly quality = new QualityControl()
   /** The ground in view, in the camera's turned frame: across at the far and near edges, and both edges. */
   private view = { x: 0, y: 0, c: 1, s: 0, far: 0, near: 0, wFar: 0, wNear: 0, key: '', stamp: 0 }
@@ -121,7 +131,15 @@ export class VoxelScene {
     this.land = new THREE.Mesh(this.ground.geometry, groundMaterial(this.ground.texture))
     this.land.receiveShadow = this.land.castShadow = true
     this.land.frustumCulled = false
-    this.scene.add(this.land, this.folk.root, this.effects.root, this.weather.mesh, this.flames.mesh)
+    this.scene.add(
+      this.land,
+      this.folk.root,
+      this.effects.root,
+      this.weather.mesh,
+      this.flames.mesh,
+      this.plumes.mesh,
+      this.sprouts.mesh,
+    )
     this.applyQuality()
   }
 
@@ -153,6 +171,8 @@ export class VoxelScene {
     this.effects.dispose()
     this.weather.dispose()
     this.flames.dispose()
+    this.plumes.dispose()
+    this.sprouts.dispose()
     for (const t of this.pickTargets.values()) t.dispose()
     for (const b of this.batches.values()) {
       b.mesh.geometry.dispose()
@@ -182,6 +202,9 @@ export class VoxelScene {
     this.owed = false
 
     const region = voxelRegion(cam, world.grid.width, world.grid.height, dims)
+    // The small things rise out of the ground picture part of the way in, and sink back into it on the way out.
+    const enough = this.quality.now.coarse !== 'always'
+    this.ground.bare = enough && pop > (this.ground.bare ? 0.08 : 0.15)
     const g = this.ground
     if (
       region.c0 !== g.region.c0 ||
@@ -199,6 +222,9 @@ export class VoxelScene {
     uniforms.uMorph.value = smooth(0.1, 0.4, pop)
     this.aim(cam, dims, pop)
     this.place(world)
+    this.sprouts.update(world, this.ground, this.ground.bare)
+    this.volcanoes(world, now)
+    this.traffic(now)
     const q = this.quality.now
     const high = (x: number, y: number) => g.heightAt(x, y)
     const near = (x: number, y: number) => this.inView(x, y, 40)
@@ -359,6 +385,7 @@ export class VoxelScene {
         near.push({ d: Math.hypot(props.x[i] - cam.x, props.y[i] - cam.y), x: props.x[i], y: props.y[i] })
       }
     for (const f of this.flames.fires) near.push({ d: Math.hypot(f.x - cam.x, f.y - cam.y), ...f })
+    for (const m of this.mouths) near.push({ d: Math.hypot(m.x - cam.x, m.z - cam.y), x: m.x, y: m.z })
     near.sort((a, b) => a.d - b.d)
     this.fires.forEach((l, i) => {
       const f = near[i]
@@ -442,9 +469,14 @@ export class VoxelScene {
       own.set(mesh, mesh.material)
       mesh.material = m
     }
-    const shown = [this.effects.root, this.weather.mesh, this.flames.mesh, this.folk.root].map(
-      (o) => [o, o.visible] as const,
-    )
+    const shown = [
+      this.effects.root,
+      this.weather.mesh,
+      this.flames.mesh,
+      this.plumes.mesh,
+      this.sprouts.mesh,
+      this.folk.root,
+    ].map((o) => [o, o.visible] as const)
     for (const [o] of shown) o.visible = false
     this.folk.root.visible = true
     const blobs = this.folk.root.children[0]
@@ -529,7 +561,7 @@ export class VoxelScene {
       const b = byId.get(layer.ids[i])
       const kind = b ? normKind(b.kind) : ''
       const [, fh] = b ? resolveBuildingFootprint(b) : [1, 1]
-      if (LYING.test(kind)) return { shape: 'extrude', depth: -1, glow: 0 }
+      if (LYING.test(kind)) return { shape: STANDING.test(kind) ? 'planted' : 'relief', depth: -1, glow: 0 }
       if (LATHE.test(kind)) return { shape: 'lathe', depth: 0, glow: 1 }
       if (SQUARE.test(kind)) return { shape: 'square', depth: 0, glow: 1 }
       return { shape: 'extrude', depth: Math.max(3, fh * TILE - 1), glow: 1 }
@@ -540,7 +572,7 @@ export class VoxelScene {
     this.group('afloat', false, () => ({ shape: 'extrude', depth: 7, glow: 0 }))
     this.group('animals', true, (layer, i) => ({
       shape: 'extrude',
-      depth: 3,
+      depth: Math.max(2, Math.min(6, Math.round(layer.h[i] * 0.4))),
       glow: 0,
       flip: (layer.flags[i] & SPRITE_FLIP_X) !== 0,
     }))
@@ -556,6 +588,95 @@ export class VoxelScene {
     this.group('people', true, (layer, i) => (i < folk && morphing ? flat(layer, i) : null))
     this.group('people', true, (layer, i) => (i < folk ? null : flat(layer, i)), 'rafts')
     if (this.models.size > 1400) this.prune()
+  }
+
+  /** Cars, carts, caravans and trains, each a solid pointing the way it goes, once people are solid too. */
+  private traffic(now: number) {
+    let g = this.groups.get('traffic')
+    if (!g) this.groups.set('traffic', (g = { key: '', used: new Set() }))
+    for (const k of g.used) this.batches.get(k)!.n = 0
+    const used = new Set<string>()
+    const put = (id: string, make: () => VoxelModel, x: number, z: number, level: number) => {
+      let model = this.models.get(id)
+      if (!model) this.models.set(id, (model = make()))
+      const batch = this.batch(id, model, true, 'traffic')
+      this.m4.setPosition(x, 0, z)
+      batch.mesh.setMatrixAt(batch.n, this.m4)
+      batch.ground.setX(batch.n++, level)
+      used.add(id)
+    }
+    const pop = voxelState.pop
+    if (uniforms.uMorph.value > 0.15)
+      for (const name of ['fx-lanes', 'fx-traffic'])
+        for (const r of exposedLayer(name)?.anchors?.rides ?? []) {
+          if (!this.inView(r.x, r.y, 50)) continue
+          const step = !!r.moving && Math.floor(now / 190 + r.x * 0.1) % 2 === 1
+          const level = this.ground.heightAt(r.x, r.y, true)
+          this.m4.makeRotationY(-r.dir)
+          put(rideKey(r, step), () => buildRide(r, step), r.x, r.y, level)
+          if (r.kind !== 'train' || !r.steam || !r.moving) continue
+          for (let k = 0; k < 6; k++) {
+            const age = (now / 1500 + k / 6) % 1
+            const size = (1.2 + age * 2.6) * Math.min(1, (1 - age) * 3)
+            const back = 3.8 - age * 24
+            this.m4.makeScale(size, size, size)
+            put(
+              'ride|puff',
+              buildPuff,
+              r.x + Math.cos(r.dir) * back,
+              r.y + Math.sin(r.dir) * back,
+              level + (12 + age * 13) * Math.max(0.01, pop),
+            )
+          }
+        }
+    for (const k of new Set([...g.used, ...used])) {
+      const b = this.batches.get(k)!
+      b.mesh.count = b.n
+      b.mesh.visible = b.n > 0
+      b.mesh.instanceMatrix.needsUpdate = b.ground.needsUpdate = true
+    }
+    g.used = used
+  }
+
+  /** The volcanoes and vents of the region, each its own solid, and where they smoke. */
+  private volcanoes(world: WorldState, now: number) {
+    const ground = this.ground
+    // Vents open and close with the ground, which is looked over a few times a second at most.
+    const key = `${ground.revision}|${Math.floor(now / 1000)}`
+    if (key === this.conesKey) return
+    this.conesKey = key
+    let g = this.groups.get('cones')
+    if (!g) this.groups.set('cones', (g = { key: '', used: new Set() }))
+    for (const k of g.used) this.batches.get(k)!.n = 0
+    const used = new Set<string>()
+    const put = (id: string, make: () => VoxelModel, x: number, z: number, foot: number) => {
+      let model = this.models.get(id)
+      if (!model) this.models.set(id, (model = make()))
+      const batch = this.batch(id, model, false, 'cones')
+      // At the switch it is as flat as its picture, standing on the picture's foot.
+      batch.mesh.setMatrixAt(batch.n, this.m4.makeTranslation(x, 0, foot))
+      batch.ground.setX(batch.n++, ground.levelAt(x, z))
+      used.add(id)
+    }
+    this.mouths = mouthsOf(world, ground.region, ground.cones)
+    for (const c of ground.cones) {
+      const seed = Math.abs(Math.round(c.x * 7 + c.z * 3)) % 89
+      const make = () => {
+        const m = buildCone(c, seed)
+        m.geometry.translate(0, 0, c.z - c.foot)
+        return m
+      }
+      put(`cone|${c.id}|${c.erupting}`, make, c.x, c.z, c.foot)
+    }
+    for (const m of this.mouths) if (m.size < 1) put('cone|vent', () => buildCone(VENT, 5, 1), m.x, m.z, m.z)
+    for (const k of new Set([...g.used, ...used])) {
+      const b = this.batches.get(k)!
+      b.mesh.count = b.n
+      b.mesh.visible = b.n > 0
+      b.mesh.instanceMatrix.needsUpdate = b.ground.needsUpdate = true
+    }
+    g.used = used
+    this.plumes.update(this.mouths, (x, y) => ground.heightAt(x, y))
   }
 
   /** Which version of a still thing to draw: '' as the map shows it, '+l' without ink lines, '+c' in big voxels. */
@@ -635,7 +756,7 @@ export class VoxelScene {
       if (spec.depth < 0) {
         // Drawn from above: tip it over so it lies on its plot.
         this.m4.makeRotationX(-Math.PI / 2)
-        this.m4.setPosition(x, 1.02, foot)
+        this.m4.setPosition(x, 0.3, foot)
       } else if (yaw) this.m4.makeRotationY(yaw).setPosition(x, 0, foot)
       else this.m4.makeTranslation(x, 0, foot)
       batch.mesh.setMatrixAt(batch.n, this.m4)

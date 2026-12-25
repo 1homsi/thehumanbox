@@ -7,6 +7,8 @@ import { TILE_ID, isWaterTile } from '../../model/terrain-ids'
 import { paintTerritoryBorders } from '../cf/overlays/paint-ground'
 import { useUIStore } from '../../../state/store'
 import { mountainHeights } from '../mountains'
+import { coneHeight, conesOf, type Cone } from './volcano'
+import { SCATTER } from './sprouts'
 import { exposedLayer, voxelTerrain, REGION_H, REGION_W } from './bridge'
 
 /** The map's ground layers, bottom to top: everything that lies on the land rather than standing on it. */
@@ -25,6 +27,9 @@ const FLAT_LAYERS = [
   'landuse',
   'yards',
 ]
+
+/** Kind of a low step in the grass: turf in the same light as the top, or the plain shows dark slits. */
+const SOFT_STEP = 3
 
 export interface Region {
   c0: number
@@ -55,9 +60,13 @@ export class Ground {
   private gh = REGION_H
   heights = new Float32Array(REGION_W * REGION_H)
   revision = 0
+  /** The volcanoes standing in the region. */
+  cones: Cone[] = []
   private readonly ctx: CanvasRenderingContext2D
   private tilesetData: { image: unknown; data: ImageData } | null = null
   private territory: unknown = null
+  /** The small things on the land stand as solids: their marks are left out of the picture. */
+  bare = false
   private paintKey = ''
   private meshKey = ''
   private mountain: { tiles: unknown; h: Uint8Array } | null = null
@@ -86,7 +95,22 @@ export class Ground {
     const c = Math.floor(x / TILE) - this.region.c0
     const r = Math.floor(y / TILE) - this.region.r0
     if (c < 0 || r < 0 || c >= this.gw || r >= this.gh) return 0
-    return this.heights[r * this.gw + c]
+    let h = this.heights[r * this.gw + c]
+    // On a volcano: people, trees and smoke stand on its flank.
+    for (const v of this.cones)
+      if (Math.abs(x - v.x) < v.base && Math.abs(y - v.z) < v.base)
+        h = Math.max(h, this.levelAt(v.x, v.z) + coneHeight(v, Math.hypot(x - v.x, y - v.z)))
+    return h
+  }
+
+  /** The plain ground at a map point, whatever stands on it. */
+  levelAt(x: number, y: number): number {
+    const c = Math.floor(x / TILE) - this.region.c0
+    const r = Math.floor(y / TILE) - this.region.r0
+    // A volcano's middle may lie just outside the region.
+    return this.heights[
+      Math.max(0, Math.min(this.gh - 1, r)) * this.gw + Math.max(0, Math.min(this.gw - 1, c))
+    ]
   }
 
   /** Makes room for a bigger or smaller screen's worth of land; true when that changed. */
@@ -108,15 +132,20 @@ export class Ground {
     key += `|${voxelTerrain.current?.revision}`
     const ui = useUIStore.getState()
     key += `|${ui.focus}|${ui.viewFlags.territory ? 1 : 0}`
+    const cones = conesOf(world, region)
+    const coneKey = cones.map((v) => `${v.id}${v.erupting}`).join(' ')
+    key += `|${coneKey}|${this.bare}`
     if (key === this.paintKey && this.territory === world.territory) return false
     this.territory = world.territory
     this.paintKey = key
     this.region = region
+    this.cones = cones
     this.paint(world)
     const hits = exposedLayer('hits')?.layer
-    const meshKey = `${region.c0},${region.r0}|${voxelTerrain.current?.revision}|${hits?.count}|${world.buildings?.length}`
+    const meshKey = `${region.c0},${region.r0}|${voxelTerrain.current?.revision}|${hits?.count}|${world.buildings?.length}|${coneKey}`
     if (moved || meshKey !== this.meshKey) {
       this.meshKey = meshKey
+      this.cones = cones
       this.level(world)
       this.mesh(world)
       this.revision++
@@ -173,7 +202,8 @@ export class Ground {
     ctx.translate(-c0 * TILE, -r0 * TILE)
     for (const name of FLAT_LAYERS) {
       const layer = exposedLayer(name)?.layer
-      if (layer?.visible) this.drawLayer(ctx, layer)
+      if (!layer?.visible || (this.bare && (SCATTER as readonly string[]).includes(name))) continue
+      this.drawLayer(ctx, layer, this.bare && name === 'mountains')
     }
     const ui = useUIStore.getState()
     if (ui.viewFlags.territory) {
@@ -184,7 +214,8 @@ export class Ground {
     this.texture.needsUpdate = true
   }
 
-  drawLayer(ctx: CanvasRenderingContext2D, layer: SpriteLayer) {
+  /** `clear` leaves out the rock a volcano stands on: its black outline would show round the cone. */
+  drawLayer(ctx: CanvasRenderingContext2D, layer: SpriteLayer, clear = false) {
     const { c0, r0, c1, r1 } = this.region
     for (let i = 0; i < layer.count; i++) {
       const f = layer.flags[i]
@@ -194,6 +225,8 @@ export class Ground {
       const x = layer.x[i] - w / 2
       const y = layer.y[i] - h / 2
       if (x > c1 * TILE || y > r1 * TILE || x + w < c0 * TILE || y + h < r0 * TILE) continue
+      if (clear && this.cones.some((v) => Math.hypot(v.x - layer.x[i], v.z - layer.y[i]) < v.base + TILE * 3))
+        continue
       const c = layer.color[i]
       ctx.globalAlpha = (c & 255) / 255
       if (f & SPRITE_UNTEXTURED) {
@@ -290,6 +323,16 @@ export class Ground {
         }
         H[i] = v
       }
+    // A volcano is its own mountain: the land under it is level, whatever rock the map shows there.
+    for (const v of this.cones) {
+      const near = Math.ceil(v.base / TILE)
+      const vc = Math.floor(v.x / TILE) - c0
+      const vr = Math.floor(v.z / TILE) - r0
+      for (let r = Math.max(0, vr - near); r <= Math.min(this.gh - 1, vr + near); r++)
+        for (let c = Math.max(0, vc - near); c <= Math.min(this.gw - 1, vc + near); c++)
+          if (shore[r * this.gw + c] && Math.hypot(c - vc, r - vr) * TILE < v.base + TILE)
+            H[r * this.gw + c] = 0
+    }
     // A building stands level: its plot takes the height of the ground at its door.
     const hits = exposedLayer('hits')?.layer
     if (hits)
@@ -341,6 +384,8 @@ export class Ground {
             : 0
       }
     /** Rock sides take the middle of the tile: its rim is the flat map's black outline. */
+    const step = (kind: number, top: number, low: number) =>
+      kind === 0 && low >= 0 && top - low <= 2 ? SOFT_STEP : kind
     const rim = (kind: number) => (kind === 1 ? T / 2 : 0.5)
     // Tops: the largest rectangles of one height and kind.
     const done = new Uint8Array(cols * rows)
@@ -399,7 +444,7 @@ export class Ground {
                 [0, 0, 1],
                 [u, v, u, v, U, v, U, v],
                 top,
-                kind,
+                step(kind, top, low),
               )
             else
               quad(
@@ -407,7 +452,7 @@ export class Ground {
                 [0, 0, -1],
                 [U, v, U, v, u, v, u, v],
                 top,
-                kind,
+                step(kind, top, low),
               )
           }
           c += w
@@ -440,7 +485,7 @@ export class Ground {
                 [1, 0, 0],
                 [u, V, u, V, u, v, u, v],
                 top,
-                kind,
+                step(kind, top, low),
               )
             else
               quad(
@@ -448,7 +493,7 @@ export class Ground {
                 [-1, 0, 0],
                 [u, v, u, v, u, V, u, V],
                 top,
-                kind,
+                step(kind, top, low),
               )
           }
           r += d

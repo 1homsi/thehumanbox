@@ -1,5 +1,5 @@
 import { SPRITE_UNTEXTURED, type SpriteLayer } from 'xipjs'
-import { AnchorTrack } from '../../voxel/anchors'
+import { AnchorTrack, type Ride } from '../../voxel/anchors'
 import { packRgba, parseColor } from './color'
 import { CELL, FILL, FRAME_DISC, type GradientStop, type ShapeAtlas } from './shape-atlas'
 import { fontMetrics, type GlyphSet, type Weight } from './glyph-atlas'
@@ -148,10 +148,15 @@ export class SpriteRecorder {
     this.height = height
   }
 
+  ride(ride: Ride): void {
+    this.shapeAnchors.rides.push(ride)
+  }
+
   /** Start a frame: forget last frame's sprites and reset the canvas state. */
   begin(view: RecorderView): void {
     this.view = view
     this.hover(0)
+    this.shapeAnchors.rides.length = 0
     this.shapeLayer.clear()
     this.textLayer.clear()
     this.a = 1
