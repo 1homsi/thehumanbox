@@ -12,7 +12,7 @@ fn house_world() -> (Simulation, u32) {
     }
     sim.organisms
         .retain(|o| (o.x - 102.0).det_hypot(o.y - 102.0) > 40.0);
-    sim.wildlife.animals.clear();
+    sim.wildlife.clear_animals();
     let mut house = Building::new(900, BuildingKind::House, 101, 101, None, 1);
     house.condition = 1.0;
     sim.settlements.buildings.push(house);

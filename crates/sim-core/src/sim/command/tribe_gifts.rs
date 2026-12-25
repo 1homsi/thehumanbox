@@ -158,11 +158,7 @@ impl Simulation {
             .iter_mut()
             .filter(|o| o.alive && o.lineage_id == giver)
         {
-            let warmth = person
-                .lineage_attitudes
-                .entry(taker.to_string().into())
-                .or_insert(0.0);
-            *warmth = (*warmth + 0.2).min(1.0);
+            person.conflict.warm_to(taker.to_string().into(), 0.2);
         }
         let from = self
             .tribes
@@ -262,7 +258,8 @@ mod tests {
         );
         assert!(
             sim.organisms[0]
-                .lineage_attitudes
+                .conflict
+                .attitudes()
                 .get("R1")
                 .copied()
                 .unwrap_or(0.0)

@@ -69,7 +69,7 @@ impl Simulation {
     /// The strongest living memories between each pair of tribes, `a` before `b` by id.
     pub(crate) fn relation_reasons_json(&self) -> Value {
         let mut pairs: BTreeMap<(&str, &str), Vec<Reason>> = BTreeMap::new();
-        for (holder, other, memories) in self.war.diplomacy.relations.rows() {
+        for (holder, other, memories) in self.war.diplomacy().relations.rows() {
             let pair = if holder < other {
                 (holder, other)
             } else {
@@ -111,10 +111,10 @@ impl Simulation {
 
     /// The wars being fought, newest first, then the last few to end.
     pub(crate) fn wars_json(&self) -> Value {
-        let mut active: Vec<&War> = self.war.diplomacy.wars.iter().filter(|w| w.active()).collect();
+        let mut active: Vec<&War> = self.war.diplomacy().wars.iter().filter(|w| w.active()).collect();
         active.sort_by_key(|w| Reverse((w.started_tick, w.id)));
         active.truncate(ACTIVE_WARS);
-        let mut ended: Vec<&War> = self.war.diplomacy.wars.iter().filter(|w| !w.active()).collect();
+        let mut ended: Vec<&War> = self.war.diplomacy().wars.iter().filter(|w| !w.active()).collect();
         ended.sort_by_key(|w| Reverse((w.ended_tick, w.id)));
         ended.truncate(ENDED_WARS);
         let row = |w: &War| {
@@ -179,7 +179,8 @@ mod tests {
 
     fn quiet() -> Simulation {
         let mut sim = Simulation::new(5);
-        sim.war.diplomacy = Default::default();
+        *sim.war.scenario() = Default::default();
+        sim.tribes.crowns = Default::default();
         sim.tribes.lineage_unrest.clear();
         sim
     }
@@ -228,7 +229,7 @@ mod tests {
         sim.remember("east", "west", MemoryKind::Border, -0.1);
         assert_eq!(sim.relation_reasons_json().as_array().unwrap().len(), 1);
         for _ in 0..12 {
-            sim.war.diplomacy.relations.fade();
+            sim.war.scenario().relations.fade();
         }
         assert_eq!(sim.relation_reasons_json(), json!([]));
     }
@@ -236,7 +237,7 @@ mod tests {
     #[test]
     fn raids_from_a_save_that_did_not_count_them_go_without_a_number() {
         let mut sim = quiet();
-        sim.war.diplomacy.relations = serde_json::from_value(json!([
+        sim.war.scenario().relations = serde_json::from_value(json!([
             { "holder": "east", "other": "west", "memory": [{ "kind": "raid", "weight": -0.5, "tick": 9 }] }
         ]))
         .unwrap();
@@ -264,7 +265,7 @@ mod tests {
         for i in 0..ENDED_WARS as u64 + 3 {
             sim.tick_count = 100 + i;
             let wi = sim.declare_war("river", "hill", CasusBelli::Water, [5, 6]);
-            let war = &mut sim.war.diplomacy.wars[wi];
+            let war = &mut sim.war.scenario().wars[wi];
             war.ended_tick = Some(200 + i);
             war.outcome = Some(WarOutcome::BorderChange);
             war.winner = Some("river".into());
@@ -273,8 +274,8 @@ mod tests {
         }
         sim.tick_count = 300;
         let wi = sim.declare_war("hill", "ford", CasusBelli::Revenge, [9, 9]);
-        sim.war.diplomacy.wars[wi].allies.push("river".into());
-        sim.war.diplomacy.wars[wi].score = -1;
+        sim.war.scenario().wars[wi].allies.push("river".into());
+        sim.war.scenario().wars[wi].score = -1;
         let wars = sim.wars_json();
         let wars = wars.as_array().unwrap();
         assert_eq!(wars.len(), 1 + ENDED_WARS);

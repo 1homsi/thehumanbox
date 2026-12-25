@@ -1,8 +1,8 @@
 use crate::hashing::FxHashMap as HashMap;
 use crate::organism::organism::Hot;
-use crate::sim::economy::goods::Specialty;
 use crate::sim::nature::world_events::push_event;
 use crate::sim::people::age_stage::AgeStage;
+use crate::sim::people::specialty::Specialty;
 use crate::sim::settlements::buildings::BuildingKind;
 use crate::sim::settlements::construction::*;
 use crate::sim::simulation::Simulation;
@@ -150,7 +150,8 @@ pub(crate) fn tick_age_stages(sim: &mut Simulation) {
                 } else {
                     trust
                 };
-                org.piety = (org.piety + change).clamp(0., 1.);
+                org.heritage
+                    .devotion((org.heritage.piety() + change).clamp(0., 1.));
                 org.memories.insert(
                     MemoryEntry::new(MemoryKind::Fact, story, tick)
                         .with_salience(0.85)
@@ -275,7 +276,7 @@ fn staff_projects(sim: &mut Simulation) {
     for retrain in [false, true] {
         for o in &mut sim.organisms {
             if o.specialty.is_some() != retrain
-                || travelling_for_work(&sim.farming.land, o.id.as_str())
+                || travelling_for_work(sim.farming.land(), o.id.as_str())
                 || o.aspiration == "wanderer"
                 || !can_work_on_construction(o)
             {
@@ -355,7 +356,7 @@ pub(crate) fn tick_specialties(sim: &mut Simulation) {
                 && o.age_stage() == AgeStage::Adult
                 && o.specialty.is_none()
                 && o.aspiration != "wanderer"
-                && !travelling_for_work(&sim.farming.land, o.id.as_str())
+                && !travelling_for_work(sim.farming.land(), o.id.as_str())
             {
                 Some((
                     i,
@@ -365,7 +366,7 @@ pub(crate) fn tick_specialties(sim: &mut Simulation) {
                     o.traits.aggression,
                     o.traits.social_tendency,
                     o.lineage_id.to_string(),
-                    o.discoveries.has(Hot::Writing),
+                    o.knowledge.discoveries().has(Hot::Writing),
                 ))
             } else {
                 None
@@ -488,7 +489,7 @@ pub(crate) fn tick_merchant_drift(sim: &mut Simulation) {
         let org = &sim.organisms[i];
         if !org.alive
             || org.age_stage() != AgeStage::Adult
-            || travelling_for_work(&sim.farming.land, org.id.as_str())
+            || travelling_for_work(sim.farming.land(), org.id.as_str())
             || org.traits.social_tendency < MERCHANT_DRIFT_SOCIAL
         {
             continue;
@@ -734,15 +735,15 @@ pub(crate) fn tick_aspirations(sim: &mut Simulation) {
             "warrior"
         } else if t.social_tendency > 0.68 {
             "connector"
-        } else if t.resilience > 0.65 && o.literacy > 0.30 && t.aggression < 0.35 {
+        } else if t.resilience > 0.65 && o.knowledge.literacy() > 0.30 && t.aggression < 0.35 {
             "healer"
         } else if t.curiosity > 0.55 && t.aggression < 0.30 && t.social_tendency < 0.55 {
             "artist"
         } else if t.resilience > 0.68 {
             "builder"
-        } else if o.piety > 0.4 {
+        } else if o.heritage.piety() > 0.4 {
             "devout"
-        } else if o.literacy > 0.35 {
+        } else if o.knowledge.literacy() > 0.35 {
             "sage"
         } else {
             "provider"
@@ -942,7 +943,7 @@ pub(crate) fn tick_education(sim: &mut Simulation) {
         for o in sim.organisms.iter() {
             // Basic readers can teach letters even before advanced readers
             // graduate. No lesson can take a pupil past the tutor's level.
-            if o.literacy >= 0.35
+            if o.knowledge.literacy() >= 0.35
                 && o.age_stage().can_teach()
                 && can_study(o)
                 && o.water_ticks == 0
@@ -951,7 +952,7 @@ pub(crate) fn tick_education(sim: &mut Simulation) {
                     .get(&o.lineage_id)
                     .is_some_and(|sites| sites.iter().any(|s| s.2 == BuildingKind::School))
             {
-                readers.add(o.lineage_id, (o.x, o.y), o.literacy);
+                readers.add(o.lineage_id, (o.x, o.y), o.knowledge.literacy());
             }
         }
     }
@@ -980,12 +981,13 @@ pub(crate) fn tick_education(sim: &mut Simulation) {
             }
         }
         let studying = university.is_some()
-            && org.literacy >= 0.7
+            && org.knowledge.literacy() >= 0.7
             && org.age_stage() == AgeStage::Adult
-            && org.degrees.len() < 3;
+            && org.knowledge.degrees().len() < 3;
         if school.is_some() && !studying && org.age_stage() != AgeStage::Infant {
-            org.schooling_ticks = org.schooling_ticks.saturating_add(300);
-            org.literacy = (org.literacy + if school == Some(true) { 0.09 } else { 0.05 }).min(1.0);
+            org.knowledge.attend_school(300);
+            org.knowledge
+                .practise_reading(if school == Some(true) { 0.09 } else { 0.05 }, 1.0);
             if matches!(org.age_stage(), AgeStage::Child | AgeStage::Teen) {
                 org.think(
                     if school == Some(true) {
@@ -997,35 +999,37 @@ pub(crate) fn tick_education(sim: &mut Simulation) {
                 );
             }
         } else if !studying
-            && org.literacy < 0.5
+            && org.knowledge.literacy() < 0.5
             && org.age_stage() != AgeStage::Infant
             && can_study(org)
             && org.sickness.infection() < 0.4
             && org.water_ticks == 0
             && readers
-                .take_lesson(org.lineage_id, (org.x, org.y), org.literacy)
+                .take_lesson(org.lineage_id, (org.x, org.y), org.knowledge.literacy())
                 .is_some_and(|tutor| {
-                    org.literacy = (org.literacy + 0.035).min(tutor).min(0.5);
+                    let learned = (org.knowledge.literacy() + 0.035).min(tutor).min(0.5);
+                    org.knowledge.set_literacy(learned);
                     true
                 })
         {
             org.think("practicing reading with a neighbor", tick);
-        } else if org.discoveries.has(Hot::Language) || org.discoveries.has(Hot::Writing) {
-            let cap = if org.discoveries.has(Hot::Writing) {
+        } else if org.knowledge.discoveries().has(Hot::Language)
+            || org.knowledge.discoveries().has(Hot::Writing)
+        {
+            let cap = if org.knowledge.discoveries().has(Hot::Writing) {
                 0.6
             } else {
                 0.35
             };
-            if org.literacy < cap {
-                org.literacy = (org.literacy + 0.004).min(cap);
+            if org.knowledge.literacy() < cap {
+                org.knowledge.practise_reading(0.004, cap);
             }
         }
         if studying {
-            org.university_ticks =
-                org.university_ticks
-                    .saturating_add(if university == Some(true) { 300 } else { 150 });
-            if org.university_ticks >= 1800 {
-                org.university_ticks = 0;
+            org.knowledge
+                .study(if university == Some(true) { 300 } else { 150 });
+            if org.knowledge.university_ticks() >= 1800 {
+                org.knowledge.graduate();
                 let era = sim
                     .tribes
                     .lineage_eras
@@ -1074,7 +1078,7 @@ fn pick_degree(era: Era, org: &crate::organism::organism::Organism) -> &'static 
     if era >= Era::Modern {
         opts.push("science");
     }
-    opts.retain(|&d| !org.degrees.iter().any(|earned| earned == d));
+    opts.retain(|&d| !org.knowledge.degrees().iter().any(|earned| earned == d));
     let preferred = preferred_subject(org.specialty.as_deref().unwrap_or(&org.aspiration));
     if opts.contains(&preferred) {
         return preferred;
@@ -1121,7 +1125,7 @@ mod education_tests {
             o.max_age = 4000;
             o.energy = 0.9;
             o.hydration = 0.9;
-            o.literacy = 0.8;
+            o.knowledge.set_literacy(0.8);
             o.specialty = None;
         }
         s.organisms[1].specialty = Some("teacher".into());
@@ -1136,24 +1140,24 @@ mod education_tests {
     #[test]
     fn neighborhood_reading_needs_a_local_reader_and_an_open_school() {
         let mut s = campus(BuildingKind::School);
-        s.organisms[0].literacy = 0.1;
+        s.organisms[0].knowledge.set_literacy(0.1);
         s.organisms[0].x = 120.;
         s.organisms[1].x = 121.;
         tick_education(&mut s);
-        assert_eq!(s.organisms[0].literacy, 0.135);
-        assert_eq!(s.organisms[0].schooling_ticks, 0);
+        assert_eq!(s.organisms[0].knowledge.literacy(), 0.135);
+        assert_eq!(s.organisms[0].knowledge.schooling_ticks(), 0);
         s.organisms[1].x = 130.;
         tick_education(&mut s);
         s.organisms[1].x = 121.;
         s.settlements.buildings[0].damage = 0.7;
         tick_education(&mut s);
-        assert!(s.organisms[0].literacy < 0.15);
+        assert!(s.organisms[0].knowledge.literacy() < 0.15);
         s.settlements.buildings[0].damage = 0.;
-        s.organisms[0].literacy = 0.34;
-        s.organisms[1].literacy = 0.35;
+        s.organisms[0].knowledge.set_literacy(0.34);
+        s.organisms[1].knowledge.set_literacy(0.35);
         tick_education(&mut s);
-        assert_eq!(s.organisms[0].literacy, 0.35);
-        assert_eq!(s.organisms[0].schooling_ticks, 0);
+        assert_eq!(s.organisms[0].knowledge.literacy(), 0.35);
+        assert_eq!(s.organisms[0].knowledge.schooling_ticks(), 0);
     }
 
     #[test]
@@ -1205,12 +1209,12 @@ mod education_tests {
         s.settlements.buildings[0].damage = 0.;
         s.organisms[0].lineage_id = "pine".into();
         tick_education(&mut s);
-        assert_eq!(s.organisms[0].schooling_ticks, 0);
+        assert_eq!(s.organisms[0].knowledge.schooling_ticks(), 0);
         s.organisms[0].lineage_id = "oak".into();
         s.organisms[0].age = 650;
         tick_education(&mut s);
-        assert_eq!(s.organisms[0].schooling_ticks, 300);
-        assert!(s.organisms[0].literacy > 0.88);
+        assert_eq!(s.organisms[0].knowledge.schooling_ticks(), 300);
+        assert!(s.organisms[0].knowledge.literacy() > 0.88);
     }
 
     #[test]
@@ -1221,10 +1225,10 @@ mod education_tests {
         for day in 0..18 {
             s.tick_count = DAY_LENGTH * day + DAY_LENGTH / 2;
             tick_education(&mut s);
-            assert_eq!(s.organisms[0].degrees.len(), ((day + 1) / 6) as usize);
+            assert_eq!(s.organisms[0].knowledge.degrees().len(), ((day + 1) / 6) as usize);
         }
         let graduate = &s.organisms[0];
-        assert_eq!(graduate.degrees[0], "medicine");
+        assert_eq!(graduate.knowledge.degrees()[0], "medicine");
         assert!(graduate.skills.level(Skill::Healing) > 0.);
         assert_eq!(
             graduate
@@ -1270,15 +1274,15 @@ mod apprentice_tests {
             sim.adjust_faith("lin", 1, kind);
             let mut teen = person("teen", 3000, 10., 10.);
             teen.birth_tick = 100;
-            teen.piety = 0.5;
+            teen.heritage.devotion(0.5);
             sim.organisms = vec![teen];
             sim.tick_count = 3100;
             tick_age_stages(&mut sim);
-            let belief = sim.organisms[0].piety;
+            let belief = sim.organisms[0].heritage.piety();
             assert_ne!(belief, 0.5);
             assert_eq!(belief > 0.5, positive);
             tick_age_stages(&mut sim);
-            assert_eq!(sim.organisms[0].piety, belief);
+            assert_eq!(sim.organisms[0].heritage.piety(), belief);
         }
     }
 

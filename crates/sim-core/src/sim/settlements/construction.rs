@@ -11,6 +11,7 @@ use crate::sim::simulation::civ_tick::lineage_era;
 use crate::sim::simulation::civ_tick::lineage_pop;
 use crate::sim::simulation::Simulation;
 use crate::sim::tribes::eras::Era;
+use crate::sim::war::Exchange;
 
 pub(crate) const FUNCTIONAL_BUILDINGS_CAP: usize = 1600;
 
@@ -822,7 +823,7 @@ fn dispatch_waiting(sim: &mut Simulation) {
             if start_building_at_valid_site(sim, r.owner.as_str(), r.kind, r.x, r.y) {
                 dispatched.insert(r.owner);
                 if let Some(id) = r.role_town {
-                    sim.war.diplomacy.stats.role_buildings += 1;
+                    sim.war.record(Exchange::RoleBuildings);
                     if let Some(b) = sim.settlements.buildings.iter_mut().next_back() {
                         b.town = Some(id);
                     }
@@ -1554,7 +1555,7 @@ fn start_lacking_craft_outside_limit(sim: &mut Simulation, lineage: &str, era: E
     let agriculture = sim
         .organisms
         .iter()
-        .any(|o| o.alive && Some(o.lineage_id) == tribe && o.discoveries.contains("agriculture"));
+        .any(|o| o.alive && Some(o.lineage_id) == tribe && o.knowledge.discoveries().contains("agriculture"));
     let mut craft_held: HashMap<BuildingKind, usize> = HashMap::default();
     for b in sim
         .settlements
@@ -1589,7 +1590,7 @@ pub(crate) const WAR_MEMORY_TICKS: u64 = 600;
 /// True while a battle a tribe takes part in is being fought, or ended within
 /// `WAR_MEMORY_TICKS`.
 pub(crate) fn at_war(sim: &Simulation, lineage: &str) -> bool {
-    sim.war.battles.iter().any(|battle| {
+    sim.war.battles().iter().any(|battle| {
         let last_fought = battle.ended_tick.unwrap_or(sim.tick_count);
         last_fought + WAR_MEMORY_TICKS >= sim.tick_count
             && (battle.attackers.iter().any(|l| l == lineage)
@@ -1893,7 +1894,7 @@ fn construct_buildings(sim: &mut Simulation) {
         let agriculture = sim
             .organisms
             .iter()
-            .any(|o| o.alive && o.lineage_id == tribe && o.discoveries.contains("agriculture"));
+            .any(|o| o.alive && o.lineage_id == tribe && o.knowledge.discoveries().contains("agriculture"));
         let needs = Needs::of(sim, &lid, agriculture);
         // Set when a craft or civic project the tribe wants waits on stone it
         // does not hold. The lineage's people then fetch stone for the next pass.
@@ -1967,7 +1968,7 @@ fn construct_buildings(sim: &mut Simulation) {
                     .take(ROLE_TRIES)
                 {
                     if try_start_in_town_at(sim, &lid, kind, Some(index), &mut failed_sites) {
-                        sim.war.diplomacy.stats.role_buildings += 1;
+                        sim.war.record(Exchange::RoleBuildings);
                         started = Some(kind);
                         break;
                     } else if let Some(r) = sim
@@ -2632,7 +2633,8 @@ mod palisade_tests {
 
     fn sim_with_battles(battles: Vec<Battle>) -> Simulation {
         let mut sim = Simulation::new(1);
-        sim.war.battles = battles;
+        sim.war.clear_battles();
+        sim.war.mobilize(battles);
         sim
     }
 
@@ -2702,7 +2704,7 @@ mod palisade_tests {
         for org in sim.organisms.iter_mut() {
             org.inv_wood = 40;
         }
-        sim.war.battles.push(battle(&["clan"], &["raiders"], None));
+        sim.war.mobilize(vec![battle(&["clan"], &["raiders"], None)]);
         sim.tribes.lineage_eras.insert("clan".into(), Era::Stone);
         sim
     }
@@ -2792,7 +2794,7 @@ mod palisade_tests {
             sim.organisms
                 .push(clansman(i, 48.0 + (i % 4) as f32, 48.0 + (i / 4) as f32));
         }
-        sim.war.battles.push(battle(&["clan"], &["raiders"], None));
+        sim.war.mobilize(vec![battle(&["clan"], &["raiders"], None)]);
         // A small batch goes up per pass, and builders finish it before the next pass.
         for _ in 0..40 {
             tick_buildings_construct(&mut sim);

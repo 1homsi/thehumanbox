@@ -27,7 +27,7 @@ pub(crate) fn world(tribes: &[(&str, usize, (f32, f32))]) -> Simulation {
             let o = &mut sim.organisms[i];
             o.alive = true;
             o.age = o.max_age / 3;
-            o.lineage_attitudes.clear();
+            o.conflict.forget_all();
             o.lineage_id = lineage.into();
             o.x = x + (k % 3) as f32;
             o.y = y + (k / 3) as f32 % 3.0;
@@ -42,8 +42,8 @@ pub(crate) fn world(tribes: &[(&str, usize, (f32, f32))]) -> Simulation {
     sim.settlements.towns.clear();
     sim.settlements.territory.clear();
     sim.settlements.tile_owner.clear();
-    sim.war.treaties.clear();
-    sim.war.battles.clear();
+    sim.war.clear_treaties();
+    sim.war.clear_battles();
     sim
 }
 
@@ -64,7 +64,7 @@ pub(crate) fn finish(sim: &mut Simulation, id: &str, outcome: BattleOutcome) {
     let now = sim.tick_count;
     let b = sim
         .war
-        .battles
+        .staged_battles()
         .iter_mut()
         .find(|b| b.id == id)
         .expect("the battle is on");
@@ -130,8 +130,8 @@ fn a_war_over_land_ends_with_villages_and_land_ceded_and_says_why() {
     let battle = border_battle("river", "hill", (55, 50), &sim);
     let id = battle.id.clone();
     let battles = sim.enter_wars(vec![battle], &[(id.clone(), CasusBelli::Water)], true);
-    sim.war.battles.extend(battles);
-    assert_eq!(sim.war.diplomacy.wars.len(), 1);
+    sim.war.mobilize(battles);
+    assert_eq!(sim.war.diplomacy().wars.len(), 1);
     assert!(sim
         .headlines
         .iter()
@@ -140,7 +140,7 @@ fn a_war_over_land_ends_with_villages_and_land_ceded_and_says_why() {
     finish(&mut sim, &id, BattleOutcome::AttackerVictory);
     sim.settle_wars();
 
-    let war = &sim.war.diplomacy.wars[0];
+    let war = &sim.war.diplomacy().wars[0];
     assert!(!war.active());
     assert_eq!(war.outcome, Some(WarOutcome::BorderChange));
     assert_eq!(war.winner.as_deref(), Some("river"));
@@ -168,14 +168,14 @@ fn a_war_over_land_ends_with_villages_and_land_ceded_and_says_why() {
         10
     );
     assert!(has_active_treaty(
-        &sim.war.treaties,
+        sim.war.treaties(),
         "river",
         "hill",
         sim.tick_count
     ));
     assert!(
         sim.war
-            .diplomacy
+            .diplomacy()
             .relations
             .weight("hill", "river", MemoryKind::LandTaken)
             < 0.0
@@ -185,7 +185,7 @@ fn a_war_over_land_ends_with_villages_and_land_ceded_and_says_why() {
         line.contains("The Wagepu went to war with the Kezeziv over the water after three raids; the Kezeziv ceded one village."),
         "{line}"
     );
-    assert_eq!(sim.war.diplomacy.stats.outcomes.get("border_change"), Some(&1));
+    assert_eq!(sim.war.diplomacy().stats.outcomes.get("border_change"), Some(&1));
 }
 
 #[test]
@@ -195,10 +195,13 @@ fn an_undecided_war_goes_on_and_a_revenge_war_won_brings_tribute() {
     let battle = border_battle("river", "hill", (50, 50), &sim);
     let id = battle.id.clone();
     let battles = sim.enter_wars(vec![battle], &[(id.clone(), CasusBelli::Revenge)], true);
-    sim.war.battles.extend(battles);
+    sim.war.mobilize(battles);
     finish(&mut sim, &id, BattleOutcome::Stalemate);
     sim.settle_wars();
-    assert!(sim.war.diplomacy.wars[0].active(), "a stalemate settles nothing");
+    assert!(
+        sim.war.diplomacy().wars[0].active(),
+        "a stalemate settles nothing"
+    );
     assert!(sim.lineages_at_war().contains("river"));
 
     let mut found = Vec::new();
@@ -212,14 +215,14 @@ fn an_undecided_war_goes_on_and_a_revenge_war_won_brings_tribute() {
     assert_eq!(found.len(), 1, "the war brings a battle at its front");
     let next = found[0].id.clone();
     assert_eq!(found[0].location, (50, 50));
-    sim.war.battles.extend(found);
+    sim.war.mobilize(found);
     finish(&mut sim, &next, BattleOutcome::AttackerVictory);
     sim.settle_wars();
-    let war = &sim.war.diplomacy.wars[0];
+    let war = &sim.war.diplomacy().wars[0];
     assert_eq!(war.outcome, Some(WarOutcome::Tribute));
     assert!(sim
         .war
-        .treaties
+        .treaties()
         .iter()
         .any(|t| t.kind == TreatyKind::Vassalage && t.lineage_a == "hill" && t.lineage_b == "river"));
 }
@@ -232,7 +235,7 @@ fn an_ally_marches_to_a_defender_and_is_remembered_for_it() {
         ("ford", 12, (90.0, 50.0)),
     ]);
     sim.tribes.lineage_names.insert("ford".into(), "Ostaro".into());
-    sim.war.treaties.push(Treaty {
+    sim.war.record_treaty(Treaty {
         lineage_a: "hill".into(),
         lineage_b: "ford".into(),
         kind: TreatyKind::Alliance,
@@ -247,10 +250,10 @@ fn an_ally_marches_to_a_defender_and_is_remembered_for_it() {
     assert_eq!(b.defenders, vec!["hill".to_string(), "ford".to_string()]);
     assert!(b.defender_orgs.len() > 4);
     assert_eq!(b.initial_d as usize, b.defender_orgs.len());
-    assert_eq!(sim.war.diplomacy.wars[0].allies, vec!["ford".to_string()]);
+    assert_eq!(sim.war.diplomacy().wars[0].allies, vec!["ford".to_string()]);
     assert!(
         sim.war
-            .diplomacy
+            .diplomacy()
             .relations
             .weight("hill", "ford", MemoryKind::Aid)
             > 0.0
@@ -267,7 +270,7 @@ fn a_raid_is_remembered_and_three_raids_are_a_reason_for_war() {
     let facts = sim.tribe_facts();
     let at_war = Default::default();
     let minds = WarMinds {
-        relations: &sim.war.diplomacy.relations,
+        relations: &sim.war.diplomacy().relations,
         facts: &facts,
         sides: &NO_SIDES,
         at_war: &at_war,
@@ -282,16 +285,16 @@ fn a_raid_is_remembered_and_three_raids_are_a_reason_for_war() {
         let kept = sim.enter_wars(vec![raid.clone()], &[], false);
         assert_eq!(kept.len(), 1);
     }
-    assert!(sim.war.diplomacy.wars.is_empty(), "a raid is not a war");
+    assert!(sim.war.diplomacy().wars.is_empty(), "a raid is not a war");
     assert_eq!(
         sim.war
-            .diplomacy
+            .diplomacy()
             .relations
             .count("hill", "river", MemoryKind::Raid),
         3
     );
     let minds = WarMinds {
-        relations: &sim.war.diplomacy.relations,
+        relations: &sim.war.diplomacy().relations,
         facts: &facts,
         sides: &NO_SIDES,
         at_war: &at_war,
@@ -310,19 +313,19 @@ fn an_ally_sends_grain_to_a_starving_town_along_the_road_and_is_thanked() {
     for o in sim.organisms.iter_mut().filter(|o| o.lineage_id == "ford") {
         o.inv_food = 9;
     }
-    sim.war.treaties.push(Treaty {
+    sim.war.record_treaty(Treaty {
         lineage_a: "hill".into(),
         lineage_b: "ford".into(),
         kind: TreatyKind::Alliance,
         signed_tick: 0,
         expires_tick: 100_000,
     });
-    sim.economy.caravans.clear();
+    sim.economy.clear_caravans();
     sim.tick_count = crate::sim::cosmos::DAY_LENGTH * 3 + crate::sim::cosmos::DAY_LENGTH / 4;
     sim.tick_relief();
     let relief: Vec<_> = sim
         .economy
-        .caravans
+        .caravans()
         .iter()
         .filter(|c| c.kind == CaravanKind::Relief)
         .collect();
@@ -341,12 +344,12 @@ fn an_ally_sends_grain_to_a_starving_town_along_the_road_and_is_thanked() {
         .sum();
     assert_eq!(sent, caravan.amount);
     assert_eq!(sent, 16, "a two-meal buffer for eight hungry people");
-    assert_eq!(sim.war.diplomacy.stats.relief_shipments, 1);
+    assert_eq!(sim.war.diplomacy().stats.relief_shipments, 1);
 
     sim.tick_relief();
     assert_eq!(
         sim.economy
-            .caravans
+            .caravans()
             .iter()
             .filter(|c| c.kind == CaravanKind::Relief)
             .count(),
@@ -355,10 +358,12 @@ fn an_ally_sends_grain_to_a_starving_town_along_the_road_and_is_thanked() {
     );
 
     sim.tick_count = caravan.arrives_tick;
-    assert!(crate::sim::economy::trade_routes::receive_due_for_lineage(
-        &mut sim, "hill"
-    ));
-    assert!(sim.economy.caravans.iter().all(|c| c.kind != CaravanKind::Relief));
+    assert!(crate::sim::adapters::economy::receive_due(&mut sim, "hill"));
+    assert!(sim
+        .economy
+        .caravans()
+        .iter()
+        .all(|c| c.kind != CaravanKind::Relief));
     assert!(sim
         .organisms
         .iter()
@@ -366,7 +371,7 @@ fn an_ally_sends_grain_to_a_starving_town_along_the_road_and_is_thanked() {
         .all(|o| o.inv_food == 2));
     assert!(
         sim.war
-            .diplomacy
+            .diplomacy()
             .relations
             .weight("hill", "ford", MemoryKind::Relief)
             > 0.25
@@ -380,19 +385,19 @@ fn a_vassal_sends_tribute_and_resents_it() {
     for o in sim.organisms.iter_mut().filter(|o| o.lineage_id == "hill") {
         o.inv_food = 8;
     }
-    sim.war.treaties.push(Treaty {
+    sim.war.record_treaty(Treaty {
         lineage_a: "hill".into(),
         lineage_b: "river".into(),
         kind: TreatyKind::Vassalage,
         signed_tick: 0,
         expires_tick: 100_000,
     });
-    sim.economy.caravans.clear();
+    sim.economy.clear_caravans();
     sim.tick_count = crate::sim::cosmos::DAY_LENGTH * 4 + crate::sim::cosmos::DAY_LENGTH / 4;
     sim.tick_relief();
     let tribute: Vec<_> = sim
         .economy
-        .caravans
+        .caravans()
         .iter()
         .filter(|c| c.kind == CaravanKind::Tribute)
         .cloned()
@@ -400,17 +405,15 @@ fn a_vassal_sends_tribute_and_resents_it() {
     assert_eq!(tribute.len(), 1);
     assert_eq!(tribute[0].receiver_lineage, "river");
     sim.tick_count = tribute[0].arrives_tick;
-    assert!(crate::sim::economy::trade_routes::receive_due_for_lineage(
-        &mut sim, "river"
-    ));
+    assert!(crate::sim::adapters::economy::receive_due(&mut sim, "river"));
     assert!(
         sim.war
-            .diplomacy
+            .diplomacy()
             .relations
             .weight("hill", "river", MemoryKind::Tribute)
             < 0.0
     );
-    assert_eq!(sim.war.diplomacy.stats.tribute_shipments, 1);
+    assert_eq!(sim.war.diplomacy().stats.tribute_shipments, 1);
 }
 
 #[test]
@@ -421,16 +424,16 @@ fn wars_and_memories_survive_a_save_and_an_old_save_starts_from_its_treaties() {
     let battle = border_battle("river", "hill", (50, 50), &sim);
     let id = battle.id.clone();
     let battles = sim.enter_wars(vec![battle], &[(id, CasusBelli::Faith)], true);
-    sim.war.battles.extend(battles);
+    sim.war.mobilize(battles);
     sim.remember("hill", "river", MemoryKind::Raid, -0.3);
     let bytes = sim.to_save_state().to_bytes();
     let loaded = Simulation::from_save(sim.world_seed, SaveState::from_bytes(&bytes).expect("reads"));
-    assert_eq!(loaded.war.diplomacy.wars, sim.war.diplomacy.wars);
-    assert_eq!(loaded.war.diplomacy.relations, sim.war.diplomacy.relations);
-    assert_eq!(loaded.war.diplomacy.next_war_id, 2);
+    assert_eq!(loaded.war.diplomacy().wars, sim.war.diplomacy().wars);
+    assert_eq!(loaded.war.diplomacy().relations, sim.war.diplomacy().relations);
+    assert_eq!(loaded.war.diplomacy().next_war_id, 2);
 
     let mut old = world(&[("river", 4, (30.0, 50.0)), ("hill", 4, (70.0, 50.0))]);
-    old.war.treaties.push(Treaty {
+    old.war.record_treaty(Treaty {
         lineage_a: "river".into(),
         lineage_b: "hill".into(),
         kind: TreatyKind::Alliance,
@@ -441,8 +444,8 @@ fn wars_and_memories_survive_a_save_and_an_old_save_starts_from_its_treaties() {
     value.as_object_mut().expect("object").remove("diplomacy");
     let state: SaveState = serde_json::from_value(value).expect("an old save reads");
     let loaded = Simulation::from_save(old.world_seed, state);
-    assert!(loaded.war.diplomacy.wars.is_empty());
-    assert!(loaded.war.diplomacy.relations.standing("river", "hill") > 0.2);
+    assert!(loaded.war.diplomacy().wars.is_empty());
+    assert!(loaded.war.diplomacy().relations.standing("river", "hill") > 0.2);
 }
 
 fn war_between(id: u32, attacker: &str, defender: &str, started_tick: u64, ended_tick: Option<u64>) -> War {
@@ -482,34 +485,34 @@ fn a_war_ending_at_the_history_cap_leaves_the_other_wars_of_the_tick_their_own_t
     let now = WAR_STEP * 40;
     sim.tick_count = now;
     let busy = border_battle("ford", "marsh", (80, 50), &sim);
-    sim.war.battles.push(busy);
-    sim.war.diplomacy.wars.clear();
+    sim.war.mobilize(vec![busy]);
+    sim.war.scenario().wars.clear();
     for i in 0..cap as u32 {
         sim.war
-            .diplomacy
+            .scenario()
             .wars
             .push(war_between(i + 1, "old_a", "old_b", 0, Some(1 + u64::from(i))));
     }
     let (first, second, third) = (cap as u32 + 1, cap as u32 + 2, cap as u32 + 3);
     sim.war
-        .diplomacy
+        .scenario()
         .wars
         .push(war_between(first, "river", "hill", 0, None));
     sim.war
-        .diplomacy
+        .scenario()
         .wars
         .push(war_between(second, "ford", "marsh", now - WAR_STEP, None));
     sim.war
-        .diplomacy
+        .scenario()
         .wars
         .push(war_between(third, "dune", "cliff", 0, None));
-    sim.war.diplomacy.next_war_id = third + 1;
-    let untouched = sim.war.diplomacy.wars[cap + 1].clone();
+    sim.war.scenario().next_war_id = third + 1;
+    let untouched = sim.war.diplomacy().wars[cap + 1].clone();
 
     let battles = sim.tick_wars();
 
     assert!(battles.is_empty());
-    let wars = &sim.war.diplomacy.wars;
+    let wars = &sim.war.diplomacy().wars;
     let by_id = |id: u32| wars.iter().find(|w| w.id == id).expect("the war is kept");
     assert_eq!(by_id(first).ended_tick, Some(now));
     assert_eq!(by_id(first).outcome, Some(WarOutcome::Peace));
@@ -527,21 +530,21 @@ fn a_war_ending_at_the_history_cap_leaves_the_other_wars_of_the_tick_their_own_t
 fn a_treaty_signed_during_the_last_battle_leaves_no_winner() {
     let fought = |signed: bool| {
         let mut sim = world(&[("river", 20, (30.0, 50.0)), ("hill", 20, (70.0, 50.0))]);
-        sim.war.diplomacy = Default::default();
+        *sim.war.scenario() = Default::default();
+        sim.tribes.crowns = Default::default();
         sim.settlements.towns = vec![town(1, "river", [30, 50]), town(2, "hill", [70, 50])];
         claim(&mut sim, "hill", (70, 50), 12);
         sim.tick_count = 1_000;
         let battle = border_battle("river", "hill", (55, 50), &sim);
         let id = battle.id.clone();
         let battles = sim.enter_wars(vec![battle], &[(id.clone(), CasusBelli::Land)], true);
-        sim.war.battles.extend(battles);
+        sim.war.mobilize(battles);
         sim.tick_count += 50;
         if signed {
             let now = sim.tick_count;
             let kind = TreatyKind::NonAggression;
-            establish_treaty(
-                &mut sim.war.treaties,
-                &mut sim.organisms,
+            establish_treaty_from(
+                (&mut sim.war, &mut sim.organisms),
                 "river",
                 "hill",
                 kind,
@@ -552,7 +555,7 @@ fn a_treaty_signed_during_the_last_battle_leaves_no_winner() {
         sim.tick_count += 50;
         finish(&mut sim, &id, BattleOutcome::AttackerVictory);
         sim.settle_wars();
-        let war = &sim.war.diplomacy.wars[0];
+        let war = &sim.war.diplomacy().wars[0];
         assert!(!war.active());
         (war.outcome, war.winner.clone(), war.tiles_ceded > 0)
     };

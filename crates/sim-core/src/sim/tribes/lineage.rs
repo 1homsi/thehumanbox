@@ -10,7 +10,7 @@ fn add_member(entry: &mut LineageAggregate, org: &Organism) {
     entry.population += 1;
     entry.x_sum += org.x;
     entry.y_sum += org.y;
-    entry.literacy_sum += org.literacy;
+    entry.literacy_sum += org.knowledge.literacy();
     entry.energy_sum += org.energy;
 }
 
@@ -222,7 +222,7 @@ impl Simulation {
         for org in self.organisms.iter().filter(|o| o.alive) {
             let entry = agg.entry(org.lineage_id).or_insert_with(|| (Vec::new(), 0));
             entry.1 += 1;
-            let known = org.discoveries.known();
+            let known = org.knowledge.discoveries().known();
             if entry.0.len() < known.len() {
                 entry.0.resize(known.len(), 0);
             }

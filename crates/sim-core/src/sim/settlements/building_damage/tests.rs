@@ -46,7 +46,7 @@ fn unmaintained_houses_age_into_ruins_and_stone_wonders_last_longer() {
     let mut sim = Simulation::new(701);
     sim.settlements.buildings.clear();
     sim.organisms.clear();
-    sim.nature.weather.kind = 0;
+    sim.nature.weather_mut().kind = 0;
     for (id, kind, x) in [(1, BuildingKind::House, 30), (2, BuildingKind::Castle, 40)] {
         let mut b = Building::new(id, kind, x, 30, None, 0);
         b.condition = 1.0;
@@ -182,11 +182,11 @@ fn flood_storm_and_active_battles_leave_distinct_damage() {
     let stormed = completed_building(&mut sim, 900, BuildingKind::House, 200, 120);
     let besieged = completed_building(&mut sim, 905, BuildingKind::House, 220, 120);
     sim.grid.set(180, 120, Tile::Flooded);
-    sim.nature.weather.kind = 2;
-    sim.nature.weather.start_tick = 0;
-    sim.nature.weather.duration = 1_000;
-    sim.nature.weather.intensity = 1.0;
-    sim.war.battles.push(Battle {
+    sim.nature.weather_mut().kind = 2;
+    sim.nature.weather_mut().start_tick = 0;
+    sim.nature.weather_mut().duration = 1_000;
+    sim.nature.weather_mut().intensity = 1.0;
+    sim.war.mobilize(vec![Battle {
         id: "damage-test".into(),
         attackers: vec!["attackers".into()],
         defenders: vec!["defenders".into()],
@@ -201,7 +201,7 @@ fn flood_storm_and_active_battles_leave_distinct_damage() {
         outcome: None,
         initial_a: 10,
         initial_d: 10,
-    });
+    }]);
     // Building 900's deterministic storm lane is active on step 12.
     sim.tick_count = 60;
 
@@ -220,10 +220,10 @@ fn wear_below_a_drawn_damage_step_does_not_resend_the_buildings() {
     let mut sim = Simulation::new(773);
     sim.settlements.buildings.clear();
     let stormed = completed_building(&mut sim, 900, BuildingKind::House, 200, 120);
-    sim.nature.weather.kind = 2;
-    sim.nature.weather.start_tick = 0;
-    sim.nature.weather.duration = 1_000;
-    sim.nature.weather.intensity = 1.0;
+    sim.nature.weather_mut().kind = 2;
+    sim.nature.weather_mut().start_tick = 0;
+    sim.nature.weather_mut().duration = 1_000;
+    sim.nature.weather_mut().intensity = 1.0;
     // Building 900's deterministic storm lane runs at full intensity on
     // step 23 (tick 115), so each call chips exactly 0.006 off it.
     sim.tick_count = 115;
@@ -272,7 +272,7 @@ fn public_repairs_pay_for_work_and_preserve_the_reserve() {
     let mut gov = Government::new(id.clone(), GovernmentKind::Republic, 1);
     gov.treasury = 6;
     sim.tribes.governments.insert(id.clone(), gov);
-    sim.economy.labor.entry(id.clone()).or_default().recession = true;
+    sim.economy.market_mut(&id).recession = true;
     apply_repairs(&mut sim, &HashSet::default());
     assert_eq!(sim.tribes.governments[&id].treasury, 6);
     sim.organisms[0].inv_wood = 10;

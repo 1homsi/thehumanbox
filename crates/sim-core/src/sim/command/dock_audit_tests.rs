@@ -147,7 +147,7 @@ fn staged_world() -> (Simulation, Stage) {
         // Any land beast will do, turned into the one wanted and set down beside the crowd.
         let a = sim
             .wildlife
-            .animals
+            .animals_mut()
             .iter_mut()
             .find(|a| {
                 a.alive
@@ -216,7 +216,7 @@ fn staged_world() -> (Simulation, Stage) {
         .map_or(crowd, |(x, y)| (x as f32, y as f32));
     let beast = sim
         .wildlife
-        .animals
+        .animals()
         .iter()
         .filter(|a| a.alive && matches!(a.kind, AnimalKind::Wolf | AnimalKind::Bear))
         .map(|a| (a.x, a.y))

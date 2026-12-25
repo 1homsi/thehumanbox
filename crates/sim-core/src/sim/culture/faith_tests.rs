@@ -23,10 +23,10 @@ fn a_faith_nobody_keeps_is_forgotten_and_a_kept_one_is_not() {
     let mut sim = Simulation::new(41);
     sim.culture.religions = vec![faith("kept", "The Living Way"), faith("lost", "The Old Path")];
     for o in &mut sim.organisms {
-        o.religion_id = None;
+        o.heritage.follow(None);
     }
     sim.organisms[0].alive = true;
-    sim.organisms[0].religion_id = Some("kept".into());
+    sim.organisms[0].heritage.follow(Some("kept".into()));
     sim.events.clear();
     for step in 0..=(FAITH_FORGOTTEN_TICKS / 240 + 1) {
         sim.tick_count = 1_000 + step * 240;

@@ -6,10 +6,8 @@
 //!
 //! Kept per tribe and saved with the world.
 
+use super::warfare::{establish_treaty_from, has_active_treaty, Battle, TreatyKind};
 use crate::sim::cosmos::DAY_LENGTH;
-use crate::sim::nature::world_events::push_event;
-use crate::sim::simulation::Simulation;
-use crate::sim::war::warfare::{establish_treaty, has_active_treaty, Battle, TreatyKind};
 use rand::RngExt;
 use serde::{Deserialize, Serialize};
 
@@ -30,15 +28,16 @@ pub struct WarWeariness {
     pub fallen: u32,
 }
 
-impl Simulation {
+use super::ports::*;
+pub(crate) trait Weariness: World {
     /// Someone of `lineage` was killed in battle.
-    pub(crate) fn mourn_war_dead(&mut self, lineage: &str) {
+    fn mourn_war_dead(&mut self, lineage: &str) {
         if lineage.is_empty() {
             return;
         }
         let entry = self
-            .war
-            .lineage_war_weariness
+            .campaigns_mut()
+            .weariness_mut()
             .entry(lineage.to_string())
             .or_default();
         let before = entry.weariness;
@@ -47,9 +46,8 @@ impl Simulation {
         let fallen = entry.fallen;
         if before < WEARY && entry.weariness >= WEARY {
             let name = self.tribe_name(lineage);
-            push_event(
-                &mut self.events,
-                self.tick_count,
+            self.event(
+                self.now(),
                 "life",
                 &name,
                 &format!("have buried {fallen} of their own in battle and are weary of war"),
@@ -58,24 +56,24 @@ impl Simulation {
     }
 
     /// How weary of war `lineage` is (0 when not at all).
-    pub(crate) fn war_weariness(&self, lineage: &str) -> f32 {
-        self.war
-            .lineage_war_weariness
+    fn war_weariness(&self, lineage: &str) -> f32 {
+        self.campaigns()
+            .weariness()
             .get(lineage)
             .map_or(0.0, |w| w.weariness)
     }
 
     /// A weary tribe often calls off the attack it was about to make: the
     /// wearier it is, the likelier.
-    pub(crate) fn weary_stay_home(&mut self, battles: Vec<Battle>) -> Vec<Battle> {
-        if self.war.lineage_war_weariness.is_empty() {
+    fn weary_stay_home(&mut self, battles: Vec<Battle>) -> Vec<Battle> {
+        if self.campaigns().weariness().is_empty() {
             return battles;
         }
         let mut kept = Vec::with_capacity(battles.len());
         for b in battles {
             let attacker = b.attackers.first().cloned().unwrap_or_default();
             let weariness = self.war_weariness(&attacker);
-            if weariness <= 0.0 || self.rng.random::<f32>() >= weariness {
+            if weariness <= 0.0 || self.draws().random::<f32>() >= weariness {
                 kept.push(b);
                 continue;
             }
@@ -83,9 +81,8 @@ impl Simulation {
                 self.tribe_name(&attacker),
                 self.tribe_name(b.defenders.first().map_or("", String::as_str)),
             );
-            push_event(
-                &mut self.events,
-                self.tick_count,
+            self.event(
+                self.now(),
                 "life",
                 &us,
                 &format!("are too weary of war to march on the {them}"),
@@ -96,11 +93,11 @@ impl Simulation {
 
     /// After the day's fighting: two weary tribes that have just fought each
     /// other make peace.
-    pub(crate) fn make_weary_peace(&mut self) {
-        let tick = self.tick_count;
+    fn make_weary_peace(&mut self) {
+        let tick = self.now();
         let ended: Vec<(String, String)> = self
-            .war
-            .battles
+            .campaigns()
+            .battles()
             .iter()
             .filter(|b| b.ended_tick == Some(tick))
             .filter_map(|b| Some((b.attackers.first()?.clone(), b.defenders.first()?.clone())))
@@ -108,14 +105,13 @@ impl Simulation {
         for (a, b) in ended {
             if self.war_weariness(&a) < PEACE_AT
                 || self.war_weariness(&b) < PEACE_AT
-                || has_active_treaty(&self.war.treaties, &a, &b, tick)
+                || has_active_treaty(self.campaigns().treaties(), &a, &b, tick)
             {
                 continue;
             }
-            let expires = tick + 3000 + self.rng.random::<u64>() % 3000;
-            if !establish_treaty(
-                &mut self.war.treaties,
-                &mut self.organisms,
+            let expires = tick + 3000 + self.draws().random::<u64>() % 3000;
+            if !establish_treaty_from(
+                self.negotiators(),
                 &a,
                 &b,
                 TreatyKind::NonAggression,
@@ -125,8 +121,7 @@ impl Simulation {
                 continue;
             }
             let (an, bn) = (self.tribe_name(&a), self.tribe_name(&b));
-            push_event(
-                &mut self.events,
+            self.event(
                 tick,
                 "treaty_signed",
                 &a,
@@ -137,93 +132,19 @@ impl Simulation {
 
     /// Once a day the weariness fades; a tribe that has put it behind it
     /// forgets its count of the fallen.
-    pub(crate) fn tick_war_weariness(&mut self) {
-        let days = crate::sim::beat::beats(self.tick_count, DAY_LENGTH, DAY_LENGTH / 3);
+    fn tick_war_weariness(&mut self) {
+        let days = crate::sim::beat::beats(self.now(), DAY_LENGTH, DAY_LENGTH / 3);
         if days == 0 {
             return;
         }
-        self.war.lineage_war_weariness.retain(|_, w| {
+        self.campaigns_mut().weariness_mut().retain(|_, w| {
             w.weariness -= DAILY_FADE * days as f32;
             w.weariness > 0.0
         });
     }
 }
+impl<T: World> Weariness for T {}
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::sim::war::warfare::{BattleOutcome, BattleScale};
-
-    fn raid(attacker: &str, defender: &str) -> Battle {
-        Battle {
-            id: format!("battle_{attacker}_{defender}"),
-            attackers: vec![attacker.into()],
-            defenders: vec![defender.into()],
-            attacker_orgs: vec![],
-            defender_orgs: vec![],
-            scale: BattleScale::Raid,
-            location: (10, 10),
-            started_tick: 0,
-            ended_tick: None,
-            casualties_a: 0,
-            casualties_d: 0,
-            outcome: None,
-            initial_a: 3,
-            initial_d: 3,
-        }
-    }
-
-    #[test]
-    fn the_fallen_make_a_tribe_weary_and_it_fades_by_the_day() {
-        let mut sim = Simulation::new(3);
-        for _ in 0..7 {
-            sim.mourn_war_dead("clan");
-        }
-        assert!(sim.war_weariness("clan") >= WEARY);
-        assert_eq!(sim.war.lineage_war_weariness["clan"].fallen, 7);
-        assert!(sim.events.iter().any(|e| e.detail.contains("weary of war")));
-
-        let mut days = 0;
-        while sim.war_weariness("clan") > 0.0 {
-            days += 1;
-            sim.tick_count = DAY_LENGTH * days + DAY_LENGTH / 3;
-            sim.tick_war_weariness();
-        }
-        assert!((50..=60).contains(&days), "weary for {days} days");
-        assert!(!sim.war.lineage_war_weariness.contains_key("clan"));
-    }
-
-    #[test]
-    fn a_weary_tribe_calls_off_most_raids_and_a_fresh_one_none() {
-        let mut sim = Simulation::new(3);
-        let fresh = sim.weary_stay_home((0..40).map(|_| raid("bold", "them")).collect());
-        assert_eq!(fresh.len(), 40);
-
-        for _ in 0..10 {
-            sim.mourn_war_dead("tired");
-        }
-        let kept = sim.weary_stay_home((0..40).map(|_| raid("tired", "them")).collect());
-        assert!(kept.len() < 20, "{} of 40 raids still went ahead", kept.len());
-        assert!(sim.events.iter().any(|e| e.detail.contains("too weary of war")));
-    }
-
-    #[test]
-    fn two_weary_tribes_make_peace_after_a_fight_but_not_a_weary_and_a_fresh_one() {
-        let mut sim = Simulation::new(3);
-        sim.tick_count = 500;
-        for _ in 0..5 {
-            sim.mourn_war_dead("north");
-            sim.mourn_war_dead("south");
-        }
-        let mut fought = raid("north", "south");
-        fought.ended_tick = Some(500);
-        fought.outcome = Some(BattleOutcome::Stalemate);
-        let mut other = raid("north", "east");
-        other.ended_tick = Some(500);
-        sim.war.battles = vec![fought, other];
-
-        sim.make_weary_peace();
-        assert!(has_active_treaty(&sim.war.treaties, "north", "south", 500));
-        assert!(!has_active_treaty(&sim.war.treaties, "north", "east", 500));
-    }
-}
+#[path = "war_weariness_tests.rs"]
+mod tests;

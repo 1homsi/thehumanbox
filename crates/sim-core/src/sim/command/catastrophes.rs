@@ -53,7 +53,7 @@ impl Simulation {
                 swallowed += 1;
             }
         }
-        for a in self.wildlife.animals.iter_mut() {
+        for a in self.wildlife.animals_mut().iter_mut() {
             if a.alive && !a.kind.flies() && (a.x - fx).det_hypot(a.y - fy) <= fr {
                 a.alive = false;
             }
@@ -86,7 +86,7 @@ impl Simulation {
             }
         }
         self.grid.wash_roads(x, y, r);
-        self.farming.planting_revision = self.farming.planting_revision.wrapping_add(1);
+        self.farming.plantings_changed();
         let what = match swallowed {
             0 => "opened in the ground".to_string(),
             1 => "opened in the ground and swallowed one person".to_string(),
@@ -132,7 +132,7 @@ impl Simulation {
                 o.think("was dragged toward the dark", now);
             }
         }
-        for a in self.wildlife.animals.iter_mut() {
+        for a in self.wildlife.animals_mut().iter_mut() {
             if a.alive && (a.x - x).det_hypot(a.y - y) <= r {
                 a.alive = false;
             }
@@ -165,7 +165,7 @@ impl Simulation {
             }
         }
         self.grid.wash_roads(tx, ty, ri);
-        self.farming.planting_revision = self.farming.planting_revision.wrapping_add(1);
+        self.farming.plantings_changed();
         let what = match taken {
             0 => "opened and swallowed the land".to_string(),
             1 => "opened and swallowed one person".to_string(),
@@ -194,14 +194,14 @@ impl Simulation {
                 o.think("the rain burned us", now);
             }
         }
-        for i in 0..self.wildlife.animals.len() {
-            let a = &self.wildlife.animals[i];
+        for i in 0..self.wildlife.animals().len() {
+            let a = &self.wildlife.animals()[i];
             if a.alive
                 && !a.kind.aquatic()
                 && (a.x - fx).det_hypot(a.y - fy) <= fr
                 && self.rng.random::<f32>() < 0.5
             {
-                self.wildlife.animals[i].alive = false;
+                self.wildlife.animals_mut()[i].alive = false;
             }
         }
         for dy in -r..=r {
@@ -218,7 +218,7 @@ impl Simulation {
             }
         }
         self.wither_plantings(x, y, r);
-        self.farming.planting_revision = self.farming.planting_revision.wrapping_add(1);
+        self.farming.plantings_changed();
         strike_buildings(self, x, y, fr, 0.3, 0.15, DamageCause::Storm);
         push_event(
             &mut self.events,

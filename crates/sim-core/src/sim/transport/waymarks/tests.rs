@@ -14,7 +14,7 @@ fn plain(people: usize) -> Simulation {
     let mut sim = Simulation::new(77);
     sim.organisms.truncate(people);
     assert_eq!(sim.organisms.len(), people);
-    sim.wildlife.animals.clear();
+    sim.wildlife.clear_animals();
     for x in 20..180 {
         for y in 40..160 {
             sim.grid.set(x, y, Tile::Sand);
@@ -340,8 +340,7 @@ fn a_peak_shows_food_water_and_danger_further_than_flat_ground() {
     sim.grid.set(122, 100, Tile::Food);
     sim.grid.set(100, 122, Tile::Water);
     sim.wildlife
-        .animals
-        .push(Animal::new(9001, 80.0, 100.0, AnimalKind::Wolf));
+        .release(Animal::new(9001, 80.0, 100.0, AnimalKind::Wolf));
     sim.look_over(0);
     let o = &sim.organisms[0];
     assert!(o.food_memory.is_empty() && o.water_memory.is_empty() && o.danger_memory.is_empty());

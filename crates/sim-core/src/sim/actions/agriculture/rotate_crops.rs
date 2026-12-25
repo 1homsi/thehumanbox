@@ -3,7 +3,10 @@ use super::farm_ops::FarmCare;
 use crate::sim::actions::agriculture::farm_ops;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    let has_rotation = ctx.sim.organisms[ctx.idx].discoveries.contains("crop_rotation");
+    let has_rotation = ctx.sim.organisms[ctx.idx]
+        .knowledge
+        .discoveries()
+        .contains("crop_rotation");
     if !farm_ops::tend_crop(
         ctx.sim,
         ctx.idx,

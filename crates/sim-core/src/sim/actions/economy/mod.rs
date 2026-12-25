@@ -156,7 +156,7 @@ mod tests {
         assert_eq!(sim.settlements.buildings.len(), 1);
         assert_eq!(sim.settlements.buildings[0].kind, BuildingKind::MarketStall);
         assert!(!sim.settlements.buildings[0].is_operational());
-        assert!(!sim.organisms[0].discoveries.contains("market"));
+        assert!(!sim.organisms[0].knowledge.discoveries().contains("market"));
         assert!(sim.events.iter().all(|event| event.etype != "built"));
 
         sim.settlements.buildings[0].condition = 0.99;
@@ -164,8 +164,8 @@ mod tests {
         crate::sim::simulation::civ_tick::tick_civ(&mut sim, None);
 
         assert!(sim.settlements.buildings[0].is_operational());
-        assert!(sim.organisms[0].discoveries.contains("market_stall"));
-        assert!(sim.organisms[0].discoveries.contains("market"));
+        assert!(sim.organisms[0].knowledge.discoveries().contains("market_stall"));
+        assert!(sim.organisms[0].knowledge.discoveries().contains("market"));
         assert!(sim
             .events
             .iter()

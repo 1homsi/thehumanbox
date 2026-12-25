@@ -62,7 +62,7 @@ pub fn challenge_stranger(
         }
     }
 
-    organisms[org_idx].last_challenged = tick;
+    organisms[org_idx].conflict.challenged(tick);
 
     let (damage, reward, thought) = if kin_backing >= 2 {
         (0.025, 0.025, "challenging")

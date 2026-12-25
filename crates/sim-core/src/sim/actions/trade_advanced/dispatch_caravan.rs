@@ -1,8 +1,8 @@
 use super::super::ctx::ActionCtx;
-use crate::sim::economy::trade_routes::dispatch_caravan_on_route;
+use crate::sim::adapters::economy::dispatch_caravan;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if dispatch_caravan_on_route(ctx.sim, ctx.idx) {
+    if dispatch_caravan(ctx.sim, ctx.idx) {
         ctx.think("dispatching specialist cargo along an established trade route");
         return 0.008;
     }
@@ -14,7 +14,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sim::economy::trade_routes::establish_route;
+    use crate::sim::adapters::economy::establish_route;
     use crate::sim::settlements::buildings::{Building, BuildingKind};
     use crate::sim::simulation::Simulation;
     use crate::sim::spatial::SpatialIndex;
@@ -61,7 +61,7 @@ mod tests {
         };
         assert_eq!(unavailable_reward, 0.0);
         assert_eq!(sim.organisms[0].inv_wood, 3);
-        assert!(sim.economy.caravans.is_empty());
+        assert!(sim.economy.caravans().is_empty());
 
         assert!(establish_route(&mut sim, 0, 1));
         let spatial = SpatialIndex::build(&sim.organisms, 10);
@@ -72,8 +72,8 @@ mod tests {
 
         assert!(dispatch_reward > 0.0);
         assert_eq!(sim.organisms[0].inv_wood, 0);
-        assert_eq!(sim.economy.caravans.len(), 1);
-        assert_eq!(sim.economy.caravans[0].cargo, "wood");
-        assert_eq!(sim.economy.caravans[0].amount, 3);
+        assert_eq!(sim.economy.caravans().len(), 1);
+        assert_eq!(sim.economy.caravans()[0].cargo, "wood");
+        assert_eq!(sim.economy.caravans()[0].amount, 3);
     }
 }

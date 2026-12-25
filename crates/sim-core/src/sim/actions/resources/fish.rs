@@ -11,7 +11,7 @@ const NET_EDGE_PER_FISH: f32 = 0.02;
 const NETFUL: usize = 3;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if ctx.org().fishing_weir.is_some() {
+    if ctx.org().water.weir().is_some() {
         if ctx.org().room_for(crate::organism::organism::Carried::Food) == 0 {
             return 0.;
         }

@@ -7,8 +7,11 @@ fn pre_stone_adult_does_not_receive_late_era_or_specialist_catalogue() {
     let idx = 0;
     sim.organisms[idx].age = sim.organisms[idx].max_age / 2;
     sim.organisms[idx].specialty = Some("programmer".to_string());
-    sim.organisms[idx].literacy = 1.0;
-    sim.organisms[idx].discoveries.insert("computer".to_string());
+    sim.organisms[idx].knowledge.set_literacy(1.0);
+    sim.organisms[idx]
+        .knowledge
+        .discoveries_mut()
+        .insert("computer".to_string());
     let (x, y) = (sim.organisms[idx].x as i32, sim.organisms[idx].y as i32);
     sim.grid.set(x, y, Tile::Grass);
 
@@ -58,7 +61,10 @@ fn era_and_profession_unlock_modern_technology_actions() {
     let lineage = sim.organisms[idx].lineage_id;
     sim.organisms[idx].age = sim.organisms[idx].max_age / 2;
     sim.organisms[idx].specialty = Some("engineer".to_string());
-    sim.organisms[idx].discoveries.insert("electricity".to_string());
+    sim.organisms[idx]
+        .knowledge
+        .discoveries_mut()
+        .insert("electricity".to_string());
 
     assert!(!actions_for(&sim, idx)
         .iter()
@@ -81,8 +87,11 @@ fn research_actions_require_an_operational_owned_workspace() {
         .insert(lineage.to_string().into(), Era::Information);
     sim.organisms[idx].age = sim.organisms[idx].max_age / 2;
     sim.organisms[idx].specialty = Some("programmer".to_string());
-    sim.organisms[idx].literacy = 0.8;
-    sim.organisms[idx].discoveries.insert("computer".to_string());
+    sim.organisms[idx].knowledge.set_literacy(0.8);
+    sim.organisms[idx]
+        .knowledge
+        .discoveries_mut()
+        .insert("computer".to_string());
     let (x, y) = (sim.organisms[idx].x as i32, sim.organisms[idx].y as i32);
 
     let mut lab = Building::new(
@@ -147,8 +156,8 @@ fn formal_astronomy_and_cartography_require_era_training_and_context() {
         .insert(lineage.to_string().into(), Era::Iron);
     sim.organisms[idx].age = sim.organisms[idx].max_age / 2;
     sim.organisms[idx].specialty = Some("scholar".to_string());
-    sim.organisms[idx].literacy = 0.4;
-    sim.organisms[idx].discoveries.extend([
+    sim.organisms[idx].knowledge.set_literacy(0.4);
+    sim.organisms[idx].knowledge.discoveries_mut().extend([
         "mathematics".to_string(),
         "writing".to_string(),
         "geometry".to_string(),
@@ -200,9 +209,10 @@ fn stranger_gated_actions_in_the_436_range_are_reachable_without_kin() {
     // so the only neighbour is the one this test places.
     sim.organisms[idx].age = sim.organisms[idx].max_age / 2;
     sim.organisms[idx].specialty = Some("officer".to_string());
-    sim.organisms[idx].literacy = 1.0;
+    sim.organisms[idx].knowledge.set_literacy(1.0);
     sim.organisms[idx]
-        .discoveries
+        .knowledge
+        .discoveries_mut()
         .extend(["warfare", "navigation"].into_iter().map(str::to_string));
 
     let (x, y) = (sim.organisms[0].x as i32, sim.organisms[0].y as i32);
@@ -234,13 +244,13 @@ fn pre_stone_cannot_bypass_advanced_build_farming_or_siege_gates() {
     let idx = 0;
     let lineage = sim.organisms[idx].lineage_id;
     sim.organisms[idx].age = sim.organisms[idx].max_age / 2;
-    sim.organisms[idx].literacy = 1.0;
+    sim.organisms[idx].knowledge.set_literacy(1.0);
     sim.organisms[idx].is_leader = true;
     sim.organisms[idx].inv_food = 10;
     sim.organisms[idx].inv_wood = 10;
     sim.organisms[idx].inv_stone = 10;
     sim.organisms[idx].wealth = 10;
-    sim.organisms[idx].discoveries.extend(
+    sim.organisms[idx].knowledge.discoveries_mut().extend(
         [
             "foraging",
             "barter",

@@ -7,8 +7,8 @@
 //!
 //! Everything here walks buildings, people and boats in a fixed order and draws no random numbers.
 use crate::intern::Sym;
-use crate::sim::economy::village_stores::{fits, OccupiedMap};
 use crate::sim::settlements::buildings::{Building, BuildingKind};
+use crate::sim::settlements::village_stores::{fits, OccupiedMap};
 use crate::sim::simulation::Simulation;
 use crate::sim::transport::fleet::{harbour_near, on_quay, MAX_FLEET, MAX_PER_TRIBE, MIN_TRIBE_FOR_BOAT};
 use crate::sim::transport::transportation::{TransportKind, Vehicle};
@@ -180,7 +180,7 @@ pub(crate) fn tick_ports(sim: &mut Simulation) {
     for (tribe, members) in tribes {
         let fisher = members
             .iter()
-            .any(|&i| sim.organisms[i].discoveries.contains("fishing"));
+            .any(|&i| sim.organisms[i].knowledge.discoveries().contains("fishing"));
         if members.len() < MIN_TRIBE_FOR_BOAT || !fisher {
             continue;
         }
@@ -413,7 +413,7 @@ mod tests {
     /// (89, 100), a fisher among them.
     fn coastal_sim() -> (Simulation, String) {
         let mut sim = Simulation::new(42);
-        sim.wildlife.animals.clear();
+        sim.wildlife.clear_animals();
         for y in 90..=110 {
             for x in 90..=120 {
                 sim.grid.set(x, y, Tile::Water);

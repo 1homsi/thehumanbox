@@ -5,7 +5,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         return 0.0;
     }
     let count = ctx.kin.len();
-    let disc_count = ctx.org().discoveries.len();
+    let disc_count = ctx.org().knowledge.discoveries().len();
     let msg = format!("sharing {} discoveries with {} kin", disc_count, count);
     ctx.event("culture", &msg);
     0.005 + 0.002 * count.min(4) as f32

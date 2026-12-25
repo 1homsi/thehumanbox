@@ -5,7 +5,7 @@ use super::super::ctx::ActionCtx;
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let lid = ctx.lid.clone();
     let foreign = |&k: &usize| ctx.sim.organisms[k].lineage_id != lid;
-    let wars = &ctx.sim.war.diplomacy.wars;
+    let wars = &ctx.sim.war.diplomacy().wars;
     let enemy = |&k: &usize| {
         let them = ctx.sim.organisms[k].lineage_id;
         wars.iter().any(|w| w.active() && w.opposes(&lid, &them))
@@ -46,7 +46,7 @@ mod tests {
             organism.y = 100.0;
         }
         sim.organisms[0].is_leader = true;
-        sim.war.battles.push(Battle {
+        sim.war.mobilize(vec![Battle {
             id: "battle-river-hill".into(),
             attackers: vec!["river".into()],
             defenders: vec!["hill".into()],
@@ -61,13 +61,13 @@ mod tests {
             outcome: None,
             initial_a: 1,
             initial_d: 1,
-        });
+        }]);
 
         let spatial = SpatialIndex::build(&sim.organisms, 10);
         let mut ctx = ActionCtx::new(&mut sim, 0, 100, 100, &spatial);
 
         assert_eq!(apply(&mut ctx), 0.0);
-        assert!(ctx.sim.war.treaties.is_empty());
+        assert!(ctx.sim.war.treaties().is_empty());
         assert!(ctx.org().thought.contains("still fighting"));
     }
 }

@@ -12,7 +12,7 @@ const WOOD_TO_SPARE: u8 = 2;
 /// Someone without the makings still works out how it is done, once.
 pub(super) fn make(ctx: &mut ActionCtx, gear: Gear, craft: &str, base: f32, thought: &str) -> f32 {
     let me = ctx.org();
-    let knew = me.discoveries.contains(craft);
+    let knew = me.knowledge.discoveries().contains(craft);
     let wearer = if !me.can_use_gear() {
         None
     } else if !me.holds(gear) {
@@ -105,7 +105,7 @@ mod tests {
     fn the_idea_comes_without_material_but_the_thing_does_not() {
         let mut sim = workshop();
         assert!(craft(&mut sim, 51) > 0.0, "the idea is worth something");
-        assert!(sim.organisms[0].discoveries.contains("spear"));
+        assert!(sim.organisms[0].knowledge.discoveries().contains("spear"));
         assert!(!sim.organisms[0].holds(Gear::Spear));
         assert_eq!(craft(&mut sim, 51), 0.0, "a second go at nothing was rewarded");
     }

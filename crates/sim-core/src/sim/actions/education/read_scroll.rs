@@ -35,7 +35,7 @@ mod tests {
             o.alive = true;
             o.lineage_id = "clan".into();
             (o.x, o.y, o.home_x, o.home_y) = (100.0, 100.0, 100.0, 100.0);
-            o.discoveries.clear();
+            o.knowledge.discoveries_mut().clear();
         }
         sim.tribes
             .lineage_eras
@@ -48,6 +48,6 @@ mod tests {
         sim.organisms[0].discover("herding");
         sim.write_books(&[0]);
         assert!(apply(&mut ActionCtx::new(&mut sim, 1, 100, 100, &spatial)) > 0.0);
-        assert!(sim.organisms[1].discoveries.contains("herding"));
+        assert!(sim.organisms[1].knowledge.discoveries().contains("herding"));
     }
 }

@@ -1,7 +1,8 @@
 use super::*;
-use crate::sim::settlements::buildings::Building;
+use crate::sim::settlements::buildings::{Building, BuildingKind};
 use crate::sim::settlements::town::Town;
 use crate::sim::settlements::town_roles::TownRole;
+use crate::sim::simulation::Simulation;
 use crate::sim::war::relations::MemoryKind;
 use crate::world::grid::WorldGrid;
 use crate::world::tiles::Tile;
@@ -41,11 +42,12 @@ fn world(tribes: &[(&str, usize, [i32; 2])]) -> Simulation {
     }
     sim.settlements.towns.clear();
     sim.economy.caravans.clear();
-    sim.war.treaties.clear();
-    sim.war.battles.clear();
+    sim.war.clear_treaties();
+    sim.war.clear_battles();
     sim.settlements.buildings.clear();
     sim.transport.road_net = Default::default();
-    sim.war.diplomacy = Default::default();
+    *sim.war.scenario() = Default::default();
+    sim.tribes.crowns = Default::default();
     sim
 }
 
@@ -104,10 +106,10 @@ fn mill_and_empty_bakery_order_grain_even_when_households_are_supplied() {
     let arrival = sim.economy.caravans[0].arrives_tick;
     sim.tick_count = arrival + 200;
     while !sim.economy.caravans.is_empty() && sim.tick_count < arrival + 2000 {
-        crate::sim::economy::trade_routes::tick(&mut sim);
+        crate::sim::adapters::economy::tick_trade(&mut sim);
         sim.tick_count += 1;
     }
-    assert_eq!(sim.war.diplomacy.stats.supply_delivered, 1);
+    assert_eq!(sim.war.diplomacy().stats.supply_delivered, 1);
     let tomorrow = sim.tick_count / SUPPLY_STEP + 1;
     day(&mut sim, tomorrow);
     assert_eq!(sim.settlements.buildings[1].stock, 6);
@@ -119,7 +121,7 @@ fn mill_and_empty_bakery_order_grain_even_when_households_are_supplied() {
         members: (6..12).collect(),
         dwellings: vec![(130, 100)],
     };
-    crate::sim::economy::village_stores::bake(&mut sim, &tribe);
+    crate::sim::settlements::village_stores::bake(&mut sim, &tribe);
     assert_eq!(sim.settlements.buildings[0].stock, 4);
     assert_eq!(sim.settlements.buildings[1].stock, 2);
 }
@@ -146,18 +148,18 @@ fn a_town_with_grain_to_spare_sends_some_to_a_hungry_town_of_its_tribe() {
     assert!(caravan.amount >= MIN_LOAD);
     assert_eq!(sim.settlements.towns[1].short & 1, 1);
     assert_eq!(sim.settlements.towns[0].spare & 1, 1);
-    assert_eq!(sim.war.diplomacy.stats.supply_within, 1);
+    assert_eq!(sim.war.diplomacy().stats.supply_within, 1);
     let before = food_near(&sim, hungry);
     sim.tick_count = caravan.arrives_tick + 200;
     let amount = caravan.amount;
     while sim.economy.caravans.iter().any(|c| c.kind == CaravanKind::Supply)
         && sim.tick_count < caravan.arrives_tick + 2_000
     {
-        crate::sim::economy::trade_routes::tick(&mut sim);
+        crate::sim::adapters::economy::tick_trade(&mut sim);
         sim.tick_count += 1;
     }
     assert!(food_near(&sim, hungry) >= before + amount.min(12));
-    assert_eq!(sim.war.diplomacy.stats.supply_delivered, 1);
+    assert_eq!(sim.war.diplomacy().stats.supply_delivered, 1);
 }
 
 #[test]
@@ -179,9 +181,10 @@ fn nothing_goes_to_a_tribe_with_a_grudge_or_further_than_a_cart_goes_off_the_roa
     sim.remember("east", "west", MemoryKind::Raid, -0.6);
     day(&mut sim, 3);
     assert!(sim.economy.caravans.iter().all(|c| c.kind != CaravanKind::Supply));
-    sim.war.diplomacy = Default::default();
+    *sim.war.scenario() = Default::default();
+    sim.tribes.crowns = Default::default();
     for other in ["west", "far"] {
-        sim.war.treaties.push(crate::sim::war::warfare::Treaty {
+        sim.war.record_treaty(crate::sim::war::warfare::Treaty {
             lineage_a: "east".into(),
             lineage_b: other.into(),
             kind: crate::sim::war::warfare::TreatyKind::Trade,
@@ -233,7 +236,7 @@ fn the_land_round_a_town_gives_it_its_role_and_its_buildings() {
     sim.tick_count = 100 + 5 * DAY_LENGTH;
     sim.score_town_roles();
     assert_eq!(sim.settlements.towns[0].role, TownRole::Farming);
-    assert_eq!(sim.war.diplomacy.stats.role_changes, 1);
+    assert_eq!(sim.war.diplomacy().stats.role_changes, 1);
     assert!(sim
         .events
         .iter()

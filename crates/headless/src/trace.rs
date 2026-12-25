@@ -32,7 +32,7 @@ pub(super) fn infer_event_type(org: &organism::organism::Organism) -> &'static s
 
 pub(super) fn write_trace_rows(sim: &Simulation, writer: &mut BufWriter<File>, trace_limit: usize) {
     let season = sim.season().to_string();
-    let weather = sim.nature.weather.kind;
+    let weather = sim.nature.weather().kind;
     let mut written = 0usize;
 
     for org in sim.organisms.iter().filter(|o| o.alive) {
@@ -66,7 +66,7 @@ pub(super) fn write_trace_rows(sim: &Simulation, writer: &mut BufWriter<File>, t
                 "weather": weather,
                 "era": sim.current_era,
             },
-            "discoveries": org.discoveries.iter().cloned().collect::<Vec<_>>(),
+            "discoveries": org.knowledge.discoveries().iter().cloned().collect::<Vec<_>>(),
         });
         serde_json::to_writer(&mut *writer, &row).expect("failed to write trace row");
         writer.write_all(b"\n").expect("failed to write trace newline");

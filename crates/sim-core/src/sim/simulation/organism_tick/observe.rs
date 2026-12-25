@@ -162,7 +162,8 @@ impl Simulation {
 
         let fear_trait = self.organisms[idx].traits.fear;
         let beast_wary = self.organisms[idx]
-            .lessons
+            .knowledge
+            .lessons()
             .heeds(crate::organism::lessons::Lesson::Beasts);
         let wolf_flee_radius = 6.0 + fear_trait * 8.0 + beast_wary * 6.0;
         let mut animal_near = false;
@@ -179,7 +180,7 @@ impl Simulation {
         );
         spatial_buf.sort_unstable();
         for &animal_idx in spatial_buf.iter() {
-            let a = &self.wildlife.animals[animal_idx];
+            let a = &self.wildlife.animals()[animal_idx];
             if !a.alive {
                 continue;
             }

@@ -1,15 +1,15 @@
 //! Fish schools: fish that have company in the water drift toward its middle,
 //! so shoals gather in the same pools and a net finds them.
 
-use crate::organism::animal::AnimalKind;
-use crate::sim::simulation::*;
+use super::animal::AnimalKind;
+use super::ports::*;
 use crate::world::tiles::Tile;
 use rand::RngExt;
 
 /// How far (Manhattan tiles) a fish looks for schoolmates.
 pub(crate) const SCHOOL_RANGE: f32 = 5.0;
 
-impl Simulation {
+impl<W: Habitat + People + Hunt> Turn<'_, W> {
     /// One schooling step for every fish that has schoolmates in range. The
     /// positions are read before any fish moves, so the order of the fish in
     /// the list does not change where a school ends up.
@@ -37,7 +37,7 @@ impl Simulation {
                     n += 1;
                 }
             }
-            if n == 0 || self.rng.random::<f32>() < 0.5 {
+            if n == 0 || self.world.rng().random::<f32>() < 0.5 {
                 continue;
             }
             let cx = sx / n as f32;
@@ -64,7 +64,7 @@ impl Simulation {
                 }
                 let nx = x as i32 + sx_;
                 let ny = y as i32 + sy_;
-                if self.grid.get(nx, ny) == Tile::Water {
+                if self.world.land().get(nx, ny) == Tile::Water {
                     self.wildlife.animals[ai].x = nx as f32;
                     self.wildlife.animals[ai].y = ny as f32;
                     break;
@@ -72,11 +72,11 @@ impl Simulation {
             }
         }
     }
-
+}
+impl super::Wildlife {
     /// Lands the fish nearest to (x, y) from its shoal.
     pub(crate) fn take_nearest_fish(&mut self, x: f32, y: f32) {
         let nearest = self
-            .wildlife
             .animals
             .iter_mut()
             .filter(|a| a.alive && a.kind == AnimalKind::Fish)
@@ -93,8 +93,7 @@ impl Simulation {
     /// How many fish swim within a short cast of (x, y). A bigger school
     /// makes a catch more likely, since the net meets more of them.
     pub(crate) fn fish_school_near(&self, x: f32, y: f32) -> usize {
-        self.wildlife
-            .animals
+        self.animals
             .iter()
             .filter(|a| {
                 a.alive && a.kind == AnimalKind::Fish && (a.x - x).abs() + (a.y - y).abs() <= SCHOOL_RANGE

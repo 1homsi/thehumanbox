@@ -4,6 +4,7 @@
 
 mod banks;
 mod flood;
+pub(crate) use flood::Flooding;
 mod shore;
 #[cfg(test)]
 mod tests;
@@ -11,7 +12,8 @@ mod tests;
 pub(crate) use banks::*;
 pub(crate) use shore::*;
 
-use crate::world::grid::{WorldGrid, HEIGHT, WIDTH};
+use super::ports::*;
+use super::world_events::{ClimateChange, FLOOD_RIM_TICKS, FLOOD_SILT, MAX_FLOOD_TILES};
 use crate::world::tiles::Tile;
 use serde::{Deserialize, Serialize};
 

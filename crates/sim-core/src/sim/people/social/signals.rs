@@ -21,10 +21,11 @@ pub fn signal_food(
     // equal and count as recognising each other's signal. Capture the real
     // word (if any) so a forgotten word is treated as missing.
     let signal_word = organisms[org_idx]
-        .vocabulary
+        .heritage
+        .vocabulary()
         .known_word("food")
         .map(str::to_string);
-    organisms[org_idx].vocabulary.touch_concept("food", tick);
+    organisms[org_idx].heritage.speech().touch_concept("food", tick);
 
     let radius = if tick % DAY_LENGTH >= DAY_LENGTH * 7 / 10 {
         1
@@ -74,14 +75,14 @@ pub fn signal_food(
         return 0.0;
     }
 
-    let my_vocab = organisms[org_idx].vocabulary.clone();
+    let my_vocab = organisms[org_idx].heritage.vocabulary().clone();
     let mut reached = 0usize;
     let mut understood = 0usize;
 
     for &ni in &nearby_indices {
-        let recognizes =
-            signal_word.is_some() && organisms[ni].vocabulary.known_word("food") == signal_word.as_deref();
-        organisms[ni].vocabulary.touch_concept("food", tick);
+        let recognizes = signal_word.is_some()
+            && organisms[ni].heritage.vocabulary().known_word("food") == signal_word.as_deref();
+        organisms[ni].heritage.speech().touch_concept("food", tick);
         let is_kin = organisms[ni].lineage_id == org_lineage;
         let trust = *organisms[ni].org_trust.get(org_id.as_str()).unwrap_or(&0.0);
 
@@ -115,7 +116,7 @@ pub fn signal_food(
             *old = old.max(confidence);
         }
 
-        organisms[ni].vocabulary.absorb_from(&my_vocab, rng);
+        organisms[ni].heritage.speech().absorb_from(&my_vocab, rng);
         if recognizes {
             understood += 1;
         }
@@ -148,10 +149,11 @@ pub fn sound_alarm(
     let on_fire = grid.get(ix, iy) == Tile::Fire;
     let concept = if on_fire { "fire" } else { "danger" };
     let signal_word = organisms[org_idx]
-        .vocabulary
+        .heritage
+        .vocabulary()
         .known_word(concept)
         .map(str::to_string);
-    organisms[org_idx].vocabulary.touch_concept(concept, tick);
+    organisms[org_idx].heritage.speech().touch_concept(concept, tick);
 
     let danger_loc = if on_fire {
         Some((ix, iy))
@@ -184,13 +186,13 @@ pub fn sound_alarm(
         return 0.0;
     }
 
-    let my_vocab = organisms[org_idx].vocabulary.clone();
+    let my_vocab = organisms[org_idx].heritage.vocabulary().clone();
     let mut kin_warned = 0usize;
 
     for &ni in &nearby_indices {
-        let recognizes =
-            signal_word.is_some() && organisms[ni].vocabulary.known_word(concept) == signal_word.as_deref();
-        organisms[ni].vocabulary.touch_concept(concept, tick);
+        let recognizes = signal_word.is_some()
+            && organisms[ni].heritage.vocabulary().known_word(concept) == signal_word.as_deref();
+        organisms[ni].heritage.speech().touch_concept(concept, tick);
         let is_kin = organisms[ni].lineage_id == org_lineage;
 
         let strength = match (is_kin, recognizes) {
@@ -209,7 +211,7 @@ pub fn sound_alarm(
             listener_mem_trait,
         );
 
-        organisms[ni].vocabulary.absorb_from(&my_vocab, rng);
+        organisms[ni].heritage.speech().absorb_from(&my_vocab, rng);
         if is_kin {
             kin_warned += 1;
         }

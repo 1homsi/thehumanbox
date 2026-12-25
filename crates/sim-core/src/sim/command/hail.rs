@@ -34,8 +34,7 @@ impl Simulation {
                 }
                 if self
                     .farming
-                    .plantings
-                    .remove(&(WorldGrid::idx(ix, iy) as u32))
+                    .remove_planting(&(WorldGrid::idx(ix, iy) as u32))
                     .is_some()
                 {
                     hit = true;
@@ -47,7 +46,7 @@ impl Simulation {
             }
         }
         if hit {
-            self.farming.planting_revision = self.farming.planting_revision.wrapping_add(1);
+            self.farming.plantings_changed();
         }
         hit |= strike_buildings(self, x, y, rf, 0.1, 0.0, DamageCause::Storm) > 0;
 
@@ -63,7 +62,7 @@ impl Simulation {
 
         let caught: Vec<usize> = self
             .wildlife
-            .animals
+            .animals()
             .iter()
             .enumerate()
             .filter(|(_, a)| a.alive && (a.x - x as f32).det_hypot(a.y - y as f32) <= rf)
@@ -71,7 +70,7 @@ impl Simulation {
             .collect();
         for i in caught {
             if self.rng.random::<f32>() < ANIMAL_DEATH_CHANCE {
-                self.wildlife.animals[i].alive = false;
+                self.wildlife.animals_mut()[i].alive = false;
                 hit = true;
             }
         }
@@ -107,8 +106,8 @@ mod tests {
             sim.organisms[k].y = y;
             sim.organisms[k].health = 1.0;
         }
-        sim.wildlife.animals.clear();
-        sim.farming.plantings.clear();
+        sim.wildlife.clear_animals();
+        sim.farming.clear_plantings();
     }
 
     #[test]
@@ -146,11 +145,10 @@ mod tests {
         clear_world(&mut sim, &[]);
         for i in 0..200 {
             sim.wildlife
-                .animals
-                .push(Animal::new(i, 60.0, 60.0, AnimalKind::Rabbit));
+                .release(Animal::new(i, 60.0, 60.0, AnimalKind::Rabbit));
         }
         assert!(sim.apply_command_json(r#"{"cmd":"hail","x":60,"y":60,"radius":4}"#));
-        let dead = sim.wildlife.animals.iter().filter(|a| !a.alive).count();
+        let dead = sim.wildlife.animals().iter().filter(|a| !a.alive).count();
         assert!(
             dead > 0 && dead < 200,
             "some, not all, rabbits are killed: {dead}"

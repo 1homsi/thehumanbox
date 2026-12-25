@@ -81,7 +81,8 @@ pub(super) fn preserve(ctx: &mut ActionCtx, method: Preservation) -> bool {
     match method {
         Preservation::Smoke if !hearth => return false,
         Preservation::Dry
-            if !hearth && (ctx.is_night() || ctx.sim.nature.weather.kind != 0 || !ctx.tile.road_ground()) =>
+            if !hearth
+                && (ctx.is_night() || ctx.sim.nature.weather().kind != 0 || !ctx.tile.road_ground()) =>
         {
             return false
         }

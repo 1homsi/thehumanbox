@@ -11,7 +11,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     if ctx
         .sim
         .war
-        .field_fortifications
+        .fortifications()
         .iter()
         .any(|f| f.x == ix && f.y == iy && f.lineage_id == lineage_id)
     {
@@ -21,21 +21,11 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     ctx.consume_material();
     ctx.sim.grid.add_structure(ix, iy, 0.12);
     ctx.sim.settlements.active_structure_tiles.insert((ix, iy));
-    if let Some(fortification) = ctx
-        .sim
-        .war
-        .field_fortifications
-        .iter_mut()
-        .find(|fortification| fortification.x == ix && fortification.y == iy)
-    {
-        fortification.lineage_id = lineage_id;
-    } else {
-        ctx.sim.war.field_fortifications.push(FieldFortification {
-            x: ix,
-            y: iy,
-            lineage_id,
-        });
-    }
+    ctx.sim.war.fortify(FieldFortification {
+        x: ix,
+        y: iy,
+        lineage_id,
+    });
     ctx.think("digging in");
     0.005
 }
@@ -67,9 +57,9 @@ mod tests {
 
         sim.organisms[0].lineage_id = "strangers".into();
         assert!(dig(&mut sim) > 0.0, "another tribe takes it over");
-        assert_eq!(sim.war.field_fortifications.len(), 1);
+        assert_eq!(sim.war.fortifications().len(), 1);
 
-        sim.war.field_fortifications.clear();
+        sim.war.clear_forts();
         assert!(dig(&mut sim) > 0.0, "a worn-away position is dug again");
     }
 }

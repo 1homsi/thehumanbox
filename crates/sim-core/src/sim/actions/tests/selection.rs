@@ -208,7 +208,7 @@ fn ids_without_a_context_check_pass_every_context_check() {
                     "relationships, action {action}, round {round}"
                 );
                 assert!(
-                    crate::sim::economy::trade_routes::action_is_possible(&sim, idx, action, &[]),
+                    crate::sim::adapters::economy::action_is_possible(&sim, idx, action, &[]),
                     "trade routes, action {action}, round {round}"
                 );
             }

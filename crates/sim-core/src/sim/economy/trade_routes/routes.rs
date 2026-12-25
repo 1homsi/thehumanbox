@@ -36,82 +36,39 @@ pub(crate) fn allocate_available_id(next: &mut u32, used: &HashSet<u32>) -> Opti
     None
 }
 
-pub(crate) fn valid_world_point([x, y]: [i32; 2]) -> bool {
-    x >= 0 && y >= 0 && x < WIDTH as i32 && y < HEIGHT as i32
-}
-
 pub(crate) fn manhattan_distance(first: [i32; 2], second: [i32; 2]) -> u64 {
     u64::from(first[0].abs_diff(second[0])) + u64::from(first[1].abs_diff(second[1]))
 }
 
-/// `settlement_endpoints` from a fresh census, for the steps that commit something (a route laid, a
-/// caravan sent with cargo): within a tick the shared snapshots can be stale, and a tribe whose last
-/// person died earlier in the tick must not be sent goods.
-pub(crate) fn settlement_endpoints_now(
-    sim: &Simulation,
-    first_lineage: &str,
-    second_lineage: &str,
-) -> Option<([i32; 2], [i32; 2])> {
-    if first_lineage.is_empty() || second_lineage.is_empty() || first_lineage == second_lineage {
+/// Where two tribes' towns stand, from a fresh census: within a tick the shared one can be stale, and a
+/// tribe whose last person died earlier in the tick must not be sent goods.
+pub(crate) fn endpoints_now(world: &impl Town, first: &str, second: &str) -> Option<([i32; 2], [i32; 2])> {
+    if first.is_empty() || second.is_empty() || first == second {
         return None;
     }
-    town_endpoints(sim, &settlements::snapshots(sim), first_lineage, second_lineage)
-}
-
-fn town_endpoints(
-    sim: &Simulation,
-    snapshots: &[settlements::SettlementSnapshot],
-    first_lineage: &str,
-    second_lineage: &str,
-) -> Option<([i32; 2], [i32; 2])> {
-    let first = town_centre(sim, snapshots, first_lineage)?;
-    let second = town_centre(sim, snapshots, second_lineage)?;
-    Some((first, second))
-}
-
-pub(crate) fn settlement_centre(sim: &Simulation, lineage: &str) -> Option<[i32; 2]> {
-    if lineage.is_empty() {
-        return None;
+    match world.town_centres(&[first, second], true)[..] {
+        [Some(a), Some(b)] => Some((a, b)),
+        _ => None,
     }
-    town_centre(sim, &settlements::snapshots_this_tick(sim), lineage)
 }
 
-pub(crate) fn town_centre(
-    sim: &Simulation,
-    snapshots: &[settlements::SettlementSnapshot],
-    lineage: &str,
-) -> Option<[i32; 2]> {
-    let settlement = snapshots
-        .iter()
-        .find(|settlement| settlement.lineage_id == lineage && settlement.tier >= 1)?;
-    Some(crate::sim::settlements::town::main_town(sim, lineage).map_or(settlement.center, |town| town.center))
-        .filter(|&centre| valid_world_point(centre))
-}
-
-pub fn establish_route(sim: &mut Simulation, actor_idx: usize, partner_idx: usize) -> bool {
-    let Some(actor) = sim.organisms.get(actor_idx).filter(|organism| organism.alive) else {
-        return false;
-    };
-    let Some(partner) = sim.organisms.get(partner_idx).filter(|organism| organism.alive) else {
-        return false;
-    };
-    if actor.lineage_id == partner.lineage_id {
-        return false;
-    }
-
-    let actor_lineage = actor.lineage_id.to_string();
-    let partner_lineage = partner.lineage_id.to_string();
-    let actor_name = actor.name.clone();
-    let Some((actor_center, partner_center)) =
-        settlement_endpoints_now(sim, &actor_lineage, &partner_lineage)
-    else {
+/// Lays a permanent route between the actor's tribe and `partner`.
+pub(crate) fn open_route(
+    economy: &mut Economy,
+    world: &mut impl Market,
+    actor: usize,
+    partner: &str,
+) -> bool {
+    let actor_lineage = world.tribe(actor).to_string();
+    let partner_lineage = partner.to_string();
+    let actor_name = world.name(actor);
+    let Some((actor_center, partner_center)) = endpoints_now(world, &actor_lineage, &partner_lineage) else {
         return false;
     };
     let (lineage_a, a_center, lineage_b, b_center) =
         canonical_endpoints(actor_lineage, actor_center, partner_lineage, partner_center);
 
-    if let Some(existing) = sim
-        .economy
+    if let Some(existing) = economy
         .trade_routes
         .iter_mut()
         .find(|route| route.lineage_a == lineage_a && route.lineage_b == lineage_b)
@@ -122,42 +79,30 @@ pub fn establish_route(sim: &mut Simulation, actor_idx: usize, partner_idx: usiz
         existing.b_center = b_center;
         return false;
     }
-    if sim.economy.trade_routes.len() >= MAX_TRADE_ROUTES {
+    if economy.trade_routes.len() >= MAX_TRADE_ROUTES {
         return false;
     }
-    let used_route_ids: HashSet<u32> = sim.economy.trade_routes.iter().map(|route| route.id).collect();
-    let Some(id) = allocate_available_id(&mut sim.economy.next_trade_route_id, &used_route_ids) else {
+    let used_route_ids: HashSet<u32> = economy.trade_routes.iter().map(|route| route.id).collect();
+    let Some(id) = allocate_available_id(&mut economy.next_trade_route_id, &used_route_ids) else {
         return false;
     };
 
-    sim.economy.trade_routes.push(TradeRoute {
+    economy.trade_routes.push(TradeRoute {
         id,
         lineage_a: lineage_a.clone(),
         lineage_b: lineage_b.clone(),
         a_center,
         b_center,
-        established_tick: sim.tick_count,
+        established_tick: world.now(),
         last_dispatch_tick: 0,
         deliveries: 0,
         volume: 0,
         way: Vec::new(),
     });
 
-    let a_name = sim
-        .tribes
-        .lineage_names
-        .get(&lineage_a)
-        .cloned()
-        .unwrap_or_else(|| lineage_a.clone());
-    let b_name = sim
-        .tribes
-        .lineage_names
-        .get(&lineage_b)
-        .cloned()
-        .unwrap_or_else(|| lineage_b.clone());
-    push_event(
-        &mut sim.events,
-        sim.tick_count,
+    let a_name = world.tribe_name(&lineage_a);
+    let b_name = world.tribe_name(&lineage_b);
+    world.event(
         "trade",
         &actor_name,
         &format!("{actor_name} opened a permanent trade route between {a_name} and {b_name}"),

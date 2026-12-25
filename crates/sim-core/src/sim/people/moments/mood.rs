@@ -151,11 +151,7 @@ pub(crate) fn tick_jealousy_rivalries(sim: &mut Simulation) {
         }
     }
     for (idx, rival_lid, delta) in attitude_drops {
-        let entry = sim.organisms[idx]
-            .lineage_attitudes
-            .entry(rival_lid.into())
-            .or_insert(0.0);
-        *entry = (*entry + delta).max(-1.0);
+        sim.organisms[idx].conflict.resent(rival_lid.into(), -delta);
     }
 }
 

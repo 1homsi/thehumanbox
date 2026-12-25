@@ -222,8 +222,8 @@ fn shared_perception_query_preserves_social_and_attitude_fields() {
                 person
             })
             .collect();
-        people[0].lineage_attitudes.insert("ally".into(), 0.8);
-        people[0].lineage_attitudes.insert("enemy".into(), -0.8);
+        people[0].conflict.feel("ally".into(), 0.8);
+        people[0].conflict.feel("enemy".into(), -0.8);
 
         for bucket_size in [3, 5, 10, 16] {
             let spatial = SpatialIndex::build(&people, bucket_size);

@@ -5,6 +5,7 @@ use crate::sim::farming::agriculture::{CropKind, Farm};
 use crate::sim::nature::world_events::{tick_world_evolution, WeatherState};
 use crate::sim::settlements::buildings::{Building, BuildingKind};
 use crate::sim::simulation::Simulation;
+use crate::world::grid::WorldGrid;
 use crate::world::grid::{ROAD_NONE, ROAD_TRACK};
 use crate::world::tiles::Biome;
 use rand::SeedableRng;
@@ -15,9 +16,9 @@ type Rng = rand::rngs::StdRng;
 /// wide running north to south at x = 99..=101, and a hill along its east bank.
 fn valley() -> Simulation {
     let mut sim = Simulation::new(42);
-    sim.wildlife.animals.clear();
+    sim.wildlife.clear_animals();
     sim.settlements.buildings.clear();
-    sim.farming.farms.clear();
+    sim.farming.clear_fields();
     sim.organisms.clear();
     for y in 60..=140 {
         for x in 60..=140 {
@@ -192,17 +193,20 @@ fn a_snowmelt_fills_the_river_and_the_same_snow_left_lying_does_not() {
 #[test]
 fn a_burst_river_drowns_low_fields_spares_high_ground_and_leaves_silt() {
     let mut sim = valley();
-    sim.farming.farms = vec![
+    sim.farming.clear_fields();
+    for plot in [
         field(1, 97, 100, 90_000),
         field(2, 96, 100, 0),
         field(3, 103, 100, 90_000),
-    ];
+    ] {
+        sim.farming.open_plot(plot);
+    }
     sim.grid.road[WorldGrid::idx(98, 100)] = ROAD_TRACK;
     let water = count(&sim.grid, Tile::Water);
     assert!(sim.flood_from((100, 100), 2.0));
     assert_eq!(sim.grid.get(97, 100), Tile::Flooded);
     assert_eq!(sim.grid.get(103, 100), Tile::Grass, "the hill stays dry");
-    let ruined: Vec<bool> = sim.farming.farms.iter().map(|f| f.withered).collect();
+    let ruined: Vec<bool> = sim.farming.farms().iter().map(|f| f.withered).collect();
     assert_eq!(ruined, [true, false, false], "growing, ripe, on the hill");
     assert_eq!(
         sim.grid.road_at(98, 100),
@@ -241,7 +245,7 @@ fn people_flee_a_flood_remember_it_and_raise_the_bank() {
     assert!(sim.flood_from((100, 100), 1.6));
     let person = &sim.organisms[0];
     assert!(person.alive && person.health < 0.9);
-    let (tx, ty) = person.flood_escape.expect("they run for dry ground");
+    let (tx, ty) = person.water.escape().expect("they run for dry ground");
     assert!(sim.grid.get(tx, ty).road_ground());
     assert!(sim.flood_ground(kind, 96, 100), "nobody builds a house there now");
     assert!(!sim.flood_ground(kind, 120, 100));
@@ -263,7 +267,7 @@ fn water_keeps_off_buildings_fields_and_roads() {
     sim.settlements
         .buildings
         .push(Building::new(1, BuildingKind::House, 95, 100, None, 0));
-    sim.farming.farms.push(field(1, 97, 90, 90_000));
+    sim.farming.open_plot(field(1, 97, 90, 90_000));
     sim.grid.road[WorldGrid::idx(98, 110)] = ROAD_TRACK;
     let held = sim.shore_held_cells();
     for (x, y) in [(95, 100), (94, 99), (97, 90), (98, 110)] {
@@ -415,8 +419,8 @@ fn a_pond_that_cannot_dry_is_not_said_to_have_dried() {
 #[test]
 fn a_person_in_a_flood_is_still_running_after_a_save() {
     let mut sim = Simulation::new(42);
-    sim.organisms[0].flood_escape = Some((97, 100));
+    sim.organisms[0].water.flee_to(Some((97, 100)));
     let saved = serde_json::to_string(&sim.to_save_state()).unwrap();
     let loaded = Simulation::from_save(42, serde_json::from_str(&saved).unwrap());
-    assert_eq!(loaded.organisms[0].flood_escape, Some((97, 100)));
+    assert_eq!(loaded.organisms[0].water.escape(), Some((97, 100)));
 }

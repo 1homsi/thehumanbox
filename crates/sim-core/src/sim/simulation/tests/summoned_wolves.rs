@@ -19,7 +19,7 @@ fn only_people(sim: &mut Simulation, at: &[(f32, f32)]) {
     for o in sim.organisms.iter_mut() {
         o.alive = false;
     }
-    sim.wildlife.animals.clear();
+    sim.wildlife.clear_animals();
     for (i, &(x, y)) in at.iter().enumerate() {
         let o = &mut sim.organisms[i];
         o.alive = true;
@@ -34,7 +34,7 @@ fn only_people(sim: &mut Simulation, at: &[(f32, f32)]) {
 }
 
 fn wolf(sim: &Simulation, x: f32, y: f32, summoned: bool, energy: f32) -> Animal {
-    let mut a = Animal::new(sim.wildlife.animals.len() + 1000, x, y, AnimalKind::Wolf);
+    let mut a = Animal::new(sim.wildlife.animals().len() + 1000, x, y, AnimalKind::Wolf);
     a.energy = energy;
     a.summoned = summoned;
     a
@@ -53,22 +53,22 @@ fn a_summoned_wolf_hunts_at_night_even_when_fed_and_a_wild_one_does_not() {
     let mut sim = Simulation::new(31);
     only_people(&mut sim, &[(60.0, 60.0)]);
     sim.tick_count = night_tick();
-    sim.wildlife.animals.push(wolf(&sim, 90.0, 90.0, true, 1.0));
-    sim.wildlife.animals.push(wolf(&sim, 30.0, 30.0, false, 1.0));
+    sim.wildlife.release(wolf(&sim, 90.0, 90.0, true, 1.0));
+    sim.wildlife.release(wolf(&sim, 30.0, 30.0, false, 1.0));
     run_animals(&mut sim, 1);
     assert!(
-        sim.wildlife.animals[0].hunting,
+        sim.wildlife.animals()[0].hunting,
         "a summoned wolf hunts through the night"
     );
     assert!(
-        !sim.wildlife.animals[1].hunting,
+        !sim.wildlife.animals()[1].hunting,
         "a wild wolf does not hunt just because it is night"
     );
 
     sim.tick_count = day_tick();
     run_animals(&mut sim, 1);
     assert!(
-        !sim.wildlife.animals[0].hunting,
+        !sim.wildlife.animals()[0].hunting,
         "by day the summoned wolf goes back to resting when fed"
     );
 }
@@ -79,8 +79,8 @@ fn a_summoned_pack_bites_people_at_night_and_a_fed_wild_wolf_does_not() {
     flatten_test_area(&mut sim, 60, 60);
     only_people(&mut sim, &[(60.0, 60.0)]);
     sim.tick_count = night_tick();
-    sim.wildlife.animals.push(wolf(&sim, 60.0, 61.0, true, 1.0));
-    sim.wildlife.animals.push(wolf(&sim, 60.0, 61.0, true, 1.0));
+    sim.wildlife.release(wolf(&sim, 60.0, 61.0, true, 1.0));
+    sim.wildlife.release(wolf(&sim, 60.0, 61.0, true, 1.0));
     run_animals(&mut sim, 60);
     assert!(
         sim.organisms[0].health < 1.0,
@@ -90,7 +90,7 @@ fn a_summoned_pack_bites_people_at_night_and_a_fed_wild_wolf_does_not() {
     let mut wild = Simulation::new(32);
     only_people(&mut wild, &[(60.0, 60.0)]);
     wild.tick_count = night_tick();
-    wild.wildlife.animals.push(wolf(&wild, 60.0, 61.0, false, 1.0));
+    wild.wildlife.release(wolf(&wild, 60.0, 61.0, false, 1.0));
     run_animals(&mut wild, 60);
     assert_eq!(
         wild.organisms[0].health, 1.0,
@@ -109,12 +109,12 @@ fn a_summoned_pack_raids_the_pen_at_night_and_a_wild_wolf_does_not() {
         let mut sheep = Animal::new(7, sheep_at.0, sheep_at.1, AnimalKind::Sheep);
         sheep.keeper = Some("L-keep".to_string());
         sheep.pen = Some((80, 80));
-        sim.wildlife.animals.push(sheep);
-        sim.wildlife.animals.push(wolf(&sim, 80.0, 84.0, summoned, 1.0));
+        sim.wildlife.release(sheep);
+        sim.wildlife.release(wolf(&sim, 80.0, 84.0, summoned, 1.0));
         run_animals(&mut sim, 80);
         // Dead animals are cleared from the list, so the sheep is alive only if it is still there.
         sim.wildlife
-            .animals
+            .animals()
             .iter()
             .any(|a| a.kind == AnimalKind::Sheep && a.alive)
     };
@@ -135,7 +135,7 @@ fn people_run_for_home_from_a_summoned_pack_further_off_than_from_a_wild_wolf() 
         sim.organisms[0].home_y = 52.0;
         sim.tick_count = day_tick();
         // Eight tiles off: beyond the 2.5 tiles a wild wolf must reach before anyone runs.
-        sim.wildlife.animals.push(wolf(&sim, 60.0, 68.0, summoned, 1.0));
+        sim.wildlife.release(wolf(&sim, 60.0, 68.0, summoned, 1.0));
         sim.tick();
         sim.organisms[0]
             .thought_history
@@ -157,8 +157,8 @@ fn people_run_for_home_from_a_summoned_pack_further_off_than_from_a_wild_wolf() 
 fn a_summoned_wolf_is_saved_and_a_wild_one_is_not_marked() {
     let mut sim = Simulation::new(35);
     only_people(&mut sim, &[(60.0, 60.0)]);
-    sim.wildlife.animals.push(wolf(&sim, 70.0, 70.0, true, 1.0));
-    sim.wildlife.animals.push(wolf(&sim, 75.0, 75.0, false, 1.0));
+    sim.wildlife.release(wolf(&sim, 70.0, 70.0, true, 1.0));
+    sim.wildlife.release(wolf(&sim, 75.0, 75.0, false, 1.0));
     let json = serde_json::to_string(&sim.to_save_state()).unwrap();
     assert_eq!(
         json.matches("\"summoned\":true").count(),
@@ -179,8 +179,8 @@ fn a_summoned_pack_bite_finishes_a_person_already_hurt() {
     // Already hurt: a bite from the pack takes them to zero health, where the death is then recorded.
     sim.organisms[0].health = 0.25;
     sim.tick_count = night_tick();
-    sim.wildlife.animals.push(wolf(&sim, 60.0, 61.0, true, 1.0));
-    sim.wildlife.animals.push(wolf(&sim, 60.0, 61.0, true, 1.0));
+    sim.wildlife.release(wolf(&sim, 60.0, 61.0, true, 1.0));
+    sim.wildlife.release(wolf(&sim, 60.0, 61.0, true, 1.0));
     run_animals(&mut sim, 60);
     assert!(
         sim.organisms[0].health <= 0.0,
@@ -208,7 +208,7 @@ fn people_do_not_run_home_across_water_from_a_summoned_pack() {
     sim.organisms[0].home_x = 60.0;
     sim.organisms[0].home_y = 40.0;
     sim.tick_count = day_tick();
-    sim.wildlife.animals.push(wolf(&sim, 60.0, 68.0, true, 1.0));
+    sim.wildlife.release(wolf(&sim, 60.0, 68.0, true, 1.0));
     sim.tick();
     assert_ne!(
         sim.organisms[0].wander_target,
@@ -225,8 +225,8 @@ fn a_wild_wolf_too_far_to_act_on_does_not_hide_a_summoned_pack() {
     sim.organisms[0].home_y = 52.0;
     sim.tick_count = day_tick();
     // A wild wolf three tiles off is nearer than the pack, but beyond the 2.5 tiles a wild wolf can drive off.
-    sim.wildlife.animals.push(wolf(&sim, 60.0, 63.0, false, 1.0));
-    sim.wildlife.animals.push(wolf(&sim, 60.0, 68.0, true, 1.0));
+    sim.wildlife.release(wolf(&sim, 60.0, 63.0, false, 1.0));
+    sim.wildlife.release(wolf(&sim, 60.0, 68.0, true, 1.0));
     sim.tick();
     assert!(
         sim.organisms[0]

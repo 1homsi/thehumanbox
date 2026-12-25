@@ -3,9 +3,9 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     // Wild herbs are gathered into the shared food inventory by action 249.
     // Only preserve surplus after the household has learned to identify them.
     if ctx.is_night()
-        || ctx.sim.nature.weather.kind != 0
+        || ctx.sim.nature.weather().kind != 0
         || !ctx.tile.road_ground()
-        || !ctx.org().discoveries.contains("medicinal_herbs")
+        || !ctx.org().knowledge.discoveries().contains("medicinal_herbs")
         || ctx.org().inv_food < 3
         || ctx.org().energy < 0.55
         || ctx.good("dried_herbs") >= 2

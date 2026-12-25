@@ -81,9 +81,9 @@ impl Simulation {
         let (a, b) = (a.clone(), b.clone());
         for o in self.organisms.iter_mut().filter(|o| o.alive) {
             if o.lineage_id == a {
-                o.lineage_attitudes.insert(b.clone().into(), attitude);
+                o.conflict.feel(b.clone().into(), attitude);
             } else if o.lineage_id == b {
-                o.lineage_attitudes.insert(a.clone().into(), attitude);
+                o.conflict.feel(a.clone().into(), attitude);
             }
         }
         let name = |lid: &str| {

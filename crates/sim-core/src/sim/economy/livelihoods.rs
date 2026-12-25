@@ -1,7 +1,7 @@
 //! Local labor markets. Take one snapshot per day, independent of frame rate.
-use crate::organism::organism::Organism;
-use crate::sim::people::age_stage::AgeStage;
-use crate::sim::simulation::Simulation;
+use super::ports::{News, Treasury, Worker, Workforce};
+use super::Economy;
+use std::collections::BTreeMap;
 
 #[derive(Default, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -60,125 +60,120 @@ impl Market {
     }
 }
 
-pub fn seeking(o: &Organism) -> bool {
-    o.alive
-        && o.age_stage() == AgeStage::Adult
-        && o.specialty.is_none()
-        && o.aspiration != "wanderer"
-        && o.shift.is_none()
-        && o.work.is_none()
-        && o.health > 0.4
-        && o.sickness.infection() < 0.5
+impl Worker {
+    pub(crate) fn seeks_work(&self) -> bool {
+        !self.has_trade
+            && !self.roams
+            && !self.on_shift
+            && !self.has_work
+            && self.health > 0.4
+            && self.infection < 0.5
+    }
 }
 
-fn support_households(sim: &mut Simulation) {
-    let mut ids = crate::hashing::FxHashMap::default();
-    for (i, o) in sim.organisms.iter().enumerate() {
-        if o.alive && o.partner_id.is_some() && o.age_stage() == AgeStage::Adult {
-            ids.insert(o.id.as_str(), i);
-        }
-    }
-    for i in 0..sim.organisms.len() {
-        let o = &sim.organisms[i];
-        if !o.alive || o.wealth != 0 || o.energy >= 0.5 || o.age_stage() != AgeStage::Adult {
-            continue;
-        }
-        let Some(&j) = o.partner_id.as_deref().and_then(|id| ids.get(id)) else {
-            continue;
-        };
-        let p = &sim.organisms[j];
-        if p.partner_id.as_deref() != Some(o.id.as_str())
-            || p.wealth < 5
-            || p.lineage_id != o.lineage_id
-            || (o.x - p.x).abs() + (o.y - p.y).abs() > 4.
-            || (o.home_x - p.home_x).abs() + (o.home_y - p.home_y).abs() > 6.
+fn support_households(world: &mut impl Workforce) {
+    for c in world.couples() {
+        if world.coins(c.who) != 0
+            || world.energy(c.who) >= 0.5
+            || world.coins(c.partner) < 5
+            || c.apart > 4.
+            || c.homes_apart > 6.
         {
             continue;
         }
-        sim.organisms[j].wealth -= 2;
-        sim.organisms[i].wealth += 2;
-        sim.organisms[j].think("sharing savings for groceries", sim.tick_count);
+        world.take_coins(c.partner, 2);
+        world.give_coins(c.who, 2);
+        world.think(c.partner, "sharing savings for groceries");
     }
 }
 
-pub(crate) fn close_day(sim: &mut Simulation) {
-    support_households(sim);
-    let mut day = std::collections::BTreeMap::<String, Market>::new();
-    for o in sim
-        .organisms
-        .iter()
-        .filter(|o| o.alive && o.age_stage() == AgeStage::Adult)
-    {
-        let jobless = seeking(o);
-        if !jobless && o.specialty.is_none() && o.work.is_none() && o.shift.is_none() {
-            continue;
+impl Economy {
+    /// Sales in the tribe's market today.
+    pub(crate) fn earn(&mut self, tribe: &str, coins: u64) {
+        if let Some(market) = self.labor.get_mut(tribe) {
+            market.receipts += coins;
+        } else {
+            self.labor.entry(tribe.to_string()).or_default().receipts += coins;
         }
-        let m = day.entry(o.lineage_id.to_string()).or_default();
-        m.workers += 1;
-        m.seeking += u32::from(jobless);
-        m.broke += u32::from(o.wealth == 0);
     }
-    for (id, m) in &mut day {
-        if let Some(old) = sim.economy.labor.get(id) {
+
+    pub(crate) fn in_recession(&self, tribe: &str) -> bool {
+        self.labor.get(tribe).is_some_and(|m| m.recession)
+    }
+
+    pub(crate) fn markets(&self) -> &BTreeMap<String, Market> {
+        &self.labor
+    }
+
+    #[cfg(test)]
+    pub(crate) fn market_mut(&mut self, tribe: &str) -> &mut Market {
+        self.labor.entry(tribe.to_string()).or_default()
+    }
+
+    pub(crate) fn close_day(&mut self, world: &mut (impl Workforce + Treasury + News)) {
+        support_households(world);
+        let mut day = BTreeMap::<String, Market>::new();
+        for who in 0..world.count() {
+            let Some(worker) = world.worker(who) else {
+                continue;
+            };
+            let jobless = worker.seeks_work();
+            if !jobless && !worker.has_trade && !worker.has_work && !worker.on_shift {
+                continue;
+            }
+            let m = day.entry(worker.tribe.to_string()).or_default();
+            m.workers += 1;
+            m.seeking += u32::from(jobless);
+            m.broke += u32::from(world.coins(who) == 0);
+        }
+        for (tribe, m) in &mut day {
+            let Some(old) = self.labor.get(tribe) else {
+                continue;
+            };
             m.sales = old.sales;
             m.sales.rotate_left(1);
             m.sales[6] = old.receipts;
             m.days = old.days.saturating_add(1).min(7);
             m.cycle(old);
             if old.recession != m.recession {
-                let name = sim
-                    .tribes
-                    .lineage_names
-                    .get(id.as_str())
-                    .map_or(id.as_str(), String::as_str);
+                let name = world.tribe_name(tribe);
                 let story = if m.recession {
                     "entered a recession as local sales fell"
                 } else {
                     "recovered as customers returned"
                 };
-                crate::sim::nature::world_events::push_event(
-                    &mut sim.events,
-                    sim.tick_count,
-                    "economy",
-                    name,
-                    &format!("{name} {story}."),
-                );
+                world.event("economy", &name, &format!("{name} {story}."));
             }
         }
-    }
-    // Fund the hungriest empty pantry once per market day, after family help.
-    // This is a transfer; only a subsequent purchase counts as revenue.
-    for (id, market) in day.iter_mut().filter(|(_, m)| m.recession && m.broke > 0) {
-        let Some(gov) = sim.tribes.governments.get_mut(id) else {
-            continue;
-        };
-        if gov.treasury < 7 {
-            continue;
+        // Fund the hungriest empty pantry once per market day, after family help.
+        // This is a transfer; only a subsequent purchase counts as revenue.
+        for (tribe, market) in day.iter_mut().filter(|(_, m)| m.recession && m.broke > 0) {
+            if world.treasury(tribe).is_none_or(|coins| coins < 7) {
+                continue;
+            }
+            let neediest = (0..world.count())
+                .filter(|&who| {
+                    world.food(who) == 0
+                        && world.coins(who) == 0
+                        && world.worker(who).is_some_and(|w| w.tribe.as_str() == tribe)
+                })
+                .min_by(|&a, &b| world.energy(a).total_cmp(&world.energy(b)));
+            if let Some(who) = neediest {
+                world.spend_treasury(tribe, 2);
+                world.give_coins(who, 2);
+                market.grocery_aid = 2;
+                world.think(who, "using town relief for groceries");
+            }
         }
-        let recipient = sim
-            .organisms
-            .iter_mut()
-            .filter(|o| {
-                o.alive
-                    && o.lineage_id.as_str() == id.as_str()
-                    && o.age_stage() == AgeStage::Adult
-                    && o.inv_food == 0
-                    && o.wealth == 0
-            })
-            .min_by(|a, b| a.energy.total_cmp(&b.energy));
-        if let Some(o) = recipient {
-            gov.treasury -= 2;
-            o.wealth = 2;
-            market.grocery_aid = 2;
-            o.think("using town relief for groceries", sim.tick_count);
-        }
+        self.labor = day;
     }
-    sim.economy.labor = day;
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sim::adapters::economy::close_day;
+    use crate::sim::simulation::Simulation;
     pub(crate) fn town() -> Simulation {
         let mut s = Simulation::new(42);
         s.organisms.truncate(12);
@@ -211,15 +206,15 @@ mod tests {
         s.tribes.governments.insert("red".into(), gov);
         close_day(&mut s);
         assert_eq!(s.tribes.governments["red"].treasury, 7);
-        s.economy.labor.get_mut("red").unwrap().recession = true;
+        s.economy.market_mut("red").recession = true;
         close_day(&mut s);
         assert_eq!(s.organisms[2].wealth, 2);
-        assert_eq!(s.economy.labor["red"].grocery_aid, 2);
+        assert_eq!(s.economy.markets()["red"].grocery_aid, 2);
         close_day(&mut s);
         assert_eq!(s.tribes.governments["red"].treasury, 5);
         assert_eq!(s.organisms.iter().map(|o| o.wealth).sum::<u32>(), 2);
-        assert_eq!(s.economy.labor["red"].sales, [0; 7]);
-        assert_eq!(s.economy.labor["red"].grocery_aid, 0);
+        assert_eq!(s.economy.markets()["red"].sales, [0; 7]);
+        assert_eq!(s.economy.markets()["red"].grocery_aid, 0);
     }
     #[test]
     fn workers_exclude_children_retirees_and_voluntary_roamers() {
@@ -229,30 +224,30 @@ mod tests {
         s.organisms[2].age = 9500;
         s.organisms[3].specialty = Some("builder".into());
         close_day(&mut s);
-        assert_eq!(s.economy.labor["red"].workers, 9);
-        assert_eq!(s.economy.labor["red"].seeking, 8);
+        assert_eq!(s.economy.markets()["red"].workers, 9);
+        assert_eq!(s.economy.markets()["red"].seeking, 8);
     }
     #[test]
     fn daily_sales_are_not_counted_twice() {
         let mut s = town();
         close_day(&mut s);
-        s.economy.labor.get_mut("red").unwrap().receipts = 12;
+        s.economy.market_mut("red").receipts = 12;
         close_day(&mut s);
         close_day(&mut s);
-        assert_eq!(s.economy.labor["red"].sales, [0, 0, 0, 0, 0, 12, 0]);
+        assert_eq!(s.economy.markets()["red"].sales, [0, 0, 0, 0, 0, 12, 0]);
     }
     #[test]
     fn slump_needs_stress_and_recovery_needs_two_readings() {
         let mut s = town();
         close_day(&mut s);
         for revenue in [6, 6, 6, 0, 0, 0, 6, 6, 6] {
-            s.economy.labor.get_mut("red").unwrap().receipts = revenue;
+            s.economy.market_mut("red").receipts = revenue;
             close_day(&mut s);
         }
-        assert!(s.economy.labor["red"].recession);
-        s.economy.labor.get_mut("red").unwrap().receipts = 6;
+        assert!(s.economy.markets()["red"].recession);
+        s.economy.market_mut("red").receipts = 6;
         close_day(&mut s);
-        assert!(!s.economy.labor["red"].recession);
+        assert!(!s.economy.markets()["red"].recession);
     }
     #[test]
     fn household_support_requires_reciprocal_partners_at_home() {

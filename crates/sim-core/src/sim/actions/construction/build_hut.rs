@@ -19,7 +19,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     }
 
     // Reward scales with environmental need: storm exposure and poor health
-    let weather_kind = ctx.sim.nature.weather.kind;
+    let weather_kind = ctx.sim.nature.weather().kind;
     let health = ctx.sim.organisms[ctx.idx].health;
     let storm_bonus = if weather_kind >= 2 {
         0.12

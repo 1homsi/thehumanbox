@@ -45,7 +45,11 @@ impl Simulation {
             (false, false) => return,
         };
         let (dead_id, dead_name) = (d.id, d.name.clone());
-        if self.organisms[witness].lessons.learn(lesson, strength) {
+        if self.organisms[witness]
+            .knowledge
+            .lessons_mut()
+            .learn(lesson, strength)
+        {
             let tick = self.tick_count;
             self.organisms[witness].log_life_rel(
                 tick,
@@ -71,7 +75,7 @@ mod tests {
             o.y = 50.0;
             o.age = o.max_age / 3;
             o.lineage_id = lineage;
-            o.lessons = Default::default();
+            *o.knowledge.lessons_mut() = Default::default();
         }
         sim
     }
@@ -83,8 +87,8 @@ mod tests {
         sim.organisms[1].parent_id = mother.to_string();
         sim.take_lesson(1, 0, Lesson::Water, (50, 50));
         sim.take_lesson(2, 0, Lesson::Water, (50, 50));
-        let child = sim.organisms[1].lessons.heeds(Lesson::Water);
-        let neighbour = sim.organisms[2].lessons.heeds(Lesson::Water);
+        let child = sim.organisms[1].knowledge.lessons().heeds(Lesson::Water);
+        let neighbour = sim.organisms[2].knowledge.lessons().heeds(Lesson::Water);
         assert!(child > neighbour && neighbour > 0.0, "{child} vs {neighbour}");
         assert!(sim.organisms[1]
             .life_log
@@ -100,7 +104,7 @@ mod tests {
         sim.tick();
         assert!(!sim.organisms[0].alive);
         assert_eq!(sim.organisms[0].death_cause, "starvation");
-        assert!(sim.organisms[1].lessons.heeds(Lesson::Hunger) > 0.0);
+        assert!(sim.organisms[1].knowledge.lessons().heeds(Lesson::Hunger) > 0.0);
     }
 
     #[test]
@@ -113,9 +117,12 @@ mod tests {
         sim.take_lesson(2, 0, Lesson::Water, (50, 50));
         sim.organisms[0].parent_id = "mother".into();
         sim.take_lesson(1, 0, Lesson::Water, (50, 50));
-        assert_eq!(sim.organisms[1].lessons.strength(Lesson::Water), FROM_KIN);
         assert_eq!(
-            sim.organisms[2].lessons.strength(Lesson::Water),
+            sim.organisms[1].knowledge.lessons().strength(Lesson::Water),
+            FROM_KIN
+        );
+        assert_eq!(
+            sim.organisms[2].knowledge.lessons().strength(Lesson::Water),
             FROM_NEIGHBOUR,
             "the founders' shared marker is no family tie"
         );
@@ -130,7 +137,7 @@ mod tests {
         sim.organisms[0].hydration = 0.9;
         sim.tick();
         assert_eq!(sim.organisms[0].death_cause, "starvation");
-        assert!(sim.organisms[2].lessons.heeds(Lesson::Hunger) > 0.0);
+        assert!(sim.organisms[2].knowledge.lessons().heeds(Lesson::Hunger) > 0.0);
     }
 
     #[test]
@@ -143,7 +150,7 @@ mod tests {
         sim.organisms[0].hydration = 0.9;
         sim.tick();
         assert_eq!(sim.organisms[0].death_cause, "starvation");
-        assert!(sim.organisms[3].lessons.heeds(Lesson::Hunger) > 0.0);
+        assert!(sim.organisms[3].knowledge.lessons().heeds(Lesson::Hunger) > 0.0);
     }
 
     #[test]
@@ -151,6 +158,6 @@ mod tests {
         let mut sim = tribe();
         sim.organisms[3].x = 90.0;
         sim.take_lesson(3, 0, Lesson::Hunger, (50, 50));
-        assert_eq!(sim.organisms[3].lessons.strength(Lesson::Hunger), 0.0);
+        assert_eq!(sim.organisms[3].knowledge.lessons().strength(Lesson::Hunger), 0.0);
     }
 }

@@ -2,7 +2,7 @@ use super::super::ctx::ActionCtx;
 use crate::world::tiles::Tile;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if ctx.tick < ctx.sim.nature.weather.heat_until
+    if ctx.tick < ctx.sim.nature.weather().heat_until
         || ctx.org().mounted_vehicle.is_some()
         || !(ctx.tile.road_ground() || ctx.tile == Tile::Campfire)
         || ctx.sim.grid.hazard_at(ctx.ix, ctx.iy) >= 0.45
@@ -51,7 +51,7 @@ mod tests {
         s.grid.set(99, 100, Tile::Fire);
         assert_eq!(warm(&mut s), 0.);
         s.grid.set(99, 100, Tile::Grass);
-        s.nature.weather.heat_until = s.tick_count + 1;
+        s.nature.weather_mut().heat_until = s.tick_count + 1;
         assert_eq!(warm(&mut s), 0.);
         assert_eq!(s.organisms[0].comfort, 0.6);
         s.tick_count += 1;

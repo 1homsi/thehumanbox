@@ -5,7 +5,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let near_animal = ctx
         .sim
         .wildlife
-        .animals
+        .animals()
         .iter()
         .any(|a| a.alive && (a.x - sx).abs() + (a.y - sy).abs() <= 5.0);
     if !near_animal {

@@ -6,7 +6,7 @@
 //! roads they trade on.
 
 use crate::organism::skills::{self, Skill};
-use crate::sim::economy::tribe_crafts::KNOWN_FOR;
+use crate::sim::people::tribe_crafts::KNOWN_FOR;
 use crate::sim::simulation::Simulation;
 
 /// How many of the buyer's people, besides the buyer, gather round the trader.
@@ -140,7 +140,7 @@ mod tests {
     #[test]
     fn a_buyer_and_those_around_learn_the_traders_craft() {
         let mut sim = two_tribes();
-        sim.economy.lineage_crafts.insert("river".into(), Skill::Fishing);
+        sim.people.lineage_crafts.insert("river".into(), Skill::Fishing);
         sim.organisms[0].skills.set(Skill::Fishing, 0.8);
         sim.organisms[0].x = 52.;
         for _ in 0..30 {
@@ -164,8 +164,8 @@ mod tests {
     #[test]
     fn visiting_artisans_can_learn_in_return_but_absent_sellers_cannot() {
         let mut s = two_tribes();
-        s.economy.lineage_crafts.insert("river".into(), Skill::Fishing);
-        s.economy.lineage_crafts.insert("hill".into(), Skill::Building);
+        s.people.lineage_crafts.insert("river".into(), Skill::Fishing);
+        s.people.lineage_crafts.insert("hill".into(), Skill::Building);
         s.organisms[3].skills.set(Skill::Building, 0.9);
         s.organisms[0].skills.set(Skill::Fishing, 0.9);
         s.share_craft_by_trade("river", 3, Some(0));
@@ -181,7 +181,7 @@ mod tests {
     #[test]
     fn frightened_or_reluctant_onlookers_do_not_learn() {
         let mut s = two_tribes();
-        s.economy.lineage_crafts.insert("river".into(), Skill::Fishing);
+        s.people.lineage_crafts.insert("river".into(), Skill::Fishing);
         s.organisms[4].fear_level = 0.8;
         s.organisms[5].skills.set_feeling(Skill::Fishing, -1.);
         s.share_craft_by_trade("river", 3, None);

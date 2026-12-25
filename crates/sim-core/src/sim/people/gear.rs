@@ -409,23 +409,22 @@ mod tests {
     fn fishing(shoal: usize, casts: usize, outfit: impl Fn(&mut Organism)) -> (u64, usize) {
         use crate::organism::animal::{Animal, AnimalKind};
         let mut sim = camp(1);
-        sim.wildlife.animals.clear();
+        sim.wildlife.clear_animals();
         for (dx, dy) in [(1, 0), (0, 1), (-1, 0), (0, -1)] {
             sim.grid.set(100 + dx, 100 + dy, crate::world::tiles::Tile::Water);
         }
         outfit(&mut sim.organisms[0]);
         let (mut food, mut taken) = (0, 0);
         for _ in 0..casts {
-            sim.wildlife.animals.retain(|a| a.alive);
-            taken += shoal - sim.wildlife.animals.len().min(shoal);
-            while sim.wildlife.animals.len() < shoal {
-                let id = sim.wildlife.animals.len() + 1;
+            sim.wildlife.retain_animals(|a| a.alive);
+            taken += shoal - sim.wildlife.animals().len().min(shoal);
+            while sim.wildlife.animals().len() < shoal {
+                let id = sim.wildlife.animals().len() + 1;
                 sim.wildlife
-                    .animals
-                    .push(Animal::new(id, 101.0, 100.0, AnimalKind::Fish));
+                    .release(Animal::new(id, 101.0, 100.0, AnimalKind::Fish));
             }
             sim.organisms[0].inv_food = 0;
-            sim.organisms[0].fishing_weir = None;
+            sim.organisms[0].water.set_weir(None);
             let spatial = crate::sim::spatial::SpatialIndex::build(&sim.organisms, 10);
             let mut ctx = crate::sim::actions::ctx::ActionCtx::new(&mut sim, 0, 100, 100, &spatial);
             crate::sim::actions::resources::fish::apply(&mut ctx);
@@ -530,9 +529,11 @@ mod tests {
                 let mut sim = camp(1);
                 for (room, most) in most.iter_mut().enumerate() {
                     for _ in 0..150 {
-                        sim.wildlife.animals = (1..=6)
-                            .map(|id| Animal::new(id, 101.0, 100.0, AnimalKind::Fish))
-                            .collect();
+                        sim.wildlife.replace_animals(
+                            (1..=6)
+                                .map(|id| Animal::new(id, 101.0, 100.0, AnimalKind::Fish))
+                                .collect(),
+                        );
                         for (dx, dy) in [(1, 0), (0, 1), (-1, 0), (0, -1)] {
                             let tile = if gear == Gear::Net {
                                 Tile::Water
@@ -545,7 +546,7 @@ mod tests {
                         let o = &mut sim.organisms[0];
                         o.skills.set(Skill::Fishing, 1.0);
                         o.skills.set(Skill::Foraging, 1.0);
-                        o.fishing_weir = None;
+                        o.water.set_weir(None);
                         o.tools.clear();
                         if with == 1 {
                             o.receive_gear(gear, 0);
@@ -590,7 +591,7 @@ mod tests {
     fn those_who_fall_together_in_battle_leave_all_they_held() {
         use crate::sim::war::warfare::{Battle, BattleScale};
         let mut sim = camp(4);
-        sim.wildlife.animals.clear();
+        sim.wildlife.clear_animals();
         for (i, o) in sim.organisms.iter_mut().enumerate() {
             (o.energy, o.hydration, o.health) = (1.0, 1.0, if i < 2 { 0.01 } else { 1.0 });
         }
@@ -606,7 +607,8 @@ mod tests {
             )
         };
         let (ours, theirs) = (side(0), side(1));
-        sim.war.battles = vec![Battle {
+        sim.war.clear_battles();
+        sim.war.mobilize(vec![Battle {
             id: "river-hill".into(),
             attackers: vec![ours.0],
             defenders: vec![theirs.0],
@@ -621,7 +623,7 @@ mod tests {
             outcome: None,
             initial_a: 1,
             initial_d: 1,
-        }];
+        }]);
         sim.tick();
         assert!(!sim.organisms[0].alive && !sim.organisms[1].alive, "both fell");
         assert_eq!(sim.organisms[0].death_cause, "war");

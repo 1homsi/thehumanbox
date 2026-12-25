@@ -79,7 +79,7 @@ impl Simulation {
             .map(|o| (o, (o.x - x).powi(2) + (o.y - y).powi(2)))
             .filter(|&(_, d2)| d2 <= reach * reach)
             .min_by(|a, b| a.1.total_cmp(&b.1))
-            .map(|(o, _)| o.vocabulary.clone())
+            .map(|(o, _)| o.heritage.vocabulary().clone())
     }
 
     pub(super) fn cmd_spawn(
@@ -101,7 +101,7 @@ impl Simulation {
                 // the id ASCII: `chars().take(64)` happily keeps 64
                 // three-byte characters. The slicing sites are
                 // therefore still required to be char-boundary safe
-                // — see `economy_tick::lid_short`.
+                // — see `economy::pay::lid_short`.
                 l.chars().take(64).collect()
             })
             .or_else(|| {
@@ -145,8 +145,8 @@ impl Simulation {
                 &mut self.rng,
             );
             if let (Some(words), Some(newcomer)) = (&words, self.organisms.last_mut()) {
-                newcomer.vocabulary = words.clone();
-                newcomer.vocabulary.touch_all_known(tick);
+                newcomer.heritage.adopt_words(words.clone());
+                newcomer.heritage.speech().touch_all_known(tick);
             }
         }
         self.welcome_newcomers(before, &lid);
@@ -229,7 +229,7 @@ impl Simulation {
         radius: f32,
     ) -> bool {
         let k = kind.as_deref().map(animal_from_name).unwrap_or(AnimalKind::Deer);
-        let alive = self.wildlife.animals.iter().filter(|a| a.alive).count();
+        let alive = self.wildlife.animals().iter().filter(|a| a.alive).count();
         let room = SANDBOX_ANIMAL_CAP.saturating_sub(alive);
         let n = (count.clamp(1, 12) as usize).min(room);
         if n == 0 {
@@ -247,20 +247,19 @@ impl Simulation {
         let at_home: Vec<(i32, i32)> = spots
             .iter()
             .copied()
-            .filter(|&(ix, iy)| habitat.contains(&self.grid.biome_at(ix, iy)))
+            .filter(|&(ix, iy)| habitat.contains(&self.grid.biome_at(ix, iy).into()))
             .collect();
         let pool = if at_home.is_empty() { spots } else { at_home };
         for _ in 0..n {
             let (ix, iy) = pool[self.rng.random_range(0..pool.len())];
-            let id = self.wildlife.next_animal_id;
-            self.wildlife.next_animal_id += 1;
+            let id = self.wildlife.allocate_id();
             let mut animal = Animal::new(id, ix as f32, iy as f32, k);
             // A wolf the player summons hunts as a pack at night and drives people to shelter (see tick_animals).
             animal.summoned = k == AnimalKind::Wolf;
             if k == AnimalKind::Dog {
                 self.bond_released_dog(&mut animal);
             }
-            self.wildlife.animals.push(animal);
+            self.wildlife.release(animal);
         }
         self.report("animals", n as u32, None);
         true
@@ -287,7 +286,7 @@ impl Simulation {
         dog.name = Some(name.clone());
         let tick = self.tick_count;
         let owner = &mut self.organisms[oi];
-        owner.discoveries.insert("dog".to_string());
+        owner.knowledge.discoveries_mut().insert("dog".to_string());
         owner.joy_ticks = (owner.joy_ticks + 300).min(1200);
         owner.think(&format!("a dog called {name} chose them"), tick);
         owner.log_event(format!("named their dog {name}"));

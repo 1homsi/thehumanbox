@@ -16,11 +16,12 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     };
     let slid = ctx.sim.organisms[si].lineage_id;
     let (theirs, tick) = (tongues::spoken(&ctx.sim.organisms[si]), ctx.tick);
-    let lesson = ctx.sim.organisms[ctx.idx].vocabulary.clone();
+    let lesson = ctx.sim.organisms[ctx.idx].heritage.vocabulary().clone();
     let sim = &mut *ctx.sim;
     let pupil = &mut sim.organisms[si];
     pupil
-        .vocabulary
+        .heritage
+        .speech()
         .learn_everyday(&lesson, WORDS_A_LESSON, tick, &mut sim.rng);
     tongues::practise(pupil, ours, 0.25);
     tongues::practise(&mut sim.organisms[ctx.idx], theirs, 0.05);
@@ -51,7 +52,8 @@ mod tests {
             o.lineage_id = if i == 0 { "river".into() } else { "hill".into() };
             (o.x, o.y) = (100.0 + i as f32, 100.0);
             for slot in 0..24 {
-                o.vocabulary
+                o.heritage
+                    .speech()
                     .take_up(slot, if i == 0 { "bababa" } else { "zuzuzu" }, 1);
             }
         }
@@ -60,9 +62,9 @@ mod tests {
         let spatial = SpatialIndex::build(&sim.organisms, 10);
         let mut ctx = ActionCtx::new(&mut sim, 0, 100, 100, &spatial);
         assert!(apply(&mut ctx) > 0.0);
-        let ours = sim.organisms[1].vocabulary.words();
+        let ours = sim.organisms[1].heritage.vocabulary().words();
         assert_eq!(ours.values().filter(|w| *w == "bababa").count(), WORDS_A_LESSON);
-        assert_eq!(sim.organisms[1].tongues.get("river"), Some(&0.25));
+        assert_eq!(sim.organisms[1].heritage.tongues().get("river"), Some(&0.25));
         assert_eq!(shared(&sim), 0.25);
     }
 
@@ -80,7 +82,7 @@ mod tests {
         sim.organisms[1].lineage_id = "hill".into();
         tongues::join_people(&mut sim.organisms[1], "river".into());
         assert!(apply(&mut ActionCtx::new(&mut sim, 0, 100, 100, &spatial)) > 0.0);
-        assert_eq!(sim.organisms[1].tongues.get("river"), Some(&0.25));
-        assert_eq!(sim.organisms[0].tongues.get("hill"), Some(&0.05));
+        assert_eq!(sim.organisms[1].heritage.tongues().get("river"), Some(&0.25));
+        assert_eq!(sim.organisms[0].heritage.tongues().get("hill"), Some(&0.05));
     }
 }

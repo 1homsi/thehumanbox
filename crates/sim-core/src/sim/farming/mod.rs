@@ -1,7 +1,7 @@
 //! Fields, planted crops and what people remember of the land.
 
-mod state;
-pub use state::Farming;
+include!("state.rs");
+pub(crate) mod ports;
 
 pub mod agriculture;
 pub mod fields;

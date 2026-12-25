@@ -1,8 +1,8 @@
 use super::super::ctx::ActionCtx;
-use crate::sim::economy::trade_routes::dispatch_caravan_on_route;
+use crate::sim::adapters::economy::dispatch_caravan;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if dispatch_caravan_on_route(ctx.sim, ctx.idx) {
+    if dispatch_caravan(ctx.sim, ctx.idx) {
         ctx.think("dispatching goods along an established trade route");
         return 0.008;
     }

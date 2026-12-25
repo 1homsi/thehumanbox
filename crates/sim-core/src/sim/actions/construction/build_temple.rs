@@ -3,7 +3,8 @@ use super::{start_project, ProjectSpec};
 use crate::sim::settlements::buildings::BuildingKind;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    let has_faith = ctx.org().discoveries.contains("faith") || ctx.org().discoveries.contains("ritual");
+    let has_faith = ctx.org().knowledge.discoveries().contains("faith")
+        || ctx.org().knowledge.discoveries().contains("ritual");
     if !has_faith {
         return 0.0;
     }

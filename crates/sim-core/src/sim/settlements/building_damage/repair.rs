@@ -36,7 +36,7 @@ pub(crate) fn apply_repairs(sim: &mut Simulation, exposed: &HashSet<usize>) {
                 .is_none_or(|owner| !living_lineages.contains(owner.as_str()));
         let (x, y, kind) = (building.x, building.y, building.kind);
         let funded = building.owner_lineage.is_some_and(|owner| {
-            sim.economy.labor.get(owner.as_str()).is_some_and(|m| m.recession)
+            sim.economy.in_recession(owner.as_str())
                 && sim
                     .tribes
                     .governments
@@ -45,7 +45,7 @@ pub(crate) fn apply_repairs(sim: &mut Simulation, exposed: &HashSet<usize>) {
         }) && !reclaimable;
         let applicant = |index: usize| {
             funded
-                && crate::sim::economy::livelihoods::seeking(&sim.organisms[index])
+                && crate::sim::adapters::economy::seeks_work(&sim.organisms[index])
                 && sim.organisms[index].wealth < u32::MAX
         };
         let crews = crews.get_or_insert_with(|| RepairCrews::gather(&sim.organisms));

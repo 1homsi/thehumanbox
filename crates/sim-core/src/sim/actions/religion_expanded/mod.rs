@@ -16,7 +16,7 @@ pub mod sacred_dance;
 
 use super::ctx::ActionCtx;
 use crate::hashing::{FxHashMap as HashMap, FxHashSet as HashSet};
-use crate::sim::culture::works::{pick_religion_name, Religion, ReligionKind};
+use crate::sim::culture::works::{Religion, ReligionKind};
 use crate::sim::simulation::Simulation;
 use crate::sim::tribes::eras::Era;
 
@@ -61,45 +61,45 @@ pub(crate) fn action_is_possible(
                     >= 2
                 && !sim
                     .culture
-                    .religions
+                    .religions()
                     .iter()
                     .any(|religion| religion.founder_lineage == actor.lineage_id)
         }
         458 => {
-            let Some(religion_id) = actor.religion_id.as_deref() else {
+            let Some(religion_id) = actor.heritage.faith() else {
                 return false;
             };
             sim.culture
-                .religions
+                .religions()
                 .iter()
                 .any(|religion| religion.id == religion_id)
                 && nearby_indices.iter().copied().any(|other_idx| {
                     is_nearby(sim, idx, other_idx)
                         && sim.organisms[other_idx].lineage_id != actor.lineage_id
-                        && sim.organisms[other_idx].religion_id.as_deref() != Some(religion_id)
+                        && sim.organisms[other_idx].heritage.faith() != Some(religion_id)
                 })
         }
         459 => {
-            let Some(religion_id) = actor.religion_id.as_deref() else {
+            let Some(religion_id) = actor.heritage.faith() else {
                 return false;
             };
             sim.culture
-                .religions
+                .religions()
                 .iter()
                 .any(|religion| religion.id == religion_id)
                 && nearby_indices.iter().copied().any(|other_idx| {
                     is_nearby(sim, idx, other_idx)
                         && sim.organisms[other_idx].lineage_id == actor.lineage_id
-                        && sim.organisms[other_idx].religion_id.as_deref() == Some(religion_id)
+                        && sim.organisms[other_idx].heritage.faith() == Some(religion_id)
                 })
         }
         469 => {
-            let Some(religion_id) = actor.religion_id.as_deref() else {
+            let Some(religion_id) = actor.heritage.faith() else {
                 return false;
             };
             let Some(parent) = sim
                 .culture
-                .religions
+                .religions()
                 .iter()
                 .find(|religion| religion.id == religion_id)
             else {
@@ -111,13 +111,13 @@ pub(crate) fn action_is_possible(
                 .filter(|&other_idx| {
                     is_nearby(sim, idx, other_idx)
                         && sim.organisms[other_idx].lineage_id == actor.lineage_id
-                        && sim.organisms[other_idx].religion_id.as_deref() == Some(religion_id)
+                        && sim.organisms[other_idx].heritage.faith() == Some(religion_id)
                 })
                 .count();
             let total_followers = sim
                 .organisms
                 .iter()
-                .filter(|organism| organism.alive && organism.religion_id.as_deref() == Some(religion_id))
+                .filter(|organism| organism.alive && organism.heritage.faith() == Some(religion_id))
                 .count();
             tick.saturating_sub(parent.founded_tick) >= MIN_SCHISM_AGE_TICKS
                 && nearby_coreligionists + 1 >= MIN_SCHISM_MEMBERS
@@ -141,69 +141,7 @@ pub(super) fn religion_kind_for_era(era: Era) -> ReligionKind {
     }
 }
 
-fn allocate_religion_id(sim: &mut Simulation) -> String {
-    let mut sequence = sim.culture.next_religion_id.max(1);
-    loop {
-        let id = format!("rel{sequence}");
-        sequence = sequence.wrapping_add(1).max(1);
-        if sim.culture.religions.iter().all(|religion| religion.id != id) {
-            sim.culture.next_religion_id = sequence;
-            return id;
-        }
-    }
-}
-
-pub(crate) fn create_religion(
-    sim: &mut Simulation,
-    kind: ReligionKind,
-    founder_lineage: &str,
-    founded_tick: u64,
-    name_seed: u64,
-) -> String {
-    let id = allocate_religion_id(sim);
-    let base_name = pick_religion_name(name_seed).to_string();
-    let mut name = if sim
-        .culture
-        .religions
-        .iter()
-        .any(|religion| religion.name == base_name)
-    {
-        format!("{base_name} {id}")
-    } else {
-        base_name.clone()
-    };
-    let mut suffix = 2_u32;
-    while sim.culture.religions.iter().any(|religion| religion.name == name) {
-        name = format!("{base_name} {id}-{suffix}");
-        suffix = suffix.saturating_add(1);
-    }
-    sim.culture.religions.push(Religion {
-        id: id.clone(),
-        kind,
-        name,
-        founded_tick,
-        founder_lineage: founder_lineage.to_string(),
-        adherents: 0,
-        last_milestone: None,
-    });
-    id
-}
-
-pub(crate) fn recount_religion_adherents(sim: &mut Simulation) {
-    let mut counts: HashMap<&str, u32> = HashMap::default();
-    for religion_id in sim
-        .organisms
-        .iter()
-        .filter(|organism| organism.alive)
-        .filter_map(|organism| organism.religion_id.as_deref())
-    {
-        *counts.entry(religion_id).or_insert(0) += 1;
-    }
-    for religion in &mut sim.culture.religions {
-        religion.adherents = counts.get(religion.id.as_str()).copied().unwrap_or(0);
-    }
-}
-
+pub(crate) use crate::sim::culture::religion::{create_religion, recount_religion_adherents};
 /// Repair imported religion catalogues before the simulation resumes. IDs are
 /// canonical identity, so malformed empty rows are removed and duplicate IDs
 /// deterministically keep the earliest-founded record. Organism membership
@@ -226,12 +164,12 @@ pub(crate) fn repair_persisted_religions(
     let valid_ids: HashSet<&str> = religions.iter().map(|religion| religion.id.as_str()).collect();
     let mut live_adherents = HashMap::<String, u32>::default();
     for organism in organisms {
-        let Some(religion_id) = organism.religion_id.clone() else {
+        let Some(religion_id) = organism.heritage.faith().map(str::to_owned) else {
             continue;
         };
         if !valid_ids.contains(religion_id.as_str()) {
-            organism.religion_id = None;
-            organism.piety = 0.0;
+            organism.heritage.follow(None);
+            organism.heritage.devotion(0.0);
         } else if organism.alive {
             *live_adherents.entry(religion_id).or_default() += 1;
         }
@@ -283,12 +221,12 @@ mod tests {
             organism.age = organism.max_age / 2;
             organism.is_elder = false;
             organism.health = 1.0;
-            organism.religion_id = None;
-            organism.piety = 0.0;
+            organism.heritage.follow(None);
+            organism.heritage.devotion(0.0);
         }
         sim.grid.set(100, 100, Tile::Grass);
-        sim.culture.religions.clear();
-        sim.culture.next_religion_id = 1;
+        sim.culture.reset_faiths();
+        sim.culture.seed_faith_id(1);
         sim
     }
 
@@ -312,7 +250,7 @@ mod tests {
 
     fn religion<'a>(sim: &'a Simulation, id: &str) -> &'a Religion {
         sim.culture
-            .religions
+            .religions()
             .iter()
             .find(|religion| religion.id == id)
             .expect("religion should exist")
@@ -326,7 +264,7 @@ mod tests {
         founder_lineage: &str,
         founded_tick: u64,
     ) {
-        sim.culture.religions.push(Religion {
+        sim.culture.seed_faith(Religion {
             id: id.into(),
             kind,
             name: name.into(),
@@ -351,13 +289,13 @@ mod tests {
             FOREIGN_LINEAGE,
             1,
         );
-        sim.culture.next_religion_id = 1;
+        sim.culture.seed_faith_id(1);
 
         assert!(run_action(&mut sim, 456) > 0.0);
 
         let founded = sim
             .culture
-            .religions
+            .religions()
             .iter()
             .find(|religion| religion.founder_lineage == LINEAGE)
             .expect("founding should add a canonical religion");
@@ -365,16 +303,16 @@ mod tests {
         assert_eq!(founded.kind, ReligionKind::Polytheism);
         assert_eq!(founded.founded_tick, 77);
         assert_eq!(founded.adherents, 5);
-        assert_eq!(sim.culture.next_religion_id, 3);
+        assert_eq!(sim.culture.next_religion_id(), 3);
         assert!(sim
             .organisms
             .iter()
-            .all(|organism| organism.religion_id.as_deref() == Some("rel2")));
+            .all(|organism| organism.heritage.faith() == Some("rel2")));
 
         assert_eq!(run_action(&mut sim, 456), 0.0);
         assert_eq!(
             sim.culture
-                .religions
+                .religions()
                 .iter()
                 .filter(|religion| religion.founder_lineage == LINEAGE)
                 .count(),
@@ -403,10 +341,10 @@ mod tests {
             2,
         );
         for organism in sim.organisms.iter_mut().take(3) {
-            organism.religion_id = Some("rel1".into());
+            organism.heritage.follow(Some("rel1".into()));
         }
         for organism in sim.organisms.iter_mut().skip(3) {
-            organism.religion_id = Some("rel2".into());
+            organism.heritage.follow(Some("rel2".into()));
         }
         recount_religion_adherents(&mut sim);
 
@@ -418,10 +356,10 @@ mod tests {
             .organisms
             .iter()
             .filter(|organism| organism.lineage_id == FOREIGN_LINEAGE)
-            .filter(|organism| organism.religion_id.as_deref() == Some("rel1"))
+            .filter(|organism| organism.heritage.faith() == Some("rel1"))
             .collect();
         assert_eq!(converted.len(), 1);
-        assert!(converted[0].piety >= 0.20);
+        assert!(converted[0].heritage.piety() >= 0.20);
     }
 
     #[test]
@@ -429,23 +367,23 @@ mod tests {
         let mut sim = prepare_lineage(0xFA_0003);
         add_religion(&mut sim, "rel1", "Old Song", ReligionKind::Animism, LINEAGE, 1);
         for organism in &mut sim.organisms {
-            organism.religion_id = Some("rel1".into());
-            organism.piety = 0.7;
+            organism.heritage.follow(Some("rel1".into()));
+            organism.heritage.devotion(0.7);
         }
         recount_religion_adherents(&mut sim);
 
         assert!(run_action(&mut sim, 459) > 0.0);
 
         assert_eq!(religion(&sim, "rel1").adherents, 4);
-        assert_eq!(sim.organisms[0].religion_id.as_deref(), Some("rel1"));
+        assert_eq!(sim.organisms[0].heritage.faith(), Some("rel1"));
         let excommunicated: Vec<_> = sim
             .organisms
             .iter()
             .skip(1)
-            .filter(|organism| organism.religion_id.is_none())
+            .filter(|organism| organism.heritage.faith().is_none())
             .collect();
         assert_eq!(excommunicated.len(), 1);
-        assert_eq!(excommunicated[0].piety, 0.0);
+        assert_eq!(excommunicated[0].heritage.piety(), 0.0);
     }
 
     #[test]
@@ -479,15 +417,15 @@ mod tests {
         assert!(!action_is_possible(&sim, 0, 458, &nearby, sim.tick_count));
         assert!(!action_is_possible(&sim, 0, 459, &nearby, sim.tick_count));
 
-        sim.organisms[0].religion_id = Some("rel1".into());
-        sim.organisms[1].religion_id = Some("rel1".into());
+        sim.organisms[0].heritage.follow(Some("rel1".into()));
+        sim.organisms[1].heritage.follow(Some("rel1".into()));
         assert!(action_is_possible(&sim, 0, 459, &nearby, sim.tick_count));
         assert!(!action_is_possible(&sim, 0, 458, &nearby, sim.tick_count));
 
         sim.organisms[2].lineage_id = FOREIGN_LINEAGE.into();
         let nearby = nearby_indices(&sim);
         assert!(action_is_possible(&sim, 0, 458, &nearby, sim.tick_count));
-        sim.organisms[2].religion_id = Some("rel1".into());
+        sim.organisms[2].heritage.follow(Some("rel1".into()));
         assert!(!action_is_possible(&sim, 0, 458, &nearby, sim.tick_count));
     }
 
@@ -497,16 +435,16 @@ mod tests {
         sim.tick_count = 3_000;
         add_religion(&mut sim, "rel1", "Old Path", ReligionKind::Monotheism, LINEAGE, 1);
         for organism in sim.organisms.iter_mut().take(3) {
-            organism.religion_id = Some("rel1".into());
+            organism.heritage.follow(Some("rel1".into()));
         }
         recount_religion_adherents(&mut sim);
 
         let nearby = nearby_indices(&sim);
         assert!(!action_is_possible(&sim, 0, 469, &nearby, sim.tick_count));
         assert_eq!(run_action(&mut sim, 469), 0.0);
-        assert_eq!(sim.culture.religions.len(), 1);
+        assert_eq!(sim.culture.religions().len(), 1);
 
-        sim.organisms[3].religion_id = Some("rel1".into());
+        sim.organisms[3].heritage.follow(Some("rel1".into()));
         recount_religion_adherents(&mut sim);
         let nearby = nearby_indices(&sim);
         assert!(action_is_possible(&sim, 0, 469, &nearby, sim.tick_count));
@@ -514,7 +452,7 @@ mod tests {
         assert_eq!(religion(&sim, "rel1").adherents, 1);
         assert_eq!(
             sim.culture
-                .religions
+                .religions()
                 .iter()
                 .map(|religion| religion.adherents)
                 .sum::<u32>(),
@@ -534,19 +472,19 @@ mod tests {
             LINEAGE,
             10,
         );
-        sim.culture.next_religion_id = 2;
+        sim.culture.seed_faith_id(2);
         for organism in &mut sim.organisms {
-            organism.religion_id = Some("rel1".into());
-            organism.piety = 0.1;
+            organism.heritage.follow(Some("rel1".into()));
+            organism.heritage.devotion(0.1);
         }
         recount_religion_adherents(&mut sim);
 
         assert!(run_action(&mut sim, 469) > 0.0);
 
-        assert_eq!(sim.culture.religions.len(), 2);
+        assert_eq!(sim.culture.religions().len(), 2);
         let sect = sim
             .culture
-            .religions
+            .religions()
             .iter()
             .find(|religion| religion.id != "rel1")
             .expect("schism should add a sect");
@@ -556,11 +494,11 @@ mod tests {
         assert_eq!(sect.founded_tick, 3_000);
         assert_eq!(sect.adherents, 3);
         assert_eq!(religion(&sim, "rel1").adherents, 2);
-        assert_eq!(sim.organisms[0].religion_id.as_deref(), Some(sect.id.as_str()));
+        assert_eq!(sim.organisms[0].heritage.faith(), Some(sect.id.as_str()));
 
         assert_eq!(run_action(&mut sim, 469), 0.0);
         assert_eq!(
-            sim.culture.religions.len(),
+            sim.culture.religions().len(),
             2,
             "a new sect cannot immediately split again"
         );
@@ -573,8 +511,9 @@ mod tests {
         sim.organisms[0].is_elder = true;
         assert!(run_action(&mut sim, 456) > 0.0);
         let founded_id = sim.organisms[0]
-            .religion_id
-            .clone()
+            .heritage
+            .faith()
+            .map(str::to_owned)
             .expect("founder should join the religion");
         let expected = religion(&sim, &founded_id).clone();
 
@@ -587,10 +526,7 @@ mod tests {
         assert_eq!(loaded_religion.founded_tick, expected.founded_tick);
         assert_eq!(loaded_religion.founder_lineage, expected.founder_lineage);
         assert_eq!(loaded_religion.adherents, expected.adherents);
-        assert_eq!(
-            loaded.organisms[0].religion_id.as_deref(),
-            Some(founded_id.as_str())
-        );
-        assert!(loaded.culture.next_religion_id > 1);
+        assert_eq!(loaded.organisms[0].heritage.faith(), Some(founded_id.as_str()));
+        assert!(loaded.culture.next_religion_id() > 1);
     }
 }

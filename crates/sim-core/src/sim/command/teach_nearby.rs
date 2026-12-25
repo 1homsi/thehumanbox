@@ -42,10 +42,10 @@ mod tests {
         let secret = sim
             .next_missing_discovery(&lineage)
             .expect("a new tribe lacks something");
-        assert!(!sim.organisms[0].discoveries.contains(secret));
+        assert!(!sim.organisms[0].knowledge.discoveries().contains(secret));
         assert!(sim.apply_command_json(r#"{"cmd":"teach_nearby","x":90.0,"y":90.0,"radius":4.0}"#));
         assert!(
-            sim.organisms[0].discoveries.contains(secret),
+            sim.organisms[0].knowledge.discoveries().contains(secret),
             "the person learned the tribe's next secret"
         );
         assert!(

@@ -603,7 +603,9 @@ pub(crate) fn tick_teaching(sim: &mut Simulation) {
         return;
     }
     let any_teacher = sim.organisms.iter().any(|o| {
-        o.alive && !o.discoveries.is_empty() && matches!(o.age_stage(), AgeStage::Elder | AgeStage::Adult)
+        o.alive
+            && !o.knowledge.discoveries().is_empty()
+            && matches!(o.age_stage(), AgeStage::Elder | AgeStage::Adult)
     });
     if !any_teacher {
         return;
@@ -616,7 +618,7 @@ pub(crate) fn tick_teaching(sim: &mut Simulation) {
         if !elder.alive || !matches!(elder.age_stage(), AgeStage::Elder | AgeStage::Adult) {
             continue;
         }
-        if elder.discoveries.is_empty() {
+        if elder.knowledge.discoveries().is_empty() {
             continue;
         }
         let elder_lid = elder.lineage_id;
@@ -643,8 +645,8 @@ pub(crate) fn tick_teaching(sim: &mut Simulation) {
             if r > teach_strength * 0.20 {
                 continue;
             }
-            let elder_d = &sim.organisms[i].discoveries;
-            let child_d = &sim.organisms[j].discoveries;
+            let elder_d = sim.organisms[i].knowledge.discoveries();
+            let child_d = sim.organisms[j].knowledge.discoveries();
             if child_d.knows_all_of(elder_d) {
                 continue;
             }
@@ -661,9 +663,14 @@ pub(crate) fn tick_teaching(sim: &mut Simulation) {
     }
     for (teacher, idx, name) in transfers {
         sim.organisms[teacher]
-            .discoveries
+            .knowledge
+            .discoveries_mut()
             .touch(crate::organism::organism::discovery_id(&name));
-        if sim.organisms[idx].discoveries.insert(name.clone()) {
+        if sim.organisms[idx]
+            .knowledge
+            .discoveries_mut()
+            .insert(name.clone())
+        {
             let oname = sim.organisms[idx].name.clone();
             push_event(
                 &mut sim.events,

@@ -25,7 +25,7 @@ fn world(tribes: &[(&str, usize, (f32, f32))]) -> Simulation {
             let o = &mut sim.organisms[i];
             o.alive = true;
             o.age = o.max_age / 3;
-            o.lineage_attitudes.clear();
+            o.conflict.forget_all();
             o.lineage_id = lineage.into();
             o.x = x + (k % 3) as f32;
             o.y = y + (k / 3) as f32 % 3.0;
@@ -38,9 +38,10 @@ fn world(tribes: &[(&str, usize, (f32, f32))]) -> Simulation {
             .insert(lineage.into(), format!("{lineage}folk"));
     }
     sim.settlements.towns.clear();
-    sim.war.treaties.clear();
-    sim.war.battles.clear();
-    sim.war.diplomacy = Default::default();
+    sim.war.clear_treaties();
+    sim.war.clear_battles();
+    *sim.war.scenario() = Default::default();
+    sim.tribes.crowns = Default::default();
     sim
 }
 
@@ -70,8 +71,8 @@ fn a_great_tribe_with_two_towns_founds_a_nation_with_a_name_a_colour_and_a_capit
     sim.settlements.settlement_tiers.insert("crown".into(), 4);
     sim.settlements.settlement_tiers.insert("hamlet".into(), 4);
     pass(&mut sim, 3);
-    assert_eq!(sim.war.diplomacy.nations.len(), 1);
-    let n = sim.war.diplomacy.nations[0].clone();
+    assert_eq!(sim.tribes.crowns.nations.len(), 1);
+    let n = sim.tribes.crowns.nations[0].clone();
     assert_eq!(n.members, vec!["crown".to_string()]);
     assert_eq!(n.capital, 2);
     assert!(!n.name.is_empty());
@@ -85,10 +86,10 @@ fn a_great_tribe_with_two_towns_founds_a_nation_with_a_name_a_colour_and_a_capit
     sim.settlements.towns.retain(|t| t.id != 2);
     pass(&mut sim, 4);
     assert!(
-        sim.war.diplomacy.nations.is_empty(),
+        sim.tribes.crowns.nations.is_empty(),
         "a lone tribe with one town is no nation"
     );
-    assert_eq!(sim.war.diplomacy.stats.nations_dissolved, 1);
+    assert_eq!(sim.war.diplomacy().stats.nations_dissolved, 1);
 }
 
 #[test]
@@ -103,25 +104,26 @@ fn old_allies_who_live_close_and_think_well_of_each_other_unite_and_stop_fightin
         town(2, "west", [90, 50]),
         town(3, "far", [300, 50]),
     ];
-    sim.war.treaties = vec![alliance("east", "west"), alliance("east", "far")];
+    sim.war
+        .replace_treaties(vec![alliance("east", "west"), alliance("east", "far")]);
     pass(&mut sim, 2);
     assert!(
-        sim.war.diplomacy.nations.is_empty(),
+        sim.tribes.crowns.nations.is_empty(),
         "allies who think nothing of each other stay apart"
     );
     for (a, b) in [("east", "west"), ("east", "far")] {
         sim.war
-            .diplomacy
+            .scenario()
             .relations
             .remember(a, b, MemoryKind::Peace, 0.3, 0);
         sim.war
-            .diplomacy
+            .scenario()
             .relations
             .remember(b, a, MemoryKind::Peace, 0.3, 0);
     }
     pass(&mut sim, 3);
-    assert_eq!(sim.war.diplomacy.nations.len(), 1);
-    let n = sim.war.diplomacy.nations[0].clone();
+    assert_eq!(sim.tribes.crowns.nations.len(), 1);
+    let n = sim.tribes.crowns.nations[0].clone();
     assert_eq!(n.ruler, "east");
     assert_eq!(n.members, vec!["east".to_string(), "west".to_string()]);
     assert_eq!(n.capital, 1);
@@ -135,9 +137,9 @@ fn old_allies_who_live_close_and_think_well_of_each_other_unite_and_stop_fightin
     let facts = sim.tribe_facts();
     let at_war = Default::default();
     let minds = crate::sim::war::warfare::WarMinds {
-        relations: &sim.war.diplomacy.relations,
+        relations: &sim.war.diplomacy().relations,
         facts: &facts,
-        sides: &sim.war.diplomacy.nation_of,
+        sides: &sim.tribes.crowns.nation_of,
         at_war: &at_war,
     };
     assert!(minds.same_side("west", "east"));
@@ -153,9 +155,9 @@ fn a_war_won_for_ambition_brings_the_loser_into_the_winners_nation() {
     ];
     sim.tick_count = 5_000;
     let wi = sim.declare_war("big", "small", CasusBelli::Ambition, [65, 50]);
-    sim.war.diplomacy.wars[wi].score = 2;
+    sim.war.scenario().wars[wi].score = 2;
     sim.end_war(wi, Some("big".into()));
-    assert_eq!(sim.war.diplomacy.wars[wi].outcome, Some(WarOutcome::Absorption));
+    assert_eq!(sim.war.diplomacy().wars[wi].outcome, Some(WarOutcome::Absorption));
     assert!(sim.same_side("big", "small"));
     let n = sim.nation_of("small").expect("the loser belongs to a nation");
     assert_eq!(n.ruler, "big");
@@ -177,7 +179,7 @@ fn a_far_and_bitter_member_breaks_away_in_a_civil_war() {
         town(2, "edge", [300, 50]),
         town(3, "loyal", [70, 50]),
     ];
-    sim.war.diplomacy.nations.push(Nation {
+    sim.tribes.crowns.nations.push(Nation {
         id: 7,
         name: "Ovarra".into(),
         capital: 1,
@@ -188,25 +190,25 @@ fn a_far_and_bitter_member_breaks_away_in_a_civil_war() {
         cohesion: 1.0,
         sovereign: None,
     });
-    sim.war.diplomacy.next_nation_id = 8;
+    sim.tribes.crowns.next_nation_id = 8;
     sim.index_nations();
     sim.war
-        .diplomacy
+        .scenario()
         .relations
         .remember("edge", "core", MemoryKind::Border, -0.3, 0);
     sim.settlements.settlement_tiers.insert("core".into(), 4);
     pass(&mut sim, 2);
     let n = sim
-        .war
-        .diplomacy
+        .tribes
+        .crowns
         .nations
         .iter()
         .find(|n| n.id == 7)
         .expect("the nation stands");
     assert_eq!(n.members, vec!["core".to_string(), "loyal".to_string()]);
     assert!(!sim.same_side("edge", "core"));
-    assert_eq!(sim.war.diplomacy.stats.civil_wars, 1);
-    let war = sim.war.diplomacy.wars.last().expect("a civil war");
+    assert_eq!(sim.war.diplomacy().stats.civil_wars, 1);
+    let war = sim.war.diplomacy().wars.last().expect("a civil war");
     assert_eq!((war.attacker.as_str(), war.defender.as_str()), ("edge", "core"));
     assert_eq!(war.reason, CasusBelli::Independence);
     assert!(sim
@@ -219,7 +221,7 @@ fn a_far_and_bitter_member_breaks_away_in_a_civil_war() {
 fn nations_survive_a_save_and_are_found_again_by_their_members() {
     use crate::sim::storage::persistence::SaveState;
     let mut sim = world(&[("east", 12, (50.0, 50.0)), ("west", 8, (90.0, 50.0))]);
-    sim.war.diplomacy.nations.push(Nation {
+    sim.tribes.crowns.nations.push(Nation {
         id: 3,
         name: "Ovarra".into(),
         capital: 1,
@@ -230,12 +232,12 @@ fn nations_survive_a_save_and_are_found_again_by_their_members() {
         cohesion: 0.8,
         sovereign: None,
     });
-    sim.war.diplomacy.next_nation_id = 4;
+    sim.tribes.crowns.next_nation_id = 4;
     sim.index_nations();
     let bytes = sim.to_save_state().to_bytes();
     let loaded = Simulation::from_save(sim.world_seed, SaveState::from_bytes(&bytes).expect("reads"));
-    assert_eq!(loaded.war.diplomacy.nations, sim.war.diplomacy.nations);
-    assert_eq!(loaded.war.diplomacy.next_nation_id, 4);
+    assert_eq!(loaded.tribes.crowns.nations, sim.tribes.crowns.nations);
+    assert_eq!(loaded.tribes.crowns.next_nation_id, 4);
     assert!(loaded.same_side("east", "west"));
 }
 
@@ -252,7 +254,7 @@ fn a_small_tribe_beside_a_strong_neighbour_seeks_its_protection() {
         town(3, "hostile", [60, 80]),
     ];
     sim.war
-        .diplomacy
+        .scenario()
         .relations
         .remember("hostile", "strong", MemoryKind::Raid, -0.4, 0);
     pass(&mut sim, 1);
@@ -266,5 +268,5 @@ fn a_small_tribe_beside_a_strong_neighbour_seeks_its_protection() {
         .headlines
         .iter()
         .any(|(_, l)| l.contains("The smallfolk sought the protection of the strongfolk")));
-    assert_eq!(sim.war.diplomacy.stats.protected, 1);
+    assert_eq!(sim.war.diplomacy().stats.protected, 1);
 }

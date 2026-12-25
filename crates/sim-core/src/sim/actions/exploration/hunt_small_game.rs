@@ -3,7 +3,7 @@ use crate::organism::skills::{success_chance, Skill};
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let weapon = ctx.org().gear_for(Skill::Hunting);
-    let disc = &ctx.org().discoveries;
+    let disc = ctx.org().knowledge.discoveries();
     // A spear or bow in hand > sharpened stones and know-how > bare hands
     let success_p: f32 = if weapon.is_some() {
         0.40

@@ -7,7 +7,10 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     }
 
     // Composting restores fertility to depleted or ashy land - restores burned areas
-    let has_composting = ctx.sim.organisms[ctx.idx].discoveries.contains("composting");
+    let has_composting = ctx.sim.organisms[ctx.idx]
+        .knowledge
+        .discoveries()
+        .contains("composting");
     let fertility_gain = if has_composting { 0.12 } else { 0.06 };
     ctx.sim.grid.restore_fertility(ctx.ix, ctx.iy, fertility_gain);
     // Also restore to adjacent tiles to create spreading soil improvement

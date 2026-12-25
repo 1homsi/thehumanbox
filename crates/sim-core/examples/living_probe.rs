@@ -148,7 +148,7 @@ fn main() {
         let generation = people.clone().map(|o| o.generation + 1).max().unwrap_or_default();
         let knowledge: BTreeSet<String> = people
             .clone()
-            .flat_map(|o| o.discoveries.iter().cloned())
+            .flat_map(|o| o.knowledge.discoveries().iter().cloned())
             .collect();
         remembered.extend(knowledge.iter().cloned());
         let skilled = people
@@ -213,8 +213,11 @@ fn main() {
         for b in &sim.settlements.buildings {
             if b.is_operational() {
                 emissions += emission(
-                    b.kind,
-                    b.owner_lineage.as_deref().map_or(Era::Industrial, |l| sim.era(l)),
+                    b.kind.into(),
+                    b.owner_lineage
+                        .as_deref()
+                        .map_or(Era::Industrial, |l| sim.era(l))
+                        .into(),
                 );
             }
             if !b.decorative && !b.is_complete() && !b.is_ruined() {
@@ -226,7 +229,7 @@ fn main() {
         let build_gaps = projects.difference(&builders).count();
         let empty = people.clone().filter(|o| o.wealth == 0).count();
         let food: u64 = people.clone().map(|o| u64::from(o.inv_food)).sum();
-        let piety = people.clone().map(|o| o.piety).sum::<f32>() / alive.max(1) as f32;
+        let piety = people.clone().map(|o| o.heritage.piety()).sum::<f32>() / alive.max(1) as f32;
         let woodland = sim
             .grid
             .biome
@@ -235,7 +238,7 @@ fn main() {
             .count();
         let wildlife = sim
             .wildlife
-            .animals
+            .animals()
             .iter()
             .filter(|a| a.alive && !a.is_tame() && !a.kind.monster())
             .count();
@@ -262,7 +265,7 @@ fn main() {
             .count();
         let deliveries: u64 = sim
             .economy
-            .trade_routes
+            .trade_routes()
             .iter()
             .map(|r| u64::from(r.deliveries))
             .sum();
@@ -272,7 +275,7 @@ fn main() {
             h.births,h.deaths_old_age,h.deaths_starvation,h.deaths_combat,
             knowledge.len(), remembered.len()-knowledge.len(),sim.people.lessons_watched,
             towns.clone().count(),towns.filter(|t|connected.contains(&t.id)).count(),
-            sim.tribes.governments.len(),sim.culture.religions.len(),sim.divine.prayers.active.len(),sim.culture.festivals.len(),sim.current_era);
+            sim.tribes.governments.len(),sim.culture.religions().len(),sim.divine.prayers.active.len(),sim.culture.festivals().len(),sim.current_era);
         if alive == 0 {
             break;
         }

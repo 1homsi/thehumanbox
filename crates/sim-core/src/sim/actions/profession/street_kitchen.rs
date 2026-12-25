@@ -68,7 +68,7 @@ pub(super) fn serve(ctx: &mut ActionCtx, venue: Option<BuildingKind>) -> bool {
     diner.comfort = (diner.comfort + 0.04).min(1.);
     let trust = diner.org_trust.entry(id).or_default();
     *trust = (*trust + 0.02).min(1.);
-    ctx.sim.economy.labor.entry(ctx.lid.clone()).or_default().receipts += 1;
+    ctx.sim.economy.earn(&ctx.lid, 1);
     true
 }
 
@@ -118,7 +118,7 @@ mod tests {
         assert_eq!((s.organisms[2].wealth, s.organisms[0].wealth), (1, 3));
         assert_eq!(s.organisms[0].inv_food, 2);
         assert!(!attempt(&mut s, None));
-        assert_eq!(s.economy.labor["oak"].receipts, 1);
+        assert_eq!(s.economy.markets()["oak"].receipts, 1);
     }
     #[test]
     fn private_sales_require_an_open_local_kitchen_and_leave_public_food_alone() {

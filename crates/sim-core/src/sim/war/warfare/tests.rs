@@ -1,6 +1,13 @@
 use super::*;
 use crate::sim::simulation::Simulation;
 use crate::sim::tribes::government::{GovernmentKind, Law};
+use crate::sim::{
+    settlements::buildings::{Building, BuildingKind},
+    tribes::{
+        eras::Era,
+        government::{Government, LawKind},
+    },
+};
 use rand::SeedableRng;
 
 fn treaty(a: &str, b: &str, kind: TreatyKind, signed_tick: u64, expires_tick: u64) -> Treaty {
@@ -22,9 +29,8 @@ fn same_kind_renewal_extends_without_stacking_goodwill() {
         organism.lineage_id = if index < 2 { "river".into() } else { "hill".into() };
     }
 
-    assert!(establish_treaty(
-        &mut sim.war.treaties,
-        &mut sim.organisms,
+    assert!(establish_treaty_from(
+        (&mut sim.war, &mut sim.organisms),
         "river",
         "hill",
         TreatyKind::NonAggression,
@@ -44,9 +50,8 @@ fn same_kind_renewal_extends_without_stacking_goodwill() {
         })
         .collect();
 
-    assert!(establish_treaty(
-        &mut sim.war.treaties,
-        &mut sim.organisms,
+    assert!(establish_treaty_from(
+        (&mut sim.war, &mut sim.organisms),
         "hill",
         "river",
         TreatyKind::NonAggression,
@@ -54,9 +59,9 @@ fn same_kind_renewal_extends_without_stacking_goodwill() {
         200,
     ));
 
-    assert_eq!(sim.war.treaties.len(), 1);
-    assert_eq!(sim.war.treaties[0].signed_tick, 20);
-    assert_eq!(sim.war.treaties[0].expires_tick, 200);
+    assert_eq!(sim.war.treaties().len(), 1);
+    assert_eq!(sim.war.treaties()[0].signed_tick, 20);
+    assert_eq!(sim.war.treaties()[0].expires_tick, 200);
     let attitudes_after_renewal: Vec<f32> = sim
         .organisms
         .iter()
@@ -71,9 +76,8 @@ fn same_kind_renewal_extends_without_stacking_goodwill() {
         .collect();
     assert_eq!(attitudes_after_renewal, attitudes_after_signing);
 
-    assert!(establish_treaty(
-        &mut sim.war.treaties,
-        &mut sim.organisms,
+    assert!(establish_treaty_from(
+        (&mut sim.war, &mut sim.organisms),
         "river",
         "hill",
         TreatyKind::NonAggression,
@@ -217,11 +221,11 @@ fn a_crafted_bow_changes_how_someone_fights_and_a_spear_must_be_held() {
     o.discover("spear");
     o.discover("bow");
     let knows = soldier_bonus(o);
-    assert_eq!(combat_style_for(o, Era::Stone), CombatStyle::Brawl);
+    assert_eq!(combat_style_for(o, Era::Stone.modern()), CombatStyle::Brawl);
     o.receive_gear(crate::organism::gear::Gear::Spear, 0);
     let spear = soldier_bonus(o);
     o.receive_gear(crate::organism::gear::Gear::Bow, 0);
-    assert_eq!(combat_style_for(o, Era::Stone), CombatStyle::Sword);
+    assert_eq!(combat_style_for(o, Era::Stone.modern()), CombatStyle::Sword);
     let bow = soldier_bonus(o);
     assert!(
         bare < knows && knows < spear && spear < bow,
@@ -242,11 +246,11 @@ fn firearm_style_applies_only_to_the_equipped_combatant() {
     sim.organisms[armed].tools.insert("rifle".into(), 1);
 
     assert_eq!(
-        combat_style_for(&sim.organisms[armed], Era::Modern),
+        combat_style_for(&sim.organisms[armed], Era::Modern.modern()),
         CombatStyle::Modern
     );
     assert_eq!(
-        combat_style_for(&sim.organisms[unarmed], Era::Modern),
+        combat_style_for(&sim.organisms[unarmed], Era::Modern.modern()),
         CombatStyle::Brawl,
         "one rifle must not upgrade the rest of the force"
     );
@@ -344,8 +348,8 @@ fn battle_deaths_are_counted_in_their_year_and_written_into_the_life_story() {
         initial_a: 2,
         initial_d: 2,
     }];
-    let lineage_eras = HashMap::default();
-    let governments = HashMap::default();
+    let lineage_eras: HashMap<_, Era> = HashMap::default();
+    let governments: HashMap<_, Government> = HashMap::default();
     let mut treaties = Vec::new();
     let mut events = std::collections::VecDeque::new();
     let mut rng = <rand_chacha::ChaCha8Rng as SeedableRng>::seed_from_u64(7);
@@ -361,11 +365,11 @@ fn battle_deaths_are_counted_in_their_year_and_written_into_the_life_story() {
         BattleInstitutions {
             lineage_eras: &lineage_eras,
             governments: &governments,
-            buildings: &[],
-            field_fortifications: &[],
+            buildings: &[] as &[Building],
             grid: &sim.grid,
             in_war: &HashSet::default(),
         },
+        &[],
     );
 
     assert!(sim.organisms.iter().all(|o| !o.alive));
@@ -388,12 +392,12 @@ fn tribes_with_grudges(grudges: usize) -> Simulation {
     sim.organisms.truncate(20);
     for (index, organism) in sim.organisms.iter_mut().enumerate() {
         organism.alive = true;
-        organism.lineage_attitudes.clear();
+        organism.conflict.forget_all();
         organism.lineage_id = if index < 10 { "river".into() } else { "hill".into() };
         organism.x = if index < 10 { 40.0 } else { 60.0 };
         organism.y = 50.0;
         if index < grudges {
-            organism.lineage_attitudes.insert("hill".into(), -1.0);
+            organism.conflict.feel("hill".into(), -1.0);
         }
     }
     sim
@@ -404,7 +408,7 @@ fn raids_over_a_while(sim: &Simulation) -> usize {
     let facts = sim.tribe_facts();
     let at_war = Default::default();
     let minds = WarMinds {
-        relations: &sim.war.diplomacy.relations,
+        relations: &sim.war.diplomacy().relations,
         facts: &facts,
         sides: &NO_SIDES,
         at_war: &at_war,
@@ -431,7 +435,7 @@ fn raids_over_a_while(sim: &Simulation) -> usize {
 }
 
 fn quarrelling(mut sim: Simulation) -> Simulation {
-    sim.war.diplomacy.relations.remember(
+    sim.war.scenario().relations.remember(
         "river",
         "hill",
         crate::sim::war::relations::MemoryKind::Border,
@@ -497,8 +501,8 @@ fn the_badly_wounded_leave_the_battle_alive_and_go_home() {
         initial_a: 2,
         initial_d: 2,
     }];
-    let lineage_eras = HashMap::default();
-    let governments = HashMap::default();
+    let lineage_eras: HashMap<_, Era> = HashMap::default();
+    let governments: HashMap<_, Government> = HashMap::default();
     let mut treaties = Vec::new();
     let mut events = std::collections::VecDeque::new();
     let mut rng = <rand_chacha::ChaCha8Rng as SeedableRng>::seed_from_u64(7);
@@ -513,11 +517,11 @@ fn the_badly_wounded_leave_the_battle_alive_and_go_home() {
         BattleInstitutions {
             lineage_eras: &lineage_eras,
             governments: &governments,
-            buildings: &[],
-            field_fortifications: &[],
+            buildings: &[] as &[Building],
             grid: &sim.grid,
             in_war: &HashSet::default(),
         },
+        &[],
     );
     let hurt = &sim.organisms[0];
     assert!(hurt.alive, "the wounded fighter lived");
@@ -565,8 +569,8 @@ fn a_fighter_who_is_not_at_the_battle_is_not_hurt_by_it() {
         initial_a: 2,
         initial_d: 2,
     }];
-    let lineage_eras = HashMap::default();
-    let governments = HashMap::default();
+    let lineage_eras: HashMap<_, Era> = HashMap::default();
+    let governments: HashMap<_, Government> = HashMap::default();
     let mut treaties = Vec::new();
     let mut events = std::collections::VecDeque::new();
     let mut rng = <rand_chacha::ChaCha8Rng as SeedableRng>::seed_from_u64(7);
@@ -581,11 +585,11 @@ fn a_fighter_who_is_not_at_the_battle_is_not_hurt_by_it() {
         BattleInstitutions {
             lineage_eras: &lineage_eras,
             governments: &governments,
-            buildings: &[],
-            field_fortifications: &[],
+            buildings: &[] as &[Building],
             grid: &sim.grid,
             in_war: &HashSet::default(),
         },
+        &[],
     );
     assert!(sim.organisms[1].alive, "the one at home lived");
     assert_eq!(sim.organisms[1].health, 0.03, "and took no wound");
@@ -596,7 +600,8 @@ fn a_fighter_who_is_not_at_the_battle_is_not_hurt_by_it() {
 /// `sore` hold a grudge against the other. Gives the attacker of each.
 fn border_wars_started_by(sore: &[(&str, &str, f32)]) -> std::collections::BTreeSet<String> {
     let mut sim = wars_tests::world(&[("hill", 20, (40.0, 50.0)), ("river", 20, (60.0, 50.0))]);
-    sim.war.diplomacy = Default::default();
+    *sim.war.scenario() = Default::default();
+    sim.tribes.crowns = Default::default();
     wars_tests::claim(&mut sim, "hill", (40, 50), 10);
     wars_tests::claim(&mut sim, "river", (61, 50), 10);
     for &(who, against, how_much) in sore {
@@ -610,7 +615,7 @@ fn border_wars_started_by(sore: &[(&str, &str, f32)]) -> std::collections::BTree
     let facts = sim.tribe_facts();
     let at_war = Default::default();
     let minds = WarMinds {
-        relations: &sim.war.diplomacy.relations,
+        relations: &sim.war.diplomacy().relations,
         facts: &facts,
         sides: &NO_SIDES,
         at_war: &at_war,

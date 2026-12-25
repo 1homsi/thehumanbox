@@ -40,10 +40,7 @@ fn every_age_can_be_reached_from_the_first_discoveries() {
 /// by an order of magnitude, or tribes stall at the first slow one.
 #[test]
 fn the_far_future_is_not_starved_of_discovery() {
-    for node in all_tech()
-        .iter()
-        .filter(|n| n.era >= crate::sim::tribes::eras::Era::Digital)
-    {
+    for node in all_tech().iter().filter(|n| n.era >= Era::Digital) {
         assert!(
             node.discovery_rate >= 0.3,
             "{} is so rare ({}) it holds up every age after it",

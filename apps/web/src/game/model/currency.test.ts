@@ -16,7 +16,7 @@ describe('currency words', () => {
       path.dirname(fileURLToPath(import.meta.url)),
       '../../../../../crates/sim-core/src/sim/economy/goods.rs',
     )
-    const body = readFileSync(file, 'utf8').split('fn currency_unit_for_era')[1]!.split('\n}\n')[0]!
+    const body = readFileSync(file, 'utf8').split('fn currency_unit')[1]!.split('\n}\n')[0]!
     const units = [...body.matchAll(/=> "([a-z]+)"/g)].map((m) => m[1]!)
     expect(units.length).toBeGreaterThan(5)
     expect(units.filter((unit) => !hasMessage(`model.territory.currency.${unit}`))).toEqual([])

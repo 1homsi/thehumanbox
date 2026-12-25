@@ -38,52 +38,52 @@ pub(super) fn print_economy(sim: &Simulation) {
     let fire_disc = sim
         .organisms
         .iter()
-        .filter(|o| o.discoveries.contains("fire"))
+        .filter(|o| o.knowledge.discoveries().contains("fire"))
         .count();
     let shelter_disc = sim
         .organisms
         .iter()
-        .filter(|o| o.discoveries.contains("shelter"))
+        .filter(|o| o.knowledge.discoveries().contains("shelter"))
         .count();
     let hunt_disc = sim
         .organisms
         .iter()
-        .filter(|o| o.discoveries.contains("hunt"))
+        .filter(|o| o.knowledge.discoveries().contains("hunt"))
         .count();
     let medicine_disc = sim
         .organisms
         .iter()
-        .filter(|o| o.discoveries.contains("medicine"))
+        .filter(|o| o.knowledge.discoveries().contains("medicine"))
         .count();
     let barter_disc = sim
         .organisms
         .iter()
-        .filter(|o| o.discoveries.contains("barter"))
+        .filter(|o| o.knowledge.discoveries().contains("barter"))
         .count();
     let currency_disc = sim
         .organisms
         .iter()
-        .filter(|o| o.discoveries.contains("currency"))
+        .filter(|o| o.knowledge.discoveries().contains("currency"))
         .count();
     let wood_disc = sim
         .organisms
         .iter()
-        .filter(|o| o.discoveries.contains("woodcutting"))
+        .filter(|o| o.knowledge.discoveries().contains("woodcutting"))
         .count();
     let forestry_disc = sim
         .organisms
         .iter()
-        .filter(|o| o.discoveries.contains("forestry"))
+        .filter(|o| o.knowledge.discoveries().contains("forestry"))
         .count();
     let rich_n = sim
         .organisms
         .iter()
-        .filter(|o| o.alive && o.discoveries.contains("rich"))
+        .filter(|o| o.alive && o.knowledge.discoveries().contains("rich"))
         .count();
     let poor_n = sim
         .organisms
         .iter()
-        .filter(|o| o.alive && o.discoveries.contains("poor"))
+        .filter(|o| o.alive && o.knowledge.discoveries().contains("poor"))
         .count();
     println!(
         "\nDiscoveries (ever, alive+dead):  fire={}  shelter={}  hunt={}  medicine={}  woodcutting={}  forestry={}  barter={}  currency={}",
@@ -93,7 +93,7 @@ pub(super) fn print_economy(sim: &Simulation) {
         "Wealth split (alive):  rich={}  poor={}  trades_log={}",
         rich_n,
         poor_n,
-        sim.economy.trades.len()
+        sim.economy.trades().len()
     );
 
     let mut goods_totals: HashMap<String, u64> = HashMap::new();
@@ -117,7 +117,7 @@ pub(super) fn print_economy(sim: &Simulation) {
         }
     }
     let mut trade_goods: HashMap<String, u64> = HashMap::new();
-    for t in &sim.economy.trades {
+    for t in sim.economy.trades() {
         *trade_goods.entry(t.good.clone()).or_insert(0) += t.amount as u64;
     }
     if !trade_goods.is_empty() {
@@ -170,7 +170,7 @@ pub(super) fn print_coverage(sim: &Simulation) {
         for org in sim.organisms.iter().filter(|o| o.alive) {
             *lineage_pop.entry(org.lineage_id.to_string()).or_insert(0) += 1;
             let entry = lineage_discoveries.entry(org.lineage_id.to_string()).or_default();
-            for d in &org.discoveries {
+            for d in org.knowledge.discoveries() {
                 entry.insert(d.clone());
             }
         }
@@ -400,21 +400,21 @@ pub(super) fn print_institutions(sim: &Simulation) {
     }
 
     println!("\n=== CIVILIZATION ===");
-    let total_adherents: u32 = sim.culture.religions.iter().map(|r| r.adherents).sum();
+    let total_adherents: u32 = sim.culture.religions().iter().map(|r| r.adherents).sum();
     let milestones_hit: usize = sim
         .culture
-        .religions
+        .religions()
         .iter()
         .filter(|r| r.last_milestone.is_some())
         .count();
     println!(
         "Religions: {}   total_adherents={}   milestone_crossings={}",
-        sim.culture.religions.len(),
+        sim.culture.religions().len(),
         total_adherents,
         milestones_hit
     );
-    if !sim.culture.religions.is_empty() {
-        let mut religions_sorted: Vec<_> = sim.culture.religions.iter().collect();
+    if !sim.culture.religions().is_empty() {
+        let mut religions_sorted: Vec<_> = sim.culture.religions().iter().collect();
         religions_sorted.sort_by_key(|r| std::cmp::Reverse(r.adherents));
         for r in religions_sorted.iter().take(5) {
             let last = r
@@ -468,12 +468,12 @@ pub(super) fn print_society(sim: &Simulation) {
 
     println!(
         "Books: {}   Artworks: {}   Festivals: {}",
-        sim.culture.books.len(),
-        sim.culture.artworks.len(),
-        sim.culture.festivals.len()
+        sim.culture.books().len(),
+        sim.culture.artworks().len(),
+        sim.culture.festivals().len()
     );
-    if !sim.culture.books.is_empty() {
-        let total_copies: u32 = sim.culture.books.iter().map(|b| b.copies).sum();
+    if !sim.culture.books().is_empty() {
+        let total_copies: u32 = sim.culture.books().iter().map(|b| b.copies).sum();
         println!("  total book copies: {}", total_copies);
     }
 
@@ -547,12 +547,12 @@ pub(super) fn print_progress(sim: &Simulation) {
     );
     {
         let mut by_kind: HashMap<String, usize> = HashMap::new();
-        for a in sim.wildlife.animals.iter().filter(|a| a.alive) {
+        for a in sim.wildlife.animals().iter().filter(|a| a.alive) {
             *by_kind.entry(a.kind.name().to_string()).or_insert(0) += 1;
         }
         let mut row: Vec<(String, usize)> = by_kind.into_iter().collect();
         row.sort_by_key(|e| std::cmp::Reverse(e.1));
-        let total: usize = sim.wildlife.animals.iter().filter(|a| a.alive).count();
+        let total: usize = sim.wildlife.animals().iter().filter(|a| a.alive).count();
         let parts: Vec<String> = row.iter().map(|(k, n)| format!("{}={}", k, n)).collect();
         println!("Animals alive at end: {}  ({})", total, parts.join(" "));
     }
@@ -638,7 +638,7 @@ pub(super) fn print_progress(sim: &Simulation) {
             .iter()
             .filter(|&&k| k == crate::world::grid::ROAD_RAIL)
             .count();
-        let waiting: u32 = sim.farming.cart_grain.iter().map(|w| w.grain).sum();
+        let waiting: u32 = sim.farming.waiting_grain().iter().map(|w| w.grain).sum();
         let cart_list = || {
             sim.transport
                 .vehicles
@@ -722,7 +722,7 @@ pub(super) fn print_progress(sim: &Simulation) {
             "Caravan ways at end: on roads {}, off roads {}, path length {:.0}, straight {:.0}",
             stats.caravans_on_roads, stats.caravans_off_roads, stats.caravan_path, stats.caravan_straight
         );
-        let d = &sim.war.diplomacy;
+        let d = sim.war.diplomacy();
         let list = |m: &std::collections::BTreeMap<&'static str, u32>| {
             m.iter()
                 .map(|(k, v)| format!("{k}={v}"))
@@ -811,16 +811,22 @@ pub(super) fn print_progress(sim: &Simulation) {
             grades[2]
         );
         let mut traits: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
-        for s in d.nations.iter().filter_map(|n| n.sovereign.as_ref()) {
+        for s in sim
+            .tribes
+            .crowns
+            .nations
+            .iter()
+            .filter_map(|n| n.sovereign.as_ref())
+        {
             for t in &s.traits {
                 *traits.entry(t.name()).or_insert(0) += 1;
             }
         }
         println!(
             "Rulers at end: nations with a ruler {}, traits [{}], longest house {} generations, successions {}, new houses {}, royal marriages {}, claims {} (pressed {}), succession wars {}, faith converts {}, shared festivals {}",
-            d.nations.iter().filter(|n| n.sovereign.is_some()).count(),
+            sim.tribes.crowns.nations.iter().filter(|n| n.sovereign.is_some()).count(),
             traits.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join(" "),
-            d.nations
+            sim.tribes.crowns.nations
                 .iter()
                 .filter_map(|n| n.sovereign.as_ref().map(|s| s.generation))
                 .max()
@@ -828,22 +834,22 @@ pub(super) fn print_progress(sim: &Simulation) {
             d.stats.successions,
             d.stats.new_dynasties,
             d.stats.royal_marriages,
-            d.claims.len(),
+            sim.tribes.crowns.claims.len(),
             d.stats.claims_pressed,
             d.stats.succession_wars,
             d.stats.faith_converts,
             d.stats.shared_festivals
         );
-        let land = &sim.farming.land.stats;
+        let land = &sim.farming.land().stats;
         let mut stages = [0usize; 4];
-        for ruin in &sim.farming.land.ruins {
+        for ruin in &sim.farming.land().ruins {
             stages[usize::from(ruin.stage(sim.tick_count)).min(3)] += 1;
         }
         println!(
             "Land at end: forest cleared {}, regrown {}, cleared waiting {}, belt fields {}, towns abandoned {}, ruins [empty {} ruined {} foundations {}], ruins resettled {}, ruins overgrown {}",
             land.forest_cleared,
             land.forest_regrown,
-            sim.farming.land.cleared.len(),
+            sim.farming.land().cleared.len(),
             land.belt_fields,
             land.towns_abandoned,
             stages[0],
@@ -861,7 +867,7 @@ pub(super) fn print_progress(sim: &Simulation) {
             land.people_welcomed,
             land.turned_away,
             land.settled,
-            sim.farming.land.migrations.len()
+            sim.farming.land().migrations.len()
         );
         let living: std::collections::BTreeSet<&str> = sim
             .organisms
@@ -869,8 +875,17 @@ pub(super) fn print_progress(sim: &Simulation) {
             .filter(|o| o.alive)
             .map(|o| o.lineage_id.as_str())
             .collect();
-        let in_nations = living.iter().filter(|l| d.nation_of.contains_key(**l)).count();
-        let sizes: Vec<usize> = d.nations.iter().map(|n| n.members.len()).collect();
+        let in_nations = living
+            .iter()
+            .filter(|l| sim.tribes.crowns.nation_of.contains_key(**l))
+            .count();
+        let sizes: Vec<usize> = sim
+            .tribes
+            .crowns
+            .nations
+            .iter()
+            .map(|n| n.members.len())
+            .collect();
         let mean = if sizes.is_empty() {
             0.0
         } else {
@@ -878,10 +893,10 @@ pub(super) fn print_progress(sim: &Simulation) {
         };
         println!(
             "Nations at end: nations {}, tribes in nations {}, independent tribes {}, political units {}, mean size {:.2}, largest {}, formed {}, dissolved {}, unions {}, protected {}, annexed {}, secessions {}, civil wars {}",
-            d.nations.len(),
+            sim.tribes.crowns.nations.len(),
             in_nations,
             living.len() - in_nations,
-            d.nations.len() + living.len() - in_nations,
+            sim.tribes.crowns.nations.len() + living.len() - in_nations,
             mean,
             sizes.iter().max().copied().unwrap_or(0),
             d.stats.nations_formed,

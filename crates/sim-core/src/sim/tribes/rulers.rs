@@ -1,10 +1,11 @@
+use crate::sim::war::Exchange;
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
 use crate::organism::organism::Sex;
+use crate::sim::adapters::economy::road_closed_by_war;
 use crate::sim::cosmos::YEAR_LENGTH_TICKS;
-use crate::sim::economy::trade_routes::route_is_embargoed;
 use crate::sim::nature::world_events::push_event;
 use crate::sim::people::age_stage::AgeStage;
 use crate::sim::simulation::Simulation;
@@ -129,7 +130,7 @@ fn traits_of(o: &crate::organism::organism::Organism) -> Vec<RulerTrait> {
     if t.curiosity >= TRAIT_AT {
         scored.push((t.curiosity - TRAIT_AT, RulerTrait::Builder));
     }
-    if o.religion_id.is_some() && t.resilience >= TRAIT_AT {
+    if o.heritage.faith().is_some() && t.resilience >= TRAIT_AT {
         scored.push((t.resilience - TRAIT_AT, RulerTrait::Pious));
     }
     scored.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
@@ -181,8 +182,8 @@ impl Simulation {
             .collect();
         let mut lines: Vec<(String, String)> = Vec::new();
         let mut pressed: Vec<u32> = Vec::new();
-        for n in 0..self.war.diplomacy.nations.len() {
-            let nation = &self.war.diplomacy.nations[n];
+        for n in 0..self.tribes.crowns.nations.len() {
+            let nation = &self.tribes.crowns.nations[n];
             let leader = self
                 .tribes
                 .governments
@@ -236,7 +237,7 @@ impl Simulation {
                 format!("\u{1F451} A new house takes the throne of {realm}: {name} of the House of {house}{character}.")
             };
             lines.push((realm, line));
-            self.war.diplomacy.nations[n].sovereign = Some(Sovereign {
+            self.tribes.crowns.nations[n].sovereign = Some(Sovereign {
                 title: title.to_string(),
                 predecessors,
                 person: self.organisms[i].id.to_string(),
@@ -247,15 +248,15 @@ impl Simulation {
                 since: now,
                 traits,
             });
-            self.war.diplomacy.stats.successions += 1;
+            self.war.record(Exchange::Successions);
             if !heir && before.is_some() {
-                self.war.diplomacy.stats.new_dynasties += 1;
+                self.war.record(Exchange::NewDynasties);
             }
         }
-        for claim in self.war.diplomacy.claims.iter_mut() {
+        for claim in self.tribes.crowns.claims.iter_mut() {
             if pressed.contains(&claim.on) && !claim.pressed {
                 claim.pressed = true;
-                self.war.diplomacy.stats.claims_pressed += 1;
+                self.war.record(Exchange::ClaimsPressed);
             }
         }
         for (realm, line) in lines {
@@ -264,13 +265,13 @@ impl Simulation {
     }
 
     fn arrange_marriages(&mut self, at: u64) {
-        if self.war.diplomacy.nations.len() < 2 {
+        if self.tribes.crowns.nations.len() < 2 {
             return;
         }
         let now = self.tick_count;
         let capitals: BTreeMap<u32, [i32; 2]> = self
-            .war
-            .diplomacy
+            .tribes
+            .crowns
             .nations
             .iter()
             .filter_map(|n| {
@@ -282,16 +283,16 @@ impl Simulation {
             })
             .collect();
         let recent: BTreeSet<(u32, u32)> = self
-            .war
-            .diplomacy
+            .tribes
+            .crowns
             .marriages
             .iter()
             .filter(|m| now.saturating_sub(m.tick) < MARRIAGE_GAP)
             .flat_map(|m| [(m.a, m.b), (m.b, m.a)])
             .collect();
         let nations: Vec<(u32, String, bool)> = self
-            .war
-            .diplomacy
+            .tribes
+            .crowns
             .nations
             .iter()
             .map(|n| {
@@ -312,9 +313,9 @@ impl Simulation {
                     continue;
                 };
                 if chebyshev(ca, cb) > MARRIAGE_REACH
-                    || route_is_embargoed(self, ra, rb)
-                    || self.war.diplomacy.relations.standing(ra, rb) < MARRIAGE_WARMTH
-                    || self.war.diplomacy.relations.standing(rb, ra) < MARRIAGE_WARMTH
+                    || road_closed_by_war(self, ra, rb)
+                    || self.war.diplomacy().relations.standing(ra, rb) < MARRIAGE_WARMTH
+                    || self.war.diplomacy().relations.standing(rb, ra) < MARRIAGE_WARMTH
                 {
                     continue;
                 }
@@ -367,13 +368,13 @@ impl Simulation {
             self.organisms[bride].name.clone(),
         ];
         self.remember_both(ra, rb, MemoryKind::Marriage, 0.25);
-        let allied = self.war.treaties.iter().any(|t| {
+        let allied = self.war.treaties().iter().any(|t| {
             t.kind == TreatyKind::Alliance
                 && t.expires_tick > now
                 && ((t.lineage_a == ra && t.lineage_b == rb) || (t.lineage_a == rb && t.lineage_b == ra))
         });
         if !allied {
-            self.war.treaties.push(Treaty {
+            self.war.record_treaty(Treaty {
                 lineage_a: ra.to_string().into(),
                 lineage_b: rb.to_string().into(),
                 kind: TreatyKind::Alliance,
@@ -382,37 +383,37 @@ impl Simulation {
             });
         }
         let house = self
-            .war
-            .diplomacy
+            .tribes
+            .crowns
             .nations
             .iter()
             .find(|n| n.id == b)
             .and_then(|n| n.sovereign.as_ref())
             .map(|s| s.house.clone())
             .unwrap_or_default();
-        self.war.diplomacy.claims.push(Claim {
+        self.tribes.crowns.claims.push(Claim {
             holder: a,
             on: b,
             house,
             since: now,
             pressed: false,
         });
-        if self.war.diplomacy.claims.len() > MAX_CLAIMS {
-            self.war.diplomacy.claims.remove(0);
+        if self.tribes.crowns.claims.len() > MAX_CLAIMS {
+            self.tribes.crowns.claims.remove(0);
         }
-        self.war.diplomacy.marriages.push(RoyalMarriage {
+        self.tribes.crowns.marriages.push(RoyalMarriage {
             a,
             b,
             tick: now,
             spouses: names.clone(),
         });
-        if self.war.diplomacy.marriages.len() > MAX_MARRIAGES {
-            self.war.diplomacy.marriages.remove(0);
+        if self.tribes.crowns.marriages.len() > MAX_MARRIAGES {
+            self.tribes.crowns.marriages.remove(0);
         }
-        self.war.diplomacy.stats.royal_marriages += 1;
+        self.war.record(Exchange::RoyalMarriages);
         let realm = |id: u32| {
-            self.war
-                .diplomacy
+            self.tribes
+                .crowns
                 .nations
                 .iter()
                 .find(|n| n.id == id)
@@ -430,15 +431,15 @@ impl Simulation {
 
     pub(crate) fn pressed_claims(&self) -> BTreeSet<(String, String)> {
         let ruler = |id: u32| {
-            self.war
-                .diplomacy
+            self.tribes
+                .crowns
                 .nations
                 .iter()
                 .find(|n| n.id == id)
                 .map(|n| n.ruler.clone())
         };
-        self.war
-            .diplomacy
+        self.tribes
+            .crowns
             .claims
             .iter()
             .filter(|c| c.pressed)
@@ -448,13 +449,13 @@ impl Simulation {
 
     pub(crate) fn drop_claim(&mut self, holder: &str, on: &str) {
         let (Some(&h), Some(&o)) = (
-            self.war.diplomacy.nation_of.get(holder),
-            self.war.diplomacy.nation_of.get(on),
+            self.tribes.crowns.nation_of.get(holder),
+            self.tribes.crowns.nation_of.get(on),
         ) else {
             return;
         };
-        self.war
-            .diplomacy
+        self.tribes
+            .crowns
             .claims
             .retain(|c| !(c.holder == h && c.on == o));
     }
@@ -464,7 +465,7 @@ impl Simulation {
         let mut people: BTreeMap<&str, usize> = BTreeMap::new();
         for o in self.organisms.iter().filter(|o| o.alive) {
             *people.entry(o.lineage_id.as_str()).or_insert(0) += 1;
-            if let Some(r) = o.religion_id.as_deref() {
+            if let Some(r) = o.heritage.faith() {
                 *faiths
                     .entry(o.lineage_id.as_str())
                     .or_default()
@@ -519,19 +520,19 @@ impl Simulation {
                 .filter(|(_, o)| {
                     o.alive
                         && o.lineage_id == lineage
-                        && o.religion_id.as_deref() != Some(faith.as_str())
-                        && !(free && o.religion_id.is_some() && o.piety >= DEVOUT)
+                        && o.heritage.faith() != Some(faith.as_str())
+                        && !(free && o.heritage.faith().is_some() && o.heritage.piety() >= DEVOUT)
                 })
                 .map(|(i, _)| i)
                 .collect();
-            ids.sort_by_key(|&i| (self.organisms[i].religion_id.is_some(), self.organisms[i].id));
+            ids.sort_by_key(|&i| (self.organisms[i].heritage.faith().is_some(), self.organisms[i].id));
             for i in ids {
                 if left == 0 {
                     break;
                 }
-                self.organisms[i].religion_id = Some(faith.clone());
+                self.organisms[i].heritage.follow(Some(faith.clone()));
                 left -= 1;
-                self.war.diplomacy.stats.faith_converts += 1;
+                self.war.record(Exchange::FaithConverts);
             }
         }
         let shared: Vec<(String, String)> = {

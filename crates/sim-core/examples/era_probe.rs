@@ -9,7 +9,7 @@ fn main() {
         let mut parties = std::collections::BTreeSet::new();
         for _ in 0..400 {
             sim.tick_n(600);
-            for m in &sim.farming.land.migrations {
+            for m in &sim.farming.land().migrations {
                 if m.cause.name() == "settlement" {
                     parties.insert(m.id);
                 }
@@ -25,7 +25,7 @@ fn main() {
             if sim.tick_count.is_multiple_of(12_000) {
                 if era >= Era::Modern {
                     let people = sim.organisms.iter().filter(|o| o.alive && o.lineage_id == owner);
-                    let literacy = people.clone().map(|o| o.literacy).sum::<f32>()
+                    let literacy = people.clone().map(|o| o.knowledge.literacy()).sum::<f32>()
                         / people.clone().count().max(1) as f32;
                     let specialists = people
                         .clone()
@@ -61,7 +61,7 @@ fn main() {
                         .collect::<Vec<_>>();
                     let missing = ["computer", "telephone", "rocketry", "satellite", "spaceflight"]
                         .into_iter()
-                        .filter(|k| !people.clone().any(|o| o.discoveries.contains(*k)))
+                        .filter(|k| !people.clone().any(|o| o.knowledge.discoveries().contains(*k)))
                         .collect::<Vec<_>>();
                     println!("research day={} owner={owner} literacy={literacy:.4} specialists={specialists} sites={sites:?} missing={missing:?}", sim.tick_count / 600);
                     let frame = sim.state_json();
@@ -109,7 +109,7 @@ fn main() {
                 })
                 .count();
             let tiles = sim.grid.road.iter().filter(|&&r| r == 1).count();
-            println!("seed={seed} tick={} tribe={owner} era={} paved={roads} tracks={tiles} expeditions={} settlements={}",sim.tick_count,era.name(),parties.len(),sim.farming.land.stats.settled);
+            println!("seed={seed} tick={} tribe={owner} era={} paved={roads} tracks={tiles} expeditions={} settlements={}",sim.tick_count,era.name(),parties.len(),sim.farming.land().stats.settled);
             if era == Era::Space {
                 assert!(roads > 0);
                 for k in [

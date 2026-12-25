@@ -27,7 +27,7 @@ impl Simulation {
                 healed += 1;
             }
         }
-        for a in self.wildlife.animals.iter_mut() {
+        for a in self.wildlife.animals_mut().iter_mut() {
             if a.alive && (a.x - x).det_hypot(a.y - y) <= r {
                 if a.energy < 1.0 {
                     animals_fed += 1;
@@ -212,15 +212,19 @@ impl Simulation {
             }
             let ready: Vec<&str> = tech
                 .iter()
-                .filter(|node| !o.discoveries.contains(node.name))
-                .filter(|node| node.prerequisites.iter().all(|p| o.discoveries.contains(*p)))
+                .filter(|node| !o.knowledge.discoveries().contains(node.name))
+                .filter(|node| {
+                    node.prerequisites
+                        .iter()
+                        .all(|p| o.knowledge.discoveries().contains(*p))
+                })
                 .map(|node| node.name)
                 .collect();
             let learned = (!ready.is_empty()).then(|| ready[self.rng.random_range(0..ready.len())]);
             let o = &mut self.organisms[i];
-            o.literacy = (o.literacy + 0.15).min(1.0);
+            o.knowledge.practise_reading(0.15, 1.0);
             if let Some(name) = learned {
-                o.discoveries.insert(name.to_string());
+                o.knowledge.discoveries_mut().insert(name.to_string());
                 o.think(&format!("inspired: {}", name.replace('_', " ")), tick);
             }
             last_name = Some(self.organisms[i].name.clone());
@@ -333,7 +337,7 @@ impl Simulation {
                 continue;
             }
             for skill in ["stone_tools", "hunting", "spear", "bow"] {
-                o.discoveries.insert(skill.to_string());
+                o.knowledge.discoveries_mut().insert(skill.to_string());
             }
             o.fear_level = (o.fear_level - 0.3).max(0.0);
             o.think("the gods taught me to fight", self.tick_count);
@@ -475,8 +479,8 @@ impl Simulation {
             radius.min(MAX_BRUSH_REACH)
         };
         let mut tamed = 0;
-        for ai in 0..self.wildlife.animals.len() {
-            let a = &self.wildlife.animals[ai];
+        for ai in 0..self.wildlife.animals().len() {
+            let a = &self.wildlife.animals()[ai];
             if !a.alive
                 || !matches!(a.kind, AnimalKind::Wolf | AnimalKind::Bear)
                 || (a.x - x).det_hypot(a.y - y) > r
@@ -494,7 +498,7 @@ impl Simulation {
                         .total_cmp(&(q.x - ax).det_hypot(q.y - ay))
                 })
                 .map(|o| o.id.to_string());
-            let a = &mut self.wildlife.animals[ai];
+            let a = self.wildlife.animal_mut(ai);
             a.kind = AnimalKind::Dog;
             a.energy = 1.0;
             a.bonded_org = owner;

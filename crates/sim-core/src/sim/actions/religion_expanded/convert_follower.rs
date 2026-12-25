@@ -5,13 +5,13 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     if !action_is_possible(ctx.sim, ctx.idx, 458, &ctx.near, ctx.tick) {
         return 0.0;
     }
-    let Some(religion_id) = ctx.org().religion_id.clone() else {
+    let Some(religion_id) = ctx.org().heritage.faith().map(str::to_owned) else {
         return 0.0;
     };
     let Some(religion_name) = ctx
         .sim
         .culture
-        .religions
+        .religions()
         .iter()
         .find(|religion| religion.id == religion_id)
         .map(|religion| religion.name.clone())
@@ -23,7 +23,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         .iter()
         .find(|&&i| {
             let stranger = &ctx.sim.organisms[i];
-            stranger.lineage_id != ctx.lid && stranger.religion_id.as_deref() != Some(religion_id.as_str())
+            stranger.lineage_id != ctx.lid && stranger.heritage.faith() != Some(religion_id.as_str())
         })
         .copied();
     let Some(si) = stranger_idx else {
@@ -32,8 +32,8 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let stranger_lid = ctx.sim.organisms[si].lineage_id;
     let stranger_name = ctx.sim.organisms[si].name.clone();
     let stranger = &mut ctx.sim.organisms[si];
-    stranger.religion_id = Some(religion_id);
-    stranger.piety = stranger.piety.max(0.20);
+    stranger.heritage.follow(Some(religion_id));
+    stranger.heritage.devotion(stranger.heritage.piety().max(0.20));
     ctx.org_mut().update_attitude(&stranger_lid, 0.08);
     recount_religion_adherents(ctx.sim);
     ctx.event(

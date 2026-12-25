@@ -48,13 +48,15 @@ impl Organism {
         }
 
         if self.grief_ticks > 0 {
-            let extra = if self.discoveries.has(Hot::Herbalism) || self.discoveries.has(Hot::RitualDance) {
+            let extra = if self.knowledge.discoveries().has(Hot::Herbalism)
+                || self.knowledge.discoveries().has(Hot::RitualDance)
+            {
                 1
             } else {
                 0
             };
             self.grief_ticks = self.grief_ticks.saturating_sub(1 + extra);
-            let fear_add = if self.discoveries.has(Hot::RitualDance) {
+            let fear_add = if self.knowledge.discoveries().has(Hot::RitualDance) {
                 0.003
             } else {
                 0.004
@@ -86,9 +88,9 @@ impl Organism {
             _ => {}
         }
 
-        let has_leather = self.discoveries.has(Hot::Leatherwork)
-            || self.discoveries.has(Hot::AnimalHides)
-            || self.discoveries.has(Hot::Textiles);
+        let has_leather = self.knowledge.discoveries().has(Hot::Leatherwork)
+            || self.knowledge.discoveries().has(Hot::AnimalHides)
+            || self.knowledge.discoveries().has(Hot::Textiles);
         if night && !near_shelter {
             let add = if has_leather { 0.0009 } else { 0.0015 };
             self.sleep_debt = (self.sleep_debt + add).min(1.0);
@@ -304,11 +306,11 @@ impl Organism {
     pub fn decay_memory_over(&mut self, tick: u64, hundreds: u32) {
         let steps = hundreds.max(1) as i32;
         let over = |rate: f32| if steps == 1 { rate } else { rate.powi(steps) };
-        self.vocabulary.decay(tick, 5000);
-        let preserves_food =
-            self.discoveries.has(Hot::FoodPreservation) || self.discoveries.has(Hot::SaltHarvesting);
-        let cartography = self.discoveries.has(Hot::Cartography);
-        let star_charts = self.discoveries.has(Hot::StarCharts);
+        self.heritage.speech().decay(tick, 5000);
+        let preserves_food = self.knowledge.discoveries().has(Hot::FoodPreservation)
+            || self.knowledge.discoveries().has(Hot::SaltHarvesting);
+        let cartography = self.knowledge.discoveries().has(Hot::Cartography);
+        let star_charts = self.knowledge.discoveries().has(Hot::StarCharts);
         let food_decay = over(if preserves_food { 0.998 } else { 0.995 });
         let water_decay = over(if cartography || star_charts { 0.998 } else { 0.995 });
         let danger_decay = over(0.995);
@@ -340,10 +342,7 @@ impl Organism {
         trim_mem(&mut self.food_memory, 32);
         trim_mem(&mut self.water_memory, 16);
         trim_mem(&mut self.danger_memory, 10);
-        self.lineage_attitudes.retain(|_, v| {
-            *v *= attitude_decay;
-            v.abs() >= 0.01
-        });
+        self.conflict.fade(attitude_decay);
         self.org_trust.retain(|_, v| {
             *v *= if *v > 0.0 { trust_decay } else { distrust_decay };
             v.abs() >= 0.01

@@ -13,7 +13,7 @@ impl Simulation {
         let prev_inv_food = self.organisms[idx].inv_food;
         let prev_inv_water = self.organisms[idx].inv_water;
 
-        let weather_kind = self.nature.weather.kind;
+        let weather_kind = self.nature.weather().kind;
         let tick_now = self.tick_count;
         self.organisms[idx].tick_inner_state(
             look.kin_near,
@@ -27,18 +27,14 @@ impl Simulation {
         self.keep_fleeing_the_flood(idx);
 
         for &intruder_lid in &look.intruders {
-            let att = self.organisms[idx]
-                .lineage_attitudes
-                .entry(intruder_lid)
-                .or_insert(0.0);
-            *att = (*att - 0.0015).max(-1.0);
+            self.organisms[idx].conflict.resent(intruder_lid, 0.0015);
         }
 
         // Passive territory: organisms gradually stamp their lineage onto land they inhabit.
         // Those with borders/territory discovery claim a wider radius around home.
         if crate::sim::beat::lands_in_turn(self.tick_count, 40, idx as u64) {
-            let has_borders = self.organisms[idx].discoveries.has(Hot::Territory)
-                || self.organisms[idx].discoveries.has(Hot::Borders);
+            let has_borders = self.organisms[idx].knowledge.discoveries().has(Hot::Territory)
+                || self.organisms[idx].knowledge.discoveries().has(Hot::Borders);
             let (hx, hy) = (
                 self.organisms[idx].home_x as i32,
                 self.organisms[idx].home_y as i32,
@@ -61,8 +57,7 @@ impl Simulation {
                 .filter(|lid| **lid != self.organisms[idx].lineage_id)
                 .copied();
             if let Some(rival) = rival_lid {
-                let att = self.organisms[idx].lineage_attitudes.entry(rival).or_insert(0.0);
-                *att = (*att - 0.002).max(-1.0);
+                self.organisms[idx].conflict.resent(rival, 0.002);
             }
         }
 

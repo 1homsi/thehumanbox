@@ -1,6 +1,4 @@
 use super::*;
-use crate::sim::farming::agriculture::Farm;
-use crate::sim::nature::waters::Waters;
 
 /// How long a heat wave lasts, in ticks.
 pub const HEAT_WAVE_TICKS: u64 = 1800;
@@ -23,11 +21,11 @@ impl WeatherState {
 /// so a world without one keeps its random sequence. The shore it dries fills again with rain.
 pub fn tick_heat_wave(
     weather: &mut WeatherState,
-    grid: &mut WorldGrid,
+    grid: &mut impl Ground,
     waters: &mut Waters,
-    farms: &mut [Farm],
+    farms: &mut [impl Crop],
     tick: u64,
-    events: &mut std::collections::VecDeque<crate::sim::simulation::Event>,
+    events: &mut std::collections::VecDeque<Event>,
     rng: &mut impl Rng,
 ) {
     if weather.heat_until == 0 {
@@ -40,7 +38,7 @@ pub fn tick_heat_wave(
     }
     let passes = crate::sim::beat::beats(tick, DRY_EVERY, 0);
     if passes > 0 {
-        let dries = crate::sim::pace::town_lod::chance(DRY_CHANCE, passes);
+        let dries = Map::chance(DRY_CHANCE, passes);
         for y in 1..HEIGHT as i32 - 1 {
             for x in 1..WIDTH as i32 - 1 {
                 if grid.get(x, y) == Tile::Water && has_land_beside(grid, x, y) && rng.random::<f32>() < dries
@@ -58,7 +56,7 @@ pub fn tick_heat_wave(
 }
 
 /// Shallow water: a water tile with dry land on one of its four sides.
-fn has_land_beside(grid: &WorldGrid, x: i32, y: i32) -> bool {
+fn has_land_beside(grid: &impl Ground, x: i32, y: i32) -> bool {
     [(1, 0), (-1, 0), (0, 1), (0, -1)]
         .iter()
         .any(|&(dx, dy)| !matches!(grid.get(x + dx, y + dy), Tile::Water | Tile::Void))

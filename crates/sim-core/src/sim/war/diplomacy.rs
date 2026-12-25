@@ -3,8 +3,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use super::relations::Relations;
-use crate::sim::tribes::nations::Nation;
-use crate::sim::war::warfare::War;
+use super::warfare::War;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DiplomacyStats {
@@ -60,31 +59,87 @@ pub struct Diplomacy {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub wars: Vec<War>,
     pub next_war_id: u32,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub nations: Vec<Nation>,
-    pub next_nation_id: u32,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub claims: Vec<crate::sim::tribes::rulers::Claim>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub marriages: Vec<crate::sim::tribes::rulers::RoyalMarriage>,
     /// Killings whose close family still hold them against someone.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub losses: Vec<super::vengeance::Loss>,
-    #[serde(skip)]
-    pub nation_of: BTreeMap<String, u32>,
     #[serde(skip)]
     pub stats: DiplomacyStats,
 }
 
 impl Diplomacy {
     pub fn is_empty(&self) -> bool {
-        self.relations.is_empty()
-            && self.wars.is_empty()
-            && self.next_war_id == 0
-            && self.nations.is_empty()
-            && self.next_nation_id == 0
-            && self.claims.is_empty()
-            && self.marriages.is_empty()
-            && self.losses.is_empty()
+        self.relations.is_empty() && self.wars.is_empty() && self.next_war_id == 0 && self.losses.is_empty()
+    }
+}
+
+pub(crate) enum Exchange {
+    Supply {
+        good: usize,
+        amount: u32,
+        on_road: bool,
+        within: bool,
+    },
+    Relief(u32),
+    TributeShipments,
+    SupplyDelivered,
+    Successions,
+    NewDynasties,
+    ClaimsPressed,
+    RoyalMarriages,
+    FaithConverts,
+    NationsFormed,
+    NationsAnnexed,
+    NationsDissolved,
+    Protected,
+    Unions,
+    Secessions,
+    CivilWars,
+    RoleBuildings,
+    RoleChanges,
+    SharedFestivals,
+}
+impl super::War {
+    pub(crate) fn record(&mut self, event: Exchange) {
+        let stats = &mut self.diplomacy_mut().stats;
+        match event {
+            Exchange::Supply {
+                good,
+                amount,
+                on_road,
+                within,
+            } => {
+                stats.supply_sent += 1;
+                stats.supply_units[good] += amount;
+                if on_road {
+                    stats.supply_on_roads += 1;
+                }
+                if within {
+                    stats.supply_within += 1;
+                } else {
+                    stats.supply_between += 1;
+                }
+            }
+            Exchange::Relief(sent) => {
+                stats.relief_shipments += 1;
+                stats.relief_food += sent;
+            }
+            Exchange::TributeShipments => stats.tribute_shipments += 1,
+            Exchange::SupplyDelivered => stats.supply_delivered += 1,
+            Exchange::Successions => stats.successions += 1,
+            Exchange::NewDynasties => stats.new_dynasties += 1,
+            Exchange::ClaimsPressed => stats.claims_pressed += 1,
+            Exchange::RoyalMarriages => stats.royal_marriages += 1,
+            Exchange::FaithConverts => stats.faith_converts += 1,
+            Exchange::NationsFormed => stats.nations_formed += 1,
+            Exchange::NationsAnnexed => stats.nations_annexed += 1,
+            Exchange::NationsDissolved => stats.nations_dissolved += 1,
+            Exchange::Protected => stats.protected += 1,
+            Exchange::Unions => stats.unions += 1,
+            Exchange::Secessions => stats.secessions += 1,
+            Exchange::CivilWars => stats.civil_wars += 1,
+            Exchange::RoleBuildings => stats.role_buildings += 1,
+            Exchange::RoleChanges => stats.role_changes += 1,
+            Exchange::SharedFestivals => stats.shared_festivals += 1,
+        }
     }
 }

@@ -74,7 +74,7 @@ pub(crate) fn exposure_for(
     );
     if let Some(amount) = sim
         .war
-        .battles
+        .battles()
         .iter()
         .filter(|battle| battle.ended_tick.is_none())
         .filter_map(|battle| {
@@ -91,13 +91,13 @@ pub(crate) fn exposure_for(
 
     // Storm exposure is sparse and deterministic, so a storm leaves a path of
     // damage instead of shaving health from every building in the world.
-    if sim.nature.weather.kind == 2
-        && sim.nature.weather.effective_intensity(sim.tick_count) > 0.55
+    if sim.nature.weather().kind == 2
+        && sim.nature.weather().effective_intensity(sim.tick_count) > 0.55
         && (u64::from(building.id).wrapping_mul(17) + sim.tick_count / DAMAGE_TICK_INTERVAL)
             .is_multiple_of(11)
     {
         return Some(Exposure {
-            amount: 0.006 * sim.nature.weather.effective_intensity(sim.tick_count),
+            amount: 0.006 * sim.nature.weather().effective_intensity(sim.tick_count),
             cause: DamageCause::Storm,
         });
     }

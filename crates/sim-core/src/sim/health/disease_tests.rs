@@ -15,7 +15,7 @@ fn plague_camp(seed: u64) -> Simulation {
         o.x = 100.0 + (k % 4) as f32;
         o.y = 100.0 + (k / 4) as f32;
         o.health = 1.0;
-        o.discoveries.remove("medicine");
+        o.knowledge.discoveries_mut().remove("medicine");
         if k < 4 {
             o.sickness.inflict("plague", 0);
         }

@@ -1,5 +1,10 @@
 use super::*;
+use crate::sim::adapters::economy::{
+    dispatch_caravan, establish_route, receive_due, repair_loaded_trade, run, send_cargo, tick_market_crowds,
+    tick_trade,
+};
 use crate::sim::settlements::buildings::{Building, BuildingKind};
+use crate::sim::simulation::Simulation;
 
 fn completed_hut(id: u32, lineage_id: &str, x: i32, y: i32) -> Building {
     let mut building = Building::new(id, BuildingKind::Hut, x, y, Some(lineage_id.into()), 1);
@@ -53,20 +58,21 @@ fn relief_goes_to_hunger_before_proximity_and_only_once() {
     let mut s = trade_sim();
     s.organisms[2].energy = 0.8;
     s.organisms[3].energy = 0.1;
-    assert!(send_shipment(
+    assert!(send_cargo(
         &mut s,
         "river",
         "hill",
         [100, 100],
         [220, 160],
+        "food",
         1,
         CaravanKind::Relief
     ));
     s.tick_count = s.economy.caravans.last().unwrap().arrives_tick;
-    assert!(receive_due_for_lineage(&mut s, "hill"));
+    assert!(receive_due(&mut s, "hill"));
     assert_eq!(s.organisms[2].inv_food, 0);
     assert_eq!(s.organisms[3].inv_food, 1);
-    assert!(!receive_due_for_lineage(&mut s, "hill"));
+    assert!(!receive_due(&mut s, "hill"));
     assert_eq!(s.organisms[3].inv_food, 1);
 }
 
@@ -78,13 +84,13 @@ fn route_dispatch_and_delivery_move_real_cargo_once() {
     assert!(establish_route(&mut sim, 0, 2));
     assert!(!establish_route(&mut sim, 0, 2));
     assert_eq!(sim.economy.trade_routes.len(), 1);
-    assert!(dispatch_caravan_on_route(&mut sim, 0));
+    assert!(dispatch_caravan(&mut sim, 0));
     assert_eq!(sim.organisms[0].inv_wood, 0);
     assert_eq!(sim.economy.caravans.len(), 1);
 
     let arrival = sim.economy.caravans[0].arrives_tick;
     sim.tick_count = arrival;
-    assert!(receive_due_for_lineage(&mut sim, "hill"));
+    assert!(receive_due(&mut sim, "hill"));
     assert!(sim.economy.caravans.is_empty());
     assert_eq!(
         sim.organisms
@@ -111,7 +117,7 @@ fn ordinary_exports_leave_personal_supplies_and_winter_stores_at_home() {
     assert_eq!(cargo_candidate(&sim, 0), None);
     sim.organisms[0].inv_food += 1;
     assert!(establish_route(&mut sim, 0, 2));
-    assert!(dispatch_caravan_on_route(&mut sim, 0));
+    assert!(dispatch_caravan(&mut sim, 0));
     assert_eq!(sim.economy.caravans[0].amount, 1);
     assert_eq!(sim.organisms[0].inv_food, 2);
     assert_eq!(sim.organisms[0].tools["winter_provisions"], 6);
@@ -123,8 +129,8 @@ fn merchant_exports_only_the_surplus_above_personal_meals() {
     sim.organisms[0].specialty = Some("merchant".into());
     sim.organisms[0].inv_food = 4;
     sim.organisms[1].inv_food = 2;
-    open_merchant_routes(&mut sim);
-    run_merchant_caravans(&mut sim);
+    run(&mut sim, open_merchant_routes);
+    run(&mut sim, run_merchant_caravans);
     assert_eq!(sim.economy.caravans[0].amount, 2);
     assert_eq!(sim.organisms[0].inv_food, 2);
     assert_eq!(sim.organisms[1].inv_food, 2);
@@ -136,15 +142,15 @@ fn automatic_delivery_preserves_the_manual_unload_window() {
     sim.organisms[0].energy = 0.8;
     sim.organisms[0].inv_food = 2;
     assert!(establish_route(&mut sim, 0, 2));
-    assert!(dispatch_caravan_on_route(&mut sim, 0));
+    assert!(dispatch_caravan(&mut sim, 0));
 
     let arrival = sim.economy.caravans[0].arrives_tick;
     sim.tick_count = arrival;
-    tick(&mut sim);
+    tick_trade(&mut sim);
     assert_eq!(sim.economy.caravans.len(), 1);
 
     sim.tick_count = arrival + AUTO_UNLOAD_GRACE_TICKS;
-    tick(&mut sim);
+    tick_trade(&mut sim);
     assert!(sim.economy.caravans.is_empty());
     assert_eq!(sim.economy.trade_routes[0].deliveries, 1);
 }
@@ -154,7 +160,7 @@ fn route_caravan_and_delayed_credit_state_survive_reload() {
     let mut sim = trade_sim();
     sim.organisms[0].inv_wood = 2;
     assert!(establish_route(&mut sim, 0, 2));
-    assert!(dispatch_caravan_on_route(&mut sim, 0));
+    assert!(dispatch_caravan(&mut sim, 0));
     sim.economy.caravans[0].dispatch_state = "hungry:0|water:2|foreign:1".into();
     let route_id = sim.economy.trade_routes[0].id;
     let caravan_id = sim.economy.caravans[0].id;
@@ -179,8 +185,8 @@ fn the_tribe_that_sells_earns_the_coin_and_keeps_it_across_a_reload() {
     let mut sim = neighbouring_trade_sim();
     sim.organisms[0].specialty = Some("merchant".into());
     sim.organisms[1].inv_food = 5;
-    open_merchant_routes(&mut sim);
-    run_merchant_caravans(&mut sim);
+    run(&mut sim, open_merchant_routes);
+    run(&mut sim, run_merchant_caravans);
     assert_eq!(sim.economy.caravans.len(), 1);
     assert!(
         sim.economy.trade_income.is_empty(),
@@ -188,7 +194,7 @@ fn the_tribe_that_sells_earns_the_coin_and_keeps_it_across_a_reload() {
     );
 
     sim.tick_count = sim.economy.caravans[0].arrives_tick;
-    assert!(receive_due_for_lineage(&mut sim, "hill"));
+    assert!(receive_due(&mut sim, "hill"));
     let earned = sim.economy.trade_income.get("river").copied().unwrap_or(0);
     assert!(earned > 0, "the river tribe sold food and was paid for it");
     assert!(
@@ -205,7 +211,7 @@ fn overdue_full_destination_returns_cargo_and_frees_the_route() {
     let mut sim = trade_sim();
     sim.organisms[0].inv_stone = 3;
     assert!(establish_route(&mut sim, 0, 2));
-    assert!(dispatch_caravan_on_route(&mut sim, 0));
+    assert!(dispatch_caravan(&mut sim, 0));
     for organism in sim
         .organisms
         .iter_mut()
@@ -219,7 +225,7 @@ fn overdue_full_destination_returns_cargo_and_frees_the_route() {
         .saturating_add(STRANDED_CARAVAN_TICKS)
         .saturating_add(1);
     sim.tick_count = overdue.div_ceil(ROUTE_REFRESH_TICKS) * ROUTE_REFRESH_TICKS;
-    tick(&mut sim);
+    tick_trade(&mut sim);
 
     assert!(sim.economy.caravans.is_empty());
     assert_eq!(sim.organisms[0].inv_stone, 3);
@@ -269,7 +275,7 @@ fn load_repair_rejects_unsafe_ids_points_and_per_route_overflow() {
     sim.economy.next_trade_route_id = u32::MAX;
     sim.economy.next_caravan_id = u32::MAX;
 
-    repair_loaded_state(&mut sim);
+    repair_loaded_trade(&mut sim);
 
     assert_eq!(sim.economy.trade_routes.len(), 1);
     assert_eq!(sim.economy.caravans.len(), MAX_CARAVANS_PER_ROUTE);
@@ -318,7 +324,7 @@ fn load_repair_drops_future_and_unbounded_caravan_clocks() {
     };
     sim.economy.caravans = vec![caravan(1, 50, 100), caravan(2, 101, 110), caravan(3, 0, u64::MAX)];
 
-    repair_loaded_state(&mut sim);
+    repair_loaded_trade(&mut sim);
 
     assert_eq!(
         sim.economy
@@ -361,15 +367,15 @@ fn snow_holds_caravans_back_on_the_road() {
         kind: CaravanKind::Trade,
     });
     sim.tick_count = 150;
-    sim.nature.weather.kind = 3;
-    super::upkeep::slow_caravans_in_snow(&mut sim);
+    sim.nature.weather_mut().kind = 3;
+    run(&mut sim, slow_caravans_in_snow);
     assert_eq!(
         sim.economy.caravans[0].arrives_tick, 201,
         "one tick of snow adds one tick of journey"
     );
 
-    sim.nature.weather.kind = 0;
-    super::upkeep::slow_caravans_in_snow(&mut sim);
+    sim.nature.weather_mut().kind = 0;
+    run(&mut sim, slow_caravans_in_snow);
     assert_eq!(
         sim.economy.caravans[0].arrives_tick, 201,
         "clear weather leaves the journey alone"
@@ -407,18 +413,18 @@ fn traders_without_a_common_language_wait_longer_and_get_less() {
             speak_alike(&mut sim);
         }
         sim.organisms[0].specialty = Some("merchant".into());
-        open_merchant_routes(&mut sim);
+        run(&mut sim, open_merchant_routes);
         sim.tick_count = 1_000;
         sim.organisms[1].inv_food = 5;
-        run_merchant_caravans(&mut sim);
+        run(&mut sim, run_merchant_caravans);
         let price = sim.economy.caravans[0].unit_price;
         sim.economy.caravans.clear();
         sim.tick_count += CARAVAN_INTERVAL_TICKS;
         sim.organisms[1].inv_food = 5;
-        run_merchant_caravans(&mut sim);
+        run(&mut sim, run_merchant_caravans);
         let on_time = sim.economy.caravans.len();
         sim.tick_count += CARAVAN_INTERVAL_TICKS / 2;
-        run_merchant_caravans(&mut sim);
+        run(&mut sim, run_merchant_caravans);
         (price, on_time, sim.economy.caravans.len())
     };
     assert_eq!(sold(false), (4, 1, 1));
@@ -431,14 +437,14 @@ fn a_merchant_opens_a_route_and_loads_a_spare_good_from_their_tribe() {
     sim.organisms[0].specialty = Some("merchant".into());
     sim.organisms[1].inv_food = 5;
 
-    open_merchant_routes(&mut sim);
+    run(&mut sim, open_merchant_routes);
     assert_eq!(
         sim.economy.trade_routes.len(),
         1,
         "a merchant opens a route to a tribe nearby"
     );
 
-    run_merchant_caravans(&mut sim);
+    run(&mut sim, run_merchant_caravans);
     assert_eq!(sim.economy.caravans.len(), 1);
     let caravan = &sim.economy.caravans[0];
     assert_eq!(caravan.cargo, "food");
@@ -452,12 +458,12 @@ fn a_merchant_opens_a_route_and_loads_a_spare_good_from_their_tribe() {
     );
     assert_eq!(sim.organisms[0].inv_food, 0, "the merchant carries it away");
 
-    run_merchant_caravans(&mut sim);
+    run(&mut sim, run_merchant_caravans);
     assert_eq!(sim.economy.caravans.len(), 1, "a route waits between caravans");
 
     let arrival = sim.economy.caravans[0].arrives_tick;
     sim.tick_count = arrival;
-    assert!(receive_due_for_lineage(&mut sim, "hill"));
+    assert!(receive_due(&mut sim, "hill"));
     let first: Vec<_> = sim
         .events
         .iter()
@@ -474,14 +480,14 @@ fn a_merchant_opens_a_route_and_loads_a_spare_good_from_their_tribe() {
 fn no_caravan_leaves_without_a_merchant_or_a_spare_good() {
     let mut sim = neighbouring_trade_sim();
     sim.organisms[1].inv_food = 5;
-    open_merchant_routes(&mut sim);
+    run(&mut sim, open_merchant_routes);
     assert!(sim.economy.trade_routes.is_empty(), "no merchant, no route");
 
     sim.organisms[0].specialty = Some("merchant".into());
-    open_merchant_routes(&mut sim);
+    run(&mut sim, open_merchant_routes);
     assert_eq!(sim.economy.trade_routes.len(), 1);
     sim.organisms[1].inv_food = 1;
-    run_merchant_caravans(&mut sim);
+    run(&mut sim, run_merchant_caravans);
     assert!(
         sim.economy.caravans.is_empty(),
         "one unit is the donor's own food"
@@ -494,9 +500,9 @@ fn a_merchant_carries_a_land_good_the_other_tribe_lacks() {
     sim.organisms[0].specialty = Some("merchant".into());
     // The river tribe makes clay in the marsh; the hill tribe has none.
     sim.organisms[1].add_land_good("clay", 4);
-    open_merchant_routes(&mut sim);
+    run(&mut sim, open_merchant_routes);
 
-    run_merchant_caravans(&mut sim);
+    run(&mut sim, run_merchant_caravans);
     assert_eq!(sim.economy.caravans.len(), 1);
     let caravan = &sim.economy.caravans[0];
     assert_eq!(caravan.cargo, "clay", "clay is the good the tribe has to spare");
@@ -514,7 +520,7 @@ fn a_merchant_carries_a_land_good_the_other_tribe_lacks() {
     );
 
     sim.tick_count = sim.economy.caravans[0].arrives_tick;
-    assert!(receive_due_for_lineage(&mut sim, "hill"));
+    assert!(receive_due(&mut sim, "hill"));
     let received: u32 = sim
         .organisms
         .iter()
@@ -542,9 +548,9 @@ fn staples_go_before_land_goods_when_both_are_spare() {
     // The river tribe has food and clay to spare; the hill tribe lacks both.
     sim.organisms[1].inv_food = 6;
     sim.organisms[1].add_land_good("clay", 6);
-    open_merchant_routes(&mut sim);
+    run(&mut sim, open_merchant_routes);
 
-    run_merchant_caravans(&mut sim);
+    run(&mut sim, run_merchant_caravans);
     assert_eq!(sim.economy.caravans.len(), 1);
     assert_eq!(
         sim.economy.caravans[0].cargo, "food",
@@ -580,13 +586,12 @@ fn ongoing_battle(a: &str, b: &str) -> crate::sim::war::warfare::Battle {
 
 #[test]
 fn a_trade_agreement_halves_the_wait_between_caravans() {
-    use crate::sim::war::warfare::{establish_treaty, TreatyKind};
+    use crate::sim::war::warfare::{establish_treaty_from, TreatyKind};
     let mut sim = neighbouring_trade_sim();
     sim.organisms[0].specialty = Some("merchant".into());
-    open_merchant_routes(&mut sim);
-    assert!(establish_treaty(
-        &mut sim.war.treaties,
-        &mut sim.organisms,
+    run(&mut sim, open_merchant_routes);
+    assert!(establish_treaty_from(
+        (&mut sim.war, &mut sim.organisms),
         "river",
         "hill",
         TreatyKind::Trade,
@@ -595,13 +600,13 @@ fn a_trade_agreement_halves_the_wait_between_caravans() {
     ));
     sim.tick_count = 1_000;
     sim.organisms[1].inv_food = 5;
-    run_merchant_caravans(&mut sim);
+    run(&mut sim, run_merchant_caravans);
     assert_eq!(sim.economy.caravans.len(), 1);
     sim.economy.caravans.clear();
 
     sim.tick_count += CARAVAN_INTERVAL_TICKS / 2;
     sim.organisms[1].inv_food = 5;
-    run_merchant_caravans(&mut sim);
+    run(&mut sim, run_merchant_caravans);
     assert_eq!(
         sim.economy.caravans.len(),
         1,
@@ -614,17 +619,17 @@ fn a_war_stops_caravans_and_raids_the_ones_on_the_road() {
     let mut sim = neighbouring_trade_sim();
     sim.organisms[0].specialty = Some("merchant".into());
     sim.organisms[1].inv_food = 5;
-    open_merchant_routes(&mut sim);
-    sim.war.battles.push(ongoing_battle("river", "hill"));
+    run(&mut sim, open_merchant_routes);
+    sim.war.mobilize(vec![ongoing_battle("river", "hill")]);
 
-    run_merchant_caravans(&mut sim);
+    run(&mut sim, run_merchant_caravans);
     assert!(
         sim.economy.caravans.is_empty(),
         "no caravan leaves while the two tribes are at war"
     );
 
-    sim.war.battles.clear();
-    run_merchant_caravans(&mut sim);
+    sim.war.clear_battles();
+    run(&mut sim, run_merchant_caravans);
     assert_eq!(
         sim.economy.caravans.len(),
         1,
@@ -632,10 +637,10 @@ fn a_war_stops_caravans_and_raids_the_ones_on_the_road() {
     );
     let departed = sim.economy.caravans[0].departed_tick;
     sim.economy.caravans[0].arrives_tick = departed + 1_000;
-    sim.war.battles.push(ongoing_battle("river", "hill"));
+    sim.war.mobilize(vec![ongoing_battle("river", "hill")]);
     for _ in 0..200 {
         sim.tick_count += MERCHANT_DISPATCH_SCAN_TICKS;
-        raid_embargoed_caravans(&mut sim);
+        run(&mut sim, raid_embargoed_caravans);
         if sim.economy.caravans.is_empty() {
             break;
         }
@@ -656,7 +661,7 @@ fn a_road_stays_closed_for_a_while_after_the_last_battle_so_the_barrier_can_be_s
     sim.tick_count = 5_000;
     let mut battle = ongoing_battle("river", "hill");
     battle.ended_tick = Some(4_950);
-    sim.war.battles.push(battle);
+    sim.war.mobilize(vec![battle]);
     assert!(
         route_is_embargoed(&sim, "river", "hill"),
         "a battle that ended 50 ticks ago still closes the road"
@@ -678,8 +683,8 @@ fn before_money_a_tribe_is_paid_in_stone_and_no_coin_changes_hands() {
         .insert("river".into(), crate::sim::tribes::eras::Era::Stone);
     sim.organisms[0].specialty = Some("merchant".into());
     sim.organisms[1].inv_food = 5;
-    open_merchant_routes(&mut sim);
-    run_merchant_caravans(&mut sim);
+    run(&mut sim, open_merchant_routes);
+    run(&mut sim, run_merchant_caravans);
     sim.tick_count = sim.economy.caravans[0].arrives_tick;
     // The buyers offer stone for food.
     for organism in sim.organisms.iter_mut().filter(|o| o.lineage_id == "hill") {
@@ -687,7 +692,7 @@ fn before_money_a_tribe_is_paid_in_stone_and_no_coin_changes_hands() {
         organism.inv_stone = 3;
         organism.wealth = 0;
     }
-    assert!(receive_due_for_lineage(&mut sim, "hill"));
+    assert!(receive_due(&mut sim, "hill"));
     assert!(
         sim.economy.trade_income.is_empty(),
         "no coin is earned before money"
@@ -715,10 +720,10 @@ fn a_split_delivery_charges_each_buyer_for_their_share() {
     let mut s = trade_sim();
     s.organisms[0].inv_wood = 3;
     assert!(establish_route(&mut s, 0, 2));
-    assert!(dispatch_caravan_on_route(&mut s, 0));
+    assert!(dispatch_caravan(&mut s, 0));
     s.organisms[2].inv_wood = (s.organisms[2].carry_max() - 1) as u8;
     s.tick_count = s.economy.caravans[0].arrives_tick;
-    assert!(receive_due_for_lineage(&mut s, "hill"));
+    assert!(receive_due(&mut s, "hill"));
     assert_eq!(s.organisms[2].wealth, 19);
     assert_eq!(s.organisms[3].wealth, 18);
     assert_eq!(s.organisms[0].wealth, 3);
@@ -729,7 +734,7 @@ fn barter_respects_full_seller_packs_and_hungry_buyers() {
     let mut s = trade_sim();
     s.organisms[0].inv_wood = 3;
     assert!(establish_route(&mut s, 0, 2));
-    assert!(dispatch_caravan_on_route(&mut s, 0));
+    assert!(dispatch_caravan(&mut s, 0));
     s.tribes
         .lineage_eras
         .insert("river".into(), crate::sim::tribes::eras::Era::Stone);
@@ -738,7 +743,7 @@ fn barter_respects_full_seller_packs_and_hungry_buyers() {
     s.organisms[2].inv_food = 3;
     s.organisms[2].energy = 0.2;
     s.tick_count = s.economy.caravans[0].arrives_tick;
-    assert!(receive_due_for_lineage(&mut s, "hill"));
+    assert!(receive_due(&mut s, "hill"));
     assert_eq!(s.organisms[2].inv_food, 2);
     assert_eq!(s.organisms[2].inv_stone, 3);
     assert_eq!(s.organisms[2].inv_wood, 3);
@@ -753,10 +758,10 @@ fn a_tribe_holding_most_of_one_land_good_becomes_known_for_it() {
     sim.organisms[0].add_land_good("ore", 8);
     sim.organisms[1].add_land_good("ore", 8);
     sim.tick_count = SPECIALTY_TICKS;
-    update_specialties(&mut sim);
-    assert_eq!(specialty_good_of(&sim, "river"), Some("ore"));
+    run(&mut sim, update_specialties);
+    assert_eq!(sim.economy.specialty_of("river"), Some("ore"));
     assert_eq!(
-        specialty_good_of(&sim, "hill"),
+        sim.economy.specialty_of("hill"),
         None,
         "a tribe with no land goods has no specialty"
     );
@@ -772,9 +777,9 @@ fn a_tribe_holding_most_of_one_land_good_becomes_known_for_it() {
         sim.organisms[index].add_land_good("salt", 8);
     }
     sim.tick_count = 2 * SPECIALTY_TICKS;
-    update_specialties(&mut sim);
+    run(&mut sim, update_specialties);
     assert_eq!(
-        specialty_good_of(&sim, "river"),
+        sim.economy.specialty_of("river"),
         Some("salt"),
         "a tribe that comes to hold mostly another good changes its specialty"
     );
@@ -794,7 +799,7 @@ fn a_market_day_brings_coin_to_a_tribe_with_a_working_market() {
     sim.settlements.buildings.push(market);
 
     sim.tick_count = MARKET_DAY_TICKS;
-    market_days(&mut sim);
+    run(&mut sim, market_days);
     assert_eq!(
         sim.economy.trade_income.get("river"),
         Some(&1),
@@ -806,7 +811,7 @@ fn a_market_day_brings_coin_to_a_tribe_with_a_working_market() {
     );
 
     sim.tick_count = MARKET_DAY_TICKS + 1;
-    market_days(&mut sim);
+    run(&mut sim, market_days);
     assert_eq!(
         sim.economy.trade_income.get("river"),
         Some(&1),
@@ -817,7 +822,7 @@ fn a_market_day_brings_coin_to_a_tribe_with_a_working_market() {
         sim.organisms[index].alive = false;
     }
     sim.tick_count = 2 * MARKET_DAY_TICKS;
-    market_days(&mut sim);
+    run(&mut sim, market_days);
     assert_eq!(
         sim.economy.trade_income.get("river"),
         Some(&1),
@@ -828,7 +833,7 @@ fn a_market_day_brings_coin_to_a_tribe_with_a_working_market() {
         sim.organisms[index].alive = true;
     }
     sim.tick_count = 4 * MARKET_DAY_TICKS;
-    market_days(&mut sim);
+    run(&mut sim, market_days);
     assert_eq!(sim.economy.trade_income.get("river"), Some(&2));
     assert!(
         sim.events
@@ -886,7 +891,7 @@ fn on_a_market_day_people_called_to_the_market_walk_to_it_and_the_far_stay_home(
     let day = 5;
     for t in 0..60 {
         sim.tick_count = day * MARKET_DAY_TICKS + t;
-        sim.tick_market_crowds();
+        tick_market_crowds(&mut sim);
     }
     let called: Vec<usize> = (1..8)
         .filter(|&i| sim.organisms[i].wander_target.is_some())
@@ -923,7 +928,7 @@ fn a_market_crowd_that_breaks_up_trades_food_for_coin_and_logs_it() {
     let day = 7 * MARKET_DAY_TICKS;
 
     sim.tick_count = day + MARKET_CROWD_TICKS - 2;
-    sim.tick_market_crowds();
+    tick_market_crowds(&mut sim);
     assert_eq!(
         sim.economy.trades.len(),
         trades_before,
@@ -931,7 +936,7 @@ fn a_market_crowd_that_breaks_up_trades_food_for_coin_and_logs_it() {
     );
 
     sim.tick_count = day + MARKET_CROWD_TICKS - 1;
-    sim.tick_market_crowds();
+    tick_market_crowds(&mut sim);
     assert_eq!(sim.organisms[0].inv_food, 4, "the seller hands one measure over");
     assert_eq!(sim.organisms[0].wealth, 1, "and is paid one coin");
     assert_eq!(sim.organisms[1].inv_food, 1, "the buyer takes it home");
@@ -942,7 +947,7 @@ fn a_market_crowd_that_breaks_up_trades_food_for_coin_and_logs_it() {
 
     // The market day itself still brings the tribe its coin, as before.
     sim.tick_count = day;
-    market_days(&mut sim);
+    run(&mut sim, market_days);
     assert!(sim.economy.trade_income.contains_key("river"));
 }
 
@@ -959,7 +964,7 @@ fn a_caravan_for_a_town_with_a_market_unloads_at_the_market() {
     let square = market_square(&sim, "hill").expect("the hill market");
     sim.organisms[0].inv_wood = 3;
     assert!(establish_route(&mut sim, 0, 2));
-    assert!(dispatch_caravan_on_route(&mut sim, 0));
+    assert!(dispatch_caravan(&mut sim, 0));
     assert_eq!(
         sim.economy.caravans[0].to, square,
         "the caravan is bound for the market, not the town centre"
@@ -980,10 +985,10 @@ fn a_raced_call_holds_every_market_day_it_covers() {
     crate::sim::beat::set_span(256);
     // Ticks 769 to 1024 hold the ends of two market days, at 779 and 1019.
     sim.tick_count = 1024;
-    sim.tick_market_crowds();
+    tick_market_crowds(&mut sim);
     // Ticks 952 to 1207 hold the start of two, at 960 and 1200.
     sim.tick_count = 1207;
-    market_days(&mut sim);
+    run(&mut sim, market_days);
     crate::sim::beat::set_span(1);
     assert_eq!((sim.organisms[1].inv_food, sim.organisms[2].inv_food), (1, 1));
     let sold: Vec<u64> = sim.economy.trades.iter().map(|t| t.tick).collect();

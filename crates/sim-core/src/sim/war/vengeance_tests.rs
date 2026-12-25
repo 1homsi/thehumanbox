@@ -1,9 +1,11 @@
 use super::*;
+use crate::organism::organism::Harm;
 use crate::sim::actions::ctx::ActionCtx;
 use crate::sim::actions::{diplomacy, emotion, legacy_death};
+use crate::sim::simulation::Simulation;
 use crate::sim::spatial::SpatialIndex;
 use crate::sim::war::warfare::wars_tests::world;
-use crate::sim::war::warfare::{establish_treaty, TreatyKind};
+use crate::sim::war::warfare::{establish_treaty_from, TreatyKind};
 
 const MOURNER: usize = 0;
 const DEAD: usize = 1;
@@ -19,7 +21,8 @@ fn killing(harm: Harm) -> Simulation {
         ("river", 10, (90.0, 50.0)),
         ("ford", 10, (150.0, 50.0)),
     ]);
-    sim.war.diplomacy = Default::default();
+    *sim.war.scenario() = Default::default();
+    sim.tribes.crowns = Default::default();
     sim.tick_count = 5_000;
     for o in &mut sim.organisms {
         o.org_trust.clear();
@@ -52,7 +55,7 @@ fn avenge(sim: &mut Simulation, who: usize) -> f32 {
 fn vengeance_falls_on_the_killers_people_and_not_on_a_visitor() {
     let mut sim = killing(Harm::War);
     assert_eq!(
-        sim.war.diplomacy.losses.len(),
+        sim.war.diplomacy().losses.len(),
         1,
         "only the close family keeps it"
     );
@@ -73,7 +76,7 @@ fn nobody_without_a_loss_can_seek_it() {
         sim.organisms[i].x = 200.0;
     }
     assert_eq!(avenge(&mut sim, MOURNER), 0.0, "and nobody there answers for it");
-    assert_eq!(sim.war.diplomacy.losses.len(), 1, "so it is still held");
+    assert_eq!(sim.war.diplomacy().losses.len(), 1, "so it is still held");
 }
 
 #[test]
@@ -84,21 +87,24 @@ fn a_mourner_strikes_the_killer_before_anyone_else() {
     assert!(avenge(&mut sim, MOURNER) > 0.0);
     assert!(sim.organisms[KILLER].health < killer);
     assert_eq!(sim.organisms[FELLOW].health, fellow);
-    assert_eq!(sim.organisms[KILLER].last_blow, Some(sim.organisms[MOURNER].id));
+    assert_eq!(
+        sim.organisms[KILLER].conflict.last_blow(),
+        Some(sim.organisms[MOURNER].id)
+    );
 }
 
 #[test]
 fn a_killer_nobody_saw_is_not_named() {
     let mut sim = killing(Harm::Fight);
     assert!(
-        sim.war.diplomacy.losses[0].killer.is_some(),
+        sim.war.diplomacy().losses[0].killer.is_some(),
         "their neighbours saw"
     );
-    sim.war.diplomacy.losses.clear();
+    sim.war.scenario().losses.clear();
     sim.organisms[DEAD].x = 300.0;
     sim.record_killing(DEAD, Harm::Fight);
-    assert_eq!(sim.war.diplomacy.losses[0].killer, None);
-    assert_eq!(sim.war.diplomacy.losses[0].by, "river");
+    assert_eq!(sim.war.diplomacy().losses[0].killer, None);
+    assert_eq!(sim.war.diplomacy().losses[0].by, "river");
 }
 
 #[test]
@@ -108,14 +114,13 @@ fn a_loss_is_laid_to_rest_by_time_a_treaty_payment_or_the_killers_death() {
     assert_eq!(avenge(&mut late, MOURNER), 0.0);
     late.tick_count = late.tick_count.next_multiple_of(DAY_LENGTH) + DAY_LENGTH / 2;
     late.tick_losses();
-    assert!(late.war.diplomacy.losses.is_empty());
+    assert!(late.war.diplomacy().losses.is_empty());
 
     let mut signed = killing(Harm::War);
     let now = signed.tick_count;
     let kind = TreatyKind::NonAggression;
-    establish_treaty(
-        &mut signed.war.treaties,
-        &mut signed.organisms,
+    establish_treaty_from(
+        (&mut signed.war, &mut signed.organisms),
         "hill",
         "river",
         kind,
@@ -136,20 +141,20 @@ fn a_loss_is_laid_to_rest_by_time_a_treaty_payment_or_the_killers_death() {
 
     let mut dead = killing(Harm::War);
     dead.organisms[KILLER].alive = false;
-    dead.organisms[KILLER].last_blow = None;
+    dead.organisms[KILLER].conflict.struck_by(None);
     dead.record_killing(KILLER, Harm::War);
-    assert!(dead.war.diplomacy.losses.is_empty());
+    assert!(dead.war.diplomacy().losses.is_empty());
 }
 
 #[test]
 fn the_fallen_of_a_battle_leave_their_family_a_loss_and_a_save_keeps_it() {
     let mut sim = killing(Harm::War);
-    sim.war.diplomacy.losses.clear();
+    sim.war.scenario().losses.clear();
     sim.organisms[DEAD].alive = true;
     sim.organisms[DEAD].health = 0.01;
     let at = (30, 50);
     (sim.organisms[KILLER].x, sim.organisms[KILLER].y) = (30.0, 51.0);
-    sim.war.battles.push(crate::sim::war::warfare::Battle {
+    sim.war.mobilize(vec![crate::sim::war::warfare::Battle {
         id: "battle_1".into(),
         attackers: vec!["river".into()],
         defenders: vec!["hill".into()],
@@ -164,16 +169,16 @@ fn the_fallen_of_a_battle_leave_their_family_a_loss_and_a_save_keeps_it() {
         outcome: None,
         initial_a: 1,
         initial_d: 1,
-    });
+    }]);
     let (mourner, killer) = (sim.organisms[MOURNER].id, sim.organisms[KILLER].id);
     sim.tick();
-    let loss = sim.war.diplomacy.losses.iter().find(|l| l.mourner == mourner);
+    let loss = sim.war.diplomacy().losses.iter().find(|l| l.mourner == mourner);
     assert_eq!(loss.and_then(|l| l.killer), Some(killer));
 
     let bytes = sim.to_save_state().to_bytes();
     let state = crate::sim::storage::persistence::SaveState::from_bytes(&bytes).expect("reads");
     let loaded = Simulation::from_save(sim.world_seed, state);
-    assert_eq!(loaded.war.diplomacy.losses, sim.war.diplomacy.losses);
+    assert_eq!(loaded.war.diplomacy().losses, sim.war.diplomacy().losses);
 }
 
 #[test]
@@ -182,7 +187,7 @@ fn what_is_kept_is_bounded() {
     for _ in 0..LOSSES_KEPT * 2 {
         sim.record_killing(DEAD, Harm::War);
     }
-    assert_eq!(sim.war.diplomacy.losses.len(), LOSSES_EACH);
+    assert_eq!(sim.war.diplomacy().losses.len(), LOSSES_EACH);
 }
 
 #[test]
@@ -202,7 +207,7 @@ fn meeting_the_killers_people_ends_in_payment_or_reproach_at_either_speed() {
                 sim.tick_reckonings();
             }
             crate::sim::beat::set_span(1);
-            sim.war.diplomacy.stats
+            sim.war.diplomacy().stats.clone()
         };
         let rich = meet(50, 31.0);
         assert_eq!(
@@ -224,16 +229,15 @@ fn nobody_pays_for_a_loss_a_treaty_has_settled() {
     assert!(sim.owed_blood_price(FELLOW, &[MOURNER]).is_some());
     let now = sim.tick_count;
     let kind = TreatyKind::NonAggression;
-    establish_treaty(
-        &mut sim.war.treaties,
-        &mut sim.organisms,
+    establish_treaty_from(
+        (&mut sim.war, &mut sim.organisms),
         "hill",
         "river",
         kind,
         now,
         now + 9_000,
     );
-    assert_eq!(sim.war.diplomacy.losses.len(), 1, "not cleared away yet");
+    assert_eq!(sim.war.diplomacy().losses.len(), 1, "not cleared away yet");
     assert_eq!(sim.owed_blood_price(FELLOW, &[MOURNER]), None);
     assert!(!sim.pay_blood_price(FELLOW, MOURNER));
     assert_eq!(sim.organisms[FELLOW].wealth, 5);
@@ -250,7 +254,7 @@ fn a_killer_who_dies_of_old_age_leaves_nothing_to_avenge() {
         sim.tick();
         let alive = sim.organisms.iter().any(|o| o.id == killer && o.alive);
         assert_eq!(alive, !old);
-        sim.war.diplomacy.losses.len()
+        sim.war.diplomacy().losses.len()
     };
     assert_eq!((left(false), left(true)), (1, 0));
 }
@@ -269,7 +273,7 @@ fn a_stone_does_not_take_the_blame_for_someone_already_dying() {
         act(&mut sim, FELLOW, |ctx| {
             crate::sim::actions::warfare::apply(193, ctx)
         });
-        let by = sim.organisms[DEAD].last_blow;
+        let by = sim.organisms[DEAD].conflict.last_blow();
         (by == Some(killer), by == Some(fellow))
     };
     assert_eq!(throw(0.0), (true, false));

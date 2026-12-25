@@ -54,12 +54,12 @@ fn main() {
             ];
             person.specialty = Some(SPECIALTIES[i % SPECIALTIES.len()].to_string());
             person.is_leader = i % 20 == 0;
-            person.literacy = 1.0;
+            person.knowledge.set_literacy(1.0);
             person.inv_food = 4;
             person.inv_wood = 4;
             person.inv_stone = 4;
             person.wealth = 100;
-            person.discoveries.extend(
+            person.knowledge.discoveries_mut().extend(
                 [
                     "shelter",
                     "barter",
@@ -125,7 +125,7 @@ fn main() {
     }
     if let Some(animal_count) = animal_count {
         eprintln!("stress fixture: {animal_count} animals, {dog_count} bonded dogs");
-        sim.wildlife.animals.clear();
+        sim.wildlife.clear_animals();
         for i in 0..animal_count {
             let kind = if i < dog_count {
                 AnimalKind::Dog
@@ -143,7 +143,7 @@ fn main() {
             if kind == AnimalKind::Dog {
                 animal.bonded_org = Some(format!("crowd-{}", i * 37 % count));
             }
-            sim.wildlife.animals.push(animal);
+            sim.wildlife.release(animal);
         }
     }
     let start = Instant::now();

@@ -91,7 +91,7 @@ impl Simulation {
             return false;
         }
         let mut grown = 0usize;
-        for (&idx, planting) in self.farming.plantings.iter_mut() {
+        for (&idx, planting) in self.farming.tend_plantings() {
             let (px, py) = ((idx as usize % WIDTH) as f32, (idx as usize / WIDTH) as f32);
             if (px - x).det_hypot(py - y) <= reach {
                 planting.growth = planting.growth.saturating_add(SURGE_GROWTH);
@@ -177,17 +177,17 @@ mod tests {
                 sim.grid.set(x, y, Tile::Water);
             }
         }
-        sim.wildlife.animals.clear();
+        sim.wildlife.clear_animals();
         assert!(sim.apply_command_json(r#"{"cmd":"bless_river","x":105.0,"y":105.0,"radius":6.0}"#));
-        assert!(sim.wildlife.animals.len() >= 6, "fish gather in the river");
+        assert!(sim.wildlife.animals().len() >= 6, "fish gather in the river");
         assert!(sim
             .wildlife
-            .animals
+            .animals()
             .iter()
             .all(|a| matches!(a.kind, crate::organism::animal::AnimalKind::Fish)));
-        sim.wildlife.animals.clear();
+        sim.wildlife.clear_animals();
         assert!(!sim.apply_command_json(r#"{"cmd":"bless_river","x":30.0,"y":30.0,"radius":4.0}"#));
-        assert!(sim.wildlife.animals.is_empty(), "no water in reach, no fish");
+        assert!(sim.wildlife.animals().is_empty(), "no water in reach, no fish");
     }
 
     #[test]

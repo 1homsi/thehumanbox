@@ -1,5 +1,9 @@
 use super::*;
 use crate::sim::settlements::buildings::{Building, BuildingKind};
+use crate::sim::settlements::town::Town;
+use crate::sim::simulation::Simulation;
+use crate::world::grid::WorldGrid;
+use crate::world::tiles::Biome;
 
 fn world(people: usize, at: [i32; 2]) -> Simulation {
     let mut sim = Simulation::new(51);
@@ -181,12 +185,12 @@ fn industrial_pressure_changes_seasons_gradually_and_clean_air_recovers() {
     let mut sim = world(1, [100, 100]);
     sim.tick_count = LAND_PHASE;
     let baseline = sim.season_temperature_now();
-    sim.nature.smog.push(crate::sim::nature::smog::SmogSource {
+    sim.nature.set_smoke(vec![crate::sim::nature::smog::SmogSource {
         x: 100.,
         y: 100.,
         strength: 1.,
         wind: [0.0; 2],
-    });
+    }]);
     for _ in 0..6 {
         sim.tick_land_memory();
         sim.tick_count += LAND_STEP;
@@ -194,7 +198,7 @@ fn industrial_pressure_changes_seasons_gradually_and_clean_air_recovers() {
     assert_eq!(sim.farming.land.warming, 4);
     sim.tick_count = LAND_PHASE;
     assert!(sim.season_temperature_now() > baseline);
-    sim.nature.smog.clear();
+    sim.nature.set_smoke(vec![]);
     for _ in 0..4 {
         sim.tick_count += LAND_STEP;
         sim.tick_land_memory();

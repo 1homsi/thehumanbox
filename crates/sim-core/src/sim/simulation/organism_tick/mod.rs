@@ -243,7 +243,7 @@ impl Simulation {
         buf: &mut Vec<usize>,
         towns: &[Option<u32>],
     ) -> (Vec<bool>, Vec<bool>) {
-        let storm = self.nature.weather.kind >= 2;
+        let storm = self.nature.weather().kind >= 2;
         let mut strangers = vec![false; self.organisms.len()];
         let riders: crate::hashing::FxHashSet<&str> = self
             .transport
@@ -253,13 +253,13 @@ impl Simulation {
             .collect();
         let ongoing: Vec<&crate::sim::war::warfare::Battle> = self
             .war
-            .battles
+            .battles()
             .iter()
             .filter(|b| b.ended_tick.is_none())
             .collect();
         let hostile: Vec<(f32, f32)> = self
             .wildlife
-            .animals
+            .animals()
             .iter()
             .filter(|a| a.alive && a.kind.hostile())
             .map(|a| (a.x, a.y))
@@ -307,7 +307,7 @@ impl Simulation {
                     || riders.contains(o.id.as_str())
                     || o.last_action.is_none()
                     || o.rethink
-                    || o.flood_escape.is_some()
+                    || o.water.escape().is_some()
                 {
                     return true;
                 }
@@ -330,7 +330,7 @@ impl Simulation {
                 } else {
                     animal_spatial.query_into(x, y, 12, buf);
                     buf.iter().any(|&a| {
-                        let a = &self.wildlife.animals[a];
+                        let a = &self.wildlife.animals()[a];
                         a.alive && a.kind.hostile() && (a.x - o.x).abs() + (a.y - o.y).abs() <= 14.0
                     })
                 };
@@ -372,7 +372,7 @@ impl Simulation {
         let mut near: FxHashMap<(i32, i32), u64> = FxHashMap::default();
         let mut own: Vec<u64> = vec![0; self.organisms.len()];
         for (i, o) in self.organisms.iter().enumerate().filter(|(_, o)| o.alive) {
-            let known = lore_known(ids, &o.discoveries);
+            let known = lore_known(ids, o.knowledge.discoveries());
             own[i] = known;
             *lore.entry(o.lineage_id).or_default() |= known;
             *near
@@ -392,7 +392,7 @@ impl Simulation {
             let tribe = lore.get(&o.lineage_id).copied().unwrap_or(0);
             if tribe & medicine == 0
                 && own[i] & fire != 0
-                && o.discoveries.len() < LORE_ROOM
+                && o.knowledge.discoveries().len() < LORE_ROOM
                 && lore_roll(b"found medicine", tick, i) % 10_000 < MEDICINE_FOUND_PER_10K
                 && founded.insert(o.lineage_id)
             {
@@ -416,7 +416,7 @@ impl Simulation {
         for (i, mut unknown) in learn {
             let o = &mut self.organisms[i];
             while unknown != 0 {
-                if o.discoveries.len() >= LORE_ROOM {
+                if o.knowledge.discoveries().len() >= LORE_ROOM {
                     break;
                 }
                 let d = names[unknown.trailing_zeros() as usize];
@@ -471,7 +471,7 @@ impl Simulation {
             let in_water = o.water_ticks > 0 || self.grid.is_wet(self.grid.get(at.0, at.1), at.0, at.1);
             let stale = in_water
                 || (self.is_night() && !intent.purpose.fits_night())
-                || (self.nature.weather.kind >= 2 && !intent.purpose.fits_storm());
+                || (self.nature.weather().kind >= 2 && !intent.purpose.fits_storm());
             let pursuit = if stale {
                 Pursuit::Dropped
             } else {
@@ -634,7 +634,7 @@ impl Simulation {
                     let mut ys = [0f32; 4];
                     let mut alive = [false; 4];
                     for k in 0..count {
-                        let animal = &self.wildlife.animals[animal_buf[cursor + k]];
+                        let animal = &self.wildlife.animals()[animal_buf[cursor + k]];
                         xs[k] = animal.x;
                         ys[k] = animal.y;
                         alive[k] = animal.alive;
@@ -677,7 +677,7 @@ impl Simulation {
         let tick = self.tick_count;
         let racing = self.pace.stride > 1;
         let grid = &self.grid;
-        let animals = &self.wildlife.animals;
+        let animals = self.wildlife.animals();
         let load = dormant.iter().filter(|&&dt| dt > 0).count();
         let outcomes = crate::sim::par::map_mut(
             &mut self.organisms[..dormant.len()],
@@ -702,7 +702,7 @@ impl Simulation {
                     contagious.query_into(cx, cy, 2, spatial_buf);
                 }
                 let water_near = vitals::water_near(grid, cx, cy);
-                let ritual = climate.night && o.discoveries.has(Hot::Ritual);
+                let ritual = climate.night && o.knowledge.discoveries().has(Hot::Ritual);
                 let fire_near = ritual && vitals::campfire_near(grid, cx, cy);
                 let spread = if spatial_buf.is_empty() {
                     0.0
@@ -1242,7 +1242,7 @@ impl Simulation {
             }
             if spared > 0 {
                 if let Some(water) = source {
-                    *self.nature.water_use.entry(water).or_insert(0) += spared as u32;
+                    self.nature.draw_water(water, spared as u32);
                     let o = &mut self.organisms[f.idx];
                     o.sickness
                         .set_infection(infection_after_drinks(o.sickness.infection(), spared));
@@ -1263,7 +1263,7 @@ impl Simulation {
             && (self.organisms[f.idx].energy < 0.12
                 || crate::sim::pace::town_lod::due(self.tick_count, f.dt, 60, f.idx as u64))
         {
-            crate::sim::economy::village_stores::emergency_pickup(self, f.idx);
+            crate::sim::settlements::village_stores::emergency_pickup(self, f.idx);
         }
         self.org_vitals(&mut f);
         if dormant {
@@ -1272,7 +1272,7 @@ impl Simulation {
                 .wrapping_mul(0xBF58_476D_1CE4_E5B9)
                 >> 32;
             if sensed_strangers
-                && tick.saturating_sub(self.organisms[f.idx].last_challenged) >= CHALLENGE_COOLDOWN
+                && tick.saturating_sub(self.organisms[f.idx].conflict.last_challenged()) >= CHALLENGE_COOLDOWN
                 && roll % 1000 < DORMANT_CHALLENGE_PER_MILLE * f.dt
             {
                 crate::sim::people::social::challenge_stranger(
@@ -1439,9 +1439,9 @@ mod mind_tests {
         use crate::organism::mind::{Intent, IntentOp, Purpose};
         let mut sim = Simulation::new(5);
         sim.tick_n(50);
-        while sim.is_night() || sim.nature.weather.kind >= 2 {
+        while sim.is_night() || sim.nature.weather().kind >= 2 {
             sim.tick_count += 1;
-            sim.nature.weather.kind = 0;
+            sim.nature.weather_mut().kind = 0;
         }
         let idx = sim.organisms.iter().position(|o| o.alive).expect("someone alive");
         for x in 100..=130 {
@@ -1506,7 +1506,7 @@ mod mind_tests {
             o.wander_target = Some((109, 100));
         }
         let spatial = SpatialIndex::build(&sim.organisms, 10);
-        let animal_spatial = SpatialIndex::build_animals(&sim.wildlife.animals, 10);
+        let animal_spatial = SpatialIndex::build_animals(sim.wildlife.animals(), 10);
         let lineage_counts = growth::lineage_population_slots(&sim.organisms);
         let org_idx_by_id: FxHashMap<crate::intern::Sym, usize> = sim
             .organisms
@@ -1598,21 +1598,21 @@ mod mind_tests {
         }
 
         sim.grid.set(106, 100, Tile::Ice);
-        sim.nature.water_use.clear();
+        sim.nature.water_use_mut().clear();
         sim.organisms[idx].inv_water = 0;
         let capacity = sim.organisms[idx].carry_max().min(255) as u8;
         perform(&mut sim, idx, DRINK, 64, 0.9, 1);
         assert_eq!(sim.organisms[idx].inv_water, capacity.min(4));
-        assert_eq!(sim.nature.water_use.get(&(106, 100)), Some(&1));
+        assert_eq!(sim.nature.water_use().get(&(106, 100)), Some(&1));
         assert_eq!(sim.grid.get(106, 100), Tile::Ice);
         sim.organisms[idx].inv_water = capacity - 1;
         perform(&mut sim, idx, DRINK, 1, 0.9, 1);
         assert_eq!(sim.organisms[idx].inv_water, capacity);
-        assert_eq!(sim.nature.water_use.get(&(106, 100)), Some(&2));
+        assert_eq!(sim.nature.water_use().get(&(106, 100)), Some(&2));
         sim.grid.set(105, 101, Tile::Water);
         perform(&mut sim, idx, DRINK, 1, 0.9, 1);
-        assert_eq!(sim.nature.water_use.get(&(105, 101)), Some(&1));
-        assert_eq!(sim.nature.water_use.get(&(106, 100)), Some(&2));
+        assert_eq!(sim.nature.water_use().get(&(105, 101)), Some(&1));
+        assert_eq!(sim.nature.water_use().get(&(106, 100)), Some(&2));
 
         // Nobody digs a well through the road; on open sand they strike water in the end.
         for (road, strikes) in [
@@ -1691,7 +1691,7 @@ mod mind_tests {
     fn an_errand_waits_for_morning() {
         use crate::sim::people::routine::{Group, Routine};
         let mut sim = Simulation::new(5);
-        sim.nature.weather.kind = 0;
+        sim.nature.weather_mut().kind = 0;
         let idx = sim.organisms.iter().position(|o| o.alive).expect("someone alive");
         for x in 90..=130 {
             for y in 90..=110 {
@@ -1753,7 +1753,7 @@ mod mind_tests {
         use crate::sim::nature::waters::Fouled;
         let mut sim = Simulation::new(5);
         sim.tick_n(50);
-        sim.nature.weather.kind = 0;
+        sim.nature.weather_mut().kind = 0;
         sim.tick_count = 5 * 600 + 200;
         for x in 80..=130 {
             for y in 80..=120 {
@@ -1810,14 +1810,14 @@ mod mind_tests {
         for tile in [Tile::Water, Tile::Ice] {
             let (mut sim, idx) = by_foul_water(tile, false);
             perform(&mut sim, idx, DRINK, 64, 0.9, 1);
-            assert_eq!(sim.nature.waters.stats.foul_drinks, 1, "{tile:?}");
+            assert_eq!(sim.nature.waters().stats.foul_drinks, 1, "{tile:?}");
             assert!(sim.organisms[idx].sickness.infection() > 0.1, "{tile:?}");
             assert!(sim.organisms[idx].hydration > 0.9, "{tile:?}");
             // Clean water beside it is the one they drink.
             sim.organisms[idx].sickness.set_infection(0.0);
             sim.grid.set(105, 101, Tile::Water);
             perform(&mut sim, idx, DRINK, 64, 0.9, 1);
-            assert_eq!(sim.nature.waters.stats.foul_drinks, 1, "{tile:?}");
+            assert_eq!(sim.nature.waters().stats.foul_drinks, 1, "{tile:?}");
         }
     }
 
@@ -1827,7 +1827,7 @@ mod mind_tests {
         sim.set_fouled(Vec::new());
         // Back to when they were last seen to, or the days between are all taken from them at once.
         sim.tick_count = 50;
-        sim.wildlife.animals.clear();
+        sim.wildlife.clear_animals();
         for i in 0..sim.organisms.len() {
             if i != idx {
                 sim.organisms[i].alive = false;
@@ -1837,14 +1837,14 @@ mod mind_tests {
         for x in 100..=107 {
             for y in 80..=120 {
                 sim.grid.set(x, y, Tile::Flooded);
-                sim.nature.flood_tiles.push((x, y, u64::MAX));
+                sim.nature.flood((x, y, u64::MAX));
             }
         }
         let o = &mut sim.organisms[idx];
         (o.energy, o.hydration, o.health, o.fear_level) = (0.9, 0.9, 0.9, 0.3);
         (o.age, o.max_age) = (6_000, 20_000);
         o.intent = None;
-        o.flood_escape = Some((108, 100));
+        o.water.flee_to(Some((108, 100)));
         for _ in 0..5 {
             if sim.organisms[idx].x < 108.0 {
                 sim.tick();
@@ -1860,13 +1860,13 @@ mod mind_tests {
             o.y
         );
         sim.tick();
-        assert_eq!(sim.organisms[idx].flood_escape, None);
+        assert_eq!(sim.organisms[idx].water.escape(), None);
     }
 
     #[test]
     fn a_quiet_traveller_who_left_a_cairn_walks_on() {
         let mut sim = Simulation::new(5);
-        sim.nature.weather.kind = 0;
+        sim.nature.weather_mut().kind = 0;
         let idx = sim.organisms.iter().position(|o| o.alive).expect("someone alive");
         for x in 90..=150 {
             for y in 90..=110 {
@@ -1945,7 +1945,7 @@ mod mind_tests {
         use crate::sim::people::daily_work::WorkPlan;
         use crate::sim::people::routine::{Group, Routine};
         let mut sim = Simulation::new(5);
-        sim.nature.weather.kind = 0;
+        sim.nature.weather_mut().kind = 0;
         sim.tick_count = 5 * crate::sim::cosmos::DAY_LENGTH + 200;
         let idx = sim.organisms.iter().position(|o| o.alive).expect("someone alive");
         for x in 100..=110 {

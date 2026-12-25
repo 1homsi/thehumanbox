@@ -208,7 +208,7 @@ impl Simulation {
     fn tick_trade(&mut self) {
         if !crate::sim::beat::falls(self.tick_count, TRADE_CHECK_TICKS)
             || self.is_night()
-            || self.nature.weather.kind == 2
+            || self.nature.weather().kind == 2
         {
             return;
         }
@@ -333,7 +333,7 @@ impl Simulation {
 
     /// Steps each unmanned fleet boat along its route, and plans its next voyage when the route is done.
     fn move_fleet_boats(&mut self) {
-        let home_bound = self.nature.weather.kind == 2 || self.is_night();
+        let home_bound = self.nature.weather().kind == 2 || self.is_night();
         let now = self.tick_count;
         for i in 0..self.transport.vehicles.len() {
             let v = &self.transport.vehicles[i];
@@ -439,7 +439,7 @@ mod tests {
     /// A lake with a grass shore on its western edge.
     fn lake_sim() -> Simulation {
         let mut sim = Simulation::new(42);
-        sim.wildlife.animals.clear();
+        sim.wildlife.clear_animals();
         for y in 90..=110 {
             for x in 90..=120 {
                 sim.grid.set(x, y, Tile::Water);
@@ -525,7 +525,7 @@ mod tests {
         let mut sim = lake_sim();
         let lineage = coastal_tribe(&mut sim);
         sim.transport.vehicles = vec![boat(lineage, (90, 100))];
-        sim.nature.weather.kind = 0;
+        sim.nature.weather_mut().kind = 0;
         // Day (tick 3100 is 100 into a 600-tick day): the boat sails out and stays on the water.
         sim.tick_count = 3_100;
         let mut away = false;
@@ -563,7 +563,7 @@ mod tests {
         let lineage = coastal_tribe(&mut sim);
         sim.transport.vehicles = vec![boat(lineage, (100, 100))];
         sim.tick_count = 3_100;
-        sim.nature.weather.kind = 2;
+        sim.nature.weather_mut().kind = 2;
         for _ in 0..120 {
             sim.tick_count += 1;
             sim.move_fleet_boats();
@@ -579,7 +579,7 @@ mod tests {
         // A grass islet in the lake, where a crossing put the boat ashore.
         sim.grid.set(95, 100, Tile::Grass);
         sim.transport.vehicles = vec![boat(lineage, (95, 100))];
-        sim.nature.weather.kind = 0;
+        sim.nature.weather_mut().kind = 0;
         sim.tick_count = 3_100;
         let mut reached = false;
         for _ in 0..120 {
@@ -651,7 +651,7 @@ mod tests {
                 keeper: None,
             },
         ];
-        sim.nature.weather.kind = 0;
+        sim.nature.weather_mut().kind = 0;
         sim.tick_count = 3_000;
         sim.tick_trade();
         assert_eq!(
@@ -691,7 +691,7 @@ mod tests {
         sim.organisms[0].y = 100.0;
         sim.transport.vehicles = vec![boat(lineage, (91, 100))];
         sim.transport.vehicles[0].route = vec![(90, 100)];
-        sim.nature.weather.kind = 0;
+        sim.nature.weather_mut().kind = 0;
         // Tick 1 is daylight, and this boat's step falls on it.
         sim.tick_count = 1;
         sim.move_fleet_boats();

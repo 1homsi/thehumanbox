@@ -6,32 +6,30 @@
 
 use super::Battle;
 use crate::hashing::FxHashMap as HashMap;
-use crate::sim::nature::world_events::push_event;
-use crate::sim::people::family_outings::chebyshev;
-use crate::sim::simulation::Simulation;
 
 /// At most this many attackers of one battle march to it.
 const MARCHERS: usize = 6;
 /// An attacker this close to the battle's place is already there and does not walk.
 const AT_PLACE: i32 = 6;
 
-impl Simulation {
+use super::{Combatant, World};
+pub(crate) trait March: World {
     /// Sends the attackers of each new battle who are not yet at its place to march there along the roads.
-    pub(crate) fn march_warbands(&mut self, battles: &[Battle]) {
+    fn march_warbands(&mut self, battles: &[Battle]) {
         if battles.is_empty() {
             return;
         }
-        let tick = self.tick_count;
+        let tick = self.now();
         let index: HashMap<String, usize> = self
-            .organisms
+            .fighters()
             .iter()
             .enumerate()
-            .filter(|(_, o)| o.alive)
-            .map(|(i, o)| (o.id.to_string(), i))
+            .filter(|(_, o)| o.alive())
+            .map(|(i, o)| (o.id().to_string(), i))
             .collect();
         for battle in battles {
             let target = battle.location;
-            if !self.grid.get(target.0, target.1).walkable() {
+            if !self.tile(target.0, target.1).walkable() {
                 continue;
             }
             // Attackers march to the place; defenders hurry there to meet them.
@@ -43,17 +41,17 @@ impl Simulation {
                 let mut candidates = Vec::new();
                 for id in ids {
                     let Some(&i) = index.get(id) else { continue };
-                    let o = &self.organisms[i];
-                    if o.journey.is_some()
-                        || o.wander_target.is_some()
-                        || o.energy < 0.35
-                        || o.hydration < 0.35
-                        || o.fear_level > 0.5
+                    let o = &self.fighters()[i];
+                    if o.on_journey()
+                        || o.has_destination()
+                        || o.energy() < 0.35
+                        || o.hydration() < 0.35
+                        || o.fear_level() > 0.5
                     {
                         continue;
                     }
-                    let here = (o.x as i32, o.y as i32);
-                    if chebyshev(here, target) <= AT_PLACE {
+                    let here = (o.x() as i32, o.y() as i32);
+                    if (here.0 - target.0).abs().max((here.1 - target.1).abs()) <= AT_PLACE {
                         continue;
                     }
                     candidates.push(i);
@@ -61,17 +59,17 @@ impl Simulation {
                 let trips: Vec<_> = candidates
                     .iter()
                     .map(|&i| {
-                        let o = &self.organisms[i];
-                        ((o.x as i32, o.y as i32), target)
+                        let o = &self.fighters()[i];
+                        ((o.x() as i32, o.y() as i32), target)
                     })
                     .collect();
-                let routes = crate::sim::par::plan_routes(&self.grid, &trips);
+                let routes = self.routes(&trips);
                 let mut side = 0usize;
                 for (&i, steps) in candidates.iter().zip(routes) {
                     if side >= MARCHERS {
                         break;
                     }
-                    if self.organisms[i].march_prepared(steps, target, thought, tick) {
+                    if self.fighters_mut()[i].march_prepared(steps, target, thought, tick) {
                         side += 1;
                         if thought == "marching to the battle" {
                             marched += 1;
@@ -83,15 +81,16 @@ impl Simulation {
                 let name = battle
                     .attackers
                     .first()
-                    .and_then(|lid| self.tribes.lineage_names.get(lid))
+                    .and_then(|lid| self.known_name(lid))
                     .cloned()
                     .unwrap_or_else(|| "A tribe".to_string());
                 let detail = format!(
                     "a band of {marched} marched along the roads to ({}, {})",
                     target.0, target.1
                 );
-                push_event(&mut self.events, tick, "warfare", &name, &detail);
+                self.event(tick, "warfare", &name, &detail);
             }
         }
     }
 }
+impl<T: World> March for T {}

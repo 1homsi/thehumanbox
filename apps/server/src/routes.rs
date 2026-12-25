@@ -265,7 +265,7 @@ pub async fn og_handler(State(s): State<AppState>) -> Result<impl IntoResponse, 
         }
         let animals: Vec<OgAnimal> = sim
             .wildlife
-            .animals
+            .animals()
             .iter()
             .filter(|a| a.alive)
             .map(|a| OgAnimal {
@@ -496,7 +496,12 @@ pub async fn org_conversations_handler(
             .find(|o| o.id == id)
             .ok_or(StatusCode::NOT_FOUND)?;
         let convos: Vec<_> = org.conversations.iter().cloned().collect();
-        (org.name.clone(), org.lineage_id, org.vocabulary.words(), convos)
+        (
+            org.name.clone(),
+            org.lineage_id,
+            org.heritage.vocabulary().words(),
+            convos,
+        )
     };
     Ok((
         [(axum::http::header::CACHE_CONTROL, "no-store".to_string())],
@@ -745,7 +750,7 @@ pub async fn memory_handler(State(s): State<AppState>) -> impl IntoResponse {
         water_entries += o.water_memory.len();
         danger_entries += o.danger_memory.len();
         trust_entries += o.org_trust.len();
-        discoveries += o.discoveries.len();
+        discoveries += o.knowledge.discoveries().len();
         thought_hist += o.thought_history.len();
     }
     let n_actions = crate::organism::organism::N_ACTIONS;

@@ -106,7 +106,7 @@ impl Patients for World<'_> {
 
 impl Healing for World<'_> {
     fn knows_medicine(&self, who: usize) -> bool {
-        self.person(who).discoveries.contains("medicine")
+        self.person(who).knowledge.discoveries().contains("medicine")
     }
 
     fn age_of(&self, who: usize) -> Age {

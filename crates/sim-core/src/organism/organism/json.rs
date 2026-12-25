@@ -55,7 +55,8 @@ impl Organism {
 
             attitudes: if include_cold {
                 Some(
-                    self.lineage_attitudes
+                    self.conflict
+                        .attitudes()
                         .iter()
                         .filter(|(_, &v)| v.abs() > 0.1)
                         .map(|(k, &v)| (k.to_string(), (v * 100.0).round() / 100.0))
@@ -256,12 +257,12 @@ impl Organism {
                 None
             },
             vocabulary: if include_cold {
-                Some(self.vocabulary.words())
+                Some(self.heritage.vocabulary().words())
             } else {
                 None
             },
             discoveries: if include_cold {
-                Some(self.discoveries.iter().cloned().collect())
+                Some(self.knowledge.discoveries().iter().cloned().collect())
             } else {
                 None
             },
@@ -403,7 +404,8 @@ impl Organism {
             put(
                 "attitudes",
                 Value::Object(
-                    self.lineage_attitudes
+                    self.conflict
+                        .attitudes()
                         .iter()
                         .filter(|(_, &v)| v.abs() > 0.1)
                         .map(|(k, &v)| (k.to_string(), r2(v)))
@@ -511,11 +513,11 @@ impl Organism {
                 ),
             );
             if include_vocabulary {
-                put("vocabulary", self.vocabulary.words_value());
+                put("vocabulary", self.heritage.vocabulary().words_value());
             }
             put(
                 "discoveries",
-                Value::Array(self.discoveries.iter().map(|d| text(d)).collect()),
+                Value::Array(self.knowledge.discoveries().iter().map(|d| text(d)).collect()),
             );
             put("home_x", r1(self.home_x));
             put("home_y", r1(self.home_y));
@@ -584,7 +586,7 @@ impl Organism {
         };
         OrgFacts {
             custom_name: self.custom_name.clone(),
-            degrees: (!self.degrees.is_empty()).then(|| self.degrees.clone()),
+            degrees: (!self.knowledge.degrees().is_empty()).then(|| self.knowledge.degrees().to_vec()),
             diseases: self.sickness.has_disease().then(|| {
                 self.sickness
                     .diseases()
@@ -596,9 +598,9 @@ impl Organism {
                     .collect()
             }),
             is_leader: self.is_leader.then_some(true),
-            literacy: share(self.literacy),
-            piety: share(self.piety),
-            religion_id: self.religion_id.clone(),
+            literacy: share(self.knowledge.literacy()),
+            piety: share(self.heritage.piety()),
+            religion_id: self.heritage.faith().map(str::to_owned),
         }
     }
 
@@ -608,8 +610,8 @@ impl Organism {
         use std::hash::{Hash, Hasher};
         if !self.is_leader
             && self.custom_name.is_none()
-            && self.religion_id.is_none()
-            && self.degrees.is_empty()
+            && self.heritage.faith().is_none()
+            && self.knowledge.degrees().is_empty()
             && !self.sickness.has_disease()
         {
             return 0;
@@ -617,8 +619,8 @@ impl Organism {
         let mut hasher = crate::hashing::FxHasher::default();
         self.is_leader.hash(&mut hasher);
         self.custom_name.hash(&mut hasher);
-        self.religion_id.hash(&mut hasher);
-        self.degrees.hash(&mut hasher);
+        self.heritage.faith().hash(&mut hasher);
+        self.knowledge.degrees().hash(&mut hasher);
         self.sickness.diseases().hash(&mut hasher);
         hasher.finish().max(1)
     }
@@ -663,7 +665,7 @@ impl Organism {
         OrgDetailJson {
             base: self.to_json(),
             thought_history,
-            vocabulary: self.vocabulary.words(),
+            vocabulary: self.heritage.vocabulary().words(),
             life_log,
             conversations: self.conversations.iter().rev().take(25).rev().cloned().collect(),
             memories,
@@ -685,7 +687,13 @@ impl Organism {
                     feeling: (self.skills.feeling(skill) * 100.0).round() / 100.0,
                 })
                 .collect(),
-            lessons: self.lessons.heeded().into_iter().map(|l| l.name()).collect(),
+            lessons: self
+                .knowledge
+                .lessons()
+                .heeded()
+                .into_iter()
+                .map(|l| l.name())
+                .collect(),
             // Filled in by whoever can see the parents (see `family_words`).
             family_words: Vec::new(),
         }
@@ -706,7 +714,7 @@ impl Organism {
 
         let friend_names: Vec<String> = self.friends.values().cloned().collect();
         let partner_id = self.partner_id.clone();
-        let discoveries: Vec<String> = self.discoveries.iter().cloned().collect();
+        let discoveries: Vec<String> = self.knowledge.discoveries().iter().cloned().collect();
 
         let emotional_state = if self.grief_ticks > 50 {
             "devastated"

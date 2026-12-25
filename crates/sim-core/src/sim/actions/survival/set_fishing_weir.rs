@@ -10,10 +10,10 @@ fn shallow(ctx: &ActionCtx, x: i32, y: i32) -> bool {
 
 /// An inspection replaces a cast, even when the basket comes up empty.
 pub(crate) fn inspect(ctx: &mut ActionCtx) -> Option<f32> {
-    let (x, y, set, last) = ctx.org().fishing_weir?;
+    let (x, y, set, last) = ctx.org().water.weir()?;
     let now = ctx.tick;
     if now.saturating_sub(set) >= 3 * DAY_LENGTH {
-        ctx.org_mut().fishing_weir = None;
+        ctx.org_mut().water.set_weir(None);
         return None;
     }
     if now.saturating_sub(last) < DAY_LENGTH / 4
@@ -24,11 +24,11 @@ pub(crate) fn inspect(ctx: &mut ActionCtx) -> Option<f32> {
     {
         return None;
     }
-    ctx.org_mut().fishing_weir = Some((x, y, set, now));
+    ctx.org_mut().water.set_weir(Some((x, y, set, now)));
     let caught = ctx
         .sim
         .wildlife
-        .animals
+        .animals_mut()
         .iter_mut()
         .filter(|a| {
             a.kind == AnimalKind::Fish
@@ -54,7 +54,7 @@ pub(crate) fn inspect(ctx: &mut ActionCtx) -> Option<f32> {
 fn safe_bank(ctx: &ActionCtx) -> bool {
     ctx.tile.road_ground()
         && !ctx.is_night()
-        && ctx.sim.nature.weather.kind < 2
+        && ctx.sim.nature.weather().kind < 2
         && ctx.org().water_ticks == 0
         && ctx.org().mounted_vehicle.is_none()
         && ctx.sim.grid.hazard_at(ctx.ix, ctx.iy) < 0.45
@@ -64,7 +64,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     if let Some(reward) = inspect(ctx) {
         return reward;
     }
-    if ctx.org().fishing_weir.is_some()
+    if ctx.org().water.weir().is_some()
         || ctx.good("fish_basket") == 0
         || ctx.org().inv_wood == 0
         || !safe_bank(ctx)
@@ -81,7 +81,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let now = ctx.tick;
     ctx.take_good("fish_basket", 1);
     ctx.org_mut().inv_wood -= 1;
-    ctx.org_mut().fishing_weir = Some((x, y, now, now));
+    ctx.org_mut().water.set_weir(Some((x, y, now, now)));
     ctx.think("staking a fish basket in the shallows");
     ctx.event("life", "set a fishing weir");
     0.005

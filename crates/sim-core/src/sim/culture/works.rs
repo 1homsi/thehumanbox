@@ -1,4 +1,4 @@
-use crate::sim::tribes::eras::Era;
+use super::ports::*;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -20,7 +20,7 @@ impl ReligionKind {
             ReligionKind::Secular => "secular",
         }
     }
-    pub fn era_unlock(self) -> Era {
+    pub(crate) fn era_unlock(self) -> Era {
         match self {
             ReligionKind::Animism => Era::PreStone,
             ReligionKind::Polytheism => Era::Bronze,

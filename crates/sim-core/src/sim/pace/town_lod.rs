@@ -215,7 +215,7 @@ impl Simulation {
         let mut mix = |v: u64| {
             h = (h ^ v).wrapping_mul(0x0000_0100_0000_01b3);
         };
-        for battle in self.war.battles.iter().filter(|b| b.ended_tick.is_none()) {
+        for battle in self.war.battles().iter().filter(|b| b.ended_tick.is_none()) {
             mix(battle.location.0 as u64);
             mix(battle.location.1 as u64);
         }
@@ -223,7 +223,7 @@ impl Simulation {
             mix(x as u64);
             mix(y as u64);
         }
-        for &(x, y, _) in &self.nature.flood_tiles {
+        for &(x, y, _) in self.nature.flooding() {
             mix(x as u64);
             mix(y as u64);
         }
@@ -244,8 +244,8 @@ impl Simulation {
             mix(cx as u64);
             mix(cy as u64);
         }
-        mix(self.culture.festivals.len() as u64);
-        mix(self.war.diplomacy.wars.iter().filter(|w| w.active()).count() as u64);
+        mix(self.culture.festivals().len() as u64);
+        mix(self.war.diplomacy().wars.iter().filter(|w| w.active()).count() as u64);
         for (lineage, peril) in &self.tribes.tribe_peril {
             mix(lineage
                 .bytes()
@@ -321,7 +321,7 @@ impl Simulation {
         }
         let fronts: Vec<(&str, &str)> = self
             .war
-            .diplomacy
+            .diplomacy()
             .wars
             .iter()
             .filter(|w| w.active())
@@ -340,19 +340,19 @@ impl Simulation {
         }
         let busy: std::collections::BTreeSet<String> = self
             .culture
-            .festivals
+            .festivals()
             .iter()
             .map(|f| f.lineage_id.clone())
             .collect();
         let mut hot: Vec<(i32, i32)> = self
             .war
-            .battles
+            .battles()
             .iter()
             .filter(|b| b.ended_tick.is_none())
             .map(|b| b.location)
             .collect();
         hot.extend(self.pace.focus_points.iter().map(|&(x, y, _)| (x, y)));
-        hot.extend(self.nature.flood_tiles.iter().map(|&(x, y, _)| (x, y)));
+        hot.extend(self.nature.flooding().iter().map(|&(x, y, _)| (x, y)));
         hot.extend(
             self.health
                 .ongoing(self.tick_count)
@@ -630,7 +630,7 @@ impl Simulation {
     /// finished game is dropped without asking for a full turn on the next tick.
     pub(crate) fn hand_out_pastimes(&mut self, tiers: &[Tier]) {
         use crate::organism::mind::Purpose;
-        let night = self.is_night() || self.nature.weather.kind >= 2;
+        let night = self.is_night() || self.nature.weather().kind >= 2;
         let tick = self.tick_count;
         for (i, &tier) in tiers.iter().enumerate() {
             if tier != Tier::Idle {
@@ -1007,7 +1007,7 @@ impl Simulation {
                 // Ashore with most of the call still ahead of them, they see to food and water like anyone.
                 o.water_ticks = 0;
             }
-            if self.organisms[idx].flood_escape.is_some() {
+            if self.organisms[idx].water.escape().is_some() {
                 steps -= self.run_from_the_flood(idx, steps);
                 if steps == 0 {
                     continue;
@@ -1017,7 +1017,7 @@ impl Simulation {
             let here = (o.x as i32, o.y as i32);
             let thirsty = o.hydration < NEEDY && o.inv_water == 0 && o.hydration <= o.energy;
             let mut starving = o.energy < hungry && o.inv_food == 0;
-            let fishes = o.discoveries.contains("fishing");
+            let fishes = o.knowledge.discoveries().contains("fishing");
             let want = if thirsty {
                 Some((
                     carried::Want::Water,
@@ -1359,14 +1359,14 @@ impl Simulation {
         let o = &self.organisms[idx];
         let here = (o.x as i32, o.y as i32);
         let want = carried::Want::Dry;
-        let way = carried::way_to_nearest(&self.grid, here, want, SEEK_AT_MOST, REACH_MOST, o.flood_escape);
+        let way = carried::way_to_nearest(&self.grid, here, want, SEEK_AT_MOST, REACH_MOST, o.water.escape());
         let taken = way.steps.len().min(steps as usize);
         let o = &mut self.organisms[idx];
         if let Some(&(x, y)) = taken.checked_sub(1).and_then(|last| way.steps.get(last)) {
             (o.x, o.y) = (x as f32, y as f32);
         }
         if way.found && taken == way.steps.len() {
-            o.flood_escape = None;
+            o.water.flee_to(None);
         }
         taken as u64
     }
@@ -1993,7 +1993,7 @@ mod tests {
         use crate::world::tiles::Tile;
         let mut sim = Simulation::new(5);
         sim.tick_count = 5 * DAY_LENGTH + 200;
-        sim.nature.weather.kind = 0;
+        sim.nature.weather_mut().kind = 0;
         let idx = sim.organisms.iter().position(|o| o.alive).expect("someone alive");
         let here = (100, 100);
         for x in 80..=120 {
@@ -2109,7 +2109,7 @@ mod tests {
             (o.energy, o.hydration, o.water_ticks) = (0.15, hydration, u32::from(wet) as _);
             (o.inv_food, o.inv_water) = (0, 0);
             o.tools.clear();
-            o.discoveries.remove("fishing");
+            o.knowledge.discoveries_mut().remove("fishing");
             let spatial = SpatialIndex::build(&s.organisms, 10);
             s.carry_walks(255, &spatial);
             let o = &s.organisms[0];
@@ -2145,7 +2145,7 @@ mod tests {
             (o.inv_food, o.inv_water) = (0, 0);
             o.tools.clear();
             o.water_memory.clear();
-            o.discoveries.remove("fishing");
+            o.knowledge.discoveries_mut().remove("fishing");
             let spatial = SpatialIndex::build(&s.organisms, 10);
             s.carry_walks(steps, &spatial);
             let o = &s.organisms[0];
@@ -2182,7 +2182,7 @@ mod tests {
             sim.carry_walks(256, &spatial);
             let o = &sim.organisms[0];
             assert!(o.hydration > 0.9, "they went thirsty");
-            assert_eq!(sim.nature.waters.stats.foul_drinks, drinks_foul);
+            assert_eq!(sim.nature.waters().stats.foul_drinks, drinks_foul);
             assert_eq!(o.sickness.infection() > 0.1, drinks_foul > 0);
         }
     }
@@ -2193,7 +2193,7 @@ mod tests {
         let mut s = Simulation::new(81);
         s.organisms.truncate(1);
         s.settlements.buildings.clear();
-        s.wildlife.animals.clear();
+        s.wildlife.clear_animals();
         for x in 55..=145 {
             for y in 55..=145 {
                 s.grid.set(x, y, Tile::Grass);
@@ -2266,15 +2266,19 @@ mod tests {
         let o = &mut sim.organisms[0];
         (o.x, o.y, o.energy, o.hydration) = (100.0, 100.0, 0.9, 0.9);
         (o.water_ticks, o.intent, o.journey, o.routine) = (0, None, None, None);
-        (o.wander_target, o.flood_escape) = (None, Some((104, 100)));
+        o.wander_target = None;
+        o.water.flee_to(Some((104, 100)));
         let spatial = SpatialIndex::build(&sim.organisms, 10);
         sim.carry_walks(3, &spatial);
         assert_eq!(
-            (sim.organisms[0].x, sim.organisms[0].flood_escape),
+            (sim.organisms[0].x, sim.organisms[0].water.escape()),
             (103.0, Some((104, 100)))
         );
         sim.carry_walks(1, &spatial);
-        assert_eq!((sim.organisms[0].x, sim.organisms[0].flood_escape), (104.0, None));
+        assert_eq!(
+            (sim.organisms[0].x, sim.organisms[0].water.escape()),
+            (104.0, None)
+        );
     }
 
     #[test]

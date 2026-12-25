@@ -17,12 +17,12 @@ const STRANGE_TONGUE: f32 = 0.12;
 pub(crate) fn tick_diplomacy(sim: &mut Simulation) {
     use crate::intern::Sym;
     use crate::sim::war::warfare::{
-        establish_treaty, has_active_battle_between, has_active_treaty_between, TreatyKind,
+        establish_treaty_from, has_active_battle_between, has_active_treaty_between, TreatyKind,
     };
     let tick = sim.tick_count;
     let mut sums: HashMap<(Sym, Sym), (f32, u32)> = HashMap::default();
     for o in sim.organisms.iter().filter(|o| o.alive) {
-        for (other, att) in o.lineage_attitudes.iter() {
+        for (other, att) in o.conflict.attitudes().iter() {
             if other == &o.lineage_id {
                 continue;
             }
@@ -43,7 +43,7 @@ pub(crate) fn tick_diplomacy(sim: &mut Simulation) {
     lineages.sort();
     let nations: Vec<Option<u32>> = lineages
         .iter()
-        .map(|l| sim.war.diplomacy.nation_of.get(l.as_str()).copied())
+        .map(|l| sim.tribes.crowns.nation_of.get(l.as_str()).copied())
         .collect();
     let mut formed = 0;
     for i in 0..lineages.len() {
@@ -53,14 +53,14 @@ pub(crate) fn tick_diplomacy(sim: &mut Simulation) {
             }
             let (a, b) = (lineages[i], lineages[j]);
             let same_side = a == b || matches!((nations[i], nations[j]), (Some(x), Some(y)) if x == y);
-            if has_active_treaty_between(&sim.war.treaties, a, b, tick)
-                || has_active_battle_between(&sim.war.battles, &a, &b)
+            if has_active_treaty_between(sim.war.treaties(), a, b, tick)
+                || has_active_battle_between(sim.war.battles(), &a, &b)
                 || same_side
             {
                 continue;
             }
             let (ab, ba) = (avg(a, b), avg(b, a));
-            if ab.is_none() && ba.is_none() && sim.war.diplomacy.relations.memories(&a, &b).is_empty() {
+            if ab.is_none() && ba.is_none() && sim.war.diplomacy().relations.memories(&a, &b).is_empty() {
                 continue;
             }
             let opinion = sim
@@ -74,9 +74,8 @@ pub(crate) fn tick_diplomacy(sim: &mut Simulation) {
             {
                 continue;
             }
-            if !establish_treaty(
-                &mut sim.war.treaties,
-                &mut sim.organisms,
+            if !establish_treaty_from(
+                (&mut sim.war, &mut sim.organisms),
                 &a,
                 &b,
                 TreatyKind::Alliance,
@@ -278,7 +277,7 @@ pub(crate) fn tick_leader_influence(sim: &mut Simulation) {
                 continue;
             }
             let mut entries: Vec<(String, f32)> = Vec::new();
-            for (lid, &att) in o.lineage_attitudes.iter() {
+            for (lid, &att) in o.conflict.attitudes().iter() {
                 if att.abs() > 0.05 {
                     entries.push((lid.to_string(), att));
                 }
@@ -301,14 +300,15 @@ pub(crate) fn tick_leader_influence(sim: &mut Simulation) {
         };
         for (target_lid, leader_att) in entries.iter() {
             let cur = o
-                .lineage_attitudes
+                .conflict
+                .attitudes()
                 .get(target_lid.as_str())
                 .copied()
                 .unwrap_or(0.0);
             let diff = leader_att - cur;
             let new_val = cur + diff * 0.10;
-            o.lineage_attitudes
-                .insert(target_lid.clone().into(), new_val.clamp(-1.0, 1.0));
+            o.conflict
+                .feel(target_lid.clone().into(), new_val.clamp(-1.0, 1.0));
         }
     }
 }
@@ -352,8 +352,10 @@ pub(crate) fn pick_leaders(sim: &mut Simulation, lineages: &[String]) {
         if stage != AgeStage::Adult && stage != AgeStage::Elder {
             continue;
         }
-        let score =
-            o.traits.social_tendency + o.traits.memory_strength + o.traits.curiosity + (o.literacy * 0.5);
+        let score = o.traits.social_tendency
+            + o.traits.memory_strength
+            + o.traits.curiosity
+            + (o.knowledge.literacy() * 0.5);
         candidates_by_lineage
             .entry(o.lineage_id.to_string())
             .or_default()
@@ -555,7 +557,7 @@ mod election_tests {
             o.traits.social_tendency = 0.3;
             o.traits.memory_strength = 0.3;
             o.traits.curiosity = 0.3;
-            o.literacy = 0.;
+            o.knowledge.set_literacy(0.);
         }
         let incumbent = sim.organisms[0].id;
         let challenger = sim.organisms[1].id;
@@ -637,14 +639,14 @@ mod language_tests {
     fn friendly_strangers(goodwill: f32) -> Simulation {
         let mut sim = Simulation::new(94);
         sim.organisms.truncate(8);
-        sim.war.treaties.clear();
+        sim.war.clear_treaties();
         for (i, o) in sim.organisms.iter_mut().enumerate() {
             o.alive = true;
             o.lineage_id = if i < 4 { "river".into() } else { "hill".into() };
-            o.lineage_attitudes.clear();
+            o.conflict.forget_all();
             let other = if i < 4 { "hill" } else { "river" };
-            o.lineage_attitudes
-                .insert(other.into(), goodwill / crate::sim::war::relations::MOOD_SHARE);
+            o.conflict
+                .feel(other.into(), goodwill / crate::sim::war::relations::MOOD_SHARE);
         }
         crate::sim::culture::tongues::speak_apart(&mut sim);
         sim
@@ -654,16 +656,16 @@ mod language_tests {
     fn an_interpreter_brings_the_same_two_peoples_to_a_treaty_sooner() {
         let mut sim = friendly_strangers(0.44);
         tick_diplomacy(&mut sim);
-        assert!(sim.war.treaties.is_empty(), "they cannot follow each other yet");
-        sim.organisms[0].tongues.insert("hill".into(), 1.0);
+        assert!(sim.war.treaties().is_empty(), "they cannot follow each other yet");
+        sim.organisms[0].heritage.learn_tongue("hill".into(), 1.0);
         tick_diplomacy(&mut sim);
-        assert_eq!(sim.war.treaties.len(), 1);
+        assert_eq!(sim.war.treaties().len(), 1);
     }
 
     #[test]
     fn enough_goodwill_needs_no_common_language() {
         let mut sim = friendly_strangers(0.55);
         tick_diplomacy(&mut sim);
-        assert_eq!(sim.war.treaties.len(), 1);
+        assert_eq!(sim.war.treaties().len(), 1);
     }
 }

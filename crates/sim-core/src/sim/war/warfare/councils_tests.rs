@@ -1,5 +1,6 @@
 use super::super::wars_tests::world;
 use super::*;
+use crate::sim::simulation::Simulation;
 use crate::sim::war::relations::MemoryKind;
 
 fn realm(boldness: f32) -> Simulation {
@@ -8,7 +9,8 @@ fn realm(boldness: f32) -> Simulation {
         o.is_leader = false;
     }
     sim.tribes.governments.clear();
-    sim.war.diplomacy = Default::default();
+    *sim.war.scenario() = Default::default();
+    sim.tribes.crowns = Default::default();
     sim.organisms[0].is_leader = true;
     sim.organisms[0].traits.aggression = boldness;
     sim.organisms[20].is_leader = true;
@@ -24,7 +26,7 @@ fn sixty_days(sim: &mut Simulation, stride: u64) -> bool {
         sim.tick_councils();
     }
     crate::sim::beat::set_span(1);
-    !sim.war.diplomacy.wars.is_empty()
+    !sim.war.diplomacy().wars.is_empty()
 }
 
 #[test]
@@ -33,8 +35,8 @@ fn a_bold_ruler_with_a_quarrel_goes_to_war_at_either_speed_and_a_mild_or_content
         let mut bold = realm(0.8);
         bold.remember("river", "hill", MemoryKind::Raid, -0.6);
         assert!(sixty_days(&mut bold, stride), "stride {stride}");
-        assert_eq!(bold.war.diplomacy.wars[0].attacker, "river");
-        assert_eq!(bold.war.diplomacy.stats.wars_proclaimed, 1);
+        assert_eq!(bold.war.diplomacy().wars[0].attacker, "river");
+        assert_eq!(bold.war.diplomacy().stats.wars_proclaimed, 1);
         assert!(bold
             .events
             .iter()
@@ -52,13 +54,13 @@ fn a_bold_ruler_with_a_quarrel_goes_to_war_at_either_speed_and_a_mild_or_content
 fn a_ruler_who_is_losing_sues_for_peace_and_one_who_is_not_fights_on() {
     let mut sim = realm(0.0);
     let wi = sim.declare_war("river", "hill", CasusBelli::Land, [45, 50]);
-    sim.war.diplomacy.wars[wi].fought = 1;
+    sim.war.scenario().wars[wi].fought = 1;
     sixty_days(&mut sim, 1);
-    assert!(sim.war.diplomacy.wars[0].active(), "nobody is losing");
+    assert!(sim.war.diplomacy().wars[0].active(), "nobody is losing");
 
-    sim.war.diplomacy.wars[0].score = 1;
+    sim.war.scenario().wars[0].score = 1;
     sixty_days(&mut sim, 1);
-    let war = &sim.war.diplomacy.wars[0];
+    let war = &sim.war.diplomacy().wars[0];
     assert_eq!(war.winner.as_deref(), Some("river"));
-    assert_eq!(sim.war.diplomacy.stats.wars_ended_by_signing, 1);
+    assert_eq!(sim.war.diplomacy().stats.wars_ended_by_signing, 1);
 }

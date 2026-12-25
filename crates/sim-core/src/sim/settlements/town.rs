@@ -1436,7 +1436,7 @@ mod tests {
             }
         }
         assert!(started.contains(&BuildingKind::Quarry), "built {started:?}");
-        assert!(sim.war.diplomacy.stats.role_buildings >= 1);
+        assert!(sim.war.diplomacy().stats.role_buildings >= 1);
     }
 
     #[test]

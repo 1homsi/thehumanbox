@@ -24,12 +24,12 @@ impl Simulation {
     pub(crate) fn tick_water_depletion(&mut self) {
         const OVERDRINK_THRESHOLD: u32 = 200;
         const KEEP_FRACTION: f32 = 0.6;
-        if self.nature.water_use.is_empty() {
+        if self.nature.water_use().is_empty() {
             return;
         }
         let snapshot: Vec<((i32, i32), u32)> = self
             .nature
-            .water_use
+            .water_use()
             .iter()
             .filter(|(_, n)| **n >= OVERDRINK_THRESHOLD)
             .map(|(k, v)| (*k, *v))
@@ -44,8 +44,13 @@ impl Simulation {
                     water_neighbours += 1
                 }
             }
-            if water_neighbours <= 1 && self.nature.waters.dry_up(&mut self.grid, cx, cy, Tile::Sand) {
-                self.nature.water_use.swap_remove(&(cx, cy));
+            if water_neighbours <= 1
+                && self
+                    .nature
+                    .waters_mut()
+                    .dry_up(&mut self.grid, cx, cy, Tile::Sand)
+            {
+                self.nature.forget_source((cx, cy));
                 push_event(
                     &mut self.events,
                     self.tick_count,
@@ -55,9 +60,9 @@ impl Simulation {
                 );
             }
         }
-        for n in self.nature.water_use.values_mut() {
+        for n in self.nature.water_use_mut().values_mut() {
             *n = ((*n as f32) * KEEP_FRACTION) as u32;
         }
-        self.nature.water_use.retain(|_, n| *n > 0);
+        self.nature.water_use_mut().retain(|_, n| *n > 0);
     }
 }

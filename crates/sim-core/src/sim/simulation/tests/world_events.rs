@@ -55,7 +55,7 @@ fn a_flood_drains_and_leaves_rich_silt() {
             sim.grid.fertility[i] = 0.4;
         }
     }
-    sim.nature.flood_tiles.clear();
+    sim.nature.set_flooding(vec![]);
     assert!(sim.apply_command(crate::sim::command::Command::Flood {
         x: 100,
         y: 100,
@@ -70,16 +70,17 @@ fn a_flood_drains_and_leaves_rich_silt() {
     let mut rim_dry_at = None;
     while tick < start + 6000 {
         tick += 300;
+        let (flood_tiles, waters, _, weather) = sim.nature.evolution();
         crate::sim::nature::world_events::tick_world_evolution(
             &mut sim.grid,
             &mut sim.organisms,
-            &mut sim.nature.flood_tiles,
-            &mut sim.nature.waters,
+            flood_tiles,
+            waters,
             &held,
             tick,
             "abundance",
             false,
-            &sim.nature.weather,
+            weather,
             &mut sim.events,
             &mut sim.rng,
         );

@@ -5,11 +5,10 @@
 //!
 //! Kept per patch of land and saved with the world.
 
-use crate::organism::animal::AnimalKind;
-use crate::organism::animal::{Animal, HUNGRY_ENERGY};
+use super::animal::AnimalKind;
+use super::animal::{Animal, HUNGRY_ENERGY};
+use super::ports::*;
 use crate::sim::beat;
-use crate::sim::simulation::*;
-use crate::world::grid::{WorldGrid, HEIGHT, WIDTH};
 use crate::world::tiles::Tile;
 use rand::RngExt;
 
@@ -59,7 +58,7 @@ impl Default for Pasture {
 }
 
 pub(crate) fn patch(x: i32, y: i32) -> Option<usize> {
-    WorldGrid::in_bounds(x, y).then(|| (y as usize / PATCH) * COLS + x as usize / PATCH)
+    Map::in_bounds(x, y).then(|| (y as usize / PATCH) * COLS + x as usize / PATCH)
 }
 
 impl Pasture {
@@ -84,7 +83,7 @@ impl Pasture {
     }
 
     /// How good the grazing is at (`x`, `y`): 0 for bare or grassless ground, 1 for lush grassland.
-    pub(crate) fn quality(&self, grid: &WorldGrid, x: i32, y: i32) -> f32 {
+    pub(crate) fn quality(&self, grid: &impl Range, x: i32, y: i32) -> f32 {
         match patch(x, y) {
             Some(p) if matches!(grid.get(x, y), Tile::Grass | Tile::Food) => {
                 (grid.fertility_at(x, y) / GOOD_SOIL).min(1.0) * (1.0 - self.cropped[p])
@@ -94,7 +93,7 @@ impl Pasture {
     }
 
     /// The grazing around (`x`, `y`), over the patches a herd there would use.
-    pub(crate) fn quality_around(&self, grid: &WorldGrid, x: i32, y: i32) -> f32 {
+    pub(crate) fn quality_around(&self, grid: &impl Range, x: i32, y: i32) -> f32 {
         let step = PATCH as i32;
         let mut sum = 0.0;
         for dy in -1..=1 {
@@ -106,7 +105,7 @@ impl Pasture {
     }
 
     /// The patches with grazing on them round (`x`, `y`), and how good each is.
-    fn patches_around(&self, grid: &WorldGrid, x: i32, y: i32) -> Vec<(i32, i32, f32)> {
+    fn patches_around(&self, grid: &impl Range, x: i32, y: i32) -> Vec<(i32, i32, f32)> {
         let step = PATCH as i32;
         (-1..=1)
             .flat_map(|dy| (-1..=1).map(move |dx| (x + dx * step, y + dy * step)))
@@ -124,18 +123,14 @@ impl Pasture {
 
 /// The rows of tiles within `reach` of (`x`, `y`), each with where it starts.
 fn rows_around(
-    grid: &WorldGrid,
+    grid: &impl Range,
     x: i32,
     y: i32,
     reach: i32,
 ) -> impl Iterator<Item = ((i32, i32), &[i8])> + '_ {
     let (left, right) = ((x - reach).max(0), (x + reach).min(WIDTH as i32 - 1));
-    ((y - reach).max(0)..=(y + reach).min(HEIGHT as i32 - 1)).map(move |ry| {
-        (
-            (left, ry),
-            &grid.tiles[WorldGrid::idx(left, ry)..=WorldGrid::idx(right, ry)],
-        )
-    })
+    ((y - reach).max(0)..=(y + reach).min(HEIGHT as i32 - 1))
+        .map(move |ry| ((left, ry), grid.row(left, right, ry)))
 }
 
 /// How much an animal of this kind eats beside a deer for the same share of its strength.
@@ -158,11 +153,11 @@ fn forages(a: &Animal) -> bool {
     a.alive && !a.is_tame() && !a.kind.aquatic() && !a.kind.monster() && !a.sleeping && !a.away
 }
 
-impl Simulation {
+impl<W: Habitat + People + Hunt> Turn<'_, W> {
     /// Every wild animal eats what this turn gave it, and the land gives it up. Predators pick up small
     /// game off a wild food tile, which leaves the plants standing.
     pub(crate) fn tick_foraging(&mut self) {
-        let span = self.pace.stride.max(1);
+        let span = self.world.stride().max(1);
         for i in 0..self.wildlife.animals.len() {
             if !forages(&self.wildlife.animals[i]) {
                 continue;
@@ -181,15 +176,15 @@ impl Simulation {
         if kind.predator() || a.energy >= FULL {
             return;
         }
-        let tile = self.grid.get(x, y);
+        let tile = self.world.land().get(x, y);
         let mut gain = 0.0;
         if tile == Tile::Food {
             gain += FOOD_BITE;
-            if self.rng.random::<f32>() < FOOD_BITE * appetite(kind) / FOOD_ENERGY {
+            if self.world.rng().random::<f32>() < FOOD_BITE * appetite(kind) / FOOD_ENERGY {
                 self.strip_food(x, y);
             }
         } else if a.grazing && tile == Tile::Grass {
-            let bite = GRASS_BITE * self.wildlife.pasture.quality(&self.grid, x, y);
+            let bite = GRASS_BITE * self.wildlife.pasture.quality(self.world.land(), x, y);
             gain += bite;
             self.wildlife.pasture.crop(x, y, bite * appetite(kind));
         }
@@ -205,7 +200,7 @@ impl Simulation {
             (a.x as i32, a.y as i32, a.kind)
         };
         let (mut food, mut grass) = (0.0, 0.0);
-        for (_, row) in rows_around(&self.grid, x, y, FORAGE_REACH) {
+        for (_, row) in rows_around(self.world.land(), x, y, FORAGE_REACH) {
             for &tile in row {
                 food += f32::from(tile == Tile::Food as i8);
                 grass += f32::from(tile == Tile::Grass as i8);
@@ -215,7 +210,7 @@ impl Simulation {
         let from_food = span * FORAGING_SHARE * FOOD_BITE * food / around;
         // So many ticks of grazing take it over the neighbouring patches too.
         let patches = if kind.grazes() {
-            self.wildlife.pasture.patches_around(&self.grid, x, y)
+            self.wildlife.pasture.patches_around(self.world.land(), x, y)
         } else {
             Vec::new()
         };
@@ -248,7 +243,7 @@ impl Simulation {
             return;
         }
         let tiles = picked * appetite(kind) / FOOD_ENERGY;
-        let strip = tiles as usize + usize::from(self.rng.random::<f32>() < tiles.fract());
+        let strip = tiles as usize + usize::from(self.world.rng().random::<f32>() < tiles.fract());
         if strip > 0 {
             for (_, fx, fy) in self.food_near(x, y, HUNGRY_REACH).into_iter().take(strip) {
                 self.strip_food(fx, fy);
@@ -259,7 +254,7 @@ impl Simulation {
     /// The wild food tiles near (`x`, `y`) as (distance, x, y), nearest first.
     fn food_near(&self, x: i32, y: i32, reach: i32) -> Vec<(i32, i32, i32)> {
         let mut food = Vec::new();
-        for ((left, fy), row) in rows_around(&self.grid, x, y, reach) {
+        for ((left, fy), row) in rows_around(self.world.land(), x, y, reach) {
             for (fx, &tile) in (left..).zip(row) {
                 if tile == Tile::Food as i8 {
                     food.push(((fx - x).abs() + (fy - y).abs(), fx, fy));
@@ -274,12 +269,8 @@ impl Simulation {
     /// of a farm plot is not a food tile at all: grazers reach it only through `fields::raid_crops`, which a
     /// fence stops and the tribe hears of.
     fn strip_food(&mut self, x: i32, y: i32) {
-        if !self
-            .farming
-            .plantings
-            .contains_key(&(WorldGrid::idx(x, y) as u32))
-        {
-            self.grid.set(x, y, Tile::Grass);
+        if !self.world.planted(x, y) {
+            self.world.land_mut().set(x, y, Tile::Grass);
         }
     }
 
@@ -290,10 +281,8 @@ impl Simulation {
         if steps == 0 {
             return;
         }
-        let regrown = crate::sim::nature::seasons::food_season(self.season()) * (steps * REGROW_STEP) as f32
-            / REGROW_TICKS;
-        let plots: crate::hashing::FxHashSet<(i32, i32)> =
-            self.farming.farms.iter().map(|f| (f.x, f.y)).collect();
+        let regrown = self.world.regrowth() * (steps * REGROW_STEP) as f32 / REGROW_TICKS;
+        let plots: crate::hashing::FxHashSet<(i32, i32)> = self.world.plots().collect();
         for p in 0..self.wildlife.pasture.cropped.len() {
             let cropped = &mut self.wildlife.pasture.cropped[p];
             *cropped = (*cropped - regrown).max(0.0);
@@ -305,13 +294,19 @@ impl Simulation {
             let (px, py) = ((p % COLS * PATCH) as i32, (p / COLS * PATCH) as i32);
             for y in py..py + PATCH as i32 {
                 for x in px..px + PATCH as i32 {
-                    if !matches!(self.grid.get(x, y), Tile::Grass | Tile::Food) || plots.contains(&(x, y)) {
+                    if !matches!(self.world.land().get(x, y), Tile::Grass | Tile::Food)
+                        || plots.contains(&(x, y))
+                    {
                         continue;
                     }
                     if change > 0.0 {
-                        self.grid.reduce_fertility(x, y, change * BARE_SOIL_LOSS);
-                    } else if self.grid.fertility_at(x, y) < self.grid.biome_at(x, y).base_fertility() {
-                        self.grid.restore_fertility(x, y, -change * BARE_SOIL_LOSS);
+                        self.world
+                            .land_mut()
+                            .reduce_fertility(x, y, change * BARE_SOIL_LOSS);
+                    } else if self.world.land().fertility_at(x, y) < self.world.land().base_fertility(x, y) {
+                        self.world
+                            .land_mut()
+                            .restore_fertility(x, y, -change * BARE_SOIL_LOSS);
                     }
                 }
             }
@@ -320,163 +315,5 @@ impl Simulation {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::hashing::FxHashMap;
-    use crate::sim::config::SEASON_LENGTH;
-    use crate::world::tiles::Biome;
-
-    /// `deer` on a walled 16-tile meadow.
-    fn meadow(deer: usize) -> Simulation {
-        let mut sim = Simulation::new(0x6A2);
-        sim.organisms.clear();
-        sim.wildlife.animals.clear();
-        sim.grid.tiles.fill(Tile::Rock as i8);
-        sim.grid.biome.fill(Biome::Grassland as u8);
-        sim.grid.fertility.fill(Biome::Grassland.base_fertility());
-        for y in 200..216 {
-            for x in 200..216 {
-                let food = (x + y) % 5 == 0;
-                sim.grid.set(x, y, if food { Tile::Food } else { Tile::Grass });
-            }
-        }
-        for k in 0..deer {
-            let (x, y) = (202 + (k % 6) as i32 * 2, 202 + (k / 6) as i32 * 2);
-            sim.wildlife
-                .animals
-                .push(Animal::new(k + 1, x as f32, y as f32, AnimalKind::Deer));
-        }
-        sim
-    }
-
-    fn graze_through_autumn(sim: &mut Simulation, stride: u64) {
-        sim.tick_count = SEASON_LENGTH;
-        sim.pace.stride = stride;
-        beat::set_span(stride);
-        for _ in 0..SEASON_LENGTH / stride {
-            sim.tick_count += stride;
-            sim.tick_animals(&FxHashMap::default());
-        }
-        beat::set_span(1);
-    }
-
-    /// `deer` on the meadow through an autumn: the wild food left, the grazing and the soil.
-    fn autumn(deer: usize, stride: u64) -> (Simulation, usize, f32, f32) {
-        let mut sim = meadow(deer);
-        graze_through_autumn(&mut sim, stride);
-        let food = left(&sim);
-        let (grazing, soil) = (
-            sim.wildlife.pasture.quality(&sim.grid, 209, 210),
-            sim.grid.fertility_at(208, 209),
-        );
-        (sim, food, grazing, soil)
-    }
-
-    fn left(sim: &Simulation) -> usize {
-        sim.grid.tiles.iter().filter(|&&t| t == Tile::Food as i8).count()
-    }
-
-    #[test]
-    fn a_big_herd_strips_ground_a_small_one_lives_on_and_it_recovers() {
-        for stride in [1, 256] {
-            let (_, few_food, few_grass, _) = autumn(3, stride);
-            let (mut sim, many_food, many_grass, many_soil) = autumn(30, stride);
-            assert!(
-                few_food > 35,
-                "stride {stride}: three deer left {few_food} food tiles"
-            );
-            assert!(
-                many_food * 2 < few_food,
-                "stride {stride}: thirty deer left {many_food}, three {few_food}"
-            );
-            assert!(
-                many_grass < few_grass * 0.7,
-                "stride {stride}: grazing {many_grass} against {few_grass}"
-            );
-            assert!(
-                many_soil < Biome::Grassland.base_fertility() - 0.03,
-                "soil {many_soil}"
-            );
-
-            sim.wildlife.animals.clear();
-            for step in 0..120 {
-                sim.tick_count = step * REGROW_STEP + 40;
-                if sim.season() == "abundance" {
-                    sim.tick_pasture();
-                }
-            }
-            assert!(sim.wildlife.pasture.quality(&sim.grid, 209, 210) > 0.9);
-            let soil = sim.grid.fertility_at(208, 209);
-            assert!(
-                (soil - Biome::Grassland.base_fertility()).abs() < 0.02,
-                "soil {soil}"
-            );
-        }
-    }
-
-    #[test]
-    fn a_herd_strips_wild_food_but_not_what_people_planted() {
-        use crate::sim::farming::agriculture::{CropKind, Farm};
-        use crate::sim::farming::plantings::{PlantKind, Planting};
-        for stride in [1, 256] {
-            let mut sim = meadow(30);
-            let orchard = [(205, 205), (210, 205), (205, 210), (210, 210)];
-            for (x, y) in orchard {
-                let mut tree = Planting::new(PlantKind::Orchard);
-                tree.ripe = true;
-                sim.farming.plantings.insert(WorldGrid::idx(x, y) as u32, tree);
-                sim.grid.set(x, y, Tile::Food);
-            }
-            // Ripe plots, one of them on a tile where wild food also came up.
-            let plots = [(207, 208), (208, 208)];
-            for (id, (x, y)) in (1..).zip(plots) {
-                sim.farming.farms.push(Farm {
-                    id,
-                    x,
-                    y,
-                    owner_lineage: "clan".into(),
-                    crop: CropKind::Wheat,
-                    planted_tick: 0,
-                    ready_tick: 1,
-                    harvested: false,
-                    prepared: false,
-                    season_timed: false,
-                    withered: false,
-                });
-            }
-            let wild = |sim: &Simulation| left(sim) - orchard.len();
-            let before = wild(&sim);
-            graze_through_autumn(&mut sim, stride);
-
-            for (x, y) in orchard {
-                assert_eq!(
-                    sim.grid.get(x, y),
-                    Tile::Food,
-                    "stride {stride}: orchard ({x}, {y})"
-                );
-            }
-            let after = wild(&sim);
-            assert!(
-                after * 4 < before * 3,
-                "stride {stride}: the herd left {after} of {before} wild food tiles"
-            );
-            for f in &sim.farming.farms {
-                assert!(
-                    f.is_mature(sim.tick_count),
-                    "stride {stride}: plot {} was eaten",
-                    f.id
-                );
-                let soil = sim.grid.fertility_at(f.x, f.y);
-                assert_eq!(
-                    soil,
-                    Biome::Grassland.base_fertility(),
-                    "stride {stride}: field soil"
-                );
-            }
-            assert!(
-                sim.grid.fertility_at(208, 209) < Biome::Grassland.base_fertility() - 0.03,
-                "stride {stride}: the pasture beside the fields was not worn"
-            );
-        }
-    }
-}
+#[path = "pasture_tests.rs"]
+mod tests;

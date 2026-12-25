@@ -32,7 +32,7 @@ fn chebyshev(a: [i32; 2], b: [i32; 2]) -> i32 {
 pub(crate) fn lineages_that_build_roads(sim: &Simulation) -> HashSet<String> {
     sim.organisms
         .iter()
-        .filter(|o| o.alive && o.discoveries.contains("road_building"))
+        .filter(|o| o.alive && o.knowledge.discoveries().contains("road_building"))
         .map(|o| o.lineage_id.to_string())
         .collect()
 }

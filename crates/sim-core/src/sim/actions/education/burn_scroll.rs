@@ -4,7 +4,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     if !ctx.fire_near {
         return 0.0;
     }
-    if !ctx.org().discoveries.contains("scroll_writing") {
+    if !ctx.org().knowledge.discoveries().contains("scroll_writing") {
         return 0.0;
     }
     let Some(book) = ctx.sim.book_at_hand(ctx.idx, |_| true) else {

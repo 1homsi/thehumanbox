@@ -8,23 +8,44 @@
 use std::path::{Path, PathBuf};
 
 /// Domains that reach others only through ports.
-const ON_PORTS: &[&str] = &["health"];
+const ON_PORTS: &[&str] = &[
+    "health",
+    "knowledge",
+    "wildlife",
+    "farming",
+    "nature",
+    "war",
+    "culture",
+];
+
+const KERNEL: &[&str] = &[
+    "crate::hashing",
+    "crate::intern::Sym",
+    "crate::math",
+    "crate::text",
+    "crate::world::tiles::Tile",
+    "crate::sim::beat",
+    "crate::sim::calendar",
+    "crate::sim::cosmos",
+    "crate::sim::config",
+    "crate::sim::par",
+];
 
 /// Direct changes allowed from outside each domain.
 const FROM_OUTSIDE: &[(&str, usize)] = &[
-    ("culture", 6),
+    ("culture", 0),
     ("divine", 5),
-    ("economy", 3),
-    ("farming", 38),
+    ("economy", 0),
+    ("farming", 0),
     ("health", 0),
-    ("nature", 67),
+    ("nature", 0),
     ("pace", 6),
     ("people", 10),
     ("settlements", 80),
     ("transport", 23),
-    ("tribes", 44),
-    ("war", 50),
-    ("wildlife", 38),
+    ("tribes", 45),
+    ("war", 0),
+    ("wildlife", 0),
     ("wire", 10),
 ];
 
@@ -170,7 +191,13 @@ fn a_domain_on_ports_names_nothing_outside_itself() {
             for (n, line) in text.lines().enumerate() {
                 let code = line.split("//").next().unwrap();
                 assert!(
-                    !code.contains("crate::") && !code.contains("super::super"),
+                    code.match_indices("crate::")
+                        .all(|(at, _)| KERNEL
+                            .iter()
+                            .any(|path| code[at..].strip_prefix(path).is_some_and(
+                                |rest| !rest.starts_with(|c: char| c.is_alphanumeric() || c == '_')
+                            )))
+                        && !code.contains("super::super"),
                     "{}:{} reaches outside sim/{domain}: {line}",
                     path.display(),
                     n + 1

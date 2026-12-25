@@ -342,40 +342,40 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         },
         learning_trace: o.learning_trace.clone(),
         last_reproduced: o.last_reproduced,
-        last_challenged: o.last_challenged,
+        last_challenged: o.conflict.last_challenged(),
         water_ticks: o.water_ticks,
-        lineage_attitudes: o.lineage_attitudes.clone(),
+        lineage_attitudes: o.conflict.attitudes().clone(),
         org_trust: o.org_trust.clone(),
         traits: o.traits.clone(),
         infection: o.sickness.infection(),
         carrying: o.carrying,
         carrying_type: o.carrying_type,
-        vocabulary: if slim && !o.remember_speech {
+        vocabulary: if slim && !o.heritage.remember_speech() {
             Default::default()
         } else {
-            o.vocabulary.clone()
+            o.heritage.vocabulary().clone()
         },
-        remember_speech: o.remember_speech,
+        remember_speech: o.heritage.remember_speech(),
         last_story_tick: o.last_story_tick,
         bedtime_day: o.bedtime_day,
         life_log_legacy: Vec::new(),
         life_log: o.life_log.iter().cloned().collect(),
-        discoveries: o.discoveries.iter().cloned().collect(),
-        discoveries_unused: o.discoveries.days_unused(),
-        discoveries_forgotten: o.discoveries.forgotten(),
-        tongues: o.tongues.clone(),
+        discoveries: o.knowledge.discoveries().iter().cloned().collect(),
+        discoveries_unused: o.knowledge.discoveries().days_unused(),
+        discoveries_forgotten: o.knowledge.discoveries().forgotten(),
+        tongues: o.heritage.tongues().clone(),
         home_x: o.home_x,
         home_y: o.home_y,
         home_furniture: o.home_furniture.clone(),
         home_style_seed: o.home_style_seed,
-        last_experiment_tick: o.last_experiment_tick,
-        tracking_lesson_day: o.tracking_lesson_day,
+        last_experiment_tick: o.knowledge.last_experiment_tick(),
+        tracking_lesson_day: o.hunting.tracking_lesson_day(),
         winter_circle_day: o.winter_circle_day,
         last_coat_tick: o.last_coat_tick,
-        fishing_weir: o.fishing_weir,
-        flood_escape: o.flood_escape.map(|(x, y)| [x, y]),
+        fishing_weir: o.water.weir(),
+        flood_escape: o.water.escape().map(|(x, y)| [x, y]),
         // Someone told how to swim who never has: leaving the zero out would read as an older save.
-        swim: (o.swim > 0.0 || o.discoveries.contains("swimming")).then_some(o.swim),
+        swim: (o.swim > 0.0 || o.knowledge.discoveries().contains("swimming")).then_some(o.swim),
         partner_id: o.partner_id.clone(),
         children_count: o.children_count,
         sex: o.sex.as_str().to_string(),
@@ -442,18 +442,18 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         nursing_until: o.nursing_until,
         fetch_stone_until: o.fetch_stone_until,
         wealth: o.wealth,
-        literacy: o.literacy,
-        schooling_ticks: o.schooling_ticks,
-        university_ticks: o.university_ticks,
-        piety: o.piety,
+        literacy: o.knowledge.literacy(),
+        schooling_ticks: o.knowledge.schooling_ticks(),
+        university_ticks: o.knowledge.university_ticks(),
+        piety: o.heritage.piety(),
         specialty: o.specialty.clone(),
         practice: o.practice.clone(),
         skills: o.skills.to_map(),
         work_feelings: o.skills.feelings_map(),
         work_spots: o.skills.spots_map(),
-        lessons: o.lessons.to_map(),
-        religion_id: o.religion_id.clone(),
-        degrees: o.degrees.clone(),
+        lessons: o.knowledge.lessons().to_map(),
+        religion_id: o.heritage.faith().map(str::to_owned),
+        degrees: o.knowledge.degrees().to_vec(),
         tools: o.tools.clone(),
         gear_worn: o.gear_worn,
         last_mark: o.last_mark.filter(|_| !slim),
@@ -464,7 +464,7 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         cairn_food: o.cairn_food.filter(|_| !slim),
         cairn_false: o.cairn_false.filter(|_| !slim),
         scouted: o.scouted && !slim,
-        snare: o.snare,
+        snare: o.hunting.snare(),
         goods: o.goods.clone(),
         diseases: o.sickness.diseases().to_vec(),
         disease_immunity: o.sickness.immunity().clone(),
@@ -510,9 +510,8 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
     o.q_table = s.q_table;
     o.learning_trace = s.learning_trace;
     o.last_reproduced = s.last_reproduced;
-    o.last_challenged = s.last_challenged;
+    o.conflict = crate::sim::war::Conflict::from_saved(s.last_challenged, s.lineage_attitudes);
     o.water_ticks = s.water_ticks;
-    o.lineage_attitudes = s.lineage_attitudes;
     o.org_trust = s.org_trust;
     o.sickness.set_infection(s.infection);
     o.carrying = s.carrying;
@@ -538,24 +537,25 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
     };
     let mut names = s.discoveries;
     names.sort_unstable();
-    o.discoveries = names.into_iter().collect();
-    o.discoveries
+    *o.knowledge.discoveries_mut() = names.into_iter().collect();
+    o.knowledge
+        .discoveries_mut()
         .restore(&s.discoveries_unused, &s.discoveries_forgotten);
-    o.tongues = s.tongues;
+    o.heritage.restore_speech(s.tongues, s.remember_speech);
     if s.home_x != 0.0 || s.home_y != 0.0 {
         o.home_x = s.home_x;
         o.home_y = s.home_y;
     }
     o.home_furniture = s.home_furniture;
     o.home_style_seed = s.home_style_seed;
-    o.last_experiment_tick = s.last_experiment_tick;
-    o.tracking_lesson_day = s.tracking_lesson_day;
+    o.knowledge.experimented(s.last_experiment_tick);
+    o.hunting.tracked(s.tracking_lesson_day);
     o.winter_circle_day = s.winter_circle_day;
     o.last_coat_tick = s.last_coat_tick;
-    o.fishing_weir = s.fishing_weir;
-    o.flood_escape = s.flood_escape.map(|[x, y]| (x, y));
+    o.water.set_weir(s.fishing_weir);
+    o.water.flee_to(s.flood_escape.map(|[x, y]| (x, y)));
     // Swimmers saved before ability was kept knew how, and no more than that.
-    let knew = o.discoveries.contains("swimming");
+    let knew = o.knowledge.discoveries().contains("swimming");
     o.swim = s.swim.unwrap_or(if knew { 0.4 } else { 0.0 }).clamp(0.0, 1.0);
     o.partner_id = s.partner_id;
     o.children_count = s.children_count;
@@ -581,7 +581,7 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
     o.aspiration = s.aspiration;
     o.orphaned_tick = s.orphaned_tick;
     o.guardian_id = s.guardian_id;
-    o.snare = s.snare;
+    o.hunting.set_snare(s.snare);
     o.sleep_debt = s.sleep_debt;
     o.directive = s.directive;
     o.directive_until = s.directive_until;
@@ -623,18 +623,16 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
         o.nursing_until = s.nursing_until;
         o.fetch_stone_until = s.fetch_stone_until;
         o.wealth = s.wealth;
-        o.literacy = s.literacy;
-        o.schooling_ticks = s.schooling_ticks;
-        o.university_ticks = s.university_ticks;
-        o.piety = s.piety;
+        o.knowledge
+            .restore_education(s.literacy, s.schooling_ticks, s.university_ticks, s.degrees);
+        o.heritage.devotion(s.piety);
         o.specialty = s.specialty;
         o.practice = s.practice;
         o.skills = crate::organism::skills::Skills::from_map(&s.skills);
         o.skills.set_feelings_from_map(&s.work_feelings);
         o.skills.set_spots_from_map(&s.work_spots);
-        o.lessons = crate::organism::lessons::Lessons::from_map(&s.lessons);
-        o.religion_id = s.religion_id;
-        o.degrees = s.degrees;
+        *o.knowledge.lessons_mut() = crate::organism::lessons::Lessons::from_map(&s.lessons);
+        o.heritage.follow(s.religion_id);
         o.tools = s.tools;
         o.gear_worn = s.gear_worn;
         o.last_mark = s.last_mark;
@@ -652,11 +650,12 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
     }
     if needs_vocab {
         let mut voc_rng = rand_chacha::ChaCha8Rng::seed_from_u64(vocab_seed);
-        o.vocabulary = crate::organism::vocabulary::Vocabulary::generate(&mut voc_rng);
+        o.heritage
+            .adopt_words(crate::organism::vocabulary::Vocabulary::generate(&mut voc_rng));
     } else {
-        o.vocabulary = saved_vocab;
+        o.heritage.adopt_words(saved_vocab);
     }
-    o.remember_speech = s.remember_speech;
+
     o
 }
 

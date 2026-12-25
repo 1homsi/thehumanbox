@@ -3,7 +3,7 @@ use super::{start_project, ProjectSpec};
 use crate::sim::settlements::buildings::BuildingKind;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if !ctx.org().discoveries.contains("chronicle") {
+    if !ctx.org().knowledge.discoveries().contains("chronicle") {
         return 0.0;
     }
     start_project(

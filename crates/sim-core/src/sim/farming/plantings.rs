@@ -2,13 +2,10 @@
 //! their own (faster in the rain, slower in a drought or on poor ground),
 //! ripen into food anyone can eat, and regrow once eaten. Saplings grow up
 //! into forest. Fire, flood and new buildings destroy them.
-use crate::sim::nature::world_events::push_event;
-use crate::sim::simulation::Simulation;
-use crate::world::{
-    grid::{WorldGrid, WIDTH},
-    tiles::{Biome, Tile},
-};
-use rand::RngExt;
+
+use super::ports::*;
+use crate::world::tiles::Tile;
+
 use serde::{Deserialize, Serialize};
 
 /// Plantings advance in steps this many ticks apart.
@@ -199,9 +196,9 @@ fn species_biome(kind: PlantKind, biome: Biome) -> Biome {
 }
 
 /// Whether water lies within `r` tiles of a point (palms need it).
-fn near_water(grid: &WorldGrid, x: i32, y: i32, r: i32) -> bool {
+fn near_water(grid: &impl Soil, x: i32, y: i32, r: i32) -> bool {
     (-r..=r).any(|dy| {
-        (-r..=r).any(|dx| WorldGrid::in_bounds(x + dx, y + dy) && grid.get(x + dx, y + dy) == Tile::Water)
+        (-r..=r).any(|dx| Map::in_bounds(x + dx, y + dy) && grid.get(x + dx, y + dy) == Tile::Water)
     })
 }
 
@@ -231,7 +228,7 @@ fn forest_for(biome: Biome) -> Biome {
     }
 }
 
-impl Simulation {
+impl<W: Countryside> Turn<'_, W> {
     /// Plant inside the radius. Crops fill every tile, orchards every
     /// other tile, saplings a loose scatter so a planted wood looks wild.
     pub(crate) fn plant(&mut self, x: i32, y: i32, kind: PlantKind, radius: i32) -> usize {
@@ -243,35 +240,35 @@ impl Simulation {
                     continue;
                 }
                 let (nx, ny) = (x + dx, y + dy);
-                if !WorldGrid::in_bounds(nx, ny) || !plantable(self.grid.get(nx, ny)) {
+                if !Map::in_bounds(nx, ny) || !plantable(self.world.soil().get(nx, ny)) {
                     continue;
                 }
-                if kind == PlantKind::Palm && !near_water(&self.grid, nx, ny, 4) {
+                if kind == PlantKind::Palm && !near_water(self.world.soil(), nx, ny, 4) {
                     continue;
                 }
-                if kind == PlantKind::Mushroom && !shaded(self.grid.biome_at(nx, ny)) {
+                if kind == PlantKind::Mushroom && !shaded(self.world.soil().biome_at(nx, ny)) {
                     continue;
                 }
                 let spaced = match kind {
                     PlantKind::Crop => true,
                     PlantKind::Orchard => (nx + ny) % 2 == 0,
                     PlantKind::Sapling | PlantKind::Oak | PlantKind::Pine => {
-                        r == 0 || self.rng.random::<f32>() < 0.45
+                        r == 0 || self.world.roll() < 0.45
                     }
                     PlantKind::Palm => (nx + ny) % 3 == 0,
-                    PlantKind::Flower => r == 0 || self.rng.random::<f32>() < 0.7,
+                    PlantKind::Flower => r == 0 || self.world.roll() < 0.7,
                     PlantKind::Berry => (nx + ny) % 2 == 0,
-                    PlantKind::Mushroom => r == 0 || self.rng.random::<f32>() < 0.5,
+                    PlantKind::Mushroom => r == 0 || self.world.roll() < 0.5,
                 };
                 if !spaced || self.farming.plantings.len() >= MAX_PLANTINGS {
                     continue;
                 }
-                let i = WorldGrid::idx(nx, ny) as u32;
+                let i = Map::idx(nx, ny) as u32;
                 if self.farming.plantings.get(&i).is_some_and(|p| p.kind == kind) {
                     continue;
                 }
-                if self.grid.get(nx, ny) == Tile::Food {
-                    self.grid.set(nx, ny, Tile::Grass);
+                if self.world.soil().get(nx, ny) == Tile::Food {
+                    self.world.soil_mut().set(nx, ny, Tile::Grass);
                 }
                 self.farming.plantings.insert(i, Planting::new(kind));
                 planted += 1;
@@ -358,16 +355,16 @@ impl Simulation {
         if self.farming.plantings.is_empty() || !crate::sim::beat::falls(self.tick_count, PLANT_STEP_TICKS) {
             return;
         }
-        let wet = self.nature.weather.kind >= 1 || self.tick_count < self.nature.weather.wet_until;
-        let weather = if self.nature.drought.active {
+        let wet = self.world.wet();
+        let weather = if self.world.drought() {
             0.3
         } else if wet {
             1.6
         } else {
             1.0
         };
-        let season_name = self.season();
-        let hard_winter = self.nature.hard_winter;
+        let season_name = self.world.season();
+        let hard_winter = self.world.hard_winter();
         let mut dead: Vec<u32> = Vec::new();
         let mut eaten: Vec<(i32, i32)> = Vec::new();
         let mut forests = 0;
@@ -375,12 +372,12 @@ impl Simulation {
         let keys: Vec<u32> = self.farming.plantings.keys().copied().collect();
         for i in keys {
             let (x, y) = xy(i);
-            let tile = self.grid.get(x, y);
+            let tile = self.world.soil().get(x, y);
             if destroys(tile) {
                 dead.push(i);
                 continue;
             }
-            let biome = self.grid.biome_at(x, y);
+            let biome = self.world.soil().biome_at(x, y);
             let Some(p) = self.farming.plantings.get_mut(&i) else {
                 continue;
             };
@@ -388,7 +385,7 @@ impl Simulation {
             let winter = season_name == "scarcity";
             if p.kind == PlantKind::Flower && p.ripe {
                 // Blooms last until the cold, then die back to the root.
-                if winter && self.rng.random::<f32>() < 0.02 {
+                if winter && self.world.roll() < 0.02 {
                     p.ripe = false;
                     p.growth = 0;
                     changed = true;
@@ -398,8 +395,8 @@ impl Simulation {
             if p.ripe {
                 if tile == Tile::Food {
                     // Produce left in the field through winter rots away.
-                    if winter && !p.kind.is_tree() && self.rng.random::<f32>() < 0.003 {
-                        self.grid.set(x, y, Tile::Grass);
+                    if winter && !p.kind.is_tree() && self.world.roll() < 0.003 {
+                        self.world.soil_mut().set(x, y, Tile::Grass);
                         p.ripe = false;
                         p.growth = p.kind.regrow_from();
                         changed = true;
@@ -415,7 +412,7 @@ impl Simulation {
                 continue;
             }
             // A hard winter's frost kills fields that have not ripened.
-            if winter && hard_winter && p.kind == PlantKind::Crop && self.rng.random::<f32>() < 0.01 {
+            if winter && hard_winter && p.kind == PlantKind::Crop && self.world.roll() < 0.01 {
                 dead.push(i);
                 continue;
             }
@@ -435,10 +432,10 @@ impl Simulation {
             ]
             .iter()
             .any(|&(dx, dy)| {
-                WorldGrid::in_bounds(x + dx, y + dy) && self.grid.get(x + dx, y + dy) == Tile::Water
+                Map::in_bounds(x + dx, y + dy) && self.world.soil().get(x + dx, y + dy) == Tile::Water
             });
             let water = if near_water { 1.3 } else { 1.0 };
-            let soil = 0.6 + self.grid.fertility[i as usize].clamp(0.0, 1.0) * 0.6;
+            let soil = 0.6 + self.world.soil().fertility(i as usize).clamp(0.0, 1.0) * 0.6;
             let step = 10.0 * weather * season * water * soil * biome_growth(biome);
             p.growth = p.growth.saturating_add(step.round().max(1.0) as u16);
             if p.growth < p.kind.ripe_at() {
@@ -449,15 +446,18 @@ impl Simulation {
             match p.kind {
                 PlantKind::Crop | PlantKind::Orchard | PlantKind::Berry | PlantKind::Mushroom => {
                     p.ripe = true;
-                    self.grid.set(x, y, Tile::Food);
+                    self.world.soil_mut().set(x, y, Tile::Food);
                 }
                 PlantKind::Flower => p.ripe = true,
                 PlantKind::Sapling | PlantKind::Oak | PlantKind::Pine | PlantKind::Palm => {
                     let idx = i as usize;
-                    self.grid.biome[idx] = species_biome(p.kind, biome) as u8;
-                    self.grid.fertility[idx] = self.grid.fertility[idx].max(0.7);
+                    self.world
+                        .soil_mut()
+                        .change_biome(idx, species_biome(p.kind, biome) as u8);
+                    let fertile = self.world.soil().fertility(idx).max(0.7);
+                    self.world.soil_mut().set_fertility(idx, fertile);
                     if tile != Tile::Grass {
-                        self.grid.set(x, y, Tile::Grass);
+                        self.world.soil_mut().set(x, y, Tile::Grass);
                     }
                     dead.push(i);
                     forests += 1;
@@ -475,19 +475,13 @@ impl Simulation {
             self.flowers_cheer();
         }
         if forests >= 6 {
-            push_event(
-                &mut self.events,
-                self.tick_count,
-                "bless",
-                "the gods",
-                "a planted wood grew tall",
-            );
+            self.world.event("bless", "the gods", "a planted wood grew tall");
         }
         self.learn_farming_from(&eaten);
     }
 
     /// People near blooming flowers grow a little happier.
-    fn flowers_cheer(&mut self) {
+    pub(crate) fn flowers_cheer(&mut self) {
         let blooms: std::collections::BTreeSet<u32> = self
             .farming
             .plantings
@@ -498,17 +492,16 @@ impl Simulation {
         if blooms.is_empty() {
             return;
         }
-        for o in self.organisms.iter_mut().filter(|o| o.alive) {
-            let (ox, oy) = (o.x as i32, o.y as i32);
+        for o in self.world.people_mut().iter_mut().filter(|o| o.alive()) {
+            let (ox, oy) = (o.x() as i32, o.y() as i32);
             let near = (-3..=3).any(|dy| {
                 (-3..=3).any(|dx| {
                     let (x, y) = (ox + dx, oy + dy);
-                    WorldGrid::in_bounds(x, y) && blooms.contains(&(WorldGrid::idx(x, y) as u32))
+                    Map::in_bounds(x, y) && blooms.contains(&(Map::idx(x, y) as u32))
                 })
             });
             if near {
-                o.hope = (o.hope + 0.02).min(1.0);
-                o.comfort = (o.comfort + 0.02).min(1.0);
+                o.cheer((o.hope() + 0.02).min(1.0), (o.comfort() + 0.02).min(1.0));
             }
         }
     }
@@ -516,187 +509,28 @@ impl Simulation {
     /// Tribes that eat from the gods' fields may learn to farm themselves.
     fn learn_farming_from(&mut self, eaten: &[(i32, i32)]) {
         for &(x, y) in eaten {
-            if self.rng.random::<f32>() > 0.04 {
+            if self.world.roll() > 0.04 {
                 continue;
             }
-            let Some(o) = self
-                .organisms
-                .iter_mut()
-                .find(|o| o.alive && (o.x - x as f32).abs() <= 2.0 && (o.y - y as f32).abs() <= 2.0)
+            let Some(o) =
+                self.world.people_mut().iter_mut().find(|o| {
+                    o.alive() && (o.x() - x as f32).abs() <= 2.0 && (o.y() - y as f32).abs() <= 2.0
+                })
             else {
                 continue;
             };
-            if o.discoveries.contains("agriculture") {
+            if o.knows("agriculture") {
                 continue;
             }
-            o.discoveries.insert("agriculture".to_string());
+            o.learn("agriculture");
             o.think("the gods' fields taught me to sow", self.tick_count);
-            let who = o.name.clone();
-            push_event(
-                &mut self.events,
-                self.tick_count,
-                "discovery",
-                &who,
-                "learned to farm from the gods' fields",
-            );
+            let who = o.name().to_owned();
+            self.world
+                .event("discovery", &who, "learned to farm from the gods' fields");
         }
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn flat_sim() -> Simulation {
-        let mut sim = Simulation::new(7);
-        for y in 80..120 {
-            for x in 80..120 {
-                sim.grid.set(x, y, Tile::Grass);
-                let i = WorldGrid::idx(x, y);
-                sim.grid.biome[i] = Biome::Grassland as u8;
-                sim.grid.fertility[i] = 0.8;
-            }
-        }
-        sim.organisms.clear();
-        sim.farming.plantings.clear();
-        sim.nature.drought.active = false;
-        sim
-    }
-
-    fn run(sim: &mut Simulation, steps: u64) {
-        for _ in 0..steps {
-            sim.tick_count += PLANT_STEP_TICKS;
-            sim.tick_plantings();
-        }
-    }
-
-    #[test]
-    fn crops_ripen_into_food_and_regrow_after_eating() {
-        let mut sim = flat_sim();
-        assert!(sim.apply_command_json(r#"{"cmd":"plant","x":100,"y":100,"kind":"crop","radius":2}"#));
-        let i = WorldGrid::idx(100, 100) as u32;
-        assert_eq!(sim.farming.plantings[&i].stage(), 0);
-        run(&mut sim, 120);
-        assert!(sim.farming.plantings[&i].ripe);
-        assert_eq!(sim.grid.get(100, 100), Tile::Food);
-        // Eaten: the tile goes back to grass and the field starts over.
-        sim.grid.set(100, 100, Tile::Grass);
-        run(&mut sim, 1);
-        let p = &sim.farming.plantings[&i];
-        assert!(!p.ripe);
-        assert_eq!(p.harvests, 1);
-    }
-
-    #[test]
-    fn saplings_grow_into_forest_and_fire_kills_plantings() {
-        let mut sim = flat_sim();
-        assert!(sim.apply_command_json(r#"{"cmd":"plant","x":90,"y":90,"kind":"sapling","radius":0}"#));
-        assert!(sim.apply_command_json(r#"{"cmd":"plant","x":110,"y":110,"kind":"crop","radius":0}"#));
-        sim.grid.set(110, 110, Tile::Fire);
-        run(&mut sim, 400);
-        assert_eq!(sim.grid.biome_at(90, 90), Biome::Forest);
-        assert!(sim.farming.plantings.is_empty());
-    }
-
-    #[test]
-    fn harvest_ripens_and_blight_withers_plantings() {
-        let mut sim = flat_sim();
-        assert!(sim.apply_command_json(r#"{"cmd":"plant","x":100,"y":100,"kind":"orchard","radius":3}"#));
-        let n = sim.farming.plantings.len();
-        assert!(n > 4);
-        sim.ripen_plantings(100, 100, 3);
-        run(&mut sim, 1);
-        assert!(sim.farming.plantings.values().all(|p| p.ripe));
-        assert_eq!(sim.wither_plantings(100, 100, 3), n);
-    }
-
-    #[test]
-    fn frost_kills_crops_but_not_trees_and_meteors_kill_both() {
-        let mut sim = flat_sim();
-        sim.apply_command_json(r#"{"cmd":"plant","x":95,"y":95,"kind":"crop","radius":1}"#);
-        sim.apply_command_json(r#"{"cmd":"plant","x":97,"y":95,"kind":"orchard","radius":0}"#);
-        sim.apply_command_json(r#"{"cmd":"blizzard","x":96,"y":95,"radius":4}"#);
-        assert!(sim
-            .farming
-            .plantings
-            .values()
-            .all(|p| p.kind == PlantKind::Orchard));
-        assert_eq!(sim.farming.plantings.len(), 1);
-        sim.apply_command_json(r#"{"cmd":"meteor","x":97,"y":95,"radius":2}"#);
-        assert!(sim.farming.plantings.is_empty());
-    }
-
-    #[test]
-    fn crops_wait_out_winter_and_a_hard_winter_kills_unripe_fields() {
-        use crate::sim::config::SEASON_LENGTH;
-        let mut sim = flat_sim();
-        sim.apply_command_json(r#"{"cmd":"plant","x":100,"y":100,"kind":"crop","radius":2}"#);
-        sim.apply_command_json(r#"{"cmd":"plant","x":110,"y":100,"kind":"sapling","radius":0}"#);
-        let crop = WorldGrid::idx(100, 100) as u32;
-        let tree = WorldGrid::idx(110, 100) as u32;
-        // Midwinter in an ordinary year: crops stand still, the tree grows.
-        sim.tick_count = SEASON_LENGTH * 2;
-        for _ in 0..30 {
-            sim.tick_count += PLANT_STEP_TICKS;
-            sim.tick_plantings();
-        }
-        assert_eq!(sim.farming.plantings[&crop].growth, 0);
-        assert!(sim.farming.plantings[&tree].growth > 0);
-        // A hard winter's frost kills the unripe field.
-        sim.nature.hard_winter = true;
-        let fields = sim
-            .farming
-            .plantings
-            .values()
-            .filter(|p| p.kind == PlantKind::Crop)
-            .count();
-        for _ in 0..250 {
-            sim.tick_count += PLANT_STEP_TICKS;
-            sim.tick_plantings();
-        }
-        let left = sim
-            .farming
-            .plantings
-            .values()
-            .filter(|p| p.kind == PlantKind::Crop)
-            .count();
-        assert!(
-            left * 4 < fields,
-            "{left} of {fields} fields survived a hard winter"
-        );
-    }
-
-    #[test]
-    fn flowers_bloom_cheer_people_nearby_and_wilt_in_winter() {
-        use crate::sim::config::SEASON_LENGTH;
-        let mut sim = flat_sim();
-        sim.apply_command_json(r#"{"cmd":"plant","x":100,"y":100,"kind":"flowers","radius":0}"#);
-        let i = WorldGrid::idx(100, 100) as u32;
-        run(&mut sim, 40);
-        assert!(sim.farming.plantings[&i].ripe, "in bloom");
-        assert_eq!(sim.grid.get(100, 100), Tile::Grass, "flowers are not food");
-        let mut fresh = Simulation::new(7);
-        let mut person = fresh.organisms.remove(0);
-        person.x = 101.0;
-        person.y = 100.0;
-        person.hope = 0.2;
-        person.alive = true;
-        sim.organisms.push(person);
-        sim.flowers_cheer();
-        assert!(sim.organisms[0].hope > 0.2);
-        // Winter takes the blooms.
-        sim.tick_count = SEASON_LENGTH * 2;
-        run(&mut sim, 300);
-        assert!(!sim.farming.plantings[&i].ripe);
-    }
-
-    #[test]
-    fn plantings_survive_save_and_load() {
-        let mut sim = flat_sim();
-        sim.apply_command_json(r#"{"cmd":"plant","x":100,"y":100,"kind":"crop","radius":1}"#);
-        run(&mut sim, 10);
-        let json = serde_json::to_string(&sim.to_save_state()).expect("save");
-        let loaded = Simulation::from_save(7, serde_json::from_str(&json).expect("load"));
-        assert_eq!(loaded.farming.plantings, sim.farming.plantings);
-    }
-}
+#[path = "plantings_tests.rs"]
+mod tests;

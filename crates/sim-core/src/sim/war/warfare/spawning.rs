@@ -25,17 +25,17 @@ pub const RAID_ATTITUDE_THRESHOLD: f32 = -0.45;
 /// Before, the first member in the list spoke for everyone, so a single
 /// person's grudge could send the whole tribe raiding.
 pub fn tribe_mood(
-    organisms: &[crate::organism::organism::Organism],
+    organisms: &[impl Combatant],
     members: &[usize],
 ) -> std::collections::BTreeMap<crate::intern::Sym, f32> {
     let mut sums: crate::hashing::FxHashMap<usize, (crate::intern::Sym, f32)> = Default::default();
-    let alive: Vec<&crate::organism::organism::Organism> = members
+    let alive: Vec<_> = members
         .iter()
         .map(|&i| &organisms[i])
-        .filter(|o| o.alive)
+        .filter(|o| o.alive())
         .collect();
     for o in &alive {
-        for (lid, &att) in &o.lineage_attitudes {
+        for (lid, &att) in o.conflict().attitudes() {
             sums.entry(lid.addr()).or_insert((*lid, 0.0)).1 += att;
         }
     }
@@ -47,11 +47,11 @@ pub const RAID_MIN_POP: usize = 8;
 pub fn try_spawn_raids(
     tick: u64,
     rng: &mut rand_chacha::ChaCha8Rng,
-    organisms: &[crate::organism::organism::Organism],
+    organisms: &[impl Combatant],
     _territory: &HashMap<crate::intern::Sym, HashSet<(i32, i32)>>,
     treaties: &[Treaty],
     active_battles: &[Battle],
-    events: &mut std::collections::VecDeque<crate::sim::simulation::Event>,
+    events: &mut impl Dispatches,
     minds: &WarMinds<'_>,
     reasons: &mut Vec<(String, CasusBelli)>,
 ) -> Vec<Battle> {
@@ -63,11 +63,11 @@ pub fn try_spawn_raids(
 
     let mut pop_per_lineage: HashMap<String, Vec<usize>> = HashMap::default();
     for (i, o) in organisms.iter().enumerate() {
-        if !o.alive {
+        if !o.alive() {
             continue;
         }
         pop_per_lineage
-            .entry(o.lineage_id.to_string())
+            .entry(o.lineage_id().to_string())
             .or_default()
             .push(i);
     }
@@ -176,15 +176,13 @@ pub fn try_spawn_raids(
         already_engaged.insert(a_lid.clone());
         already_engaged.insert(b_lid.clone());
         reasons.push((id.clone(), why));
-        push_event(
-            events,
+        events.event(
             tick,
             "raid_started",
             a_lid,
             &format!("raid against {} at ({},{})", b_lid, loc.0, loc.1),
         );
-        push_event(
-            events,
+        events.event(
             tick,
             "battle_began",
             &id,
@@ -203,11 +201,11 @@ pub const BORDER_WAR_BORDER_OVERLAP_MIN: usize = 6;
 pub fn try_spawn_border_wars(
     tick: u64,
     rng: &mut rand_chacha::ChaCha8Rng,
-    organisms: &[crate::organism::organism::Organism],
+    organisms: &[impl Combatant],
     territory: &HashMap<crate::intern::Sym, HashSet<(i32, i32)>>,
     treaties: &[Treaty],
     active_battles: &[Battle],
-    events: &mut std::collections::VecDeque<crate::sim::simulation::Event>,
+    events: &mut impl Dispatches,
     minds: &WarMinds<'_>,
     reasons: &mut Vec<(String, CasusBelli)>,
 ) -> Vec<Battle> {
@@ -219,11 +217,11 @@ pub fn try_spawn_border_wars(
 
     let mut pop_per_lineage: HashMap<String, Vec<usize>> = HashMap::default();
     for (i, o) in organisms.iter().enumerate() {
-        if !o.alive {
+        if !o.alive() {
             continue;
         }
         pop_per_lineage
-            .entry(o.lineage_id.to_string())
+            .entry(o.lineage_id().to_string())
             .or_default()
             .push(i);
     }
@@ -353,8 +351,7 @@ pub fn try_spawn_border_wars(
             already_engaged.insert(a_lid.clone());
             already_engaged.insert(b_lid.clone());
             reasons.push((id.clone(), why));
-            push_event(
-                events,
+            events.event(
                 tick,
                 "war_declared",
                 a_lid,
@@ -367,8 +364,7 @@ pub fn try_spawn_border_wars(
                     loc.1
                 ),
             );
-            push_event(
-                events,
+            events.event(
                 tick,
                 "battle_began",
                 &id,
@@ -387,16 +383,16 @@ pub fn try_spawn_border_wars(
     out
 }
 
-pub(crate) fn lineage_centroid(organisms: &[crate::organism::organism::Organism], lid: &str) -> (i32, i32) {
+pub(crate) fn lineage_centroid(organisms: &[impl Combatant], lid: &str) -> (i32, i32) {
     let mut sx = 0.0f32;
     let mut sy = 0.0f32;
     let mut n = 0.0f32;
     for o in organisms {
-        if !o.alive || o.lineage_id != lid {
+        if !o.alive() || o.lineage_id() != lid {
             continue;
         }
-        sx += o.x;
-        sy += o.y;
+        sx += o.x();
+        sy += o.y();
         n += 1.0;
     }
     if n < 0.5 {
@@ -407,7 +403,7 @@ pub(crate) fn lineage_centroid(organisms: &[crate::organism::organism::Organism]
 }
 
 pub(crate) fn pick_combatants(
-    organisms: &[crate::organism::organism::Organism],
+    organisms: &[impl Combatant],
     pop_per_lineage: &HashMap<String, Vec<usize>>,
     lid: &str,
     n: usize,
@@ -418,11 +414,11 @@ pub(crate) fn pick_combatants(
     let mut ids: Vec<(String, f32)> = match pop_per_lineage.get(lid) {
         Some(v) => v
             .iter()
-            .filter(|&&i| organisms[i].alive && organisms[i].age_stage().can_combat())
+            .filter(|&&i| organisms[i].alive() && organisms[i].can_combat())
             .map(|&i| {
-                let dx = organisms[i].x - near.0 as f32;
-                let dy = organisms[i].y - near.1 as f32;
-                (organisms[i].id.to_string(), (dx * dx + dy * dy).sqrt())
+                let dx = organisms[i].x() - near.0 as f32;
+                let dy = organisms[i].y() - near.1 as f32;
+                (organisms[i].id().to_string(), (dx * dx + dy * dy).sqrt())
             })
             .collect(),
         None => return Vec::new(),
@@ -433,4 +429,14 @@ pub(crate) fn pick_combatants(
     chosen.shuffle(rng);
     chosen.truncate(take);
     chosen
+}
+
+pub(crate) fn pick_from(
+    (people, rng): (&[impl Combatant], &mut rand_chacha::ChaCha8Rng),
+    members: &HashMap<String, Vec<usize>>,
+    lid: &str,
+    n: usize,
+    near: Place,
+) -> Vec<String> {
+    pick_combatants(people, members, lid, n, near, rng)
 }

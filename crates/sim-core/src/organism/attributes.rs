@@ -352,7 +352,7 @@ fn earned_by_discovery() -> &'static [(Vec<u32>, &'static str)] {
 }
 
 pub fn check_earned_attributes(org: &mut Organism) -> bool {
-    let disc = &org.discoveries;
+    let disc = org.knowledge.discoveries();
     let attrs = &mut org.attributes;
     let prev = attrs.len();
 
@@ -561,7 +561,7 @@ pub fn check_earned_attributes(org: &mut Organism) -> bool {
         attrs.insert("hollow".into());
     }
     // Bitter: many hostile attitudes + high aggression drift
-    let hostile_count = org.lineage_attitudes.values().filter(|&&v| v < -0.35).count();
+    let hostile_count = org.conflict.attitudes().values().filter(|&&v| v < -0.35).count();
     if hostile_count >= 3 {
         attrs.insert("bitter".into());
     }
@@ -602,7 +602,7 @@ pub fn check_earned_attributes(org: &mut Organism) -> bool {
         attrs.insert("silver-tongued".into());
     }
     // Positive attitudes - friend-of-many-tribes
-    let ally_count = org.lineage_attitudes.values().filter(|&&v| v >= 0.30).count();
+    let ally_count = org.conflict.attitudes().values().filter(|&&v| v >= 0.30).count();
     if ally_count >= 3 {
         attrs.insert("bridge-builder".into());
     }
@@ -672,7 +672,7 @@ mod earned_tests {
             for name in names {
                 let mut org = person();
                 assert!(!org.attributes.contains(attribute));
-                org.discoveries.insert((*name).to_string());
+                org.knowledge.discoveries_mut().insert((*name).to_string());
                 check_earned_attributes(&mut org);
                 assert!(
                     org.attributes.contains(attribute),
@@ -685,8 +685,8 @@ mod earned_tests {
     #[test]
     fn a_discovery_lost_again_no_longer_earns_its_attribute() {
         let mut org = person();
-        org.discoveries.insert("bow".to_string());
-        org.discoveries.remove("bow");
+        org.knowledge.discoveries_mut().insert("bow".to_string());
+        org.knowledge.discoveries_mut().remove("bow");
         check_earned_attributes(&mut org);
         assert!(!org.attributes.contains("archer"));
     }

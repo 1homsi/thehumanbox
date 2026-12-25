@@ -305,9 +305,7 @@ impl Simulation {
             .map(|c| around(c, 13, 3));
         let gather = self
             .culture
-            .evening_places
-            .get(lineage)
-            .copied()
+            .gathering_for(lineage)
             .map(|p| around(p, 15, IN_CROWD));
         let school = match group {
             Group::Child => self.school_for(lineage, home),
@@ -315,7 +313,7 @@ impl Simulation {
         };
         let festival = self
             .culture
-            .festivals
+            .festivals()
             .iter()
             .find(|f| f.lineage_id == lineage)
             .map(|f| around((f.center[0], f.center[1]), 17, 4));
@@ -378,7 +376,7 @@ impl Simulation {
         if usual == Skill::Farming {
             return self
                 .farming
-                .farms
+                .farms()
                 .iter()
                 .filter(|f| f.owner_lineage == o.lineage_id && !f.withered)
                 .map(|f| (f.x, f.y))
@@ -462,7 +460,7 @@ impl Simulation {
     pub(crate) fn pastime(&self, idx: usize) -> Option<crate::organism::mind::Intent> {
         use crate::organism::mind::{Intent, Purpose};
         let tick = self.tick_count;
-        if self.is_night() || self.nature.weather.kind >= 2 {
+        if self.is_night() || self.nature.weather().kind >= 2 {
             return None;
         }
         let o = &self.organisms[idx];
@@ -596,7 +594,7 @@ impl Simulation {
         if let Some(step) = self.water_stop(o, here) {
             return Some(step);
         }
-        let activity = if self.nature.weather.kind >= 2 {
+        let activity = if self.nature.weather().kind >= 2 {
             Activity::Sleep
         } else {
             r.activity_at(phase)
@@ -835,7 +833,7 @@ mod tests {
             }
         }
         sim.tick_count = 5 * DAY_LENGTH + 200;
-        sim.nature.weather.kind = 0;
+        sim.nature.weather_mut().kind = 0;
         let o = &mut sim.organisms[0];
         o.alive = true;
         o.x = 100.0;
@@ -978,7 +976,7 @@ mod tests {
         sim.organisms[0].energy = 0.3;
         assert!(sim.pastime(0).is_none());
         sim.organisms[0].energy = 0.9;
-        sim.nature.weather.kind = 2;
+        sim.nature.weather_mut().kind = 2;
         assert!(sim.pastime(0).is_none());
     }
 

@@ -3,17 +3,13 @@ use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
 
-use crate::sim::economy::goods::{is_land_good, PriceTable, Trade};
-use crate::sim::nature::world_events::push_event;
-use crate::sim::settlements::snapshots as settlements;
-use crate::sim::simulation::Simulation;
-use crate::sim::war::warfare::TreatyKind;
-use crate::world::grid::{TrailKind, HEIGHT, WIDTH};
+use super::goods::{is_land_good, PriceTable, Trade};
+use super::ports::{Age, Carrier, Diplomacy, News, Relations, Roads, Town, Trader, Workforce};
+use super::Economy;
 
 mod delivery;
 mod dispatch;
 mod market;
-use market::market_square;
 mod merchants;
 mod model;
 mod routes;
@@ -22,11 +18,18 @@ mod specialty;
 mod tests;
 mod upkeep;
 
-pub use delivery::*;
-pub use dispatch::*;
-use merchants::*;
-pub use merchants::{route_has_agreement, route_is_embargoed};
+pub(crate) use delivery::*;
+pub(crate) use dispatch::*;
+pub(crate) use market::*;
+pub(crate) use merchants::*;
 pub use model::*;
-pub use routes::*;
-pub use specialty::{specialty_good_of, specialty_town, SPECIALTY_BONUS};
-pub use upkeep::*;
+pub(crate) use routes::*;
+pub(crate) use specialty::*;
+pub(crate) use upkeep::*;
+
+/// Everything trade asks of the world.
+pub(crate) trait Market:
+    Workforce + Trader + Carrier + Roads + Relations + Diplomacy + Town + News
+{
+}
+impl<T: Workforce + Trader + Carrier + Roads + Relations + Diplomacy + Town + News> Market for T {}

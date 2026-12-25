@@ -1,46 +1,27 @@
 use super::*;
+use crate::intern::Sym;
 
-pub(crate) fn cargo_candidate(sim: &Simulation, actor_idx: usize) -> Option<(String, u32)> {
-    let actor = sim.organisms.get(actor_idx)?;
-    let mut candidates = vec![
-        ("wood".to_string(), u32::from(actor.inv_wood), 0u8),
-        ("stone".to_string(), u32::from(actor.inv_stone), 1u8),
-        (
-            "food".to_string(),
-            u32::from(
-                actor
-                    .inv_food
-                    .saturating_sub(if actor.energy < 0.45 { 2 } else { 1 }),
-            ),
-            2u8,
-        ),
-        (
-            "water".to_string(),
-            u32::from(actor.inv_water.saturating_sub(1)),
-            3u8,
-        ),
+/// What someone could spare for a caravan: the good they have most of, and how much of it goes.
+pub(crate) fn cargo_candidate(world: &impl Market, who: usize) -> Option<(String, u32)> {
+    let keep = if world.energy(who) < 0.45 { 2 } else { 1 };
+    let staples = [
+        ("wood", 0, 0u8),
+        ("stone", 0, 1),
+        ("food", keep, 2),
+        ("water", 1, 3),
     ];
-    let mut tool_names: Vec<&String> = actor
-        .tools
-        .keys()
-        .filter(|name| name.as_str() != "winter_provisions")
+    let mut candidates: Vec<(String, u32, u8)> = staples
+        .into_iter()
+        .map(|(good, keep, rank)| {
+            (
+                good.to_string(),
+                world.stock(who, good).saturating_sub(keep),
+                rank,
+            )
+        })
         .collect();
-    tool_names.sort();
-    candidates.extend(
-        actor
-            .goods
-            .iter()
-            .map(|(name, &count)| (name.clone(), u32::from(count), 5u8)),
-    );
-    candidates.extend(tool_names.into_iter().map(|name| {
-        (
-            name.clone(),
-            // The gear they work with stays with them.
-            u32::from(actor.tools.get(name).copied().unwrap_or(0))
-                .saturating_sub(u32::from(crate::organism::gear::Gear::from_key(name).is_some())),
-            4u8,
-        )
-    }));
+    candidates.extend(world.land_goods(who).into_iter().map(|(good, n)| (good, n, 5)));
+    candidates.extend(world.spare_tools(who).into_iter().map(|(tool, n)| (tool, n, 4)));
     candidates
         .into_iter()
         .filter(|(_, count, _)| *count > 0)
@@ -50,40 +31,6 @@ pub(crate) fn cargo_candidate(sim: &Simulation, actor_idx: usize) -> Option<(Str
                 .then_with(|| b.0.cmp(&a.0))
         })
         .map(|(cargo, available, _)| (cargo, available.min(3)))
-}
-
-pub(crate) fn consume_cargo(sim: &mut Simulation, actor_idx: usize, cargo: &str, amount: u32) -> bool {
-    let Some(actor) = sim.organisms.get_mut(actor_idx) else {
-        return false;
-    };
-    let amount = u8::try_from(amount).unwrap_or(u8::MAX);
-    if is_land_good(cargo) {
-        return actor.take_land_good(cargo, amount);
-    }
-    let slot = match cargo {
-        "food" => &mut actor.inv_food,
-        "water" => &mut actor.inv_water,
-        "wood" => &mut actor.inv_wood,
-        "stone" => &mut actor.inv_stone,
-        tool => {
-            let Some(slot) = actor.tools.get_mut(tool) else {
-                return false;
-            };
-            if *slot < amount {
-                return false;
-            }
-            *slot -= amount;
-            if *slot == 0 {
-                actor.tools.remove(tool);
-            }
-            return true;
-        }
-    };
-    if *slot < amount {
-        return false;
-    }
-    *slot -= amount;
-    true
 }
 
 pub(crate) fn route_direction(
@@ -103,104 +50,93 @@ pub(crate) fn route_direction(
 /// census, for a caravan really being sent; the cheaper per-tick snapshots serve a check of whether one
 /// could be.
 pub(crate) fn dispatch_route_index(
-    sim: &Simulation,
-    actor_idx: usize,
-    partner_lineage: Option<&str>,
+    economy: &Economy,
+    world: &impl Market,
+    who: usize,
     fresh: bool,
 ) -> Option<usize> {
-    let actor = sim.organisms.get(actor_idx).filter(|organism| organism.alive)?;
-    if sim.economy.caravans.len() >= MAX_CARAVANS || cargo_candidate(sim, actor_idx).is_none() {
+    if !world.alive(who) || economy.caravans.len() >= MAX_CARAVANS || cargo_candidate(world, who).is_none() {
         return None;
     }
-
-    let actor_lineage = actor.lineage_id;
-    let snapshots = std::cell::OnceCell::new();
-    let actor_centre = std::cell::OnceCell::new();
-    let reachable = |receiver: &str| {
-        if actor_lineage.is_empty() || receiver.is_empty() || actor_lineage == receiver {
-            return false;
-        }
-        let snapshots = snapshots.get_or_init(|| {
-            if fresh {
-                std::sync::Arc::new(settlements::snapshots(sim))
-            } else {
-                settlements::snapshots_this_tick(sim)
-            }
-        });
-        actor_centre
-            .get_or_init(|| town_centre(sim, snapshots, &actor_lineage))
-            .is_some()
-            && town_centre(sim, snapshots, receiver).is_some()
-    };
-    let mut candidates: Vec<(usize, usize, u64, u32)> = sim
-        .economy
+    let tribe = world.tribe(who);
+    if tribe.is_empty() {
+        return None;
+    }
+    let mut candidates: Vec<(usize, u64, u32, usize, &str)> = economy
         .trade_routes
         .iter()
         .enumerate()
-        .filter_map(|(route_index, route)| {
-            let receiver_lineage = if route.lineage_a == actor_lineage {
+        .filter_map(|(index, route)| {
+            let receiver = if route.lineage_a == tribe {
                 route.lineage_b.as_str()
-            } else if route.lineage_b == actor_lineage {
+            } else if route.lineage_b == tribe {
                 route.lineage_a.as_str()
             } else {
                 return None;
             };
-            if partner_lineage.is_some_and(|requested| requested != receiver_lineage)
-                || !reachable(receiver_lineage)
-                || route_is_embargoed(sim, &actor_lineage, receiver_lineage)
-            {
+            if receiver.is_empty() || tribe == receiver || route_is_embargoed(world, &tribe, receiver) {
                 return None;
             }
-            let active = sim
-                .economy
+            let active = economy
                 .caravans
                 .iter()
                 .filter(|caravan| caravan.route_id == route.id)
                 .count();
             (active < MAX_CARAVANS_PER_ROUTE).then_some((
-                route_index,
                 active,
                 route.last_dispatch_tick,
                 route.id,
+                index,
+                receiver,
             ))
         })
         .collect();
-    candidates.sort_unstable_by_key(|(_, active, last_dispatch_tick, route_id)| {
-        (*active, *last_dispatch_tick, *route_id)
-    });
-    candidates.first().map(|(route_index, _, _, _)| *route_index)
+    if candidates.is_empty() {
+        return None;
+    }
+    candidates.sort_unstable();
+    let mut towns = vec![tribe.as_str()];
+    towns.extend(candidates.iter().map(|c| c.4));
+    let centres = world.town_centres(&towns, fresh);
+    centres[0]?;
+    candidates
+        .iter()
+        .zip(&centres[1..])
+        .find(|(_, centre)| centre.is_some())
+        .map(|(candidate, _)| candidate.3)
 }
 
-pub fn can_dispatch_caravan(sim: &Simulation, actor_idx: usize) -> bool {
-    dispatch_route_index(sim, actor_idx, None, false).is_some()
+pub(crate) fn can_dispatch_caravan(economy: &Economy, world: &impl Market, who: usize) -> bool {
+    dispatch_route_index(economy, world, who, false).is_some()
 }
 
 pub(crate) fn dispatch_caravan_on_route_index(
-    sim: &mut Simulation,
+    economy: &mut Economy,
+    world: &mut impl Market,
     actor_idx: usize,
     route_index: usize,
 ) -> bool {
-    let Some((cargo, amount)) = cargo_candidate(sim, actor_idx) else {
+    let Some((cargo, amount)) = cargo_candidate(world, actor_idx) else {
         return false;
     };
-    dispatch_cargo_on_route_index(sim, actor_idx, route_index, cargo, amount)
+    dispatch_cargo_on_route_index(economy, world, actor_idx, route_index, cargo, amount)
 }
 
 /// Sends `amount` of `cargo` from the actor's own inventory on the route.
 pub(crate) fn dispatch_cargo_on_route_index(
-    sim: &mut Simulation,
+    economy: &mut Economy,
+    world: &mut impl Market,
     actor_idx: usize,
     route_index: usize,
     cargo: String,
     amount: u32,
 ) -> bool {
-    let Some(actor) = sim.organisms.get(actor_idx).filter(|organism| organism.alive) else {
+    if !world.alive(actor_idx) {
         return false;
-    };
-    let actor_lineage = actor.lineage_id;
-    let actor_id = actor.id;
-    let actor_name = actor.name.clone();
-    let Some(route) = sim.economy.trade_routes.get(route_index) else {
+    }
+    let actor_lineage = world.tribe(actor_idx);
+    let actor_name = world.name(actor_idx);
+    let Some(route) = economy.trade_routes.get(route_index) else {
         return false;
     };
     let receiver_lineage = if route.lineage_a == actor_lineage {
@@ -210,8 +146,7 @@ pub(crate) fn dispatch_cargo_on_route_index(
     } else {
         return false;
     };
-    let Some((actor_center, receiver_center)) =
-        settlement_endpoints_now(sim, &actor_lineage, &receiver_lineage)
+    let Some((actor_center, receiver_center)) = endpoints_now(world, &actor_lineage, &receiver_lineage)
     else {
         return false;
     };
@@ -227,34 +162,34 @@ pub(crate) fn dispatch_cargo_on_route_index(
     if amount == 0 {
         return false;
     }
-    let used_caravan_ids: HashSet<u32> = sim.economy.caravans.iter().map(|caravan| caravan.id).collect();
-    let Some(id) = allocate_available_id(&mut sim.economy.next_caravan_id, &used_caravan_ids) else {
+    let used_caravan_ids: HashSet<u32> = economy.caravans.iter().map(|caravan| caravan.id).collect();
+    let Some(id) = allocate_available_id(&mut economy.next_caravan_id, &used_caravan_ids) else {
         return false;
     };
 
     {
-        let route = &mut sim.economy.trade_routes[route_index];
+        let route = &mut economy.trade_routes[route_index];
         route.a_center = canonical_a_center;
         route.b_center = canonical_b_center;
     }
     let Some((from, to, receiver_lineage)) =
-        route_direction(&sim.economy.trade_routes[route_index], &actor_lineage)
+        route_direction(&economy.trade_routes[route_index], &actor_lineage)
     else {
         return false;
     };
     let centre = to;
     // A town with a working market takes its caravans at the market, not at the town centre.
-    let to = market_square(sim, &receiver_lineage).unwrap_or(to);
-    if !valid_world_point(from) || !valid_world_point(to) {
+    let to = market_square(world, &receiver_lineage).unwrap_or(to);
+    if !world.on_map(from) || !world.on_map(to) {
         return false;
     }
-    if !consume_cargo(sim, actor_idx, &cargo, amount) {
+    if !world.take(actor_idx, &cargo, amount) {
         return false;
     }
 
     // A caravan on a road makes better time: a route that runs entirely on road takes
     // `CARAVAN_ROAD_HASTE` less time than the same distance over open ground.
-    let way = crate::sim::transport::road_net::caravan_way(sim, from, centre);
+    let way = world.way(from, centre);
     let (walk, on_road) = match &way {
         Some(way) => (
             way.walk.max(manhattan_distance(from, to)),
@@ -262,52 +197,28 @@ pub(crate) fn dispatch_cargo_on_route_index(
         ),
         None => (
             manhattan_distance(from, to),
-            f64::from(sim.grid.road_share(from, to)) * CARAVAN_ROAD_HASTE,
+            f64::from(world.road_share(from, to)) * CARAVAN_ROAD_HASTE,
         ),
     };
     let open_ticks = walk.saturating_mul(4).clamp(60, MAX_CARAVAN_TRAVEL_TICKS);
     let travel_ticks = ((open_ticks as f64) * (1.0 - on_road)).round() as u64;
     let straight = f64::from(from[0] - centre[0]).hypot(f64::from(from[1] - centre[1]));
-    match &way {
-        Some(way) => {
-            sim.transport.road_net.stats.caravans_on_roads += 1;
-            sim.transport.road_net.stats.caravan_path += way.length;
-            sim.transport.road_net.stats.caravan_straight += straight;
-            for edge in sim
-                .transport
-                .road_net
-                .edges
-                .iter_mut()
-                .filter(|e| way.legs.iter().any(|&(id, _)| id == e.id))
-            {
-                edge.traffic = edge
-                    .traffic
-                    .saturating_add(crate::sim::transport::road_net::CARAVAN_TRAFFIC);
-                edge.last_used = sim.tick_count;
-            }
-        }
-        None => sim.transport.road_net.stats.caravans_off_roads += 1,
-    }
-    let era = sim
-        .tribes
-        .lineage_eras
-        .get(actor_lineage.as_str())
-        .copied()
-        .unwrap_or(crate::sim::tribes::eras::Era::Iron);
-    let unit_price = PriceTable::for_era(era).price_for(era, &cargo).clamp(1, 100);
-    let route_id = sim.economy.trade_routes[route_index].id;
-    sim.economy.trade_routes[route_index].last_dispatch_tick = sim.tick_count;
-    sim.economy.caravans.push(Caravan {
+    world.caravan_left(way.as_ref(), straight);
+    let age = world.age(&actor_lineage).unwrap_or(Age::Iron);
+    let unit_price = PriceTable::for_age(age).price_for(age, &cargo).clamp(1, 100);
+    let route_id = economy.trade_routes[route_index].id;
+    economy.trade_routes[route_index].last_dispatch_tick = world.now();
+    economy.caravans.push(Caravan {
         id,
         route_id,
         sender_lineage: actor_lineage.to_string(),
         receiver_lineage: receiver_lineage.clone(),
-        sender_org_id: actor_id.to_string(),
+        sender_org_id: world.id(actor_idx).to_string(),
         cargo: cargo.clone(),
         amount,
         unit_price,
-        departed_tick: sim.tick_count,
-        arrives_tick: sim.tick_count.saturating_add(travel_ticks),
+        departed_tick: world.now(),
+        arrives_tick: world.now().saturating_add(travel_ticks),
         from,
         to,
         way: way.map(|w| w.legs).unwrap_or_default(),
@@ -315,15 +226,8 @@ pub(crate) fn dispatch_cargo_on_route_index(
         kind: CaravanKind::Trade,
     });
 
-    let receiver_name = sim
-        .tribes
-        .lineage_names
-        .get(&receiver_lineage)
-        .cloned()
-        .unwrap_or(receiver_lineage);
-    push_event(
-        &mut sim.events,
-        sim.tick_count,
+    let receiver_name = world.tribe_name(&receiver_lineage);
+    world.event(
         "trade",
         &actor_name,
         &format!("{actor_name} dispatched a caravan carrying {amount} {cargo} toward {receiver_name}"),
@@ -331,71 +235,47 @@ pub(crate) fn dispatch_cargo_on_route_index(
     true
 }
 
-pub fn dispatch_caravan_on_route(sim: &mut Simulation, actor_idx: usize) -> bool {
-    let Some(route_index) = dispatch_route_index(sim, actor_idx, None, true) else {
-        return false;
-    };
-    dispatch_caravan_on_route_index(sim, actor_idx, route_index)
-}
-
-pub fn action_is_possible(sim: &Simulation, actor_idx: usize, action: usize, nearby: &[usize]) -> bool {
-    let Some(actor) = sim.organisms.get(actor_idx).filter(|organism| organism.alive) else {
-        return false;
-    };
-    match action {
-        287 => {
-            if sim.economy.trade_routes.len() >= MAX_TRADE_ROUTES {
-                return false;
-            }
-            let mut actor_centre = None;
-            let mut tried: Vec<crate::intern::Sym> = Vec::new();
-            nearby.iter().copied().any(|partner_idx| {
-                let Some(partner) = sim.organisms.get(partner_idx).filter(|organism| organism.alive) else {
-                    return false;
-                };
-                if partner.lineage_id == actor.lineage_id || tried.contains(&partner.lineage_id) {
-                    return false;
-                }
-                tried.push(partner.lineage_id);
-                if actor_centre
-                    .get_or_insert_with(|| settlement_centre(sim, &actor.lineage_id))
-                    .is_none()
-                    || settlement_centre(sim, &partner.lineage_id).is_none()
-                {
-                    return false;
-                }
-                let (lineage_a, lineage_b) = if actor.lineage_id.as_str() <= partner.lineage_id.as_str() {
-                    (actor.lineage_id, partner.lineage_id)
-                } else {
-                    (partner.lineage_id, actor.lineage_id)
-                };
-                !sim.economy
-                    .trade_routes
-                    .iter()
-                    .any(|route| route.lineage_a == lineage_a && route.lineage_b == lineage_b)
-            })
-        }
-        288 | 2704 => can_dispatch_caravan(sim, actor_idx),
-        289 => can_receive_due_for_lineage(sim, &actor.lineage_id),
-        _ => true,
+pub(crate) fn dispatch_caravan_on_route(economy: &mut Economy, world: &mut impl Market, who: usize) -> bool {
+    match dispatch_route_index(economy, world, who, true) {
+        Some(route) => dispatch_caravan_on_route_index(economy, world, who, route),
+        None => false,
     }
 }
 
-pub fn send_shipment(
-    sim: &mut Simulation,
-    sender: &str,
-    receiver: &str,
-    from: [i32; 2],
-    to: [i32; 2],
-    amount: u32,
-    kind: CaravanKind,
-) -> bool {
-    send_cargo(sim, sender, receiver, from, to, "food", amount, kind)
+/// Whether one of `partners` is of a tribe the actor's could open its first route to.
+pub(crate) fn can_open_route(economy: &Economy, world: &impl Market, who: usize, partners: &[usize]) -> bool {
+    if economy.trade_routes.len() >= MAX_TRADE_ROUTES || !world.alive(who) {
+        return false;
+    }
+    let tribe = world.tribe(who);
+    let mut tried: Vec<Sym> = Vec::new();
+    for &partner in partners {
+        if partner >= world.count() || !world.alive(partner) {
+            continue;
+        }
+        let other = world.tribe(partner);
+        if other == tribe || tried.contains(&other) {
+            continue;
+        }
+        tried.push(other);
+        if tribe.is_empty() || other.is_empty() || has_route_between(economy, &tribe, &other) {
+            continue;
+        }
+        let centres = world.town_centres(&[tribe.as_str(), other.as_str()], false);
+        if centres[0].is_none() {
+            return false;
+        }
+        if centres[1].is_some() {
+            return true;
+        }
+    }
+    false
 }
 
 #[allow(clippy::too_many_arguments)]
-pub fn send_cargo(
-    sim: &mut Simulation,
+pub(crate) fn send_cargo(
+    economy: &mut Economy,
+    world: &mut impl Market,
     sender: &str,
     receiver: &str,
     from: [i32; 2],
@@ -407,16 +287,16 @@ pub fn send_cargo(
     if amount == 0
         || (kind != CaravanKind::Supply && sender == receiver)
         || (kind == CaravanKind::Supply && from == to)
-        || !valid_world_point(from)
-        || !valid_world_point(to)
+        || !world.on_map(from)
+        || !world.on_map(to)
     {
         return false;
     }
-    let used: HashSet<u32> = sim.economy.caravans.iter().map(|caravan| caravan.id).collect();
-    let Some(id) = allocate_available_id(&mut sim.economy.next_caravan_id, &used) else {
+    let used: HashSet<u32> = economy.caravans.iter().map(|caravan| caravan.id).collect();
+    let Some(id) = allocate_available_id(&mut economy.next_caravan_id, &used) else {
         return false;
     };
-    let way = crate::sim::transport::road_net::caravan_way(sim, from, to);
+    let way = world.way(from, to);
     let (walk, haste) = match &way {
         Some(way) => (
             way.walk.max(manhattan_distance(from, to)),
@@ -424,26 +304,15 @@ pub fn send_cargo(
         ),
         None => (
             manhattan_distance(from, to),
-            f64::from(sim.grid.road_share(from, to)) * CARAVAN_ROAD_HASTE,
+            f64::from(world.road_share(from, to)) * CARAVAN_ROAD_HASTE,
         ),
     };
     let open_ticks = walk.saturating_mul(4).clamp(60, MAX_CARAVAN_TRAVEL_TICKS);
     let travel_ticks = ((open_ticks as f64) * (1.0 - haste)).round() as u64;
     if let Some(way) = &way {
-        for edge in sim
-            .transport
-            .road_net
-            .edges
-            .iter_mut()
-            .filter(|e| way.legs.iter().any(|&(id, _)| id == e.id))
-        {
-            edge.traffic = edge
-                .traffic
-                .saturating_add(crate::sim::transport::road_net::CARAVAN_TRAFFIC);
-            edge.last_used = sim.tick_count;
-        }
+        world.travel(way);
     }
-    sim.economy.caravans.push(Caravan {
+    economy.caravans.push(Caravan {
         id,
         route_id: 0,
         sender_lineage: sender.to_string(),
@@ -452,8 +321,8 @@ pub fn send_cargo(
         cargo: cargo.to_string(),
         amount,
         unit_price: 0,
-        departed_tick: sim.tick_count,
-        arrives_tick: sim.tick_count.saturating_add(travel_ticks),
+        departed_tick: world.now(),
+        arrives_tick: world.now().saturating_add(travel_ticks),
         from,
         to,
         way: way.map(|w| w.legs).unwrap_or_default(),

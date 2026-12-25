@@ -1,11 +1,11 @@
 use super::super::ctx::ActionCtx;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if ctx.is_night() || ctx.sim.nature.weather.kind != 0 {
+    if ctx.is_night() || ctx.sim.nature.weather().kind != 0 {
         ctx.think("waiting for the sun");
         return 0.0;
     }
-    if ctx.tick < ctx.sim.nature.weather.heat_until
+    if ctx.tick < ctx.sim.nature.weather().heat_until
         || !ctx.tile.road_ground()
         || ctx.sim.grid.hazard_at(ctx.ix, ctx.iy) >= 0.45
         || ctx.org().hydration < 0.5
@@ -36,10 +36,10 @@ mod tests {
         s.organisms[0].energy = 0.3;
         let spatial = SpatialIndex::build(&s.organisms, 10);
         let bask = |s: &mut Simulation| apply(&mut ActionCtx::new(s, 0, 100, 100, &spatial));
-        s.nature.weather.kind = 1;
+        s.nature.weather_mut().kind = 1;
         assert_eq!(bask(&mut s), 0.);
-        s.nature.weather.kind = 0;
-        s.nature.weather.heat_until = s.tick_count + 1;
+        s.nature.weather_mut().kind = 0;
+        s.nature.weather_mut().heat_until = s.tick_count + 1;
         assert_eq!(bask(&mut s), 0.);
         s.tick_count += 1;
         assert!(bask(&mut s) > 0.);

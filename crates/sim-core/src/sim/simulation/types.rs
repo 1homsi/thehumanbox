@@ -55,20 +55,7 @@ impl PendingMemoryFlush {
     }
 }
 
-#[derive(Default, Clone, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Event {
-    pub tick: u64,
-    #[serde(rename = "type")]
-    pub etype: String,
-    pub actor: String,
-    pub detail: String,
-    /// Worth the player's attention (see `world_events::is_news`). The log's
-    /// "important" view shows exactly these, so the sim and the client never
-    /// disagree about what matters.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub news: bool,
-}
+pub use crate::sim::nature::world_events::Event;
 
 #[derive(Default, Clone, Serialize, Deserialize)]
 #[serde(default)]

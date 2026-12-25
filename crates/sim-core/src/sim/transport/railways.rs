@@ -8,8 +8,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::hashing::FxHashSet;
 use crate::organism::organism::Organism;
-use crate::sim::economy::village_stores::{fits, OccupiedMap, GRANARY_CAP};
 use crate::sim::settlements::buildings::{Building, BuildingKind};
+use crate::sim::settlements::village_stores::{fits, OccupiedMap, GRANARY_CAP};
 use crate::sim::simulation::Simulation;
 use crate::sim::transport::ports::WAREHOUSE_CAP;
 use crate::sim::transport::transportation::{TransportKind, Vehicle};
@@ -599,7 +599,7 @@ impl Simulation {
                 }
                 let cargo = std::mem::take(&mut self.transport.vehicles[vi].cargo);
                 let left = put_near(self, town, [nx, ny], cargo);
-                let _ = crate::sim::economy::village_stores::deposit(self, town, left);
+                let _ = crate::sim::settlements::village_stores::deposit(self, town, left);
                 call_townsfolk(self, town, [nx, ny]);
                 self.transport.vehicles[vi].ready_tick = now + DWELL_TICKS;
             } else {
@@ -694,7 +694,7 @@ mod tests {
     /// reached the industrial age, and a granary stands in each town.
     fn two_towns() -> Simulation {
         let mut sim = Simulation::new(42);
-        sim.wildlife.animals.clear();
+        sim.wildlife.clear_animals();
         sim.transport.vehicles.clear();
         for y in 90..=110 {
             for x in 88..=170 {

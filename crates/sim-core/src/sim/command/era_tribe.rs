@@ -29,7 +29,7 @@ impl Simulation {
             .filter(|o| o.lineage_id == lineage)
         {
             for d in &known {
-                person.discoveries.insert((*d).to_string());
+                person.knowledge.discoveries_mut().insert((*d).to_string());
             }
         }
         let living = self.organisms.iter().filter(|o| o.alive).count();
@@ -82,7 +82,7 @@ mod tests {
             .filter(|o| o.lineage_id == newcomers[0].lineage_id)
         {
             for d in &known {
-                assert!(person.discoveries.contains(*d), "{d} is known");
+                assert!(person.knowledge.discoveries().contains(*d), "{d} is known");
             }
         }
     }

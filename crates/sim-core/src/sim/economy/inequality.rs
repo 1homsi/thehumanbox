@@ -4,11 +4,10 @@
 //! the people alive in each frame, so nothing is stored and saves are unaffected.
 
 use crate::hashing::FxHashMap as HashMap;
-use crate::organism::organism::Organism;
 
 /// Tribes smaller than this are too few people for a share to mean much.
 pub const MIN_TRIBE_FOR_GINI: usize = 4;
-/// A gap at or above this is "stark": the poor of such a tribe may rise up (civ/society/unrest.rs).
+/// A gap at or above this is "stark": the poor of such a tribe may rise up (`tribes::unrest`).
 pub const STARK_GINI: f32 = 0.5;
 
 /// The Gini coefficient of `wealth` (0 to 1). Empty or wealthless groups are equal.
@@ -32,13 +31,10 @@ pub fn gini(wealth: &mut [u32]) -> f32 {
 
 /// Per tribe: its Gini coefficient and how many living people it counts, for
 /// every tribe with at least `MIN_TRIBE_FOR_GINI` members. Sorted by tribe id.
-pub fn lineage_inequality(organisms: &[Organism]) -> Vec<(String, f32, usize)> {
+pub fn wealth_gaps<'a>(purses: impl Iterator<Item = (&'a str, u32)>) -> Vec<(String, f32, usize)> {
     let mut wealth_by_lineage: HashMap<&str, Vec<u32>> = HashMap::default();
-    for o in organisms.iter().filter(|o| o.alive && !o.lineage_id.is_empty()) {
-        wealth_by_lineage
-            .entry(o.lineage_id.as_str())
-            .or_default()
-            .push(o.wealth);
+    for (tribe, wealth) in purses {
+        wealth_by_lineage.entry(tribe).or_default().push(wealth);
     }
     let mut rows: Vec<(String, f32, usize)> = wealth_by_lineage
         .into_iter()
@@ -53,8 +49,7 @@ pub fn lineage_inequality(organisms: &[Organism]) -> Vec<(String, f32, usize)> {
 }
 
 /// The average of the tribes' Gini coefficients (0 when no tribe is big enough).
-pub fn average_wealth_gap(organisms: &[Organism]) -> f32 {
-    let rows = lineage_inequality(organisms);
+pub fn average_gap(rows: &[(String, f32, usize)]) -> f32 {
     if rows.is_empty() {
         return 0.0;
     }
@@ -86,27 +81,11 @@ mod tests {
 
     #[test]
     fn small_tribes_are_left_out_and_order_is_fixed() {
-        use crate::organism::traits::Traits;
-        let mut orgs = Vec::new();
-        for (lid, count) in [("b-tribe", 5usize), ("a-tribe", 4), ("tiny", 3)] {
-            for i in 0..count {
-                let mut o = Organism::new(
-                    format!("{lid}{i}"),
-                    "x".into(),
-                    0.0,
-                    0.0,
-                    0,
-                    String::new(),
-                    lid,
-                    9000,
-                    Traits::default(),
-                );
-                o.alive = true;
-                o.wealth = if i == 0 { 10 } else { 1 };
-                orgs.push(o);
-            }
+        let mut purses = Vec::new();
+        for (tribe, count) in [("b-tribe", 5usize), ("a-tribe", 4), ("tiny", 3)] {
+            purses.extend((0..count).map(|i| (tribe, if i == 0 { 10 } else { 1 })));
         }
-        let rows = lineage_inequality(&orgs);
+        let rows = wealth_gaps(purses.into_iter());
         let ids: Vec<&str> = rows.iter().map(|r| r.0.as_str()).collect();
         assert_eq!(ids, ["a-tribe", "b-tribe"]);
         assert!(rows.iter().all(|r| r.1 > 0.0));

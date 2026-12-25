@@ -15,7 +15,7 @@ impl Simulation {
         if self.grid.get(cx, cy) != Tile::Food {
             return false;
         }
-        let cooking_bonus = if self.organisms[idx].discoveries.has(Hot::Cooking) {
+        let cooking_bonus = if self.organisms[idx].knowledge.discoveries().has(Hot::Cooking) {
             let near_fire = [(-1, 0), (1, 0), (0, -1), (0, 1)]
                 .iter()
                 .any(|&(dx, dy)| matches!(self.grid.get(cx + dx, cy + dy), Tile::Campfire | Tile::Fire));
@@ -117,7 +117,7 @@ impl Simulation {
                 self.organisms[idx].y = my as f32;
                 self.grid.leave_trail(mx, my, TrailKind::Path, 0.06);
                 self.grid.stamp_pressure(mx, my);
-                let has_farming = self.organisms[idx].discoveries.has(Hot::Farm);
+                let has_farming = self.organisms[idx].knowledge.discoveries().has(Hot::Farm);
                 if has_farming {
                     let fidx = WorldGrid::idx(mx, my);
                     if self.grid.fertility[fidx] < 0.25 {
@@ -148,7 +148,7 @@ impl Simulation {
             let (cx, cy) = self.grid.drink_at(ox, oy).unwrap_or((ox, oy));
             if self.grid.get(cx, cy) == Tile::Ice {
                 action_succeeded = true;
-                *self.nature.water_use.entry((cx, cy)).or_default() += 1;
+                self.nature.draw_water((cx, cy), 1);
                 let o = &mut self.organisms[idx];
                 o.hydration = 1.0;
                 let fill = o.room_for(crate::organism::organism::Carried::Water).min(4) as u8;
@@ -167,7 +167,7 @@ impl Simulation {
                 }
             } else if self.grid.get(cx, cy) == Tile::Water {
                 action_succeeded = true;
-                *self.nature.water_use.entry((cx, cy)).or_insert(0) += 1;
+                self.nature.draw_water((cx, cy), 1);
                 self.organisms[idx].hydration = 1.0;
                 let room = self.organisms[idx].room_for(crate::organism::organism::Carried::Water);
                 let fill = room.min(4) as u8;
@@ -217,7 +217,7 @@ impl Simulation {
             action_succeeded = alarm_reward > 0.0;
             signal_reward += alarm_reward;
         } else if action == 12 {
-            if self.tick_count - self.organisms[idx].last_challenged >= 80 {
+            if self.tick_count - self.organisms[idx].conflict.last_challenged() >= 80 {
                 let before = signal_reward;
                 signal_reward += social::challenge_stranger(
                     idx,
@@ -454,7 +454,7 @@ impl Simulation {
             }
         } else if action == 21 {
             let (sx, sy) = (self.organisms[idx].x, self.organisms[idx].y);
-            let my_vocab = self.organisms[idx].vocabulary.clone();
+            let my_vocab = self.organisms[idx].heritage.vocabulary().clone();
             let listeners: Vec<usize> = spatial
                 .ordered_nearby(&self.organisms, sx, sy, 6)
                 .filter(|(i, o)| *i != idx && o.alive)
@@ -463,7 +463,8 @@ impl Simulation {
                 .collect();
             for &li in &listeners {
                 self.organisms[li]
-                    .vocabulary
+                    .heritage
+                    .speech()
                     .absorb_from(&my_vocab, &mut self.rng);
                 self.organisms[li].fear_level = (self.organisms[li].fear_level - 0.05).max(0.0);
                 self.organisms[li].comfort = (self.organisms[li].comfort + 0.03).min(1.0);
@@ -574,13 +575,8 @@ impl Simulation {
                     // this exact shipment so delivery can reinforce the
                     // originating Q-table row, including across save/reload.
                     let sender_id = self.organisms[idx].id;
-                    if let Some(caravan) = self.economy.caravans.iter_mut().rev().find(|caravan| {
-                        caravan.sender_org_id == sender_id
-                            && caravan.departed_tick == self.tick_count
-                            && caravan.dispatch_state.is_empty()
-                    }) {
-                        caravan.dispatch_state = perception.clone();
-                    }
+                    self.economy
+                        .note_dispatch(&sender_id, self.tick_count, &perception);
                 }
             }
         }

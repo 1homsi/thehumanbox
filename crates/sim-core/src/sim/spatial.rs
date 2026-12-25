@@ -362,7 +362,7 @@ pub(crate) fn first_unknown_nearby_lineage(
         if (other.x - org.x).abs() + (other.y - org.y).abs() <= 5.0
             && other.alive
             && other.lineage_id != org.lineage_id
-            && !org.lineage_attitudes.contains_key(other.lineage_id.as_str())
+            && !org.conflict.attitudes().contains_key(other.lineage_id.as_str())
         {
             first = Some(i);
         }
@@ -428,7 +428,7 @@ mod tests {
             p.x += if i % 2 == 0 { 1.0 } else { -1.0 };
             p.y += if i % 3 == 0 { 1.0 } else { -1.0 };
             p.alive = i % 11 != 0;
-            p.lineage_attitudes.insert("lineage-1".into(), 0.5);
+            p.conflict.feel("lineage-1".into(), 0.5);
         }
         let mut buf = Vec::new();
         for i in 0..people.len() {
@@ -439,7 +439,7 @@ mod tests {
                     p.alive
                         && p.lineage_id != org.lineage_id
                         && (p.x - org.x).abs() + (p.y - org.y).abs() <= 5.0
-                        && !org.lineage_attitudes.contains_key(p.lineage_id.as_str())
+                        && !org.conflict.attitudes().contains_key(p.lineage_id.as_str())
                 })
                 .map(|p| p.lineage_id.to_string());
             assert_eq!(

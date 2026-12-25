@@ -118,30 +118,30 @@ pub fn consolidate_treaties(treaties: &mut Vec<Treaty>, tick: u64) -> usize {
 }
 
 pub(crate) fn update_reciprocal_lineage_attitudes(
-    organisms: &mut [crate::organism::organism::Organism],
+    organisms: &mut [impl Combatant],
     lineage_a: &str,
     lineage_b: &str,
     delta: f32,
 ) {
-    for organism in organisms.iter_mut().filter(|organism| organism.alive) {
-        if organism.lineage_id == lineage_a {
+    for organism in organisms.iter_mut().filter(|organism| organism.alive()) {
+        if organism.lineage_id() == lineage_a {
             organism.update_attitude(lineage_b, delta);
-        } else if organism.lineage_id == lineage_b {
+        } else if organism.lineage_id() == lineage_b {
             organism.update_attitude(lineage_a, delta);
         }
     }
 }
 
 pub(crate) fn cap_reciprocal_lineage_attitudes(
-    organisms: &mut [crate::organism::organism::Organism],
+    organisms: &mut [impl Combatant],
     lineage_a: &str,
     lineage_b: &str,
     maximum: f32,
 ) {
-    for organism in organisms.iter_mut().filter(|organism| organism.alive) {
-        let other = if organism.lineage_id == lineage_a {
+    for organism in organisms.iter_mut().filter(|organism| organism.alive()) {
+        let other = if organism.lineage_id() == lineage_a {
             lineage_b
-        } else if organism.lineage_id == lineage_b {
+        } else if organism.lineage_id() == lineage_b {
             lineage_a
         } else {
             continue;
@@ -161,7 +161,7 @@ pub(crate) fn cap_reciprocal_lineage_attitudes(
 /// stable invariant: at most one active treaty per lineage pair.
 pub fn establish_treaty(
     treaties: &mut Vec<Treaty>,
-    organisms: &mut [crate::organism::organism::Organism],
+    organisms: &mut [impl Combatant],
     lineage_a: &str,
     lineage_b: &str,
     kind: TreatyKind,
@@ -204,7 +204,7 @@ pub fn establish_treaty(
 /// war known to both populations rather than only to the declaring actor.
 pub fn declare_hostilities(
     treaties: &mut Vec<Treaty>,
-    organisms: &mut [crate::organism::organism::Organism],
+    organisms: &mut [impl Combatant],
     lineage_a: &str,
     lineage_b: &str,
     tick: u64,
@@ -220,4 +220,24 @@ pub fn declare_hostilities(
     let invalidated = before - treaties.len();
     cap_reciprocal_lineage_attitudes(organisms, lineage_a, lineage_b, -attitude_penalty.abs());
     invalidated
+}
+
+pub(crate) fn establish_treaty_from(
+    (state, people): (&mut Campaigns, &mut [impl Combatant]),
+    a: &str,
+    b: &str,
+    kind: TreatyKind,
+    now: u64,
+    ends: u64,
+) -> bool {
+    establish_treaty(state.treaties_mut(), people, a, b, kind, now, ends)
+}
+pub(crate) fn declare_hostilities_from(
+    (state, people): (&mut Campaigns, &mut [impl Combatant]),
+    a: &str,
+    b: &str,
+    now: u64,
+    penalty: f32,
+) -> usize {
+    declare_hostilities(state.treaties_mut(), people, a, b, now, penalty)
 }

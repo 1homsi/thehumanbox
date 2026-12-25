@@ -1,9 +1,7 @@
 use super::*;
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::sim::culture::works::ReligionKind;
-use crate::sim::simulation::Simulation;
-use crate::sim::war::relations::{MemoryKind, Relations};
+use super::relations::{MemoryKind, Relations};
 
 pub const WAR_STEP: u64 = 480;
 #[cfg(test)]
@@ -137,7 +135,7 @@ pub struct TribeFacts {
     pub hungry: f32,
     pub land: usize,
     pub water: u32,
-    pub faith: Option<(String, ReligionKind)>,
+    pub faith: Option<(String, &'static str)>,
     pub ambition: f32,
     pub centre: (i32, i32),
     pub claims: Vec<String>,
@@ -160,7 +158,7 @@ impl WarMinds<'_> {
     }
 
     pub fn opinion(&self, a: &str, b: &str, mood: f32) -> f32 {
-        (self.relations.standing(a, b) + super::super::relations::MOOD_SHARE * mood).clamp(-1.0, 1.0)
+        (self.relations.standing(a, b) + relations::MOOD_SHARE * mood).clamp(-1.0, 1.0)
     }
 
     pub fn casus(&self, a: &str, b: &str, border: bool) -> Option<CasusBelli> {
@@ -227,44 +225,39 @@ fn step_toward(from: [i32; 2], to: (i32, i32), step: i32) -> [i32; 2] {
     [from[0] + dx * step / len, from[1] + dy * step / len]
 }
 
-impl Simulation {
-    pub(crate) fn tribe_facts(&self) -> BTreeMap<String, TribeFacts> {
+pub(crate) trait Campaign: World {
+    fn tribe_facts(&self) -> BTreeMap<String, TribeFacts> {
         let mut facts: BTreeMap<String, TribeFacts> = BTreeMap::new();
         let mut sums: BTreeMap<&str, (f64, f64)> = BTreeMap::new();
         let mut faiths: BTreeMap<&str, BTreeMap<&str, u32>> = BTreeMap::new();
-        for o in self.organisms.iter().filter(|o| o.alive) {
-            let f = facts.entry(o.lineage_id.to_string()).or_default();
+        for o in self.fighters().iter().filter(|o| o.alive()) {
+            let f = facts.entry(o.lineage_id().to_string()).or_default();
             f.pop += 1;
-            if o.inv_food == 0 && o.energy < 0.4 {
+            if o.inv_food() == 0 && o.energy() < 0.4 {
                 f.hungry += 1.0;
             }
-            if o.is_leader {
-                f.ambition = f.ambition.max(o.traits.aggression);
+            if o.is_leader() {
+                f.ambition = f.ambition.max(o.aggression());
             }
-            let s = sums.entry(o.lineage_id.as_str()).or_insert((0.0, 0.0));
-            s.0 += f64::from(o.x);
-            s.1 += f64::from(o.y);
-            if let Some(r) = o.religion_id.as_deref() {
+            let s = sums.entry(o.lineage_id().as_str()).or_insert((0.0, 0.0));
+            s.0 += f64::from(o.x());
+            s.1 += f64::from(o.y());
+            if let Some(r) = o.faith() {
                 *faiths
-                    .entry(o.lineage_id.as_str())
+                    .entry(o.lineage_id().as_str())
                     .or_default()
                     .entry(r)
                     .or_insert(0) += 1;
             }
         }
         let mut capitals: BTreeMap<&str, (u32, [i32; 2])> = BTreeMap::new();
-        for t in &self.settlements.towns {
-            let e = capitals.entry(t.lineage.as_str()).or_insert((t.id, t.center));
+        for t in self.towns() {
+            let e = capitals.entry(t.lineage).or_insert((t.id, t.center));
             if t.id < e.0 {
                 *e = (t.id, t.center);
             }
         }
-        let kinds: BTreeMap<&str, ReligionKind> = self
-            .culture
-            .religions
-            .iter()
-            .map(|r| (r.id.as_str(), r.kind))
-            .collect();
+        let kinds: BTreeMap<&str, &'static str> = self.faiths().collect();
         for (lid, f) in facts.iter_mut() {
             let n = f.pop as f32;
             f.hungry /= n;
@@ -273,15 +266,11 @@ impl Simulation {
                 ((sx / f.pop as f64) as i32, (sy / f.pop as f64) as i32),
                 |(_, c)| (c[0], c[1]),
             );
-            f.land = self
-                .settlements
-                .territory
-                .get(lid.as_str())
-                .map_or(0, |t| t.len());
-            if self.ruled_by(lid, crate::sim::tribes::rulers::RulerTrait::Warlike) {
-                f.ambition = (f.ambition + crate::sim::tribes::rulers::WARLIKE_AMBITION).min(1.0);
-            } else if self.ruled_by(lid, crate::sim::tribes::rulers::RulerTrait::Peaceful) {
-                f.ambition = (f.ambition - crate::sim::tribes::rulers::WARLIKE_AMBITION).max(0.0);
+            f.land = self.territory().get(lid.as_str()).map_or(0, |t| t.len());
+            if self.warlike(lid) {
+                f.ambition = (f.ambition + self.ambition()).min(1.0);
+            } else if self.peaceful(lid) {
+                f.ambition = (f.ambition - self.ambition()).max(0.0);
             }
             f.water = self.water_near(f.centre, WATER_REACH);
             f.faith = faiths
@@ -302,9 +291,7 @@ impl Simulation {
         let mut n = 0;
         for y in cy - reach..=cy + reach {
             for x in cx - reach..=cx + reach {
-                if crate::world::grid::WorldGrid::in_bounds(x, y)
-                    && self.grid.get(x, y) == crate::world::tiles::Tile::Water
-                {
+                if Self::slot(x, y).is_some() && self.tile(x, y) == crate::world::tiles::Tile::Water {
                     n += 1;
                 }
             }
@@ -312,9 +299,9 @@ impl Simulation {
         n
     }
 
-    pub(crate) fn lineages_at_war(&self) -> BTreeSet<String> {
-        self.war
-            .diplomacy
+    fn lineages_at_war(&self) -> BTreeSet<String> {
+        self.campaigns()
+            .diplomacy()
             .wars
             .iter()
             .filter(|w| w.active())
@@ -322,9 +309,9 @@ impl Simulation {
             .collect()
     }
 
-    pub(crate) fn war_battle_ids(&self) -> HashSet<String> {
-        self.war
-            .diplomacy
+    fn war_battle_ids(&self) -> HashSet<String> {
+        self.campaigns()
+            .diplomacy()
             .wars
             .iter()
             .filter(|w| w.active())
@@ -332,33 +319,33 @@ impl Simulation {
             .collect()
     }
 
-    pub(crate) fn living_of(&self, lineage: &str) -> Vec<usize> {
-        self.organisms
+    fn living_of(&self, lineage: &str) -> Vec<usize> {
+        self.fighters()
             .iter()
             .enumerate()
-            .filter(|(_, o)| o.alive && o.lineage_id == lineage)
+            .filter(|(_, o)| o.alive() && o.lineage_id() == lineage)
             .map(|(i, _)| i)
             .collect()
     }
 
-    pub(crate) fn engaged_lineages(&self) -> BTreeSet<String> {
-        self.war
-            .battles
+    fn engaged_lineages(&self) -> BTreeSet<String> {
+        self.campaigns()
+            .battles()
             .iter()
             .filter(|b| b.ended_tick.is_none())
             .flat_map(|b| b.attackers.iter().chain(b.defenders.iter()).cloned())
             .collect()
     }
 
-    pub(crate) fn same_side(&self, a: &str, b: &str) -> bool {
+    fn same_side(&self, a: &str, b: &str) -> bool {
         a == b
             || matches!(
-                (self.war.diplomacy.nation_of.get(a), self.war.diplomacy.nation_of.get(b)),
+                (self.sides().get(a), self.sides().get(b)),
                 (Some(x), Some(y)) if x == y
             )
     }
 
-    pub(crate) fn enter_wars(
+    fn enter_wars(
         &mut self,
         battles: Vec<Battle>,
         reasons: &[(String, CasusBelli)],
@@ -379,13 +366,15 @@ impl Simulation {
                 .find(|(id, _)| id == &battle.id)
                 .map_or(CasusBelli::Land, |r| r.1);
             if !declares {
-                self.war.diplomacy.stats.raids += 1;
+                self.campaigns_mut().diplomacy_mut().stats.raids += 1;
                 self.remember(&d, &a, MemoryKind::Raid, -0.25);
                 out.push(battle);
                 continue;
             }
             let wi = self.declare_war(&a, &d, reason, [battle.location.0, battle.location.1]);
-            self.war.diplomacy.wars[wi].battles.push(battle.id.clone());
+            self.campaigns_mut().diplomacy_mut().wars[wi]
+                .battles
+                .push(battle.id.clone());
             declared.push((out.len(), wi));
             out.push(battle);
         }
@@ -396,12 +385,13 @@ impl Simulation {
         out
     }
 
-    pub(crate) fn declare_war(&mut self, a: &str, d: &str, reason: CasusBelli, front: [i32; 2]) -> usize {
-        let id = self.war.diplomacy.next_war_id.max(1);
-        self.war.diplomacy.next_war_id = id + 1;
-        let rel = &self.war.diplomacy.relations;
+    fn declare_war(&mut self, a: &str, d: &str, reason: CasusBelli, front: [i32; 2]) -> usize {
+        let id = self.campaigns().diplomacy().next_war_id.max(1);
+        self.campaigns_mut().diplomacy_mut().next_war_id = id + 1;
+        let rel = &self.campaigns().diplomacy().relations;
         let raids = rel.count(a, d, MemoryKind::Raid) + rel.count(d, a, MemoryKind::Raid);
-        self.war.diplomacy.wars.push(War {
+        let started_tick = self.now();
+        self.campaigns_mut().diplomacy_mut().wars.push(War {
             id,
             attacker: a.to_string(),
             defender: d.to_string(),
@@ -410,7 +400,7 @@ impl Simulation {
             refused: Vec::new(),
             reason,
             raids_before: raids,
-            started_tick: self.tick_count,
+            started_tick,
             front,
             score: 0,
             battles: Vec::new(),
@@ -422,14 +412,14 @@ impl Simulation {
             tiles_ceded: 0,
         });
         *self
-            .war
-            .diplomacy
+            .campaigns_mut()
+            .diplomacy_mut()
             .stats
             .wars_by_reason
             .entry(reason.name())
             .or_insert(0) += 1;
         if reason == CasusBelli::Succession {
-            self.war.diplomacy.stats.succession_wars += 1;
+            self.campaigns_mut().diplomacy_mut().stats.succession_wars += 1;
             self.drop_claim(a, d);
         }
         let line = format!(
@@ -440,25 +430,25 @@ impl Simulation {
             after_raids(raids)
         );
         self.headline(line);
-        self.war.diplomacy.wars.len() - 1
+        self.campaigns().diplomacy().wars.len() - 1
     }
 
-    pub(crate) fn headline(&mut self, line: String) {
-        let now = self.tick_count;
-        push_event(&mut self.events, now, "milestone", "world", &line);
+    fn headline(&mut self, line: String) {
+        let now = self.now();
+        self.event(now, "milestone", "world", &line);
         self.add_headline((now, line));
     }
 
-    pub(crate) fn tick_wars(&mut self) -> Vec<Battle> {
+    fn tick_wars(&mut self) -> Vec<Battle> {
         let mut out = Vec::new();
-        if self.tick_count == 0 || !crate::sim::beat::falls(self.tick_count, WAR_STEP) {
+        if self.now() == 0 || !crate::sim::beat::falls(self.now(), WAR_STEP) {
             return out;
         }
-        let now = self.tick_count;
+        let now = self.now();
         let engaged = self.engaged_lineages();
         let active: Vec<u32> = self
-            .war
-            .diplomacy
+            .campaigns()
+            .diplomacy()
             .wars
             .iter()
             .filter(|w| w.active())
@@ -466,15 +456,15 @@ impl Simulation {
             .collect();
         for war_id in active {
             let Some(wi) = self
-                .war
-                .diplomacy
+                .campaigns()
+                .diplomacy()
                 .wars
                 .iter()
                 .position(|w| w.id == war_id && w.active())
             else {
                 continue;
             };
-            let war = self.war.diplomacy.wars[wi].clone();
+            let war = self.campaigns().diplomacy().wars[wi].clone();
             let a_members = self.living_of(&war.attacker);
             let d_members = self.living_of(&war.defender);
             if a_members.len() < 4 || d_members.len() < 4 {
@@ -499,10 +489,10 @@ impl Simulation {
                 continue;
             }
             use rand::RngExt;
-            if self.rng.random::<f32>() > WAR_BATTLE_ODDS {
+            if self.draws().random::<f32>() > WAR_BATTLE_ODDS {
                 continue;
             }
-            let n = (6 + (self.rng.random::<u32>() % 5) as usize)
+            let n = (6 + (self.draws().random::<u32>() % 5) as usize)
                 .min(a_members.len() / 2)
                 .min(d_members.len() / 2);
             if n < 2 {
@@ -516,10 +506,8 @@ impl Simulation {
             ]
             .into_iter()
             .collect();
-            let attacker_orgs =
-                pick_combatants(&self.organisms, &index, &war.attacker, n, loc, &mut self.rng);
-            let defender_orgs =
-                pick_combatants(&self.organisms, &index, &war.defender, n, loc, &mut self.rng);
+            let attacker_orgs = pick_from(self.muster(), &index, &war.attacker, n, loc);
+            let defender_orgs = pick_from(self.muster(), &index, &war.defender, n, loc);
             if attacker_orgs.is_empty() || defender_orgs.is_empty() {
                 continue;
             }
@@ -541,10 +529,11 @@ impl Simulation {
                 outcome: None,
             };
             self.join_allies(&mut battle, wi);
-            self.war.diplomacy.wars[wi].battles.push(id.clone());
-            self.war.diplomacy.stats.front_battles += 1;
-            push_event(
-                &mut self.events,
+            self.campaigns_mut().diplomacy_mut().wars[wi]
+                .battles
+                .push(id.clone());
+            self.campaigns_mut().diplomacy_mut().stats.front_battles += 1;
+            self.event(
                 now,
                 "battle_began",
                 &id,
@@ -562,8 +551,8 @@ impl Simulation {
         out
     }
 
-    pub(crate) fn leader_by_score(&self, wi: usize) -> Option<String> {
-        let war = &self.war.diplomacy.wars[wi];
+    fn leader_by_score(&self, wi: usize) -> Option<String> {
+        let war = &self.campaigns().diplomacy().wars[wi];
         match war.score.signum() {
             1 => Some(war.attacker.clone()),
             -1 => Some(war.defender.clone()),
@@ -571,11 +560,11 @@ impl Simulation {
         }
     }
 
-    pub(crate) fn settle_wars(&mut self) {
-        let now = self.tick_count;
+    fn settle_wars(&mut self) {
+        let now = self.now();
         let ended: Vec<Battle> = self
-            .war
-            .battles
+            .campaigns()
+            .battles()
             .iter()
             .filter(|b| b.ended_tick == Some(now))
             .cloned()
@@ -602,8 +591,8 @@ impl Simulation {
                 }
             };
             let Some(wi) = self
-                .war
-                .diplomacy
+                .campaigns()
+                .diplomacy()
                 .wars
                 .iter()
                 .position(|w| w.active() && w.battles.contains(&battle.id))
@@ -616,17 +605,17 @@ impl Simulation {
                 _ => None,
             };
             {
-                let war = &mut self.war.diplomacy.wars[wi];
+                let war = &mut self.campaigns_mut().diplomacy_mut().wars[wi];
                 war.battles.retain(|id| id != &battle.id);
                 war.fought += 1;
                 war.score += points;
             }
             if let Some(loser) = loser_side {
-                let home = lineage_centroid(&self.organisms, &loser);
-                let war = &mut self.war.diplomacy.wars[wi];
+                let home = lineage_centroid(self.fighters(), &loser);
+                let war = &mut self.campaigns_mut().diplomacy_mut().wars[wi];
                 war.front = step_toward(war.front, home, FRONT_STEP);
             }
-            let war = &self.war.diplomacy.wars[wi];
+            let war = &self.campaigns().diplomacy().wars[wi];
             let weary = self.war_weariness(&war.attacker) >= WAR_WEARY
                 && self.war_weariness(&war.defender) >= WAR_WEARY;
             if war.score.abs() >= WAR_DECIDED_AT || war.fought >= WAR_MAX_BATTLES || weary {
@@ -646,10 +635,10 @@ impl Simulation {
         }
     }
 
-    pub(crate) fn end_war(&mut self, wi: usize, winner: Option<String>) {
+    fn end_war(&mut self, wi: usize, winner: Option<String>) {
         use rand::RngExt;
-        let now = self.tick_count;
-        let war = self.war.diplomacy.wars[wi].clone();
+        let now = self.now();
+        let war = self.campaigns().diplomacy().wars[wi].clone();
         if !war.active() {
             return;
         }
@@ -695,10 +684,7 @@ impl Simulation {
                 tiles = self.cede_land(&l, &w, front, BORDER_REACH);
                 towns = self.cede_towns(&l, &w, front, ABSORB_REACH, 2, false);
                 let left = self.living_of(&l).len();
-                if left > 0
-                    && left <= ABSORB_WHOLE_AT
-                    && !self.settlements.towns.iter().any(|t| t.lineage == l)
-                {
+                if left > 0 && left <= ABSORB_WHOLE_AT && !self.towns().any(|t| t.lineage == l) {
                     self.absorb_people(&l, &w);
                     absorbed = true;
                 }
@@ -708,11 +694,10 @@ impl Simulation {
         if winner.is_some() && !absorbed {
             self.carry_off_books(&l, &w, front);
         }
-        let treaty_ends = now + 5_000 + self.rng.random::<u64>() % 3_000;
+        let treaty_ends = now + 5_000 + self.draws().random::<u64>() % 3_000;
         if outcome == WarOutcome::Tribute {
-            establish_treaty(
-                &mut self.war.treaties,
-                &mut self.organisms,
+            establish_treaty_from(
+                self.negotiators(),
                 &l,
                 &w,
                 TreatyKind::Vassalage,
@@ -720,9 +705,8 @@ impl Simulation {
                 now + 9_000,
             );
         } else if !absorbed && !self.closer_treaty_since(&war) {
-            establish_treaty(
-                &mut self.war.treaties,
-                &mut self.organisms,
+            establish_treaty_from(
+                self.negotiators(),
                 &a,
                 &d,
                 TreatyKind::NonAggression,
@@ -775,7 +759,7 @@ impl Simulation {
         );
         self.headline(line);
         {
-            let war = &mut self.war.diplomacy.wars[wi];
+            let war = &mut self.campaigns_mut().diplomacy_mut().wars[wi];
             war.ended_tick = Some(now);
             war.outcome = Some(outcome);
             war.winner = winner;
@@ -784,13 +768,13 @@ impl Simulation {
             war.battles.clear();
         }
         *self
-            .war
-            .diplomacy
+            .campaigns_mut()
+            .diplomacy_mut()
             .stats
             .outcomes
             .entry(outcome.name())
             .or_insert(0) += 1;
-        self.war.diplomacy.stats.towns_ceded += towns;
+        self.campaigns_mut().diplomacy_mut().stats.towns_ceded += towns;
         self.prune_wars();
         if outcome == WarOutcome::Absorption && !absorbed {
             self.annex(&w, &l);
@@ -798,12 +782,18 @@ impl Simulation {
     }
 
     fn prune_wars(&mut self) {
-        let ended = self.war.diplomacy.wars.iter().filter(|w| !w.active()).count();
+        let ended = self
+            .campaigns()
+            .diplomacy()
+            .wars
+            .iter()
+            .filter(|w| !w.active())
+            .count();
         if ended <= KEEP_ENDED_WARS {
             return;
         }
         let mut drop = ended - KEEP_ENDED_WARS;
-        self.war.diplomacy.wars.retain(|w| {
+        self.campaigns_mut().diplomacy_mut().wars.retain(|w| {
             if drop > 0 && !w.active() {
                 drop -= 1;
                 return false;
@@ -813,7 +803,7 @@ impl Simulation {
     }
 
     fn cede_land(&mut self, from: &str, to: &str, near: [i32; 2], reach: i32) -> u32 {
-        let Some(tiles) = self.settlements.territory.get(from) else {
+        let Some(tiles) = self.territory().get(from) else {
             return 0;
         };
         let mut taken: Vec<(i32, i32)> = tiles
@@ -830,22 +820,7 @@ impl Simulation {
         if tiles.is_empty() {
             return;
         }
-        if let Some(set) = self.settlements.territory.get_mut(from) {
-            for t in tiles {
-                set.swap_remove(t);
-            }
-        }
-        let set = self
-            .settlements
-            .territory
-            .entry(to.to_string().into())
-            .or_default();
-        for &t in tiles {
-            set.insert(t);
-        }
-        for &t in tiles {
-            self.settlements.tile_owner.insert(t, to.to_string().into());
-        }
+        self.transfer_land(from, to, tiles);
     }
 
     fn cede_towns(
@@ -857,17 +832,10 @@ impl Simulation {
         max: usize,
         keep_one: bool,
     ) -> u32 {
-        let owned = self
-            .settlements
-            .towns
-            .iter()
-            .filter(|t| t.lineage == from)
-            .count();
+        let owned = self.towns().filter(|t| t.lineage == from).count();
         let room = if keep_one { owned.saturating_sub(1) } else { owned }.min(max);
         let mut nearby: Vec<(i32, u32)> = self
-            .settlements
-            .towns
-            .iter()
+            .towns()
             .filter(|t| t.lineage == from)
             .map(|t| (chebyshev(t.center, near), t.id))
             .filter(|&(dist, _)| dist <= reach)
@@ -881,72 +849,52 @@ impl Simulation {
         ceded
     }
 
-    pub(crate) fn transfer_town(&mut self, id: u32, from: &str, to: &str) {
-        let Some(town) = self.settlements.towns.iter_mut().find(|t| t.id == id) else {
+    fn transfer_town(&mut self, id: u32, from: &str, to: &str) {
+        let Some(centre) = self.cede(id, to) else {
             return;
         };
-        town.lineage = to.to_string().into();
-        let centre = town.center;
-        for b in self.settlements.buildings.iter_mut() {
-            if b.town == Some(id) && b.owner_lineage.as_deref() == Some(from) {
-                b.owner_lineage = Some(to.to_string().into());
-            }
-        }
-        self.settlements.building_state_revision = self.settlements.building_state_revision.wrapping_add(1);
-        for o in self.organisms.iter_mut() {
-            if o.alive
-                && o.lineage_id == from
-                && chebyshev([o.home_x as i32, o.home_y as i32], centre) <= TOWN_PEOPLE_REACH
+        self.transfer_buildings(Some(id), from, to);
+        for o in self.fighters_mut().iter_mut() {
+            if o.alive()
+                && o.lineage_id() == from
+                && chebyshev([o.home_x() as i32, o.home_y() as i32], centre) <= TOWN_PEOPLE_REACH
             {
-                crate::sim::culture::tongues::join_people(o, to.into());
+                o.join(to.into());
             }
         }
-        self.organism_columns.refresh_lineages(&self.organisms);
-        let land: Vec<(i32, i32)> = self
-            .settlements
-            .territory
-            .get(from)
-            .map_or_else(Vec::new, |tiles| {
-                let mut v: Vec<(i32, i32)> = tiles
-                    .iter()
-                    .copied()
-                    .filter(|&(x, y)| chebyshev([x, y], centre) <= TOWN_LAND_REACH)
-                    .collect();
-                v.sort_unstable();
-                v
-            });
+        self.refresh_lineages();
+        let land: Vec<(i32, i32)> = self.territory().get(from).map_or_else(Vec::new, |tiles| {
+            let mut v: Vec<(i32, i32)> = tiles
+                .iter()
+                .copied()
+                .filter(|&(x, y)| chebyshev([x, y], centre) <= TOWN_LAND_REACH)
+                .collect();
+            v.sort_unstable();
+            v
+        });
         self.move_tiles(from, to, &land);
     }
 
     fn absorb_people(&mut self, from: &str, to: &str) {
         for o in self
-            .organisms
+            .fighters_mut()
             .iter_mut()
-            .filter(|o| o.alive && o.lineage_id == from)
+            .filter(|o| o.alive() && o.lineage_id() == from)
         {
-            crate::sim::culture::tongues::join_people(o, to.into());
+            o.join(to.into());
         }
-        self.organism_columns.refresh_lineages(&self.organisms);
-        let land: Vec<(i32, i32)> = self
-            .settlements
-            .territory
-            .get(from)
-            .map_or_else(Vec::new, |tiles| {
-                let mut v: Vec<(i32, i32)> = tiles.iter().copied().collect();
-                v.sort_unstable();
-                v
-            });
+        self.refresh_lineages();
+        let land: Vec<(i32, i32)> = self.territory().get(from).map_or_else(Vec::new, |tiles| {
+            let mut v: Vec<(i32, i32)> = tiles.iter().copied().collect();
+            v.sort_unstable();
+            v
+        });
         self.move_tiles(from, to, &land);
-        for b in self.settlements.buildings.iter_mut() {
-            if b.owner_lineage.as_deref() == Some(from) {
-                b.owner_lineage = Some(to.to_string().into());
-            }
-        }
-        self.settlements.building_state_revision = self.settlements.building_state_revision.wrapping_add(1);
-        self.tribes.lineage_peak_pop.swap_remove(from);
-        self.tribes.tribe_peril.swap_remove(from);
+        self.transfer_buildings(None, from, to);
+        self.forget_absorbed(from);
     }
 }
+impl<T: World> Campaign for T {}
 
 fn after_raids(raids: u32) -> String {
     if raids >= 2 {
@@ -957,60 +905,5 @@ fn after_raids(raids: u32) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn facts(pop: usize) -> TribeFacts {
-        TribeFacts {
-            pop,
-            water: 10,
-            ..TribeFacts::default()
-        }
-    }
-
-    #[test]
-    fn a_war_needs_a_reason_and_names_the_strongest() {
-        let mut relations = Relations::default();
-        let mut table: BTreeMap<String, TribeFacts> = BTreeMap::new();
-        table.insert("a".into(), facts(20));
-        table.insert("b".into(), facts(20));
-        let sides = BTreeMap::new();
-        let at_war = BTreeSet::new();
-        let minds = WarMinds {
-            relations: &relations,
-            facts: &table,
-            sides: &sides,
-            at_war: &at_war,
-        };
-        assert_eq!(minds.casus("a", "b", false), None);
-        assert_eq!(minds.casus("a", "b", true), Some(CasusBelli::Land));
-
-        relations.remember("a", "b", MemoryKind::Raid, -0.5, 0);
-        let minds = WarMinds {
-            relations: &relations,
-            facts: &table,
-            sides: &sides,
-            at_war: &at_war,
-        };
-        assert_eq!(minds.casus("a", "b", true), Some(CasusBelli::Revenge));
-
-        table.get_mut("a").unwrap().water = 0;
-        table.get_mut("b").unwrap().water = 20;
-        let relations = Relations::default();
-        let minds = WarMinds {
-            relations: &relations,
-            facts: &table,
-            sides: &sides,
-            at_war: &at_war,
-        };
-        assert_eq!(minds.casus("a", "b", false), Some(CasusBelli::Water));
-        assert_eq!(minds.casus("b", "a", false), None);
-    }
-
-    #[test]
-    fn the_front_steps_toward_the_loser() {
-        assert_eq!(step_toward([0, 0], (20, 0), 5), [5, 0]);
-        assert_eq!(step_toward([0, 0], (3, 3), 5), [3, 3]);
-        assert_eq!(step_toward([10, 10], (0, 20), 5), [5, 15]);
-    }
-}
+#[path = "causes_tests.rs"]
+mod tests;

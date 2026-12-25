@@ -213,7 +213,7 @@ fn a_day_of_fading_at_once_leaves_what_six_hundreds_leave() {
         org.food_memory.insert((5, 6), 0.041);
         org.water_memory.insert((7, 8), 0.6);
         org.danger_memory.insert((9, 10), 0.3);
-        org.lineage_attitudes.insert("other".into(), -0.4);
+        org.conflict.feel("other".into(), -0.4);
         org.org_trust.insert("friend".into(), 0.5);
         org.org_trust.insert("rival".into(), -0.5);
         org
@@ -233,8 +233,8 @@ fn a_day_of_fading_at_once_leaves_what_six_hundreds_leave() {
     assert!(close(slow.water_memory[&(7, 8)], fast.water_memory[&(7, 8)]));
     assert!(close(slow.danger_memory[&(9, 10)], fast.danger_memory[&(9, 10)]));
     assert!(close(
-        slow.lineage_attitudes["other"],
-        fast.lineage_attitudes["other"]
+        slow.conflict.attitudes()["other"],
+        fast.conflict.attitudes()["other"]
     ));
     assert!(close(slow.org_trust["friend"], fast.org_trust["friend"]));
     assert!(close(slow.org_trust["rival"], fast.org_trust["rival"]));

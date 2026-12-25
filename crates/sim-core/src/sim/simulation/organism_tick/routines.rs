@@ -6,7 +6,7 @@ mod scouting_tests {
     fn camp() -> Simulation {
         let mut s = Simulation::new(82);
         s.tick_count = 2 * crate::sim::config::SEASON_LENGTH + 120;
-        s.nature.weather.kind = 0;
+        s.nature.weather_mut().kind = 0;
         for x in 80..=120 {
             for y in 80..=120 {
                 s.grid.set(x, y, Tile::Sand);
@@ -95,7 +95,7 @@ impl Simulation {
             || o.wander_target.is_some()
             || o.directive_until > self.tick_count
             || self.is_night()
-            || self.nature.weather.kind >= 2
+            || self.nature.weather().kind >= 2
         {
             return;
         }
@@ -220,7 +220,8 @@ impl Simulation {
 
         // Any organism with knowledge can teach nearby kin - not just elders.
         // Stagger by idx so not all organisms try to teach on the same tick.
-        let can_teach = !self.organisms[idx].discoveries.is_empty() || self.organisms[idx].is_elder;
+        let can_teach =
+            !self.organisms[idx].knowledge.discoveries().is_empty() || self.organisms[idx].is_elder;
         if can_teach && crate::sim::pace::town_lod::due(self.tick_count, f.dt, 120, idx as u64) {
             social::teach(
                 idx,
@@ -271,7 +272,7 @@ impl Simulation {
                     org.traits.aggression = (org.traits.aggression + 0.005).min(1.0);
                     org.traits.fear = (org.traits.fear + 0.003).min(1.0);
                 }
-                let social_success = org.lineage_attitudes.values().filter(|&&v| v > 0.3).count();
+                let social_success = org.conflict.attitudes().values().filter(|&&v| v > 0.3).count();
                 if social_success >= 2 {
                     org.traits.social_tendency = (org.traits.social_tendency + 0.005).min(1.0);
                 }

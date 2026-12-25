@@ -1,7 +1,7 @@
 //! Weather, water, seasons, disasters and what they leave behind.
 
-mod state;
-pub use state::Nature;
+include!("state.rs");
+pub mod ports;
 
 pub mod seasons;
 pub mod smog;

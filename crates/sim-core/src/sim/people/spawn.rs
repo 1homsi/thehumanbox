@@ -303,7 +303,7 @@ impl Simulation {
             org.energy = 0.85;
             org.hydration = 0.85;
             org.health = 0.95;
-            org.vocabulary = Vocabulary::generate(&mut self.rng);
+            org.heritage.adopt_words(Vocabulary::generate(&mut self.rng));
             self.organisms.push(org);
         }
 

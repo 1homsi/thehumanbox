@@ -13,10 +13,15 @@ const THAW_CHANCE: f32 = 0.1;
 
 /// Shallow water: a water tile with land on a side. Ice does not count as land, so a frozen shore
 /// does not freeze the open water beside it.
-fn shore_beside(grid: &WorldGrid, x: i32, y: i32) -> bool {
+fn shore_beside(grid: &impl Ground, x: i32, y: i32) -> bool {
     if x > 0 && y > 0 && x < WIDTH as i32 - 1 && y < HEIGHT as i32 - 1 {
         let at = y as usize * WIDTH + x as usize;
-        let open = |i: usize| !matches!(Tile::from_i8(grid.tiles[i]), Tile::Water | Tile::Ice | Tile::Void);
+        let open = |i: usize| {
+            !matches!(
+                Tile::from_i8(grid.tiles()[i]),
+                Tile::Water | Tile::Ice | Tile::Void
+            )
+        };
         return open(at + 1) || open(at - 1) || open(at + WIDTH) || open(at - WIDTH);
     }
     [(1, 0), (-1, 0), (0, 1), (0, -1)]
@@ -28,7 +33,7 @@ fn shore_beside(grid: &WorldGrid, x: i32, y: i32) -> bool {
 /// land beside it) freezes a tile at a time; deep water stays open. In the warmth, ice goes back to
 /// water. The RNG is only drawn for tiles that change, so a world with no water in the cold or no
 /// ice in the warm keeps its random sequence.
-pub fn tick_ice(grid: &mut WorldGrid, temperature: f32, tick: u64, rng: &mut impl Rng) {
+pub fn tick_ice(grid: &mut impl Ground, temperature: f32, tick: u64, rng: &mut impl Rng) {
     if !crate::sim::beat::falls(tick, ICE_EVERY) {
         return;
     }
@@ -64,75 +69,5 @@ pub fn tick_ice(grid: &mut WorldGrid, temperature: f32, tick: u64, rng: &mut imp
 }
 
 #[cfg(test)]
-mod ice_tests {
-    use super::*;
-
-    /// A strip of shallow water (dry land on its north side) and a deep patch of water well inside a lake.
-    fn lake() -> WorldGrid {
-        use crate::world::grid::{HEIGHT, WIDTH};
-        let mut grid = WorldGrid::new(42);
-        for x in 0..WIDTH as i32 {
-            for y in 0..HEIGHT as i32 {
-                grid.set(x, y, Tile::Grass);
-            }
-        }
-        for x in 100..120 {
-            grid.set(x, 50, Tile::Water);
-            grid.set(x, 51, Tile::Water);
-        }
-        for x in 200..210 {
-            for y in 200..210 {
-                grid.set(x, y, Tile::Water);
-            }
-        }
-        grid
-    }
-
-    #[test]
-    fn shallow_water_freezes_in_the_cold_and_deep_water_does_not() {
-        use rand::SeedableRng;
-        let mut grid = lake();
-        let mut rng = rand::rngs::StdRng::seed_from_u64(3);
-        for pass in 1..=300 {
-            tick_ice(&mut grid, -12.0, pass * ICE_EVERY, &mut rng);
-        }
-        assert!(
-            (100..120).any(|x| grid.get(x, 50) == Tile::Ice),
-            "the shore freezes"
-        );
-        assert_eq!(grid.get(205, 205), Tile::Water, "deep water stays open");
-    }
-
-    #[test]
-    fn ice_melts_back_to_water_when_it_warms() {
-        use rand::SeedableRng;
-        let mut grid = lake();
-        let mut rng = rand::rngs::StdRng::seed_from_u64(5);
-        for x in 100..120 {
-            grid.set(x, 50, Tile::Ice);
-        }
-        for pass in 1..=400 {
-            tick_ice(&mut grid, 3.0, pass * ICE_EVERY, &mut rng);
-        }
-        assert!(
-            (100..120).all(|x| grid.get(x, 50) == Tile::Water),
-            "the ice melts"
-        );
-    }
-
-    #[test]
-    fn the_gap_between_freezing_and_thawing_holds_the_ice() {
-        use rand::SeedableRng;
-        let mut grid = lake();
-        let mut rng = rand::rngs::StdRng::seed_from_u64(9);
-        grid.set(110, 50, Tile::Ice);
-        for pass in 1..=200 {
-            tick_ice(&mut grid, -4.0, pass * ICE_EVERY, &mut rng);
-        }
-        assert_eq!(
-            grid.get(110, 50),
-            Tile::Ice,
-            "a decline season neither freezes nor thaws"
-        );
-    }
-}
+#[path = "ice_tests.rs"]
+mod ice_tests;

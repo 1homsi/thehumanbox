@@ -31,7 +31,7 @@ impl Simulation {
             let my_sex = self.organisms[idx].sex;
             let my_age = self.organisms[idx].age as f32;
             let my_lid = &self.organisms[idx].lineage_id;
-            let my_atts = &self.organisms[idx].lineage_attitudes;
+            let my_atts = self.organisms[idx].conflict.attitudes();
             let my_trust = &self.organisms[idx].org_trust;
             // Score candidates by attitude / trust / age compat, not raw
             // proximity. Distance still matters (you have to walk there),
@@ -259,8 +259,8 @@ impl Simulation {
                             "courtship",
                             &mut self.rng,
                         );
-                        self.organisms[idx].vocabulary.touch_all_known(tc);
-                        self.organisms[pi].vocabulary.touch_all_known(tc);
+                        self.organisms[idx].heritage.speech().touch_all_known(tc);
+                        self.organisms[pi].heritage.speech().touch_all_known(tc);
                         self.organisms[idx].store_conversation(conv_a);
                         self.organisms[pi].store_conversation(conv_b);
                         let a_lid = self.organisms[idx].lineage_id;
@@ -330,8 +330,8 @@ impl Simulation {
                             "bonded",
                             &mut self.rng,
                         );
-                        self.organisms[idx].vocabulary.touch_all_known(tc);
-                        self.organisms[pi].vocabulary.touch_all_known(tc);
+                        self.organisms[idx].heritage.speech().touch_all_known(tc);
+                        self.organisms[pi].heritage.speech().touch_all_known(tc);
                         self.organisms[idx].store_conversation(conv_a);
                         self.organisms[pi].store_conversation(conv_b);
                         let a_id = self.organisms[idx].id;
@@ -409,8 +409,8 @@ impl Simulation {
                             kind,
                             &mut self.rng,
                         );
-                        self.organisms[idx].vocabulary.touch_all_known(tc);
-                        self.organisms[ci].vocabulary.touch_all_known(tc);
+                        self.organisms[idx].heritage.speech().touch_all_known(tc);
+                        self.organisms[ci].heritage.speech().touch_all_known(tc);
                         self.organisms[idx].store_conversation(conv_a);
                         self.organisms[ci].store_conversation(conv_b);
                         let a_id = self.organisms[idx].id;

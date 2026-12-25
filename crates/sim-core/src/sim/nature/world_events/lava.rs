@@ -1,5 +1,4 @@
 use super::*;
-use crate::organism::animal::Animal;
 
 /// Lava moves, cools and sets fire to its neighbours once every this many ticks.
 pub const LAVA_EVERY: u64 = 20;
@@ -33,15 +32,15 @@ const NEIGHBOURS: [(i32, i32); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 /// anything standing on lava dies. The RNG is only drawn while lava exists, so a world
 /// without lava keeps its random sequence.
 pub fn tick_lava(
-    grid: &mut WorldGrid,
-    physics: &mut PhysicsEngine,
-    organisms: &mut [Organism],
-    animals: &mut [Animal],
+    grid: &mut impl Ground,
+    physics: &mut impl Fires,
+    organisms: &mut [impl Resident],
+    animals: &mut [impl Beast],
     tick: u64,
-    events: &mut std::collections::VecDeque<crate::sim::simulation::Event>,
+    events: &mut std::collections::VecDeque<Event>,
     rng: &mut impl Rng,
 ) {
-    if !crate::sim::beat::falls(tick, LAVA_EVERY) || !grid.tiles.contains(&(Tile::Lava as i8)) {
+    if !crate::sim::beat::falls(tick, LAVA_EVERY) || !grid.tiles().contains(&(Tile::Lava as i8)) {
         return;
     }
     let mut lava = Vec::new();
@@ -67,14 +66,14 @@ pub fn tick_lava(
             }
         }
         if rng.random::<f32>() < FLOW_CHANCE {
-            let here = grid.elevation[WorldGrid::idx(x, y)];
+            let here = grid.elevation()[Map::idx(x, y)];
             let mut best: Option<(i32, i32, f32)> = None;
             for (dx, dy) in NEIGHBOURS {
                 let (nx, ny) = (x + dx, y + dy);
-                if !WorldGrid::in_bounds(nx, ny) || !lava_can_flow_onto(grid.get(nx, ny)) {
+                if !Map::in_bounds(nx, ny) || !lava_can_flow_onto(grid.get(nx, ny)) {
                     continue;
                 }
-                let e = grid.elevation[WorldGrid::idx(nx, ny)];
+                let e = grid.elevation()[Map::idx(nx, ny)];
                 if e < here && best.is_none_or(|(_, _, be)| e < be) {
                     best = Some((nx, ny, e));
                 }
@@ -88,15 +87,15 @@ pub fn tick_lava(
 
     let mut killed = 0;
     for o in organisms.iter_mut() {
-        if o.alive && grid.get(o.x.floor() as i32, o.y.floor() as i32) == Tile::Lava {
-            o.health = -1.0;
-            o.mark_harm(crate::organism::organism::Harm::Disaster, tick);
+        if o.alive() && grid.get(o.x().floor() as i32, o.y().floor() as i32) == Tile::Lava {
+            o.set_health(-1.0);
+            o.disaster(tick);
             killed += 1;
         }
     }
     for a in animals.iter_mut() {
-        if a.alive && grid.get(a.x.floor() as i32, a.y.floor() as i32) == Tile::Lava {
-            a.alive = false;
+        if a.alive() && grid.get(a.x().floor() as i32, a.y().floor() as i32) == Tile::Lava {
+            a.kill();
             killed += 1;
         }
     }

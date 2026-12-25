@@ -236,6 +236,18 @@ impl Government {
     /// Laws are simulation rules, not just historical labels. Keeping the
     /// lookup here gives the economy, education, and warfare systems one
     /// consistent source of truth.
+    /// Moves withheld taxes into the treasury and returns how much that was.
+    ///
+    /// Citizen wealth is deliberately untouched here: payroll already withheld
+    /// exactly the enacted share from newly earned income. This makes
+    /// administration useful without allowing repeated actions to tax the same
+    /// accumulated savings again.
+    pub(crate) fn remit_taxes(&mut self) -> u64 {
+        let amount = std::mem::take(&mut self.tax_receipts_pending);
+        self.treasury = self.treasury.saturating_add(amount);
+        amount
+    }
+
     pub fn has_law(&self, kind: LawKind) -> bool {
         self.laws.iter().any(|law| law.kind == kind)
     }

@@ -108,8 +108,8 @@ impl Simulation {
                 crate::sim::spatial::first_unknown_nearby_lineage(&self.organisms, idx, spatial, spatial_buf);
             if let Some(stranger_lid) = unknown_lid {
                 self.organisms[idx]
-                    .lineage_attitudes
-                    .insert(stranger_lid.clone().into(), 0.001);
+                    .conflict
+                    .feel(stranger_lid.clone().into(), 0.001);
             }
         }
 

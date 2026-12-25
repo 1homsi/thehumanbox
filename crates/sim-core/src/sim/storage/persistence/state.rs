@@ -352,13 +352,10 @@ pub struct SaveState {
     pub(super) land: crate::sim::farming::land_memory::LandMemory,
     #[serde(default, skip_serializing_if = "crate::sim::nature::waters::Waters::is_empty")]
     pub(super) waters: crate::sim::nature::waters::Waters,
-    #[serde(
-        default,
-        skip_serializing_if = "crate::sim::war::diplomacy::Diplomacy::is_empty"
-    )]
-    pub(super) diplomacy: crate::sim::war::diplomacy::Diplomacy,
+    #[serde(default, skip_serializing_if = "SavedDiplomacy::is_empty")]
+    pub(super) diplomacy: SavedDiplomacy,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(super) cart_grain: Vec<crate::sim::economy::village_carts::CartGrain>,
+    pub(super) cart_grain: Vec<crate::sim::farming::CartGrain>,
     #[serde(default, alias = "town_plazas")]
     pub(super) towns: Vec<crate::sim::settlements::town::Town>,
     #[serde(default)]
@@ -465,5 +462,70 @@ impl<'de> Deserialize<'de> for Compact {
             }
         }
         deserializer.deserialize_seq(V)
+    }
+}
+
+// Keep the original field order and keys, though the two histories now have different owners.
+#[derive(Default, Serialize, Deserialize)]
+#[serde(default)]
+pub(super) struct SavedDiplomacy {
+    #[serde(skip_serializing_if = "crate::sim::war::relations::Relations::is_empty")]
+    relations: crate::sim::war::relations::Relations,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    wars: Vec<crate::sim::war::warfare::War>,
+    next_war_id: u32,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    nations: Vec<crate::sim::tribes::nations::Nation>,
+    next_nation_id: u32,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    claims: Vec<crate::sim::tribes::rulers::Claim>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    marriages: Vec<crate::sim::tribes::rulers::RoyalMarriage>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    losses: Vec<crate::sim::war::vengeance::Loss>,
+}
+impl SavedDiplomacy {
+    fn is_empty(&self) -> bool {
+        self.relations.is_empty()
+            && self.wars.is_empty()
+            && self.next_war_id == 0
+            && self.nations.is_empty()
+            && self.next_nation_id == 0
+            && self.claims.is_empty()
+            && self.marriages.is_empty()
+            && self.losses.is_empty()
+    }
+    pub(super) fn capture(
+        war: &crate::sim::war::diplomacy::Diplomacy,
+        crowns: &crate::sim::tribes::Crowns,
+    ) -> Self {
+        Self {
+            relations: war.relations.clone(),
+            wars: war.wars.clone(),
+            next_war_id: war.next_war_id,
+            nations: crowns.nations.clone(),
+            next_nation_id: crowns.next_nation_id,
+            claims: crowns.claims.clone(),
+            marriages: crowns.marriages.clone(),
+            losses: war.losses.clone(),
+        }
+    }
+    pub(super) fn restore(self) -> (crate::sim::war::diplomacy::Diplomacy, crate::sim::tribes::Crowns) {
+        (
+            crate::sim::war::diplomacy::Diplomacy {
+                relations: self.relations,
+                wars: self.wars,
+                next_war_id: self.next_war_id,
+                losses: self.losses,
+                ..Default::default()
+            },
+            crate::sim::tribes::Crowns {
+                nations: self.nations,
+                next_nation_id: self.next_nation_id,
+                claims: self.claims,
+                marriages: self.marriages,
+                ..Default::default()
+            },
+        )
     }
 }
