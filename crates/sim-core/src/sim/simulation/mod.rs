@@ -54,10 +54,6 @@ pub(crate) use crate::sim::wildlife::carcasses::Carcass;
 use helpers::*;
 use memory::read_self_rss_kb_local;
 
-/// The structure layer the last stream frame described, and the viewport window it covered
-/// (`origin_x`, `origin_y`, `width`, `height`).
-pub(crate) type StructureBase = ((i32, i32, usize, usize), Vec<[u16; 3]>);
-
 /// Settlement snapshots and the tick they describe.
 /// Headlines kept for the player.
 pub(crate) const MAX_HEADLINES: usize = 80;

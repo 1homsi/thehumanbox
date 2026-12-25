@@ -168,7 +168,7 @@ fn an_unsheltered_person_in_a_storm_wakes_on_their_storm_slot_only() {
     sim.tick_n(50);
     sim.wildlife.clear_animals();
     sim.war.clear_battles();
-    sim.pace.focus_points.clear();
+    sim.pace.expire_focus(u64::MAX);
     sim.nature.weather_mut().kind = 2;
     let idx = sim.organisms.iter().position(|o| o.alive).expect("someone alive");
     {

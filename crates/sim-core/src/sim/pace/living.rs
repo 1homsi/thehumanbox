@@ -34,18 +34,18 @@ impl Simulation {
     }
 
     pub(crate) fn living(&self) -> impl Iterator<Item = (usize, &Organism)> + '_ {
-        self.pace.living.iter(&self.organisms)
+        self.pace.living(&self.organisms)
     }
 }
 
-impl Living {
-    pub(crate) fn iter<'a>(
+impl super::Pace {
+    pub(crate) fn living<'a>(
         &'a self,
         organisms: &'a [Organism],
     ) -> impl Iterator<Item = (usize, &'a Organism)> + 'a {
         let n = organisms.len();
-        let (idx, from) = if self.upto <= n {
-            (self.idx.as_slice(), self.upto)
+        let (idx, from) = if self.living.upto <= n {
+            (self.living.idx.as_slice(), self.living.upto)
         } else {
             (&[][..], 0)
         };

@@ -27,7 +27,7 @@ fn place(sim: &mut Simulation, kind: AnimalKind, count: usize, x: i32, y: i32) {
 
 /// Runs the animals alone for `ticks`, `stride` at a time.
 fn run(sim: &mut Simulation, ticks: u64, stride: u64) {
-    sim.pace.stride = stride;
+    sim.pace.set_stride(stride);
     beat::set_span(stride);
     for _ in 0..ticks / stride {
         sim.tick_count += stride;

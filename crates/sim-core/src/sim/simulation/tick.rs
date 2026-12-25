@@ -58,7 +58,7 @@ impl Simulation {
     }
 
     pub fn tick(&mut self) {
-        let stride = self.pace.stride.max(1);
+        let stride = self.pace.stride().max(1);
         self.tick_count += stride;
         crate::sim::beat::set_span(stride);
         // Homes move during the tick. The founding-site search rebuilds its
@@ -521,7 +521,7 @@ impl Simulation {
         // the world as the choosing begins, and each acts on their choice, in order, as before.
         let n = self.organisms.len();
         let now = self.tick_count;
-        self.pace.focus_points.retain(|&(_, _, until)| until > now);
+        self.pace.expire_focus(now);
         self.refresh_calm_towns();
         let towns = self.calm_town_of_each();
         let (mut awake, strangers) = self.lod_awake(&animal_spatial, &mut buffers.spatial, &towns);

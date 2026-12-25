@@ -89,7 +89,7 @@ fn summer_exploration_does_not_require_a_granary() {
 #[test]
 fn a_raced_world_does_not_send_everyone_exploring_every_turn() {
     let mut s = Simulation::new(42);
-    s.pace.stride = 256;
+    s.pace.set_stride(256);
     crate::sim::beat::set_span(256);
     let mut set_out = 0;
     for turn in 1..=128u64 {

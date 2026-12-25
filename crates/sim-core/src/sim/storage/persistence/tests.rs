@@ -211,7 +211,7 @@ fn building_damage_round_trips_through_schema_v5() {
     assert_eq!(building.last_repair_tick, Some(92));
     assert!(building.is_ruined());
     assert_eq!(loaded.settlements.building_state_revision(), 1);
-    assert_eq!(loaded.wire.serialized_building_state_revision, 0);
+    assert!(!loaded.wire.buildings_changed(0));
 }
 
 #[test]

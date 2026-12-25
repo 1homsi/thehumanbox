@@ -535,7 +535,7 @@ impl Traffic for Simulation {
         self.tick_count
     }
     fn stride(&self) -> u64 {
-        self.pace.stride
+        self.pace.stride()
     }
     fn night(&self) -> bool {
         self.is_night()

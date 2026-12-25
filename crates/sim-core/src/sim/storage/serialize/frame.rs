@@ -1,9 +1,6 @@
 use super::*;
 use crate::sim::farming::agriculture::plough_for;
 
-/// How often (in ticks) a stream frame carries the static grid layers.
-const STATIC_LAYER_TICKS: u64 = 60;
-
 impl Simulation {
     pub(super) fn state_frame_inner(
         &mut self,
@@ -12,8 +9,7 @@ impl Simulation {
         force_full: bool,
         include_cold: bool,
     ) -> FramePayload {
-        let needs_slow =
-            self.tick_count == 0 || self.tick_count.saturating_sub(self.wire.slow_compute_tick) >= 60;
+        let needs_slow = self.wire.needs_summary(self.tick_count);
         if needs_slow {
             let alive_lineages: crate::hashing::FxHashSet<String> = self
                 .organisms
@@ -37,7 +33,7 @@ impl Simulation {
                     }
                 }
             }
-            self.wire.cached_tribal_relations = serde_json::to_value(
+            let tribal_relations = serde_json::to_value(
                 att_totals
                     .into_iter()
                     .filter(|(_, (_, cnt))| *cnt > 0)
@@ -57,11 +53,12 @@ impl Simulation {
             )
             .unwrap();
 
+            self.wire.cache_relations(tribal_relations);
             let mut lineage_sizes: HashMap<String, usize> = HashMap::default();
             for org in self.organisms.iter().filter(|o| o.alive) {
                 *lineage_sizes.entry(org.lineage_id.to_string()).or_insert(0) += 1;
             }
-            self.wire.cached_lineage_sizes = serde_json::to_value(
+            let lineage_sizes = serde_json::to_value(
                 lineage_sizes
                     .into_iter()
                     .map(|(id, count)| json!({"id": id, "count": count}))
@@ -69,6 +66,7 @@ impl Simulation {
             )
             .unwrap();
 
+            self.wire.cache_sizes(lineage_sizes);
             // Compute contested tiles: any tile claimed by 2+ lineages
             let mut tile_claim_count: HashMap<(i32, i32), u32> = HashMap::default();
             for tiles in self.settlements.territory().values() {
@@ -81,7 +79,7 @@ impl Simulation {
                 .filter(|(_, c)| *c >= 2)
                 .map(|((x, y), _)| [x, y])
                 .collect();
-            self.wire.cached_territory = serde_json::json!({
+            let territory = serde_json::json!({
                 "claimed": self.settlements.territory().iter()
                     .map(|(lid, tiles)| {
                         let pts: Vec<[i32;2]> = tiles.iter().map(|&(x,y)| [x,y]).collect();
@@ -90,19 +88,10 @@ impl Simulation {
                 "contested": contested,
             });
 
-            self.wire.slow_compute_tick = self.tick_count;
+            self.wire.finish_summary(territory, self.tick_count);
         }
 
-        // The static layers ride the stream every `STATIC_LAYER_TICKS`, counted from the last frame
-        // that carried them: a fast-forward emits a frame every few ticks and could step over an
-        // exact multiple for a long while. The deep full a joiner is handed (`include_cold`) is not
-        // on the stream, so it leaves the stream's bookkeeping alone.
-        let static_due = self.tick_count <= 1
-            || self.tick_count.saturating_sub(self.wire.serialized_static_tick) >= STATIC_LAYER_TICKS;
-        let include_static = include_cold || static_due;
-        if static_due && !include_cold {
-            self.wire.serialized_static_tick = self.tick_count;
-        }
+        let include_static = self.wire.include_static(self.tick_count, include_cold);
         // Tiles flip somewhere (food, fire, flood) between nearly every pair of static frames, so
         // they ride along with the static layers rather than being diffed.
         let include_tiles = include_static;
@@ -164,20 +153,16 @@ impl Simulation {
                 grid_json.height,
             );
             let cells = grid_json.structure.take().unwrap_or_default();
-            let base = self
-                .wire
-                .serialized_structure
-                .as_ref()
-                .filter(|(w, _)| !force_full && !include_static && *w == window);
+            let base = self.wire.structure_base(window, force_full, include_static);
             match base {
-                Some((_, previous)) => {
+                Some(previous) => {
                     let delta = crate::world::grid::structure_delta(previous, &cells);
                     grid_json.structure_delta = Some(delta);
-                    self.wire.serialized_structure = Some((window, cells));
+                    self.wire.sent_structure(window, cells);
                 }
                 None => {
                     if !include_cold {
-                        self.wire.serialized_structure = Some((window, cells.clone()));
+                        self.wire.sent_structure(window, cells.clone());
                     }
                     grid_json.structure = Some(cells);
                 }
@@ -639,12 +624,9 @@ impl Simulation {
                 obj.insert("pop_history".to_string(), serde_json::to_value(&tail).unwrap());
                 obj.insert(
                     "tribal_relations".to_string(),
-                    self.wire.cached_tribal_relations.clone(),
+                    self.wire.tribal_relations().clone(),
                 );
-                obj.insert(
-                    "lineage_sizes".to_string(),
-                    self.wire.cached_lineage_sizes.clone(),
-                );
+                obj.insert("lineage_sizes".to_string(), self.wire.lineage_sizes().clone());
                 obj.insert(
                     "goals".to_string(),
                     serde_json::to_value(self.divine.goals().statuses()).unwrap(),
@@ -654,7 +636,7 @@ impl Simulation {
                     json!(self.divine.goals().difficulty.name()),
                 );
                 obj.insert("lost_tick".to_string(), json!(self.divine.goals().lost_tick));
-                obj.insert("territory".to_string(), self.wire.cached_territory.clone());
+                obj.insert("territory".to_string(), self.wire.territory().clone());
                 obj.insert(
                     "lineage_names".to_string(),
                     serde_json::to_value(self.tribes.names()).unwrap(),
@@ -1124,8 +1106,9 @@ impl Simulation {
                 );
             }
         }
-        let buildings_changed =
-            self.settlements.building_state_revision() != self.wire.serialized_building_state_revision;
+        let buildings_changed = self
+            .wire
+            .buildings_changed(self.settlements.building_state_revision());
         if include_cold || force_full || buildings_changed {
             {
                 let tick = self.tick_count;
@@ -1136,13 +1119,11 @@ impl Simulation {
                         .map(|b| BuildingJson::new(b, tick))
                         .collect(),
                 );
-                self.wire.serialized_building_state_revision = self.settlements.building_state_revision();
+                self.wire
+                    .sent_buildings(self.settlements.building_state_revision());
             }
         }
-        if include_cold
-            || force_full
-            || self.farming.planting_revision() != self.wire.serialized_planting_revision
-        {
+        if include_cold || force_full || self.wire.plantings_changed(self.farming.planting_revision()) {
             if let Some(obj) = payload.as_object_mut() {
                 // Flat [x, y, kind, stage, ...] - fields can hold thousands.
                 let mut flat: Vec<u32> = Vec::with_capacity(self.farming.plantings().len() * 4);
@@ -1156,7 +1137,7 @@ impl Simulation {
                     ]);
                 }
                 obj.insert("plantings".to_string(), json!(flat));
-                self.wire.serialized_planting_revision = self.farming.planting_revision();
+                self.wire.sent_plantings(self.farming.planting_revision());
             }
         }
         payload

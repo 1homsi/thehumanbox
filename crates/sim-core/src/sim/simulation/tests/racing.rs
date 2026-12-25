@@ -246,7 +246,7 @@ fn a_stride_of_several_days_fades_by_each_of_them() {
 fn a_raced_year_tells_of_every_day_and_season() {
     let mut sim = Simulation::new(42);
     sim.tick_n(301);
-    sim.pace.stride = STRIDE;
+    sim.pace.set_stride(STRIDE);
     let (mut days, mut seasons) = (Vec::new(), 0);
     while sim.tick_count < 301 + 4 * SEASON_LENGTH {
         // The log makes room by dropping everyday lines, so read each call from an empty one.
@@ -274,7 +274,7 @@ fn a_raced_call_wears_structures_down_by_every_tick_it_covers() {
         sim.grid.structure[WorldGrid::idx(x, y)] = 0.5;
         sim.settlements.active_structure_tiles_mut().insert((x, y));
         sim.nature.weather_mut().wet_until = 10_000;
-        sim.pace.stride = stride;
+        sim.pace.set_stride(stride);
         for _ in 0..STRIDE / stride {
             sim.tick();
         }
@@ -307,9 +307,9 @@ fn shelter_after(stride: u64, turns: u64, start: f32, empty: bool) -> f32 {
     (sim.tick_count, sim.population_limit) = (1536, 1);
     sim.settlements.towns_mut().clear();
     sim.tribes.seed_homes().clear();
-    sim.pace.stride = stride;
+    sim.pace.set_stride(stride);
     // A calm town walked slowly packs once in eight ticks: keep the slow one awake.
-    sim.pace.lod = stride > 1;
+    sim.pace.set_lod(stride > 1);
     for _ in 0..turns {
         if let Some(o) = sim.organisms.first_mut() {
             (o.x, o.y) = (110.0, 100.0);
@@ -415,7 +415,8 @@ fn a_raced_carrier_who_backs_away_from_fire_is_not_walked_past_it() {
     sim.wildlife.clear_animals();
     sim.settlements.buildings_mut().clear();
     sim.nature.weather_mut().wet_until = 100_000;
-    (sim.tick_count, sim.population_limit, sim.pace.stride) = (1280, 1, STRIDE);
+    (sim.tick_count, sim.population_limit) = (1280, 1);
+    sim.pace.set_stride(STRIDE);
     for y in 99..=101 {
         sim.grid.set(107, y, Tile::Fire);
     }

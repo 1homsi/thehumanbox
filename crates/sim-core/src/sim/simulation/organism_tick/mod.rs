@@ -272,7 +272,7 @@ impl Simulation {
                 if !o.alive {
                     return false;
                 }
-                if !self.pace.lod
+                if !self.pace.lod_enabled()
                     || (storm
                         && !weathering_storm(o, &self.grid)
                         && crate::sim::beat::falls(self.tick_count + i as u64, STORM_SLOT))
@@ -305,7 +305,7 @@ impl Simulation {
                 let (x, y) = (o.x as i32, o.y as i32);
                 if self
                     .pace
-                    .focus_points
+                    .focus_points()
                     .iter()
                     .any(|&(fx, fy, _)| (fx - x).abs().max((fy - y).abs()) <= COMMAND_FOCUS_REACH)
                     || ongoing
@@ -354,7 +354,7 @@ impl Simulation {
     }
 
     pub(super) fn lineage_lore(&mut self, awake: &[bool]) {
-        if !due(self.tick_count, self.pace.stride.max(1), LORE_EVERY, 0) {
+        if !due(self.tick_count, self.pace.stride().max(1), LORE_EVERY, 0) {
             return;
         }
         let names = lore_in_order();
@@ -666,7 +666,7 @@ impl Simulation {
         let contagious = spatial.subset(|j| neighbours[j].3 && neighbours[j].2 >= 0.15);
         let climate = self.climate(self.is_night());
         let tick = self.tick_count;
-        let racing = self.pace.stride > 1;
+        let racing = self.pace.stride() > 1;
         let grid = &self.grid;
         let animals = self.wildlife.animals();
         let load = dormant.iter().filter(|&&dt| dt > 0).count();
@@ -1197,7 +1197,7 @@ impl Simulation {
             self.apply_mind(f.idx, choice.mind, dormant);
         }
         if !f_holds {
-            if self.pace.stride > 1 && self.voyage_of(f.idx).is_none() {
+            if self.pace.stride() > 1 && self.voyage_of(f.idx).is_none() {
                 self.finish_round(f.idx, &mut choice);
             }
             self.org_apply_choice(&mut f, choice);
@@ -1215,12 +1215,12 @@ impl Simulation {
                 source.is_some_and(|(x, y)| self.grid.get(x, y) == Tile::Ice || self.grid.looks_foul(x, y));
             let repeats = if one_visit {
                 1
-            } else if !dormant && self.pace.stride > 1 && CARRIED_WORK.contains(&f.action) {
+            } else if !dormant && self.pace.stride() > 1 && CARRIED_WORK.contains(&f.action) {
                 self.turn_every()
             } else {
                 f.dt
             };
-            let spared = drinks_spared(self.pace.stride, f.action, repeats);
+            let spared = drinks_spared(self.pace.stride(), f.action, repeats);
             // Crossings and sleep are single decisions. Recheck the person's
             // surroundings before another crossing or rest period.
             if f.action >= 8
@@ -1242,7 +1242,7 @@ impl Simulation {
         } else if let Some(thought) = choice.thought.as_deref() {
             self.organisms[f.idx].think(thought, self.tick_count);
         }
-        if self.pace.stride > 1 {
+        if self.pace.stride() > 1 {
             // Nobody carries wood home off a boat.
             fled |= self.voyage_of(f.idx).is_some();
             self.use_up_armful(f.idx, fled);

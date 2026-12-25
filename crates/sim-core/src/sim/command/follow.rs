@@ -3,17 +3,7 @@ use super::Simulation;
 impl Simulation {
     pub(super) fn cmd_follow(&mut self, id: Option<String>) -> bool {
         let id = id.filter(|id| self.organisms.iter().any(|o| o.alive && &o.id == id));
-        if self.pace.followed == id {
-            return false;
-        }
-        self.pace.followed = id;
-        self.pace.calm_towns = None;
-        true
-    }
-
-    #[cfg(test)]
-    pub(crate) fn followed(&self) -> Option<&str> {
-        self.pace.followed.as_deref()
+        self.pace.follow(id)
     }
 }
 
@@ -26,10 +16,10 @@ mod tests {
         let mut sim = Simulation::new(9);
         let id = sim.organisms.iter().find(|o| o.alive).map(|o| o.id).unwrap();
         assert!(sim.apply_command_json(&format!(r#"{{"cmd":"follow","id":"{id}"}}"#)));
-        assert_eq!(sim.followed(), Some(id.as_str()));
+        assert_eq!(sim.pace.followed(), Some(id.as_str()));
         assert!(!sim.apply_command_json(&format!(r#"{{"cmd":"follow","id":"{id}"}}"#)));
         assert!(sim.apply_command_json(r#"{"cmd":"follow"}"#));
-        assert_eq!(sim.followed(), None);
+        assert_eq!(sim.pace.followed(), None);
         assert!(!sim.apply_command_json(r#"{"cmd":"follow","id":"nobody"}"#));
     }
 }
