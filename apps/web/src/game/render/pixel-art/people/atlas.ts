@@ -96,6 +96,9 @@ export function peopleEraSlot(era: number): number {
   return slot
 }
 
+/** The look (era) painted in an atlas column. */
+export const eraOfColumn = (column: number): number => slotEra[Math.floor(column / SLOT_COLS)]
+
 export function humanAtlasColumn(era: string | number | undefined, flipped = false): number {
   const index = typeof era === 'number' ? era : lookOfName(era)
   return peopleEraSlot(index) * SLOT_COLS + (flipped ? FRAMES : 0)

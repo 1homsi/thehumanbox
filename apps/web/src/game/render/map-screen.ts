@@ -1,3 +1,4 @@
+import { mapToScreen } from './voxel/bridge'
 import { TILE } from '../model/palette'
 import type { MapCamera, MapSize } from './camera-controls'
 
@@ -8,8 +9,5 @@ export function tileOnScreen(
   camera: MapCamera,
   viewport: MapSize,
 ): { x: number; y: number } {
-  return {
-    x: ((tile[0] - origin.x + 0.5) * TILE - camera.x) * camera.zoom + viewport.w / 2,
-    y: ((tile[1] - origin.y + 0.5) * TILE - camera.y) * camera.zoom + viewport.h / 2,
-  }
+  return mapToScreen((tile[0] - origin.x + 0.5) * TILE, (tile[1] - origin.y + 0.5) * TILE, camera, viewport)
 }

@@ -1,3 +1,4 @@
+import { anchor, hover, unanchor } from '../../voxel/anchors'
 import type { Building, WorldState } from '../../../../shared/types'
 import { TILE } from '../../../model/palette'
 import { lineageEraTiers } from '../../draw-helpers'
@@ -375,6 +376,7 @@ export function paintPower(ctx: Ctx, f: CfFrame): void {
   }
 
   ctx.save()
+  hover(ctx, 10)
   ctx.strokeStyle = WIRE
   ctx.lineWidth = 0.6
   ctx.beginPath()
@@ -394,6 +396,7 @@ export function paintPower(ctx: Ctx, f: CfFrame): void {
     if (!seen[i]) continue
     const x = tx[i]
     const y = ty[i]
+    anchor(ctx, x, y + 10)
     ctx.globalAlpha = 1
     ctx.fillStyle = WOOD
     ctx.fillRect(x, y, 1, 10)
@@ -408,5 +411,6 @@ export function paintPower(ctx: Ctx, f: CfFrame): void {
       ctx.fillRect(x, y - 1, 1, 1)
     }
   }
+  unanchor(ctx)
   ctx.restore()
 }

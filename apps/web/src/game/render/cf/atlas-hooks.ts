@@ -52,6 +52,9 @@ function useImageReady(image: HTMLImageElement): boolean {
   return ready
 }
 
+let peopleVersion = 0
+export const peopleAtlasVersion = () => peopleVersion
+
 export function usePeopleAtlas(): string {
   const dyn = useDynamicCanvas(HUMAN_ATLAS_WIDTH, HUMAN_ATLAS_HEIGHT)
   useLayoutEffect(() => {
@@ -60,6 +63,7 @@ export function usePeopleAtlas(): string {
       if (!raster) return
       dyn.ctx.clearRect(0, 0, dyn.canvas.width, dyn.canvas.height)
       dyn.ctx.drawImage(raster, 0, 0)
+      peopleVersion++
       dyn.markDirty()
     }
     copy()

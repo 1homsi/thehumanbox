@@ -9,6 +9,7 @@ vi.mock('./era-traffic', async (importOriginal) => {
     ...real,
     drawLaunch: (_ctx: unknown, _x: number, _y: number, progress: number) => launches.push(progress),
     drawPlane: planes,
+    drawPlaneShadow: vi.fn(),
   }
 })
 

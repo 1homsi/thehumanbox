@@ -37,6 +37,8 @@
     "section": "Pantalla",
     "nerdStats": "Estadísticas para expertos",
     "nerdStatsDesc": "Muestra los números en bruto del juego: valores exactos de los rasgos, necesidades en porcentaje, códigos de familia, generaciones y contadores, además del tick y la compilación en la cabecera. Desactivado, todo queda en palabras sencillas.",
+    "closeUp3d": "Vista 3D de cerca",
+    "closeUp3dDesc": "Al acercarte mucho, el mapa pasa a una vista 3D; arrastra con el botón derecho para girarla. En dispositivos lentos muestra menos detalle. Desactivado, el mapa es siempre plano.",
     "photoMode": "Modo foto",
     "photoModeDesc": "Oculta todos los paneles y la barra inferior para hacer capturas limpias. Pulsa Esc o pasa el cursor por el borde superior para recuperar la cabecera.",
     "headlineTicker": "Ticker de titulares",

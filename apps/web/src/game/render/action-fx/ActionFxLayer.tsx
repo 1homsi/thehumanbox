@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { prefersReducedMotion } from '../../../shared/motion'
+import { mapToScreen } from '../voxel/bridge'
 import { TILE } from '../../model/palette'
 import { INK } from '../art-palette'
 import { FLOAT_MS, snapshot, subscribeFx, type ActiveFx, type FloatText } from './fx-store'
@@ -115,10 +116,7 @@ export function ActionFxLayer({
 
 /** Where a tile's centre is on screen. */
 function toScreen(tx: number, ty: number, cam: Camera, vp: { w: number; h: number }, ox: number, oy: number) {
-  return {
-    x: ((tx - ox + 0.5) * TILE - cam.x) * cam.zoom + vp.w / 2,
-    y: ((ty - oy + 0.5) * TILE - cam.y) * cam.zoom + vp.h / 2,
-  }
+  return mapToScreen((tx - ox + 0.5) * TILE, (ty - oy + 0.5) * TILE, cam, vp)
 }
 
 function drawFx(

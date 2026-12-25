@@ -1,3 +1,4 @@
+import { exposeLayer } from '../../voxel/bridge'
 import { useEffect, useMemo, useRef } from 'react'
 import { useGame, useSpriteLayer } from 'xipjs'
 import type { WorldState } from '../../../../shared/types'
@@ -50,6 +51,8 @@ export function AnimalSpriteLayers({ world, interp, viewFlags, rendererPaused }:
   })
   const shadow = useSpriteLayer({ atlases: decalAtlases, zIndex: ANIMAL_Z.shadow, sampling: 'nearest' })
   const sleep = useSpriteLayer({ atlases: glyphAtlases, zIndex: ANIMAL_Z.sleep, sampling: 'nearest' })
+  exposeLayer('animals', body)
+  exposeLayer('animals-sleep', sleep)
   const sprites = useMemo(() => new AnimalSprites({ body, shadow, sleep }), [body, shadow, sleep])
   const mirror = useMemo(() => new OccluderMirror(body), [body])
   const walkers = useRef(0)

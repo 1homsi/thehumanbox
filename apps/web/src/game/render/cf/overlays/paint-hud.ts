@@ -1,3 +1,4 @@
+import { anchor, unanchor } from '../../voxel/anchors'
 import { TILE } from '../../../model/palette'
 import { prayerTimeLeft } from '../../../model/prayers'
 import { drawPrayerBubble, mergedPrayerBubbles, prayerBubbleScale } from '../../prayer-bubbles'
@@ -39,18 +40,16 @@ export function paintHud(
   if (placed.length > 0) drawSettlementLabels(ctx, placed)
 
   updateWorldMoments(world, t)
-  const toPx = (x: number, y: number): [number, number] => [(x - ox) * TILE + TILE / 2, (y - oy) * TILE]
+  const toPx = (x: number, y: number): [number, number] => {
+    anchor(ctx, (x - ox) * TILE + TILE / 2, (y - oy) * TILE)
+    return [(x - ox) * TILE + TILE / 2, (y - oy) * TILE]
+  }
   drawBlessings(ctx, world, toPx, t)
   drawFireworks(ctx, toPx, t)
 
   updatePrayerFeedback(world.prayers, world.faith, t)
   if (!viewFlags.hideUI) {
-    drawPrayerFeedback(
-      ctx,
-      (x, y) => [(x - ox) * TILE + TILE / 2, (y - oy) * TILE],
-      Math.max(1, 1.6 / Math.max(0.05, zoom)),
-      t,
-    )
+    drawPrayerFeedback(ctx, toPx, Math.max(1, 1.6 / Math.max(0.05, zoom)), t)
   }
   if (world.prayers && world.prayers.length > 0 && !viewFlags.hideUI) {
     const bubbleScale = prayerBubbleScale(zoom)
@@ -66,6 +65,7 @@ export function paintHud(
     const view = painterView(f, TILE * 6)
     for (const { x, y, prayer, left, count } of merged) {
       if (x < view.x0 || x > view.x1 || y < view.y0 || y > view.y1) continue
+      anchor(ctx, Math.round(x), Math.round(y))
       ctx.save()
       ctx.translate(Math.round(x), Math.round(y - 8))
       ctx.scale(bubbleScale, bubbleScale)
@@ -74,6 +74,7 @@ export function paintHud(
     }
   }
 
+  unanchor(ctx)
   if (opts.grid) {
     // Only the lines in view: the canvas painter stroked every line of the world and let the clip drop most.
     ctx.fillStyle = 'rgba(255,255,255,0.06)'

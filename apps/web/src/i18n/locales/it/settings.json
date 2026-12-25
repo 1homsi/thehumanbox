@@ -37,6 +37,8 @@
     "section": "Schermo",
     "nerdStats": "Statistiche per esperti",
     "nerdStatsDesc": "Mostra i numeri grezzi del gioco: valori esatti dei tratti, bisogni in percentuale, codici di famiglia, generazioni e contatori, più il tick e la build nell'intestazione. Spento, tutto resta in parole semplici.",
+    "closeUp3d": "Vista ravvicinata 3D",
+    "closeUp3dDesc": "Avvicinando molto lo zoom, la mappa diventa una vista 3D; trascina con il tasto destro per ruotarla. Sui dispositivi lenti mostra meno dettagli. Spento, la mappa resta sempre piatta.",
     "photoMode": "Modalità foto",
     "photoModeDesc": "Nasconde tutti i pannelli e la barra inferiore per screenshot puliti. Premi Esc o passa il mouse sul bordo superiore per riavere l'intestazione.",
     "headlineTicker": "Ticker delle notizie",

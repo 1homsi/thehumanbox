@@ -1,3 +1,4 @@
+import { restWhenCovered } from '../../voxel/bridge'
 import { RACING_FRAME_MS, isRacing } from '../../world-pace'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { StatsOverlay, useGame } from 'xipjs'
@@ -63,6 +64,7 @@ export function CfOverlays({
   onRendererRef.current = onRenderer
 
   useLayoutEffect(() => {
+    restWhenCovered(engine)
     const r = new CfOverlayRenderer(engineRenderHost(engine), gw, gh)
     setRenderer(r)
     onRendererRef.current?.(r)

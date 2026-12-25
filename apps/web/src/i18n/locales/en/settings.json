@@ -37,6 +37,8 @@
     "section": "Display",
     "nerdStats": "Stats for nerds",
     "nerdStatsDesc": "Show the raw numbers behind the game: exact trait values, needs in percent, family codes, generations and counters, plus the tick and build in the header. Off keeps everything in plain words.",
+    "closeUp3d": "3D close-up",
+    "closeUp3dDesc": "Zoom in close and the map turns into a 3D view; right-drag turns it. It draws less on slower devices. Off keeps the flat map at every zoom.",
     "photoMode": "Photo mode",
     "photoModeDesc": "Hide every panel and the dock for clean screenshots. Press Esc or hover the top edge to get the header back.",
     "headlineTicker": "Headline ticker",

@@ -27,6 +27,8 @@ export interface MapClickInput {
   coarsePointer: boolean
   /** The person drawn under a map point (the sprite layer's pick), when one is. */
   pickPerson?: (mapX: number, mapY: number) => string | null | undefined
+  /** `pickPerson` is the whole answer (the 3D view): do not guess at someone nearby. */
+  exact?: boolean
   /** The building drawn under a map point (the sprite layer's footprint pick): its id, -1 for none. */
   pickBuilding?: (mapX: number, mapY: number) => number | undefined
 }
@@ -90,7 +92,7 @@ export function resolveMapClick(input: MapClickInput): MapClickOutcome {
   const drawnHit = input.pickPerson?.(input.mapX, input.mapY)
   if (drawnHit) return { kind: 'select', orgId: drawnHit }
 
-  const nearest = nearestOrganism(world, worldX, worldY, zoom, input.coarsePointer)
+  const nearest = input.exact ? null : nearestOrganism(world, worldX, worldY, zoom, input.coarsePointer)
   if (nearest && nearest.dist < 1.2) return { kind: 'select', orgId: nearest.id }
 
   // A building drawn under the pointer opens the home of someone who lives in it.

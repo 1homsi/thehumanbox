@@ -1,3 +1,5 @@
+import { VoxelGate } from './voxel/VoxelGate'
+import { setVoxelBackend, useVoxelOn } from './voxel/bridge'
 import { useGameAudio } from '../audio/useGameAudio'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Game, World, Camera2D } from 'xipjs'
@@ -19,7 +21,7 @@ import { ThingHoverCard } from './hover/ThingHoverCard'
 import { installBenchHooks } from './bench-hooks'
 import { SkyOverlay } from './SkyOverlay'
 import { ActionFxLayer } from './action-fx/ActionFxLayer'
-import { MAX_MAP_ZOOM, minMapZoom, type MapCommand } from './camera-controls'
+import { MAX_MAP_ZOOM, maxMapZoom, minMapZoom, type MapCommand } from './camera-controls'
 import { CanvasWorldFallback } from './world-view/CanvasWorldFallback'
 import { useRendererBackend } from './world-view/useRendererBackend'
 import { useMapPointer } from './world-view/useMapPointer'
@@ -70,6 +72,7 @@ export function WorldView({
   const selectedOrgId = useUIStore((s) => s.selectedOrgId)
   const followOrgId = useUIStore((s) => s.followOrgId)
   const overlay = useUIStore((s) => s.overlay)
+  const closeUp3d = useVoxelOn()
   const focus = useUIStore((s) => s.focus)
   const setFocus = useUIStore((s) => s.setFocus)
   const viewFlags = useUIStore((s) => s.viewFlags)
@@ -160,9 +163,17 @@ export function WorldView({
     ? world.organisms.find((o) => o.id === selectedOrgId && o.alive)
     : undefined
   const zoomRange = useMemo(
-    () => ({ min: minMapZoom({ w: W, h: H }, { w: dims.w, h: dims.h }), max: MAX_MAP_ZOOM }),
-    [W, H, dims.w, dims.h],
+    () => ({ min: minMapZoom({ w: W, h: H }, { w: dims.w, h: dims.h }), max: maxMapZoom() }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `maxMapZoom` follows `closeUp3d`
+    [closeUp3d, W, H, dims.w, dims.h],
   )
+  // Before the camera controllers' own (passive) effects, which read the zoom limit.
+  useLayoutEffect(() => setVoxelBackend(renderBackend === 'gpu'), [renderBackend])
+  // Turned off, or given up on by a slow device, while looking closer than the flat map goes: step back to its limit.
+  useEffect(() => {
+    const { zoom } = cameraStateRef.current
+    if (!closeUp3d && zoom > MAX_MAP_ZOOM) commandRef.current = { kind: 'zoom', factor: MAX_MAP_ZOOM / zoom }
+  }, [closeUp3d])
   const locateSelected = selectedOrg
     ? () => {
         commandRef.current = {
@@ -353,6 +364,16 @@ export function WorldView({
             />
           </>
         ))}
+      {closeUp3d && renderBackend === 'gpu' && mapReady && (
+        <VoxelGate
+          world={world}
+          interp={interp}
+          cameraStateRef={cameraStateRef}
+          dims={dims}
+          container={containerRef.current}
+          paused={rendererPaused}
+        />
+      )}
       {drawError && (
         <div
           role="alert"

@@ -1,3 +1,5 @@
+import { voxelOn } from './voxel/bridge'
+
 export interface MapCamera {
   x: number
   y: number
@@ -14,8 +16,10 @@ export type MapCommand =
   /** Look at a point, at least `zoom` close (2 when not given). */
   | { kind: 'focus'; x: number; y: number; zoom?: number }
 
-/** Most a camera may zoom in. */
+/** Most the flat map may zoom in. */
 export const MAX_MAP_ZOOM = 8
+/** Most the camera may zoom in now: the 3D close-up goes nearer than the flat map. */
+export const maxMapZoom = () => (voxelOn() ? 12 : MAX_MAP_ZOOM)
 
 /** Least a camera may zoom out: the whole world with a little sea around it. */
 export function minMapZoom(world: MapSize, viewport: MapSize): number {
@@ -47,11 +51,11 @@ export function openingMapCamera(
   const whole = initialMapCamera(world, viewport)
   if (!whole) return null
   if (saved) {
-    const zoom = Math.max(minMapZoom(world, viewport), Math.min(MAX_MAP_ZOOM, saved.zoom))
+    const zoom = Math.max(minMapZoom(world, viewport), Math.min(maxMapZoom(), saved.zoom))
     return { camera: clampMapCamera({ ...saved, zoom }, world, viewport), usedRequest: false }
   }
   if (request?.kind === 'focus') {
-    const zoom = Math.min(MAX_MAP_ZOOM, Math.max(whole.zoom, request.zoom ?? 2))
+    const zoom = Math.min(maxMapZoom(), Math.max(whole.zoom, request.zoom ?? 2))
     return {
       camera: clampMapCamera({ x: request.x, y: request.y, zoom }, world, viewport),
       usedRequest: true,

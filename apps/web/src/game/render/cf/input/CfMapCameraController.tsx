@@ -1,3 +1,4 @@
+import { voxelDelta, voxelState } from '../../voxel/bridge'
 import { emitMapCue } from '../../../audio/map-events'
 import { useEffect, useRef, type MutableRefObject } from 'react'
 import { Entity, Script, useCamera, useCameraPanZoom, useGame } from 'xipjs'
@@ -9,7 +10,7 @@ import {
   buttonZoomTarget,
   initialMapCamera,
   isMapControl,
-  MAX_MAP_ZOOM,
+  maxMapZoom,
   minMapZoom,
   openingMapCamera,
   zoomMapAt,
@@ -97,7 +98,7 @@ export function CfMapCameraController({
   tapRef.current = onTap
   useCameraPanZoom({
     minZoom,
-    maxZoom: MAX_MAP_ZOOM,
+    maxZoom: maxMapZoom(),
     wheelSpeed: WHEEL_SPEED,
     // The map has never glided after a drag.
     inertia: false,
@@ -163,7 +164,7 @@ export function CfMapCameraController({
     // Keyboard zoom takes over from a double-click zoom still settling.
     tween.current = null
     const current = cameraStateRef.current
-    const next = Math.max(minZoom, Math.min(MAX_MAP_ZOOM, current.zoom * factor))
+    const next = Math.max(minZoom, Math.min(maxMapZoom(), current.zoom * factor))
     apply(zoomMapAt(current, next, point, viewport))
   }
   const applyRef = useRef(apply)
@@ -277,7 +278,7 @@ export function CfMapCameraController({
         from.zoom,
         e.shiftKey,
         minMapZoom({ w: worldW, h: worldH }, { w: containerW, h: containerH }),
-        MAX_MAP_ZOOM,
+        maxMapZoom(),
       )
       // The player took the camera even when it is already at the limit: the follow ends either way.
       stopFollowRef.current()
@@ -343,6 +344,11 @@ export function CfMapCameraController({
       const at = drawnPersonAt(followOrgId) ?? followTarget
       next = { ...next, x: at.x, y: at.y }
     }
+    // Close up the ground is turned and tilted: a drag must still carry the spot under the cursor.
+    if (moved && seen && voxelState.pop > 0) {
+      const d = voxelDelta(live.x - seen.x, live.y - seen.y)
+      next = { ...next, x: seen.x + d.x, y: seen.y + d.y }
+    }
     const command = commandRef.current
     if (command) {
       commandRef.current = null
@@ -355,7 +361,7 @@ export function CfMapCameraController({
           settling ? settling.to : null,
           command.factor,
           minZoom,
-          MAX_MAP_ZOOM,
+          maxMapZoom(),
         )
         if (prefersReducedMotion()) {
           // No easing for players who asked for less motion: the new zoom at once.
@@ -393,7 +399,8 @@ export function CfMapCameraController({
     if (keys.current.size && containerEl?.contains(document.activeElement)) {
       // The loop sleeps between inputs and steps a fixed 1/60 s: use real time.
       const dt = Math.min(0.05, (now - lastFrameAt.current) / 1000)
-      const delta = keyboardPanDelta(keys.current, dt, next.zoom)
+      const flat = keyboardPanDelta(keys.current, dt, next.zoom)
+      const delta = voxelDelta(flat.x, flat.y)
       next = { ...next, x: next.x + delta.x, y: next.y + delta.y }
       engine.loop.markDirty()
     }

@@ -38,6 +38,7 @@ import type {
   OverlaySlice,
   ViewFlagsSlice,
   NerdStatsSlice,
+  CloseUp3dSlice,
   PauseOnChangeSlice,
   FullscreenSlice,
   InteriorSlice,
@@ -50,6 +51,7 @@ export type UIState = SelectionSlice &
   OverlaySlice &
   ViewFlagsSlice &
   NerdStatsSlice &
+  CloseUp3dSlice &
   PauseOnChangeSlice &
   FullscreenSlice &
   InteriorSlice

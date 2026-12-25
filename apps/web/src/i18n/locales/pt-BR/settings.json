@@ -37,6 +37,8 @@
     "section": "Tela",
     "nerdStats": "Estatísticas para nerds",
     "nerdStatsDesc": "Mostra os números brutos do jogo: valores exatos dos traços, necessidades em porcentagem, códigos de família, gerações e contadores, além do tick e do build no cabeçalho. Desligado, tudo fica em palavras simples.",
+    "closeUp3d": "Visão 3D de perto",
+    "closeUp3dDesc": "Ao aproximar bastante o zoom, o mapa vira uma visão 3D; arraste com o botão direito para girar. Em aparelhos mais lentos, mostra menos detalhes. Desligado, o mapa fica sempre plano.",
     "photoMode": "Modo foto",
     "photoModeDesc": "Oculta todos os painéis e a barra inferior para capturas limpas. Pressione Esc ou passe o mouse na borda superior para mostrar o cabeçalho de novo.",
     "headlineTicker": "Ticker de manchetes",

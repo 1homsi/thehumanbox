@@ -1,4 +1,5 @@
 import { RACING_FRAME_MS, isRacing } from '../world-pace'
+import { voxelOn, voxelRegion, voxelTerrain, Z_LOAD } from '../voxel/bridge'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useGame } from 'xipjs'
 import type { WorldState } from '../../../shared/types'
@@ -125,6 +126,17 @@ export function CfWorld({
         watch.revision,
         showTradeRef.current,
       )
+      // The close-up looks further than the flat map: feed the layers all the land it shows.
+      if (voxelOn() && camera.zoom >= Z_LOAD) {
+        const more = voxelRegion(camera, grid.width, grid.height, viewportDims)
+        const { win } = frame
+        frame.win = {
+          c0: Math.min(win.c0, more.c0),
+          c1: Math.max(win.c1, more.c1),
+          r0: Math.min(win.r0, more.r0),
+          r1: Math.max(win.r1, more.r1),
+        }
+      }
       // The first paint of the ground is drawn whole, so the cover comes off a finished map; after it, the
       // drivers keep to the frame budget.
       if (registry.update(frame, painted.current)) wakeEngine(engine, 30)
@@ -197,7 +209,7 @@ export function CfWorld({
 
   return (
     <>
-      <TerrainTileLayer width={gw} height={gh} syncRef={terrainSyncRef} />
+      <TerrainTileLayer width={gw} height={gh} syncRef={terrainSyncRef} layerRef={voxelTerrain} />
       <CfVegetation registry={registry} />
       <CfRoads registry={registry} />
       <CfGround registry={registry} />

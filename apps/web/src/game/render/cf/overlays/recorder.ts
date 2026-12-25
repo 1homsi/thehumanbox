@@ -1,4 +1,5 @@
 import { SPRITE_UNTEXTURED, type SpriteLayer } from 'xipjs'
+import { AnchorTrack } from '../../voxel/anchors'
 import { packRgba, parseColor } from './color'
 import { CELL, FILL, FRAME_DISC, type GradientStop, type ShapeAtlas } from './shape-atlas'
 import { fontMetrics, type GlyphSet, type Weight } from './glyph-atlas'
@@ -118,6 +119,13 @@ export class SpriteRecorder {
   private view: RecorderView = { zoom: 1, dpr: 1 }
   private fontCache = new Map<string, { size: number; weight: Weight }>()
 
+  /** Where each recorded sprite stands, for the 3D view (see `voxel/anchors.ts`). */
+  readonly shapeAnchors = new AnchorTrack()
+  readonly textAnchors = new AnchorTrack()
+  private footX = NaN
+  private footY = NaN
+  private height = 0
+
   private readonly shapeLayer: SpriteLayer
   private readonly textLayer: SpriteLayer
   private readonly shapes: ShapeAtlas
@@ -130,9 +138,20 @@ export class SpriteRecorder {
     this.glyphs = glyphs
   }
 
+  anchor(x: number, y: number): void {
+    this.footX = x
+    this.footY = y
+    this.height = 0
+  }
+  hover(height: number): void {
+    this.footX = this.footY = NaN
+    this.height = height
+  }
+
   /** Start a frame: forget last frame's sprites and reset the canvas state. */
   begin(view: RecorderView): void {
     this.view = view
+    this.hover(0)
     this.shapeLayer.clear()
     this.textLayer.clear()
     this.a = 1
@@ -161,6 +180,13 @@ export class SpriteRecorder {
   end(): void {
     this.shapeLayer.touch()
     this.textLayer.touch()
+  }
+
+  get shapeSprites(): SpriteLayer {
+    return this.shapeLayer
+  }
+  get textSprites(): SpriteLayer {
+    return this.textLayer
   }
 
   get spriteCount(): number {
@@ -304,6 +330,7 @@ export class SpriteRecorder {
     const { a, b, c, d } = this
     const layer = this.shapeLayer
     const i = layer.add(a * cx + c * cy + this.e, b * cx + d * cy + this.f, 0, 0)
+    this.shapeAnchors.set(i, this.footX, this.footY, this.height)
     layer.w[i] = Math.abs(w) * Math.hypot(a, b)
     layer.h[i] = Math.abs(h) * Math.hypot(c, d)
     layer.rotation[i] = rot + Math.atan2(b, a)
@@ -319,6 +346,7 @@ export class SpriteRecorder {
   solid(cx: number, cy: number, w: number, h: number, rotation: number, color: number): void {
     const layer = this.shapeLayer
     const i = layer.add(cx, cy, 0, 0)
+    this.shapeAnchors.set(i, this.footX, this.footY, this.height)
     layer.w[i] = w
     layer.h[i] = h
     layer.rotation[i] = rotation
@@ -339,6 +367,7 @@ export class SpriteRecorder {
     const { a, b, c, d } = this
     const layer = this.shapeLayer
     const i = layer.add(a * cx + c * cy + this.e, b * cx + d * cy + this.f, 0, 0, frame)
+    this.shapeAnchors.set(i, this.footX, this.footY, this.height)
     layer.w[i] = Math.abs(w) * Math.hypot(a, b)
     layer.h[i] = Math.abs(h) * Math.hypot(c, d)
     layer.rotation[i] = rot + Math.atan2(b, a)
@@ -643,6 +672,7 @@ export class SpriteRecorder {
         if (frame >= 0) {
           const i = layer.add(pen + cw / 2, top + ch / 2, cw, ch, frame)
           layer.atlas[i] = atlasIndex
+          this.textAnchors.set(i, this.footX, this.footY, this.height)
           layer.color[i] = color
           this.stats.glyphs++
         }
