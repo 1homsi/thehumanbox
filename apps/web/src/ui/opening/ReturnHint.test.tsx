@@ -184,7 +184,7 @@ describe('ReturnHint', () => {
   it('can be closed, and goes by itself after its time', () => {
     const closed = render()
     settle()
-    act(() => closed.querySelector<HTMLButtonElement>('.opening-skip')!.click())
+    act(() => closed.querySelector<HTMLButtonElement>('.return-hint-close')!.click())
     expect(closed.querySelector('.return-hint')).toBeNull()
     expect(track).toHaveBeenCalledWith('return_hint_closed', { kind: 'peril', how: 'close' })
     act(() => roots.splice(0).forEach((root) => root.unmount()))
