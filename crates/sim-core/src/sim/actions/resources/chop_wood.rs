@@ -31,7 +31,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     ctx.sim.note_work(ctx.idx, Skill::Woodcutting, axe, units);
     if felled {
         let o = ctx.org_mut();
-        o.inv_wood = o.inv_wood.saturating_add(units);
+        o.belongings.add_wood(units);
         ctx.think("chopping wood");
         ctx.discover("woodcutting", "learned to fell wood");
         0.010 + yield_bonus as f32 * 0.005

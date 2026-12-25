@@ -238,13 +238,13 @@ impl Organism {
             }
         };
 
-        let carry_char = match (self.carrying > 0, self.carrying_type) {
+        let carry_char = match (self.belongings.load() > 0, self.belongings.load_type()) {
             (true, 2) => 'R',
             (true, _) => 'K',
             _ => '0',
         };
-        let food_reserve_char = reserve_char(self.inv_food, 3);
-        let water_reserve_char = reserve_char(self.inv_water, 4);
+        let food_reserve_char = reserve_char(self.belongings.food(), 3);
+        let water_reserve_char = reserve_char(self.belongings.water(), 4);
 
         let shelter_char = {
             let s = hut_or_rock_beside

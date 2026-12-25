@@ -3,6 +3,7 @@
 use super::*;
 use crate::sim::culture::works::Religion;
 use crate::sim::culture::works::ReligionKind;
+use crate::sim::test_support::person;
 use crate::sim::tribes::government::Government;
 use crate::sim::tribes::government::GovernmentKind;
 use crate::sim::tribes::government::Law;
@@ -73,8 +74,8 @@ fn autonomous_religion_founding_assigns_a_real_founder() {
         organism.heritage.follow(None);
         organism.heritage.devotion(0.0);
     }
-    sim.tribes.lineage_aggregates.clear();
-    sim.tribes.lineage_eras.insert(lineage.into(), Era::PreStone);
+    sim.tribes.seed_census().clear();
+    sim.tribes.enter_era(lineage.into(), Era::PreStone);
 
     for attempt in 1..=500 {
         sim.tick_count = attempt * 2_400;
@@ -185,19 +186,7 @@ fn a_state_religion_draws_the_undecided_to_the_tribes_own_faith() {
     let believers = |state: bool| {
         let mut sim = Simulation::new(0xC1_0009);
         sim.organisms = (0..300)
-            .map(|i| {
-                Organism::new(
-                    format!("p{i}"),
-                    String::new(),
-                    0.0,
-                    0.0,
-                    0,
-                    String::new(),
-                    "clan",
-                    4000,
-                    Traits::default(),
-                )
-            })
+            .map(|i| person(format!("p{i}"), "", "clan", (0.0, 0.0), 0, 4000))
             .collect();
         sim.culture.reset_faiths();
         sim.culture.seed_faith(Religion {
@@ -216,7 +205,7 @@ fn a_state_religion_draws_the_undecided_to_the_tribes_own_faith() {
                 enacted_tick: 0,
             });
         }
-        sim.tribes.governments.insert("clan".into(), government);
+        sim.tribes.establish("clan".into(), government);
         for _ in 0..20 {
             tick_religion_adherents(&mut sim);
         }

@@ -11,11 +11,11 @@ use crate::sim::spatial::SpatialIndex;
 fn quarrel() -> Simulation {
     let mut sim = world(&[("river", 20, (30.0, 50.0)), ("hill", 20, (60.0, 50.0))]);
     for o in &mut sim.organisms {
-        o.is_leader = false;
+        o.office.lead(false);
     }
-    sim.tribes.governments.clear();
+    sim.tribes.seed_governments().clear();
     *sim.war.scenario() = Default::default();
-    sim.tribes.crowns = Default::default();
+    sim.tribes.set_crowns(Default::default());
     sim.tick_count = 1_000;
     for _ in 0..3 {
         sim.remember("river", "hill", MemoryKind::Raid, -0.2);
@@ -47,7 +47,7 @@ fn front_battles(sim: &mut Simulation) -> Vec<Battle> {
 #[test]
 fn a_leaders_declaration_is_a_real_war_and_their_peace_ends_it() {
     let mut sim = quarrel();
-    sim.organisms[0].is_leader = true;
+    sim.organisms[0].office.lead(true);
     assert!(act(&mut sim, 307) > 0.0);
     assert_eq!(sim.war.diplomacy().wars.len(), 1);
     let war = &sim.war.diplomacy().wars[0];
@@ -96,7 +96,7 @@ fn an_ordinary_person_can_neither_start_a_war_nor_end_one() {
 #[test]
 fn a_peace_signed_when_one_side_is_ahead_gives_it_what_it_won() {
     let mut sim = quarrel();
-    sim.organisms[0].is_leader = true;
+    sim.organisms[0].office.lead(true);
     let wi = sim.declare_war("river", "hill", CasusBelli::Revenge, [45, 50]);
     sim.war.scenario().wars[wi].score = 1;
     assert!(act(&mut sim, 308) > 0.0);
@@ -107,15 +107,15 @@ fn a_peace_signed_when_one_side_is_ahead_gives_it_what_it_won() {
 #[test]
 fn a_leader_needs_a_quarrel_people_and_the_will_to_fight() {
     let mut sim = quarrel();
-    sim.organisms[0].is_leader = true;
+    sim.organisms[0].office.lead(true);
     let mut calm = quarrel();
-    calm.organisms[0].is_leader = true;
+    calm.organisms[0].office.lead(true);
     *calm.war.scenario() = Default::default();
-    calm.tribes.crowns = Default::default();
+    calm.tribes.set_crowns(Default::default());
     assert!(calm.proclaim_war(0, "hill").is_err(), "no quarrel");
 
     let mut few = quarrel();
-    few.organisms[0].is_leader = true;
+    few.organisms[0].office.lead(true);
     for o in &mut few.organisms[25..40] {
         o.alive = false;
     }
@@ -133,7 +133,7 @@ fn a_leader_needs_a_quarrel_people_and_the_will_to_fight() {
 #[test]
 fn a_vassal_goes_free_only_when_the_overlord_agrees() {
     let mut sim = quarrel();
-    sim.organisms[0].is_leader = true;
+    sim.organisms[0].office.lead(true);
     let vassalage = Treaty {
         lineage_a: "river".into(),
         lineage_b: "hill".into(),
@@ -152,7 +152,7 @@ fn a_vassal_goes_free_only_when_the_overlord_agrees() {
 #[test]
 fn a_vassal_that_rises_fights_for_its_freedom() {
     let mut sim = quarrel();
-    sim.organisms[0].is_leader = true;
+    sim.organisms[0].office.lead(true);
     sim.war.record_treaty(Treaty {
         lineage_a: "river".into(),
         lineage_b: "hill".into(),
@@ -217,7 +217,7 @@ fn an_ally_can_leave_a_war_that_goes_on_without_it() {
     let mut sim = quarrel();
     let wi = sim.declare_war("ford", "hill", CasusBelli::Land, [45, 50]);
     sim.war.scenario().wars[wi].attacker_allies.push("river".into());
-    sim.organisms[0].is_leader = true;
+    sim.organisms[0].office.lead(true);
     assert_eq!(sim.conclude_peace(0, "hill"), Ok(()));
     let war = &sim.war.diplomacy().wars[0];
     assert!(war.active() && !war.fights("river"));
@@ -226,7 +226,7 @@ fn an_ally_can_leave_a_war_that_goes_on_without_it() {
 #[test]
 fn a_ruler_keeps_a_signed_peace_until_it_runs_out() {
     let mut sim = quarrel();
-    sim.organisms[0].is_leader = true;
+    sim.organisms[0].office.lead(true);
     let wi = sim.declare_war("river", "hill", CasusBelli::Land, [45, 50]);
     sim.end_war(wi, None);
     for _ in 0..3 {
@@ -253,12 +253,12 @@ fn an_ally_cannot_leave_in_the_middle_of_a_battle() {
     ]);
     speak_alike(&mut sim);
     *sim.war.scenario() = Default::default();
-    sim.tribes.crowns = Default::default();
+    sim.tribes.set_crowns(Default::default());
     sim.tick_count = 1_000;
     let wi = sim.declare_war("ford", "hill", CasusBelli::Land, [45, 50]);
     sim.war.scenario().wars[wi].attacker_allies.push("river".into());
     sim.war.scenario().wars[wi].allies.push("marsh".into());
-    sim.organisms[0].is_leader = true;
+    sim.organisms[0].office.lead(true);
     // River fights hill today while marsh sits it out.
     let battle = super::super::wars_tests::border_battle("river", "hill", (45, 50), &sim);
     let id = battle.id.clone();
@@ -304,7 +304,7 @@ fn no_peace_of_any_kind_is_signed_on_terms_the_two_do_not_follow() {
     ];
     for (path, set_up) in paths {
         let mut sim = quarrel();
-        sim.organisms[0].is_leader = true;
+        sim.organisms[0].office.lead(true);
         set_up(&mut sim);
         let treaties = sim.war.treaties().len();
 

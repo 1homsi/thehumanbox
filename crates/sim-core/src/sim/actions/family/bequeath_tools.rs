@@ -4,7 +4,9 @@ use crate::sim::people::lessons::close_kin;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let elder = ctx.org();
-    if elder.age_stage() != AgeStage::Elder || ctx.good("stone_tools") < 2 || elder.mounted_vehicle.is_some()
+    if elder.age_stage() != AgeStage::Elder
+        || ctx.good("stone_tools") < 2
+        || elder.travel.mounted_vehicle().is_some()
     {
         return 0.0;
     }
@@ -16,7 +18,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         .filter_map(|i| {
             let learner = &people[i];
             if !learner.alive
-                || learner.mounted_vehicle.is_some()
+                || learner.travel.mounted_vehicle().is_some()
                 || !matches!(learner.age_stage(), AgeStage::Teen | AgeStage::Adult)
                 || (learner.x - elder.x).abs().max((learner.y - elder.y).abs()) > 1.
                 || learner.has_tool("stone_tools")

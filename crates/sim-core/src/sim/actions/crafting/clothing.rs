@@ -5,7 +5,7 @@ pub(crate) const COAT: &str = "winter_coat";
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let maker = ctx.org();
-    if maker.water_ticks > 0 || maker.mounted_vehicle.is_some() || maker.energy < 0.35 {
+    if maker.water_ticks > 0 || maker.travel.mounted_vehicle().is_some() || maker.energy < 0.35 {
         return 0.;
     }
     let material = if maker.has_tool("leather") {
@@ -31,7 +31,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
                     && matches!(o.age_stage(), AgeStage::Infant | AgeStage::Child)
                     && !o.has_tool(COAT)
                     && o.water_ticks == 0
-                    && o.mounted_vehicle.is_none()
+                    && o.travel.mounted_vehicle().is_none()
                     && (o.x - maker.x).abs().max((o.y - maker.y).abs()) <= 1.)
                     .then_some((!parent, o.age, i))
             })

@@ -6,14 +6,14 @@ use crate::sim::war::relations::MemoryKind;
 fn realm(boldness: f32) -> Simulation {
     let mut sim = world(&[("river", 20, (30.0, 50.0)), ("hill", 20, (60.0, 50.0))]);
     for o in &mut sim.organisms {
-        o.is_leader = false;
+        o.office.lead(false);
     }
-    sim.tribes.governments.clear();
+    sim.tribes.seed_governments().clear();
     *sim.war.scenario() = Default::default();
-    sim.tribes.crowns = Default::default();
-    sim.organisms[0].is_leader = true;
+    sim.tribes.set_crowns(Default::default());
+    sim.organisms[0].office.lead(true);
     sim.organisms[0].traits.aggression = boldness;
-    sim.organisms[20].is_leader = true;
+    sim.organisms[20].office.lead(true);
     sim.organisms[20].traits.aggression = 0.0;
     sim
 }

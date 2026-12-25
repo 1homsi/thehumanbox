@@ -336,7 +336,7 @@ fn main() {
     println!(
         "markets:     {} standing, {} trade coin earned",
         sim.settlements
-            .buildings
+            .buildings()
             .iter()
             .filter(
                 |b| b.kind == sim_core::sim::settlements::buildings::BuildingKind::Market
@@ -348,7 +348,7 @@ fn main() {
     println!(
         "bakeries:    {} standing, {} started",
         sim.settlements
-            .buildings
+            .buildings()
             .iter()
             .filter(
                 |b| b.kind == sim_core::sim::settlements::buildings::BuildingKind::Bakery
@@ -356,7 +356,7 @@ fn main() {
             )
             .count(),
         sim.settlements
-            .buildings
+            .buildings()
             .iter()
             .filter(
                 |b| b.kind == sim_core::sim::settlements::buildings::BuildingKind::Bakery
@@ -368,21 +368,21 @@ fn main() {
     println!(
         "roads:       {} cells, {} village links",
         sim.grid.road.iter().filter(|&&k| k != 0).count(),
-        sim.transport.village_roads.len()
+        sim.transport.village_roads().len()
     );
     println!(
         "markets:     {} standing, {} started, {} towns with a plaza",
         sim.settlements
-            .buildings
+            .buildings()
             .iter()
             .filter(|b| b.kind.name() == "market" && b.is_operational())
             .count(),
         sim.settlements
-            .buildings
+            .buildings()
             .iter()
             .filter(|b| b.kind.name() == "market" && !b.decorative && !b.is_ruined())
             .count(),
-        sim.settlements.towns.len()
+        sim.settlements.towns().len()
     );
     if let Some(log) = water_log.as_ref() {
         log.print(&sim);

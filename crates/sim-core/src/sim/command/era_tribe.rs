@@ -41,8 +41,8 @@ impl Simulation {
             .filter(|e| living >= e.population_gate(limit))
             .last();
         if let Some(reached) = reached {
-            self.tribes.lineage_eras.insert(lineage, reached);
-            self.tribes.lineage_era_since.insert(lineage, self.tick_count);
+            self.tribes.enter_era(lineage, reached);
+            self.tribes.date_era(lineage, self.tick_count);
         }
         push_event(
             &mut self.events,
@@ -96,8 +96,8 @@ mod tests {
         assert!(living >= Era::Bronze.population_gate(sim.population_limit()));
         assert!(sim.apply_command_json(r#"{"cmd":"era_tribe","x":100.0,"y":100.0,"era":"bronze"}"#));
         let lineage = sim.organisms[before].lineage_id;
-        assert_eq!(sim.tribes.lineage_eras.get(&lineage), Some(&Era::Bronze));
-        assert_eq!(sim.tribes.lineage_era_since.get(&lineage), Some(&7_000));
+        assert_eq!(sim.tribes.eras().get(&lineage), Some(&Era::Bronze));
+        assert_eq!(sim.tribes.era_starts().get(&lineage), Some(&7_000));
     }
 
     #[test]
@@ -110,7 +110,7 @@ mod tests {
         assert!(sim.apply_command_json(r#"{"cmd":"era_tribe","x":100.0,"y":100.0,"era":"rebirth"}"#));
         let lineage = sim.organisms[before].lineage_id;
         let living = sim.organisms.iter().filter(|o| o.alive).count();
-        let era = sim.tribes.lineage_eras[&lineage];
+        let era = sim.tribes.eras()[&lineage];
         assert!(era < Era::Rebirth);
         assert!(living >= era.population_gate(limit));
         assert!(era

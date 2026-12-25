@@ -5,7 +5,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         ctx.think("no kin to share with");
         return 0.0;
     }
-    let food = ctx.sim.organisms[ctx.idx].inv_food;
+    let food = ctx.sim.organisms[ctx.idx].belongings.food();
     if food == 0 {
         ctx.think("nothing to distribute");
         return 0.0;
@@ -19,9 +19,11 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let count = ctx.kin.len().min(5);
     for i in 0..count {
         let ki = ctx.kin[i];
-        ctx.sim.organisms[ki].inv_food += share;
+        ctx.sim.organisms[ki].belongings.add_food(share);
     }
-    ctx.sim.organisms[ctx.idx].inv_food = food.saturating_sub(share * count as u8);
+    ctx.sim.organisms[ctx.idx]
+        .belongings
+        .set_food(food.saturating_sub(share * count as u8));
     ctx.think("distributing wealth among kin");
     ctx.event("social", "shared food equally with all kin");
     0.01

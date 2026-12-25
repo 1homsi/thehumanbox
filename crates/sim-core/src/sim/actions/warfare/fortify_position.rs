@@ -2,7 +2,7 @@ use super::super::ctx::ActionCtx;
 use crate::sim::war::warfare::FieldFortification;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if ctx.org().inv_stone == 0 && ctx.org().inv_wood == 0 {
+    if ctx.org().belongings.stone() == 0 && ctx.org().belongings.wood() == 0 {
         return 0.0;
     }
     let (ix, iy) = (ctx.ix, ctx.iy);
@@ -20,7 +20,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     }
     ctx.consume_material();
     ctx.sim.grid.add_structure(ix, iy, 0.12);
-    ctx.sim.settlements.active_structure_tiles.insert((ix, iy));
+    ctx.sim.settlements.active_structure_tiles_mut().insert((ix, iy));
     ctx.sim.war.fortify(FieldFortification {
         x: ix,
         y: iy,
@@ -46,13 +46,15 @@ mod tests {
     fn a_tribe_digs_a_position_once_until_it_wears_away_or_another_tribe_takes_it() {
         let mut sim = Simulation::new(42);
         let o = &mut sim.organisms[0];
-        (o.x, o.y, o.inv_stone, o.inv_wood) = (100.0, 100.0, 5, 0);
+        (o.x, o.y) = (100.0, 100.0);
+        o.belongings.set_stone(5);
+        o.belongings.set_wood(0);
         assert!(dig(&mut sim) > 0.0);
         let dug = sim.grid.structure_at(100, 100);
-        assert_eq!(sim.organisms[0].inv_stone, 4);
+        assert_eq!(sim.organisms[0].belongings.stone(), 4);
 
         assert_eq!(dig(&mut sim), 0.0, "nothing is left to dig");
-        assert_eq!(sim.organisms[0].inv_stone, 4, "and it costs nothing");
+        assert_eq!(sim.organisms[0].belongings.stone(), 4, "and it costs nothing");
         assert_eq!(sim.grid.structure_at(100, 100), dug);
 
         sim.organisms[0].lineage_id = "strangers".into();

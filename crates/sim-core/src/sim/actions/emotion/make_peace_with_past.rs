@@ -1,7 +1,7 @@
 use super::super::ctx::ActionCtx;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if !ctx.org().is_elder {
+    if !ctx.org().office.is_elder() {
         ctx.think("not yet old enough to look back");
         return 0.0;
     }

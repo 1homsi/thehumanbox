@@ -9,7 +9,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         || !ctx.tile.road_ground()
         || ctx.sim.grid.hazard_at(ctx.ix, ctx.iy) >= 0.45
         || ctx.org().hydration < 0.5
-        || ctx.org().mounted_vehicle.is_some()
+        || ctx.org().travel.mounted_vehicle().is_some()
         || ctx.org().comfort >= 0.8
     {
         return 0.;

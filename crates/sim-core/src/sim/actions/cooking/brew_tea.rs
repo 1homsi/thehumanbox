@@ -1,6 +1,6 @@
 use super::super::ctx::ActionCtx;
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if ctx.org().inv_water < 2
+    if ctx.org().belongings.water() < 2
         || ctx.org().hydration > 0.82
         || !super::safe_hearth(&ctx.sim.grid, ctx.ix, ctx.iy)
         || !ctx.take_good("dried_herbs", 1)
@@ -18,7 +18,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
             i != ctx.idx
                 && o.alive
                 && o.hydration <= 0.82
-                && o.mounted_vehicle.is_none()
+                && o.travel.mounted_vehicle().is_none()
                 && o.water_ticks == 0
                 && o.age_stage() != crate::sim::people::age_stage::AgeStage::Infant
                 && (host.x - o.x).abs().max((host.y - o.y).abs()) <= 1.
@@ -39,7 +39,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         other.loneliness = (other.loneliness - 0.05).max(0.);
     }
     let o = ctx.org_mut();
-    o.inv_water -= 1;
+    o.belongings.take_water(1);
     o.hydration += if guest.is_some() { 0.09 } else { 0.18 };
     if guest.is_some() {
         o.loneliness = (o.loneliness - 0.05).max(0.);

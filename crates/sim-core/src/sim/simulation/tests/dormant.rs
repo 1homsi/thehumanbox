@@ -44,7 +44,7 @@ fn a_dormant_body_tires_and_ages_in_the_upkeep_and_nobody_else_does() {
     flatten_test_area(&mut sim, cx, cy);
     sim.organisms[idx].hydration = 0.9;
     sim.organisms[idx].energy = 0.9;
-    sim.organisms[idx].inv_water = 0;
+    sim.organisms[idx].belongings.set_water(0);
     let age = sim.organisms[idx].age;
     let others: Vec<(u32, f32)> = sim.organisms.iter().map(|o| (o.age, o.energy)).collect();
     let mut dormant = vec![0u64; sim.organisms.len()];
@@ -80,7 +80,7 @@ fn a_coarse_step_ages_every_skipped_tick() {
     sim.organisms[idx].sickness.set_infection(0.0);
     sim.organisms[idx].age = 2_000;
     sim.organisms[idx].max_age = 20_000;
-    sim.organisms[idx].inv_water = 0;
+    sim.organisms[idx].belongings.set_water(0);
     let age = sim.organisms[idx].age;
     let spatial = SpatialIndex::build(&sim.organisms, 10);
     let animal_spatial = SpatialIndex::build_animals(sim.wildlife.animals(), 10);
@@ -100,7 +100,7 @@ fn a_town_step_ages_and_tires_a_body_by_the_whole_step() {
     let (cx, cy) = (sim.organisms[idx].x as i32, sim.organisms[idx].y as i32);
     flatten_test_area(&mut sim, cx, cy);
     sim.organisms[idx].hydration = 0.9;
-    sim.organisms[idx].inv_water = 0;
+    sim.organisms[idx].belongings.set_water(0);
     let age = sim.organisms[idx].age;
     let spatial = SpatialIndex::build(&sim.organisms, 10);
     let animal_spatial = SpatialIndex::build_animals(sim.wildlife.animals(), 10);
@@ -179,7 +179,7 @@ fn an_unsheltered_person_in_a_storm_wakes_on_their_storm_slot_only() {
         o.health = 1.0;
         o.sickness.set_infection(0.0);
         o.water_ticks = 0;
-        o.mounted_vehicle = None;
+        o.travel.set_mounted_vehicle(None);
         o.last_action = Some(17);
     }
     let animal_spatial = SpatialIndex::build_animals(sim.wildlife.animals(), 10);

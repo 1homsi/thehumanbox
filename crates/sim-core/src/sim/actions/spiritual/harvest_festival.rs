@@ -2,7 +2,7 @@ use super::super::ctx::ActionCtx;
 use crate::world::tiles::Tile;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    let ok = matches!(ctx.tile, Tile::Food) || ctx.org().inv_food >= 2;
+    let ok = matches!(ctx.tile, Tile::Food) || ctx.org().belongings.food() >= 2;
     if !ok {
         ctx.think("planning a festival");
         return 0.0;

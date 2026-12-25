@@ -16,7 +16,7 @@ impl Simulation {
             || org.hydration <= 0.0
             || org.health <= 0.0
             || (org.max_age > 0 && org.age >= mortality::lifespan(org));
-        self.people.pending_learning.push(PendingLearn {
+        self.people.learn_later(PendingLearn {
             idx,
             perception,
             action,

@@ -1,7 +1,7 @@
 use super::super::ctx::ActionCtx;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if !ctx.org().is_elder {
+    if !ctx.org().office.is_elder() {
         return 0.0;
     }
     let young = ctx.kin.iter().copied().find(|&k| ctx.sim.organisms[k].age < 400);

@@ -5,6 +5,7 @@ use crate::sim::farming::agriculture::{CropKind, Farm};
 use crate::sim::nature::world_events::{tick_world_evolution, WeatherState};
 use crate::sim::settlements::buildings::{Building, BuildingKind};
 use crate::sim::simulation::Simulation;
+use crate::sim::test_support::grass_patch;
 use crate::world::grid::WorldGrid;
 use crate::world::grid::{ROAD_NONE, ROAD_TRACK};
 use crate::world::tiles::Biome;
@@ -17,7 +18,7 @@ type Rng = rand::rngs::StdRng;
 fn valley() -> Simulation {
     let mut sim = Simulation::new(42);
     sim.wildlife.clear_animals();
-    sim.settlements.buildings.clear();
+    sim.settlements.buildings_mut().clear();
     sim.farming.clear_fields();
     sim.organisms.clear();
     for y in 60..=140 {
@@ -177,11 +178,7 @@ fn a_snowmelt_fills_the_river_and_the_same_snow_left_lying_does_not() {
         sim.tick_count = RIVER_STEP;
         sim.tick_rivers();
         if melts {
-            for y in 100..130 {
-                for x in 102..150 {
-                    sim.grid.set(x, y, Tile::Grass);
-                }
-            }
+            grass_patch(&mut sim.grid, 102..150, 100..130);
         }
         sim.fill_rivers(1.0);
         sim.nature.waters.rivers[basin]
@@ -238,7 +235,8 @@ fn people_flee_a_flood_remember_it_and_raise_the_bank() {
     let mut sim = valley();
     let mut person = Simulation::new(42).organisms.swap_remove(0);
     (person.x, person.y, person.age, person.max_age) = (97.0, 100.0, 10_000, 20_000);
-    (person.energy, person.health, person.inv_stone) = (0.9, 0.9, 1);
+    (person.energy, person.health) = (0.9, 0.9);
+    person.belongings.set_stone(1);
     sim.organisms.push(person);
     let kind = BuildingKind::House;
     assert!(!sim.flood_ground(kind, 96, 100));
@@ -252,7 +250,7 @@ fn people_flee_a_flood_remember_it_and_raise_the_bank() {
     evolve(&mut sim, 12, "abundance");
     sim.raise_dykes();
     assert_eq!(sim.nature.waters.dykes.len(), 1);
-    assert_eq!(sim.organisms[0].inv_stone, 0);
+    assert_eq!(sim.organisms[0].belongings.stone(), 0);
     // In time the flood passes out of memory.
     sim.tick_count += 5 * crate::sim::cosmos::YEAR_LENGTH_TICKS;
     sim.tick_count -= sim.tick_count % RIVER_STEP;
@@ -265,7 +263,7 @@ fn people_flee_a_flood_remember_it_and_raise_the_bank() {
 fn water_keeps_off_buildings_fields_and_roads() {
     let mut sim = valley();
     sim.settlements
-        .buildings
+        .buildings_mut()
         .push(Building::new(1, BuildingKind::House, 95, 100, None, 0));
     sim.farming.open_plot(field(1, 97, 90, 90_000));
     sim.grid.road[WorldGrid::idx(98, 110)] = ROAD_TRACK;

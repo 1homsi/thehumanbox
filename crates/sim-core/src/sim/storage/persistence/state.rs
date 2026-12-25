@@ -1,4 +1,6 @@
 use super::*;
+use crate::sim::farming::land_memory::{ClearedForest, LandMemory, TownRuin};
+use crate::sim::settlements::{migration::Migration, Settlements};
 
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -345,11 +347,8 @@ pub struct SaveState {
         skip_serializing_if = "crate::sim::transport::road_net::RoadNet::is_empty"
     )]
     pub(super) road_net: crate::sim::transport::road_net::RoadNet,
-    #[serde(
-        default,
-        skip_serializing_if = "crate::sim::farming::land_memory::LandMemory::is_empty"
-    )]
-    pub(super) land: crate::sim::farming::land_memory::LandMemory,
+    #[serde(default, skip_serializing_if = "SavedLand::is_empty")]
+    pub(super) land: SavedLand,
     #[serde(default, skip_serializing_if = "crate::sim::nature::waters::Waters::is_empty")]
     pub(super) waters: crate::sim::nature::waters::Waters,
     #[serde(default, skip_serializing_if = "SavedDiplomacy::is_empty")]
@@ -465,6 +464,64 @@ impl<'de> Deserialize<'de> for Compact {
     }
 }
 
+/// What the land remembers and who is on the move, saved together as they always have been.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub(super) struct SavedLand {
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    cleared: Vec<ClearedForest>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    ruins: Vec<TownRuin>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    migrations: Vec<Migration>,
+    next_migration: u32,
+    warming: u16,
+}
+
+impl SavedLand {
+    pub(super) fn capture(land: &LandMemory, settlements: &Settlements) -> Self {
+        Self {
+            cleared: land.cleared.clone(),
+            ruins: land.ruins.clone(),
+            migrations: settlements.migrations().clone(),
+            next_migration: settlements.next_migration(),
+            warming: land.warming,
+        }
+    }
+
+    pub(super) fn split(self) -> (LandMemory, Vec<Migration>, u32) {
+        let land = LandMemory {
+            cleared: self.cleared,
+            ruins: self.ruins,
+            warming: self.warming,
+            ..Default::default()
+        };
+        (land, self.migrations, self.next_migration)
+    }
+
+    fn is_empty(&self) -> bool {
+        self.cleared.is_empty()
+            && self.ruins.is_empty()
+            && self.migrations.is_empty()
+            && self.next_migration == 0
+            && self.warming == 0
+    }
+
+    pub(super) fn shift(&mut self, dx: i32, dy: i32) {
+        let move_by = |p: &mut [i32; 2]| {
+            p[0] += dx;
+            p[1] += dy;
+        };
+        self.cleared.iter_mut().for_each(|c| move_by(&mut c.at));
+        self.ruins.iter_mut().for_each(|r| move_by(&mut r.center));
+        for m in &mut self.migrations {
+            move_by(&mut m.from);
+            move_by(&mut m.to);
+            m.path.iter_mut().for_each(move_by);
+        }
+    }
+}
+
 // Keep the original field order and keys, though the two histories now have different owners.
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -503,10 +560,10 @@ impl SavedDiplomacy {
             relations: war.relations.clone(),
             wars: war.wars.clone(),
             next_war_id: war.next_war_id,
-            nations: crowns.nations.clone(),
-            next_nation_id: crowns.next_nation_id,
-            claims: crowns.claims.clone(),
-            marriages: crowns.marriages.clone(),
+            nations: crowns.nations().to_vec(),
+            next_nation_id: crowns.next_id(),
+            claims: crowns.claims().to_vec(),
+            marriages: crowns.marriages().to_vec(),
             losses: war.losses.clone(),
         }
     }
@@ -519,13 +576,45 @@ impl SavedDiplomacy {
                 losses: self.losses,
                 ..Default::default()
             },
-            crate::sim::tribes::Crowns {
-                nations: self.nations,
-                next_nation_id: self.next_nation_id,
-                claims: self.claims,
-                marriages: self.marriages,
-                ..Default::default()
-            },
+            crate::sim::tribes::Crowns::restore(
+                self.nations,
+                self.next_nation_id,
+                self.claims,
+                self.marriages,
+            ),
         )
+    }
+}
+
+#[cfg(test)]
+mod saved_land {
+    use super::*;
+
+    #[test]
+    fn what_the_land_remembers_is_saved_and_moves_with_the_map() {
+        let mut land = SavedLand::default();
+        assert!(land.is_empty());
+        land.cleared.push(ClearedForest {
+            at: [4, 5],
+            biome: 3,
+            tick: 9,
+        });
+        land.ruins.push(TownRuin {
+            id: 2,
+            center: [10, 10],
+            ..Default::default()
+        });
+        land.migrations.push(Migration {
+            to: [6, 6],
+            path: vec![[6, 6]],
+            ..Default::default()
+        });
+        let mut back: SavedLand = serde_json::from_str(&serde_json::to_string(&land).unwrap()).unwrap();
+        back.shift(3, -2);
+        assert_eq!((back.cleared[0].at, back.cleared[0].tick), ([7, 3], 9));
+        assert_eq!(back.ruins[0].center, [13, 8]);
+        assert_eq!(back.migrations[0].to, [9, 4]);
+        assert_eq!(back.migrations[0].path, [[9, 4]]);
+        assert!(serde_json::from_str::<SavedLand>("{}").unwrap().is_empty());
     }
 }

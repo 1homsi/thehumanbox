@@ -1,35 +1,40 @@
-pub mod barrel_age;
 pub mod blend_barrels;
 pub mod bottle_proof;
-pub mod condense_run;
 pub mod cut_hearts;
-pub mod cut_tails;
-pub mod dilute_to_proof;
 pub mod distill_spirit;
-pub mod distill_strip;
-pub mod distill_wash;
-pub mod drain_wort;
-pub mod ferment_mash;
 pub mod filter_carbon_chill;
 pub mod finish_barrel;
 pub mod mash_grain;
 pub mod monitor_proof;
-pub mod pack_case;
-pub mod pitch_yeast;
-pub mod rest_mash;
-pub mod sparge_mash;
 pub mod start_run;
 pub mod taste_wort;
-pub mod wax_bottle;
 
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
         5880 => mash_grain::apply(ctx),
-        5881 => ferment_mash::apply(ctx),
-        5882 => distill_wash::apply(ctx),
-        5883 => distill_strip::apply(ctx),
+        5881 => ctx.process(
+            "mash",
+            "no mash to ferment",
+            "wash",
+            0.06,
+            ("ferment mash", "fermented mash into wash"),
+        ),
+        5882 => ctx.process(
+            "wash",
+            "no wash to distill",
+            "spirit",
+            0.08,
+            ("distill wash", "ran a rough distillation"),
+        ),
+        5883 => ctx.process(
+            "wash",
+            "no wash for a stripping run",
+            "spirit",
+            0.07,
+            ("strip run", "ran a stripping pass"),
+        ),
         5884 => distill_spirit::apply(ctx),
         5885 => ctx.study_good(
             "spirit",
@@ -40,9 +45,27 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
             0.04,
         ),
         5886 => cut_hearts::apply(ctx),
-        5887 => cut_tails::apply(ctx),
-        5888 => dilute_to_proof::apply(ctx),
-        5889 => barrel_age::apply(ctx),
+        5887 => ctx.work_with(
+            ("spirit", "nothing to cut"),
+            (0.4, "spirit"),
+            0.005,
+            0.04,
+            ("cut tails", "drew off the tails"),
+        ),
+        5888 => ctx.process(
+            "spirit",
+            "nothing to proof",
+            "bottled_spirit",
+            0.06,
+            ("dilute to proof", "proofed a spirit"),
+        ),
+        5889 => ctx.process(
+            "spirit",
+            "nothing to barrel",
+            "aged_spirit",
+            0.08,
+            ("barrel age", "laid a barrel down to age"),
+        ),
         5890 => ctx.study_good(
             "aged_spirit",
             "no barrel to rack",
@@ -63,7 +86,7 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
             "corked a bottle",
             0.03,
         ),
-        5896 => wax_bottle::apply(ctx),
+        5896 => ctx.relax_with("bottle", "no bottle to wax", 0.01, "wax bottle", "waxed a bottle"),
         5897 => ctx.study_good(
             "bottle",
             "no bottle to label",
@@ -80,7 +103,13 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
             "stamped a bottle",
             0.03,
         ),
-        5899 => pack_case::apply(ctx),
+        5899 => ctx.sell(
+            "bottle",
+            "no bottle to case",
+            4,
+            0.10,
+            ("pack case", "life", "sold a case of spirit"),
+        ),
         5900 => ctx.study_good(
             "mash",
             "nothing fermenting",
@@ -121,7 +150,13 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         5909 => ctx.unwind(0.02, "polish still", "polished the still", 0.03),
         5910 => ctx.study(0.003, "weigh grain", "weighed the grain bill", 0.02),
         5911 => ctx.study(0.003, "weigh yeast", "weighed the yeast pitch", 0.02),
-        5912 => pitch_yeast::apply(ctx),
+        5912 => ctx.work_with(
+            ("mash", "no mash to pitch yeast into"),
+            (0.3, "mash"),
+            0.004,
+            0.05,
+            ("pitch yeast", "pitched the yeast"),
+        ),
         5913 => ctx.study_good(
             "mash",
             "no wort to aerate",
@@ -146,8 +181,20 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
             "recirculated the mash",
             0.03,
         ),
-        5916 => sparge_mash::apply(ctx),
-        5917 => drain_wort::apply(ctx),
+        5916 => ctx.work_with(
+            ("mash", "no mash to sparge"),
+            (0.25, "mash"),
+            0.004,
+            0.04,
+            ("sparge mash", "sparged the mash"),
+        ),
+        5917 => ctx.process(
+            "mash",
+            "nothing to drain",
+            "wash",
+            0.05,
+            ("drain wort", "drained the wort"),
+        ),
         5918 => ctx.study_good(
             "wash",
             "nothing to top off",
@@ -156,7 +203,7 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
             "topped off the wash",
             0.03,
         ),
-        5919 => rest_mash::apply(ctx),
+        5919 => ctx.relax_with("mash", "nothing to rest", 0.02, "rest mash", "rested the mash"),
         5920 => ctx.study_good(
             "mash",
             "nothing to rake",
@@ -194,7 +241,13 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         5926 => start_run::apply(ctx),
         5927 => ctx.unwind(0.02, "stop run", "shut down the still", 0.03),
         5928 => ctx.unwind(0.02, "vent run", "vented the still", 0.03),
-        5929 => condense_run::apply(ctx),
+        5929 => ctx.process(
+            "wash",
+            "nothing to condense",
+            "spirit",
+            0.07,
+            ("condense run", "condensed the distillate"),
+        ),
         _ => 0.0,
     }
 }

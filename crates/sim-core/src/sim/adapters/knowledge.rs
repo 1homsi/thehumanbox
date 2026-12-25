@@ -127,10 +127,10 @@ impl Learner for Organism {
         self.traits.curiosity
     }
     fn specialty(&self) -> Option<&str> {
-        self.specialty.as_deref()
+        self.belongings.specialty()
     }
     fn wealth(&self) -> u32 {
-        self.wealth
+        self.belongings.wealth()
     }
     fn level(&self, s: Skill) -> f32 {
         self.skills.level(skill(s))
@@ -195,9 +195,9 @@ pub(crate) fn tick_tech_progress(sim: &mut Simulation) {
         &mut sim.rng,
         &mut sim.organisms,
         &mut sim.events,
-        &sim.tribes.lineage_names,
-        &sim.settlements.buildings,
-        &sim.tribes.governments,
+        sim.tribes.names(),
+        sim.settlements.buildings(),
+        sim.tribes.governments(),
     );
 }
 pub(crate) fn tick_cross_lineage_knowledge(sim: &mut Simulation, spatial: &SpatialIndex) {

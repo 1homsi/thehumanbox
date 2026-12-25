@@ -1,7 +1,10 @@
 //! How people live: growing up, work, love, moods and each other's company.
 
 mod state;
+pub(crate) use state::PendingLearn;
 pub use state::People;
+
+pub(crate) mod ports;
 
 pub mod age_stage;
 pub(crate) mod callings;

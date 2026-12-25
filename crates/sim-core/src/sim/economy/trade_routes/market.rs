@@ -1,5 +1,5 @@
-use super::super::ports::MarketGoer;
 use super::*;
+use crate::sim::economy::ports::MarketGoer;
 use std::collections::BTreeMap;
 
 /// A market day comes round every this many ticks in each tribe with a working market.

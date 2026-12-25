@@ -104,10 +104,10 @@ impl Needs for Organism {
         self.fear_level
     }
     fn wealth(&self) -> u32 {
-        self.wealth
+        self.belongings.wealth()
     }
     fn inv_food(&self) -> u8 {
-        self.inv_food
+        self.belongings.food()
     }
     fn grief_ticks(&self) -> u32 {
         self.grief_ticks
@@ -134,10 +134,10 @@ impl Needs for Organism {
         self.fear_level = value;
     }
     fn set_wealth(&mut self, value: u32) {
-        self.wealth = value;
+        self.belongings.set_wealth(value);
     }
     fn set_inv_food(&mut self, value: u8) {
-        self.inv_food = value;
+        self.belongings.set_food(value);
     }
     fn set_grief_ticks(&mut self, value: u32) {
         self.grief_ticks = value;
@@ -155,7 +155,11 @@ impl Needs for Organism {
         self.sickness.infection()
     }
     fn provisions(&self) -> u8 {
-        self.tools.get("winter_provisions").copied().unwrap_or(0)
+        self.belongings
+            .tools()
+            .get("winter_provisions")
+            .copied()
+            .unwrap_or(0)
     }
 }
 impl Household for Organism {
@@ -175,16 +179,16 @@ impl Household for Organism {
         self.shift.is_some()
     }
     fn has_mounted_vehicle(&self) -> bool {
-        self.mounted_vehicle.is_some()
+        self.travel.mounted_vehicle().is_some()
     }
     fn close_kin(&self, other: &Self) -> bool {
         crate::sim::people::lessons::close_kin(self, other)
     }
     fn specialty(&self) -> Option<&str> {
-        self.specialty.as_deref()
+        self.belongings.specialty()
     }
     fn work_as(&mut self, role: Option<String>) {
-        self.specialty = role;
+        self.belongings.set_specialty(role);
     }
     fn aspiration(&self) -> &str {
         &self.aspiration
@@ -414,19 +418,19 @@ impl Community for Simulation {
 impl Venues for Simulation {
     type Site = Building;
     fn venues(&self) -> &[Self::Site] {
-        &self.settlements.buildings
+        self.settlements.buildings()
     }
     fn venues_mut(&mut self) -> &mut [Self::Site] {
-        &mut self.settlements.buildings
+        self.settlements.buildings_mut()
     }
     fn supper_guests(&mut self) -> (&mut [Self::Person], &mut [Self::Site]) {
-        (&mut self.organisms, &mut self.settlements.buildings)
+        (&mut self.organisms, self.settlements.buildings_mut())
     }
     fn shelves(&mut self) -> (&mut Culture, &[Self::Site]) {
-        (&mut self.culture, &self.settlements.buildings)
+        (&mut self.culture, self.settlements.buildings())
     }
     fn occupied(&self) -> FxHashSet<Place> {
-        civ_tick::footprint_set(self.settlements.buildings.iter())
+        civ_tick::footprint_set(self.settlements.buildings().iter())
     }
     fn clear(&self, occupied: &FxHashSet<Place>, kind: BuildingKind, x: i32, y: i32) -> bool {
         civ_tick::prop_site_is_clear(&self.grid, occupied, site(kind), x, y)
@@ -435,21 +439,21 @@ impl Venues for Simulation {
         civ_tick::footprint_cells(site(kind), x, y)
     }
     fn next_site(&mut self) -> u32 {
-        let id = self.settlements.next_building_id;
-        self.settlements.next_building_id += 1;
+        let id = self.settlements.next_building_id();
+        *self.settlements.next_building_id_mut() += 1;
         id
     }
     fn monument(&mut self, id: u32, kind: BuildingKind, x: i32, y: i32, owner: String, tick: u64) {
         let mut b = Building::new(id, site(kind), x, y, Some(owner), tick);
         b.condition = 1.;
         b.decorative = true;
-        self.settlements.buildings.push(b);
+        self.settlements.buildings_mut().push(b);
     }
     fn remove_monument(&mut self, id: u32) {
-        self.settlements.buildings.retain(|b| b.id != id);
+        self.settlements.buildings_mut().retain(|b| b.id != id);
     }
     fn changed(&mut self) {
-        self.settlements.building_state_revision = self.settlements.building_state_revision.wrapping_add(1);
+        self.settlements.buildings_changed();
     }
     fn tile(&self, x: i32, y: i32) -> Tile {
         self.grid.get(x, y)
@@ -459,7 +463,7 @@ impl Venues for Simulation {
     }
     fn center(&self, id: u32) -> Option<[i32; 2]> {
         self.settlements
-            .towns
+            .towns()
             .iter()
             .find(|t| t.id == id)
             .map(|t| t.center)
@@ -490,7 +494,7 @@ impl Traditions for Simulation {
         self.add_headline(line)
     }
     fn homes(&self) -> &crate::hashing::FxHashMap<String, [i32; 3]> {
-        &self.tribes.lineage_homes
+        self.tribes.homes()
     }
     fn tribe_name(&self, lid: &str) -> String {
         self.tribe_name(lid)
@@ -519,21 +523,21 @@ impl Traditions for Simulation {
         era(civ_tick::lineage_era(self, lid))
     }
     fn known_era(&self, lid: &str) -> Option<Era> {
-        self.tribes.lineage_eras.get(lid).copied().map(era)
+        self.tribes.eras().get(lid).copied().map(era)
     }
     fn state_religion(&self, lid: &str) -> bool {
         self.tribes
-            .governments
+            .governments()
             .get(lid)
             .is_some_and(|g| g.has_law(LawKind::Religion))
     }
     fn release_land(&mut self, living: &FxHashSet<String>) {
-        let before = self.settlements.territory.len();
+        let before = self.settlements.territory().len();
         self.settlements
-            .territory
+            .territory_mut()
             .retain(|lid, _| living.contains(lid.as_str()));
         self.tribes.retain_homes(|lid| living.contains(lid));
-        if self.settlements.territory.len() != before {
+        if self.settlements.territory().len() != before {
             self.wire.slow_compute_tick = 0;
         }
     }
@@ -557,13 +561,13 @@ impl Provisions for Simulation {
     }
     fn safety_net(&self, lid: &str) -> Option<u64> {
         self.tribes
-            .governments
+            .governments()
             .get(lid)
             .filter(|g| g.has_law(LawKind::SafetyNet))
             .map(|g| g.treasury)
     }
     fn subsidize(&mut self, lid: &str) {
-        self.tribes.governments.get_mut(lid).unwrap().treasury -= 1;
+        self.tribes.spend(lid, 1);
     }
     fn sale(&mut self, lid: &str, price: u32) {
         self.economy.earn(lid, u64::from(price));

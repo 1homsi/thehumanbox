@@ -1,7 +1,7 @@
 use super::super::ctx::ActionCtx;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    let is_elder = ctx.sim.organisms[ctx.idx].is_elder;
+    let is_elder = ctx.sim.organisms[ctx.idx].office.is_elder();
     if !is_elder {
         ctx.think("only an elder may issue a decree");
         return 0.0;

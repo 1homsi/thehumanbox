@@ -10,18 +10,18 @@ pub(super) fn print_learning(sim: &Simulation) {
     println!("\n=== LEARNING ===");
     println!(
         "Lessons learned by watching kin or friends work: {}",
-        sim.people.lessons_watched
+        sim.people.lessons_watched()
     );
     let remembering: Vec<String> = sim
         .tribes
-        .lineage_winter_memory
+        .winters()
         .iter()
         .filter(|(_, m)| m.strength >= crate::sim::tribes::hard_winters::REMEMBERED)
         .map(|(l, m)| {
             format!(
                 "{} (year {}, {:.2})",
                 sim.tribes
-                    .lineage_names
+                    .names()
                     .get(l)
                     .map_or(sim_core::text::prefix_chars(l, 6), |n| n.as_str()),
                 m.year + 1,
@@ -29,23 +29,23 @@ pub(super) fn print_learning(sim: &Simulation) {
             )
         })
         .collect();
-    let situations: usize = sim.tribes.lineage_customs.values().map(|c| c.len()).sum();
+    let situations: usize = sim.tribes.customs().values().map(|c| c.len()).sum();
     let ways: usize = sim
         .tribes
-        .lineage_customs
+        .customs()
         .values()
         .flat_map(|c| c.values())
         .map(|row| row.len())
         .sum();
     println!(
         "Tribe customs: {} tribes hold {} situations and {} ways of meeting them",
-        sim.tribes.lineage_customs.len(),
+        sim.tribes.customs().len(),
         situations,
         ways
     );
     if let Some((lineage, customs)) = sim
         .tribes
-        .lineage_customs
+        .customs()
         .iter()
         .max_by_key(|(lineage, customs)| (customs.len(), std::cmp::Reverse(lineage.as_str())))
     {
@@ -66,7 +66,7 @@ pub(super) fn print_learning(sim: &Simulation) {
         };
         let name = sim
             .tribes
-            .lineage_names
+            .names()
             .get(lineage.as_str())
             .map_or(sim_core::text::prefix_chars(lineage, 6), |n| n.as_str());
         println!(
@@ -78,8 +78,8 @@ pub(super) fn print_learning(sim: &Simulation) {
         println!("  Least valued: {}", show(&held[held.len().saturating_sub(3)..]));
     }
     let mut leaning: BTreeMap<String, usize> = BTreeMap::new();
-    for customs in sim.tribes.lineage_customs.values() {
-        let (favoured, shunned) = sim_core::sim::tribes::customs::leanings(customs);
+    for customs in sim.tribes.customs().values() {
+        let (favoured, shunned) = sim_core::sim::leanings(customs);
         if let Some(skill) = favoured {
             *leaning.entry(format!("favour {}", skill.name())).or_default() += 1;
         }
@@ -102,7 +102,7 @@ pub(super) fn print_learning(sim: &Simulation) {
             format!(
                 "{} ({} fallen, {:.2})",
                 sim.tribes
-                    .lineage_names
+                    .names()
                     .get(l)
                     .map_or(sim_core::text::prefix_chars(l, 6), |n| n.as_str()),
                 w.fallen,

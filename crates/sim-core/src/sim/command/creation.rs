@@ -14,7 +14,7 @@ impl Simulation {
         }
         let lid = format!("L{}", crate::sim::people::spawn::seeded_id(&mut self.rng, 6));
         let name = crate::organism::organism::generate_tribe_name(&mut self.rng);
-        self.tribes.lineage_names.insert(lid.clone(), name);
+        self.tribes.name_tribe(lid.clone(), name);
         let before = self.organisms.len();
         let place = |sim: &mut Self| {
             let jx = (x + sim.rng.random_range(-2.0..2.0)).clamp(2.0, WIDTH as f32 - 2.0);
@@ -114,9 +114,9 @@ impl Simulation {
             .unwrap_or_else(|| format!("L{}", crate::sim::people::spawn::seeded_id(&mut self.rng, 6)));
         // A new lineage needs a name, or its people show as
         // "undefined" wherever the tribe name is displayed.
-        if !self.tribes.lineage_names.contains_key(&lid) {
+        if !self.tribes.names().contains_key(&lid) {
             let name = crate::organism::organism::generate_tribe_name(&mut self.rng);
-            self.tribes.lineage_names.insert(lid.clone(), name);
+            self.tribes.name_tribe(lid.clone(), name);
         }
         let before = self.organisms.len();
         let sexes = self.newcomer_sexes(&lid, n);
@@ -399,7 +399,7 @@ mod family_tests {
         let lineage = family[0].lineage_id;
         assert!(family.iter().all(|o| o.lineage_id == lineage), "one new tribe");
         assert!(
-            sim.tribes.lineage_names.contains_key(lineage.as_str()),
+            sim.tribes.names().contains_key(lineage.as_str()),
             "the tribe has a name"
         );
 

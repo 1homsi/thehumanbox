@@ -5,8 +5,7 @@ use crate::sim::farming::village_fields::Tribe;
 use crate::sim::settlements::buildings::Building;
 use crate::sim::settlements::buildings::BuildingKind;
 use crate::sim::simulation::Simulation;
-use crate::world::grid::WorldGrid;
-use crate::world::tiles::Tile;
+use crate::sim::test_support::{fertile_ground, hut};
 
 /// A tribe that has tamed animals, with a house and open grass round it, and a wild
 /// sheep and cow a few steps away.
@@ -19,18 +18,12 @@ fn herding_tribe(seed: u64) -> (Simulation, Tribe) {
             .insert("animal_domestication".to_string());
     }
     let (hx, hy) = (120, 120);
-    for dy in -10..=10 {
-        for dx in -10..=10 {
-            sim.grid.set(hx + dx, hy + dy, Tile::Grass);
-            sim.grid.fertility[WorldGrid::idx(hx + dx, hy + dy)] = 0.8;
-        }
-    }
+    fertile_ground(&mut sim, (hx, hy), 10);
     sim.farming.farms.clear();
-    sim.settlements.buildings.clear();
+    sim.settlements.buildings_mut().clear();
     sim.wildlife.clear_animals();
-    let mut house = Building::new(900, BuildingKind::Hut, hx, hy, Some(lineage.to_string()), 0);
-    house.condition = 1.0;
-    sim.settlements.buildings.push(house);
+    let house = hut(900, hx, hy, lineage.as_str(), 0);
+    sim.settlements.buildings_mut().push(house);
     sim.wildlife
         .release(Animal::new(1, (hx + 3) as f32, hy as f32, AnimalKind::Sheep));
     sim.wildlife
@@ -73,7 +66,7 @@ fn an_animal_in_reach_of_the_houses_is_taken_into_a_pen_near_them() {
         .release(Animal::new(7, 136.0, 120.0, AnimalKind::Sheep));
     let mut pen = Building::new(702, BuildingKind::Pen, 100, 120, Some(tribe.lineage.clone()), 0);
     pen.condition = 1.0;
-    sim.settlements.buildings.push(pen);
+    sim.settlements.buildings_mut().push(pen);
     capture(&mut sim, &tribe);
     assert!(
         sim.wildlife.animals()[0].is_kept(),
@@ -97,7 +90,9 @@ fn a_tribe_without_the_discovery_keeps_nothing() {
 fn a_lost_pen_turns_its_animals_wild_again() {
     let (mut sim, tribe) = herding_tribe(5_104);
     tick_livestock(&mut sim, &tribe);
-    sim.settlements.buildings.retain(|b| b.kind != BuildingKind::Pen);
+    sim.settlements
+        .buildings_mut()
+        .retain(|b| b.kind != BuildingKind::Pen);
     release_orphans(&mut sim, &tribe.lineage);
     assert_eq!(
         head_of(&sim, &tribe.lineage),
@@ -111,13 +106,13 @@ fn a_herd_feeds_the_hungry_when_there_is_no_granary() {
     let (mut sim, tribe) = herding_tribe(5_105);
     tick_livestock(&mut sim, &tribe);
     for &i in &tribe.members {
-        sim.organisms[i].inv_food = 0;
+        sim.organisms[i].belongings.set_food(0);
     }
     tick_livestock(&mut sim, &tribe);
     let fed: u32 = tribe
         .members
         .iter()
-        .map(|&i| sim.organisms[i].inv_food as u32)
+        .map(|&i| sim.organisms[i].belongings.food() as u32)
         .sum();
     assert!(fed >= 3, "a sheep and a cow give food to the people with none");
 }
@@ -136,12 +131,12 @@ fn empty_handed_herders_can_milk_and_shear_but_not_do_work_that_takes_food() {
         let o = &mut sim.organisms[0];
         o.x = 120.;
         o.y = 120.;
-        o.inv_food = 0;
+        o.belongings.set_food(0);
         o.energy = 0.8;
         o.age = o.max_age / 2;
-        o.specialty = Some("farmer".into());
-        o.tools.clear();
-        sim.tribes.lineage_eras.insert(o.lineage_id, Era::Bronze);
+        o.belongings.set_specialty(Some("farmer".into()));
+        o.belongings.tools_mut().clear();
+        sim.tribes.enter_era(o.lineage_id, Era::Bronze);
         sim.tick_count = 300;
         sim.nature.weather_mut().kind = 0;
         sim.wildlife.truncate_animals(1);
@@ -158,9 +153,9 @@ fn empty_handed_herders_can_milk_and_shear_but_not_do_work_that_takes_food() {
         let reward = try_apply(&mut sim, 0, action, 120, 120, &spatial);
         assert!(reward.is_some_and(|r| r > 0.), "action {action} gave {reward:?}");
         let o = &sim.organisms[0];
-        let wool = o.tools.get("wool").copied().unwrap_or_default();
+        let wool = o.belongings.tools().get("wool").copied().unwrap_or_default();
         let expected = if kind == AnimalKind::Sheep { (0, 1) } else { (1, 0) };
-        assert_eq!((o.inv_food, wool), expected);
+        assert_eq!((o.belongings.food(), wool), expected);
     }
 }
 
@@ -173,10 +168,10 @@ fn milk_taken_at_the_pen_is_not_counted_again_after_reload() {
     let o = &mut sim.organisms[0];
     o.x = 120.;
     o.y = 120.;
-    o.inv_food = 1;
+    o.belongings.set_food(1);
     o.age = o.max_age / 2;
-    o.specialty = Some("farmer".into());
-    sim.tribes.lineage_eras.insert(o.lineage_id, Era::Bronze);
+    o.belongings.set_specialty(Some("farmer".into()));
+    sim.tribes.enter_era(o.lineage_id, Era::Bronze);
     sim.tick_count = 300;
     sim.wildlife.animals_mut()[0].kind = AnimalKind::Goat;
     for a in sim.wildlife.animals_mut() {
@@ -188,7 +183,7 @@ fn milk_taken_at_the_pen_is_not_counted_again_after_reload() {
     for (id, kind) in [(700, BuildingKind::Granary), (701, BuildingKind::Barn)] {
         let mut b = Building::new(id, kind, 130, 130, Some(tribe.lineage.clone()), 0);
         b.condition = 1.;
-        sim.settlements.buildings.push(b);
+        sim.settlements.buildings_mut().push(b);
     }
     let milk = |s: &mut Simulation, id| {
         let spatial = SpatialIndex::build(&s.organisms, 10);
@@ -203,14 +198,14 @@ fn milk_taken_at_the_pen_is_not_counted_again_after_reload() {
     assert_eq!(milk(&mut sim, 358), 0.);
     sim.wildlife.animals_mut()[0].born_tick = 0;
     assert!(milk(&mut sim, 2001) > 0.);
-    assert_eq!(sim.organisms[0].inv_food, 3);
+    assert_eq!(sim.organisms[0].belongings.food(), 3);
     let bytes = serde_json::to_vec(&sim.to_save_state()).unwrap();
     let mut sim = Simulation::from_save(5107, serde_json::from_slice(&bytes).unwrap());
     assert_eq!(milk(&mut sim, 358), 0.);
     yield_food(&mut sim, &tribe);
     assert_eq!(sim.stock_of(&tribe.lineage), 2);
     assert!(milk(&mut sim, 358) > 0.);
-    assert_eq!(sim.organisms[0].inv_food, 4);
+    assert_eq!(sim.organisms[0].belongings.food(), 4);
     yield_food(&mut sim, &tribe);
     assert_eq!(sim.stock_of(&tribe.lineage), 5);
 }
@@ -229,42 +224,42 @@ fn only_unallocated_eggs_can_be_collected_from_the_home_pen() {
     hen.pen = Some((121, 120));
     let mut pen = Building::new(701, BuildingKind::Pen, 121, 120, Some(tribe.lineage.clone()), 0);
     pen.condition = 1.;
-    sim.settlements.buildings.push(pen);
+    sim.settlements.buildings_mut().push(pen);
     for &i in &tribe.members {
-        sim.organisms[i].inv_food = HUNGRY_CAP;
+        sim.organisms[i].belongings.set_food(HUNGRY_CAP);
     }
     let o = &mut sim.organisms[0];
     o.x = 120.;
     o.y = 120.;
     o.age = o.max_age / 2;
-    o.specialty = Some("farmer".into());
-    o.inv_food = HUNGRY_CAP - 1;
-    sim.tribes.lineage_eras.insert(o.lineage_id, Era::Bronze);
+    o.belongings.set_specialty(Some("farmer".into()));
+    o.belongings.set_food(HUNGRY_CAP - 1);
+    sim.tribes.enter_era(o.lineage_id, Era::Bronze);
     yield_food(&mut sim, &tribe);
-    assert_eq!(sim.organisms[0].inv_food, HUNGRY_CAP);
-    assert_eq!(sim.settlements.buildings[1].stock, 0);
+    assert_eq!(sim.organisms[0].belongings.food(), HUNGRY_CAP);
+    assert_eq!(sim.settlements.buildings()[1].stock, 0);
     sim.wildlife.animals_mut()[0].born_tick = 250;
     yield_food(&mut sim, &tribe);
-    assert_eq!(sim.settlements.buildings[1].stock, 0);
+    assert_eq!(sim.settlements.buildings()[1].stock, 0);
     sim.wildlife.animals_mut()[0].born_tick = 0;
     yield_food(&mut sim, &tribe);
-    assert_eq!(sim.settlements.buildings[1].stock, 1);
+    assert_eq!(sim.settlements.buildings()[1].stock, 1);
     let collect = |s: &mut Simulation| {
         let spatial = SpatialIndex::build(&s.organisms, 10);
         let x = s.organisms[0].x as i32;
         try_apply(s, 0, 2015, x, 120, &spatial).unwrap_or_default()
     };
-    sim.organisms[0].inv_food = 0;
+    sim.organisms[0].belongings.set_food(0);
     sim.organisms[0].x = 115.;
     assert_eq!(collect(&mut sim), 0.);
     sim.organisms[0].x = 120.;
-    sim.settlements.buildings[1].damage = 1.;
+    sim.settlements.buildings_mut()[1].damage = 1.;
     assert_eq!(collect(&mut sim), 0.);
-    sim.settlements.buildings[1].damage = 0.;
+    sim.settlements.buildings_mut()[1].damage = 0.;
     assert!(collect(&mut sim) > 0.);
     assert_eq!(collect(&mut sim), 0.);
-    assert_eq!(sim.organisms[0].inv_food, 1);
-    assert_eq!(sim.settlements.buildings[1].stock, 0);
+    assert_eq!(sim.organisms[0].belongings.food(), 1);
+    assert_eq!(sim.settlements.buildings()[1].stock, 0);
 }
 
 #[test]
@@ -283,7 +278,7 @@ fn a_barn_raises_the_herds_yield_by_half() {
         0,
     );
     granary.condition = 1.0;
-    sim.settlements.buildings.push(granary);
+    sim.settlements.buildings_mut().push(granary);
     yield_food(&mut sim, &tribe);
     assert_eq!(
         sim.stock_of(&tribe.lineage),
@@ -292,7 +287,7 @@ fn a_barn_raises_the_herds_yield_by_half() {
     );
     let mut barn = Building::new(701, BuildingKind::Barn, 132, 130, Some(tribe.lineage.clone()), 0);
     barn.condition = 1.0;
-    sim.settlements.buildings.push(barn);
+    sim.settlements.buildings_mut().push(barn);
     yield_food(&mut sim, &tribe);
     assert_eq!(
         sim.stock_of(&tribe.lineage),
@@ -347,7 +342,7 @@ fn dry_pasture_needs_barn_fodder_and_newborns_produce_no_food() {
     for (id, kind) in [(921, BuildingKind::Barn), (922, BuildingKind::Granary)] {
         let mut b = Building::new(id, kind, 125, 125, Some(tribe.lineage.clone()), 0);
         b.condition = 1.;
-        sim.settlements.buildings.push(b);
+        sim.settlements.buildings_mut().push(b);
     }
     breed(&mut sim, &tribe, 600);
     assert_eq!(sim.wildlife.animals().len(), 3);

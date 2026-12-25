@@ -3,18 +3,10 @@ use crate::sim::settlements::buildings::{Building, BuildingKind};
 use crate::sim::settlements::town::Town;
 use crate::sim::settlements::town_roles::TownRole;
 use crate::sim::simulation::Simulation;
+use crate::sim::test_support::town;
 use crate::sim::war::relations::MemoryKind;
 use crate::world::grid::WorldGrid;
 use crate::world::tiles::Tile;
-
-fn town(id: u32, lineage: &str, center: [i32; 2]) -> Town {
-    Town {
-        id,
-        lineage: lineage.into(),
-        center,
-        ..Default::default()
-    }
-}
 
 fn world(tribes: &[(&str, usize, [i32; 2])]) -> Simulation {
     let mut sim = Simulation::new(43);
@@ -31,23 +23,21 @@ fn world(tribes: &[(&str, usize, [i32; 2])]) -> Simulation {
             o.y = (y + (k / 3) as i32 % 3) as f32;
             o.home_x = o.x;
             o.home_y = o.y;
-            o.inv_food = 2;
-            o.inv_wood = 1;
-            o.inv_stone = 1;
+            o.belongings.set_food(2);
+            o.belongings.set_wood(1);
+            o.belongings.set_stone(1);
             i += 1;
         }
-        sim.tribes
-            .lineage_names
-            .insert(lineage.into(), format!("{lineage}folk"));
+        sim.tribes.name_tribe(lineage.into(), format!("{lineage}folk"));
     }
-    sim.settlements.towns.clear();
+    sim.settlements.towns_mut().clear();
     sim.economy.caravans.clear();
     sim.war.clear_treaties();
     sim.war.clear_battles();
-    sim.settlements.buildings.clear();
-    sim.transport.road_net = Default::default();
+    sim.settlements.buildings_mut().clear();
+    sim.transport.reset_roads();
     *sim.war.scenario() = Default::default();
-    sim.tribes.crowns = Default::default();
+    sim.tribes.set_crowns(Default::default());
     sim
 }
 
@@ -56,7 +46,7 @@ fn granary(sim: &mut Simulation, id: u32, lineage: &str, at: [i32; 2], town: u32
     b.condition = 1.0;
     b.stock = stock;
     b.town = Some(town);
-    sim.settlements.buildings.push(b);
+    sim.settlements.buildings_mut().push(b);
 }
 
 fn day(sim: &mut Simulation, n: u64) {
@@ -68,7 +58,7 @@ fn food_near(sim: &Simulation, at: [i32; 2]) -> u32 {
     sim.organisms
         .iter()
         .filter(|o| o.alive && (o.home_x as i32 - at[0]).abs() <= 3 && (o.home_y as i32 - at[1]).abs() <= 3)
-        .map(|o| u32::from(o.inv_food))
+        .map(|o| u32::from(o.belongings.food()))
         .sum()
 }
 
@@ -76,15 +66,15 @@ fn food_near(sim: &Simulation, at: [i32; 2]) -> u32 {
 fn mill_and_empty_bakery_order_grain_even_when_households_are_supplied() {
     let (full, bakery) = ([100, 100], [130, 100]);
     let mut sim = world(&[("clan", 6, full), ("clan", 6, bakery)]);
-    sim.settlements.towns = vec![town(1, "clan", full), town(2, "clan", bakery)];
+    *sim.settlements.towns_mut() = vec![town(1, "clan", full), town(2, "clan", bakery)];
     granary(&mut sim, 900, "clan", full, 1, 80);
     granary(&mut sim, 901, "clan", bakery, 2, 0);
     for o in &mut sim.organisms {
-        o.inv_food = 3;
+        o.belongings.set_food(3);
     }
     for kind in [BuildingKind::Bakery, BuildingKind::Windmill] {
         let mut b = Building::new(
-            901 + sim.settlements.buildings.len() as u32,
+            901 + sim.settlements.buildings().len() as u32,
             kind,
             130,
             100,
@@ -93,8 +83,8 @@ fn mill_and_empty_bakery_order_grain_even_when_households_are_supplied() {
         );
         b.condition = 1.;
         b.town = Some(2);
-        sim.settlements.buildings.push(b);
-        let n = sim.settlements.buildings.len() as u64;
+        sim.settlements.buildings_mut().push(b);
+        let n = sim.settlements.buildings().len() as u64;
         day(&mut sim, n);
         if n == 3 {
             assert!(sim.economy.caravans.is_empty());
@@ -102,7 +92,7 @@ fn mill_and_empty_bakery_order_grain_even_when_households_are_supplied() {
     }
     assert_eq!(sim.economy.caravans.len(), 1);
     assert_eq!(sim.economy.caravans[0].to, bakery);
-    assert_eq!(sim.settlements.buildings[0].stock, 74);
+    assert_eq!(sim.settlements.buildings()[0].stock, 74);
     let arrival = sim.economy.caravans[0].arrives_tick;
     sim.tick_count = arrival + 200;
     while !sim.economy.caravans.is_empty() && sim.tick_count < arrival + 2000 {
@@ -112,28 +102,28 @@ fn mill_and_empty_bakery_order_grain_even_when_households_are_supplied() {
     assert_eq!(sim.war.diplomacy().stats.supply_delivered, 1);
     let tomorrow = sim.tick_count / SUPPLY_STEP + 1;
     day(&mut sim, tomorrow);
-    assert_eq!(sim.settlements.buildings[1].stock, 6);
+    assert_eq!(sim.settlements.buildings()[1].stock, 6);
     assert_eq!(food_near(&sim, bakery), 18);
     // Isolate the destination to prove the oven uses the delivered grain.
-    sim.settlements.buildings.remove(0);
-    let tribe = crate::sim::farming::village_fields::Tribe {
+    sim.settlements.buildings_mut().remove(0);
+    let tribe = crate::sim::settlements::ports::Tribe {
         lineage: "clan".into(),
         members: (6..12).collect(),
         dwellings: vec![(130, 100)],
     };
     crate::sim::settlements::village_stores::bake(&mut sim, &tribe);
-    assert_eq!(sim.settlements.buildings[0].stock, 4);
-    assert_eq!(sim.settlements.buildings[1].stock, 2);
+    assert_eq!(sim.settlements.buildings()[0].stock, 4);
+    assert_eq!(sim.settlements.buildings()[1].stock, 2);
 }
 
 #[test]
 fn a_town_with_grain_to_spare_sends_some_to_a_hungry_town_of_its_tribe() {
     let (full, hungry) = ([100, 100], [130, 100]);
     let mut sim = world(&[("clan", 6, full), ("clan", 6, hungry)]);
-    sim.settlements.towns = vec![town(1, "clan", full), town(2, "clan", hungry)];
+    *sim.settlements.towns_mut() = vec![town(1, "clan", full), town(2, "clan", hungry)];
     granary(&mut sim, 900, "clan", [104, 100], 1, 80);
     for o in sim.organisms.iter_mut().filter(|o| o.home_x as i32 >= 120) {
-        o.inv_food = 0;
+        o.belongings.set_food(0);
     }
     day(&mut sim, 3);
     let caravan = sim
@@ -146,8 +136,8 @@ fn a_town_with_grain_to_spare_sends_some_to_a_hungry_town_of_its_tribe() {
     assert_eq!(caravan.cargo, "food");
     assert_eq!((caravan.from, caravan.to), (full, hungry));
     assert!(caravan.amount >= MIN_LOAD);
-    assert_eq!(sim.settlements.towns[1].short & 1, 1);
-    assert_eq!(sim.settlements.towns[0].spare & 1, 1);
+    assert_eq!(sim.settlements.towns()[1].short & 1, 1);
+    assert_eq!(sim.settlements.towns()[0].spare & 1, 1);
     assert_eq!(sim.war.diplomacy().stats.supply_within, 1);
     let before = food_near(&sim, hungry);
     sim.tick_count = caravan.arrives_tick + 200;
@@ -169,20 +159,20 @@ fn nothing_goes_to_a_tribe_with_a_grudge_or_further_than_a_cart_goes_off_the_roa
         ("west", 6, [130, 100]),
         ("far", 6, [100, 180]),
     ]);
-    sim.settlements.towns = vec![
+    *sim.settlements.towns_mut() = vec![
         town(1, "east", [100, 100]),
         town(2, "west", [130, 100]),
         town(3, "far", [100, 180]),
     ];
     granary(&mut sim, 900, "east", [104, 100], 1, 80);
     for o in sim.organisms.iter_mut().filter(|o| o.lineage_id != "east") {
-        o.inv_food = 0;
+        o.belongings.set_food(0);
     }
     sim.remember("east", "west", MemoryKind::Raid, -0.6);
     day(&mut sim, 3);
     assert!(sim.economy.caravans.iter().all(|c| c.kind != CaravanKind::Supply));
     *sim.war.scenario() = Default::default();
-    sim.tribes.crowns = Default::default();
+    sim.tribes.set_crowns(Default::default());
     for other in ["west", "far"] {
         sim.war.record_treaty(crate::sim::war::warfare::Treaty {
             lineage_a: "east".into(),
@@ -206,7 +196,7 @@ fn nothing_goes_to_a_tribe_with_a_grudge_or_further_than_a_cart_goes_off_the_roa
 #[test]
 fn the_land_round_a_town_gives_it_its_role_and_its_buildings() {
     let mut sim = world(&[("clan", 9, [100, 100])]);
-    sim.settlements.towns = vec![town(1, "clan", [100, 100])];
+    *sim.settlements.towns_mut() = vec![town(1, "clan", [100, 100])];
     for y in 86..=114 {
         for x in 86..=114 {
             sim.grid.set(x, y, Tile::Grass);
@@ -221,7 +211,7 @@ fn the_land_round_a_town_gives_it_its_role_and_its_buildings() {
     }
     sim.tick_count = 100;
     sim.score_town_roles();
-    assert_eq!(sim.settlements.towns[0].role, TownRole::Mining);
+    assert_eq!(sim.settlements.towns()[0].role, TownRole::Mining);
     assert_eq!(sim.home_town_role(0), TownRole::Mining);
     assert_eq!(
         TownRole::Mining.skill(),
@@ -235,7 +225,7 @@ fn the_land_round_a_town_gives_it_its_role_and_its_buildings() {
     }
     sim.tick_count = 100 + 5 * DAY_LENGTH;
     sim.score_town_roles();
-    assert_eq!(sim.settlements.towns[0].role, TownRole::Farming);
+    assert_eq!(sim.settlements.towns()[0].role, TownRole::Farming);
     assert_eq!(sim.war.diplomacy().stats.role_changes, 1);
     assert!(sim
         .events

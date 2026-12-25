@@ -480,7 +480,7 @@ impl Simulation {
         let rf = r as f32;
         for o in self.organisms.iter_mut() {
             if o.alive && (o.x - x as f32).det_hypot(o.y - y as f32) <= rf {
-                o.inv_food = 0;
+                o.belongings.set_food(0);
                 o.think("our food rotted", self.tick_count);
                 withered += 1;
             }
@@ -569,8 +569,8 @@ impl Simulation {
             }
             let tick = self.tick_count;
             for o in self.organisms.iter_mut() {
-                if o.alive && o.inv_food > 0 && (o.x - fx).det_hypot(o.y - fy) <= 2.0 {
-                    o.inv_food /= 2;
+                if o.alive && o.belongings.food() > 0 && (o.x - fx).det_hypot(o.y - fy) <= 2.0 {
+                    o.belongings.set_food(o.belongings.food() / 2);
                     o.think("the locusts ate our stores", tick);
                     hit = true;
                 }

@@ -77,7 +77,7 @@ impl Simulation {
             || o.journey.is_some()
             || o.work.is_some()
             || o.directive_until > self.tick_count
-            || o.mounted_vehicle.is_some()
+            || o.travel.mounted_vehicle().is_some()
             || o.water_ticks > 0
             || o.energy < 0.55
             || o.hydration < 0.55
@@ -160,7 +160,7 @@ fn weir_round_reaches_a_dry_bank_and_respects_interruptions() {
     o.hydration = 0.8;
     o.health = 1.;
     o.fear_level = 0.;
-    o.inv_food = 0;
+    o.belongings.set_food(0);
     o.water.set_weir(Some((103, 101, 60, 60)));
     for i in 100..=103 {
         for j in 100..=101 {
@@ -435,7 +435,7 @@ impl Simulation {
                 );
             }
         }
-        if org.energy < 0.28 && org.inv_food == 0 {
+        if org.energy < 0.28 && org.belongings.food() == 0 {
             if let Some((_, action)) = self.winter_ration_step(idx) {
                 return (
                     action,
@@ -468,7 +468,7 @@ impl Simulation {
         let mut mind = crate::organism::mind::IntentOp::Keep;
         let chosen = org.decide(
             &self.grid,
-            &self.settlements.buildings,
+            self.settlements.buildings(),
             self.tick_count,
             s.epsilon,
             &self.organisms,

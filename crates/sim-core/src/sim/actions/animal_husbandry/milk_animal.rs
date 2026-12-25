@@ -10,7 +10,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
 
 pub(crate) fn collect(ctx: &mut ActionCtx, species: Option<AnimalKind>) -> f32 {
     let o = ctx.org();
-    if o.room_for(Carried::Food) == 0 || o.water_ticks > 0 || o.mounted_vehicle.is_some() {
+    if o.room_for(Carried::Food) == 0 || o.water_ticks > 0 || o.travel.mounted_vehicle().is_some() {
         return 0.;
     }
     let pick = ctx
@@ -40,7 +40,7 @@ pub(crate) fn collect(ctx: &mut ActionCtx, species: Option<AnimalKind>) -> f32 {
     let a = &mut ctx.sim.wildlife.animals_mut()[i];
     a.milk_collected = true;
     let cow = a.kind == AnimalKind::Cow;
-    ctx.org_mut().inv_food += 1;
+    ctx.org_mut().belongings.add_food(1);
     ctx.think(if cow { "milking a cow" } else { "milking a goat" });
     ctx.discover("milking", "collected fresh milk from the herd");
     0.008

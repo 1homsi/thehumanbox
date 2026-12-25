@@ -4,8 +4,8 @@
 //! This is for the player to read. No part of the world reads it, and it is not in the save, so a loaded
 //! game starts the history afresh. Every entry is written where the world already decides the event.
 
-use crate::sim::simulation::Simulation;
-use crate::sim::war::warfare::{Battle, BattleScale};
+use super::customs::Traditions;
+use super::ports::*;
 use std::collections::{BTreeMap, VecDeque};
 
 /// Entries kept for each tribe; the oldest go first.
@@ -57,9 +57,9 @@ impl TribeChronicle {
     }
 }
 
-impl Simulation {
+pub(crate) trait Chronicles: World {
     /// Writes one entry into a tribe's history. An empty lineage id is no tribe, so nothing is written.
-    pub(crate) fn chronicle(
+    fn chronicle(
         &mut self,
         lineage: &str,
         kind: &'static str,
@@ -71,33 +71,33 @@ impl Simulation {
             return;
         }
         let entry = ChronicleEntry {
-            tick: self.tick_count,
+            tick: self.now(),
             kind,
             other: other.map(str::to_string),
             word: word.map(str::to_string),
             place,
         };
-        self.tribes.tribe_chronicle.record(lineage, entry);
+        self.tribes_mut().tribe_chronicle.record(lineage, entry);
     }
 
     /// Where a tribe's home was first found, for entries that happen to the tribe as a whole.
-    pub(crate) fn chronicle_home(&self, lineage: &str) -> Option<(i32, i32)> {
-        self.tribes.lineage_homes.get(lineage).map(|h| (h[0], h[1]))
+    fn chronicle_home(&self, lineage: &str) -> Option<(i32, i32)> {
+        self.tribes().lineage_homes.get(lineage).map(|h| (h[0], h[1]))
     }
 
     /// Leaders a battle just killed get a `leader_died` entry. Battle deaths skip the mortality phase that
     /// writes it for other deaths. `standing` is who was alive before the battles were fought.
-    pub(crate) fn record_fallen_leaders(&mut self, standing: &[bool]) {
+    fn record_fallen_leaders(&mut self, standing: &[bool]) {
         let fallen: Vec<(String, String, (i32, i32))> = self
-            .organisms
+            .people()
             .iter()
             .zip(standing)
-            .filter(|(o, &was)| was && !o.alive && o.is_leader)
+            .filter(|(o, &was)| was && !o.alive() && o.office().is_leader())
             .map(|(o, _)| {
                 (
-                    o.lineage_id.to_string(),
-                    o.name.clone(),
-                    (o.x.round() as i32, o.y.round() as i32),
+                    o.lineage_id().to_string(),
+                    o.name().to_string(),
+                    (o.x().round() as i32, o.y().round() as i32),
                 )
             })
             .collect();
@@ -109,22 +109,16 @@ impl Simulation {
     /// A tribe whose last living member has just died. Its history gets an `extinct` entry at the place that
     /// member died, with the death cause the sim recorded for them. The member who died last is the one whose
     /// life log has the latest death.
-    pub(crate) fn record_extinction(&mut self, lineage: &str) {
+    fn record_extinction(&mut self, lineage: &str) {
         let last = self
-            .organisms
+            .people()
             .iter()
-            .filter(|o| !o.alive && o.lineage_id == lineage)
-            .max_by_key(|o| {
-                o.life_log
-                    .iter()
-                    .rev()
-                    .find(|e| e.category == "death")
-                    .map_or(0, |e| e.tick)
-            });
+            .filter(|o| !o.alive() && o.lineage_id() == lineage)
+            .max_by_key(|o| o.death_tick().unwrap_or(0));
         let (cause, place) = match last {
             Some(o) => (
-                (!o.death_cause.is_empty()).then(|| o.death_cause.replace(' ', "_")),
-                Some((o.x.round() as i32, o.y.round() as i32)),
+                (!o.death_cause().is_empty()).then(|| o.death_cause().replace(' ', "_")),
+                Some((o.x().round() as i32, o.y().round() as i32)),
             ),
             None => (None, None),
         };
@@ -133,135 +127,19 @@ impl Simulation {
     }
 
     /// A battle that has just begun: each side's history names the other and the place.
-    pub(crate) fn chronicle_battle(&mut self, battle: &Battle) {
-        let kind = if matches!(battle.scale, BattleScale::Raid) {
-            "raid"
-        } else {
-            "war"
-        };
+    fn chronicle_battle(&mut self, battle: &Battle) {
+        let kind = if battle.raid { "raid" } else { "war" };
         let place = Some(battle.location);
-        for a in &battle.attackers {
-            for d in &battle.defenders {
+        for a in battle.attackers {
+            for d in battle.defenders {
                 self.chronicle(a, kind, Some(d), None, place);
                 self.chronicle(d, kind, Some(a), None, place);
             }
         }
     }
 }
+impl<T: World> Chronicles for T {}
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn entry(tick: u64) -> ChronicleEntry {
-        ChronicleEntry {
-            tick,
-            kind: "era",
-            other: None,
-            word: Some("iron".into()),
-            place: Some((3, 4)),
-        }
-    }
-
-    #[test]
-    fn each_tribe_keeps_only_its_latest_entries() {
-        let mut c = TribeChronicle::default();
-        for tick in 0..(KEEP_PER_TRIBE as u64 + 5) {
-            c.record("a", entry(tick));
-        }
-        let (_, kept) = c.tribes().next().expect("a has a history");
-        assert_eq!(kept.len(), KEEP_PER_TRIBE);
-        assert_eq!(kept.front().map(|e| e.tick), Some(5));
-    }
-
-    #[test]
-    fn the_quietest_tribe_gives_way_when_too_many_keep_histories() {
-        let mut c = TribeChronicle::default();
-        for i in 0..KEEP_TRIBES {
-            c.record(&format!("t{i:03}"), entry(100 + i as u64));
-        }
-        c.record("late", entry(500));
-        let names: Vec<&str> = c.tribes().map(|(lid, _)| lid).collect();
-        assert_eq!(names.len(), KEEP_TRIBES);
-        assert!(
-            !names.contains(&"t000"),
-            "the tribe whose last entry was oldest is dropped"
-        );
-        assert!(names.contains(&"late"));
-    }
-
-    #[test]
-    fn a_leader_who_falls_in_battle_is_written_into_the_history() {
-        let mut sim = Simulation::new(42);
-        sim.organisms[0].alive = true;
-        let standing: Vec<bool> = sim.organisms.iter().map(|o| o.alive).collect();
-        {
-            let o = &mut sim.organisms[0];
-            o.is_leader = true;
-            o.lineage_id = "fallen".into();
-            o.name = "Ana".into();
-            o.x = 10.4;
-            o.y = 20.6;
-            o.alive = false;
-        }
-        sim.record_fallen_leaders(&standing);
-        let (_, entries) = sim
-            .tribes
-            .tribe_chronicle
-            .tribes()
-            .find(|(lid, _)| *lid == "fallen")
-            .expect("the fallen leader's tribe has a history");
-        let entry = entries.back().expect("the leader's death is written");
-        assert_eq!(entry.kind, "leader_died");
-        assert_eq!(entry.word.as_deref(), Some("Ana"));
-        assert_eq!(entry.place, Some((10, 21)));
-    }
-
-    #[test]
-    fn a_tribe_that_dies_out_records_how_and_where_its_last_member_fell() {
-        let mut sim = Simulation::new(42);
-        sim.organisms.truncate(1);
-        sim.organisms[0].lineage_id = "gone".into();
-        sim.organisms[0].alive = true;
-        sim.rebuild_lineage_aggregates();
-        assert!(
-            sim.tribes.tribe_chronicle.tribes().next().is_none(),
-            "a tribe still alive writes no extinction"
-        );
-        let tick = sim.tick_count;
-        {
-            let o = &mut sim.organisms[0];
-            o.alive = false;
-            o.death_cause = "old age".into();
-            o.x = 10.4;
-            o.y = 20.6;
-            o.log_life(tick, "death", "died of old age".into());
-        }
-        sim.rebuild_lineage_aggregates();
-        let (_, entries) = sim
-            .tribes
-            .tribe_chronicle
-            .tribes()
-            .find(|(lid, _)| *lid == "gone")
-            .expect("the tribe that died out has a history");
-        let entry = entries.back().expect("the extinction is written");
-        assert_eq!(entry.kind, "extinct");
-        assert_eq!(entry.word.as_deref(), Some("old_age"));
-        assert_eq!(entry.place, Some((10, 21)));
-        sim.rebuild_lineage_aggregates();
-        let (_, entries) = sim
-            .tribes
-            .tribe_chronicle
-            .tribes()
-            .find(|(lid, _)| *lid == "gone")
-            .expect("history kept");
-        assert_eq!(entries.len(), 1, "a tribe that stays gone is written once");
-    }
-
-    #[test]
-    fn a_nameless_tribe_writes_nothing() {
-        let mut sim = Simulation::new(42);
-        sim.chronicle("", "famine", None, None, None);
-        assert_eq!(sim.tribes.tribe_chronicle.tribes().count(), 0);
-    }
-}
+#[path = "tribe_chronicle_tests.rs"]
+mod tests;

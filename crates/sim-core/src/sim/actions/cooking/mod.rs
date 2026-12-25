@@ -31,7 +31,7 @@ pub(crate) fn safe_hearth(grid: &WorldGrid, x: i32, y: i32) -> bool {
 use crate::sim::settlements::buildings::BuildingKind;
 
 fn at_workplace(ctx: &ActionCtx, kinds: &[BuildingKind]) -> bool {
-    ctx.sim.settlements.buildings.any_near(ctx.ix, ctx.iy, 1, |b| {
+    ctx.sim.settlements.buildings().any_near(ctx.ix, ctx.iy, 1, |b| {
         if !kinds.contains(&b.kind) || !b.is_operational() || b.owner_lineage != Some(ctx.org().lineage_id) {
             return false;
         }
@@ -42,7 +42,7 @@ fn at_workplace(ctx: &ActionCtx, kinds: &[BuildingKind]) -> bool {
 
 fn safe_to_cook(ctx: &ActionCtx) -> bool {
     (ctx.tile.road_ground() || ctx.tile == Tile::Campfire)
-        && ctx.org().mounted_vehicle.is_none()
+        && ctx.org().travel.mounted_vehicle().is_none()
         && ctx.sim.grid.hazard_at(ctx.ix, ctx.iy) < 0.45
         && ![(1, 0), (-1, 0), (0, 1), (0, -1)]
             .into_iter()
@@ -59,11 +59,11 @@ pub(super) enum Preservation {
 pub(super) fn preserve(ctx: &mut ActionCtx, method: Preservation) -> bool {
     use crate::world::tiles::Tile;
     let o = ctx.org();
-    if o.inv_food < 3
+    if o.belongings.food() < 3
         || o.energy < 0.55
         || o.hydration < 0.35
         || o.water_ticks > 0
-        || o.mounted_vehicle.is_some()
+        || o.travel.mounted_vehicle().is_some()
         || ctx.good("winter_provisions") >= crate::sim::nature::seasons::PROVISIONS_CAP
         || ctx.tile == Tile::Fire
         || ctx.sim.grid.hazard_at(ctx.ix, ctx.iy) >= 0.45
@@ -89,7 +89,7 @@ pub(super) fn preserve(ctx: &mut ActionCtx, method: Preservation) -> bool {
         Preservation::Salt if !ctx.org_mut().take_land_good("salt", 1) => return false,
         _ => {}
     }
-    ctx.org_mut().inv_food -= 1;
+    ctx.org_mut().belongings.take_food(1);
     ctx.add_good("winter_provisions", 1);
     true
 }

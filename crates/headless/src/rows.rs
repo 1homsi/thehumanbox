@@ -10,18 +10,12 @@ pub(super) fn print_growth_row(tick: u64, sim: &Simulation) {
         .collect();
     let religions = sim.culture.religions().len();
     let adherents: u32 = sim.culture.religions().iter().map(|r| r.adherents).sum();
-    let governments = sim.tribes.governments.len();
-    let buildings = sim.settlements.buildings.len();
+    let governments = sim.tribes.governments().len();
+    let buildings = sim.settlements.buildings().len();
     let books = sim.culture.books().len();
     let artworks = sim.culture.artworks().len();
     let trades = sim.economy.trades().len();
-    let era_max = sim
-        .tribes
-        .lineage_eras
-        .values()
-        .map(|e| *e as u32)
-        .max()
-        .unwrap_or(0);
+    let era_max = sim.tribes.eras().values().map(|e| *e as u32).max().unwrap_or(0);
     let round9: u64 = sim.action_counts.values().sum();
     let r9_cats = sim.action_counts.iter().filter(|(_, n)| **n > 0).count();
     if tick == 0 {
@@ -108,7 +102,7 @@ pub(super) struct BranchLog {
 impl BranchLog {
     pub(super) fn observe(&mut self, sim: &Simulation) {
         let mut now: std::collections::BTreeMap<String, (&'static str, &'static str)> = Default::default();
-        for (lid, era) in &sim.tribes.lineage_eras {
+        for (lid, era) in sim.tribes.eras() {
             let branch = sim.lineage_branch(lid.as_str()).map_or("main", |b| b.name);
             now.insert(lid.to_string(), (era.name(), branch));
         }

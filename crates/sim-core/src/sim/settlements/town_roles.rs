@@ -1,16 +1,9 @@
-use crate::sim::war::Exchange;
-use std::collections::BTreeMap;
+use super::ports::*;
 
 use serde::{Deserialize, Serialize};
 
-use crate::organism::skills::Skill;
+use super::buildings::BuildingKind;
 use crate::sim::cosmos::DAY_LENGTH;
-use crate::sim::nature::world_events::push_event;
-use crate::sim::settlements::buildings::BuildingKind;
-use crate::sim::simulation::Simulation;
-use crate::sim::transport::road_net::{Dest, NetKind};
-use crate::sim::tribes::eras::Era;
-use crate::world::grid::WorldGrid;
 use crate::world::tiles::Tile;
 
 pub const LAND_REACH: i32 = 14;
@@ -78,45 +71,35 @@ impl TownRole {
         }
     }
 
-    pub fn skill(self) -> Option<Skill> {
-        match self {
-            TownRole::Farming => Some(Skill::Farming),
-            TownRole::Harbour => Some(Skill::Fishing),
-            TownRole::Mining => Some(Skill::Quarrying),
-            TownRole::Timber => Some(Skill::Woodcutting),
-            _ => None,
-        }
-    }
-
-    pub fn buildings(self) -> &'static [(Era, BuildingKind)] {
+    pub(crate) fn buildings(self) -> &'static [(Age, BuildingKind)] {
         use BuildingKind::*;
         match self {
             TownRole::Farming => &[
-                (Era::Bronze, Granary),
-                (Era::Medieval, Mill),
-                (Era::Medieval, Windmill),
-                (Era::Industrial, Silo),
+                (Age::Bronze, Granary),
+                (Age::Medieval, Mill),
+                (Age::Medieval, Windmill),
+                (Age::Industrial, Silo),
             ],
             TownRole::Harbour => &[
-                (Era::Iron, Port),
-                (Era::Iron, Fishmonger),
-                (Era::Industrial, Dock),
+                (Age::Iron, Port),
+                (Age::Iron, Fishmonger),
+                (Age::Industrial, Dock),
             ],
-            TownRole::Mining => &[(Era::Bronze, Quarry), (Era::Bronze, Mine), (Era::Bronze, Smithy)],
+            TownRole::Mining => &[(Age::Bronze, Quarry), (Age::Bronze, Mine), (Age::Bronze, Smithy)],
             TownRole::Timber => &[
-                (Era::Stone, Workshop),
-                (Era::Bronze, SawMill),
-                (Era::Iron, Tannery),
+                (Age::Stone, Workshop),
+                (Age::Bronze, SawMill),
+                (Age::Iron, Tannery),
             ],
             TownRole::Trade => &[
-                (Era::Bronze, MarketStall),
-                (Era::Medieval, Inn),
-                (Era::Industrial, Warehouse),
+                (Age::Bronze, MarketStall),
+                (Age::Medieval, Inn),
+                (Age::Industrial, Warehouse),
             ],
             TownRole::Capital => &[
-                (Era::Bronze, Monument),
-                (Era::Renaissance, Courthouse),
-                (Era::Renaissance, CityHall),
+                (Age::Bronze, Monument),
+                (Age::Renaissance, Courthouse),
+                (Age::Renaissance, CityHall),
             ],
             TownRole::Mixed => &[],
         }
@@ -171,32 +154,28 @@ impl TownLand {
     }
 }
 
-fn chebyshev(a: [i32; 2], b: [i32; 2]) -> i32 {
-    (a[0] - b[0]).abs().max((a[1] - b[1]).abs())
-}
-
-pub fn town_land(sim: &Simulation, centre: [i32; 2], id: u32) -> TownLand {
+pub(crate) fn town_land(world: &impl World, centre: [i32; 2], id: u32) -> TownLand {
     let mut land = TownLand::default();
-    let grid = &sim.grid;
+    let ground = world.ground();
     for dy in -LAND_REACH..=LAND_REACH {
         for dx in -LAND_REACH..=LAND_REACH {
             let (x, y) = (centre[0] + dx, centre[1] + dy);
-            if !WorldGrid::in_bounds(x, y) {
+            if !Map::in_bounds(x, y) {
                 continue;
             }
-            match grid.get(x, y) {
+            match ground.tile(x, y) {
                 Tile::Rock => land.rock += 1,
                 Tile::Mineral => land.mineral += 1,
                 Tile::Grass | Tile::Food | Tile::Sand | Tile::Snow => {
                     if [(1, 0), (-1, 0), (0, 1), (0, -1)]
                         .iter()
-                        .any(|&(ox, oy)| grid.get(x + ox, y + oy) == Tile::Water)
+                        .any(|&(ox, oy)| ground.tile(x + ox, y + oy) == Tile::Water)
                     {
                         land.coast += 1;
                     }
-                    if grid.biome_at(x, y).wooded() {
+                    if ground.wooded(x, y) {
                         land.forest += 1;
-                    } else if grid.fertility_at(x, y) >= FERTILE {
+                    } else if ground.fertility_at(x, y) >= FERTILE {
                         land.fertile += 1;
                     }
                 }
@@ -204,129 +183,66 @@ pub fn town_land(sim: &Simulation, centre: [i32; 2], id: u32) -> TownLand {
             }
         }
     }
-    let roads = sim
-        .transport
-        .road_net
-        .edges
-        .iter()
-        .filter(|e| {
-            e.kind == NetKind::Road
-                && matches!(e.dest, Dest::Town | Dest::Partner)
-                && e.complete()
-                && (e.from_town == id || e.to_town == Some(id) || e.from == centre || e.to == centre)
-        })
-        .count();
-    let routes = sim
-        .economy
-        .trade_routes()
-        .iter()
-        .filter(|r| {
-            r.deliveries >= ROUTE_DELIVERIES
-                && (chebyshev(r.a_center, centre) <= ROUTE_END || chebyshev(r.b_center, centre) <= ROUTE_END)
-        })
-        .count();
+    let roads = world.roads_at(id, centre);
+    let routes = world.trade_routes_at(centre, ROUTE_DELIVERIES, ROUTE_END);
     land.junction = roads.min(usize::from(u8::MAX)) as u8;
     land.routes = routes.min(usize::from(u8::MAX)) as u8;
     land
 }
 
-impl Simulation {
-    pub(crate) fn score_town_roles(&mut self) {
-        let now = self.tick_count;
-        let capitals: BTreeMap<u32, ()> = self
-            .tribes
-            .crowns
-            .nations
-            .iter()
-            .map(|n| (n.capital, ()))
-            .collect();
-        let mut changes: Vec<(String, TownRole, TownRole)> = Vec::new();
-        for i in 0..self.settlements.towns.len() {
-            let town = &self.settlements.towns[i];
-            let capital = capitals.contains_key(&town.id);
-            let due = town.role_tick == 0
-                || now.saturating_sub(town.role_tick) >= RESCORE_TICKS
-                || (capital != (town.role == TownRole::Capital));
-            if !due {
-                continue;
-            }
-            let role = town_land(self, town.center, town.id).role(capital);
-            let town = &mut self.settlements.towns[i];
-            let before = town.role;
-            let scored = town.role_tick != 0;
-            town.role = role;
-            town.role_tick = now.max(1);
-            if scored && before != role {
-                changes.push((town.lineage.to_string(), before, role));
-            }
+pub(crate) fn score_town_roles(world: &mut impl World) {
+    let now = world.now();
+    let capitals = world.capitals();
+    let mut changes: Vec<(String, TownRole, TownRole)> = Vec::new();
+    for i in 0..world.settlements().towns.len() {
+        let town = &world.settlements().towns[i];
+        let capital = capitals.contains(&town.id);
+        let due = town.role_tick == 0
+            || now.saturating_sub(town.role_tick) >= RESCORE_TICKS
+            || (capital != (town.role == TownRole::Capital));
+        if !due {
+            continue;
         }
-        for (lineage, before, after) in changes {
-            if before == TownRole::Capital || after == TownRole::Capital {
-                continue;
-            }
-            self.war.record(Exchange::RoleChanges);
-            let name = self.tribe_name(&lineage);
-            let detail = format!(
-                "{} A town of the {name} became {} (it was {}).",
-                after.icon(),
-                after.words(),
-                before.words()
-            );
-            push_event(&mut self.events, now, "milestone", &name, &detail);
+        let role = town_land(world, town.center, town.id).role(capital);
+        let town = &mut world.settlements_mut().towns[i];
+        let before = town.role;
+        let scored = town.role_tick != 0;
+        town.role = role;
+        town.role_tick = now.max(1);
+        if scored && before != role {
+            changes.push((town.lineage.to_string(), before, role));
         }
     }
+    for (lineage, before, after) in changes {
+        if before == TownRole::Capital || after == TownRole::Capital {
+            continue;
+        }
+        world.count_role_change();
+        let name = world.tribe_name(&lineage, "a tribe");
+        let detail = format!(
+            "{} A town of the {name} became {} (it was {}).",
+            after.icon(),
+            after.words(),
+            before.words()
+        );
+        world.event("milestone", &name, &detail);
+    }
+}
 
-    pub(crate) fn home_town_role(&self, idx: usize) -> TownRole {
-        let o = &self.organisms[idx];
-        let home = [o.home_x as i32, o.home_y as i32];
-        self.settlements
-            .towns
-            .iter()
-            .filter(|t| t.lineage == o.lineage_id)
-            .map(|t| (t.distance(home[0], home[1]), t.id, t.role))
-            .filter(|&(d, _, _)| d <= crate::sim::settlements::town::PARENT_REACH)
-            .min()
-            .map_or(TownRole::Mixed, |(_, _, role)| role)
-    }
+pub(crate) fn home_town_role(world: &impl World, idx: usize) -> TownRole {
+    let o = &world.people()[idx];
+    let home = [o.home_x() as i32, o.home_y() as i32];
+    world
+        .settlements()
+        .towns
+        .iter()
+        .filter(|t| t.lineage == o.lineage_id())
+        .map(|t| (t.distance(home[0], home[1]), t.id, t.role))
+        .filter(|&(d, _, _)| d <= super::town::PARENT_REACH)
+        .min()
+        .map_or(TownRole::Mixed, |(_, _, role)| role)
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_land_round_a_town_decides_its_role() {
-        let farm = TownLand {
-            fertile: 400,
-            ..Default::default()
-        };
-        assert_eq!(farm.role(false), TownRole::Farming);
-        let mine = TownLand {
-            fertile: 100,
-            rock: 60,
-            mineral: 20,
-            ..Default::default()
-        };
-        assert_eq!(mine.role(false), TownRole::Mining);
-        let harbour = TownLand {
-            fertile: 100,
-            coast: 40,
-            ..Default::default()
-        };
-        assert_eq!(harbour.role(false), TownRole::Harbour);
-        let wood = TownLand {
-            fertile: 60,
-            forest: 500,
-            ..Default::default()
-        };
-        assert_eq!(wood.role(false), TownRole::Timber);
-        let poor = TownLand {
-            fertile: 40,
-            ..Default::default()
-        };
-        assert_eq!(poor.role(false), TownRole::Mixed);
-        let hub = TownLand { junction: 3, ..farm };
-        assert_eq!(hub.role(false), TownRole::Trade);
-        assert_eq!(hub.role(true), TownRole::Capital);
-    }
-}
+#[path = "town_roles_tests.rs"]
+mod tests;

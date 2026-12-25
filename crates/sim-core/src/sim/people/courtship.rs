@@ -1,4 +1,5 @@
 use crate::organism::organism::{ConversationEntry, Organism};
+use crate::sim::people::ports::Facets;
 use rand::{Rng, RngExt};
 
 fn concept_gloss(concept: &str) -> &'static str {
@@ -462,8 +463,8 @@ fn utterance_with_meaning(
     // (now-positional) slots directly. `words`, not `as_hashmap`: this
     // map feeds the conversation prompt, which must never see the
     // reserved `__thb_last_used` clock blob as if it were a word.
-    let v = speaker.heritage.vocabulary();
-    let lv = listener.heritage.vocabulary();
+    let v = speaker.vocabulary();
+    let lv = listener.vocabulary();
 
     match mood {
         0 => {

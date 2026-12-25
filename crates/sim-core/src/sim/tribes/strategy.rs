@@ -1,25 +1,25 @@
+use super::ports::*;
+use super::{StrategyCampaignRecord, StrategyObjective};
 use crate::hashing::FxHashSet as HashSet;
-use crate::sim::nature::world_events::push_event;
-use crate::sim::people::growth;
-use crate::sim::simulation::*;
 
-impl Simulation {
-    pub(crate) fn start_strategy_objective(&mut self, lineage_id: &str, strategy: &str, expires_tick: u64) {
+pub(crate) trait Strategies: World {
+    fn start_strategy_objective(&mut self, lineage_id: &str, strategy: &str, expires_tick: u64) {
+        let now = self.now();
         self.resolve_strategy_objective_expirations();
-        let duration = expires_tick.saturating_sub(self.tick_count);
+        let duration = expires_tick.saturating_sub(now);
         let target = duration.div_ceil(2).clamp(30, 1_200) as u32;
         let continue_existing = self
-            .tribes
+            .tribes()
             .lineage_strategy_objectives
             .get(lineage_id)
             .is_some_and(|objective| {
                 objective.strategy == strategy
                     && objective.failed_tick.is_none()
-                    && objective.expires_tick > self.tick_count
+                    && objective.expires_tick > now
             });
 
         if continue_existing {
-            if let Some(objective) = self.tribes.lineage_strategy_objectives.get_mut(lineage_id) {
+            if let Some(objective) = self.tribes_mut().lineage_strategy_objectives.get_mut(lineage_id) {
                 objective.expires_tick = expires_tick;
                 if objective.completed_tick.is_none() {
                     objective.target = objective.target.max(target);
@@ -29,13 +29,13 @@ impl Simulation {
         }
 
         let redirected = self
-            .tribes
+            .tribes()
             .lineage_strategy_objectives
             .get(lineage_id)
             .filter(|objective| {
                 objective.completed_tick.is_none()
                     && objective.failed_tick.is_none()
-                    && objective.expires_tick > self.tick_count
+                    && objective.expires_tick > now
             })
             .cloned();
         if let Some(objective) = redirected {
@@ -44,19 +44,18 @@ impl Simulation {
                 &objective,
                 "redirected",
                 Some("player_redirected"),
-                self.tick_count,
+                now,
             );
             let lineage_name = self
-                .tribes
+                .tribes()
                 .lineage_names
                 .get(lineage_id)
                 .cloned()
                 .unwrap_or_else(|| "A lineage".to_string());
-            push_event(
-                &mut self.events,
-                self.tick_count,
+            self.event(
+                now,
                 "strategy_redirected",
-                &lineage_name,
+                Who::Named(&lineage_name),
                 &format!(
                     "redirected from {} to {} after {}/{} effort",
                     objective.strategy, strategy, objective.progress, objective.target
@@ -64,11 +63,11 @@ impl Simulation {
             );
         }
 
-        self.tribes.lineage_strategy_objectives.insert(
+        self.tribes_mut().lineage_strategy_objectives.insert(
             lineage_id.to_string(),
             StrategyObjective {
                 strategy: strategy.to_string(),
-                started_tick: self.tick_count,
+                started_tick: now,
                 expires_tick,
                 progress: 0,
                 target,
@@ -78,7 +77,7 @@ impl Simulation {
         );
     }
 
-    pub(crate) fn archive_strategy_campaign(
+    fn archive_strategy_campaign(
         &mut self,
         lineage_id: &str,
         objective: &StrategyObjective,
@@ -87,12 +86,12 @@ impl Simulation {
         ended_tick: u64,
     ) {
         let lineage_name = self
-            .tribes
+            .tribes()
             .lineage_names
             .get(lineage_id)
             .cloned()
             .unwrap_or_else(|| lineage_id.chars().take(8).collect());
-        self.tribes
+        self.tribes_mut()
             .lineage_strategy_history
             .push_back(StrategyCampaignRecord {
                 lineage_id: lineage_id.to_string(),
@@ -105,18 +104,19 @@ impl Simulation {
                 outcome: outcome.to_string(),
                 reason: reason.map(str::to_string),
             });
-        while self.tribes.lineage_strategy_history.len() > 40 {
-            self.tribes.lineage_strategy_history.pop_front();
+        while self.tribes().lineage_strategy_history.len() > 40 {
+            self.tribes_mut().lineage_strategy_history.pop_front();
         }
     }
 
-    pub(crate) fn record_strategy_progress(&mut self, lineage_id: &str, strategy: &str) {
+    fn record_strategy_progress(&mut self, lineage_id: &str, strategy: &str) {
+        let now = self.now();
         let completed_objective = {
-            let Some(objective) = self.tribes.lineage_strategy_objectives.get_mut(lineage_id) else {
+            let Some(objective) = self.tribes_mut().lineage_strategy_objectives.get_mut(lineage_id) else {
                 return;
             };
             if objective.strategy != strategy
-                || objective.expires_tick <= self.tick_count
+                || objective.expires_tick <= now
                 || objective.completed_tick.is_some()
                 || objective.failed_tick.is_some()
             {
@@ -129,7 +129,7 @@ impl Simulation {
             if objective.progress < objective.target {
                 None
             } else {
-                objective.completed_tick = Some(self.tick_count);
+                objective.completed_tick = Some(now);
                 Some(objective.clone())
             }
         };
@@ -139,7 +139,7 @@ impl Simulation {
         };
 
         let lineage_name = self
-            .tribes
+            .tribes()
             .lineage_names
             .get(lineage_id)
             .cloned()
@@ -154,66 +154,60 @@ impl Simulation {
         };
 
         for organism in self
-            .organisms
+            .people_mut()
             .iter_mut()
-            .filter(|organism| organism.alive && organism.lineage_id == lineage_id)
+            .filter(|organism| organism.alive() && organism.lineage_id() == lineage_id)
         {
-            organism.hope = (organism.hope + 0.10).min(1.0);
-            organism.joy_ticks = organism.joy_ticks.saturating_add(180).min(1_200);
-            organism.attributes.insert(format!("campaign:{strategy}"));
+            organism.set_hope((organism.hope() + 0.10).min(1.0));
+            organism.set_joy_ticks(organism.joy_ticks().saturating_add(180).min(1_200));
+            organism.attribute(format!("campaign:{strategy}"));
             match strategy {
-                "hunt" => organism.inv_food = organism.inv_food.saturating_add(1).min(9),
+                "hunt" => organism.set_inv_food(organism.inv_food().saturating_add(1).min(9)),
                 "explore" => {
-                    organism.curiosity_drive = (organism.curiosity_drive + 0.12).min(1.0);
-                    let maps = organism.tools.entry("trail_map".to_string()).or_insert(0);
+                    organism.set_curiosity_drive((organism.curiosity_drive() + 0.12).min(1.0));
+                    let maps = organism.trail_maps();
                     *maps = maps.saturating_add(1).min(3);
                 }
                 "settle" => {
-                    organism.inv_wood = organism.inv_wood.saturating_add(1).min(9);
-                    organism.inv_stone = organism.inv_stone.saturating_add(1).min(9);
+                    organism.set_inv_wood(organism.inv_wood().saturating_add(1).min(9));
+                    organism.set_inv_stone(organism.inv_stone().saturating_add(1).min(9));
                 }
-                "trade" => organism.wealth = organism.wealth.saturating_add(3),
+                "trade" => organism.set_wealth(organism.wealth().saturating_add(3)),
                 "defend" => {
-                    organism.health = (organism.health + 0.10).min(1.0);
-                    organism.fear_level = (organism.fear_level - 0.12).max(0.0);
+                    organism.set_health((organism.health() + 0.10).min(1.0));
+                    organism.set_fear_level((organism.fear_level() - 0.12).max(0.0));
                 }
                 _ => {}
             }
         }
 
-        self.archive_strategy_campaign(
-            lineage_id,
-            &completed_objective,
-            "completed",
-            None,
-            self.tick_count,
-        );
+        self.archive_strategy_campaign(lineage_id, &completed_objective, "completed", None, now);
         let story = format!("{lineage_name} {reward_description}");
-        push_event(
-            &mut self.events,
-            self.tick_count,
+        self.event(
+            now,
             "strategy_complete",
-            &lineage_name,
+            Who::Named(&lineage_name),
             reward_description,
         );
-        self.story_history.push_back(StoryEntry {
-            tick: self.tick_count,
+        self.story(StoryEntry {
+            tick: now,
             org_name: lineage_name,
             lineage_id: lineage_id.to_string(),
             story,
         });
-        while self.story_history.len() > 80 {
-            self.story_history.pop_front();
+        while self.story_count() > 80 {
+            self.forget_story();
         }
     }
 
-    pub(crate) fn resolve_strategy_objective_expirations(&mut self) {
+    fn resolve_strategy_objective_expirations(&mut self) {
+        let now = self.now();
         let expired_lineages: Vec<String> = self
-            .tribes
+            .tribes()
             .lineage_strategy_objectives
             .iter()
             .filter(|(_, objective)| {
-                objective.expires_tick <= self.tick_count
+                objective.expires_tick <= now
                     && objective.completed_tick.is_none()
                     && objective.failed_tick.is_none()
             })
@@ -222,31 +216,26 @@ impl Simulation {
 
         for lineage_id in expired_lineages {
             let expired_objective = {
-                let Some(objective) = self.tribes.lineage_strategy_objectives.get_mut(&lineage_id) else {
+                let Some(objective) = self.tribes_mut().lineage_strategy_objectives.get_mut(&lineage_id)
+                else {
                     continue;
                 };
-                objective.failed_tick = Some(self.tick_count);
+                objective.failed_tick = Some(now);
                 objective.clone()
             };
 
             for organism in self
-                .organisms
+                .people_mut()
                 .iter_mut()
-                .filter(|organism| organism.alive && organism.lineage_id == lineage_id)
+                .filter(|organism| organism.alive() && organism.lineage_id() == lineage_id)
             {
-                organism.hope = (organism.hope - 0.04).max(0.0);
-                organism.boredom = (organism.boredom + 0.03).min(1.0);
+                organism.set_hope((organism.hope() - 0.04).max(0.0));
+                organism.set_boredom((organism.boredom() + 0.03).min(1.0));
             }
 
-            self.archive_strategy_campaign(
-                &lineage_id,
-                &expired_objective,
-                "expired",
-                Some("deadline"),
-                self.tick_count,
-            );
+            self.archive_strategy_campaign(&lineage_id, &expired_objective, "expired", Some("deadline"), now);
             let lineage_name = self
-                .tribes
+                .tribes()
                 .lineage_names
                 .get(&lineage_id)
                 .cloned()
@@ -255,46 +244,43 @@ impl Simulation {
                 "fell short of the {} objective at {}/{} effort",
                 expired_objective.strategy, expired_objective.progress, expired_objective.target
             );
-            push_event(
-                &mut self.events,
-                self.tick_count,
-                "strategy_failed",
-                &lineage_name,
-                &detail,
-            );
-            self.story_history.push_back(StoryEntry {
-                tick: self.tick_count,
+            self.event(now, "strategy_failed", Who::Named(&lineage_name), &detail);
+            self.story(StoryEntry {
+                tick: now,
                 org_name: lineage_name.clone(),
                 lineage_id: lineage_id.clone(),
                 story: format!("{lineage_name} {detail}"),
             });
-            while self.story_history.len() > 80 {
-                self.story_history.pop_front();
+            while self.story_count() > 80 {
+                self.forget_story();
             }
         }
 
-        let current_tick = self.tick_count;
-        self.tribes
+        let current_tick = now;
+        self.tribes_mut()
             .lineage_strategies
             .retain(|_, (_, expires_tick)| *expires_tick > current_tick);
-        self.tribes.lineage_strategy_objectives.retain(|_, objective| {
-            objective.expires_tick > current_tick
-                || objective
-                    .completed_tick
-                    .or(objective.failed_tick)
-                    .is_some_and(|ended_tick| current_tick.saturating_sub(ended_tick) <= 30)
-        });
+        self.tribes_mut()
+            .lineage_strategy_objectives
+            .retain(|_, objective| {
+                objective.expires_tick > current_tick
+                    || objective
+                        .completed_tick
+                        .or(objective.failed_tick)
+                        .is_some_and(|ended_tick| current_tick.saturating_sub(ended_tick) <= 30)
+            });
     }
 
-    pub(crate) fn resolve_extinct_strategy_objectives(&mut self) {
+    fn resolve_extinct_strategy_objectives(&mut self) {
+        let now = self.now();
         let living_lineages: HashSet<String> = self
-            .organisms
+            .people()
             .iter()
-            .filter(|organism| organism.alive || growth::is_pending_birth(organism))
-            .map(|organism| organism.lineage_id.to_string())
+            .filter(|organism| organism.alive() || organism.pending())
+            .map(|organism| organism.lineage_id().to_string())
             .collect();
         let extinct_objectives: Vec<(String, StrategyObjective)> = self
-            .tribes
+            .tribes()
             .lineage_strategy_objectives
             .iter()
             .filter(|(lineage_id, _)| !living_lineages.contains(*lineage_id))
@@ -302,31 +288,26 @@ impl Simulation {
             .collect();
 
         for (lineage_id, mut objective) in extinct_objectives {
-            self.tribes.lineage_strategy_objectives.swap_remove(&lineage_id);
-            self.tribes.lineage_strategies.swap_remove(&lineage_id);
+            self.tribes_mut()
+                .lineage_strategy_objectives
+                .swap_remove(&lineage_id);
+            self.tribes_mut().lineage_strategies.swap_remove(&lineage_id);
             if objective.completed_tick.is_some() || objective.failed_tick.is_some() {
                 continue;
             }
 
-            objective.failed_tick = Some(self.tick_count);
-            self.archive_strategy_campaign(
-                &lineage_id,
-                &objective,
-                "failed",
-                Some("lineage_extinct"),
-                self.tick_count,
-            );
+            objective.failed_tick = Some(now);
+            self.archive_strategy_campaign(&lineage_id, &objective, "failed", Some("lineage_extinct"), now);
             let lineage_name = self
-                .tribes
+                .tribes()
                 .lineage_names
                 .get(&lineage_id)
                 .cloned()
                 .unwrap_or_else(|| lineage_id.chars().take(8).collect());
-            push_event(
-                &mut self.events,
-                self.tick_count,
+            self.event(
+                now,
                 "strategy_failed",
-                &lineage_name,
+                Who::Named(&lineage_name),
                 &format!(
                     "the {} objective ended when the lineage vanished",
                     objective.strategy
@@ -335,3 +316,4 @@ impl Simulation {
         }
     }
 }
+impl<T: World> Strategies for T {}

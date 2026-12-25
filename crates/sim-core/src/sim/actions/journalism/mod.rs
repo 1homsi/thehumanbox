@@ -1,64 +1,32 @@
-pub mod appeal_foia;
-pub mod chase_lead;
-pub mod corroborate_lead;
-pub mod draft_body;
-pub mod draft_kicker;
-pub mod draft_lead_paragraph;
-pub mod draft_nut_graf;
-pub mod draft_quotes;
-pub mod escalate_foia;
-pub mod file_foia;
-pub mod interview_official;
-pub mod interview_official_2;
-pub mod interview_protester;
-pub mod interview_victim;
-pub mod interview_witness;
-pub mod litigate_foia;
-pub mod pitch_editor;
-pub mod publish_to_podcast;
-pub mod publish_to_print;
-pub mod publish_to_radio;
-pub mod publish_to_video;
-pub mod publish_to_web;
-pub mod question_lead;
-pub mod request_court_records;
-pub mod request_emails;
-pub mod request_logs;
-pub mod request_minutes;
-pub mod request_records;
-pub mod scout_lead;
-pub mod track_foia;
-pub mod verify_lead;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        5700 => scout_lead::apply(ctx),
-        5701 => chase_lead::apply(ctx),
-        5702 => verify_lead::apply(ctx),
-        5703 => corroborate_lead::apply(ctx),
-        5704 => question_lead::apply(ctx),
-        5705 => interview_official::apply(ctx),
-        5706 => interview_witness::apply(ctx),
-        5707 => interview_victim::apply(ctx),
-        5708 => interview_protester::apply(ctx),
-        5709 => interview_official_2::apply(ctx),
-        5710 => request_records::apply(ctx),
-        5711 => request_minutes::apply(ctx),
-        5712 => request_emails::apply(ctx),
-        5713 => request_logs::apply(ctx),
-        5714 => request_court_records::apply(ctx),
-        5715 => file_foia::apply(ctx),
-        5716 => track_foia::apply(ctx),
-        5717 => escalate_foia::apply(ctx),
-        5718 => appeal_foia::apply(ctx),
-        5719 => litigate_foia::apply(ctx),
-        5720 => draft_lead_paragraph::apply(ctx),
-        5721 => draft_nut_graf::apply(ctx),
-        5722 => draft_body::apply(ctx),
-        5723 => draft_quotes::apply(ctx),
-        5724 => draft_kicker::apply(ctx),
+        5700 => ctx.follow_lead("scout a lead"),
+        5701 => ctx.follow_lead("chase a lead"),
+        5702 => ctx.follow_lead("verify a lead"),
+        5703 => ctx.follow_lead("corroborate a lead"),
+        5704 => ctx.follow_lead("question a lead"),
+        5705 => ctx.interview("an official", "interviewed an official"),
+        5706 => ctx.interview("a witness", "interviewed a witness"),
+        5707 => ctx.interview("a victim", "interviewed a victim"),
+        5708 => ctx.interview("a protester", "interviewed a protester"),
+        5709 => ctx.interview("an inside source", "interviewed an inside source"),
+        5710 => ctx.request_records("request records"),
+        5711 => ctx.request_records("request minutes"),
+        5712 => ctx.request_records("request emails"),
+        5713 => ctx.request_records("request logs"),
+        5714 => ctx.request_records("request court records"),
+        5715 => ctx.request_records("file a foia"),
+        5716 => ctx.request_records("track a foia"),
+        5717 => ctx.request_records("escalate a foia"),
+        5718 => ctx.request_records("appeal a foia"),
+        5719 => ctx.request_records("litigate a foia"),
+        5720 => ctx.draft("draft a lead paragraph"),
+        5721 => ctx.draft("draft a nut graf"),
+        5722 => ctx.draft("draft the body"),
+        5723 => ctx.draft("draft the quotes"),
+        5724 => ctx.draft("draft a kicker"),
         5725 => ctx.study_good(
             "draft",
             "no draft to edit",
@@ -125,7 +93,14 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
             "reorder a paragraph",
             0.04,
         ),
-        5735 => pitch_editor::apply(ctx),
+        5735 => ctx.write(
+            "draft",
+            "no draft to pitch",
+            "article",
+            "pitch editor",
+            "pitched a draft to the editor",
+            0.07,
+        ),
         5736 => ctx.study_good(
             "article",
             "nothing to revise",
@@ -163,11 +138,63 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         5742 => ctx.study(0.003, "crop a photo", "crop a photo", 0.03),
         5743 => ctx.study(0.003, "color-correct a photo", "color-correct a photo", 0.03),
         5744 => ctx.study(0.003, "run a photo", "run a photo", 0.03),
-        5745 => publish_to_web::apply(ctx),
-        5746 => publish_to_print::apply(ctx),
-        5747 => publish_to_radio::apply(ctx),
-        5748 => publish_to_podcast::apply(ctx),
-        5749 => publish_to_video::apply(ctx),
+        5745 => ctx.publish("publish web", "published a story to the web"),
+        5746 => ctx.publish("publish print", "published a story to the print"),
+        5747 => ctx.publish("publish radio", "published a story to the radio"),
+        5748 => ctx.publish("publish podcast", "published a story to the podcast"),
+        5749 => ctx.publish("publish video", "published a story to the video"),
         _ => 0.0,
+    }
+}
+
+impl ActionCtx<'_> {
+    fn follow_lead(&mut self, thought: &str) -> f32 {
+        self.try_make(0.4, "lead", 0.004, 0.04, (thought, thought))
+    }
+
+    fn request_records(&mut self, thought: &str) -> f32 {
+        self.study_and_find(0.003, 0.25, "lead", 0.04, (thought, thought))
+    }
+
+    fn interview(&mut self, thought: &str, detail: &str) -> f32 {
+        self.work_with(
+            ("lead", "no lead to follow"),
+            (0.5, "quote"),
+            0.005,
+            0.05,
+            (thought, detail),
+        )
+    }
+
+    fn draft(&mut self, thought: &str) -> f32 {
+        self.write("lead", "no lead to write up", "draft", thought, thought, 0.06)
+    }
+
+    fn write(
+        &mut self,
+        input: &str,
+        missing: &str,
+        output: &str,
+        thought: &str,
+        detail: &str,
+        reward: f32,
+    ) -> f32 {
+        if !self.take_good(input, 1) {
+            self.think(missing);
+            return 0.005;
+        }
+        self.add_good(output, 1);
+        self.add_literacy(0.005);
+        self.done(thought, "chore", detail, reward)
+    }
+
+    fn publish(&mut self, thought: &str, detail: &str) -> f32 {
+        if !self.take_good("article", 1) {
+            self.think("no article to publish");
+            return 0.005;
+        }
+        self.add_wealth(2);
+        let n = self.literacy_kin(0.004);
+        self.done(thought, "life", detail, 0.10 + n as f32 * 0.005)
     }
 }

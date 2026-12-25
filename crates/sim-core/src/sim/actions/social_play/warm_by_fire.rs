@@ -3,7 +3,7 @@ use crate::world::tiles::Tile;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     if ctx.tick < ctx.sim.nature.weather().heat_until
-        || ctx.org().mounted_vehicle.is_some()
+        || ctx.org().travel.mounted_vehicle().is_some()
         || !(ctx.tile.road_ground() || ctx.tile == Tile::Campfire)
         || ctx.sim.grid.hazard_at(ctx.ix, ctx.iy) >= 0.45
     {

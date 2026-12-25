@@ -34,7 +34,7 @@ fn newcomers_follow_faith_and_never_revive_a_silent_world() {
 
     let mut faithful = Simulation::new(5);
     dwindle(&mut faithful);
-    faithful.divine.prayers.faith.insert("someone".into(), 3);
+    faithful.divine.set_faith("someone".into(), 3);
     let before = survivors(&faithful);
     faithful.tick();
     assert!(

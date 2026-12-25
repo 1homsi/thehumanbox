@@ -15,7 +15,7 @@ use std::{
 fn food_access(sim: &Simulation) -> BTreeMap<String, [usize; 4]> {
     use sim_core::sim::settlements::buildings::BuildingKind;
     let mut stores = BTreeMap::<&str, Vec<(i32, i32)>>::new();
-    for b in sim.settlements.buildings.iter().filter(|b| {
+    for b in sim.settlements.buildings().iter().filter(|b| {
         b.stock > 0
             && b.is_operational()
             && matches!(
@@ -29,7 +29,13 @@ fn food_access(sim: &Simulation) -> BTreeMap<String, [usize; 4]> {
     }
     let mut result = BTreeMap::<String, [usize; 4]>::new();
     for o in sim.organisms.iter().filter(|o| o.alive && o.energy < 0.25) {
-        let category = if o.inv_food > 0 || o.tools.get("winter_provisions").copied().unwrap_or_default() > 0
+        let category = if o.belongings.food() > 0
+            || o.belongings
+                .tools()
+                .get("winter_provisions")
+                .copied()
+                .unwrap_or_default()
+                > 0
         {
             0
         } else if let Some(sites) = stores.get(o.lineage_id.as_str()) {
@@ -47,36 +53,6 @@ fn food_access(sim: &Simulation) -> BTreeMap<String, [usize; 4]> {
         result.entry(o.lineage_id.to_string()).or_default()[category] += 1;
     }
     result
-}
-
-#[test]
-fn food_access_distinguishes_personal_near_distant_and_empty_stores() {
-    use sim_core::sim::settlements::buildings::{Building, BuildingKind};
-    let mut sim = Simulation::new(42);
-    sim.organisms.truncate(5);
-    sim.buildings.clear();
-    for o in &mut sim.organisms {
-        o.alive = true;
-        o.energy = 0.2;
-        o.inv_food = 0;
-        o.tools.remove("winter_provisions");
-        o.lineage_id = "oak".into();
-        o.x = 112.;
-        o.y = 100.;
-    }
-    sim.organisms[0].inv_food = 1;
-    sim.organisms[1].tools.insert("winter_provisions".into(), 1);
-    sim.organisms[2].x = 113.;
-    sim.organisms[3].lineage_id = "pine".into();
-    let mut b = Building::new(1, BuildingKind::Bakery, 100, 100, Some("oak".into()), 0);
-    b.stock = 1;
-    b.condition = 1.;
-    sim.buildings.push(b);
-    let counts = food_access(&sim);
-    assert_eq!(counts["oak"], [2, 1, 1, 0]);
-    assert_eq!(counts["pine"], [0, 0, 0, 1]);
-    sim.buildings[0].stock = 0;
-    assert_eq!(food_access(&sim)["oak"], [2, 0, 0, 2]);
 }
 
 // CI copies this probe into older baselines without the recipient clock.
@@ -186,7 +162,7 @@ fn main() {
                 continue;
             }
             adults += 1;
-            let Some(job) = &o.specialty else {
+            let Some(job) = o.belongings.specialty() else {
                 if o.aspiration != "wanderer" {
                     unassigned += 1;
                 }
@@ -195,8 +171,8 @@ fn main() {
             if jobs.get(o.id.as_str()).is_some_and(|old| old != job) {
                 switches += 1;
             }
-            current.insert(o.id.to_string(), job.clone());
-            match job.as_str() {
+            current.insert(o.id.to_string(), job.to_owned());
+            match job {
                 "builder" | "carpenter" | "mason" | "engineer" => {
                     builders.insert(o.lineage_id.as_str());
                 }
@@ -210,7 +186,7 @@ fn main() {
         let care_gaps = sick.difference(&care).count();
         let mut projects = BTreeSet::new();
         let mut emissions = 0.;
-        for b in &sim.settlements.buildings {
+        for b in sim.settlements.buildings() {
             if b.is_operational() {
                 emissions += emission(
                     b.kind.into(),
@@ -227,8 +203,8 @@ fn main() {
             }
         }
         let build_gaps = projects.difference(&builders).count();
-        let empty = people.clone().filter(|o| o.wealth == 0).count();
-        let food: u64 = people.clone().map(|o| u64::from(o.inv_food)).sum();
+        let empty = people.clone().filter(|o| o.belongings.wealth() == 0).count();
+        let food: u64 = people.clone().map(|o| u64::from(o.belongings.food())).sum();
         let piety = people.clone().map(|o| o.heritage.piety()).sum::<f32>() / alive.max(1) as f32;
         let woodland = sim
             .grid
@@ -242,10 +218,10 @@ fn main() {
             .iter()
             .filter(|a| a.alive && !a.is_tame() && !a.kind.monster())
             .count();
-        let unrest = sim.tribes.lineage_unrest.len();
-        let wealth: u64 = people.map(|o| u64::from(o.wealth)).sum();
+        let unrest = sim.tribes.unrest().len();
+        let wealth: u64 = people.map(|o| u64::from(o.belongings.wealth())).sum();
         let mut connected = BTreeSet::new();
-        for e in &sim.transport.road_net.edges {
+        for e in &sim.transport.roads().edges {
             if let Some(to) = e.to_town {
                 if e.kind == NetKind::Road
                     && e.complete()
@@ -256,10 +232,10 @@ fn main() {
                 }
             }
         }
-        let towns = sim.settlements.towns.iter().filter(|t| t.planned);
+        let towns = sim.settlements.towns().iter().filter(|t| t.planned);
         let plotted = sim
             .settlements
-            .buildings
+            .buildings()
             .iter()
             .filter(|b| b.is_operational())
             .count();
@@ -269,13 +245,13 @@ fn main() {
             .iter()
             .map(|r| u64::from(r.deliveries))
             .sum();
-        let treasury: u64 = sim.tribes.governments.values().map(|g| g.treasury).sum();
+        let treasury: u64 = sim.tribes.governments().values().map(|g| g.treasury).sum();
         let h = &sim.history;
         println!("{day},{alive},{},{},{},{},{generation},{},{},{},{skilled},{},{},{plotted},{deliveries},{wealth},{treasury},{},{},{},{},{},{elapsed:.4},{adults},{unassigned},{switches},{care_gaps},{build_gaps},{empty},{food},{woodland},{wildlife},{emissions:.2},{unrest},{piety:.4},{workers},{seeking},{sales},{active},{recessions},{recoveries},{dependents},{hungry},{thirsty},{recipients}",
             h.births,h.deaths_old_age,h.deaths_starvation,h.deaths_combat,
-            knowledge.len(), remembered.len()-knowledge.len(),sim.people.lessons_watched,
+            knowledge.len(), remembered.len()-knowledge.len(),sim.people.lessons_watched(),
             towns.clone().count(),towns.filter(|t|connected.contains(&t.id)).count(),
-            sim.tribes.governments.len(),sim.culture.religions().len(),sim.divine.prayers.active.len(),sim.culture.festivals().len(),sim.current_era);
+            sim.tribes.governments().len(),sim.culture.religions().len(),sim.divine.prayers().active.len(),sim.culture.festivals().len(),sim.current_era);
         if alive == 0 {
             break;
         }

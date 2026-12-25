@@ -9,7 +9,7 @@ pub(super) fn cross(ctx: &mut ActionCtx, swim: bool) -> f32 {
     if !ctx.water_near
         || !ctx.tile.road_ground()
         || o.journey.is_some()
-        || o.mounted_vehicle.is_some()
+        || o.travel.mounted_vehicle().is_some()
         || matches!(o.age_stage(), AgeStage::Infant | AgeStage::Child)
         || o.health < 0.6
         || o.hydration < 0.25

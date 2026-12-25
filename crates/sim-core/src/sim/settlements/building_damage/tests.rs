@@ -1,4 +1,5 @@
 use super::*;
+use crate::sim::simulation::Simulation;
 
 /// Buildings stand on dry ground; standing water on a footprint is
 /// flooding.
@@ -77,9 +78,9 @@ fn a_new_lineage_can_pay_to_reclaim_an_abandoned_ruin() {
     sim.settlements.buildings[i].damage = 1.0;
     sim.settlements.buildings[i].ruined_at_tick = Some(1);
     prepare_worker(&mut sim, 30, 30);
-    sim.organisms[0].inv_wood = 100;
-    sim.organisms[0].inv_stone = 100;
-    sim.organisms[0].wealth = 100;
+    sim.organisms[0].belongings.set_wood(100);
+    sim.organisms[0].belongings.set_stone(100);
+    sim.organisms[0].belongings.set_wealth(100);
     sim.tick_count = 10;
     apply_repairs(&mut sim, &HashSet::default());
     assert_eq!(
@@ -210,7 +211,9 @@ fn flood_storm_and_active_battles_leave_distinct_damage() {
     assert!(sim.settlements.buildings[flooded].damage_fraction() >= 0.004);
     assert!(sim.settlements.buildings[stormed].damage_fraction() > 0.0);
     assert!(
-        (sim.settlements.buildings[besieged].damage_fraction() - battle_damage(BattleScale::Siege)).abs()
+        (sim.settlements.buildings[besieged].damage_fraction()
+            - battle_damage(crate::sim::settlements::ports::Fight::Siege))
+        .abs()
             < 0.000_01
     );
 }
@@ -262,26 +265,26 @@ fn public_repairs_pay_for_work_and_preserve_the_reserve() {
     sim.settlements.buildings[index].damage = 0.8;
     prepare_worker(&mut sim, 129, 130);
     let o = &mut sim.organisms[0];
-    o.specialty = None;
+    o.belongings.set_specialty(None);
     o.aspiration.clear();
     o.sickness.set_infection(0.);
-    o.wealth = 0;
-    o.inv_wood = 0;
-    o.inv_stone = 0;
+    o.belongings.set_wealth(0);
+    o.belongings.set_wood(0);
+    o.belongings.set_stone(0);
     let id = o.lineage_id.to_string();
     let mut gov = Government::new(id.clone(), GovernmentKind::Republic, 1);
     gov.treasury = 6;
-    sim.tribes.governments.insert(id.clone(), gov);
+    sim.tribes.establish(id.clone(), gov);
     sim.economy.market_mut(&id).recession = true;
     apply_repairs(&mut sim, &HashSet::default());
-    assert_eq!(sim.tribes.governments[&id].treasury, 6);
-    sim.organisms[0].inv_wood = 10;
-    sim.organisms[0].inv_stone = 10;
+    assert_eq!(sim.tribes.governments()[&id].treasury, 6);
+    sim.organisms[0].belongings.set_wood(10);
+    sim.organisms[0].belongings.set_stone(10);
     apply_repairs(&mut sim, &HashSet::default());
     assert!(sim.settlements.buildings[index].damage < 0.8);
-    assert_eq!(sim.organisms[0].wealth, 1);
+    assert_eq!(sim.organisms[0].belongings.wealth(), 1);
     apply_repairs(&mut sim, &HashSet::default());
-    assert_eq!(sim.tribes.governments[&id].treasury, 5);
+    assert_eq!(sim.tribes.governments()[&id].treasury, 5);
 }
 
 #[test]
@@ -303,9 +306,9 @@ fn crews_wait_for_a_safe_approach_then_use_an_open_factory_side() {
         sim.grid.set(x, bottom, Tile::Rock);
     }
     prepare_worker(&mut sim, 120, 130);
-    sim.organisms[0].inv_wood = 50;
-    sim.organisms[0].inv_stone = 50;
-    sim.organisms[0].wealth = 50;
+    sim.organisms[0].belongings.set_wood(50);
+    sim.organisms[0].belongings.set_stone(50);
+    sim.organisms[0].belongings.set_wealth(50);
     sim.tick_count = REPAIR_TICK_OFFSET;
     apply_repairs(&mut sim, &HashSet::default());
     assert!(sim.organisms[0].journey.is_none());
@@ -314,7 +317,14 @@ fn crews_wait_for_a_safe_approach_then_use_an_open_factory_side() {
     apply_repairs(&mut sim, &HashSet::default());
     let worker = &sim.organisms[0];
     assert_eq!(worker.journey.as_ref().unwrap().target, (right - 1, bottom));
-    assert_eq!((worker.inv_wood, worker.inv_stone, worker.wealth), (50, 50, 50));
+    assert_eq!(
+        (
+            worker.belongings.wood(),
+            worker.belongings.stone(),
+            worker.belongings.wealth()
+        ),
+        (50, 50, 50)
+    );
     assert_eq!(sim.settlements.buildings[i].damage, 0.5);
 }
 
@@ -326,16 +336,16 @@ fn repair_crews_travel_before_spending_materials() {
     let index = completed_house(&mut sim, 130, 130);
     sim.settlements.buildings[index].damage = 0.5;
     prepare_worker(&mut sim, 120, 130);
-    sim.organisms[0].inv_wood = 100;
-    sim.organisms[0].inv_stone = 100;
-    sim.organisms[0].wealth = 100;
+    sim.organisms[0].belongings.set_wood(100);
+    sim.organisms[0].belongings.set_stone(100);
+    sim.organisms[0].belongings.set_wealth(100);
     sim.grid.set(129, 130, Tile::Grass);
     sim.tick_count = REPAIR_TICK_OFFSET;
     apply_repairs(&mut sim, &HashSet::default());
     assert_eq!(sim.settlements.buildings[index].damage_fraction(), 0.5);
-    assert_eq!(sim.organisms[0].inv_wood, 100);
-    assert_eq!(sim.organisms[0].inv_stone, 100);
-    assert_eq!(sim.organisms[0].wealth, 100);
+    assert_eq!(sim.organisms[0].belongings.wood(), 100);
+    assert_eq!(sim.organisms[0].belongings.stone(), 100);
+    assert_eq!(sim.organisms[0].belongings.wealth(), 100);
     assert!(sim.organisms[0].journey.is_some());
     assert!(sim.organisms[0].thought.contains("going to repair"));
     prepare_worker(&mut sim, 129, 130);
@@ -362,19 +372,19 @@ fn repairs_require_a_nearby_worker_and_real_materials() {
         .unwrap();
     match unit {
         RepairUnit::Wood => {
-            sim.organisms[0].inv_wood = 1;
-            sim.organisms[0].inv_stone = 0;
-            sim.organisms[0].wealth = 0;
+            sim.organisms[0].belongings.set_wood(1);
+            sim.organisms[0].belongings.set_stone(0);
+            sim.organisms[0].belongings.set_wealth(0);
         }
         RepairUnit::Stone => {
-            sim.organisms[0].inv_wood = 0;
-            sim.organisms[0].inv_stone = 1;
-            sim.organisms[0].wealth = 0;
+            sim.organisms[0].belongings.set_wood(0);
+            sim.organisms[0].belongings.set_stone(1);
+            sim.organisms[0].belongings.set_wealth(0);
         }
         RepairUnit::Wealth => {
-            sim.organisms[0].inv_wood = 0;
-            sim.organisms[0].inv_stone = 0;
-            sim.organisms[0].wealth = 1;
+            sim.organisms[0].belongings.set_wood(0);
+            sim.organisms[0].belongings.set_stone(0);
+            sim.organisms[0].belongings.set_wealth(1);
         }
     }
     sim.tick_count += REPAIR_TICK_INTERVAL;
@@ -382,9 +392,9 @@ fn repairs_require_a_nearby_worker_and_real_materials() {
 
     assert!(sim.settlements.buildings[index].damage_fraction() < 0.5);
     match unit {
-        RepairUnit::Wood => assert_eq!(sim.organisms[0].inv_wood, 0),
-        RepairUnit::Stone => assert_eq!(sim.organisms[0].inv_stone, 0),
-        RepairUnit::Wealth => assert_eq!(sim.organisms[0].wealth, 0),
+        RepairUnit::Wood => assert_eq!(sim.organisms[0].belongings.wood(), 0),
+        RepairUnit::Stone => assert_eq!(sim.organisms[0].belongings.stone(), 0),
+        RepairUnit::Wealth => assert_eq!(sim.organisms[0].belongings.wealth(), 0),
     }
 }
 
@@ -425,9 +435,9 @@ fn ruins_stay_closed_until_rebuilding_crosses_the_threshold() {
     let plan = repair_plan(BuildingKind::House);
 
     for step in 0..plan.total_units() {
-        sim.organisms[0].inv_wood = u8::MAX;
-        sim.organisms[0].inv_stone = u8::MAX;
-        sim.organisms[0].wealth = 100;
+        sim.organisms[0].belongings.set_wood(u8::MAX);
+        sim.organisms[0].belongings.set_stone(u8::MAX);
+        sim.organisms[0].belongings.set_wealth(100);
         sim.tick_count = u64::from(step) * REPAIR_TICK_INTERVAL + REPAIR_TICK_OFFSET;
         tick_building_damage(&mut sim);
         if sim.settlements.buildings[index].damage_fraction() > RUIN_REOPEN_DAMAGE {
@@ -447,9 +457,9 @@ fn full_damage_without_a_timestamp_still_latches_as_a_ruin() {
     let index = completed_building(&mut sim, 906, BuildingKind::Factory, 145, 145);
     sim.settlements.buildings[index].damage = 1.0;
     prepare_worker(&mut sim, 145, 145);
-    sim.organisms[0].inv_wood = u8::MAX;
-    sim.organisms[0].inv_stone = u8::MAX;
-    sim.organisms[0].wealth = 100;
+    sim.organisms[0].belongings.set_wood(u8::MAX);
+    sim.organisms[0].belongings.set_stone(u8::MAX);
+    sim.organisms[0].belongings.set_wealth(100);
     sim.tick_count = REPAIR_TICK_OFFSET;
 
     tick_building_damage(&mut sim);

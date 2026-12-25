@@ -7,18 +7,18 @@ use crate::world::grid::WorldGrid;
 fn preserving_spends_food_and_leaves_two_fresh_portions() {
     let mut sim = Simulation::new(91);
     let o = &mut sim.organisms[0];
-    o.inv_food = 5;
+    o.belongings.set_food(5);
     for _ in 0..10 {
         preserve_meal(o);
     }
-    assert_eq!(o.inv_food, 2);
-    assert_eq!(o.tools["winter_provisions"], 3);
-    o.inv_food = 10;
+    assert_eq!(o.belongings.food(), 2);
+    assert_eq!(o.belongings.tools()["winter_provisions"], 3);
+    o.belongings.set_food(10);
     for _ in 0..10 {
         preserve_meal(o);
     }
-    assert_eq!(o.inv_food, 5);
-    assert_eq!(o.tools["winter_provisions"], 8);
+    assert_eq!(o.belongings.food(), 5);
+    assert_eq!(o.belongings.tools()["winter_provisions"], 8);
 }
 
 #[test]
@@ -30,20 +30,23 @@ fn neighbors_open_winter_stores_once_per_round_for_the_hungriest() {
         o.y = 100.;
         o.lineage_id = "oak".into();
         o.energy = [0.8, 0.3, 0.1, 0.02][i];
-        o.inv_food = 0;
+        o.belongings.set_food(0);
     }
     s.organisms[3].x = 130.;
-    s.organisms[0].tools.insert("winter_provisions".into(), 4);
+    s.organisms[0]
+        .belongings
+        .tools_mut()
+        .insert("winter_provisions".into(), 4);
     share_provisions(&mut s.organisms, 6000);
-    assert_eq!(s.organisms[2].inv_food, 1);
-    assert_eq!(s.organisms[1].inv_food, 0);
-    assert_eq!(s.organisms[3].inv_food, 0);
+    assert_eq!(s.organisms[2].belongings.food(), 1);
+    assert_eq!(s.organisms[1].belongings.food(), 0);
+    assert_eq!(s.organisms[3].belongings.food(), 0);
     share_provisions(&mut s.organisms, 6150);
-    assert_eq!(s.organisms[1].inv_food, 1);
+    assert_eq!(s.organisms[1].belongings.food(), 1);
     s.organisms[3].x = 100.;
     share_provisions(&mut s.organisms, 6300);
-    assert_eq!(s.organisms[3].inv_food, 0);
-    assert_eq!(s.organisms[0].tools["winter_provisions"], 2);
+    assert_eq!(s.organisms[3].belongings.food(), 0);
+    assert_eq!(s.organisms[0].belongings.tools()["winter_provisions"], 2);
 }
 
 #[test]
@@ -51,7 +54,7 @@ fn carried_food_spoils_unless_the_tribe_can_preserve_it() {
     let mut sim = Simulation::new(4);
     sim.organisms.truncate(3);
     for o in sim.organisms.iter_mut() {
-        o.inv_food = 10;
+        o.belongings.set_food(10);
     }
     sim.organisms[1]
         .knowledge
@@ -62,9 +65,9 @@ fn carried_food_spoils_unless_the_tribe_can_preserve_it() {
         .discoveries_mut()
         .insert("food_preservation".into());
     spoil_carried_food(&mut sim.organisms);
-    assert_eq!(sim.organisms[0].inv_food, 8);
-    assert_eq!(sim.organisms[1].inv_food, 9);
-    assert_eq!(sim.organisms[2].inv_food, 10);
+    assert_eq!(sim.organisms[0].belongings.food(), 8);
+    assert_eq!(sim.organisms[1].belongings.food(), 9);
+    assert_eq!(sim.organisms[2].belongings.food(), 10);
 }
 
 #[test]
@@ -137,8 +140,7 @@ fn separate_households_and_immune_camps_do_not_report_winter_outbreaks() {
     let mut sim = Simulation::new(4);
     sim.organisms.truncate(12);
     sim.tribes
-        .lineage_eras
-        .insert("oak".into(), crate::sim::tribes::eras::Era::Bronze);
+        .enter_era("oak".into(), crate::sim::tribes::eras::Era::Bronze);
     sim.tick_count = SEASON_LENGTH * 2;
     let until = sim.tick_count + SPOIL_STEP;
     for (i, o) in sim.organisms.iter_mut().enumerate() {
@@ -257,14 +259,20 @@ fn autumn_lays_food_by_and_a_foretold_hard_winter_more_so() {
     for sim in [&mut calm, &mut warned] {
         sim.organisms.truncate(20);
         for o in sim.organisms.iter_mut() {
-            o.inv_food = 9;
-            o.tools.remove("winter_provisions");
+            o.belongings.set_food(9);
+            o.belongings.tools_mut().remove("winter_provisions");
         }
     }
     let stored = |sim: &Simulation| -> u32 {
         sim.organisms
             .iter()
-            .map(|o| o.tools.get("winter_provisions").copied().unwrap_or(0) as u32)
+            .map(|o| {
+                o.belongings
+                    .tools()
+                    .get("winter_provisions")
+                    .copied()
+                    .unwrap_or(0) as u32
+            })
             .sum()
     };
     let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(1);
@@ -286,8 +294,11 @@ fn autumn_lays_food_by_and_a_foretold_hard_winter_more_so() {
     }
     assert!(stored(&calm) > 0);
     assert!(stored(&warned) > stored(&calm));
-    assert!(warned
-        .organisms
-        .iter()
-        .all(|o| o.tools.get("winter_provisions").copied().unwrap_or(0) <= PROVISIONS_CAP));
+    assert!(warned.organisms.iter().all(|o| o
+        .belongings
+        .tools()
+        .get("winter_provisions")
+        .copied()
+        .unwrap_or(0)
+        <= PROVISIONS_CAP));
 }

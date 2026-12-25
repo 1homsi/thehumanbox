@@ -3,33 +3,30 @@
 //! act on it, at the price of waiting: a tribe cannot be taught again for
 //! a season, so the gods cannot simply hand it the ages.
 
-use crate::sim::divine::prayers::PrayerKind;
-use crate::sim::nature::world_events::push_event;
-use crate::sim::simulation::Simulation;
+use super::ports::*;
+use super::prayers::PrayerKind;
 
 /// Ticks before the same tribe can be taught again.
 pub const TEACH_COOLDOWN: u64 = 3_000;
 
-impl Simulation {
+pub(crate) trait TeachRules: World + super::prayers::PrayersRules {
     /// The next discovery a tribe lacks for its next age, if any.
-    pub(crate) fn next_missing_discovery(&self, lineage: &str) -> Option<&'static str> {
-        let era = self.tribes.lineage_eras.get(lineage)?;
-        let next = era.advance()?;
-        next.required_discoveries().iter().copied().find(|d| {
+    fn next_missing_discovery(&self, lineage: &str) -> Option<&'static str> {
+        self.requirements(lineage)?.iter().copied().find(|d| {
             !self
-                .organisms
+                .people()
                 .iter()
-                .any(|o| o.alive && o.lineage_id == lineage && o.knowledge.discoveries().contains(*d))
+                .any(|o| o.alive() && o.lineage_id() == lineage && o.knows(d))
         })
     }
 
     /// Teach every living member of a tribe its next missing secret. False
     /// when the tribe lacks nothing, was taught within the season, or has
     /// no one alive.
-    pub(crate) fn teach_tribe(&mut self, lineage: &str) -> bool {
-        let now = self.tick_count;
+    fn teach_tribe(&mut self, lineage: &str) -> bool {
+        let now = self.now();
         if self
-            .divine
+            .divine()
             .teach_cooldown
             .get(lineage)
             .is_some_and(|&t| now.saturating_sub(t) < TEACH_COOLDOWN)
@@ -42,29 +39,22 @@ impl Simulation {
         let mut people = 0usize;
         let (mut sx, mut sy) = (0.0f32, 0.0f32);
         for o in self
-            .organisms
+            .people_mut()
             .iter_mut()
-            .filter(|o| o.alive && o.lineage_id == lineage)
+            .filter(|o| o.alive() && o.lineage_id() == lineage)
         {
             o.discover(secret);
             o.think("the gods taught us a secret", now);
             people += 1;
-            sx += o.x;
-            sy += o.y;
+            sx += o.x();
+            sy += o.y();
         }
         if people == 0 {
             return false;
         }
-        self.divine.teach_cooldown.insert(lineage.to_string(), now);
-        let name = self
-            .tribes
-            .lineage_names
-            .get(lineage)
-            .cloned()
-            .unwrap_or_else(|| "a tribe".to_string());
-        push_event(
-            &mut self.events,
-            now,
+        self.divine_mut().teach_cooldown.insert(lineage.to_string(), now);
+        let name = self.name_of(lineage).unwrap_or_else(|| "a tribe".to_string());
+        self.event(
             "answered",
             &name,
             &format!(
@@ -82,54 +72,5 @@ impl Simulation {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn lineage_of(sim: &Simulation) -> String {
-        sim.organisms
-            .iter()
-            .find(|o| o.alive)
-            .unwrap()
-            .lineage_id
-            .to_string()
-    }
-
-    #[test]
-    fn teaching_gives_the_whole_tribe_its_next_missing_secret_once_a_season() {
-        let mut sim = Simulation::new(99);
-        let lineage = lineage_of(&sim);
-        sim.tribes
-            .lineage_eras
-            .insert(lineage.clone().into(), crate::sim::tribes::eras::Era::PreStone);
-        let secret = sim
-            .next_missing_discovery(&lineage)
-            .expect("a new tribe lacks something");
-        assert!(sim.apply_command_json(&format!(r#"{{"cmd":"teach","lineage":"{lineage}"}}"#)));
-        for o in sim
-            .organisms
-            .iter()
-            .filter(|o| o.alive && o.lineage_id == lineage)
-        {
-            assert!(
-                o.knowledge.discoveries().contains(secret),
-                "{} never learned {secret}",
-                o.name
-            );
-        }
-        assert_ne!(sim.next_missing_discovery(&lineage), Some(secret));
-        assert!(sim
-            .events
-            .iter()
-            .any(|e| e.detail.starts_with("were taught the secret of") && e.etype == "answered"));
-        // Not again within the season.
-        assert!(!sim.teach_tribe(&lineage));
-        sim.tick_count += TEACH_COOLDOWN;
-        assert!(sim.teach_tribe(&lineage));
-    }
-
-    #[test]
-    fn unknown_tribes_cannot_be_taught() {
-        let mut sim = Simulation::new(100);
-        assert!(!sim.teach_tribe("no-such-tribe"));
-    }
-}
+#[path = "teach_tests.rs"]
+mod tests;

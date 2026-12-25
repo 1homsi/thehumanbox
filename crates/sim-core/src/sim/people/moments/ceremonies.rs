@@ -1,21 +1,18 @@
 use super::*;
+use crate::sim::people::ports::*;
 
-pub(crate) fn tick_spiritual_pilgrimage(sim: &mut Simulation) {
-    let n = sim.organisms.len();
-    if n == 0 || sim.settlements.buildings.is_empty() {
+pub(crate) fn tick_spiritual_pilgrimage(world: &mut impl World) {
+    let n = world.people().len();
+    if n == 0 || world.no_buildings() {
         return;
     }
-    let temples: Vec<(f32, f32, String)> = sim
-        .settlements
-        .buildings
-        .iter()
+    let temples: Vec<(f32, f32, String)> = world
+        .buildings()
         .filter(|b| {
             b.is_operational()
                 && matches!(
                     b.kind,
-                    crate::sim::settlements::buildings::BuildingKind::Temple
-                        | crate::sim::settlements::buildings::BuildingKind::Shrine
-                        | crate::sim::settlements::buildings::BuildingKind::Cathedral
+                    BuildingKind::Temple | BuildingKind::Shrine | BuildingKind::Cathedral
                 )
         })
         .map(|b| {
@@ -30,7 +27,7 @@ pub(crate) fn tick_spiritual_pilgrimage(sim: &mut Simulation) {
         return;
     }
     let mut moves: Vec<(usize, f32, f32)> = Vec::new();
-    for (i, o) in sim.organisms.iter().enumerate() {
+    for (i, o) in world.people().iter().enumerate() {
         if !o.alive || o.spiritual < 0.55 {
             continue;
         }
@@ -58,15 +55,14 @@ pub(crate) fn tick_spiritual_pilgrimage(sim: &mut Simulation) {
         }
     }
     for (i, dx, dy) in moves {
-        sim.organisms[i].x += dx;
-        sim.organisms[i].y += dy;
+        world.people_mut()[i].x += dx;
+        world.people_mut()[i].y += dy;
     }
 }
 
-pub(crate) fn tick_storyteller(sim: &mut Simulation) {
+pub(crate) fn tick_storyteller(world: &mut impl World) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
-    use crate::sim::spatial::SpatialIndex;
-    let tick = sim.tick_count;
+    let tick = world.now();
     let phase = tick % crate::sim::cosmos::DAY_LENGTH;
     let day_len = crate::sim::cosmos::DAY_LENGTH as f32;
     let evening_start = (day_len * 0.70) as u64;
@@ -74,15 +70,15 @@ pub(crate) fn tick_storyteller(sim: &mut Simulation) {
     if phase < evening_start || phase > evening_end {
         return;
     }
-    let n = sim.organisms.len();
+    let n = world.people().len();
     if n == 0 {
         return;
     }
-    let storytellers: Vec<(usize, String, f32, f32, String)> = sim
-        .organisms
+    let storytellers: Vec<(usize, String, f32, f32, String)> = world
+        .people()
         .iter()
         .enumerate()
-        .filter(|(_, o)| o.alive && o.is_elder && o.spiritual > 0.5 && !o.memories.entries.is_empty())
+        .filter(|(_, o)| o.alive && o.is_elder() && o.spiritual > 0.5 && !o.memories.entries.is_empty())
         .map(|(i, o)| {
             let pick = o
                 .memories
@@ -102,7 +98,7 @@ pub(crate) fn tick_storyteller(sim: &mut Simulation) {
     if storytellers.is_empty() {
         return;
     }
-    let spatial = SpatialIndex::build(&sim.organisms, 8);
+    let spatial = world.around(8);
     let mut buf: Vec<usize> = Vec::with_capacity(32);
     let mut inserts: Vec<(usize, String)> = Vec::new();
     for (si, lid, sx, sy, text) in storytellers.iter() {
@@ -112,14 +108,14 @@ pub(crate) fn tick_storyteller(sim: &mut Simulation) {
             if j == *si {
                 continue;
             }
-            let o = &sim.organisms[j];
+            let o = &world.people()[j];
             if !o.alive || &o.lineage_id != lid {
                 continue;
             }
             if (o.x - sx).abs() + (o.y - sy).abs() > 4.0 {
                 continue;
             }
-            if sim.rng.random::<f32>() > 0.15 {
+            if world.rng().random::<f32>() > 0.15 {
                 continue;
             }
             inserts.push((j, text.clone()));
@@ -133,19 +129,19 @@ pub(crate) fn tick_storyteller(sim: &mut Simulation) {
         let entry = MemoryEntry::new(MemoryKind::Fact, format!("an elder told us: {}", text), tick)
             .with_salience(0.5)
             .with_emotion(1);
-        sim.organisms[j].memories.insert(entry);
+        world.people_mut()[j].memories.insert(entry);
     }
 }
 
-pub(crate) fn tick_funerals(sim: &mut Simulation) {
+pub(crate) fn tick_funerals(world: &mut impl World) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
-    let tick = sim.tick_count;
-    if sim.organisms.is_empty() {
+    let tick = world.now();
+    if world.people().is_empty() {
         return;
     }
     let mourned_for = 80.max(crate::sim::beat::span() + 1);
-    let recent_deaths: Vec<(String, f32, f32)> = sim
-        .organisms
+    let recent_deaths: Vec<(String, f32, f32)> = world
+        .people()
         .iter()
         .filter(|o| !o.alive && o.age > 800)
         .filter(|o| {
@@ -157,14 +153,14 @@ pub(crate) fn tick_funerals(sim: &mut Simulation) {
     if recent_deaths.is_empty() {
         return;
     }
-    let spatial = crate::sim::spatial::SpatialIndex::build(&sim.organisms, 8);
+    let spatial = world.around(8);
     let mut buf: Vec<usize> = Vec::with_capacity(64);
     let mut bumps: Vec<usize> = Vec::new();
     for (lid, dx, dy) in recent_deaths.iter() {
         spatial.query_into(*dx as i32, *dy as i32, 12, &mut buf);
         let mut count = 0;
         for &j in buf.iter() {
-            let o = &sim.organisms[j];
+            let o = &world.people()[j];
             if !o.alive || &o.lineage_id != lid {
                 continue;
             }
@@ -179,7 +175,7 @@ pub(crate) fn tick_funerals(sim: &mut Simulation) {
         }
     }
     for idx in bumps {
-        sim.organisms[idx].grief_ticks = (sim.organisms[idx].grief_ticks + 60).min(400);
+        world.people_mut()[idx].grief_ticks = (world.people()[idx].grief_ticks + 60).min(400);
         let entry = MemoryEntry::new(
             MemoryKind::Episode,
             "we mourned together — the wind carried our voices",
@@ -187,7 +183,7 @@ pub(crate) fn tick_funerals(sim: &mut Simulation) {
         )
         .with_salience(0.85)
         .with_emotion(-2);
-        sim.organisms[idx].memories.insert(entry);
+        world.people_mut()[idx].memories.insert(entry);
     }
 }
 
@@ -204,15 +200,15 @@ fn named_now(i: usize, age: u32) -> bool {
     past.is_some_and(|p| p < crate::sim::beat::span()) && (i as u64).is_multiple_of(NAMING_STEP)
 }
 
-pub(crate) fn tick_naming_ceremonies(sim: &mut Simulation) {
+pub(crate) fn tick_naming_ceremonies(world: &mut impl World) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
-    let tick = sim.tick_count;
-    let n = sim.organisms.len();
+    let tick = world.now();
+    let n = world.people().len();
     if n == 0 {
         return;
     }
-    let candidates: Vec<(usize, String, String, f32, f32)> = sim
-        .organisms
+    let candidates: Vec<(usize, String, String, f32, f32)> = world
+        .people()
         .iter()
         .enumerate()
         .filter(|&(i, o)| o.alive && named_now(i, o.age))
@@ -221,7 +217,7 @@ pub(crate) fn tick_naming_ceremonies(sim: &mut Simulation) {
     if candidates.is_empty() {
         return;
     }
-    let spatial = crate::sim::spatial::SpatialIndex::build(&sim.organisms, 8);
+    let spatial = world.around(8);
     let mut buf: Vec<usize> = Vec::with_capacity(32);
     let mut events: Vec<(String, String)> = Vec::new();
     let mut bumps: Vec<usize> = Vec::new();
@@ -232,7 +228,7 @@ pub(crate) fn tick_naming_ceremonies(sim: &mut Simulation) {
             if j == *idx {
                 continue;
             }
-            let o = &sim.organisms[j];
+            let o = &world.people()[j];
             if !o.alive || &o.lineage_id != lid {
                 continue;
             }
@@ -250,7 +246,7 @@ pub(crate) fn tick_naming_ceremonies(sim: &mut Simulation) {
         }
     }
     for idx in bumps {
-        sim.organisms[idx].joy_ticks = (sim.organisms[idx].joy_ticks + 25).min(1200);
+        world.people_mut()[idx].joy_ticks = (world.people()[idx].joy_ticks + 25).min(1200);
         let entry = MemoryEntry::new(
             MemoryKind::Episode,
             "we welcomed a new soul into our people by name",
@@ -258,28 +254,22 @@ pub(crate) fn tick_naming_ceremonies(sim: &mut Simulation) {
         )
         .with_salience(0.7)
         .with_emotion(2);
-        sim.organisms[idx].memories.insert(entry);
+        world.people_mut()[idx].memories.insert(entry);
     }
     for (name, lid) in events {
-        let lname = sim.tribes.lineage_names.get(&lid).cloned().unwrap_or(lid);
-        push_event(
-            &mut sim.events,
-            tick,
-            "born",
-            &name,
-            &format!("the {} gave {} their name", lname, name),
-        );
+        let lname = world.known_name(&lid).cloned().unwrap_or(lid);
+        world.event("born", &name, &format!("the {} gave {} their name", lname, name));
     }
 }
 
-pub(crate) fn tick_festivals(sim: &mut Simulation) {
+pub(crate) fn tick_festivals(world: &mut impl World) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
-    let tick = sim.tick_count;
-    if sim.organisms.is_empty() {
+    let tick = world.now();
+    if world.people().is_empty() {
         return;
     }
     let mut lineage_stats: HashMap<String, (u32, u32, u32)> = HashMap::default();
-    for o in sim.organisms.iter() {
+    for o in world.people().iter() {
         if !o.alive {
             continue;
         }
@@ -292,7 +282,7 @@ pub(crate) fn tick_festivals(sim: &mut Simulation) {
             e.2 += 1;
         }
     }
-    let (festival_name, flavor) = match sim.season() {
+    let (festival_name, flavor) = match world.season() {
         "abundance" => ("a Sun Feast", "drums, dancing, every belly full"),
         "decline" => ("a Fading-Light Rite", "lanterns lit against the coming dark"),
         "scarcity" => ("a Long-Night Vigil", "huddled close, sharing the last stores"),
@@ -310,26 +300,22 @@ pub(crate) fn tick_festivals(sim: &mut Simulation) {
         if (*comfy as f32) / (*pop as f32) < 0.4 {
             continue;
         }
-        let lname = sim
-            .tribes
-            .lineage_names
-            .get(lid)
-            .cloned()
-            .unwrap_or_else(|| lid.clone());
+        let lname = world.known_name(lid).cloned().unwrap_or_else(|| lid.clone());
         headlines.push(format!("the {} held {} — {}", lname, festival_name, flavor));
         joy_targets.push(lid.clone());
     }
     for h in headlines {
-        push_event(&mut sim.events, tick, "festival", "world", &h);
-        sim.add_headline((tick, h));
+        world.event("festival", "world", &h);
+        world.headline(h);
     }
     for lid in joy_targets {
-        for o in sim.organisms.iter_mut() {
+        let (_, people, rng) = world.settling();
+        for o in people.iter_mut() {
             if !o.alive || o.lineage_id != lid {
                 continue;
             }
             o.joy_ticks = (o.joy_ticks + 30).min(1200);
-            if sim.rng.random::<f32>() < 0.25 {
+            if rng.random::<f32>() < 0.25 {
                 let entry =
                     MemoryEntry::new(MemoryKind::Episode, "we held a festival — drums until dawn", tick)
                         .with_salience(0.78)
@@ -340,15 +326,15 @@ pub(crate) fn tick_festivals(sim: &mut Simulation) {
     }
 }
 
-pub(crate) fn tick_birth_celebrations(sim: &mut Simulation) {
+pub(crate) fn tick_birth_celebrations(world: &mut impl World) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
-    let tick = sim.tick_count;
-    if sim.organisms.is_empty() {
+    let tick = world.now();
+    if world.people().is_empty() {
         return;
     }
     let newborn = 6.max(crate::sim::beat::span() as u32);
-    let newborns: Vec<(usize, String, f32, f32)> = sim
-        .organisms
+    let newborns: Vec<(usize, String, f32, f32)> = world
+        .people()
         .iter()
         .enumerate()
         .filter(|(_, o)| o.alive && o.age > 0 && o.age <= newborn)
@@ -357,7 +343,7 @@ pub(crate) fn tick_birth_celebrations(sim: &mut Simulation) {
     if newborns.is_empty() {
         return;
     }
-    let spatial = crate::sim::spatial::SpatialIndex::build(&sim.organisms, 8);
+    let spatial = world.around(8);
     let mut buf: Vec<usize> = Vec::with_capacity(32);
     let mut bumps: Vec<usize> = Vec::new();
     for (newborn_idx, lid, nx, ny) in newborns.iter() {
@@ -367,7 +353,7 @@ pub(crate) fn tick_birth_celebrations(sim: &mut Simulation) {
             if j == *newborn_idx {
                 continue;
             }
-            let o = &sim.organisms[j];
+            let o = &world.people()[j];
             if !o.alive || o.lineage_id != *lid {
                 continue;
             }
@@ -382,7 +368,7 @@ pub(crate) fn tick_birth_celebrations(sim: &mut Simulation) {
         }
     }
     for idx in bumps {
-        sim.organisms[idx].joy_ticks = (sim.organisms[idx].joy_ticks + 40).min(1200);
+        world.people_mut()[idx].joy_ticks = (world.people()[idx].joy_ticks + 40).min(1200);
         let entry = MemoryEntry::new(
             MemoryKind::Episode,
             "a new child arrived in our home — we all crowded close",
@@ -390,7 +376,7 @@ pub(crate) fn tick_birth_celebrations(sim: &mut Simulation) {
         )
         .with_salience(0.80)
         .with_emotion(2);
-        sim.organisms[idx].memories.insert(entry);
+        world.people_mut()[idx].memories.insert(entry);
     }
 }
 
@@ -401,14 +387,13 @@ const COMING_OF_AGE_STEP: u32 = 6;
 /// A teen grows into an adult with a rite: the kin who are close by gather round, and the
 /// young one hears the year and the company in the life story. Nothing is chronicled, so the
 /// tribe's own memory of each rite is the biography and the joy of those who gathered.
-pub(crate) fn tick_coming_of_age(sim: &mut Simulation) {
+pub(crate) fn tick_coming_of_age(world: &mut impl World) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
     use crate::sim::people::age_stage::AgeStage;
-    use crate::sim::spatial::SpatialIndex;
-    let tick = sim.tick_count;
+    let tick = world.now();
     let step = COMING_OF_AGE_STEP.max(crate::sim::beat::span() as u32);
-    let arrivals: Vec<(usize, String, f32, f32)> = sim
-        .organisms
+    let arrivals: Vec<(usize, String, f32, f32)> = world
+        .people()
         .iter()
         .enumerate()
         .filter(|(_, o)| {
@@ -422,7 +407,7 @@ pub(crate) fn tick_coming_of_age(sim: &mut Simulation) {
     if arrivals.is_empty() {
         return;
     }
-    let spatial = SpatialIndex::build(&sim.organisms, 8);
+    let spatial = world.around(8);
     let mut buf: Vec<usize> = Vec::with_capacity(32);
     for (idx, lid, x, y) in arrivals {
         spatial.query_into(x as i32, y as i32, 8, &mut buf);
@@ -431,7 +416,7 @@ pub(crate) fn tick_coming_of_age(sim: &mut Simulation) {
             if j == idx {
                 continue;
             }
-            let o = &sim.organisms[j];
+            let o = &world.people()[j];
             if !o.alive || o.lineage_id != lid || (o.x - x).abs() + (o.y - y).abs() > 8.0 {
                 continue;
             }
@@ -441,7 +426,7 @@ pub(crate) fn tick_coming_of_age(sim: &mut Simulation) {
             }
         }
         for &j in gathered.iter() {
-            let witness = &mut sim.organisms[j];
+            let witness = &mut world.people_mut()[j];
             witness.joy_ticks = (witness.joy_ticks + 30).min(1200);
             witness.memories.insert(
                 MemoryEntry::new(
@@ -453,8 +438,8 @@ pub(crate) fn tick_coming_of_age(sim: &mut Simulation) {
                 .with_emotion(2),
             );
         }
-        let years = crate::sim::calendar::whole_years_of(u64::from(sim.organisms[idx].age));
-        let o = &mut sim.organisms[idx];
+        let years = crate::sim::calendar::whole_years_of(u64::from(world.people()[idx].age));
+        let o = &mut world.people_mut()[idx];
         o.joy_ticks = (o.joy_ticks + 60).min(1200);
         o.memories.insert(
             MemoryEntry::new(
@@ -477,8 +462,8 @@ pub(crate) fn tick_coming_of_age(sim: &mut Simulation) {
     }
 }
 
-pub(crate) fn tick_evening_gathering(sim: &mut Simulation) {
-    let tick = sim.tick_count;
+pub(crate) fn tick_evening_gathering(world: &mut impl World) {
+    let tick = world.now();
     let phase = tick % crate::sim::cosmos::DAY_LENGTH;
     let day_len = crate::sim::cosmos::DAY_LENGTH as f32;
     let dusk_start = (day_len * 0.62) as u64;
@@ -486,17 +471,17 @@ pub(crate) fn tick_evening_gathering(sim: &mut Simulation) {
     if phase < dusk_start || phase > dusk_end {
         return;
     }
-    if sim.organisms.is_empty() || sim.settlements.buildings.is_empty() {
+    if world.people().is_empty() || world.no_buildings() {
         return;
     }
     // Group eligible buildings by owning lineage once, so each adult only
     // scans its own lineage's gathering spots instead of every building.
     let mut buildings_by_lineage: HashMap<&str, Vec<(f32, f32)>> = HashMap::default();
-    for b in sim.settlements.buildings.iter() {
+    for b in world.buildings() {
         if !b.is_operational() {
             continue;
         }
-        if let Some(owner) = b.owner_lineage.as_deref() {
+        if let Some(owner) = b.owner_lineage.map(|owner| owner.as_str()) {
             buildings_by_lineage
                 .entry(owner)
                 .or_default()
@@ -504,7 +489,7 @@ pub(crate) fn tick_evening_gathering(sim: &mut Simulation) {
         }
     }
     let mut moves: Vec<(usize, f32, f32)> = Vec::new();
-    for (i, o) in sim.organisms.iter().enumerate() {
+    for (i, o) in world.people().iter().enumerate() {
         if !o.alive || o.age < 200 {
             continue;
         }
@@ -532,20 +517,20 @@ pub(crate) fn tick_evening_gathering(sim: &mut Simulation) {
         }
     }
     for (i, dx, dy) in moves {
-        sim.organisms[i].x += dx;
-        sim.organisms[i].y += dy;
+        world.people_mut()[i].x += dx;
+        world.people_mut()[i].y += dy;
     }
 }
 
 pub(crate) const ANNIVERSARY_STEP: u64 = 300;
 
-pub(crate) fn tick_anniversaries(sim: &mut Simulation) {
+pub(crate) fn tick_anniversaries(world: &mut impl World) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
-    let tick = sim.tick_count;
+    let tick = world.now();
     let year_ticks = crate::sim::cosmos::YEAR_LENGTH_TICKS;
     let checked = tick - tick % ANNIVERSARY_STEP;
     let since_check = ANNIVERSARY_STEP * crate::sim::beat::beats(tick, ANNIVERSARY_STEP, 0);
-    for o in sim.organisms.iter_mut() {
+    for o in world.people_mut().iter_mut() {
         if !o.alive || o.birth_tick == 0 || tick <= o.birth_tick {
             continue;
         }
@@ -571,88 +556,5 @@ pub(crate) fn tick_anniversaries(sim: &mut Simulation) {
 }
 
 #[cfg(test)]
-mod coming_of_age_tests {
-    use super::*;
-    use crate::organism::organism::Organism;
-    use crate::organism::traits::Traits;
-
-    fn person(id: &str, x: f32, age: u32) -> Organism {
-        let mut o = Organism::new(
-            id,
-            id.into(),
-            x,
-            50.0,
-            0,
-            String::new(),
-            "clan",
-            20_000,
-            Traits::default(),
-        );
-        o.alive = true;
-        o.age = age;
-        o
-    }
-
-    fn has_rite(o: &Organism) -> bool {
-        o.life_log
-            .iter()
-            .any(|e| e.category == "life" && e.text.contains("came of age"))
-    }
-
-    #[test]
-    fn a_teen_who_grows_up_is_welcomed_by_the_kin_close_by() {
-        let mut sim = Simulation::new(7);
-        sim.organisms.clear();
-        sim.tick_count = 6_000;
-        sim.organisms.push(person("young", 60.0, 7_000));
-        sim.organisms.push(person("kin1", 61.0, 9_000));
-        sim.organisms.push(person("kin2", 62.0, 9_000));
-        sim.organisms.push(person("far", 200.0, 9_000));
-        tick_coming_of_age(&mut sim);
-        let young = &sim.organisms[0];
-        assert!(has_rite(young), "the rite is in the life story");
-        assert!(young.joy_ticks >= 60);
-        assert!(young
-            .memories
-            .entries
-            .iter()
-            .any(|m| m.text.contains("came of age")));
-        assert!(sim.organisms[1].joy_ticks >= 30 && sim.organisms[2].joy_ticks >= 30);
-        assert_eq!(sim.organisms[3].joy_ticks, 0, "kin out of reach do not gather");
-    }
-
-    #[test]
-    fn a_call_longer_than_a_year_still_marks_the_birthday() {
-        let year = crate::sim::cosmos::YEAR_LENGTH_TICKS;
-        let mut sim = Simulation::new(1);
-        sim.organisms = vec![person("ada", 100., 2000)];
-        sim.organisms[0].birth_tick = 2 * year;
-        sim.tick_count = 4 * year;
-        crate::sim::beat::set_span(3 * year);
-        tick_anniversaries(&mut sim);
-        crate::sim::beat::set_span(1);
-        assert_eq!(sim.organisms[0].joy_ticks, 60);
-    }
-
-    #[test]
-    fn only_the_first_adult_ticks_are_a_rite() {
-        let mut sim = Simulation::new(7);
-        sim.organisms.clear();
-        sim.tick_count = 6_000;
-        sim.organisms.push(person("still_teen", 60.0, 6_900));
-        sim.organisms.push(person("grown", 61.0, 7_006));
-        tick_coming_of_age(&mut sim);
-        assert!(!has_rite(&sim.organisms[0]));
-        assert!(!has_rite(&sim.organisms[1]));
-    }
-
-    #[test]
-    fn a_lone_young_one_still_comes_of_age() {
-        let mut sim = Simulation::new(7);
-        sim.organisms.clear();
-        sim.tick_count = 6_000;
-        sim.organisms.push(person("alone", 60.0, 7_002));
-        tick_coming_of_age(&mut sim);
-        assert!(sim.organisms[0].life_log.iter().any(|e| e.text.contains("alone")));
-    }
-}
+#[path = "ceremonies_coming_of_age_tests.rs"]
+mod coming_of_age_tests;

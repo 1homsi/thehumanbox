@@ -45,9 +45,9 @@ impl Organism {
             thought: self.thought.clone(),
             infection: (self.sickness.infection() * 1000.0).round() / 1000.0,
             fear_level: (self.fear_level * 100.0).round() / 100.0,
-            carrying: self.carrying,
-            wealth: self.wealth,
-            carrying_type: self.carrying_type,
+            carrying: self.belongings.load(),
+            wealth: self.belongings.wealth(),
+            carrying_type: self.belongings.load_type(),
             pregnant: self.pregnant,
             partner_id: self.partner_id.clone(),
             attracted_to: self.attracted_to.clone(),
@@ -166,7 +166,7 @@ impl Organism {
                 None
             },
             specialty: if include_cold {
-                self.specialty.clone()
+                self.belongings.specialty().map(str::to_owned)
             } else {
                 None
             },
@@ -185,10 +185,10 @@ impl Organism {
             } else {
                 None
             },
-            skill: if include_cold && self.specialty.is_some() {
+            skill: if include_cold && self.belongings.specialty().is_some() {
                 let skill = self
-                    .specialty
-                    .as_ref()
+                    .belongings
+                    .specialty()
                     .and_then(|t| self.practice.get(t))
                     .copied()
                     .unwrap_or(0.0);
@@ -276,7 +276,11 @@ impl Organism {
             } else {
                 None
             },
-            is_elder: if include_cold { Some(self.is_elder) } else { None },
+            is_elder: if include_cold {
+                Some(self.office.is_elder())
+            } else {
+                None
+            },
             friends: if include_cold && !self.friends.is_empty() {
                 Some(self.friends.clone().into_iter().collect())
             } else {
@@ -294,8 +298,8 @@ impl Organism {
             } else {
                 None
             },
-            tools: if include_cold && !self.tools.is_empty() {
-                Some(self.tools.clone().into_iter().collect())
+            tools: if include_cold && !self.belongings.tools().is_empty() {
+                Some(self.belongings.tools().clone().into_iter().collect())
             } else {
                 None
             },
@@ -370,9 +374,9 @@ impl Organism {
         put("thought", text(&self.thought));
         put("infection", r3(self.sickness.infection()));
         put("fear_level", r2(self.fear_level));
-        put("carrying", Value::from(self.carrying));
-        put("wealth", Value::from(self.wealth));
-        put("carrying_type", Value::from(self.carrying_type));
+        put("carrying", Value::from(self.belongings.load()));
+        put("wealth", Value::from(self.belongings.wealth()));
+        put("carrying_type", Value::from(self.belongings.load_type()));
         put("pregnant", Value::Bool(self.pregnant));
         put("partner_id", optional(&self.partner_id));
         put("attracted_to", optional(&self.attracted_to));
@@ -479,7 +483,7 @@ impl Organism {
                         .collect(),
                 ),
             );
-            if let Some(trade) = &self.specialty {
+            if let Some(trade) = self.belongings.specialty() {
                 put("specialty", text(trade));
                 let skill = self.practice.get(trade).copied().unwrap_or(0.0);
                 put("skill", r2(skill));
@@ -521,7 +525,7 @@ impl Organism {
             );
             put("home_x", r1(self.home_x));
             put("home_y", r1(self.home_y));
-            put("is_elder", Value::Bool(self.is_elder));
+            put("is_elder", Value::Bool(self.office.is_elder()));
             if !self.friends.is_empty() {
                 put(
                     "friends",
@@ -547,11 +551,12 @@ impl Organism {
                     ),
                 );
             }
-            if !self.tools.is_empty() {
+            if !self.belongings.tools().is_empty() {
                 put(
                     "tools",
                     Value::Object(
-                        self.tools
+                        self.belongings
+                            .tools()
                             .iter()
                             .map(|(k, &n)| (k.clone(), Value::from(n)))
                             .collect(),
@@ -597,7 +602,7 @@ impl Organism {
                     })
                     .collect()
             }),
-            is_leader: self.is_leader.then_some(true),
+            is_leader: self.office.is_leader().then_some(true),
             literacy: share(self.knowledge.literacy()),
             piety: share(self.heritage.piety()),
             religion_id: self.heritage.faith().map(str::to_owned),
@@ -608,7 +613,7 @@ impl Organism {
     /// and piety creep a little at a time, so on their own they wait for the next full frame.
     fn facts_mark(&self) -> u64 {
         use std::hash::{Hash, Hasher};
-        if !self.is_leader
+        if !self.office.is_leader()
             && self.custom_name.is_none()
             && self.heritage.faith().is_none()
             && self.knowledge.degrees().is_empty()
@@ -617,7 +622,7 @@ impl Organism {
             return 0;
         }
         let mut hasher = crate::hashing::FxHasher::default();
-        self.is_leader.hash(&mut hasher);
+        self.office.is_leader().hash(&mut hasher);
         self.custom_name.hash(&mut hasher);
         self.heritage.faith().hash(&mut hasher);
         self.knowledge.degrees().hash(&mut hasher);
@@ -759,7 +764,7 @@ impl Organism {
             lineage_id: self.lineage_id.to_string(),
             sex: self.sex.as_str().to_string(),
             alive: self.alive,
-            is_elder: self.is_elder,
+            is_elder: self.office.is_elder(),
             partner_id,
             children_count: self.children_count,
             friends: friend_names,
@@ -1005,9 +1010,9 @@ impl OrgsHotSoa {
         }
         self.infections.push(q_pct(o.sickness.infection()));
         self.fear_levels.push(q_pct(o.fear_level));
-        self.carryings.push(o.carrying.min(255) as u8);
-        self.wallets.push(o.wealth);
-        self.carrying_types.push(o.carrying_type);
+        self.carryings.push(o.belongings.load().min(255) as u8);
+        self.wallets.push(o.belongings.wealth());
+        self.carrying_types.push(o.belongings.load_type());
         self.pregnants.push(o.pregnant);
         // Sparse: only emit when set.
         if let Some(pid) = &o.partner_id {

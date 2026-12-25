@@ -1,5 +1,5 @@
-use super::super::goods::LAND_GOODS;
 use super::*;
+use crate::sim::economy::goods::LAND_GOODS;
 use std::collections::BTreeMap;
 
 /// How often each tribe's specialty is looked at again.

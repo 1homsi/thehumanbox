@@ -29,7 +29,7 @@ pub(super) struct WaterLog {
 
 impl WaterLog {
     pub(super) fn observe(&mut self, sim: &Simulation) {
-        for v in sim.transport.vehicles.iter() {
+        for v in sim.transport.vehicles().iter() {
             if v.kind != TransportKind::Boat || v.harbour.is_some() || v.ferry.is_some() {
                 continue;
             }
@@ -70,7 +70,7 @@ impl WaterLog {
                 _ => {}
             }
         }
-        for b in sim.settlements.buildings.iter() {
+        for b in sim.settlements.buildings().iter() {
             let (w, h) = b.footprint();
             let wet = (b.y..b.y + i32::from(h))
                 .flat_map(|y| (b.x..b.x + i32::from(w)).map(move |x| (x, y)))
@@ -90,7 +90,7 @@ impl WaterLog {
             .count() as u64;
         let works: Vec<(i32, i32)> = sim
             .settlements
-            .buildings
+            .buildings()
             .iter()
             .filter(|b| b.is_operational())
             .filter(|b| {

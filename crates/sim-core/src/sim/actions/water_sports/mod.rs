@@ -25,10 +25,10 @@ fn held_back(action: usize, ctx: &mut ActionCtx) -> Option<&'static str> {
             return Some("no surf here");
         }
         if ctx.good("surfboard") == 0 {
-            if ctx.org().inv_wood == 0 {
+            if ctx.org().belongings.wood() == 0 {
                 return Some("no board to ride");
             }
-            ctx.org_mut().inv_wood -= 1;
+            ctx.org_mut().belongings.take_wood(1);
             ctx.add_good("surfboard", 1);
         }
     }
@@ -139,7 +139,8 @@ mod tests {
             }
         }
         let o = &mut sim.organisms[0];
-        (o.x, o.y, o.age, o.max_age, o.inv_wood) = (100.0, 100.0, 10_000, 20_000, 1);
+        (o.x, o.y, o.age, o.max_age) = (100.0, 100.0, 10_000, 20_000);
+        o.belongings.set_wood(1);
         *o.knowledge.discoveries_mut() = Default::default();
         let spatial = SpatialIndex::build(&sim.organisms, 10);
         let mut ctx = ActionCtx::new(&mut sim, 0, 100, 100, &spatial);
@@ -154,14 +155,14 @@ mod tests {
             ctx.sim.grid.set(x, 100, Tile::Water);
         }
         assert_eq!(apply(SURF, &mut ctx), 0.0, "nor has one that runs straight out");
-        assert_eq!(ctx.org().inv_wood, 1, "no board is made for it");
+        assert_eq!(ctx.org().belongings.wood(), 1, "no board is made for it");
         for y in 90..=110 {
             for x in 101..=120 {
                 ctx.sim.grid.set(x, y, Tile::Water);
             }
         }
         assert!(apply(SURF, &mut ctx) > 0.0);
-        assert_eq!(ctx.org().inv_wood, 0, "the board took wood");
+        assert_eq!(ctx.org().belongings.wood(), 0, "the board took wood");
         for y in 80..=120 {
             for x in 80..=120 {
                 ctx.sim.grid.temperature[WorldGrid::idx(x, y)] = -20.0;

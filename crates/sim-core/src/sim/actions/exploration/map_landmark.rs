@@ -19,7 +19,8 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     };
     if ctx
         .org()
-        .last_mark
+        .travel
+        .last_mark()
         .is_some_and(|mark| chebyshev(mark, here) < SPACING)
     {
         ctx.think("I know this place");
@@ -27,7 +28,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     }
     let tick = ctx.tick;
     let o = ctx.org_mut();
-    o.last_mark = Some(here);
+    o.travel.set_last_mark(Some(here));
     o.memories.insert(MemoryEntry::new(
         MemoryKind::Place,
         format!("the {landmark} at ({}, {})", here.0, here.1),

@@ -3,6 +3,16 @@ use super::*;
 use crate::sim::settlements::buildings::Building;
 use crate::sim::spatial::SpatialIndex;
 
+pub(super) fn run_action(
+    sim: &mut Simulation,
+    action: usize,
+    apply: fn(usize, &mut ActionCtx) -> f32,
+) -> f32 {
+    let spatial = SpatialIndex::build(&sim.organisms, 10);
+    let mut ctx = ActionCtx::new(sim, 0, 100, 100, &spatial);
+    apply(action, &mut ctx)
+}
+
 pub(super) fn actions_for(sim: &Simulation, idx: usize) -> Vec<usize> {
     let spatial = SpatialIndex::build(&sim.organisms, 10);
     let organism = &sim.organisms[idx];

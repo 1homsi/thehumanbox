@@ -1,7 +1,7 @@
 use super::super::ctx::ActionCtx;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if ctx.sim.organisms[ctx.idx].inv_food == 0 {
+    if ctx.sim.organisms[ctx.idx].belongings.food() == 0 {
         ctx.think("nothing to give");
         return 0.0;
     }
@@ -9,7 +9,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         ctx.think("no kin to gift");
         return 0.0;
     };
-    ctx.sim.organisms[ctx.idx].inv_food -= 1;
+    ctx.sim.organisms[ctx.idx].belongings.take_food(1);
     {
         let o = &mut ctx.sim.organisms[ki];
         o.energy = (o.energy + 0.08).min(1.0);

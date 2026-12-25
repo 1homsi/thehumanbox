@@ -295,16 +295,20 @@ impl Vicinity for crate::sim::spatial::SpatialIndex {
 }
 impl Provisions for Organism {
     fn food(&self) -> u8 {
-        self.inv_food
+        self.belongings.food()
     }
     fn set_food(&mut self, n: u8) {
-        self.inv_food = n;
+        self.belongings.set_food(n);
     }
     fn reserve(&self) -> u8 {
-        self.tools.get("winter_provisions").copied().unwrap_or(0)
+        self.belongings
+            .tools()
+            .get("winter_provisions")
+            .copied()
+            .unwrap_or(0)
     }
     fn store(&mut self, n: u8) {
-        self.tools.insert("winter_provisions".into(), n);
+        self.belongings.tools_mut().insert("winter_provisions".into(), n);
     }
     fn friend(&self, id: Sym) -> bool {
         self.friends.contains_key(id.as_str())
@@ -425,10 +429,10 @@ impl Resident for Organism {
         self.age_stage() == AgeStage::Adult
     }
     fn stone(&self) -> u8 {
-        self.inv_stone
+        self.belongings.stone()
     }
     fn set_stone(&mut self, v: u8) {
-        self.inv_stone = v;
+        self.belongings.set_stone(v);
     }
     fn water(&self) -> &Watercraft {
         &self.water
@@ -551,7 +555,7 @@ impl Communities for Simulation {
         self.wildlife.animals_mut()
     }
     fn buildings(&self) -> &[Self::Building] {
-        &self.settlements.buildings
+        self.settlements.buildings()
     }
     fn strike(&mut self, x: i32, y: i32, force: f32) -> u32 {
         strike_buildings(self, x, y, 0.5, force, force, DamageCause::Flood) as u32
@@ -563,7 +567,7 @@ impl Communities for Simulation {
         self.has_law(l, LawKind::EnvironmentalProtection)
     }
     fn name(&self, l: &str) -> Option<String> {
-        self.tribes.lineage_names.get(l).cloned()
+        self.tribes.names().get(l).cloned()
     }
     fn escape_step(&self, i: usize, to: (i32, i32)) -> usize {
         self.organisms[i].toward(to, &self.grid)
@@ -581,11 +585,7 @@ impl Communities for Simulation {
 impl World for Simulation {
     type Memory = crate::sim::tribes::hard_winters::WinterMemory;
     fn winter_stores(&mut self) -> WinterStores<'_, Self> {
-        (
-            &mut self.organisms,
-            &self.tribes.lineage_winter_memory,
-            &mut self.rng,
-        )
+        (&mut self.organisms, self.tribes.winters(), &mut self.rng)
     }
 }
 use crate::sim::nature::{

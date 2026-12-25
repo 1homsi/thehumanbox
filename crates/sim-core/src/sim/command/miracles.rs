@@ -156,22 +156,15 @@ impl Simulation {
 #[cfg(test)]
 mod tests {
     use crate::sim::simulation::Simulation;
-    use crate::world::grid::{WorldGrid, HEIGHT, WIDTH};
+    use crate::world::grid::WorldGrid;
     use crate::world::tiles::{Biome, Tile};
 
-    fn grass_world(sim: &mut Simulation) {
-        for x in 0..WIDTH as i32 {
-            for y in 0..HEIGHT as i32 {
-                sim.grid.set(x, y, Tile::Grass);
-                sim.grid.biome[WorldGrid::idx(x, y)] = Biome::Grassland as u8;
-            }
-        }
-    }
+    use crate::sim::command::tests::grass_world;
 
     #[test]
     fn a_blessed_river_fills_with_fish_and_a_dry_point_with_none() {
         let mut sim = Simulation::new(71);
-        grass_world(&mut sim);
+        grass_world(&mut sim, Some(Biome::Grassland));
         for x in 100..110 {
             for y in 100..110 {
                 sim.grid.set(x, y, Tile::Water);
@@ -193,7 +186,7 @@ mod tests {
     #[test]
     fn a_forest_surge_sprouts_food_among_the_trees_and_grows_the_plantings() {
         let mut sim = Simulation::new(72);
-        grass_world(&mut sim);
+        grass_world(&mut sim, Some(Biome::Grassland));
         for x in 50..70 {
             for y in 50..70 {
                 sim.grid.biome[WorldGrid::idx(x, y)] = Biome::Forest as u8;
@@ -206,7 +199,7 @@ mod tests {
             .count();
         assert!(food > 0, "food sprouts among the trees");
         let mut far = Simulation::new(72);
-        grass_world(&mut far);
+        grass_world(&mut far, Some(Biome::Grassland));
         assert!(!far.apply_command_json(r#"{"cmd":"bless_forest","x":60.0,"y":60.0,"radius":8.0}"#));
     }
 

@@ -1,21 +1,22 @@
 use super::*;
 use crate::math::DetMath;
+use crate::sim::people::ports::*;
 
-pub(crate) fn tick_mood(sim: &mut Simulation) {
+pub(crate) fn tick_mood(world: &mut impl World) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
-    let tick = sim.tick_count;
+    let tick = world.now();
     let mut partner_pos: HashMap<String, (f32, f32, String)> = HashMap::default();
-    for o in sim.organisms.iter() {
+    for o in world.people().iter() {
         if o.alive {
             partner_pos.insert(o.id.to_string(), (o.x, o.y, o.name.clone()));
         }
     }
-    for i in 0..sim.organisms.len() {
-        if !sim.organisms[i].alive {
+    for i in 0..world.people().len() {
+        if !world.people()[i].alive {
             continue;
         }
-        let roll: f32 = sim.rng.random();
-        let org = &mut sim.organisms[i];
+        let roll: f32 = world.rng().random();
+        let org = &mut world.people_mut()[i];
         let grief = (org.grief_ticks as f32 / 900.0).min(1.0);
         let joy = (org.joy_ticks as f32 / 600.0).min(1.0);
         let partner_alive = org
@@ -112,23 +113,22 @@ fn seek_partner(org: &mut crate::organism::organism::Organism, partner_at: (i32,
     true
 }
 
-pub(crate) fn tick_jealousy_rivalries(sim: &mut Simulation) {
-    use crate::sim::spatial::SpatialIndex;
-    let n = sim.organisms.len();
+pub(crate) fn tick_jealousy_rivalries(world: &mut impl World) {
+    let n = world.people().len();
     if n == 0 {
         return;
     }
     // Only jealous orgs need a neighborhood scan; a spatial index turns
     // the old full O(N^2) rival search into an ~8-radius bucket query.
-    let any_jealous = sim.organisms.iter().any(|o| o.alive && o.jealousy >= 0.4);
+    let any_jealous = world.people().iter().any(|o| o.alive && o.jealousy >= 0.4);
     if !any_jealous {
         return;
     }
-    let spatial = SpatialIndex::build(&sim.organisms, 8);
+    let spatial = world.around(8);
     let mut buf: Vec<usize> = Vec::with_capacity(32);
     let mut attitude_drops: Vec<(usize, String, f32)> = Vec::new();
     for i in 0..n {
-        let o = &sim.organisms[i];
+        let o = &world.people()[i];
         if !o.alive || o.jealousy < 0.4 {
             continue;
         }
@@ -139,7 +139,7 @@ pub(crate) fn tick_jealousy_rivalries(sim: &mut Simulation) {
             if j == i {
                 continue;
             }
-            let other = &sim.organisms[j];
+            let other = &world.people()[j];
             if !other.alive || other.lineage_id == my_lid {
                 continue;
             }
@@ -151,7 +151,7 @@ pub(crate) fn tick_jealousy_rivalries(sim: &mut Simulation) {
         }
     }
     for (idx, rival_lid, delta) in attitude_drops {
-        sim.organisms[idx].conflict.resent(rival_lid.into(), -delta);
+        world.people_mut()[idx].resent(rival_lid.into(), -delta);
     }
 }
 
@@ -159,13 +159,14 @@ fn curiosity_angle(hash: u64, tick: u64) -> f32 {
     ((hash ^ tick.wrapping_mul(0x9E37_79B9_7F4A_7C15)) % 6283) as f32 * 0.001
 }
 
-pub(crate) fn tick_curiosity_exploration(sim: &mut Simulation) {
-    let n = sim.organisms.len();
+pub(crate) fn tick_curiosity_exploration(world: &mut impl World) {
+    let now = world.now();
+    let n = world.people().len();
     if n == 0 {
         return;
     }
     for i in 0..n {
-        let o = &mut sim.organisms[i];
+        let o = &mut world.people_mut()[i];
         if !o.alive || o.curiosity_drive < 0.6 || o.wander_target.is_some() {
             continue;
         }
@@ -175,17 +176,16 @@ pub(crate) fn tick_curiosity_exploration(sim: &mut Simulation) {
         let hash =
             o.id.bytes()
                 .fold(0u64, |a, b| a.wrapping_mul(31).wrapping_add(b as u64));
-        let angle = curiosity_angle(hash, sim.tick_count);
+        let angle = curiosity_angle(hash, now);
         let dist = 200.0 + o.curiosity_drive * 350.0;
         let tx = (o.x + angle.det_sin() * dist).round() as i32;
         let ty = (o.y + angle.det_cos() * dist).round() as i32;
-        o.wander_target = Some(crate::world::grid::clamp_to_map(tx, ty));
+        o.wander_target = Some(Map::clamp(tx, ty));
         o.curiosity_drive = (o.curiosity_drive * 0.4).max(0.0);
     }
 }
 
-pub(crate) fn tick_hopeful_aspiration(sim: &mut Simulation) {
-    let tick = sim.tick_count;
+pub(crate) fn tick_hopeful_aspiration(world: &mut impl World) {
     let aspirations = [
         "to build a great hall",
         "to remember every name",
@@ -196,7 +196,9 @@ pub(crate) fn tick_hopeful_aspiration(sim: &mut Simulation) {
         "to learn the night sky",
         "to be remembered well",
     ];
-    for o in sim.organisms.iter_mut() {
+    let mut decided = Vec::new();
+    let (_, people, rng) = world.settling();
+    for o in people.iter_mut() {
         if !o.alive || o.age < 600 {
             continue;
         }
@@ -206,34 +208,31 @@ pub(crate) fn tick_hopeful_aspiration(sim: &mut Simulation) {
         if o.hope < 0.65 {
             continue;
         }
-        let r: f32 = sim.rng.random();
+        let r: f32 = rng.random();
         if r > 0.001 {
             continue;
         }
-        let pick = aspirations[sim.rng.random_range(0..aspirations.len())];
+        let pick = aspirations[rng.random_range(0..aspirations.len())];
         o.aspiration = pick.to_string();
-        let oname = o.name.clone();
-        push_event(
-            &mut sim.events,
-            tick,
-            "aspiration",
-            &oname,
-            &format!("decided: {}", pick),
-        );
+        decided.push((o.name.clone(), pick));
+    }
+    for (name, pick) in decided {
+        world.event("aspiration", &name, &format!("decided: {}", pick));
     }
 }
 
-pub(crate) fn tick_awe_marvels(sim: &mut Simulation) {
+pub(crate) fn tick_awe_marvels(world: &mut impl World) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
-    let tick = sim.tick_count;
-    if !sim.is_night() {
+    let tick = world.now();
+    if !world.is_night() {
         return;
     }
-    for o in sim.organisms.iter_mut() {
+    let (_, people, rng) = world.settling();
+    for o in people.iter_mut() {
         if !o.alive || o.awe < 0.55 {
             continue;
         }
-        let r: f32 = sim.rng.random();
+        let r: f32 = rng.random();
         if r > 0.008 {
             continue;
         }
@@ -249,28 +248,21 @@ pub(crate) fn tick_awe_marvels(sim: &mut Simulation) {
     }
 }
 
-pub(crate) fn tick_gratitude_sharing(sim: &mut Simulation) {
-    let tick = sim.tick_count;
-    let n = sim.organisms.len();
+pub(crate) fn tick_gratitude_sharing(world: &mut impl World) {
+    let n = world.people().len();
     if n == 0 {
         return;
     }
-    let transfers = gratitude_transfers(&sim.organisms);
+    let transfers = gratitude_transfers(world.people(), || world.around(8));
     for (gi, ri, e, h) in transfers {
-        sim.organisms[gi].energy = (sim.organisms[gi].energy - e).max(0.0);
-        sim.organisms[gi].hydration = (sim.organisms[gi].hydration - h).max(0.0);
-        sim.organisms[ri].energy = (sim.organisms[ri].energy + e).min(1.0);
-        sim.organisms[ri].hydration = (sim.organisms[ri].hydration + h).min(1.0);
-        sim.organisms[gi].gratitude = (sim.organisms[gi].gratitude * 0.7).max(0.0);
-        sim.organisms[ri].joy_ticks = (sim.organisms[ri].joy_ticks + 8).min(1200);
-        let gname = sim.organisms[gi].name.clone();
-        push_event(
-            &mut sim.events,
-            tick,
-            "gift",
-            &gname,
-            "shared their food with kin",
-        );
+        world.people_mut()[gi].energy = (world.people()[gi].energy - e).max(0.0);
+        world.people_mut()[gi].hydration = (world.people()[gi].hydration - h).max(0.0);
+        world.people_mut()[ri].energy = (world.people()[ri].energy + e).min(1.0);
+        world.people_mut()[ri].hydration = (world.people()[ri].hydration + h).min(1.0);
+        world.people_mut()[gi].gratitude = (world.people()[gi].gratitude * 0.7).max(0.0);
+        world.people_mut()[ri].joy_ticks = (world.people()[ri].joy_ticks + 8).min(1200);
+        let gname = world.people()[gi].name.clone();
+        world.event("gift", &gname, "shared their food with kin");
     }
 }
 
@@ -287,12 +279,15 @@ fn gratitude_givers(
         .collect()
 }
 
-fn gratitude_transfers(organisms: &[crate::organism::organism::Organism]) -> Vec<Transfer> {
+fn gratitude_transfers<I: Nearby>(
+    organisms: &[crate::organism::organism::Organism],
+    around: impl FnOnce() -> I,
+) -> Vec<Transfer> {
     let givers = gratitude_givers(organisms);
     if givers.is_empty() {
         return Vec::new();
     }
-    let index = crate::sim::spatial::SpatialIndex::build(organisms, 8);
+    let index = around();
     let mut near = Vec::new();
     let mut transfers = Vec::new();
     for &(gi, lid, gx, gy, ge, gh) in &givers {
@@ -344,14 +339,15 @@ fn gratitude_transfers_reference(organisms: &[crate::organism::organism::Organis
     transfers
 }
 
-pub(crate) fn tick_anger_outbursts(sim: &mut Simulation) {
+pub(crate) fn tick_anger_outbursts(world: &mut impl World) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
-    let tick = sim.tick_count;
-    for o in sim.organisms.iter_mut() {
+    let tick = world.now();
+    let (_, people, rng) = world.settling();
+    for o in people.iter_mut() {
         if !o.alive || o.anger < 0.5 {
             continue;
         }
-        let r: f32 = sim.rng.random();
+        let r: f32 = rng.random();
         if r > 0.05 {
             continue;
         }
@@ -369,11 +365,10 @@ pub(crate) fn tick_anger_outbursts(sim: &mut Simulation) {
     }
 }
 
-pub(crate) fn tick_mood_contagion(sim: &mut Simulation) {
-    use crate::sim::spatial::SpatialIndex;
-    let spatial = SpatialIndex::build(&sim.organisms, 10);
-    let snapshot: Vec<(usize, f32, f32, String)> = sim
-        .organisms
+pub(crate) fn tick_mood_contagion(world: &mut impl World) {
+    let spatial = world.around(10);
+    let snapshot: Vec<(usize, f32, f32, String)> = world
+        .people()
         .iter()
         .enumerate()
         .filter(|(_, o)| o.alive)
@@ -390,7 +385,7 @@ pub(crate) fn tick_mood_contagion(sim: &mut Simulation) {
             if j == *i {
                 continue;
             }
-            let o = &sim.organisms[j];
+            let o = &world.people()[j];
             if !o.alive || o.lineage_id != *lid {
                 continue;
             }
@@ -417,7 +412,7 @@ pub(crate) fn tick_mood_contagion(sim: &mut Simulation) {
         }
     }
     for (i, djoy, dgrief, dcomf) in deltas {
-        let me = &mut sim.organisms[i];
+        let me = &mut world.people_mut()[i];
         if djoy < 0 {
             me.joy_ticks = me.joy_ticks.saturating_sub((-djoy) as u32);
         } else if djoy > 0 {
@@ -435,163 +430,13 @@ pub(crate) fn tick_mood_contagion(sim: &mut Simulation) {
 }
 
 #[cfg(test)]
-mod curiosity_tests {
-    use super::*;
-    use crate::organism::organism::Organism;
-    use crate::organism::traits::Traits;
-    use crate::world::grid::{HEIGHT, WIDTH};
-
-    #[test]
-    fn curiosity_angle_changes_with_the_tick() {
-        let hash = "org-1234"
-            .bytes()
-            .fold(0u64, |a, b| a.wrapping_mul(31).wrapping_add(b as u64));
-        let angles: std::collections::BTreeSet<u32> = (0..20u64)
-            .map(|t| curiosity_angle(hash, 1_000 + t).to_bits())
-            .collect();
-        assert!(
-            angles.len() > 10,
-            "angles should vary with the tick, got {angles:?}"
-        );
-        for t in 0..20u64 {
-            assert!((0.0..6.3).contains(&curiosity_angle(hash, t)));
-        }
-    }
-
-    #[test]
-    fn exploration_targets_reach_the_south_east_of_the_map() {
-        let mut sim = Simulation::new(7);
-        sim.organisms.clear();
-        let mut o = Organism::new(
-            "explorer",
-            "explorer".into(),
-            WIDTH as f32 - 20.0,
-            HEIGHT as f32 - 20.0,
-            0,
-            String::new(),
-            "clan",
-            20_000,
-            Traits::default(),
-        );
-        o.alive = true;
-        o.energy = 1.0;
-        sim.organisms.push(o);
-        let mut south_east = 0;
-        for t in 0..40u64 {
-            sim.tick_count = 10_000 + t;
-            sim.organisms[0].wander_target = None;
-            sim.organisms[0].curiosity_drive = 1.0;
-            tick_curiosity_exploration(&mut sim);
-            let (tx, ty) = sim.organisms[0].wander_target.expect("curious and rested");
-            assert!((5..=WIDTH as i32 - 5).contains(&tx) && (5..=HEIGHT as i32 - 5).contains(&ty));
-            if tx > 595 && ty > 295 {
-                south_east += 1;
-            }
-        }
-        assert!(south_east > 0, "no target ever landed past the old 600x300 edge");
-    }
-}
+#[path = "mood_curiosity_tests.rs"]
+mod curiosity_tests;
 
 #[cfg(test)]
-mod gratitude_tests {
-    use super::*;
-    use crate::organism::organism::Organism;
-    use crate::organism::traits::Traits;
-
-    #[test]
-    fn the_indexed_kin_search_finds_the_same_transfers_as_the_full_scan() {
-        let mut state = 0x9E37_79B9_7F4A_7C15u64;
-        let mut roll = || {
-            state ^= state << 13;
-            state ^= state >> 7;
-            state ^= state << 17;
-            (state >> 40) as f32 / (1u64 << 24) as f32
-        };
-        let mut found = 0;
-        for round in 0..20 {
-            let mut organisms = Vec::new();
-            for i in 0..400 {
-                let lineage = format!("tribe-{}", (roll() * 3.0) as u32);
-                let x = 100.0 + (roll() * 24.0).floor() + (roll() * 4.0).floor() * 0.25;
-                let y = 80.0 + (roll() * 24.0).floor();
-                let mut o = Organism::new(
-                    format!("o{round}-{i}"),
-                    format!("o{i}"),
-                    x,
-                    y,
-                    0,
-                    String::new(),
-                    lineage,
-                    20_000,
-                    Traits::default(),
-                );
-                o.alive = roll() > 0.1;
-                o.energy = roll();
-                o.hydration = roll();
-                o.gratitude = roll();
-                organisms.push(o);
-            }
-            let fast = gratitude_transfers(&organisms);
-            assert_eq!(fast, gratitude_transfers_reference(&organisms));
-            found += fast.len();
-        }
-        assert!(found > 0);
-    }
-}
+#[path = "mood_gratitude_tests.rs"]
+mod gratitude_tests;
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::organism::mind::{Intent, Purpose};
-
-    #[test]
-    fn someone_who_misses_their_partner_sets_out_and_keeps_to_it() {
-        let mut sim = Simulation::new(6);
-        let idx = sim.organisms.iter().position(|o| o.alive).expect("someone alive");
-        let org = &mut sim.organisms[idx];
-        org.x = 100.0;
-        org.y = 100.0;
-        org.intent = None;
-        org.wander_target = None;
-        assert!(seek_partner(org, (150, 100), 500));
-        let intent = org.intent.expect("a walk to the partner");
-        assert_eq!(intent.purpose, Purpose::Company);
-        assert_eq!(intent.target, (150, 100));
-        assert!(intent.until >= 500 + 150, "time enough to walk fifty tiles");
-        assert_eq!(org.wander_target, None);
-
-        org.intent = Some(Intent::new(
-            Purpose::Water,
-            (100, 100),
-            (104, 100),
-            1,
-            Some(9),
-            "going for water",
-            500,
-        ));
-        assert!(!seek_partner(org, (150, 100), 500), "thirst comes first");
-        assert_eq!(org.intent.map(|i| i.purpose), Some(Purpose::Water));
-
-        org.intent = Some(Intent::new(
-            Purpose::Roam,
-            (100, 100),
-            (104, 100),
-            1,
-            None,
-            "taking a walk",
-            500,
-        ));
-        assert!(seek_partner(org, (150, 100), 500), "a stroll gives way");
-        assert_eq!(org.intent.map(|i| i.purpose), Some(Purpose::Company));
-        let until = org.intent.expect("the walk").until;
-        assert!(
-            !seek_partner(org, (150, 100), 545),
-            "a walk under way keeps its deadline"
-        );
-        assert_eq!(org.intent.expect("the walk").until, until);
-        assert!(
-            seek_partner(org, (150, 100), until),
-            "a walk that ran out can start again"
-        );
-    }
-}
+#[path = "mood_tests.rs"]
+mod tests;

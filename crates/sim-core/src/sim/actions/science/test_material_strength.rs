@@ -1,7 +1,7 @@
 use super::super::ctx::ActionCtx;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if !ctx.rock_near && ctx.org().inv_stone == 0 {
+    if !ctx.rock_near && ctx.org().belongings.stone() == 0 {
         return 0.0;
     }
     ctx.event("build", "testing material strength through systematic experiment");

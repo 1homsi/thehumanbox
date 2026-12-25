@@ -30,7 +30,7 @@ mod tests {
     fn a_scroll_teaches_what_it_records_and_needs_to_be_there() {
         let mut sim = Simulation::new(94);
         sim.organisms.truncate(2);
-        sim.settlements.buildings.clear();
+        sim.settlements.buildings_mut().clear();
         for o in &mut sim.organisms {
             o.alive = true;
             o.lineage_id = "clan".into();
@@ -38,11 +38,10 @@ mod tests {
             o.knowledge.discoveries_mut().clear();
         }
         sim.tribes
-            .lineage_eras
-            .insert("clan".into(), crate::sim::tribes::eras::Era::Classical);
+            .enter_era("clan".into(), crate::sim::tribes::eras::Era::Classical);
         let mut library = Building::new(1, BuildingKind::Library, 101, 100, Some("clan".into()), 1);
         library.condition = 1.0;
-        sim.settlements.buildings.push(library);
+        sim.settlements.buildings_mut().push(library);
         let spatial = SpatialIndex::build(&sim.organisms, 10);
         assert_eq!(apply(&mut ActionCtx::new(&mut sim, 1, 100, 100, &spatial)), 0.0);
         sim.organisms[0].discover("herding");

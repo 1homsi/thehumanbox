@@ -38,13 +38,13 @@ fn a_swarm_halves_what_people_carry_and_leaves_them_alive() {
     open_ground(&mut sim);
     sim.organisms[0].x = 150.0;
     sim.organisms[0].y = 150.0;
-    sim.organisms[0].inv_food = 8;
+    sim.organisms[0].belongings.set_food(8);
     sim.organisms[0].alive = true;
     assert!(sim.apply_command_json(r#"{"cmd":"locusts","x":150,"y":150,"radius":6}"#));
     assert!(
-        sim.organisms[0].inv_food <= 4,
+        sim.organisms[0].belongings.food() <= 4,
         "stores halved: {}",
-        sim.organisms[0].inv_food
+        sim.organisms[0].belongings.food()
     );
     assert!(sim.organisms[0].alive, "the swarm does not kill people");
 }

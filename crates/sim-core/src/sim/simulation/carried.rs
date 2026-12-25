@@ -156,11 +156,7 @@ mod tests {
 
     fn field() -> WorldGrid {
         let mut grid = WorldGrid::new(3);
-        for x in 80..140 {
-            for y in 80..140 {
-                grid.set(x, y, Tile::Grass);
-            }
-        }
+        crate::sim::test_support::grass_patch(&mut grid, 80..140, 80..140);
         grid
     }
 

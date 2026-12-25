@@ -27,10 +27,10 @@ pub(super) fn serve(ctx: &mut ActionCtx, need: Need) -> f32 {
     let giver = ctx.org();
     // Share the cooldown with ordinary food sharing. A long decision may
     // attempt the same action many times before anyone moves again.
-    if giver.inv_food < 2
+    if giver.belongings.food() < 2
         || giver.energy < 0.5
         || giver.hydration < 0.35
-        || giver.mounted_vehicle.is_some()
+        || giver.travel.mounted_vehicle().is_some()
         || giver.water_ticks > 0
         || ctx.tick.saturating_sub(giver.last_fed_kin) < 180
     {
@@ -48,7 +48,7 @@ pub(super) fn serve(ctx: &mut ActionCtx, need: Need) -> f32 {
                 && p.health > 0.
                 && p.lineage_id == giver.lineage_id
                 && p.energy < FOOD_RECIPIENT_ENERGY
-                && p.mounted_vehicle.is_none()
+                && p.travel.mounted_vehicle().is_none()
                 && p.water_ticks == 0
                 && (p.x - giver.x).abs().max((p.y - giver.y).abs()) <= 1.
                 && need.matches(p)
@@ -61,7 +61,7 @@ pub(super) fn serve(ctx: &mut ActionCtx, need: Need) -> f32 {
     let id = giver.id.to_string();
     let tick = ctx.tick;
     let giver = ctx.org_mut();
-    giver.inv_food -= 1;
+    giver.belongings.take_food(1);
     giver.last_fed_kin = tick;
     let p = &mut ctx.sim.organisms[i];
     // One carried meal, the same energy as eating it from one's own pack.

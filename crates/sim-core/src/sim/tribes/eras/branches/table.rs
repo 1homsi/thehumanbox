@@ -1,5 +1,5 @@
+use super::Era;
 use super::{Branch, Trigger};
-use crate::sim::tribes::eras::Era;
 
 pub(crate) fn of(era: Era) -> &'static [Branch] {
     match era {

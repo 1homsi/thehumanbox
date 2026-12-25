@@ -1,6 +1,7 @@
+use super::construction::start_project;
+use crate::sim::settlements::buildings::BuildingKind;
 pub mod barter;
 pub mod collect_debt;
-pub mod create_market_stall;
 pub mod distribute_wealth;
 pub mod donate_to_poor;
 pub mod establish_trade_route;
@@ -25,7 +26,7 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
         276 => barter::apply(ctx),
         277 => set_price::apply(ctx),
-        278 => create_market_stall::apply(ctx),
+        278 => start_project(ctx, BuildingKind::MarketStall, "setting up a market stall", 0.015),
         279 => haggle::apply(ctx),
         280 => lend_goods::apply(ctx),
         281 => collect_debt::apply(ctx),
@@ -66,8 +67,8 @@ mod tests {
             organism.lineage_id = lineage.into();
             organism.x = 140.0 + index as f32;
             organism.y = 140.0;
-            organism.inv_food = 5 + index as u8;
-            organism.wealth = if index == 0 { 3 } else { 7 };
+            organism.belongings.set_food(5 + index as u8);
+            organism.belongings.set_wealth(if index == 0 { 3 } else { 7 });
         }
         sim.grid.set(140, 140, Tile::Grass);
 
@@ -79,10 +80,18 @@ mod tests {
             kind: LawKind::Taxation,
             enacted_tick: 1,
         });
-        sim.tribes.governments.insert(lineage.into(), government);
+        sim.tribes.establish(lineage.into(), government);
 
-        let food_before: Vec<u8> = sim.organisms.iter().map(|organism| organism.inv_food).collect();
-        let wealth_before: Vec<u32> = sim.organisms.iter().map(|organism| organism.wealth).collect();
+        let food_before: Vec<u8> = sim
+            .organisms
+            .iter()
+            .map(|organism| organism.belongings.food())
+            .collect();
+        let wealth_before: Vec<u32> = sim
+            .organisms
+            .iter()
+            .map(|organism| organism.belongings.wealth())
+            .collect();
         let spatial = SpatialIndex::build(&sim.organisms, 10);
         let reward = {
             let mut ctx = ActionCtx::new(&mut sim, 0, 140, 140, &spatial);
@@ -90,12 +99,12 @@ mod tests {
         };
 
         assert!(reward > 0.0);
-        assert_eq!(sim.tribes.governments[lineage].treasury, 10);
-        assert_eq!(sim.tribes.governments[lineage].tax_receipts_pending, 0);
+        assert_eq!(sim.tribes.governments()[lineage].treasury, 10);
+        assert_eq!(sim.tribes.governments()[lineage].tax_receipts_pending, 0);
         assert_eq!(
             sim.organisms
                 .iter()
-                .map(|organism| organism.wealth)
+                .map(|organism| organism.belongings.wealth())
                 .collect::<Vec<_>>(),
             wealth_before,
             "remittance must not tax accumulated savings a second time"
@@ -103,7 +112,7 @@ mod tests {
         assert_eq!(
             sim.organisms
                 .iter()
-                .map(|organism| organism.inv_food)
+                .map(|organism| organism.belongings.food())
                 .collect::<Vec<_>>(),
             food_before
         );
@@ -114,11 +123,11 @@ mod tests {
             apply(295, &mut ctx)
         };
         assert_eq!(second_reward, 0.0);
-        assert_eq!(sim.tribes.governments[lineage].treasury, 10);
+        assert_eq!(sim.tribes.governments()[lineage].treasury, 10);
         assert_eq!(
             sim.organisms
                 .iter()
-                .map(|organism| organism.wealth)
+                .map(|organism| organism.belongings.wealth())
                 .collect::<Vec<_>>(),
             wealth_before
         );
@@ -128,7 +137,7 @@ mod tests {
     fn market_stall_action_opens_a_real_project_and_unlocks_market_only_on_completion() {
         let mut sim = Simulation::new(0xEC_0002);
         sim.organisms.truncate(1);
-        sim.settlements.buildings.clear();
+        sim.settlements.buildings_mut().clear();
         let lineage = sim.organisms[0].lineage_id;
         let (x, y) = (160, 160);
         let cost = BuildingKind::MarketStall.construction_cost();
@@ -141,9 +150,13 @@ mod tests {
         builder.y = y as f32;
         builder.home_x = x as f32;
         builder.home_y = y as f32;
-        builder.inv_wood = u8::try_from(cost.wood).expect("market stall wood cost fits inventory");
-        builder.inv_stone = u8::try_from(cost.stone).expect("market stall stone cost fits inventory");
-        builder.wealth = cost.wealth;
+        builder
+            .belongings
+            .set_wood(u8::try_from(cost.wood).expect("market stall wood cost fits inventory"));
+        builder
+            .belongings
+            .set_stone(u8::try_from(cost.stone).expect("market stall stone cost fits inventory"));
+        builder.belongings.set_wealth(cost.wealth);
         sim.grid.set(x, y, Tile::Grass);
 
         let spatial = SpatialIndex::build(&sim.organisms, 10);
@@ -153,17 +166,17 @@ mod tests {
         };
 
         assert!(reward > 0.0);
-        assert_eq!(sim.settlements.buildings.len(), 1);
-        assert_eq!(sim.settlements.buildings[0].kind, BuildingKind::MarketStall);
-        assert!(!sim.settlements.buildings[0].is_operational());
+        assert_eq!(sim.settlements.buildings().len(), 1);
+        assert_eq!(sim.settlements.buildings()[0].kind, BuildingKind::MarketStall);
+        assert!(!sim.settlements.buildings()[0].is_operational());
         assert!(!sim.organisms[0].knowledge.discoveries().contains("market"));
         assert!(sim.events.iter().all(|event| event.etype != "built"));
 
-        sim.settlements.buildings[0].condition = 0.99;
+        sim.settlements.buildings_mut()[0].condition = 0.99;
         sim.tick_count = 20;
         crate::sim::simulation::civ_tick::tick_civ(&mut sim, None);
 
-        assert!(sim.settlements.buildings[0].is_operational());
+        assert!(sim.settlements.buildings()[0].is_operational());
         assert!(sim.organisms[0].knowledge.discoveries().contains("market_stall"));
         assert!(sim.organisms[0].knowledge.discoveries().contains("market"));
         assert!(sim
@@ -171,7 +184,7 @@ mod tests {
             .iter()
             .any(|event| { event.etype == "built" && event.detail.contains("market_stall") }));
         assert_eq!(
-            sim.settlements.buildings[0].owner_lineage.as_deref(),
+            sim.settlements.buildings()[0].owner_lineage.as_deref(),
             Some(lineage.as_str())
         );
     }

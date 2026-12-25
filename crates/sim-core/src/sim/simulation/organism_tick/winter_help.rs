@@ -12,10 +12,16 @@ impl Simulation {
         if !guest.alive
             || guest.energy <= 0.
             || guest.health <= 0.
-            || guest.inv_food > 0
+            || guest.belongings.food() > 0
             || guest.water_ticks > 0
-            || guest.mounted_vehicle.is_some()
-            || guest.tools.get("winter_provisions").copied().unwrap_or_default() > 0
+            || guest.travel.mounted_vehicle().is_some()
+            || guest
+                .belongings
+                .tools()
+                .get("winter_provisions")
+                .copied()
+                .unwrap_or_default()
+                > 0
         {
             return;
         }
@@ -46,11 +52,11 @@ impl Simulation {
                 let o = &self.organisms[i];
                 if i == idx
                     || !o.alive
-                    || o.inv_food < 3
+                    || o.belongings.food() < 3
                     || o.energy < 0.55
                     || o.health < 0.45
                     || o.water_ticks > 0
-                    || o.mounted_vehicle.is_some()
+                    || o.travel.mounted_vehicle().is_some()
                     || !o.age_stage().can_teach()
                     || self.tick_count.saturating_sub(o.last_fed_kin) < 60
                 {
@@ -103,7 +109,7 @@ impl Simulation {
                     if traveling { distance as u32 } else { 0 },
                     !kin,
                     !friend,
-                    std::cmp::Reverse(o.inv_food),
+                    std::cmp::Reverse(o.belongings.food()),
                     i,
                 ))
             })
@@ -126,12 +132,12 @@ impl Simulation {
             giver.journey = None;
             giver.wander_target = None;
         }
-        giver.inv_food -= 1;
+        giver.belongings.take_food(1);
         giver.last_fed_kin = self.tick_count;
         giver.think("sharing food", self.tick_count);
         let id = giver.id.to_string();
         let guest = &mut self.organisms[idx];
-        guest.inv_food = 1;
+        guest.belongings.set_food(1);
         guest.think(
             if unrelated {
                 "received a winter meal"
@@ -162,7 +168,7 @@ mod tests {
             o.x = 100. + i as f32;
             o.y = 100.;
             o.lineage_id = "river".into();
-            o.inv_food = [0, 3, 5][i];
+            o.belongings.set_food([0, 3, 5][i]);
         }
         sim
     }
@@ -189,13 +195,13 @@ mod tests {
         s.ask_for_winter_meal(0, &spatial, &mut vec![]);
         assert_eq!(s.organisms[1].journey.as_ref().unwrap().target, (100, 100));
         assert!(s.organisms[2].journey.is_none());
-        assert_eq!(s.organisms[1].inv_food, 3);
-        assert_eq!(s.organisms[0].inv_food, 0);
+        assert_eq!(s.organisms[1].belongings.food(), 3);
+        assert_eq!(s.organisms[0].belongings.food(), 0);
         s.organisms[1].x = 101.;
         let spatial = SpatialIndex::build(&s.organisms, 8);
         s.ask_for_winter_meal(0, &spatial, &mut vec![]);
-        assert_eq!(s.organisms[1].inv_food, 2);
-        assert_eq!(s.organisms[0].inv_food, 1);
+        assert_eq!(s.organisms[1].belongings.food(), 2);
+        assert_eq!(s.organisms[0].belongings.food(), 1);
         assert!(s.organisms[1].journey.is_none());
     }
 
@@ -205,11 +211,11 @@ mod tests {
         s.organisms[0].home_x = 100.;
         s.organisms[0].home_y = 100.;
         s.organisms[1].begin_journey((110, 100), DELIVERY, s.tick_count);
-        s.organisms[2].inv_food = 0;
+        s.organisms[2].belongings.set_food(0);
         let spatial = SpatialIndex::build(&s.organisms, 8);
         s.ask_for_winter_meal(0, &spatial, &mut vec![]);
-        assert_eq!(s.organisms[0].inv_food, 0);
-        assert_eq!(s.organisms[1].inv_food, 3);
+        assert_eq!(s.organisms[0].belongings.food(), 0);
+        assert_eq!(s.organisms[1].belongings.food(), 3);
         assert_eq!(s.organisms[1].journey.as_ref().unwrap().target, (110, 100));
     }
 
@@ -221,20 +227,20 @@ mod tests {
         s.ask_for_winter_meal(0, &spatial, &mut vec![]);
         assert_eq!(s.organisms[0].energy, 0.15);
         assert_eq!(s.organisms[0].thought, "received a winter meal");
-        assert_eq!(s.organisms[0].inv_food, 1);
-        assert_eq!(s.organisms[1].inv_food, 2);
-        assert_eq!(s.organisms[2].inv_food, 5);
-        s.organisms[0].inv_food = 0;
-        s.organisms[1].inv_food = 3;
+        assert_eq!(s.organisms[0].belongings.food(), 1);
+        assert_eq!(s.organisms[1].belongings.food(), 2);
+        assert_eq!(s.organisms[2].belongings.food(), 5);
+        s.organisms[0].belongings.set_food(0);
+        s.organisms[1].belongings.set_food(3);
         s.ask_for_winter_meal(0, &spatial, &mut vec![]);
-        assert_eq!(s.organisms[0].inv_food, 0);
+        assert_eq!(s.organisms[0].belongings.food(), 0);
         s.tick_count += 60;
-        s.organisms[1].inv_food = 2;
+        s.organisms[1].belongings.set_food(2);
         s.ask_for_winter_meal(0, &spatial, &mut vec![]);
-        assert_eq!(s.organisms[0].inv_food, 0);
-        s.organisms[1].inv_food = 3;
+        assert_eq!(s.organisms[0].belongings.food(), 0);
+        s.organisms[1].belongings.set_food(3);
         s.ask_for_winter_meal(0, &spatial, &mut vec![]);
-        assert_eq!(s.organisms[0].inv_food, 1);
+        assert_eq!(s.organisms[0].belongings.food(), 1);
     }
 
     #[test]
@@ -243,13 +249,16 @@ mod tests {
         s.organisms[0].parent_id = s.organisms[1].id.to_string();
         s.organisms[1].lineage_id = "hill".into();
         let spatial = SpatialIndex::build(&s.organisms, 8);
-        s.organisms[0].tools.insert("winter_provisions".into(), 1);
+        s.organisms[0]
+            .belongings
+            .tools_mut()
+            .insert("winter_provisions".into(), 1);
         s.ask_for_winter_meal(0, &spatial, &mut vec![]);
-        assert_eq!(s.organisms[0].inv_food, 0);
-        s.organisms[0].tools.remove("winter_provisions");
+        assert_eq!(s.organisms[0].belongings.food(), 0);
+        s.organisms[0].belongings.tools_mut().remove("winter_provisions");
         s.ask_for_winter_meal(0, &spatial, &mut vec![]);
-        assert_eq!(s.organisms[1].inv_food, 2);
-        assert_eq!(s.organisms[2].inv_food, 5);
+        assert_eq!(s.organisms[1].belongings.food(), 2);
+        assert_eq!(s.organisms[2].belongings.food(), 5);
         assert_eq!(s.organisms[0].org_trust[s.organisms[1].id.as_str()], 0.06);
         assert_eq!(s.organisms[0].thought, "received food from kin");
     }

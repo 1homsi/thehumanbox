@@ -17,7 +17,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     ctx.sim.note_work(ctx.idx, Skill::Foraging, basket, units);
     if picked {
         let o = ctx.org_mut();
-        o.inv_food = o.inv_food.saturating_add(extra);
+        o.belongings.add_food(extra);
         if matches!(
             ctx.biome(),
             crate::world::tiles::Biome::Jungle | crate::world::tiles::Biome::Savanna

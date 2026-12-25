@@ -1,31 +1,16 @@
-pub mod answer_question;
-pub mod arm_alarm;
-pub mod bag_purchase;
-pub mod break_carton;
 pub mod close_store;
 pub mod cross_sell;
 pub mod direct_customer;
-pub mod disarm_alarm;
-pub mod face_shelf;
 pub mod greet_at_door;
 pub mod hand_back_receipt;
-pub mod open_carton;
-pub mod open_store;
-pub mod pull_keys;
-pub mod receive_shipment;
 pub mod recommend_product;
-pub mod ring_sale;
-pub mod scan_item;
-pub mod stage_pallet;
-pub mod stock_shelf;
-pub mod wheel_pallet;
 
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        5460 => stock_shelf::apply(ctx),
-        5461 => face_shelf::apply(ctx),
+        5460 => ctx.restock("stock shelves"),
+        5461 => ctx.restock("face shelves"),
         5462 => ctx.study_good(
             "stock",
             "no stock to rotate stock",
@@ -50,11 +35,11 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
             "return overstock",
             0.03,
         ),
-        5465 => receive_shipment::apply(ctx),
-        5466 => open_carton::apply(ctx),
-        5467 => break_carton::apply(ctx),
-        5468 => stage_pallet::apply(ctx),
-        5469 => wheel_pallet::apply(ctx),
+        5465 => ctx.restock("receive a shipment"),
+        5466 => ctx.restock("open a carton"),
+        5467 => ctx.restock("break down a carton"),
+        5468 => ctx.restock("stage a pallet"),
+        5469 => ctx.restock("wheel a pallet"),
         5470 => ctx.study_good(
             "stock",
             "no stock to price an item",
@@ -137,12 +122,36 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         ),
         5480 => greet_at_door::apply(ctx),
         5481 => direct_customer::apply(ctx),
-        5482 => answer_question::apply(ctx),
+        5482 => ctx.teach(
+            0.003,
+            0.003,
+            "answer question",
+            "answered a customer's question",
+            0.04,
+        ),
         5483 => recommend_product::apply(ctx),
         5484 => cross_sell::apply(ctx),
-        5485 => ring_sale::apply(ctx),
-        5486 => scan_item::apply(ctx),
-        5487 => bag_purchase::apply(ctx),
+        5485 => ctx.sell(
+            "stock",
+            "no stock to ring up a sale",
+            2,
+            0.07,
+            ("ring up a sale", "chore", "ring up a sale"),
+        ),
+        5486 => ctx.sell(
+            "stock",
+            "no stock to scan an item",
+            2,
+            0.07,
+            ("scan an item", "chore", "scan an item"),
+        ),
+        5487 => ctx.sell(
+            "stock",
+            "no stock to bag a purchase",
+            2,
+            0.07,
+            ("bag a purchase", "chore", "bag a purchase"),
+        ),
         5488 => ctx.study(0.002, "tape receipt", "taped a receipt", 0.02),
         5489 => hand_back_receipt::apply(ctx),
         5490 => ctx.study(0.005, "count drawer", "count drawer", 0.04),
@@ -155,16 +164,28 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         5497 => ctx.study(0.005, "count the safe", "count the safe", 0.04),
         5498 => ctx.study(0.005, "split the safe", "split the safe", 0.04),
         5499 => ctx.study(0.005, "stage change", "stage change", 0.04),
-        5500 => open_store::apply(ctx),
+        5500 => ctx.duty(0.003, "open store", "opened the store", 0.04),
         5501 => close_store::apply(ctx),
         5502 => ctx.study(0.003, "walkthrough open", "did the opening walkthrough", 0.03),
         5503 => ctx.study(0.003, "walkthrough close", "did the closing walkthrough", 0.03),
-        5504 => pull_keys::apply(ctx),
-        5505 => arm_alarm::apply(ctx),
-        5506 => disarm_alarm::apply(ctx),
+        5504 => ctx.secure_store(0.003, "pull keys", "pulled the keys", 0.02),
+        5505 => ctx.secure_store(0.005, "arm alarm", "armed the alarm", 0.03),
+        5506 => ctx.secure_store(0.003, "disarm alarm", "disarmed the alarm", 0.03),
         5507 => ctx.unwind(0.015, "sweep the store", "sweep the store", 0.03),
         5508 => ctx.unwind(0.015, "mop the store", "mop the store", 0.03),
         5509 => ctx.unwind(0.015, "empty the trash", "empty the trash", 0.03),
         _ => 0.0,
+    }
+}
+
+impl ActionCtx<'_> {
+    fn restock(&mut self, thought: &str) -> f32 {
+        self.add_good("stock", 1);
+        self.done(thought, "chore", thought, 0.04)
+    }
+
+    fn secure_store(&mut self, piety: f32, thought: &str, detail: &str, reward: f32) -> f32 {
+        self.add_piety(piety);
+        self.done(thought, "chore", detail, reward)
     }
 }

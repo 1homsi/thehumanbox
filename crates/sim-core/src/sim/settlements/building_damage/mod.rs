@@ -1,10 +1,10 @@
+use super::ports::*;
 use crate::hashing::FxHashSet as HashSet;
 
-use crate::sim::nature::world_events::push_event;
-use crate::sim::settlements::buildings::{Building, BuildingKind, REPAIR_ACTIVITY_TICKS};
-use crate::sim::settlements::vacancy::is_home;
-use crate::sim::simulation::Simulation;
-use crate::sim::war::warfare::BattleScale;
+use super::buildings::{Building, BuildingKind, REPAIR_ACTIVITY_TICKS};
+use super::construction::can_work_on_construction as can_repair;
+use super::town::parent_for;
+use super::vacancy::is_home;
 use crate::world::tiles::Tile;
 
 mod damage;

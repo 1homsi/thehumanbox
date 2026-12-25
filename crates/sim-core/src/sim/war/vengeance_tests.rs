@@ -22,7 +22,7 @@ fn killing(harm: Harm) -> Simulation {
         ("ford", 10, (150.0, 50.0)),
     ]);
     *sim.war.scenario() = Default::default();
-    sim.tribes.crowns = Default::default();
+    sim.tribes.set_crowns(Default::default());
     sim.tick_count = 5_000;
     for o in &mut sim.organisms {
         o.org_trust.clear();
@@ -130,11 +130,14 @@ fn a_loss_is_laid_to_rest_by_time_a_treaty_payment_or_the_killers_death() {
     assert_eq!(avenge(&mut signed, MOURNER), 0.0);
 
     let mut paid = killing(Harm::War);
-    paid.organisms[FELLOW].wealth = 5;
-    paid.organisms[MOURNER].wealth = 0;
+    paid.organisms[FELLOW].belongings.set_wealth(5);
+    paid.organisms[MOURNER].belongings.set_wealth(0);
     assert!(act(&mut paid, FELLOW, |ctx| diplomacy::apply(92, ctx)) > 0.0);
     assert_eq!(
-        (paid.organisms[FELLOW].wealth, paid.organisms[MOURNER].wealth),
+        (
+            paid.organisms[FELLOW].belongings.wealth(),
+            paid.organisms[MOURNER].belongings.wealth()
+        ),
         (2, 3)
     );
     assert_eq!(avenge(&mut paid, MOURNER), 0.0);
@@ -196,7 +199,7 @@ fn meeting_the_killers_people_ends_in_payment_or_reproach_at_either_speed() {
         let meet = |wealth: u32, x: f32| {
             let mut sim = killing(Harm::War);
             for i in KILLER..VISITOR {
-                sim.organisms[i].wealth = wealth;
+                sim.organisms[i].belongings.set_wealth(wealth);
                 sim.organisms[i].traits.social_tendency = 0.9;
             }
             sim.organisms[MOURNER].traits.aggression = 0.9;
@@ -225,7 +228,7 @@ fn meeting_the_killers_people_ends_in_payment_or_reproach_at_either_speed() {
 #[test]
 fn nobody_pays_for_a_loss_a_treaty_has_settled() {
     let mut sim = killing(Harm::War);
-    sim.organisms[FELLOW].wealth = 5;
+    sim.organisms[FELLOW].belongings.set_wealth(5);
     assert!(sim.owed_blood_price(FELLOW, &[MOURNER]).is_some());
     let now = sim.tick_count;
     let kind = TreatyKind::NonAggression;
@@ -240,7 +243,7 @@ fn nobody_pays_for_a_loss_a_treaty_has_settled() {
     assert_eq!(sim.war.diplomacy().losses.len(), 1, "not cleared away yet");
     assert_eq!(sim.owed_blood_price(FELLOW, &[MOURNER]), None);
     assert!(!sim.pay_blood_price(FELLOW, MOURNER));
-    assert_eq!(sim.organisms[FELLOW].wealth, 5);
+    assert_eq!(sim.organisms[FELLOW].belongings.wealth(), 5);
 }
 
 #[test]

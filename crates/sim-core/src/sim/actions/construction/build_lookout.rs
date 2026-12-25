@@ -1,5 +1,5 @@
 use super::super::ctx::ActionCtx;
-use super::{start_project, ProjectSpec};
+use super::start_project;
 use crate::sim::settlements::buildings::BuildingKind;
 use crate::world::grid::WorldGrid;
 use crate::world::tiles::Tile;
@@ -12,12 +12,5 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     if !ctx.rock_near && elev <= 0.7 {
         return 0.0;
     }
-    start_project(
-        ctx,
-        ProjectSpec {
-            kind: BuildingKind::Watchtower,
-            thought: "raising a lookout",
-            reward: 0.010,
-        },
-    )
+    start_project(ctx, BuildingKind::Watchtower, "raising a lookout", 0.010)
 }

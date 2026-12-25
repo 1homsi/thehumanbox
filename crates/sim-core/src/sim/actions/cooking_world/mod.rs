@@ -1,14 +1,3 @@
-pub mod emulsify_aioli;
-pub mod emulsify_butter;
-pub mod emulsify_hollandaise;
-pub mod emulsify_mayo;
-pub mod emulsify_vinaigrette;
-pub mod saute_aromatics;
-pub mod saute_garlic;
-pub mod saute_ginger;
-pub mod saute_onion;
-pub mod saute_spice;
-
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
@@ -48,21 +37,25 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         2852 => ctx.cook("fry springroll", "springroll", "fryed springroll", 0.13),
         2853 => ctx.cook("fry dumpling", "dumpling", "fryed dumpling", 0.13),
         2854 => ctx.cook("fry samosa", "samosa", "fryed samosa", 0.13),
-        2855 => saute_aromatics::apply(ctx),
-        2856 => saute_onion::apply(ctx),
-        2857 => saute_garlic::apply(ctx),
-        2858 => saute_ginger::apply(ctx),
-        2859 => saute_spice::apply(ctx),
+        2855 => ctx.saute(
+            "saute saute_aromatics",
+            "saute_aromatics",
+            "sauteed saute_aromatics",
+        ),
+        2856 => ctx.saute("saute saute_onion", "saute_onion", "sauteed saute_onion"),
+        2857 => ctx.saute("saute saute_garlic", "saute_garlic", "sauteed saute_garlic"),
+        2858 => ctx.saute("saute saute_ginger", "saute_ginger", "sauteed saute_ginger"),
+        2859 => ctx.saute("saute saute_spice", "saute_spice", "sauteed saute_spice"),
         2860 => ctx.stew("reduce sauce", "sauce", "reduceed sauce", 0.08),
         2861 => ctx.stew("reduce glaze", "glaze", "reduceed glaze", 0.08),
         2862 => ctx.stew("reduce stock", "stock", "reduceed stock", 0.08),
         2863 => ctx.stew("reduce jus", "jus", "reduceed jus", 0.08),
         2864 => ctx.stew("reduce consomme", "consomme", "reduceed consomme", 0.08),
-        2865 => emulsify_aioli::apply(ctx),
-        2866 => emulsify_mayo::apply(ctx),
-        2867 => emulsify_hollandaise::apply(ctx),
-        2868 => emulsify_vinaigrette::apply(ctx),
-        2869 => emulsify_butter::apply(ctx),
+        2865 => ctx.emulsify("emulsify aioli", "aioli", "emulsifyed aioli"),
+        2866 => ctx.emulsify("emulsify mayo", "mayo", "emulsifyed mayo"),
+        2867 => ctx.emulsify("emulsify hollandaise", "hollandaise", "emulsifyed hollandaise"),
+        2868 => ctx.emulsify("emulsify vinaigrette", "vinaigrette", "emulsifyed vinaigrette"),
+        2869 => ctx.emulsify("emulsify butter", "butter", "emulsifyed butter"),
         _ => 0.0,
     }
 }

@@ -115,7 +115,7 @@ fn staged_world() -> (Simulation, Stage) {
         sim.organisms[i].lineage_id = lineage;
     }
     sim.tribes
-        .lineage_eras
+        .seed_eras()
         .entry(lineage.to_string().into())
         .or_insert(crate::sim::tribes::eras::Era::PreStone);
     let (m, w) = (near[2], near[3]);
@@ -127,7 +127,7 @@ fn staged_world() -> (Simulation, Stage) {
         o.lineage_id = lineage;
         o.partner_id = None;
         // Food to spare, for the tribe's trade gift.
-        o.inv_food = o.inv_food.max(3);
+        o.belongings.set_food(o.belongings.food().max(3));
     }
     // Clear the old partners' side of any marriage the two were in.
     let ids = [sim.organisms[m].id.to_string(), sim.organisms[w].id.to_string()];
@@ -183,12 +183,17 @@ fn staged_world() -> (Simulation, Stage) {
             break;
         }
     }
-    for b in sim.settlements.buildings.iter_mut().filter(|b| !b.decorative) {
+    for b in sim
+        .settlements
+        .buildings_mut()
+        .iter_mut()
+        .filter(|b| !b.decorative)
+    {
         b.damage = b.damage.max(0.5);
     }
     let building = sim
         .settlements
-        .buildings
+        .buildings()
         .iter()
         .filter(|b| !b.decorative)
         .map(|b| (b.x as f32, b.y as f32))

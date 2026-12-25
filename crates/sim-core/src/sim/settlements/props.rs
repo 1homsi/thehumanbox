@@ -1,11 +1,7 @@
+use super::buildings::{Building, BuildingKind};
+use super::construction::*;
+use super::ports::*;
 use crate::hashing::FxHashSet as HashSet;
-use crate::sim::settlements::buildings::{Building, BuildingKind};
-use crate::sim::settlements::construction::*;
-use crate::sim::simulation::civ_tick::lineage_center;
-use crate::sim::simulation::civ_tick::lineage_era;
-use crate::sim::simulation::civ_tick::lineage_pop;
-use crate::sim::simulation::Simulation;
-use crate::sim::tribes::eras::Era;
 
 pub(crate) fn footprint_cells(kind: BuildingKind, x: i32, y: i32) -> impl Iterator<Item = (i32, i32)> {
     let (w, h) = kind.footprint();
@@ -30,25 +26,22 @@ pub(crate) fn footprint_set<'a>(
 }
 
 pub(crate) fn prop_site_is_clear(
-    grid: &crate::world::grid::WorldGrid,
+    ground: &impl Ground,
     occupied: &HashSet<(i32, i32)>,
     kind: BuildingKind,
     x: i32,
     y: i32,
 ) -> bool {
-    use crate::world::{
-        grid::{HEIGHT, WIDTH},
-        tiles::Tile,
-    };
+    use crate::world::tiles::Tile;
     footprint_cells(kind, x, y).all(|(tx, ty)| {
         tx >= 0
             && ty >= 0
             && tx < WIDTH as i32
             && ty < HEIGHT as i32
             && !occupied.contains(&(tx, ty))
-            && grid.road_at(tx, ty) == crate::world::grid::ROAD_NONE
+            && ground.road_at(tx, ty) == ROAD_NONE
             && matches!(
-                grid.get(tx, ty),
+                ground.tile(tx, ty),
                 Tile::Grass | Tile::Food | Tile::Ash | Tile::Scorched | Tile::Snow | Tile::Sand
             )
     })
@@ -56,50 +49,51 @@ pub(crate) fn prop_site_is_clear(
 
 // Repair legacy decorative overlap without moving or deleting anyone's home,
 // construction project, or ruin. A tile set also reserves props added this tick.
-pub(crate) fn reconcile_prop_sites(sim: &mut Simulation) -> HashSet<(i32, i32)> {
-    let mut occupied = footprint_set(sim.settlements.buildings.iter().filter(|b| !b.decorative));
-    let before = sim.settlements.buildings.len();
-    sim.settlements.buildings.retain(|b| {
+pub(crate) fn reconcile_prop_sites(world: &mut impl World) -> HashSet<(i32, i32)> {
+    let mut occupied = footprint_set(world.settlements().buildings.iter().filter(|b| !b.decorative));
+    let before = world.settlements().buildings.len();
+    let (settlements, _, ground) = world.split();
+    settlements.buildings.retain(|b| {
         if !b.decorative {
             return true;
         }
-        if !prop_site_is_clear(&sim.grid, &occupied, b.kind, b.x, b.y) {
+        if !prop_site_is_clear(ground, &occupied, b.kind, b.x, b.y) {
             return false;
         }
         occupied.extend(footprint_cells(b.kind, b.x, b.y));
         true
     });
-    if sim.settlements.buildings.len() != before {
-        sim.settlements.building_state_revision = sim.settlements.building_state_revision.wrapping_add(1);
+    if world.settlements().buildings.len() != before {
+        world.settlements_mut().buildings_changed();
     }
     occupied
 }
 
 const MIN_TOWN_PROPS: usize = 16;
 
-pub(crate) fn tick_scatter_props(sim: &mut Simulation) {
+pub(crate) fn tick_scatter_props(world: &mut impl World) {
     use BuildingKind::*;
-    let mut occupied = reconcile_prop_sites(sim);
+    let mut occupied = reconcile_prop_sites(world);
     // Sorted: this loop mutates the shared `next_building_id` counter and
     // the shared `occupied` set, so iteration order decided prop kind,
     // site, and building id.
-    let mut alive_lineages: Vec<String> = sim
-        .organisms
+    let mut alive_lineages: Vec<String> = world
+        .people()
         .iter()
-        .filter(|o| o.alive)
-        .map(|o| o.lineage_id.to_string())
+        .filter(|o| o.alive())
+        .map(|o| o.lineage_id().to_string())
         .collect();
     alive_lineages.sort();
     alive_lineages.dedup();
     let mut new_buildings: Vec<Building> = Vec::new();
     for lid in alive_lineages {
-        let pop = lineage_pop(sim, &lid);
+        let pop = world.population(&lid);
         if pop < 3 {
             continue;
         }
         const MAX_DECORATIVE_PER_LINEAGE: usize = 48;
-        if sim
-            .settlements
+        if world
+            .settlements()
             .buildings
             .iter()
             .filter(|building| building.decorative && building.owner_lineage.as_deref() == Some(lid.as_str()))
@@ -108,17 +102,17 @@ pub(crate) fn tick_scatter_props(sim: &mut Simulation) {
         {
             continue;
         }
-        let era = lineage_era(sim, &lid);
-        let (cx, cy) = super::town::main_town(sim, &lid)
+        let era = world.age(&lid);
+        let (cx, cy) = super::town::main_town(world, &lid)
             .map(|t| (t.center[0], t.center[1]))
-            .unwrap_or_else(|| lineage_center(sim, &lid));
+            .unwrap_or_else(|| world.lineage_center(&lid));
         if cx == 0 && cy == 0 {
             continue;
         }
 
         // Pick a deterministic-ish prop kind based on era+id, biased toward
         // small decorative items so a settlement looks lived-in.
-        let palette: &[BuildingKind] = if era >= Era::Modern {
+        let palette: &[BuildingKind] = if era >= Age::Modern {
             &[
                 Lamppost,
                 StreetLight,
@@ -140,7 +134,7 @@ pub(crate) fn tick_scatter_props(sim: &mut Simulation) {
                 ChargingStation,
                 SolarPanel,
             ]
-        } else if era >= Era::Industrial {
+        } else if era >= Age::Industrial {
             &[
                 Lamppost,
                 StreetLight,
@@ -159,7 +153,7 @@ pub(crate) fn tick_scatter_props(sim: &mut Simulation) {
                 Gate,
                 Crosswalk,
             ]
-        } else if era >= Era::Medieval {
+        } else if era >= Age::Medieval {
             &[
                 Lamppost,
                 Bench,
@@ -182,7 +176,7 @@ pub(crate) fn tick_scatter_props(sim: &mut Simulation) {
                 Obelisk,
                 GraveStone,
             ]
-        } else if era >= Era::Bronze {
+        } else if era >= Age::Bronze {
             &[
                 Bench,
                 Signpost,
@@ -205,18 +199,18 @@ pub(crate) fn tick_scatter_props(sim: &mut Simulation) {
             &[Tent, Cart, Well, Signpost, Shrine, GraveStone]
         };
 
-        let seed = sim.settlements.next_building_id as usize;
+        let seed = world.settlements().next_building_id as usize;
         let kind = palette[seed % palette.len()];
 
-        let town = super::town::town_for(sim, &lid, kind).map(|i| sim.settlements.towns[i].clone());
+        let town = super::town::town_for(world, &lid, kind).map(|i| world.settlements().towns[i].clone());
         if let Some(town) = &town {
             let room = if town.planned {
                 town.reserved_tiles().len()
             } else {
                 MIN_TOWN_PROPS
             };
-            let standing = sim
-                .settlements
+            let standing = world
+                .settlements()
                 .buildings
                 .iter()
                 .chain(new_buildings.iter())
@@ -227,37 +221,35 @@ pub(crate) fn tick_scatter_props(sim: &mut Simulation) {
             }
         }
         let site = match &town {
-            Some(town) => town_prop_site(sim, &occupied, kind, town, seed),
-            None => scatter_site(sim, &occupied, kind, (cx, cy), seed),
+            Some(town) => town_prop_site(world, &occupied, kind, town, seed),
+            None => scatter_site(world, &occupied, kind, (cx, cy), seed),
         };
         let Some((site_x, site_y)) = site else {
             continue;
         };
         // Scenery wells still look like wells: one per neighbourhood.
-        if kind == Well
-            && crate::sim::actions::construction::build_well::well_within_reach(sim, site_x, site_y)
-        {
+        if kind == Well && world.well_within_reach(site_x, site_y) {
             continue;
         }
         occupied.extend(footprint_cells(kind, site_x, site_y));
 
-        let id = sim.settlements.next_building_id;
-        sim.settlements.next_building_id += 1;
-        let mut prop = Building::new(id, kind, site_x, site_y, Some(lid.clone()), sim.tick_count);
+        let id = world.settlements().next_building_id;
+        world.settlements_mut().next_building_id += 1;
+        let mut prop = Building::new(id, kind, site_x, site_y, Some(lid.clone()), world.now());
         prop.condition = 1.0;
         prop.decorative = true;
         prop.town = town.as_ref().map(|t| t.id);
         new_buildings.push(prop);
     }
     if !new_buildings.is_empty() {
-        sim.settlements.buildings.extend(new_buildings);
-        sim.settlements.building_state_revision = sim.settlements.building_state_revision.wrapping_add(1);
+        world.settlements_mut().buildings.extend(new_buildings);
+        world.settlements_mut().buildings_changed();
     }
-    cap_buildings(sim);
+    cap_buildings(world);
 }
 
 fn scatter_site(
-    sim: &Simulation,
+    world: &impl World,
     occupied: &HashSet<(i32, i32)>,
     kind: BuildingKind,
     (cx, cy): (i32, i32),
@@ -286,12 +278,12 @@ fn scatter_site(
     (0..offsets.len()).find_map(|offset| {
         let (dx, dy) = offsets[(seed + offset) % offsets.len()];
         let (x, y) = (cx + dx, cy + dy);
-        prop_site_is_clear(&sim.grid, occupied, kind, x, y).then_some((x, y))
+        prop_site_is_clear(world.ground(), occupied, kind, x, y).then_some((x, y))
     })
 }
 
 fn town_prop_site(
-    sim: &Simulation,
+    world: &impl World,
     occupied: &HashSet<(i32, i32)>,
     kind: BuildingKind,
     town: &super::town::Town,
@@ -325,8 +317,8 @@ fn town_prop_site(
     let n = candidates.len();
     (0..n).find_map(|k| {
         let (_, y, x) = candidates[(seed + k) % n];
-        (prop_site_is_clear(&sim.grid, occupied, kind, x, y)
-            && footprint_cells(kind, x, y).all(|(tx, ty)| !super::town::town_reserved(sim, tx, ty)))
+        (prop_site_is_clear(world.ground(), occupied, kind, x, y)
+            && footprint_cells(kind, x, y).all(|(tx, ty)| !super::town::town_reserved(world, tx, ty)))
         .then_some((x, y))
     })
 }

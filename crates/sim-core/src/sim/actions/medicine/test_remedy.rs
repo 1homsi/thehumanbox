@@ -1,11 +1,11 @@
 use super::super::ctx::ActionCtx;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if ctx.sim.organisms[ctx.idx].inv_food == 0 {
+    if ctx.sim.organisms[ctx.idx].belongings.food() == 0 {
         ctx.think("need plants to experiment with");
         return 0.0;
     }
-    ctx.sim.organisms[ctx.idx].inv_food -= 1;
+    ctx.sim.organisms[ctx.idx].belongings.take_food(1);
     ctx.think("testing a remedy");
     if ctx.chance(0.35) {
         ctx.sim.organisms[ctx.idx].sickness.ease(0.08);

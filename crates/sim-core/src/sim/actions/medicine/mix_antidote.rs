@@ -1,13 +1,14 @@
 use super::super::ctx::ActionCtx;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    let has_mats = ctx.sim.organisms[ctx.idx].inv_food > 0 && ctx.sim.organisms[ctx.idx].inv_wood > 0;
+    let has_mats =
+        ctx.sim.organisms[ctx.idx].belongings.food() > 0 && ctx.sim.organisms[ctx.idx].belongings.wood() > 0;
     if !has_mats {
         ctx.think("need food and wood to mix antidote");
         return 0.0;
     }
-    ctx.sim.organisms[ctx.idx].inv_food -= 1;
-    ctx.sim.organisms[ctx.idx].inv_wood -= 1;
+    ctx.sim.organisms[ctx.idx].belongings.take_food(1);
+    ctx.sim.organisms[ctx.idx].belongings.take_wood(1);
     {
         let me = &mut ctx.sim.organisms[ctx.idx];
         me.sickness.ease(0.15);

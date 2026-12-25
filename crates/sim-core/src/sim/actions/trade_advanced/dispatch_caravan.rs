@@ -36,18 +36,20 @@ mod tests {
             organism.y = if river { 100.0 } else { 160.0 };
             organism.home_x = organism.x;
             organism.home_y = organism.y;
-            organism.inv_food = 0;
-            organism.inv_water = 0;
-            organism.inv_wood = 0;
-            organism.inv_stone = 0;
-            organism.tools.clear();
+            organism.belongings.set_food(0);
+            organism.belongings.set_water(0);
+            organism.belongings.set_wood(0);
+            organism.belongings.set_stone(0);
+            organism.belongings.tools_mut().clear();
         }
-        sim.organisms[0].inv_wood = 3;
-        sim.settlements.buildings.clear();
+        sim.organisms[0].belongings.set_wood(3);
+        sim.settlements.buildings_mut().clear();
         sim.settlements
-            .buildings
+            .buildings_mut()
             .push(completed_hut(1, "river", 100, 100));
-        sim.settlements.buildings.push(completed_hut(2, "hill", 220, 160));
+        sim.settlements
+            .buildings_mut()
+            .push(completed_hut(2, "hill", 220, 160));
         sim
     }
 
@@ -60,7 +62,7 @@ mod tests {
             apply(&mut ctx)
         };
         assert_eq!(unavailable_reward, 0.0);
-        assert_eq!(sim.organisms[0].inv_wood, 3);
+        assert_eq!(sim.organisms[0].belongings.wood(), 3);
         assert!(sim.economy.caravans().is_empty());
 
         assert!(establish_route(&mut sim, 0, 1));
@@ -71,7 +73,7 @@ mod tests {
         };
 
         assert!(dispatch_reward > 0.0);
-        assert_eq!(sim.organisms[0].inv_wood, 0);
+        assert_eq!(sim.organisms[0].belongings.wood(), 0);
         assert_eq!(sim.economy.caravans().len(), 1);
         assert_eq!(sim.economy.caravans()[0].cargo, "wood");
         assert_eq!(sim.economy.caravans()[0].amount, 3);

@@ -12,7 +12,7 @@ fn recently_supported(o: &Organism, now: u64) -> bool {
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let me = ctx.org();
-    if recently_supported(me, ctx.tick) || me.health <= 0. || me.mounted_vehicle.is_some() {
+    if recently_supported(me, ctx.tick) || me.health <= 0. || me.travel.mounted_vehicle().is_some() {
         return 0.;
     }
     // A bereaved friend can belong to another town. Prefer a real bond,
@@ -26,7 +26,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
             if i == ctx.idx
                 || !other.alive
                 || other.health <= 0.
-                || other.mounted_vehicle.is_some()
+                || other.travel.mounted_vehicle().is_some()
                 || (me.x - other.x).abs().max((me.y - other.y).abs()) > 1.
                 || (other.grief_ticks == 0 && me.grief_ticks == 0)
                 || recently_supported(other, ctx.tick)

@@ -1,44 +1,29 @@
-pub mod annotate_logs;
-pub mod audit_iam;
-pub mod audit_perm;
-pub mod audit_policy;
-pub mod audit_role;
-pub mod author_policy;
-pub mod cut_release;
 pub mod draft_postmortem;
-pub mod filter_logs;
-pub mod grant_token;
-pub mod grep_logs;
 pub mod hotfix_emergency;
-pub mod pull_logs;
-pub mod review_policy;
-pub mod revoke_token;
 pub mod roll_back;
-pub mod roll_release;
-pub mod rotate_secret_devops;
-pub mod scan_secrets;
-pub mod share_runbook;
-pub mod tag_release;
-pub mod triage_pager;
-pub mod update_runbook;
-pub mod write_runbook;
 
 use super::ctx::ActionCtx;
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        5520 => triage_pager::apply(ctx),
-        5521 => pull_logs::apply(ctx),
-        5522 => grep_logs::apply(ctx),
-        5523 => filter_logs::apply(ctx),
-        5524 => annotate_logs::apply(ctx),
+        5520 => ctx.study_and_find(
+            0.006,
+            0.3,
+            "incident",
+            0.05,
+            ("triage pager", "triaged a pager alert"),
+        ),
+        5521 => ctx.inspect_incident("pull logs"),
+        5522 => ctx.inspect_incident("grep logs"),
+        5523 => ctx.inspect_incident("filter logs"),
+        5524 => ctx.inspect_incident("annotate logs"),
         5525 => draft_postmortem::apply(ctx),
-        5526 => write_runbook::apply(ctx),
-        5527 => update_runbook::apply(ctx),
-        5528 => share_runbook::apply(ctx),
-        5529 => tag_release::apply(ctx),
-        5530 => cut_release::apply(ctx),
-        5531 => roll_release::apply(ctx),
+        5526 => ctx.teach(0.004, 0.005, "write a runbook", "write a runbook", 0.05),
+        5527 => ctx.teach(0.004, 0.005, "update a runbook", "update a runbook", 0.05),
+        5528 => ctx.teach(0.004, 0.005, "share a runbook", "share a runbook", 0.05),
+        5529 => ctx.release("tag a release"),
+        5530 => ctx.release("cut a release"),
+        5531 => ctx.release("roll a release"),
         5532 => roll_back::apply(ctx),
         5533 => hotfix_emergency::apply(ctx),
         5534 => ctx.study(0.004, "patch a library", "patch a library", 0.04),
@@ -47,16 +32,16 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         5537 => ctx.study(0.004, "lock dependencies", "lock dependencies", 0.04),
         5538 => ctx.study(0.004, "audit a dependency", "audit a dependency", 0.04),
         5539 => ctx.study(0.004, "scan dependencies", "scan dependencies", 0.04),
-        5540 => scan_secrets::apply(ctx),
-        5541 => rotate_secret_devops::apply(ctx),
-        5542 => revoke_token::apply(ctx),
-        5543 => grant_token::apply(ctx),
-        5544 => audit_iam::apply(ctx),
-        5545 => audit_role::apply(ctx),
-        5546 => audit_perm::apply(ctx),
-        5547 => audit_policy::apply(ctx),
-        5548 => author_policy::apply(ctx),
-        5549 => review_policy::apply(ctx),
+        5540 => ctx.duty(0.005, "scan for secrets", "scan for secrets", 0.05),
+        5541 => ctx.duty(0.005, "rotate a secret", "rotate a secret", 0.05),
+        5542 => ctx.duty(0.005, "revoke a token", "revoke a token", 0.05),
+        5543 => ctx.duty(0.005, "grant a token", "grant a token", 0.05),
+        5544 => ctx.duty(0.005, "audit iam", "audit iam", 0.05),
+        5545 => ctx.duty(0.005, "audit roles", "audit roles", 0.05),
+        5546 => ctx.duty(0.005, "audit perms", "audit perms", 0.05),
+        5547 => ctx.duty(0.005, "audit a policy", "audit a policy", 0.05),
+        5548 => ctx.teach(0.004, 0.005, "author a policy", "author a policy", 0.05),
+        5549 => ctx.teach(0.004, 0.005, "review a policy", "review a policy", 0.05),
         5550 => ctx.study(0.005, "open a pull request", "open a pull request", 0.04),
         5551 => ctx.study(0.005, "review a pull request", "review a pull request", 0.04),
         5552 => ctx.study(0.005, "approve a pull request", "approve a pull request", 0.04),
@@ -78,5 +63,22 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         5568 => ctx.study(0.003, "flush cache", "flush cache", 0.03),
         5569 => ctx.study(0.003, "stamp etag", "stamp etag", 0.03),
         _ => 0.0,
+    }
+}
+
+impl ActionCtx<'_> {
+    fn inspect_incident(&mut self, thought: &str) -> f32 {
+        if self.good("incident") == 0 {
+            self.add_literacy(0.003);
+            return 0.03;
+        }
+        self.add_literacy(0.005);
+        self.done(thought, "chore", thought, 0.04)
+    }
+
+    fn release(&mut self, thought: &str) -> f32 {
+        self.add_literacy(0.005);
+        self.add_wealth(1);
+        self.done(thought, "chore", thought, 0.06)
     }
 }

@@ -37,22 +37,10 @@ impl Simulation {
         let person_id = self.organisms[i].id;
         // A band with no one to lead it gathers around the one the gods crowned: it becomes a chiefdom.
         let tick = self.tick_count;
-        let government = self
-            .tribes
-            .governments
-            .entry(lineage.to_string())
-            .or_insert_with(|| {
-                crate::sim::tribes::government::Government::new(
-                    lineage.to_string(),
-                    crate::sim::tribes::government::GovernmentKind::Tribal,
-                    tick,
-                )
-            });
-        if government.kind.leader_count() == 0 {
-            government.transition_to(crate::sim::tribes::government::GovernmentKind::Chiefdom, tick);
+        if self.tribes.prepare_chiefdom(lineage.as_str(), tick) {
             let tribe = self
                 .tribes
-                .lineage_names
+                .names()
                 .get(lineage.as_str())
                 .cloned()
                 .unwrap_or_else(|| "a tribe".to_string());
@@ -64,16 +52,16 @@ impl Simulation {
                 "gathered around a chief the gods crowned",
             );
         }
-        let Some(government) = self.tribes.governments.get_mut(lineage.as_str()) else {
+        let Some(previous) = self.tribes.crown(lineage.as_str(), person_id.to_string()) else {
             return false;
         };
-        let previous = government.leader_id.replace(person_id.to_string());
+
         if let Some(previous) = previous {
             if let Some(old) = self.organisms.iter_mut().find(|o| o.id == previous) {
-                old.is_leader = false;
+                old.office.lead(false);
             }
         }
-        self.organisms[i].is_leader = true;
+        self.organisms[i].office.lead(true);
         let name = self.organisms[i].name.clone();
         self.report("crowned", 1, Some(name.as_str()));
         true
@@ -93,7 +81,7 @@ mod tests {
         }
         let lineage = "L-leader".to_string();
         let tick = sim.tick_count;
-        sim.tribes.governments.insert(
+        sim.tribes.establish(
             lineage.clone(),
             Government::new(lineage.clone(), GovernmentKind::Chiefdom, tick),
         );
@@ -111,11 +99,11 @@ mod tests {
 
         assert!(sim.apply_command_json(r#"{"cmd":"make_leader","x":81.0,"y":81.0}"#));
         assert_eq!(
-            sim.tribes.governments[&lineage].leader_id.as_deref(),
+            sim.tribes.governments()[&lineage].leader_id.as_deref(),
             Some(person_id.as_str())
         );
-        assert!(sim.organisms[0].is_leader);
-        assert!(!sim.organisms[1].is_leader);
+        assert!(sim.organisms[0].office.is_leader());
+        assert!(!sim.organisms[1].office.is_leader());
     }
 
     #[test]
@@ -126,7 +114,7 @@ mod tests {
         }
         let lineage = "L-band".to_string();
         let tick = sim.tick_count;
-        sim.tribes.governments.insert(
+        sim.tribes.establish(
             lineage.clone(),
             Government::new(lineage.clone(), GovernmentKind::Tribal, tick),
         );
@@ -140,17 +128,17 @@ mod tests {
             sim.apply_command_json(r#"{"cmd":"make_leader","x":80.0,"y":80.0}"#),
             "a tribal band gathers around the one crowned"
         );
-        assert_eq!(sim.tribes.governments[&lineage].kind, GovernmentKind::Chiefdom);
-        assert!(sim.organisms[0].is_leader);
+        assert_eq!(sim.tribes.governments()[&lineage].kind, GovernmentKind::Chiefdom);
+        assert!(sim.organisms[0].office.is_leader());
 
-        sim.tribes.governments.get_mut(&lineage).unwrap().kind = GovernmentKind::Monarchy;
-        sim.organisms[0].is_leader = false;
-        sim.tribes.governments.get_mut(&lineage).unwrap().leader_id = None;
+        sim.tribes.govern(&lineage).unwrap().kind = GovernmentKind::Monarchy;
+        sim.organisms[0].office.lead(false);
+        sim.tribes.govern(&lineage).unwrap().leader_id = None;
         sim.organisms[0].age = 100;
         assert!(
             !sim.apply_command_json(r#"{"cmd":"make_leader","x":80.0,"y":80.0}"#),
             "a child cannot rule"
         );
-        assert!(sim.tribes.governments[&lineage].leader_id.is_none());
+        assert!(sim.tribes.governments()[&lineage].leader_id.is_none());
     }
 }

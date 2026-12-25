@@ -19,6 +19,8 @@ pub mod settlements;
 pub mod simulation;
 pub mod spatial;
 pub mod storage;
+#[cfg(test)]
+pub(crate) mod test_support;
 pub mod transport;
 pub mod tribes;
 pub mod utils;
@@ -28,3 +30,5 @@ pub mod wire;
 
 // Storage keeps its old paths (sim::persistence, sim::serialize).
 pub use storage::{persistence, serialize};
+
+pub use adapters::tribes::leanings;

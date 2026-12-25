@@ -2,11 +2,11 @@ use super::super::ctx::ActionCtx;
 use crate::world::tiles::Tile;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if ctx.org().inv_wood == 0 || !matches!(ctx.tile, Tile::Grass) {
+    if ctx.org().belongings.wood() == 0 || !matches!(ctx.tile, Tile::Grass) {
         ctx.think("no saplings or unsuitable ground");
         return 0.0;
     }
-    ctx.org_mut().inv_wood -= 1;
+    ctx.org_mut().belongings.take_wood(1);
     ctx.think("planting young trees in rows");
     ctx.discover(
         "grove_planting",

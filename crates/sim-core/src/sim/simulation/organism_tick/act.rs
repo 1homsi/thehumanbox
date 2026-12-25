@@ -4,7 +4,7 @@ impl Simulation {
     /// A road or a building stands here, so nobody digs.
     pub(super) fn underfoot_is_built(&self, x: i32, y: i32) -> bool {
         self.grid.road_at(x, y) != crate::world::grid::ROAD_NONE
-            || self.settlements.buildings.iter().any(|b| {
+            || self.settlements.buildings().iter().any(|b| {
                 let (w, h) = b.footprint();
                 (b.x..b.x + i32::from(w)).contains(&x) && (b.y..b.y + i32::from(h)).contains(&y)
             })
@@ -152,7 +152,7 @@ impl Simulation {
                 let o = &mut self.organisms[idx];
                 o.hydration = 1.0;
                 let fill = o.room_for(crate::organism::organism::Carried::Water).min(4) as u8;
-                o.inv_water = o.inv_water.saturating_add(fill);
+                o.belongings.add_water(fill);
                 if !self.drink_foul_water(idx, cx, cy) {
                     let o = &mut self.organisms[idx];
                     Organism::remember(&mut o.water_memory, cx, cy, 1.0, o.traits.memory_strength);
@@ -171,7 +171,7 @@ impl Simulation {
                 self.organisms[idx].hydration = 1.0;
                 let room = self.organisms[idx].room_for(crate::organism::organism::Carried::Water);
                 let fill = room.min(4) as u8;
-                self.organisms[idx].inv_water = self.organisms[idx].inv_water.saturating_add(fill);
+                self.organisms[idx].belongings.add_water(fill);
                 self.organisms[idx].discover("water");
                 if !self.drink_foul_water(idx, cx, cy) {
                     let ms = self.organisms[idx].traits.memory_strength;
@@ -246,7 +246,7 @@ impl Simulation {
                 self.organisms[idx].log_event(format!("shared knowledge with kin near ({},{})", ix, iy));
             }
         } else if action == 14 {
-            if self.organisms[idx].carrying == 0 {
+            if self.organisms[idx].belongings.load() == 0 {
                 let tile = self.grid.get(ix, iy);
                 let rock_near = [
                     (-1, 0),
@@ -262,8 +262,8 @@ impl Simulation {
                 .any(|&(dx, dy)| matches!(self.grid.get(ix + dx, iy + dy), Tile::Rock));
                 if rock_near {
                     action_succeeded = true;
-                    self.organisms[idx].carrying = 200;
-                    self.organisms[idx].carrying_type = 2;
+                    self.organisms[idx].belongings.set_load(200);
+                    self.organisms[idx].belongings.set_load_type(2);
                     signal_reward += 0.015;
                     self.organisms[idx].think("gathering stone", self.tick_count);
                     let name = self.organisms[idx].name.clone();
@@ -272,8 +272,8 @@ impl Simulation {
                     }
                 } else if matches!(tile, Tile::Grass | Tile::Food) {
                     action_succeeded = true;
-                    self.organisms[idx].carrying = 250;
-                    self.organisms[idx].carrying_type = 1;
+                    self.organisms[idx].belongings.set_load(250);
+                    self.organisms[idx].belongings.set_load_type(1);
                     signal_reward += 0.015;
                     self.organisms[idx].think("gathering wood", self.tick_count);
                     self.organisms[idx].discover("wood");
@@ -281,8 +281,8 @@ impl Simulation {
             }
         } else if action == 15 {
             let tile = self.grid.get(ix, iy);
-            if self.organisms[idx].carrying > 0
-                && self.organisms[idx].carrying_type != 2
+            if self.organisms[idx].belongings.load() > 0
+                && self.organisms[idx].belongings.load_type() != 2
                 && matches!(
                     tile,
                     Tile::Grass | Tile::Ash | Tile::Food | Tile::Snow | Tile::Sand
@@ -292,8 +292,8 @@ impl Simulation {
                 self.grid.set(ix, iy, Tile::Campfire);
                 *self.grid.fire_intensity_mut(ix, iy) = 1.0;
                 self.physics.register_fire(ix, iy);
-                self.organisms[idx].carrying = 0;
-                self.organisms[idx].carrying_type = 0;
+                self.organisms[idx].belongings.set_load(0);
+                self.organisms[idx].belongings.set_load_type(0);
                 signal_reward += 0.05;
                 let name = self.organisms[idx].name.clone();
                 self.organisms[idx].think("tending fire", self.tick_count);
@@ -326,7 +326,7 @@ impl Simulation {
                 );
             }
         } else if action == 17 {
-            let sheltered = self.organisms[idx].near_shelter(&self.grid, &self.settlements.buildings);
+            let sheltered = self.organisms[idx].near_shelter(&self.grid, self.settlements.buildings());
             let recovery = if sheltered { 0.045 } else { 0.018 };
             let comfort = if sheltered { 0.055 } else { 0.018 };
             self.organisms[idx].energy = (self.organisms[idx].energy + recovery).min(1.0);
@@ -498,7 +498,7 @@ impl Simulation {
             if self.grid.get(ix, iy) == Tile::Food
                 && self.organisms[idx].room_for(crate::organism::organism::Carried::Food) > 0
             {
-                self.organisms[idx].inv_food = self.organisms[idx].inv_food.saturating_add(1);
+                self.organisms[idx].belongings.add_food(1);
                 self.grid.set(ix, iy, Tile::Grass);
                 self.grid.reduce_fertility(ix, iy, 0.05);
                 signal_reward += 0.01;
@@ -553,7 +553,7 @@ impl Simulation {
         } else if action == 25 {
             self.grid.leave_trail(ix, iy, TrailKind::Path, 1.5);
             self.grid.add_structure(ix, iy, 0.02);
-            self.settlements.active_structure_tiles.insert((ix, iy));
+            self.settlements.active_structure_tiles_mut().insert((ix, iy));
             self.organisms[idx].think("marking territory", self.tick_count);
             signal_reward += 0.008;
         } else if action >= 26 {

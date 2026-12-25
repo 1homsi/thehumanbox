@@ -1,5 +1,5 @@
 use super::super::ctx::ActionCtx;
-use super::{start_project, ProjectSpec};
+use super::start_project;
 use crate::sim::settlements::buildings::BuildingKind;
 use crate::sim::simulation::civ_tick::{lineage_can_afford_construction, wants_longhouse, wants_manor};
 use crate::sim::tribes::eras::Era;
@@ -36,7 +36,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let era = ctx
         .sim
         .tribes
-        .lineage_eras
+        .eras()
         .get(lid.as_str())
         .copied()
         .unwrap_or(Era::PreStone);
@@ -47,9 +47,9 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         .iter()
         .filter(|o| o.alive && o.lineage_id == lid)
         .count();
-    let kind = if wants_manor(ctx.sim, &lid, era, population) {
+    let kind = if wants_manor(ctx.sim, &lid, era.into(), population) {
         BuildingKind::Manor
-    } else if wants_longhouse(ctx.sim, &lid, era, population) {
+    } else if wants_longhouse(ctx.sim, &lid, era.into(), population) {
         BuildingKind::Longhouse
     } else {
         [
@@ -62,12 +62,5 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         .unwrap_or(BuildingKind::Hut)
     };
 
-    start_project(
-        ctx,
-        ProjectSpec {
-            kind,
-            thought: "building shelter",
-            reward: 0.04 + storm_bonus + health_bonus,
-        },
-    )
+    start_project(ctx, kind, "building shelter", 0.04 + storm_bonus + health_bonus)
 }

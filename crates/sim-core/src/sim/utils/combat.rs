@@ -26,9 +26,9 @@ impl Simulation {
         self.organisms[idx].update_attitude(&their, -0.10);
         self.organisms[ti].update_attitude(&lid, -0.15);
 
-        if self.organisms[ti].inv_food > 0 {
-            self.organisms[ti].inv_food -= 1;
-            self.organisms[idx].inv_food = self.organisms[idx].inv_food.saturating_add(1);
+        if self.organisms[ti].belongings.food() > 0 {
+            self.organisms[ti].belongings.take_food(1);
+            self.organisms[idx].belongings.add_food(1);
         }
 
         let (tx, ty) = (self.organisms[ti].x as i32, self.organisms[ti].y as i32);
@@ -38,7 +38,7 @@ impl Simulation {
                 let (px, py) = (tx + dx, ty + dy);
                 if self.grid.structure_at(px, py) > 0.1 {
                     self.grid.add_structure(px, py, -smash);
-                    self.settlements.active_structure_tiles.insert((px, py));
+                    self.settlements.active_structure_tiles_mut().insert((px, py));
                     if matches!(self.grid.get(px, py), crate::world::tiles::Tile::Hut)
                         && self.grid.structure_at(px, py) < 0.1
                     {

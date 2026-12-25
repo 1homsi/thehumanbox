@@ -25,7 +25,7 @@ fn world() -> Simulation {
         (o.x, o.y) = (x + (i % 3) as f32, 50.0);
         (o.home_x, o.home_y) = (o.x, o.y);
     }
-    sim.settlements.towns = [(1, "hill", 70), (2, "ford", 90)]
+    *sim.settlements.towns_mut() = [(1, "hill", 70), (2, "ford", 90)]
         .map(|(id, lineage, x)| Town {
             id,
             lineage: lineage.into(),
@@ -33,12 +33,12 @@ fn world() -> Simulation {
             ..Default::default()
         })
         .into();
-    sim.settlements.buildings.clear();
+    sim.settlements.buildings_mut().clear();
     sim.war.clear_battles();
     sim.war.clear_treaties();
-    sim.transport.road_net = Default::default();
+    sim.transport.reset_roads();
     *sim.war.scenario() = Default::default();
-    sim.tribes.crowns = Default::default();
+    sim.tribes.set_crowns(Default::default());
     sim
 }
 
@@ -99,10 +99,10 @@ fn relations(sim: &mut Simulation) -> u64 {
 }
 
 fn tribe_crafts(sim: &mut Simulation) -> u64 {
-    sim.people.lineage_crafts_ready = false;
+    sim.people.recount_crafts();
     sim.organisms[0].skills.set(Skill::Fishing, 0.5);
     sim.tick_tribe_crafts();
-    u64::from(sim.people.lineage_crafts_ready)
+    u64::from(sim.people.crafts_counted())
 }
 
 fn land_memory(sim: &mut Simulation) -> u64 {
@@ -114,7 +114,7 @@ fn land_memory(sim: &mut Simulation) -> u64 {
 
 fn winter_memory(sim: &mut Simulation) -> u64 {
     sim.tribes
-        .lineage_winter_memory
+        .seed_winters()
         .entry("hill".into())
         .or_default()
         .strength = 1.0;
@@ -123,21 +123,25 @@ fn winter_memory(sim: &mut Simulation) -> u64 {
 }
 
 fn supply(sim: &mut Simulation) -> u64 {
-    (sim.settlements.towns[0].short, sim.settlements.towns[0].spare) = (7, 7);
+    let towns = sim.settlements.towns_mut();
+    let town = &mut towns[0];
+    (town.short, town.spare) = (7, 7);
     sim.economy.clear_caravans();
     sim.tick_supply();
-    u64::from((sim.settlements.towns[0].short, sim.settlements.towns[0].spare) != (7, 7))
+    u64::from((sim.settlements.towns()[0].short, sim.settlements.towns()[0].spare) != (7, 7))
 }
 
 fn relief(sim: &mut Simulation) -> u64 {
     sim.war.replace_treaties(vec![treaty(TreatyKind::Alliance)]);
     sim.economy.clear_caravans();
     for o in &mut sim.organisms {
-        (o.inv_food, o.energy) = if o.lineage_id == "hill" {
+        let (food, energy) = if o.lineage_id == "hill" {
             (0, 0.1)
         } else {
             (9, 0.9)
         };
+        o.belongings.set_food(food);
+        o.energy = energy;
     }
     let before = sim.war.diplomacy().stats.relief_shipments;
     sim.tick_relief();
@@ -148,7 +152,8 @@ fn tribute(sim: &mut Simulation) -> u64 {
     sim.war.replace_treaties(vec![treaty(TreatyKind::Vassalage)]);
     sim.economy.clear_caravans();
     for o in &mut sim.organisms {
-        (o.inv_food, o.energy) = (8, 0.9);
+        o.energy = 0.9;
+        o.belongings.set_food(8);
     }
     let before = sim.war.diplomacy().stats.tribute_shipments;
     sim.tick_relief();
@@ -170,7 +175,7 @@ fn nation(members: Vec<String>) -> Nation {
 }
 
 fn nations(sim: &mut Simulation) -> u64 {
-    sim.tribes.crowns.nations = vec![nation(Vec::new())];
+    sim.tribes.seed_crowns().replace_nations(vec![nation(Vec::new())]);
     let before = sim.war.diplomacy().stats.nations_dissolved;
     sim.tick_nations();
     u64::from(sim.war.diplomacy().stats.nations_dissolved - before)
@@ -179,10 +184,12 @@ fn nations(sim: &mut Simulation) -> u64 {
 fn rulers(sim: &mut Simulation) -> u64 {
     let mut g = Government::new("hill".into(), GovernmentKind::Monarchy, 0);
     g.leader_id = Some(sim.organisms[0].id.to_string());
-    sim.tribes.governments.insert("hill".into(), g);
-    sim.tribes.crowns.nations = vec![nation(vec!["hill".into()])];
+    sim.tribes.establish("hill".into(), g);
+    sim.tribes
+        .seed_crowns()
+        .replace_nations(vec![nation(vec!["hill".into()])]);
     sim.tick_rulers();
-    u64::from(sim.tribes.crowns.nations[0].sovereign.is_some())
+    u64::from(sim.tribes.crowns().nations()[0].sovereign.is_some())
 }
 
 #[test]
@@ -265,7 +272,7 @@ fn a_raced_call_wears_structures_down_by_every_tick_it_covers() {
         let (x, y) = (100, 100);
         flatten_test_area(&mut sim, x, y);
         sim.grid.structure[WorldGrid::idx(x, y)] = 0.5;
-        sim.settlements.active_structure_tiles.insert((x, y));
+        sim.settlements.active_structure_tiles_mut().insert((x, y));
         sim.nature.weather_mut().wet_until = 10_000;
         sim.pace.stride = stride;
         for _ in 0..STRIDE / stride {
@@ -284,29 +291,30 @@ fn shelter_after(stride: u64, turns: u64, start: f32, empty: bool) -> f32 {
     let mut sim = Simulation::new(42);
     sim.organisms.truncate(1);
     sim.wildlife.clear_animals();
-    sim.settlements.buildings.clear();
-    sim.settlements.active_structure_tiles.clear();
+    sim.settlements.buildings_mut().clear();
+    sim.settlements.active_structure_tiles_mut().clear();
     sim.grid.structure.fill(0.0);
     let (x, y) = (100, 100);
     flatten_test_area(&mut sim, x, y);
     if start > 0.0 {
         sim.grid.structure[WorldGrid::idx(x, y)] = start;
-        sim.settlements.active_structure_tiles.insert((x, y));
+        sim.settlements.active_structure_tiles_mut().insert((x, y));
     }
     if empty {
         sim.organisms.clear();
     }
     sim.nature.weather_mut().wet_until = 100_000;
     (sim.tick_count, sim.population_limit) = (1536, 1);
-    sim.settlements.towns.clear();
-    sim.tribes.lineage_homes.clear();
+    sim.settlements.towns_mut().clear();
+    sim.tribes.seed_homes().clear();
     sim.pace.stride = stride;
     // A calm town walked slowly packs once in eight ticks: keep the slow one awake.
     sim.pace.lod = stride > 1;
     for _ in 0..turns {
         if let Some(o) = sim.organisms.first_mut() {
             (o.x, o.y) = (110.0, 100.0);
-            (o.carrying, o.carrying_type) = (250, 1);
+            o.belongings.set_load(250);
+            o.belongings.set_load_type(1);
             (o.intent, o.journey, o.wander_target) = (None, None, None);
         }
         for _ in 0..512 / stride {
@@ -349,7 +357,8 @@ fn carrier_past_a_pond(ticks: u32) -> Simulation {
     }
     let o = &mut sim.organisms[0];
     (o.x, o.y, o.home_x, o.home_y) = (110.0, 109.0, 100.0, 100.0);
-    (o.carrying, o.carrying_type) = (ticks, 1);
+    o.belongings.set_load(ticks);
+    o.belongings.set_load_type(1);
     o.knowledge.discoveries_mut().clear();
     sim
 }
@@ -366,7 +375,7 @@ fn every_step_of_the_walk_home_comes_off_the_armful() {
         (packed - 0.035).abs() < 1e-3,
         "ten ticks of packing, not {packed}"
     );
-    assert_eq!(sim.organisms[0].carrying, 0);
+    assert_eq!(sim.organisms[0].belongings.load(), 0);
 }
 
 #[test]
@@ -374,7 +383,7 @@ fn someone_who_fled_with_an_armful_is_not_walked_back() {
     let mut sim = carrier_past_a_pond(250);
     sim.use_up_armful(0, true);
     let o = &sim.organisms[0];
-    assert_eq!((o.x, o.y, o.carrying), (110.0, 109.0, 0));
+    assert_eq!((o.x, o.y, o.belongings.load()), (110.0, 109.0, 0));
 }
 
 #[test]
@@ -404,7 +413,7 @@ fn a_raced_carrier_who_backs_away_from_fire_is_not_walked_past_it() {
     let mut sim = carrier_past_a_pond(250);
     flatten_test_area(&mut sim, 100, 100);
     sim.wildlife.clear_animals();
-    sim.settlements.buildings.clear();
+    sim.settlements.buildings_mut().clear();
     sim.nature.weather_mut().wet_until = 100_000;
     (sim.tick_count, sim.population_limit, sim.pace.stride) = (1280, 1, STRIDE);
     for y in 99..=101 {
@@ -426,9 +435,10 @@ fn the_last_of_an_armful_at_a_solid_shelter_goes_to_the_woodpile() {
         let mut sim = carrier_past_a_pond(ticks);
         sim.grid.structure[WorldGrid::idx(100, 100)] = 1.0;
         let o = &mut sim.organisms[0];
-        (o.x, o.y, o.inv_wood) = (100.0, 100.0, 0);
+        (o.x, o.y) = (100.0, 100.0);
+        o.belongings.set_wood(0);
         sim.use_up_armful(0, false);
-        assert_eq!(sim.organisms[0].inv_wood, 1, "{ticks} left");
+        assert_eq!(sim.organisms[0].belongings.wood(), 1, "{ticks} left");
     }
 }
 

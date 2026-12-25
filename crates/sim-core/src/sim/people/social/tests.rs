@@ -1,20 +1,12 @@
 use super::*;
-use crate::organism::traits::Traits;
+use crate::sim::simulation::History;
+use crate::sim::spatial::SpatialIndex;
+use crate::sim::test_support::{grass_patch, person};
 use rand::rngs::StdRng;
 use rand::SeedableRng;
 
 fn test_org(id: &str, name: &str, lineage: &str, x: f32, y: f32) -> Organism {
-    Organism::new(
-        id.to_string(),
-        name.to_string(),
-        x,
-        y,
-        0,
-        String::new(),
-        lineage.to_string(),
-        5000,
-        Traits::default(),
-    )
+    person(id, name, lineage, (x, y), 0, 5000)
 }
 
 #[test]
@@ -41,7 +33,7 @@ fn family_meals_follow_children_across_lineages_and_keep_orphan_priority() {
             &mut people,
             &index,
             900,
-            &mut Default::default(),
+            &mut std::collections::VecDeque::<crate::sim::simulation::Event>::new(),
             &mut Vec::new()
         ) > 0.
     );
@@ -81,11 +73,7 @@ fn family_meals_require_known_parents_or_a_current_mutual_partnership() {
 fn food_calls_prefer_visible_patches_and_listeners_check_directions() {
     use crate::world::grid::WorldGrid;
     let mut grid = WorldGrid::new(81);
-    for x in 90..=120 {
-        for y in 95..=105 {
-            grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut grid, 90..=120, 95..=105);
     let mut people = vec![
         test_org("a", "Ada", "oak", 100., 100.),
         test_org("b", "Bo", "oak", 110., 100.),
@@ -100,7 +88,7 @@ fn food_calls_prefer_visible_patches_and_listeners_check_directions() {
             &index,
             grid,
             tick,
-            &mut Default::default(),
+            &mut std::collections::VecDeque::<crate::sim::simulation::Event>::new(),
             &mut StdRng::seed_from_u64(7),
         );
     };
@@ -118,11 +106,7 @@ fn food_calls_prefer_visible_patches_and_listeners_check_directions() {
 #[test]
 fn repeated_food_calls_preserve_firsthand_knowledge_and_danger_warnings() {
     let mut grid = crate::world::grid::WorldGrid::new(81);
-    for x in 95..=105 {
-        for y in 95..=105 {
-            grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut grid, 95..=105, 95..=105);
     let mut people = vec![
         test_org("a", "Ada", "oak", 100., 100.),
         test_org("b", "Bo", "oak", 101., 100.),
@@ -132,7 +116,15 @@ fn repeated_food_calls_preserve_firsthand_knowledge_and_danger_warnings() {
     let index = SpatialIndex::build(&people, 10);
     let mut rng = StdRng::seed_from_u64(9);
     let mut call = |p: &mut [Organism]| {
-        signal_food(0, p, &index, &grid, 100, &mut Default::default(), &mut rng);
+        signal_food(
+            0,
+            p,
+            &index,
+            &grid,
+            100,
+            &mut std::collections::VecDeque::<crate::sim::simulation::Event>::new(),
+            &mut rng,
+        );
     };
     people[1].danger_memory.insert(site, 0.9);
     call(&mut people);
@@ -366,7 +358,10 @@ fn founders_are_not_siblings_and_family_survives_migration() {
     assert_eq!(pick(&people), Some(2));
     people[1].energy = 0.05;
     assert_eq!(pick(&people), Some(1));
-    people[1].tools.insert("winter_provisions".into(), 1);
+    people[1]
+        .belongings
+        .tools_mut()
+        .insert("winter_provisions".into(), 1);
     assert_eq!(pick(&people), Some(2));
 }
 
@@ -376,19 +371,27 @@ fn sharing_spends_spare_meals_before_energy_and_keeps_the_last_ration() {
         test_org("a", "Ada", "oak", 10., 10.),
         test_org("b", "Bo", "oak", 11., 10.),
     ];
-    p[0].inv_food = 2;
+    p[0].belongings.set_food(2);
     p[0].energy = 0.9;
     p[1].energy = 0.1;
     let spatial = SpatialIndex::build(&p, 10);
-    let give =
-        |p: &mut [Organism], tick| share_food(0, p, &spatial, tick, &mut Default::default(), &mut vec![]);
+    let give = |p: &mut [Organism], tick| {
+        share_food(
+            0,
+            p,
+            &spatial,
+            tick,
+            &mut std::collections::VecDeque::<crate::sim::simulation::Event>::new(),
+            &mut vec![],
+        )
+    };
     assert!(give(&mut p, 200) > 0.);
-    assert_eq!(p[0].inv_food, 1);
+    assert_eq!(p[0].belongings.food(), 1);
     assert_eq!(p[0].energy, 0.9);
     assert!((p[1].energy - 0.4).abs() < 1e-5);
     p[1].energy = 0.1;
     assert!(give(&mut p, 400) > 0.);
-    assert_eq!(p[0].inv_food, 1);
+    assert_eq!(p[0].belongings.food(), 1);
     assert!((p[0].energy + p[1].energy - 1.).abs() < 1e-5);
     p[0].energy = 0.2;
     assert_eq!(give(&mut p, 600), 0.);
@@ -543,7 +546,7 @@ fn meals_pass_on_fishing_without_overwriting_local_knowledge() {
                 people,
                 &spatial,
                 tick,
-                &mut Default::default(),
+                &mut std::collections::VecDeque::<crate::sim::simulation::Event>::new(),
                 &mut Vec::new()
             ) > 0.
         );
@@ -586,7 +589,7 @@ fn a_meal_can_end_a_rivalry_but_one_gift_does_not_erase_a_deep_grudge() {
                 &mut people,
                 &spatial,
                 200,
-                &mut Default::default(),
+                &mut std::collections::VecDeque::<crate::sim::simulation::Event>::new(),
                 &mut Vec::new()
             ) > 0.
         );

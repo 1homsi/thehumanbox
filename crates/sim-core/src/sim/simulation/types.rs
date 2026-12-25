@@ -127,69 +127,11 @@ fn bump_year(years: &mut Vec<u32>, tick: u64) {
     years[year] = years[year].saturating_add(1);
 }
 
-/// Read-mostly lineage facts collected once at the start of every tick.
-/// Civilization systems previously re-counted and re-centred the same
-/// populations independently; this keeps those scheduled decisions cheap and
-/// internally consistent for the tick.
-#[derive(Default, Clone, Copy)]
-pub(crate) struct LineageAggregate {
-    pub population: usize,
-    pub x_sum: f32,
-    pub y_sum: f32,
-    pub literacy_sum: f32,
-    pub energy_sum: f32,
-}
-
-impl LineageAggregate {
-    pub fn center(self) -> (i32, i32) {
-        if self.population == 0 {
-            return (0, 0);
-        }
-        (
-            (self.x_sum / self.population as f32) as i32,
-            (self.y_sum / self.population as f32) as i32,
-        )
-    }
-
-    pub fn literacy(self) -> f32 {
-        if self.population == 0 {
-            0.0
-        } else {
-            self.literacy_sum / self.population as f32
-        }
-    }
-}
-
+pub use crate::sim::tribes::{StrategyCampaignRecord, StrategyObjective};
 #[derive(Default, Clone, Serialize, Deserialize)]
 pub struct EraEntry {
     pub tick: u64,
     pub era: String,
-}
-
-#[derive(Default, Clone, Serialize, Deserialize)]
-#[serde(default)]
-pub struct StrategyObjective {
-    pub strategy: String,
-    pub started_tick: u64,
-    pub expires_tick: u64,
-    pub progress: u32,
-    pub target: u32,
-    pub completed_tick: Option<u64>,
-    pub failed_tick: Option<u64>,
-}
-
-#[derive(Default, Clone, Serialize, Deserialize)]
-#[serde(default)]
-pub struct StrategyCampaignRecord {
-    pub lineage_id: String,
-    pub lineage_name: String,
-    pub strategy: String,
-    pub started_tick: u64,
-    pub ended_tick: u64,
-    pub progress: u32,
-    pub target: u32,
-    pub outcome: String,
-    pub reason: Option<String>,
 }
 
 #[cfg(test)]

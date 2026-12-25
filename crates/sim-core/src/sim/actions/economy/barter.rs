@@ -6,12 +6,12 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         .near
         .iter()
         .copied()
-        .find(|&k| ctx.sim.organisms[k].lineage_id != lid && ctx.sim.organisms[k].inv_food > 0);
+        .find(|&k| ctx.sim.organisms[k].lineage_id != lid && ctx.sim.organisms[k].belongings.food() > 0);
     let Some(ki) = pick else {
         ctx.think("looking for a trade partner");
         return 0.0;
     };
-    if ctx.sim.organisms[ctx.idx].inv_food == 0 {
+    if ctx.sim.organisms[ctx.idx].belongings.food() == 0 {
         ctx.think("nothing to barter with");
         return 0.0;
     }

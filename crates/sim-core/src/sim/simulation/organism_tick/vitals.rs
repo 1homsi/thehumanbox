@@ -17,7 +17,7 @@ impl Simulation {
         }
         let prev_s = self.grid.structure_at(cx, cy);
         let has_masonry = self.organisms[idx].knowledge.discoveries().has(Hot::Masonry);
-        let deposit = match (self.organisms[idx].carrying_type, has_masonry) {
+        let deposit = match (self.organisms[idx].belongings.load_type(), has_masonry) {
             (2, true) => 0.0090,
             (2, false) => 0.0060,
             _ => 0.0035,
@@ -28,7 +28,7 @@ impl Simulation {
             ticks
         };
         self.grid.add_structure(cx, cy, deposit * packed as f32);
-        self.settlements.active_structure_tiles.insert((cx, cy));
+        self.settlements.active_structure_tiles_mut().insert((cx, cy));
         if prev_s < 0.35 && self.grid.structure_at(cx, cy) >= 0.35 {
             let name = self.organisms[idx].name.clone();
             push_event(
@@ -55,14 +55,14 @@ impl Simulation {
     /// then packed for as long as it would have lasted. Someone who `fled` stays where they ran to.
     pub(crate) fn use_up_armful(&mut self, idx: usize, fled: bool) {
         let o = &self.organisms[idx];
-        let mut left = o.carrying;
+        let mut left = o.belongings.load();
         if left == 0 {
             return;
         }
         let home = (o.home_x as i32, o.home_y as i32);
         let from_home = |o: &Organism| (o.x as i32 - home.0).abs().max((o.y as i32 - home.1).abs());
         let away = from_home(o);
-        if !fled && o.carrying_type != 2 && away > 2 && away < WOOD_HOME_REACH {
+        if !fled && o.belongings.load_type() != 2 && away > 2 && away < WOOD_HOME_REACH {
             left -= self.walk_within_call(idx, home, u64::from(left)) as u32;
         }
         let o = &self.organisms[idx];
@@ -72,14 +72,15 @@ impl Simulation {
         let o = &mut self.organisms[idx];
         if (solid && left > 0 || packed < left)
             && at_home
-            && o.carrying_type != 2
+            && o.belongings.load_type() != 2
             && self.grid.structure_at(o.x as i32, o.y as i32) >= PACKED
             && o.room_for(crate::organism::organism::Carried::Wood) > 0
         {
-            o.inv_wood = o.inv_wood.saturating_add(1);
+            o.belongings.add_wood(1);
             o.think("stacking the woodpile", self.tick_count);
         }
-        (o.carrying, o.carrying_type) = (0, 0);
+        o.belongings.set_load(0);
+        o.belongings.set_load_type(0);
     }
 
     /// Bodily upkeep and the environment: fire, carried goods, shelter, hunger and thirst, cold and heat, infection and its treatment.
@@ -128,38 +129,38 @@ impl Simulation {
             );
         }
 
-        if self.organisms[idx].carrying > 0 {
-            let spent = self.organisms[idx].carrying.min(f.dt.min(255) as u32);
-            self.organisms[idx].carrying -= spent;
-            if self.organisms[idx].carrying == 0 {
-                self.organisms[idx].carrying_type = 0;
+        if self.organisms[idx].belongings.load() > 0 {
+            let spent = self.organisms[idx].belongings.load().min(f.dt.min(255) as u32);
+            self.organisms[idx].belongings.lighten_load(spent);
+            if self.organisms[idx].belongings.load() == 0 {
+                self.organisms[idx].belongings.set_load_type(0);
             }
         }
 
         // A home shelter already as solid as it gets takes no more wood: the
         // armful goes on the woodpile. Without this, people stood at home
         // 'packing' a finished shelter for most of a day.
-        if self.organisms[idx].carrying > 0
-            && self.organisms[idx].carrying_type != 2
+        if self.organisms[idx].belongings.load() > 0
+            && self.organisms[idx].belongings.load_type() != 2
             && self.grid.structure_at(cx, cy) >= PACKED
             && (cx - self.organisms[idx].home_x as i32).abs() <= 2
             && (cy - self.organisms[idx].home_y as i32).abs() <= 2
         {
             let o = &mut self.organisms[idx];
-            let (load, kind) = (o.carrying, o.carrying_type);
-            o.carrying = 0;
-            o.carrying_type = 0;
+            let (load, kind) = (o.belongings.load(), o.belongings.load_type());
+            o.belongings.set_load(0);
+            o.belongings.set_load_type(0);
             if o.room_for(crate::organism::organism::Carried::Wood) > 0 {
-                o.inv_wood = o.inv_wood.saturating_add(1);
+                o.belongings.add_wood(1);
                 o.think("stacking the woodpile", self.tick_count);
             } else {
                 // No room to stack it: they keep holding the armful rather than drop it.
-                o.carrying = load;
-                o.carrying_type = kind;
+                o.belongings.set_load(load);
+                o.belongings.set_load_type(kind);
             }
         }
 
-        if self.organisms[idx].carrying > 0 {
+        if self.organisms[idx].belongings.load() > 0 {
             self.pack_shelter(idx, 1);
         }
 
@@ -210,7 +211,7 @@ impl Simulation {
         } else {
             crate::sim::pace::town_lod::openings(self.tick_count, f.dt, 7, idx as u64)
         };
-        if self.organisms[idx].inv_water >= 2 && shares > 0 {
+        if self.organisms[idx].belongings.water() >= 2 && shares > 0 {
             let (sx, sy) = (self.organisms[idx].x, self.organisms[idx].y);
             let lid = self.organisms[idx].lineage_id;
             ordered_nearby_filtered(&self.organisms, spatial, sx, sy, 3, spatial_buf, |i, o| {
@@ -221,7 +222,7 @@ impl Simulation {
                     && o.lineage_id == lid
             });
             for _ in 0..shares {
-                if self.organisms[idx].inv_water < 2 {
+                if self.organisms[idx].belongings.water() < 2 {
                     break;
                 }
                 let recipient = spatial_buf
@@ -235,7 +236,7 @@ impl Simulation {
                             .unwrap_or(std::cmp::Ordering::Equal)
                     });
                 let Some(ri) = recipient else { break };
-                self.organisms[idx].inv_water -= 1;
+                self.organisms[idx].belongings.take_water(1);
                 self.organisms[ri].hydration = (self.organisms[ri].hydration + 0.22).min(1.0);
                 let recipient_id = self.organisms[ri].id;
                 let donor_id = self.organisms[idx].id;
@@ -339,8 +340,13 @@ impl Simulation {
                 i != idx
                     && o.alive
                     && o.energy < 0.30
-                    && o.inv_food == 0
-                    && o.tools.get("winter_provisions").copied().unwrap_or_default() == 0
+                    && o.belongings.food() == 0
+                    && o.belongings
+                        .tools()
+                        .get("winter_provisions")
+                        .copied()
+                        .unwrap_or_default()
+                        == 0
                     && (o.x - sx).abs() + (o.y - sy).abs() < 2.5
                     && (o.lineage_id == *lid
                         || crate::sim::people::lessons::close_kin(&self.organisms[idx], o))
@@ -358,8 +364,8 @@ impl Simulation {
                 // Use one spare meal before splitting a serving. A shared
                 // serving costs exactly what reaches the other person.
                 let donor = &mut self.organisms[idx];
-                let portion = if donor.inv_food >= 3 {
-                    donor.inv_food -= 1;
+                let portion = if donor.belongings.food() >= 3 {
+                    donor.belongings.take_food(1);
                     0.30
                 } else {
                     donor.energy -= 0.16;
@@ -466,7 +472,7 @@ impl Simulation {
             night,
             heat_thirst,
             heat_tire,
-            hunger: self.divine.goals.difficulty.hunger_mult(),
+            hunger: self.divine.goals().difficulty.hunger_mult(),
             season_temp: self.season_temperature_now(),
             tick: self.tick_count,
         }
@@ -728,25 +734,32 @@ pub(super) fn upkeep_chunk(
     o.energy = (o.energy - k * 0.0022 * drain_mult(shelter) * climate.heat_tire * climate.hunger).max(0.0);
     o.hydration = (o.hydration - k * 0.0014 * hydration_mult * climate.heat_thirst).max(0.0);
     let mut drinks = ticks.div_ceil(8);
-    while o.inv_water > 0 && (o.hydration < 0.24 || (o.hydration < 0.55 && drinks > 0)) {
-        o.inv_water -= 1;
+    while o.belongings.water() > 0 && (o.hydration < 0.24 || (o.hydration < 0.55 && drinks > 0)) {
+        o.belongings.take_water(1);
         o.hydration = (o.hydration + 0.18).min(1.0);
         drinks = drinks.saturating_sub(1);
     }
     let mut meals = ticks.div_ceil(6);
     let mut ate = false;
     while o.energy < 0.28 || (o.energy < 0.45 && meals > 0) {
-        if o.inv_food > 0 {
-            o.inv_food -= 1;
+        if o.belongings.food() > 0 {
+            o.belongings.take_food(1);
         } else {
-            let stored = o.tools.get("winter_provisions").copied().unwrap_or(0);
+            let stored = o
+                .belongings
+                .tools()
+                .get("winter_provisions")
+                .copied()
+                .unwrap_or(0);
             match stored {
                 0 => break,
                 1 => {
-                    o.tools.remove("winter_provisions");
+                    o.belongings.tools_mut().remove("winter_provisions");
                 }
                 _ => {
-                    o.tools.insert("winter_provisions".into(), stored - 1);
+                    o.belongings
+                        .tools_mut()
+                        .insert("winter_provisions".into(), stored - 1);
                 }
             }
         }
@@ -996,7 +1009,7 @@ fn passive_rates(
 #[cfg(test)]
 mod closed_form {
     use super::*;
-    use crate::organism::traits::Traits;
+    use crate::sim::test_support::{grass_patch, person};
 
     #[test]
     fn winter_cover_is_independent_of_hearth_direction_and_does_not_stack() {
@@ -1008,17 +1021,7 @@ mod closed_form {
             }
         }
         let after_night = |cover| {
-            let mut o = Organism::new(
-                "winter",
-                "Winter".into(),
-                40.,
-                40.,
-                1,
-                String::new(),
-                "clan",
-                20000,
-                Traits::default(),
-            );
+            let mut o = person("winter", "Winter", "clan", (40., 40.), 1, 20000);
             o.age = 2000;
             o.energy = 0.7;
             o.hydration = 0.9;
@@ -1057,11 +1060,7 @@ mod closed_form {
     #[test]
     fn fireside_stories_and_rituals_pause_when_wildfire_reaches_the_circle() {
         let mut grid = WorldGrid::new(1);
-        for x in 37..=43 {
-            for y in 37..=43 {
-                grid.set(x, y, Tile::Grass);
-            }
-        }
+        grass_patch(&mut grid, 37..=43, 37..=43);
         grid.set(38, 40, Tile::Fire);
         assert!(!safe_campfire(&grid, 40, 40, 2));
         grid.set(38, 40, Tile::Campfire);
@@ -1078,17 +1077,7 @@ mod closed_form {
         use crate::sim::actions::crafting::clothing::COAT;
         let grid = WorldGrid::new(1);
         let body = || {
-            let mut o = Organism::new(
-                "coat",
-                "Coat".into(),
-                40.,
-                40.,
-                1,
-                String::new(),
-                "clan",
-                20000,
-                Traits::default(),
-            );
+            let mut o = person("coat", "Coat", "clan", (40., 40.), 1, 20000);
             o.energy = 0.95;
             o.hydration = 0.95;
             o.health = 0.9;
@@ -1133,23 +1122,13 @@ mod closed_form {
     fn a_hungry_body_in_eight_tick_chunks_stays_close_to_single_ticks() {
         let grid = WorldGrid::new(1);
         let body = || {
-            let mut o = Organism::new(
-                "chunk",
-                "Chunk".into(),
-                40.0,
-                40.0,
-                1,
-                String::new(),
-                "clan",
-                20_000,
-                Traits::default(),
-            );
+            let mut o = person("chunk", "Chunk", "clan", (40.0, 40.0), 1, 20_000);
             o.energy = 0.52;
             o.hydration = 0.58;
             o.health = 0.8;
             o.age = 2_000;
-            o.inv_food = 6;
-            o.inv_water = 3;
+            o.belongings.set_food(6);
+            o.belongings.set_water(3);
             o
         };
         let (mut fast, mut slow) = (body(), body());
@@ -1191,8 +1170,8 @@ mod closed_form {
             super::super::ageing::body_ageing(&mut slow, false, at);
         }
         assert_eq!(fast.age, slow.age);
-        let eaten = |o: &Organism| i32::from(6 - o.inv_food);
-        let drunk = |o: &Organism| i32::from(3 - o.inv_water);
+        let eaten = |o: &Organism| i32::from(6 - o.belongings.food());
+        let drunk = |o: &Organism| i32::from(3 - o.belongings.water());
         assert!(
             (eaten(&fast) - eaten(&slow)).abs() <= 1,
             "{} vs {} meals",
@@ -1225,17 +1204,7 @@ mod closed_form {
     fn a_sheltered_sick_body_in_one_chunk_pays_what_eight_ticks_would() {
         let grid = WorldGrid::new(1);
         let body = || {
-            let mut o = Organism::new(
-                "sick",
-                "Sick".into(),
-                40.0,
-                40.0,
-                1,
-                String::new(),
-                "clan",
-                20_000,
-                Traits::default(),
-            );
+            let mut o = person("sick", "Sick", "clan", (40.0, 40.0), 1, 20_000);
             o.energy = 0.9;
             o.hydration = 0.9;
             o.health = 0.8;
@@ -1282,17 +1251,7 @@ mod closed_form {
     #[test]
     fn a_well_body_matches_replaying_each_tick_of_a_coarse_step() {
         let grid = WorldGrid::new(1);
-        let mut fast = Organism::new(
-            "coarse",
-            "Coarse".into(),
-            40.0,
-            40.0,
-            1,
-            String::new(),
-            "clan",
-            20_000,
-            Traits::default(),
-        );
+        let mut fast = person("coarse", "Coarse", "clan", (40.0, 40.0), 1, 20_000);
         fast.energy = 0.97;
         fast.hydration = 0.97;
         fast.health = 0.9;
@@ -1300,17 +1259,7 @@ mod closed_form {
         fast.sickness.set_infection(0.0);
         fast.grief_ticks = 0;
         fast.nursing_until = 0;
-        let mut slow = Organism::new(
-            "coarse",
-            "Coarse".into(),
-            40.0,
-            40.0,
-            1,
-            String::new(),
-            "clan",
-            20_000,
-            Traits::default(),
-        );
+        let mut slow = person("coarse", "Coarse", "clan", (40.0, 40.0), 1, 20_000);
         slow.energy = fast.energy;
         slow.hydration = fast.hydration;
         slow.health = fast.health;
@@ -1365,17 +1314,7 @@ mod closed_form {
     #[test]
     fn a_sheltered_body_already_full_is_left_to_the_tick_loop() {
         let grid = WorldGrid::new(1);
-        let mut body = Organism::new(
-            "full",
-            "Full".into(),
-            40.0,
-            40.0,
-            1,
-            String::new(),
-            "clan",
-            20_000,
-            Traits::default(),
-        );
+        let mut body = person("full", "Full", "clan", (40.0, 40.0), 1, 20_000);
         body.energy = 0.999;
         body.hydration = 0.9;
         body.health = 0.9;

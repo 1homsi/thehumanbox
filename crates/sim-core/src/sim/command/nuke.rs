@@ -165,7 +165,7 @@ impl Simulation {
         for lineage in tribes {
             let name = self
                 .tribes
-                .lineage_names
+                .names()
                 .get(&lineage)
                 .cloned()
                 .unwrap_or_else(|| "a tribe".to_string());

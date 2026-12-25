@@ -2,41 +2,15 @@ use super::*;
 use crate::sim::settlements::buildings::Building;
 use crate::sim::settlements::buildings::BuildingKind;
 use crate::sim::simulation::Simulation;
-use crate::sim::tribes::eras::Era;
+use crate::sim::test_support::{farming_tribe, fertile_ground};
 use crate::world::grid::WorldGrid;
-
-/// A tribe that knows farming, with one house and open grass round it.
-fn farming_tribe(seed: u64) -> (Simulation, String, (i32, i32)) {
-    let mut sim = Simulation::new(seed);
-    let lineage = sim.organisms[0].lineage_id;
-    for o in sim.organisms.iter_mut().filter(|o| o.lineage_id == lineage) {
-        o.knowledge.discoveries_mut().insert("agriculture".to_string());
-        o.inv_food = 3;
-    }
-    sim.tribes
-        .lineage_eras
-        .insert(lineage.to_string().into(), Era::Bronze);
-    let (hx, hy) = (120, 120);
-    for dy in -8..=8 {
-        for dx in -8..=8 {
-            sim.grid.set(hx + dx, hy + dy, Tile::Grass);
-            sim.grid.fertility[WorldGrid::idx(hx + dx, hy + dy)] = 0.8;
-        }
-    }
-    sim.farming.farms.clear();
-    sim.settlements.buildings.clear();
-    let mut house = Building::new(900, BuildingKind::Hut, hx, hy, Some(lineage.to_string()), 0);
-    house.condition = 1.0;
-    sim.settlements.buildings.push(house);
-    (sim, lineage.to_string(), (hx, hy))
-}
 
 /// Tick of the first spring pass in the second year (season "recovery").
 const SPRING: u64 = 9_000;
 
 #[test]
 fn spring_uses_saved_seeds_before_surplus_and_leaves_meals_for_families() {
-    let (mut sim, lineage, home) = farming_tribe(4242);
+    let (mut sim, lineage, home) = farming_tribe(4242, 3, 8);
     sim.tick_count = SPRING;
     let tribe = Tribe {
         lineage: lineage.clone(),
@@ -46,22 +20,22 @@ fn spring_uses_saved_seeds_before_surplus_and_leaves_meals_for_families() {
     for o in &mut sim.organisms[..3] {
         o.lineage_id = lineage.clone().into();
         o.energy = 0.8;
-        o.inv_food = 2;
-        o.tools.clear();
+        o.belongings.set_food(2);
+        o.belongings.tools_mut().clear();
     }
-    sim.organisms[0].inv_food = 1;
-    sim.organisms[1].inv_food = 5;
-    sim.organisms[2].tools.insert("seeds".into(), 2);
+    sim.organisms[0].belongings.set_food(1);
+    sim.organisms[1].belongings.set_food(5);
+    sim.organisms[2].belongings.tools_mut().insert("seeds".into(), 2);
     sow_fields(&mut sim, &tribe, SPRING, &[]);
     assert_eq!(sim.farming.farms.len(), 2);
     assert!(!sim.organisms[2].has_tool("seeds"));
-    assert_eq!(sim.organisms[0].inv_food, 1);
-    assert_eq!(sim.organisms[1].inv_food, 5);
+    assert_eq!(sim.organisms[0].belongings.food(), 1);
+    assert_eq!(sim.organisms[1].belongings.food(), 5);
     assert_eq!(seed_supplier(&sim, &tribe), Some(1));
     sim.organisms[1].energy = 0.2;
     assert_eq!(seed_supplier(&sim, &tribe), None);
     sim.organisms[1].energy = 0.8;
-    sim.organisms[1].inv_food = 2;
+    sim.organisms[1].belongings.set_food(2);
     assert_eq!(seed_supplier(&sim, &tribe), None);
 }
 
@@ -79,13 +53,8 @@ fn the_autumn_after_a_tick_is_the_next_decline_season() {
 
 #[test]
 fn a_farming_town_opens_new_fields_in_its_belt_when_the_ground_by_the_houses_is_taken() {
-    let (mut sim, lineage, (hx, hy)) = farming_tribe(7);
-    for dy in -16..=16 {
-        for dx in -16..=16 {
-            sim.grid.set(hx + dx, hy + dy, Tile::Grass);
-            sim.grid.fertility[WorldGrid::idx(hx + dx, hy + dy)] = 0.8;
-        }
-    }
+    let (mut sim, lineage, (hx, hy)) = farming_tribe(7, 3, 8);
+    fertile_ground(&mut sim, (hx, hy), 16);
     let mut occupied = sim.occupied();
     for dy in -8..=8 {
         for dx in -8..=8 {
@@ -101,7 +70,7 @@ fn a_farming_town_opens_new_fields_in_its_belt_when_the_ground_by_the_houses_is_
 
 #[test]
 fn a_tribe_sows_its_first_field_in_spring_and_times_it_to_autumn() {
-    let (mut sim, lineage, (hx, hy)) = farming_tribe(4_242);
+    let (mut sim, lineage, (hx, hy)) = farming_tribe(4_242, 3, 8);
     sim.tick_count = SPRING;
     assert_eq!(sim.season(), SOWING_SEASON);
     tick_village_fields(&mut sim);
@@ -125,7 +94,7 @@ fn a_tribe_sows_its_first_field_in_spring_and_times_it_to_autumn() {
 
 #[test]
 fn a_field_is_never_sown_under_a_larger_building() {
-    let (mut sim, lineage, (hx, hy)) = farming_tribe(4_247);
+    let (mut sim, lineage, (hx, hy)) = farming_tribe(4_247, 3, 8);
     sim.tick_count = SPRING;
     // A 2x2 house east of the hut, covering (hx+2..=hx+3, hy..=hy+1). Everything else
     // but one open tile beyond it is sand, so the house's own outer tiles are the only
@@ -138,7 +107,7 @@ fn a_field_is_never_sown_under_a_larger_building() {
     }
     let mut house = Building::new(901, BuildingKind::House, hx + 2, hy, Some(lineage.clone()), 0);
     house.condition = 1.0;
-    sim.settlements.buildings.push(house);
+    sim.settlements.buildings_mut().push(house);
     for (x, y) in [(hx + 2, hy), (hx + 3, hy), (hx + 2, hy + 1), (hx + 3, hy + 1)] {
         sim.grid.set(x, y, Tile::Grass);
         sim.grid.fertility[WorldGrid::idx(x, y)] = 0.8;
@@ -159,7 +128,7 @@ fn a_field_is_never_sown_under_a_larger_building() {
     };
     sow_fields(&mut sim, &tribe, SPRING, &[]);
     for farm in &sim.farming.farms {
-        for building in &sim.settlements.buildings {
+        for building in sim.settlements.buildings() {
             let (fw, fh) = building.kind.footprint();
             let under = farm.x >= building.x
                 && farm.x < building.x + i32::from(fw)
@@ -182,7 +151,7 @@ fn a_field_is_never_sown_under_a_larger_building() {
 
 #[test]
 fn a_calendar_timed_field_ignores_weather_and_tending() {
-    let (mut sim, _, _) = farming_tribe(4_243);
+    let (mut sim, _, _) = farming_tribe(4_243, 3, 8);
     sim.tick_count = SPRING;
     tick_village_fields(&mut sim);
     let ready = sim.farming.farms[0].ready_tick;
@@ -195,7 +164,7 @@ fn a_calendar_timed_field_ignores_weather_and_tending() {
 
 #[test]
 fn nothing_is_sown_outside_spring() {
-    let (mut sim, _, _) = farming_tribe(4_244);
+    let (mut sim, _, _) = farming_tribe(4_244, 3, 8);
     for tick in [0, 3_000, 6_000] {
         sim.tick_count = tick;
         tick_village_fields(&mut sim);
@@ -208,7 +177,7 @@ fn nothing_is_sown_outside_spring() {
 
 #[test]
 fn the_field_is_brought_in_in_autumn_then_sown_again_next_spring() {
-    let (mut sim, lineage, _) = farming_tribe(4_245);
+    let (mut sim, lineage, _) = farming_tribe(4_245, 3, 8);
     sim.tick_count = SPRING;
     tick_village_fields(&mut sim);
     let ripe = sim.farming.farms[0].ready_tick;
@@ -216,7 +185,7 @@ fn the_field_is_brought_in_in_autumn_then_sown_again_next_spring() {
         .organisms
         .iter()
         .filter(|o| o.alive && o.lineage_id == lineage)
-        .map(|o| o.inv_food as u32)
+        .map(|o| o.belongings.food() as u32)
         .sum::<u32>()
         + sim.stock_of(&lineage);
 
@@ -226,7 +195,7 @@ fn the_field_is_brought_in_in_autumn_then_sown_again_next_spring() {
         .organisms
         .iter()
         .filter(|o| o.alive && o.lineage_id == lineage)
-        .map(|o| o.inv_food as u32)
+        .map(|o| o.belongings.food() as u32)
         .sum::<u32>()
         + sim.stock_of(&lineage);
     assert!(sim.farming.farms[0].harvested, "the ripe field is brought in");
@@ -255,7 +224,7 @@ fn the_field_is_brought_in_in_autumn_then_sown_again_next_spring() {
 fn a_tribe_without_the_discovery_or_a_house_sows_nothing() {
     let mut sim = Simulation::new(4_246);
     sim.farming.farms.clear();
-    sim.settlements.buildings.clear();
+    sim.settlements.buildings_mut().clear();
     sim.tick_count = SPRING;
     tick_village_fields(&mut sim);
     assert!(sim.farming.farms.is_empty());

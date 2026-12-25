@@ -2,15 +2,12 @@
 
 use super::*;
 use crate::math::DetMath;
+use crate::sim::test_support::grass_patch;
 
 #[test]
 fn curious_adults_choose_distant_land_expeditions() {
     let mut sim = Simulation::new(35);
-    for x in 0..WIDTH as i32 {
-        for y in 0..HEIGHT as i32 {
-            sim.grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut sim.grid, 0..WIDTH as i32, 0..HEIGHT as i32);
     let idx = sim.organisms.iter().position(|o| o.alive).unwrap();
     sim.organisms[idx].id = "curious-adult".to_string().into();
     sim.organisms[idx].x = (WIDTH / 2) as f32;
@@ -29,11 +26,11 @@ fn curious_adults_choose_distant_land_expeditions() {
     sim.tick_count = hash % period;
 
     sim.organisms[idx].max_age = 10_000;
-    sim.validate_or_assign_wander_target(idx, None, None);
+    sim.pick_a_walk(idx);
     assert!(sim.organisms[idx].journey.is_none(), "a child set out alone");
     assert!(sim.organisms[idx].wander_target.is_none());
     sim.organisms[idx].max_age = 4_000;
-    sim.validate_or_assign_wander_target(idx, None, None);
+    sim.pick_a_walk(idx);
 
     let target = sim.organisms[idx]
         .wander_target
@@ -259,13 +256,7 @@ fn lonely_org_with_only_distant_friends_stays_put() {
     let spatial = SpatialIndex::build(&sim.organisms, 10);
     let animal_spatial = SpatialIndex::build_animals(sim.wildlife.animals(), 10);
     let mut buffers = TickBuffers::new();
-    let org_idx_by_id: FxHashMap<crate::intern::Sym, usize> = sim
-        .organisms
-        .iter()
-        .enumerate()
-        .filter(|(_, o)| o.alive)
-        .map(|(i, o)| (o.id, i))
-        .collect();
+    let org_idx_by_id = crate::sim::test_support::living_index(&sim.organisms);
     let mut lineage_members = lineage_member_index(&sim.organisms);
     sim.tick_organism(
         0,
@@ -342,13 +333,7 @@ fn lonely_org_with_nearby_friend_walks_toward_them() {
     let spatial2 = SpatialIndex::build(&sim.organisms, 10);
     let animal_spatial2 = SpatialIndex::build_animals(sim.wildlife.animals(), 10);
     let mut buffers2 = TickBuffers::new();
-    let org_idx_by_id2: FxHashMap<crate::intern::Sym, usize> = sim
-        .organisms
-        .iter()
-        .enumerate()
-        .filter(|(_, o)| o.alive)
-        .map(|(i, o)| (o.id, i))
-        .collect();
+    let org_idx_by_id2 = crate::sim::test_support::living_index(&sim.organisms);
     let mut lineage_members = lineage_member_index(&sim.organisms);
     sim.tick_organism(
         0,
@@ -398,7 +383,7 @@ fn a_new_tribe_leaves_as_a_band_on_one_journey() {
     sim.organisms[founder].age = 1200;
     sim.organism_columns.sync_from(&sim.organisms);
 
-    sim.fork_new_tribe(founder, 40, 40);
+    crate::sim::people::spawn::fork_new_tribe(&mut sim, founder, 40, 40);
     assert_eq!(
         sim.organisms[kin[0]].lineage_id, old,
         "a child was recruited as a founding adult"

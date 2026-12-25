@@ -392,7 +392,7 @@ pub fn check_earned_attributes(org: &mut Organism) -> bool {
     }
 
     // ── Life milestones ───────────────────────────────────
-    if org.is_elder {
+    if org.office.is_elder() {
         attrs.insert("elder".into());
     }
     if org.age > 1800 {
@@ -529,7 +529,7 @@ pub fn check_earned_attributes(org: &mut Organism) -> bool {
         attrs.remove("wasting");
     }
     // Old-age decay
-    if org.is_elder && org.health < 0.35 && org.sleep_debt > 0.4 {
+    if org.office.is_elder() && org.health < 0.35 && org.sleep_debt > 0.4 {
         attrs.insert("withered".into());
     }
     // Orphaned: logged as child, parent died while young
@@ -624,7 +624,7 @@ pub fn check_earned_attributes(org: &mut Organism) -> bool {
     if attrs.contains("farmer") && attrs.contains("cultivator") && attrs.contains("irrigator") {
         attrs.insert("master-farmer".into());
     }
-    if attrs.contains("wise") && attrs.contains("storyteller") && org.is_elder {
+    if attrs.contains("wise") && attrs.contains("storyteller") && org.office.is_elder() {
         attrs.insert("keeper-of-lore".into());
     }
     if disc_count >= 10 && attrs.contains("builder") && attrs.contains("farmer") {
@@ -636,7 +636,7 @@ pub fn check_earned_attributes(org: &mut Organism) -> bool {
     if attrs.contains("diplomat") && attrs.contains("trader") {
         attrs.insert("peacemaker".into());
     }
-    if attrs.contains("leader") && org.is_elder && org.children_count >= 2 {
+    if attrs.contains("leader") && org.office.is_elder() && org.children_count >= 2 {
         attrs.insert("chief".into());
     }
     if attrs.contains("healer") && attrs.contains("herbalist") && attrs.contains("alchemist") {

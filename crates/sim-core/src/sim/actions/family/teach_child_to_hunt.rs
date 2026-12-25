@@ -28,7 +28,7 @@ fn ready(o: &Organism, day: u64) -> bool {
         && o.health >= 0.5
         && o.fear_level < 0.4
         && o.water_ticks == 0
-        && o.mounted_vehicle.is_none()
+        && o.travel.mounted_vehicle().is_none()
         && o.journey.is_none()
         && o.work.is_none()
         && !o.skills.dreads(Skill::Hunting)
@@ -170,10 +170,10 @@ mod tests {
         s.tick_count = DAY_LENGTH - 1;
         assert_eq!(teach(&mut s), 0.);
         s.tick_count += DAY_LENGTH / 2;
-        let lessons = s.people.lessons_watched;
+        let lessons = s.people.lessons_watched();
         assert!(teach(&mut s) > 0.);
         assert_eq!(teach(&mut s), 0.);
-        assert_eq!(s.people.lessons_watched, lessons + 1);
+        assert_eq!(s.people.lessons_watched(), lessons + 1);
         assert_eq!(s.organisms[1].skills.level(Skill::Hunting), 0.);
         assert!(s.organisms[2].skills.level(Skill::Hunting) > 0.);
         assert_eq!(s.organisms[2].energy, 0.7);

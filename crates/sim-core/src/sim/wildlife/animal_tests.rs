@@ -1,3 +1,4 @@
+use crate::sim::test_support::grass_patch;
 use crate::world::grid::WorldGrid;
 
 use super::*;
@@ -83,11 +84,7 @@ fn the_frame_says_whether_an_animal_is_tame_hungry_or_hunting() {
 #[test]
 fn a_wolf_leaves_game_beside_people_alone_until_it_starves() {
     let mut grid = WorldGrid::new(7);
-    for x in 30..=70 {
-        for y in 30..=70 {
-            grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut grid, 30..=70, 30..=70);
     let hunt = |energy: f32, people: &[(f32, f32)]| {
         let mut wolf = Animal::new(1, 40.0, 50.0, AnimalKind::Wolf);
         wolf.energy = energy;
@@ -106,11 +103,7 @@ fn a_wolf_leaves_game_beside_people_alone_until_it_starves() {
 #[test]
 fn rabbits_and_deer_flee_the_nearest_wolf_instead_of_wandering_toward_it() {
     let mut grid = WorldGrid::new(7);
-    for x in 45..=55 {
-        for y in 45..=55 {
-            grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut grid, 45..=55, 45..=55);
 
     for kind in [AnimalKind::Rabbit, AnimalKind::Deer] {
         let mut without_wolf = Animal::new(1, 50.0, 50.0, kind);

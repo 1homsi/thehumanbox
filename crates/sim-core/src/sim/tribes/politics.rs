@@ -1,49 +1,38 @@
+use super::eras::Era;
+use super::government::{Government, GovernmentKind, Law, LawKind};
+use super::ports::*;
 use crate::hashing::{FxHashMap as HashMap, FxHashSet as HashSet};
-use crate::sim::nature::world_events::push_event;
-use crate::sim::people::age_stage::AgeStage;
-use crate::sim::settlements::buildings::BuildingKind;
-use crate::sim::settlements::construction::*;
-use crate::sim::simulation::civ_tick::lineage_center;
-use crate::sim::simulation::civ_tick::lineage_era;
-use crate::sim::simulation::civ_tick::lineage_literacy;
-use crate::sim::simulation::civ_tick::lineage_pop;
-use crate::sim::simulation::Simulation;
-use crate::sim::tribes::eras::Era;
-use crate::sim::tribes::government::{Government, GovernmentKind, Law, LawKind};
 
 /// Extra goodwill an alliance takes between peoples without a word in common.
 const STRANGE_TONGUE: f32 = 0.12;
 
-pub(crate) fn tick_diplomacy(sim: &mut Simulation) {
+pub(crate) fn tick_diplomacy(sim: &mut impl World) {
     use crate::intern::Sym;
-    use crate::sim::war::warfare::{
-        establish_treaty_from, has_active_battle_between, has_active_treaty_between, TreatyKind,
-    };
-    let tick = sim.tick_count;
+    let tick = sim.now();
     let mut sums: HashMap<(Sym, Sym), (f32, u32)> = HashMap::default();
-    for o in sim.organisms.iter().filter(|o| o.alive) {
-        for (other, att) in o.conflict.attitudes().iter() {
-            if other == &o.lineage_id {
+    for o in sim.people().iter().filter(|o| o.alive()) {
+        for (other, att) in o.attitudes().iter() {
+            if other == &o.lineage_id() {
                 continue;
             }
-            let e = sums.entry((o.lineage_id, *other)).or_insert((0.0, 0));
+            let e = sums.entry((o.lineage_id(), *other)).or_insert((0.0, 0));
             e.0 += *att;
             e.1 += 1;
         }
     }
     let avg = |a: Sym, b: Sym| -> Option<f32> { sums.get(&(a, b)).map(|(s, n)| s / *n as f32) };
     let mut lineages: Vec<Sym> = sim
-        .organisms
+        .people()
         .iter()
-        .filter(|o| o.alive)
-        .map(|o| o.lineage_id)
+        .filter(|o| o.alive())
+        .map(|o| o.lineage_id())
         .collect::<HashSet<_>>()
         .into_iter()
         .collect();
     lineages.sort();
     let nations: Vec<Option<u32>> = lineages
         .iter()
-        .map(|l| sim.tribes.crowns.nation_of.get(l.as_str()).copied())
+        .map(|l| sim.tribes().crowns.nation_of.get(l.as_str()).copied())
         .collect();
     let mut formed = 0;
     for i in 0..lineages.len() {
@@ -53,69 +42,55 @@ pub(crate) fn tick_diplomacy(sim: &mut Simulation) {
             }
             let (a, b) = (lineages[i], lineages[j]);
             let same_side = a == b || matches!((nations[i], nations[j]), (Some(x), Some(y)) if x == y);
-            if has_active_treaty_between(sim.war.treaties(), a, b, tick)
-                || has_active_battle_between(sim.war.battles(), &a, &b)
-                || same_side
-            {
+            if sim.bound(a, b, tick) || sim.clashing(&a, &b) || same_side {
                 continue;
             }
             let (ab, ba) = (avg(a, b), avg(b, a));
-            if ab.is_none() && ba.is_none() && sim.war.diplomacy().relations.memories(&a, &b).is_empty() {
+            if ab.is_none() && ba.is_none() && !sim.has_history(&a, &b) {
                 continue;
             }
             let opinion = sim
                 .opinion_with_mood(&a, &b, ab.unwrap_or(0.0))
                 .min(sim.opinion_with_mood(&b, &a, ba.unwrap_or(0.0)));
             // Peoples who cannot follow each other need more goodwill to come to terms.
-            if opinion <= 0.35
-                || opinion
-                    <= 0.35
-                        + STRANGE_TONGUE * (1.0 - crate::sim::culture::tongues::understanding(sim, &a, &b))
-            {
+            if opinion <= 0.35 || opinion <= 0.35 + STRANGE_TONGUE * (1.0 - sim.understanding(&a, &b)) {
                 continue;
             }
-            if !establish_treaty_from(
-                (&mut sim.war, &mut sim.organisms),
-                &a,
-                &b,
-                TreatyKind::Alliance,
-                tick,
-                tick.saturating_add(12_000),
-            ) {
+            if !sim.alliance(&a, &b, tick, tick.saturating_add(12_000)) {
                 continue;
             }
             let na = sim
-                .tribes
+                .tribes()
                 .lineage_names
                 .get(a.as_str())
                 .cloned()
                 .unwrap_or_else(|| a.to_string());
             let nb = sim
-                .tribes
+                .tribes()
                 .lineage_names
                 .get(b.as_str())
                 .cloned()
                 .unwrap_or_else(|| b.to_string());
             let line = format!("\u{1F91D} {} and {} forged an alliance.", na, nb);
-            push_event(&mut sim.events, tick, "treaty", "world", &line);
+            sim.event(tick, "treaty", Who::Named("world"), &line);
             sim.add_headline((tick, line));
             formed += 1;
         }
     }
 }
 
-pub(crate) fn tick_dynasty_watch(sim: &mut Simulation) {
+pub(crate) fn tick_dynasty_watch(sim: &mut impl World) {
     let mut pop_now: HashMap<String, u32> = HashMap::default();
-    for o in sim.organisms.iter().filter(|o| o.alive) {
-        *pop_now.entry(o.lineage_id.to_string()).or_insert(0) += 1;
+    for o in sim.people().iter().filter(|o| o.alive()) {
+        *pop_now.entry(o.lineage_id().to_string()).or_insert(0) += 1;
     }
-    let tick = sim.tick_count;
-    let tracked: Vec<String> = sim.tribes.lineage_peak_pop.keys().cloned().collect();
+    let tick = sim.now();
+    let tracked: Vec<String> = sim.tribes().lineage_peak_pop.keys().cloned().collect();
     for lid in tracked {
-        let peak = sim.tribes.lineage_peak_pop.get(&lid).copied().unwrap_or(0);
+        let peak = sim.tribes().lineage_peak_pop.get(&lid).copied().unwrap_or(0);
         if pop_now.get(&lid).copied().unwrap_or(0) == 0 && peak >= 8 {
             let name = sim
-                .tribes
+                .tribes()
                 .lineage_names
                 .get(&lid)
                 .cloned()
@@ -124,13 +99,13 @@ pub(crate) fn tick_dynasty_watch(sim: &mut Simulation) {
                 "\u{1F480} The {} dynasty has died out, after rising to {} strong.",
                 name, peak
             );
-            push_event(&mut sim.events, tick, "milestone", "world", &line);
+            sim.event(tick, "milestone", Who::Named("world"), &line);
             sim.add_headline((tick, line));
-            sim.tribes.lineage_peak_pop.swap_remove(&lid);
+            sim.tribes_mut().lineage_peak_pop.swap_remove(&lid);
         }
     }
     for (lid, n) in pop_now {
-        let e = sim.tribes.lineage_peak_pop.entry(lid).or_insert(0);
+        let e = sim.tribes_mut().lineage_peak_pop.entry(lid).or_insert(0);
         if n > *e {
             *e = n;
         }
@@ -149,61 +124,61 @@ pub(crate) fn seat_building_for(gov_kind: &str) -> Option<BuildingKind> {
     }
 }
 
-pub(crate) fn tick_governments(sim: &mut Simulation) {
+pub(crate) fn tick_governments(sim: &mut impl World) {
+    let now = sim.now();
     // Sorted: `pick_leaders` (called below) rolls for coups against
     // `sim.rng`, so HashSet order decided who became monarch.
     let mut lineages: Vec<String> = sim
-        .organisms
+        .people()
         .iter()
-        .filter(|o| o.alive)
-        .map(|o| o.lineage_id.to_string())
+        .filter(|o| o.alive())
+        .map(|o| o.lineage_id().to_string())
         .collect::<HashSet<_>>()
         .into_iter()
         .collect();
     lineages.sort();
     let alive_set: HashSet<&str> = lineages.iter().map(|s| s.as_str()).collect();
-    sim.tribes
+    sim.tribes_mut()
         .governments
         .retain(|k, _| alive_set.contains(k.as_str()));
     for lid in &lineages {
-        let pop = lineage_pop(sim, lid);
+        let pop = sim.lineage_pop(lid);
         if pop < 3 {
             continue;
         }
-        let era = lineage_era(sim, lid);
-        let literacy_avg = lineage_literacy(sim, lid);
+        let era = sim.lineage_era(lid);
+        let literacy_avg = sim.lineage_literacy(lid);
         let mut target_kind = Government::pick_kind_for(era, pop, literacy_avg);
-        let existing = sim.tribes.governments.get(lid).map(|g| g.kind);
+        let existing = sim.tribes().governments.get(lid).map(|g| g.kind);
         // A small band keeps the chief it has while the chief lives (one the gods crowned, or a
         // chiefdom whose numbers fell): it only falls back to a leaderless band once the chief is gone.
         if target_kind == GovernmentKind::Tribal && existing == Some(GovernmentKind::Chiefdom) {
             let chief = sim
-                .tribes
+                .tribes()
                 .governments
                 .get(lid)
                 .and_then(|g| g.leader_id.as_deref());
-            if chief.is_some_and(|id| sim.organisms.iter().any(|o| o.alive && o.id == id)) {
+            if chief.is_some_and(|id| sim.people().iter().any(|o| o.alive() && o.id() == id)) {
                 target_kind = GovernmentKind::Chiefdom;
             }
         }
         if existing != Some(target_kind) {
-            if let Some(government) = sim.tribes.governments.get_mut(lid) {
-                government.transition_to(target_kind, sim.tick_count);
+            if let Some(government) = sim.tribes_mut().governments.get_mut(lid) {
+                government.transition_to(target_kind, now);
             } else {
-                let government = Government::new(lid.clone(), target_kind, sim.tick_count);
-                sim.tribes.governments.insert(lid.clone(), government);
+                let government = Government::new(lid.clone(), target_kind, sim.now());
+                sim.tribes_mut().governments.insert(lid.clone(), government);
             }
-            push_event(
-                &mut sim.events,
-                sim.tick_count,
+            sim.event(
+                sim.now(),
                 "government_changed",
-                lid,
+                Who::Named(lid),
                 &format!("formed a {}", target_kind.name()),
             );
-            let tick = sim.tick_count;
+            let tick = sim.now();
             let entry_msg = format!("our tribe became a {}", target_kind.name());
-            for o in sim.organisms.iter_mut() {
-                if !o.alive || &o.lineage_id != lid {
+            for o in sim.people_mut().iter_mut() {
+                if !o.alive() || &o.lineage_id() != lid {
                     continue;
                 }
                 o.log_life(tick, "civ", entry_msg.clone());
@@ -213,21 +188,17 @@ pub(crate) fn tick_governments(sim: &mut Simulation) {
         // a real construction project. Retry on later government ticks when
         // the lineage initially lacks materials instead of granting it free.
         if let Some(seat) = seat_building_for(target_kind.name()) {
-            let already = sim
-                .settlements
-                .buildings
-                .iter()
-                .any(|b| b.kind == seat && b.owner_lineage.as_deref() == Some(lid.as_str()));
-            let (cx, cy) = lineage_center(sim, lid);
+            let already = sim.seat_exists(seat, lid);
+            let (cx, cy) = sim.lineage_center(lid);
             if !already && (cx != 0 || cy != 0) {
-                try_start_building(sim, lid, seat, cx, cy);
+                sim.start_seat(lid, seat, cx, cy);
             }
         }
     }
     for lid in &lineages {
-        let era = lineage_era(sim, lid);
-        let tick = sim.tick_count;
-        if let Some(g) = sim.tribes.governments.get_mut(lid) {
+        let era = sim.lineage_era(lid);
+        let tick = sim.now();
+        if let Some(g) = sim.tribes_mut().governments.get_mut(lid) {
             try_enact_law(g, era, tick);
         }
     }
@@ -268,22 +239,22 @@ pub(crate) fn try_enact_law(g: &mut Government, era: Era, tick: u64) {
     }
 }
 
-pub(crate) fn tick_leader_influence(sim: &mut Simulation) {
+pub(crate) fn tick_leader_influence(sim: &mut impl World) {
     let leader_attitudes: crate::hashing::FxHashMap<String, Vec<(String, f32)>> = {
         let mut out: crate::hashing::FxHashMap<String, Vec<(String, f32)>> =
             crate::hashing::FxHashMap::default();
-        for o in sim.organisms.iter() {
-            if !o.alive || !o.is_leader {
+        for o in sim.people().iter() {
+            if !o.alive() || !o.office().is_leader() {
                 continue;
             }
             let mut entries: Vec<(String, f32)> = Vec::new();
-            for (lid, &att) in o.conflict.attitudes().iter() {
+            for (lid, &att) in o.attitudes().iter() {
                 if att.abs() > 0.05 {
                     entries.push((lid.to_string(), att));
                 }
             }
             if !entries.is_empty() {
-                out.insert(o.lineage_id.to_string(), entries);
+                out.insert(o.lineage_id().to_string(), entries);
             }
         }
         out
@@ -291,24 +262,18 @@ pub(crate) fn tick_leader_influence(sim: &mut Simulation) {
     if leader_attitudes.is_empty() {
         return;
     }
-    for o in sim.organisms.iter_mut() {
-        if !o.alive || o.is_leader {
+    for o in sim.people_mut().iter_mut() {
+        if !o.alive() || o.office().is_leader() {
             continue;
         }
-        let Some(entries) = leader_attitudes.get(o.lineage_id.as_str()) else {
+        let Some(entries) = leader_attitudes.get(o.lineage_id().as_str()) else {
             continue;
         };
         for (target_lid, leader_att) in entries.iter() {
-            let cur = o
-                .conflict
-                .attitudes()
-                .get(target_lid.as_str())
-                .copied()
-                .unwrap_or(0.0);
+            let cur = o.attitudes().get(target_lid.as_str()).copied().unwrap_or(0.0);
             let diff = leader_att - cur;
             let new_val = cur + diff * 0.10;
-            o.conflict
-                .feel(target_lid.clone().into(), new_val.clamp(-1.0, 1.0));
+            o.feel(target_lid.clone().into(), new_val.clamp(-1.0, 1.0));
         }
     }
 }
@@ -318,14 +283,14 @@ const MIN_PROPERTIED_VOTERS: usize = 3;
 
 /// Who votes in an election: every grown person under universal suffrage, before it only those with some
 /// wealth of their own (unless they are too few to choose a leader).
-fn franchise(sim: &Simulation, grown: &[(usize, f32)], universal: bool) -> Vec<usize> {
+fn franchise(sim: &impl World, grown: &[(usize, f32)], universal: bool) -> Vec<usize> {
     let everyone = grown.iter().map(|&(i, _)| i);
     if universal {
         return everyone.collect();
     }
     let propertied: Vec<usize> = everyone
         .clone()
-        .filter(|&i| sim.organisms[i].wealth > 1)
+        .filter(|&i| sim.people()[i].wealth() > 1)
         .collect();
     if propertied.len() < MIN_PROPERTIED_VOTERS {
         return everyone.collect();
@@ -333,37 +298,34 @@ fn franchise(sim: &Simulation, grown: &[(usize, f32)], universal: bool) -> Vec<u
     propertied
 }
 
-pub(crate) fn pick_leaders(sim: &mut Simulation, lineages: &[String]) {
+pub(crate) fn pick_leaders(sim: &mut impl World, lineages: &[String]) {
     use rand::RngExt;
     let mut announcements: Vec<(u64, String)> = Vec::new();
-    let tick = sim.tick_count;
+    let tick = sim.now();
 
     // Single O(n) pass: clear every leader flag and bucket eligible
     // (adult/elder) candidates by lineage, instead of re-scanning the whole
     // organism list once per lineage.
     let mut candidates_by_lineage: HashMap<String, Vec<(usize, f32)>> = HashMap::default();
-    for i in 0..sim.organisms.len() {
-        let o = &mut sim.organisms[i];
-        o.is_leader = false;
-        if !o.alive {
+    for i in 0..sim.people().len() {
+        let o = &mut sim.people_mut()[i];
+        o.office_mut().lead(false);
+        if !o.alive() {
             continue;
         }
         let stage = o.age_stage();
         if stage != AgeStage::Adult && stage != AgeStage::Elder {
             continue;
         }
-        let score = o.traits.social_tendency
-            + o.traits.memory_strength
-            + o.traits.curiosity
-            + (o.knowledge.literacy() * 0.5);
+        let score = o.social_tendency() + o.memory_strength() + o.curiosity() + (o.literacy() * 0.5);
         candidates_by_lineage
-            .entry(o.lineage_id.to_string())
+            .entry(o.lineage_id().to_string())
             .or_default()
             .push((i, score));
     }
 
     for lid in lineages {
-        let Some(g) = sim.tribes.governments.get(lid) else {
+        let Some(g) = sim.tribes().governments.get(lid) else {
             continue;
         };
         let kind = g.kind;
@@ -384,20 +346,20 @@ pub(crate) fn pick_leaders(sim: &mut Simulation, lineages: &[String]) {
 
         let prev_leader_alive = prev_leader_id
             .as_ref()
-            .map(|pid| candidates.iter().any(|c| &sim.organisms[c.0].id == pid))
+            .map(|pid| candidates.iter().any(|c| &sim.people()[c.0].id() == pid))
             .unwrap_or(false);
 
         // A living monarch reigns until death — but may be toppled in a coup.
         let coup = prev_leader_alive
             && kind.is_hereditary()
             && candidates.len() > 1
-            && sim.rng.random::<f32>() < 0.02;
+            && sim.draws().random::<f32>() < 0.02;
 
         let mut primary_idx = candidates[0].0;
         let mut event: Option<&str> = None;
         if prev_leader_alive && !coup {
             if let Some(pid) = &prev_leader_id {
-                if let Some(c) = candidates.iter().find(|c| &sim.organisms[c.0].id == pid) {
+                if let Some(c) = candidates.iter().find(|c| &sim.people()[c.0].id() == pid) {
                     primary_idx = c.0;
                 }
             }
@@ -406,7 +368,7 @@ pub(crate) fn pick_leaders(sim: &mut Simulation, lineages: &[String]) {
             if let Some(c) = candidates.iter().find(|c| {
                 prev_leader_id
                     .as_ref()
-                    .is_none_or(|p| sim.organisms[c.0].id != *p)
+                    .is_none_or(|p| sim.people()[c.0].id() != *p)
             }) {
                 primary_idx = c.0;
             }
@@ -416,8 +378,8 @@ pub(crate) fn pick_leaders(sim: &mut Simulation, lineages: &[String]) {
             if kind.is_hereditary() {
                 if let Some(pid) = &prev_leader_id {
                     let heir = candidates.iter().find(|c| {
-                        let o = &sim.organisms[c.0];
-                        o.parent_id == *pid || o.father_id.as_deref() == Some(pid.as_str())
+                        let o = &sim.people()[c.0];
+                        o.parent_id() == *pid || o.father_id() == Some(pid.as_str())
                     });
                     if let Some(h) = heir {
                         primary_idx = h.0;
@@ -447,14 +409,14 @@ pub(crate) fn pick_leaders(sim: &mut Simulation, lineages: &[String]) {
                 let challenger = candidates.iter().find(|c| c.0 != incumbent).unwrap().0;
                 if campaign {
                     for i in [incumbent, challenger] {
-                        let candidate = &mut sim.organisms[i];
-                        let pitch = if candidate.wealth <= 1 {
+                        let candidate = &mut sim.people_mut()[i];
+                        let pitch = if candidate.wealth() <= 1 {
                             "campaigning for household relief"
                         } else {
                             "campaigning for public works"
                         };
                         candidate.think(pitch, tick);
-                        push_event(&mut sim.events, tick, "campaign", &candidate.name, pitch);
+                        sim.event(tick, "campaign", Who::Person(i), pitch);
                     }
                 }
                 if vote {
@@ -464,18 +426,18 @@ pub(crate) fn pick_leaders(sim: &mut Simulation, lineages: &[String]) {
                     let votes = voters
                         .iter()
                         .filter(|&&i| {
-                            let voter = &sim.organisms[i];
+                            let voter = &sim.people()[i];
                             let support = |j: usize, base: f32| {
-                                let person = &sim.organisms[j];
-                                let affinity = if (person.wealth <= 1) == (voter.wealth <= 1) {
+                                let person = &sim.people()[j];
+                                let affinity = if (person.wealth() <= 1) == (voter.wealth() <= 1) {
                                     0.35
                                 } else {
                                     0.
                                 };
                                 base * 0.25
                                     + voter
-                                        .org_trust
-                                        .get(person.id.as_str())
+                                        .trust()
+                                        .get(person.id().as_str())
                                         .copied()
                                         .unwrap_or_default()
                                     + affinity
@@ -486,13 +448,12 @@ pub(crate) fn pick_leaders(sim: &mut Simulation, lineages: &[String]) {
                     if votes * 2 > voters.len() {
                         primary_idx = challenger;
                     }
-                    let winner = &sim.organisms[primary_idx];
+
                     let count = votes.max(voters.len() - votes);
-                    push_event(
-                        &mut sim.events,
+                    sim.event(
                         tick,
                         "election",
-                        &winner.name,
+                        Who::Person(primary_idx),
                         &format!("won {count} of {} votes", voters.len()),
                     );
                 }
@@ -505,167 +466,46 @@ pub(crate) fn pick_leaders(sim: &mut Simulation, lineages: &[String]) {
             .filter(|&i| i != primary_idx)
             .take(want.saturating_sub(1))
             .collect();
-        let leader_id = sim.organisms[primary_idx].id;
+        let leader_id = sim.people()[primary_idx].id();
 
-        sim.organisms[primary_idx].is_leader = true;
+        sim.people_mut()[primary_idx].office_mut().lead(true);
         for &ci in &council_idx {
-            sim.organisms[ci].is_leader = true;
+            sim.people_mut()[ci].office_mut().lead(true);
         }
         let council_ids: Vec<String> = council_idx
             .iter()
-            .map(|&i| sim.organisms[i].id.to_string())
+            .map(|&i| sim.people()[i].id().to_string())
             .collect();
 
         if let Some(verb) = event {
             let lname = sim
-                .tribes
+                .tribes()
                 .lineage_names
                 .get(lid)
                 .cloned()
                 .unwrap_or_else(|| lid.clone());
-            let leader_name = sim.organisms[primary_idx].name.clone();
+            let leader_name = sim.people()[primary_idx].name().to_string();
             announcements.push((
                 tick,
                 format!("\u{1F451} {} of the {} {}.", leader_name, lname, verb),
             ));
         }
 
-        if let Some(g) = sim.tribes.governments.get_mut(lid) {
+        if let Some(g) = sim.tribes_mut().governments.get_mut(lid) {
             g.leader_id = Some(leader_id.to_string());
             g.council_ids = council_ids;
         }
     }
     for (t, line) in announcements {
-        push_event(&mut sim.events, t, "government_changed", "world", &line);
+        sim.event(t, "government_changed", Who::Named("world"), &line);
         sim.add_headline((t, line));
     }
 }
 
 #[cfg(test)]
-mod election_tests {
-    use super::*;
-    #[test]
-    fn challengers_need_a_majority_and_must_wait_for_election_day() {
-        let mut sim = Simulation::new(71);
-        sim.organisms.truncate(5);
-        for o in &mut sim.organisms {
-            o.lineage_id = "clan".into();
-            o.alive = true;
-            o.age = 2000;
-            o.max_age = 4000;
-            o.wealth = 2;
-            o.traits.social_tendency = 0.3;
-            o.traits.memory_strength = 0.3;
-            o.traits.curiosity = 0.3;
-            o.knowledge.set_literacy(0.);
-        }
-        let incumbent = sim.organisms[0].id;
-        let challenger = sim.organisms[1].id;
-        sim.organisms[1].traits.social_tendency = 0.9;
-        for o in &mut sim.organisms {
-            o.org_trust.insert(challenger.to_string(), 1.);
-        }
-        let mut gov = Government::new("clan".into(), GovernmentKind::Republic, 0);
-        gov.leader_id = Some(incumbent.to_string());
-        sim.tribes.governments.insert("clan".into(), gov);
-        sim.tick_count = crate::sim::cosmos::YEAR_LENGTH_TICKS - crate::sim::cosmos::DAY_LENGTH;
-        pick_leaders(&mut sim, &["clan".into()]);
-        assert_eq!(
-            sim.tribes.governments["clan"].leader_id.as_deref(),
-            Some(incumbent.as_str())
-        );
-        assert_eq!(sim.events.iter().filter(|e| e.etype == "campaign").count(), 2);
-        sim.tick_count += crate::sim::cosmos::DAY_LENGTH;
-        pick_leaders(&mut sim, &["clan".into()]);
-        assert_eq!(
-            sim.tribes.governments["clan"].leader_id.as_deref(),
-            Some(challenger.as_str())
-        );
-        assert!(sim.events.iter().any(|e| e.etype == "election"));
-    }
-
-    /// Three people of means trust the incumbent and four poor ones the challenger; who wins the election?
-    fn winner(suffrage: bool) -> (bool, String) {
-        let mut sim = Simulation::new(71);
-        sim.organisms = (0..7)
-            .map(|i| {
-                let mut o = crate::organism::organism::Organism::new(
-                    format!("voter{i}"),
-                    String::new(),
-                    0.0,
-                    0.0,
-                    0,
-                    String::new(),
-                    "clan",
-                    4000,
-                    Default::default(),
-                );
-                o.age = 2000;
-                o.wealth = if i < 3 { 9 } else { 0 };
-                let choice = if i < 3 { "voter0" } else { "voter3" };
-                o.org_trust.insert(choice.to_string(), 1.0);
-                o
-            })
-            .collect();
-        sim.organisms[3].traits.social_tendency += 0.1;
-        let mut government = Government::new("clan".into(), GovernmentKind::Republic, 0);
-        government.leader_id = Some("voter0".into());
-        if suffrage {
-            government.laws.push(Law {
-                kind: LawKind::Suffrage,
-                enacted_tick: 0,
-            });
-        }
-        sim.tribes.governments.insert("clan".into(), government);
-        sim.tick_count = crate::sim::cosmos::YEAR_LENGTH_TICKS;
-        pick_leaders(&mut sim, &["clan".into()]);
-        let election = sim.events.iter().find(|e| e.etype == "election").expect("held");
-        let changed = sim.tribes.governments["clan"].leader_id.as_deref() == Some("voter3");
-        (changed, election.detail.clone())
-    }
-
-    #[test]
-    fn suffrage_gives_the_poor_a_vote() {
-        assert_eq!(winner(false), (false, "won 3 of 3 votes".to_string()));
-        assert_eq!(winner(true), (true, "won 4 of 7 votes".to_string()));
-    }
-}
+#[path = "politics_election_tests.rs"]
+mod election_tests;
 
 #[cfg(test)]
-mod language_tests {
-    use super::*;
-
-    /// Two friendly peoples without a word in common.
-    fn friendly_strangers(goodwill: f32) -> Simulation {
-        let mut sim = Simulation::new(94);
-        sim.organisms.truncate(8);
-        sim.war.clear_treaties();
-        for (i, o) in sim.organisms.iter_mut().enumerate() {
-            o.alive = true;
-            o.lineage_id = if i < 4 { "river".into() } else { "hill".into() };
-            o.conflict.forget_all();
-            let other = if i < 4 { "hill" } else { "river" };
-            o.conflict
-                .feel(other.into(), goodwill / crate::sim::war::relations::MOOD_SHARE);
-        }
-        crate::sim::culture::tongues::speak_apart(&mut sim);
-        sim
-    }
-
-    #[test]
-    fn an_interpreter_brings_the_same_two_peoples_to_a_treaty_sooner() {
-        let mut sim = friendly_strangers(0.44);
-        tick_diplomacy(&mut sim);
-        assert!(sim.war.treaties().is_empty(), "they cannot follow each other yet");
-        sim.organisms[0].heritage.learn_tongue("hill".into(), 1.0);
-        tick_diplomacy(&mut sim);
-        assert_eq!(sim.war.treaties().len(), 1);
-    }
-
-    #[test]
-    fn enough_goodwill_needs_no_common_language() {
-        let mut sim = friendly_strangers(0.55);
-        tick_diplomacy(&mut sim);
-        assert_eq!(sim.war.treaties().len(), 1);
-    }
-}
+#[path = "politics_language_tests.rs"]
+mod language_tests;

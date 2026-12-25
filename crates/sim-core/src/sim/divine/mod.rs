@@ -1,7 +1,7 @@
 //! The player as a god: prayers, wards, goals and the powers that need rest.
 
-mod state;
-pub use state::Divine;
+include!("state.rs");
+pub(crate) mod ports;
 
 pub mod goals;
 pub mod peril;

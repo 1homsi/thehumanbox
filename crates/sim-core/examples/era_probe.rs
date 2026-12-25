@@ -9,17 +9,12 @@ fn main() {
         let mut parties = std::collections::BTreeSet::new();
         for _ in 0..400 {
             sim.tick_n(600);
-            for m in &sim.farming.land().migrations {
+            for m in sim.settlements.migrations() {
                 if m.cause.name() == "settlement" {
                     parties.insert(m.id);
                 }
             }
-            let Some((&owner, &era)) = sim
-                .tribes
-                .lineage_eras
-                .iter()
-                .max_by_key(|(l, e)| (**e, l.as_str()))
-            else {
+            let Some((&owner, &era)) = sim.tribes.eras().iter().max_by_key(|(l, e)| (**e, l.as_str())) else {
                 break;
             };
             if sim.tick_count.is_multiple_of(12_000) {
@@ -31,7 +26,7 @@ fn main() {
                         .clone()
                         .filter(|o| {
                             matches!(
-                                o.specialty.as_deref(),
+                                o.belongings.specialty(),
                                 Some(
                                     "scholar"
                                         | "teacher"
@@ -48,7 +43,7 @@ fn main() {
                         .count();
                     let sites = sim
                         .settlements
-                        .buildings
+                        .buildings()
                         .iter()
                         .filter(|b| b.owner_lineage == Some(owner) && b.is_operational())
                         .map(|b| b.kind.name())
@@ -72,7 +67,12 @@ fn main() {
                     }
                 }
                 let alive = sim.organisms.iter().filter(|o| o.alive).count();
-                let plots = sim.settlements.buildings.iter().filter(|b| !b.decorative).count();
+                let plots = sim
+                    .settlements
+                    .buildings()
+                    .iter()
+                    .filter(|b| !b.decorative)
+                    .count();
                 let residents = sim
                     .organisms
                     .iter()
@@ -80,7 +80,7 @@ fn main() {
                     .count();
                 let projects = sim
                     .settlements
-                    .buildings
+                    .buildings()
                     .iter()
                     .filter(|b| !b.decorative && b.owner_lineage == Some(owner) && !b.is_complete())
                     .count();
@@ -97,7 +97,7 @@ fn main() {
             previous = era;
             let roads = sim
                 .transport
-                .road_net
+                .roads()
                 .edges
                 .iter()
                 .filter(|r| {
@@ -109,7 +109,7 @@ fn main() {
                 })
                 .count();
             let tiles = sim.grid.road.iter().filter(|&&r| r == 1).count();
-            println!("seed={seed} tick={} tribe={owner} era={} paved={roads} tracks={tiles} expeditions={} settlements={}",sim.tick_count,era.name(),parties.len(),sim.farming.land().stats.settled);
+            println!("seed={seed} tick={} tribe={owner} era={} paved={roads} tracks={tiles} expeditions={} settlements={}",sim.tick_count,era.name(),parties.len(),sim.settlements.migration_stats().settled);
             if era == Era::Space {
                 assert!(roads > 0);
                 for k in [
@@ -122,7 +122,7 @@ fn main() {
                 ] {
                     assert!(
                         sim.settlements
-                            .buildings
+                            .buildings()
                             .iter()
                             .any(|b| b.owner_lineage == Some(owner)
                                 && b.is_operational()

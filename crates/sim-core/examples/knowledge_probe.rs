@@ -314,7 +314,7 @@ fn main() {
             |o: &sim_core::organism::organism::Organism, what: &str| o.knowledge.discoveries().contains(what);
         let buildings = |kinds: &[&str]| {
             sim.settlements
-                .buildings
+                .buildings()
                 .iter()
                 .filter(|b| b.is_operational() && kinds.contains(&b.kind.name()))
                 .count()
@@ -335,7 +335,7 @@ fn main() {
             "tribes_writing": held.iter().filter(|(_, k)| k.iter().any(|&d| discovery_name(d) == "writing")).count(),
             "tribes_bronze_on": held.keys().filter(|t| sim.era(t) >= sim_core::sim::tribes::eras::Era::Bronze).count(),
             "schools": buildings(&["school"]), "libraries": buildings(&["library", "scribe", "university", "book_store", "bookstore"]),
-            "scholars": grown.iter().filter(|o| matches!(o.specialty.as_deref(), Some("scholar" | "teacher" | "scribe" | "professor"))).count(),
+            "scholars": grown.iter().filter(|o| matches!(o.belongings.specialty(), Some("scholar" | "teacher" | "scribe" | "professor"))).count(),
         });
         for (name, value) in more.as_object().into_iter().flatten() {
             row[name.as_str()] = value.clone();

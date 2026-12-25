@@ -1,22 +1,22 @@
 use super::*;
 
-pub(crate) fn apply_repairs(sim: &mut Simulation, exposed: &HashSet<usize>) {
+pub(crate) fn apply_repairs(world: &mut impl World, exposed: &HashSet<usize>) {
     let mut assigned_workers = HashSet::default();
     let mut restored_events = Vec::new();
-    let living_lineages: HashSet<String> = sim
-        .organisms
+    let living_lineages: HashSet<String> = world
+        .people()
         .iter()
-        .filter(|o| o.alive)
-        .map(|o| o.lineage_id.to_string())
+        .filter(|o| o.alive())
+        .map(|o| o.lineage_id().to_string())
         .collect();
-    let orphans = crate::sim::transport::networks::orphans(sim);
+    let orphans = world.orphans();
     let mut crews: Option<RepairCrews> = None;
 
-    for building_index in 0..sim.settlements.buildings.len() {
+    for building_index in 0..world.settlements().buildings.len() {
         if exposed.contains(&building_index) {
             continue;
         }
-        let building = &sim.settlements.buildings[building_index];
+        let building = &world.settlements().buildings[building_index];
         if !building.is_complete()
             || building.decorative
             || !building.is_damaged()
@@ -36,19 +36,13 @@ pub(crate) fn apply_repairs(sim: &mut Simulation, exposed: &HashSet<usize>) {
                 .is_none_or(|owner| !living_lineages.contains(owner.as_str()));
         let (x, y, kind) = (building.x, building.y, building.kind);
         let funded = building.owner_lineage.is_some_and(|owner| {
-            sim.economy.in_recession(owner.as_str())
-                && sim
-                    .tribes
-                    .governments
-                    .get(owner.as_str())
-                    .is_some_and(|g| g.treasury > 5)
+            world.in_recession(owner.as_str())
+                && world.treasury(owner.as_str()).is_some_and(|coins| coins > 5)
         }) && !reclaimable;
         let applicant = |index: usize| {
-            funded
-                && crate::sim::adapters::economy::seeks_work(&sim.organisms[index])
-                && sim.organisms[index].wealth < u32::MAX
+            funded && world.people()[index].seeks_work() && world.people()[index].wealth() < u32::MAX
         };
-        let crews = crews.get_or_insert_with(|| RepairCrews::gather(&sim.organisms));
+        let crews = crews.get_or_insert_with(|| RepairCrews::gather(world.people()));
         let Some(worker_index) = crews
             .near(x, y)
             .filter(|&&(index, _, _, _)| !assigned_workers.contains(&index))
@@ -69,20 +63,20 @@ pub(crate) fn apply_repairs(sim: &mut Simulation, exposed: &HashSet<usize>) {
         else {
             continue;
         };
-        let lineage = sim.organisms[worker_index].lineage_id;
+        let lineage = world.people()[worker_index].lineage_id();
         let plan = repair_plan(kind);
         let Some(unit) = plan.next_unit(building.damage_fraction()) else {
             continue;
         };
-        if !pooled_resource_available(sim, &lineage, unit) {
+        if !pooled_resource_available(world, &lineage, unit) {
             continue;
         }
         // Recruiting reach is not working reach. Repairs should create real
         // journeys just like new construction, rather than happen remotely.
         let (width, height) = building.footprint();
-        let worker = &sim.organisms[worker_index];
-        let distance = (worker.x - worker.x.clamp(x as f32, x as f32 + f32::from(width) - 1.0)).abs()
-            + (worker.y - worker.y.clamp(y as f32, y as f32 + f32::from(height) - 1.0)).abs();
+        let worker = &world.people()[worker_index];
+        let distance = (worker.x() - worker.x().clamp(x as f32, x as f32 + f32::from(width) - 1.0)).abs()
+            + (worker.y() - worker.y().clamp(y as f32, y as f32 + f32::from(height) - 1.0)).abs();
         if distance > 3.0 {
             // Check the whole perimeter: a blocked corner needn't close
             // the entire frontage of a factory or airport.
@@ -92,49 +86,44 @@ pub(crate) fn apply_repairs(sim: &mut Simulation, exposed: &HashSet<usize>) {
                 .flat_map(|ty| [(x - 1, ty), (right, ty)])
                 .chain((x..right).flat_map(|tx| [(tx, y - 1), (tx, bottom)]))
                 .filter(|&(tx, ty)| {
-                    let tile = sim.grid.get(tx, ty);
+                    let tile = world.tile(tx, ty);
                     tile.walkable()
                         && !matches!(tile, Tile::Fire | Tile::Water | Tile::Flooded)
-                        && sim.grid.hazard_at(tx, ty) < 0.45
+                        && world.hazard_at(tx, ty) < 0.45
                 })
-                .min_by_key(|&(tx, ty)| (worker.x as i32).abs_diff(tx) + (worker.y as i32).abs_diff(ty));
+                .min_by_key(|&(tx, ty)| (worker.x() as i32).abs_diff(tx) + (worker.y() as i32).abs_diff(ty));
             if let Some(target) = target {
                 assigned_workers.insert(worker_index);
-                let worker = &mut sim.organisms[worker_index];
-                if worker
-                    .journey
-                    .as_ref()
-                    .is_none_or(|journey| journey.target != target)
-                {
-                    worker.begin_journey(
-                        target,
-                        &format!("going to repair a {}", kind.name()),
-                        sim.tick_count,
-                    );
+                let now = world.now();
+                let worker = &mut world.people_mut()[worker_index];
+                if worker.destination() != Some(target) {
+                    worker.begin_journey(target, &format!("going to repair a {}", kind.name()), now);
                 }
             }
             continue;
         }
+        let now = world.now();
         let repair_amount = 1.0 / plan.total_units() as f32;
         let paid = applicant(worker_index);
 
-        consume_pooled_resource(sim, &lineage, unit);
+        consume_pooled_resource(world, &lineage, unit);
         if paid {
-            sim.tribes.governments.get_mut(lineage.as_str()).unwrap().treasury -= 1;
-            sim.organisms[worker_index].wealth += 1;
+            world.spend_treasury(lineage.as_str(), 1);
+            world.people_mut()[worker_index].earn(1);
         }
         assigned_workers.insert(worker_index);
-        sim.organisms[worker_index].energy = (sim.organisms[worker_index].energy - 0.008).max(0.0);
+        let value = (world.people()[worker_index].energy() - 0.008).max(0.0);
+        world.people_mut()[worker_index].set_energy(value);
 
-        sim.organisms[worker_index].thought = if paid {
+        world.people_mut()[worker_index].set_thought(if paid {
             format!("earning a town wage repairing the {}", kind.name())
         } else if reclaimable {
             format!("reclaiming an abandoned {}", kind.name())
         } else {
             format!("repairing our {}", kind.name())
-        };
-        let parent = crate::sim::settlements::town::parent_for(sim, &lineage, x, y);
-        let building = &mut sim.settlements.buildings[building_index];
+        });
+        let parent = parent_for(world, &lineage, x, y);
+        let building = &mut world.settlements_mut().buildings[building_index];
         if reclaimable {
             building.owner_lineage = Some(lineage.to_string().into());
             building.town = parent;
@@ -144,38 +133,28 @@ pub(crate) fn apply_repairs(sim: &mut Simulation, exposed: &HashSet<usize>) {
             // Damage at 100% is independently recognized as a ruin. Latch
             // that state before the first repair so one paid unit cannot make
             // an imported or command-authored ruin operational immediately.
-            building.ruined_at_tick = Some(building.last_damage_tick.unwrap_or(sim.tick_count));
+            building.ruined_at_tick = Some(building.last_damage_tick.unwrap_or(now));
         }
         building.damage = (building.damage_fraction() - repair_amount).max(0.0);
-        building.last_repair_tick = Some(sim.tick_count);
+        building.last_repair_tick = Some(now);
         if was_ruined && building.damage_fraction() <= RUIN_REOPEN_DAMAGE {
             building.ruined_at_tick = None;
             restored_events.push((lineage, kind, x, y));
         }
-        sim.settlements.building_state_revision = sim.settlements.building_state_revision.wrapping_add(1);
+        world.settlements_mut().buildings_changed();
     }
 
     for (lineage, kind, x, y) in restored_events {
-        push_event(
-            &mut sim.events,
-            sim.tick_count,
+        world.event(
             "building_restored",
             &lineage,
             &format!("rebuilt the {} ruins at ({},{})", kind.name(), x, y),
         );
-        let lineage_name = sim
-            .tribes
-            .lineage_names
-            .get(lineage.as_str())
-            .cloned()
-            .unwrap_or(lineage.to_string());
-        sim.add_headline((
-            sim.tick_count,
-            format!(
-                "\u{1F6E0}\u{FE0F} The {} rebuilt their {} from the ruins.",
-                lineage_name,
-                kind.name()
-            ),
+        let lineage_name = world.tribe_name(&lineage, &lineage);
+        world.headline(format!(
+            "\u{1F6E0}\u{FE0F} The {} rebuilt their {} from the ruins.",
+            lineage_name,
+            kind.name()
         ));
     }
 }
@@ -189,13 +168,15 @@ struct RepairCrews {
 }
 
 impl RepairCrews {
-    fn gather(organisms: &[crate::organism::organism::Organism]) -> Self {
+    fn gather(organisms: &[impl Resident]) -> Self {
         let mut cells: crate::hashing::FxHashMap<(i32, i32), Vec<_>> = Default::default();
-        for (index, org) in organisms.iter().enumerate().filter(|(_, org)| can_repair(org)) {
-            cells
-                .entry(Self::cell(org.x, org.y))
-                .or_default()
-                .push((index, org.x, org.y, org.lineage_id));
+        for (index, org) in organisms.iter().enumerate().filter(|(_, org)| can_repair(*org)) {
+            cells.entry(Self::cell(org.x(), org.y())).or_default().push((
+                index,
+                org.x(),
+                org.y(),
+                org.lineage_id(),
+            ));
         }
         Self { cells }
     }

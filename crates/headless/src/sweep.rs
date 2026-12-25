@@ -139,15 +139,9 @@ pub(super) fn run_one_seed(seed: u64, max_ticks: u64) -> SweepResult {
     );
 
     let adherents_total: u32 = sim.culture.religions().iter().map(|r| r.adherents).sum();
-    let era_idx_max = sim
-        .tribes
-        .lineage_eras
-        .values()
-        .map(|e| *e as u32)
-        .max()
-        .unwrap_or(0);
-    let era_idx_sum: u32 = sim.tribes.lineage_eras.values().map(|e| *e as u32).sum();
-    let n_lin = sim.tribes.lineage_eras.len().max(1);
+    let era_idx_max = sim.tribes.eras().values().map(|e| *e as u32).max().unwrap_or(0);
+    let era_idx_sum: u32 = sim.tribes.eras().values().map(|e| *e as u32).sum();
+    let n_lin = sim.tribes.eras().len().max(1);
     let era_idx_avg = era_idx_sum as f32 / n_lin as f32;
     let partner_pairs = sim
         .organisms
@@ -161,7 +155,11 @@ pub(super) fn run_one_seed(seed: u64, max_ticks: u64) -> SweepResult {
         .filter(|o| o.alive)
         .map(|o| o.children_count as u64)
         .sum();
-    let leaders_n = sim.organisms.iter().filter(|o| o.alive && o.is_leader).count();
+    let leaders_n = sim
+        .organisms
+        .iter()
+        .filter(|o| o.alive && o.office.is_leader())
+        .count();
     let round9_total: u64 = sim.action_counts.values().sum();
     let round9_active = sim.action_counts.iter().filter(|(_, n)| **n > 0).count();
     SweepResult {
@@ -173,9 +171,9 @@ pub(super) fn run_one_seed(seed: u64, max_ticks: u64) -> SweepResult {
         surviving_lineages,
         religions: sim.culture.religions().len(),
         adherents: adherents_total,
-        governments: sim.tribes.governments.len(),
+        governments: sim.tribes.governments().len(),
         leaders: leaders_n,
-        buildings: sim.settlements.buildings.len(),
+        buildings: sim.settlements.buildings().len(),
         books: sim.culture.books().len(),
         artworks: sim.culture.artworks().len(),
         trades: sim.economy.trades().len(),

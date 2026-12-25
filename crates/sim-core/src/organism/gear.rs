@@ -124,7 +124,7 @@ impl Organism {
     /// Takes one new piece, or one already worn by `worn` uses. `false` when their hands are full of them.
     /// The wear of a spare adds to that of the piece in hand; two pieces with only one's use left make one.
     pub fn receive_gear(&mut self, gear: Gear, worn: u8) -> bool {
-        let held = self.tools.get(gear.key()).copied().unwrap_or(0);
+        let held = self.belongings.tools().get(gear.key()).copied().unwrap_or(0);
         if held >= MOST_HELD {
             return false;
         }
@@ -139,19 +139,21 @@ impl Organism {
             return true;
         }
         self.gear_worn[gear as usize] = worn;
-        self.tools.insert(gear.key().to_string(), held + 1);
+        self.belongings
+            .tools_mut()
+            .insert(gear.key().to_string(), held + 1);
         true
     }
 
     /// Gives up every piece of `gear`: how many there were, and how worn the one in use was.
     pub fn lay_down_gear(&mut self, gear: Gear) -> (u8, u8) {
-        let held = self.tools.remove(gear.key()).unwrap_or(0);
+        let held = self.belongings.tools_mut().remove(gear.key()).unwrap_or(0);
         (held, std::mem::take(&mut self.gear_worn[gear as usize]))
     }
 
     /// One use of the piece in hand. `true` when that broke it.
     pub fn wear_gear(&mut self, gear: Gear) -> bool {
-        let held = self.tools.get(gear.key()).copied().unwrap_or(0);
+        let held = self.belongings.tools().get(gear.key()).copied().unwrap_or(0);
         if held == 0 {
             return false;
         }
@@ -162,9 +164,11 @@ impl Organism {
         }
         *worn = 0;
         if held == 1 {
-            self.tools.remove(gear.key());
+            self.belongings.tools_mut().remove(gear.key());
         } else {
-            self.tools.insert(gear.key().to_string(), held - 1);
+            self.belongings
+                .tools_mut()
+                .insert(gear.key().to_string(), held - 1);
         }
         true
     }
@@ -282,15 +286,15 @@ mod tests {
         o.receive_gear(Gear::Axe, 5);
         o.receive_gear(Gear::Axe, 7);
         let left = |o: &Organism| {
-            u8::from(o.holds(Gear::Axe)) * o.tools.get("axe").copied().unwrap_or(0) * uses
+            u8::from(o.holds(Gear::Axe)) * o.belongings.tools().get("axe").copied().unwrap_or(0) * uses
                 - o.gear_worn[Gear::Axe as usize]
         };
-        assert_eq!((o.tools["axe"], left(&o)), (2, 2 * uses - 12));
+        assert_eq!((o.belongings.tools()["axe"], left(&o)), (2, 2 * uses - 12));
 
         // Two with hardly a use left are worth one between them.
         let mut o = person();
         o.receive_gear(Gear::Axe, uses - 1);
         assert!(o.receive_gear(Gear::Axe, uses - 2));
-        assert_eq!((o.tools["axe"], left(&o)), (1, 3));
+        assert_eq!((o.belongings.tools()["axe"], left(&o)), (1, 3));
     }
 }

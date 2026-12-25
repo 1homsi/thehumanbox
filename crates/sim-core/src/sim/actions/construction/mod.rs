@@ -1,31 +1,14 @@
-pub mod build_amphitheater;
-pub mod build_aqueduct;
-pub mod build_bridge;
-pub mod build_dock;
 pub mod build_drying_rack;
-pub mod build_fence;
-pub mod build_forge;
-pub mod build_gate;
-pub mod build_granary;
 pub mod build_hut;
 pub mod build_irrigation_canal;
 pub mod build_kiln;
-pub mod build_library;
 pub mod build_lookout;
-pub mod build_market;
-pub mod build_observatory;
 pub mod build_pasture;
 pub mod build_paved_road;
-pub mod build_quay;
 pub mod build_road;
-pub mod build_shrine;
 pub mod build_signal_fire;
-pub mod build_temple;
 pub mod build_totem;
-pub mod build_wall;
-pub mod build_watchtower;
 pub mod build_well;
-pub mod dig_well_deep;
 pub mod fortify;
 
 use super::ctx::ActionCtx;
@@ -37,49 +20,50 @@ use crate::sim::settlements::buildings::BuildingKind;
 /// reservation, footprint validation, worker availability, entity creation,
 /// and later labor progress all stay in the canonical civilization
 /// construction system.
-pub(crate) struct ProjectSpec<'a> {
-    pub kind: BuildingKind,
-    pub thought: &'a str,
-    pub reward: f32,
-}
-
-pub(crate) fn start_project(ctx: &mut ActionCtx, spec: ProjectSpec<'_>) -> f32 {
+pub(crate) fn start_project(ctx: &mut ActionCtx, kind: BuildingKind, thought: &str, reward: f32) -> f32 {
     let lineage = ctx.lid.clone();
-    if !crate::sim::simulation::civ_tick::try_start_building_at(ctx.sim, &lineage, spec.kind, ctx.ix, ctx.iy)
-    {
+    if !crate::sim::simulation::civ_tick::try_start_building_at(ctx.sim, &lineage, kind, ctx.ix, ctx.iy) {
         return 0.0;
     }
-    ctx.think(spec.thought);
-    spec.reward
+    ctx.think(thought);
+    reward
 }
 
 pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
-        39 => build_wall::apply(ctx),
-        40 => build_well::apply(ctx),
-        41 => build_bridge::apply(ctx),
+        39 => start_project(ctx, BuildingKind::Wall, "raising a wall", 0.012),
+        40 => build_well::dig(ctx, false),
+        41 if ctx.water_near => start_project(ctx, BuildingKind::Bridge, "building a bridge", 0.01),
         42 => build_road::apply(ctx),
-        43 => build_granary::apply(ctx),
-        44 => build_watchtower::apply(ctx),
-        45 => build_dock::apply(ctx),
+        43 => start_project(ctx, BuildingKind::Granary, "building a granary", 0.014),
+        44 => start_project(ctx, BuildingKind::Watchtower, "building a watchtower", 0.014),
+        45 if ctx.water_near => start_project(ctx, BuildingKind::Dock, "building a dock", 0.01),
         46 => build_totem::apply(ctx),
-        47 => build_shrine::apply(ctx),
-        48 => build_fence::apply(ctx),
+        47 => start_project(ctx, BuildingKind::Shrine, "building a shrine", 0.008),
+        48 => start_project(ctx, BuildingKind::Fence, "setting a fence", 0.004),
         49 => build_hut::apply(ctx),
         50 => fortify::apply(ctx),
-        166 => dig_well_deep::apply(ctx),
-        167 => build_aqueduct::apply(ctx),
+        166 => build_well::dig(ctx, true),
+        167 if ctx.water_near => start_project(ctx, BuildingKind::Aqueduct, "laying an aqueduct", 0.012),
         168 => build_paved_road::apply(ctx),
-        169 => build_gate::apply(ctx),
+        169 => start_project(ctx, BuildingKind::Gate, "hanging a gate", 0.010),
         170 => build_kiln::apply(ctx),
-        171 => build_forge::apply(ctx),
-        172 => build_market::apply(ctx),
-        173 => build_amphitheater::apply(ctx),
-        174 => build_library::apply(ctx),
-        175 => build_observatory::apply(ctx),
-        176 => build_temple::apply(ctx),
+        171 if ctx.fire_near => start_project(ctx, BuildingKind::Forge, "building a forge", 0.014),
+        172 if !ctx.kin.is_empty() => start_project(ctx, BuildingKind::Market, "setting up a market", 0.012),
+        173 => start_project(ctx, BuildingKind::Theatre, "carving an amphitheater", 0.014),
+        174 if ctx.org().knowledge.discoveries().contains("chronicle") => {
+            start_project(ctx, BuildingKind::Library, "raising a library", 0.016)
+        }
+        175 if ctx.org().knowledge.discoveries().contains("astronomy") => {
+            start_project(ctx, BuildingKind::Observatory, "building an observatory", 0.018)
+        }
+        176 if ctx.org().knowledge.discoveries().contains("faith")
+            || ctx.org().knowledge.discoveries().contains("ritual") =>
+        {
+            start_project(ctx, BuildingKind::Temple, "raising a temple", 0.020)
+        }
         177 => build_irrigation_canal::apply(ctx),
-        178 => build_quay::apply(ctx),
+        178 if ctx.water_near => start_project(ctx, BuildingKind::Dock, "laying a quay", 0.012),
         179 => build_signal_fire::apply(ctx),
         180 => build_drying_rack::apply(ctx),
         536 => build_pasture::apply(ctx),
@@ -97,7 +81,7 @@ mod tests {
 
     fn prepare_builder(seed: u64, x: i32, y: i32) -> Simulation {
         let mut sim = Simulation::new(seed);
-        sim.settlements.buildings.clear();
+        sim.settlements.buildings_mut().clear();
         sim.organisms.truncate(1);
         let builder = &mut sim.organisms[0];
         builder.alive = true;
@@ -116,9 +100,13 @@ mod tests {
 
     fn fund_builder(sim: &mut Simulation, kind: BuildingKind) {
         let cost = kind.construction_cost();
-        sim.organisms[0].inv_wood = u8::try_from(cost.wood).expect("test wood cost fits inventory");
-        sim.organisms[0].inv_stone = u8::try_from(cost.stone).expect("test stone cost fits inventory");
-        sim.organisms[0].wealth = cost.wealth;
+        sim.organisms[0]
+            .belongings
+            .set_wood(u8::try_from(cost.wood).expect("test wood cost fits inventory"));
+        sim.organisms[0]
+            .belongings
+            .set_stone(u8::try_from(cost.stone).expect("test stone cost fits inventory"));
+        sim.organisms[0].belongings.set_wealth(cost.wealth);
     }
 
     #[test]
@@ -131,7 +119,7 @@ mod tests {
         sim.organisms[0].x = 108.0;
         fund_builder(&mut sim, BuildingKind::Hut);
         assert!(!start(&mut sim, &lineage, BuildingKind::Hut, 108, 100));
-        sim.settlements.buildings[0].condition = 1.0;
+        sim.settlements.buildings_mut()[0].condition = 1.0;
         assert!(start(&mut sim, &lineage, BuildingKind::Hut, 108, 100));
     }
 
@@ -149,8 +137,8 @@ mod tests {
             apply(49, &mut ctx)
         };
         assert_eq!(reward, 0.0);
-        assert!(sim.settlements.buildings.is_empty());
-        assert_eq!(sim.organisms[0].inv_wood, cost.wood as u8);
+        assert!(sim.settlements.buildings().is_empty());
+        assert_eq!(sim.organisms[0].belongings.wood(), cost.wood as u8);
 
         sim.organisms[0].energy = 1.0;
         let spatial = SpatialIndex::build(&sim.organisms, 10);
@@ -159,24 +147,24 @@ mod tests {
             apply(49, &mut ctx)
         };
         assert!(reward > 0.0);
-        assert_eq!(sim.settlements.buildings.len(), 1);
-        assert_eq!(sim.settlements.buildings[0].kind, BuildingKind::Hut);
-        assert!(!sim.settlements.buildings[0].is_operational());
+        assert_eq!(sim.settlements.buildings().len(), 1);
+        assert_eq!(sim.settlements.buildings()[0].kind, BuildingKind::Hut);
+        assert!(!sim.settlements.buildings()[0].is_operational());
         assert_eq!(sim.grid.get(x, y), Tile::Grass);
-        assert!(!sim.settlements.active_structure_tiles.contains(&(x, y)));
+        assert!(!sim.settlements.active_structure_tiles().contains(&(x, y)));
 
         fund_builder(&mut sim, BuildingKind::Hut);
-        let wood_before = sim.organisms[0].inv_wood;
-        let stone_before = sim.organisms[0].inv_stone;
+        let wood_before = sim.organisms[0].belongings.wood();
+        let stone_before = sim.organisms[0].belongings.stone();
         let spatial = SpatialIndex::build(&sim.organisms, 10);
         let reward = {
             let mut ctx = ActionCtx::new(&mut sim, 0, x, y, &spatial);
             apply(49, &mut ctx)
         };
         assert_eq!(reward, 0.0);
-        assert_eq!(sim.settlements.buildings.len(), 1);
-        assert_eq!(sim.organisms[0].inv_wood, wood_before);
-        assert_eq!(sim.organisms[0].inv_stone, stone_before);
+        assert_eq!(sim.settlements.buildings().len(), 1);
+        assert_eq!(sim.organisms[0].belongings.wood(), wood_before);
+        assert_eq!(sim.organisms[0].belongings.stone(), stone_before);
     }
 
     #[test]
@@ -198,16 +186,16 @@ mod tests {
             apply(174, &mut ctx)
         };
         assert!(reward > 0.0);
-        assert_eq!(sim.organisms[0].inv_wood, 0);
-        assert_eq!(sim.organisms[0].inv_stone, 0);
-        assert_eq!(sim.settlements.buildings[0].kind, BuildingKind::Library);
-        assert_eq!(sim.settlements.buildings[0].condition, 0.0);
+        assert_eq!(sim.organisms[0].belongings.wood(), 0);
+        assert_eq!(sim.organisms[0].belongings.stone(), 0);
+        assert_eq!(sim.settlements.buildings()[0].kind, BuildingKind::Library);
+        assert_eq!(sim.settlements.buildings()[0].condition, 0.0);
         assert!(!sim.organisms[0].knowledge.discoveries().contains("library"));
 
-        sim.settlements.buildings[0].condition = 0.99;
+        sim.settlements.buildings_mut()[0].condition = 0.99;
         sim.tick_count = 20;
         crate::sim::simulation::civ_tick::tick_civ(&mut sim, None);
-        assert!(sim.settlements.buildings[0].is_operational());
+        assert!(sim.settlements.buildings()[0].is_operational());
         assert!(sim.organisms[0].knowledge.discoveries().contains("library"));
 
         let greenhouse_x = x + 8;
@@ -220,9 +208,9 @@ mod tests {
             crate::sim::actions::agriculture::apply(353, &mut ctx)
         };
         assert!(reward > 0.0);
-        assert_eq!(sim.settlements.buildings.len(), 2);
-        assert_eq!(sim.settlements.buildings[1].kind, BuildingKind::Greenhouse);
-        assert!(!sim.settlements.buildings[1].is_operational());
+        assert_eq!(sim.settlements.buildings().len(), 2);
+        assert_eq!(sim.settlements.buildings()[1].kind, BuildingKind::Greenhouse);
+        assert!(!sim.settlements.buildings()[1].is_operational());
         assert!(!sim.organisms[0].knowledge.discoveries().contains("greenhouse"));
         assert!(sim
             .events
@@ -239,23 +227,16 @@ mod tests {
         let spatial = SpatialIndex::build(&sim.organisms, 10);
         let reward = {
             let mut ctx = ActionCtx::new(&mut sim, 0, x, y, &spatial);
-            start_project(
-                &mut ctx,
-                ProjectSpec {
-                    kind: BuildingKind::Well,
-                    thought: "digging a test well",
-                    reward: 0.05,
-                },
-            )
+            start_project(&mut ctx, BuildingKind::Well, "digging a test well", 0.05)
         };
         assert!(reward > 0.0);
         assert_eq!(sim.grid.get(x, y), Tile::Grass);
         assert!(!sim.organisms[0].knowledge.discoveries().contains("well"));
 
-        sim.settlements.buildings[0].condition = 0.99;
+        sim.settlements.buildings_mut()[0].condition = 0.99;
         sim.tick_count = 20;
         crate::sim::simulation::civ_tick::tick_civ(&mut sim, None);
-        assert!(sim.settlements.buildings[0].is_operational());
+        assert!(sim.settlements.buildings()[0].is_operational());
         assert_eq!(sim.grid.get(x, y), Tile::Water);
         assert!(sim.organisms[0].knowledge.discoveries().contains("well"));
     }

@@ -192,20 +192,20 @@ impl ResolvedTables {
 
     pub(super) fn org_gate(&self, org: &crate::organism::organism::Organism) -> OrgGate {
         let stage = org.age_stage();
-        let specialty = org.specialty.as_deref();
+        let specialty = org.belongings.specialty();
         OrgGate {
             age_ok: [
                 matches!(stage, AgeStage::Infant | AgeStage::Child),
                 matches!(stage, AgeStage::Teen | AgeStage::Adult | AgeStage::Elder),
                 matches!(stage, AgeStage::Adult | AgeStage::Elder),
-                stage == AgeStage::Elder || org.is_elder,
+                stage == AgeStage::Elder || org.office.is_elder(),
             ],
             discoveries: *org.knowledge.discoveries().mask(),
             specialty_bit: specialty
                 .and_then(|name| self.specialties.get(name))
                 .map_or(0, |&bit| 1u128 << bit),
             has_specialty: specialty.is_some(),
-            is_leader: org.is_leader,
+            is_leader: org.office.is_leader(),
             literacy: org.knowledge.literacy(),
         }
     }
@@ -382,12 +382,12 @@ mod tests {
             org.knowledge
                 .discoveries_mut()
                 .insert("not-in-any-band".to_string());
-            org.specialty = match next() % 4 {
+            org.belongings.set_specialty(match next() % 4 {
                 0 => None,
                 1 => Some("not-in-any-band".to_string()),
                 _ => Some(specialties[(next() % specialties.len() as u64) as usize].to_string()),
-            };
-            org.is_leader = next() % 3 == 0;
+            });
+            org.office.lead(next() % 3 == 0);
             org.knowledge.set_literacy((next() % 101) as f32 / 100.0);
             let gate = tables.org_gate(&org);
             for resolved in all_bands() {

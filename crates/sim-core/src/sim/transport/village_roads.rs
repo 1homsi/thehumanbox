@@ -1,12 +1,9 @@
-#[cfg(test)]
-use crate::world::grid::ROAD_BRIDGE;
+use super::ports::*;
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::sim::simulation::Simulation;
-use crate::world::grid::{WorldGrid, ROAD_NONE, ROAD_TRACK};
 use crate::world::tiles::Tile;
 
 /// Ticks between road passes.
@@ -29,18 +26,18 @@ fn chebyshev(a: [i32; 2], b: [i32; 2]) -> i32 {
 }
 
 /// Lineages with at least one living member who knows how to build roads.
-pub(crate) fn lineages_that_build_roads(sim: &Simulation) -> HashSet<String> {
-    sim.organisms
+pub(crate) fn lineages_that_build_roads(sim: &impl World) -> HashSet<String> {
+    sim.people()
         .iter()
-        .filter(|o| o.alive && o.knowledge.discoveries().contains("road_building"))
-        .map(|o| o.lineage_id.to_string())
+        .filter(|o| o.alive() && o.knows("road_building"))
+        .map(|o| o.lineage_id().to_string())
         .collect()
 }
 
 /// Cheapest walk from `from` to `to` over open ground, as the cells after `from` up to and including
 /// `to`. Roads are preferred (cost 1 against 2 on open ground); water, rock and buildings are not walked,
 /// except that the two ends may sit on anything walkable (a village centre is on a hut).
-pub fn plan_road(grid: &WorldGrid, from: [i32; 2], to: [i32; 2]) -> Option<Vec<[i32; 2]>> {
+pub fn plan_road(grid: &impl Ground, from: [i32; 2], to: [i32; 2]) -> Option<Vec<[i32; 2]>> {
     plan_road_avoiding(
         grid,
         from,
@@ -60,7 +57,7 @@ pub(crate) const MAX_SPAN: usize = 6;
 /// A way from `from` to `to` that crosses water on bridges: each stretch of water it crosses is at most
 /// `MAX_SPAN` tiles wide. `None` when the way is dry (`plan_road` already finds it) or no such crossing exists.
 #[cfg(test)]
-pub(crate) fn plan_bridge(grid: &WorldGrid, from: [i32; 2], to: [i32; 2]) -> Option<Vec<[i32; 2]>> {
+pub(crate) fn plan_bridge(grid: &impl Ground, from: [i32; 2], to: [i32; 2]) -> Option<Vec<[i32; 2]>> {
     let path = plan_road_avoiding(
         grid,
         from,
@@ -89,7 +86,7 @@ pub(crate) fn plan_bridge(grid: &WorldGrid, from: [i32; 2], to: [i32; 2]) -> Opt
 /// `cheap` names at cost 1 (open ground costs 2). With `water` set, water may be walked at that cost (a
 /// bridge's way). The end cell is always allowed.
 pub fn plan_road_avoiding(
-    grid: &WorldGrid,
+    grid: &impl Ground,
     from: [i32; 2],
     to: [i32; 2],
     blocked: &dyn Fn(i32, i32) -> bool,
@@ -136,7 +133,7 @@ fn frontier_entry(key: u128) -> (u32, i32, i32) {
     )
 }
 
-pub(crate) fn plan_way(grid: &WorldGrid, from: [i32; 2], to: [i32; 2], way: &Way) -> Option<Vec<[i32; 2]>> {
+pub(crate) fn plan_way(grid: &impl Ground, from: [i32; 2], to: [i32; 2], way: &Way) -> Option<Vec<[i32; 2]>> {
     let x0 = from[0].min(to[0]) - SEARCH_PAD;
     let y0 = from[1].min(to[1]) - SEARCH_PAD;
     let x1 = from[0].max(to[0]) + SEARCH_PAD;
@@ -197,7 +194,7 @@ pub(crate) fn plan_way(grid: &WorldGrid, from: [i32; 2], to: [i32; 2], way: &Way
                 let mut k = 1;
                 while k <= MAX_SPAN as i32 + 1 {
                     let (nx, ny) = (x + dx * k, y + dy * k);
-                    if !inside(nx, ny) || !WorldGrid::in_bounds(nx, ny) {
+                    if !inside(nx, ny) || !Map::in_bounds(nx, ny) {
                         break;
                     }
                     if grid.get(nx, ny) == Tile::Water {
@@ -225,7 +222,7 @@ pub(crate) fn plan_way(grid: &WorldGrid, from: [i32; 2], to: [i32; 2], way: &Way
                     continue;
                 }
                 let (nx, ny) = (x + dx, y + dy);
-                if !inside(nx, ny) || !WorldGrid::in_bounds(nx, ny) {
+                if !inside(nx, ny) || !Map::in_bounds(nx, ny) {
                     continue;
                 }
                 let Some(step) = (way.step)(nx, ny, x, y, [nx, ny] == to) else {
@@ -246,11 +243,11 @@ pub(crate) fn plan_way(grid: &WorldGrid, from: [i32; 2], to: [i32; 2], way: &Way
 
 #[cfg(test)]
 /// Lays a bridge on each water cell of `path`. Returns how many cells changed.
-fn lay_bridges(grid: &mut WorldGrid, path: &[[i32; 2]]) -> usize {
+fn lay_bridges(grid: &mut impl Ground, path: &[[i32; 2]]) -> usize {
     let mut changed = 0;
     for &[x, y] in path {
         if grid.get(x, y) == Tile::Water && grid.road_at(x, y) != ROAD_BRIDGE {
-            grid.road[WorldGrid::idx(x, y)] = ROAD_BRIDGE;
+            grid.road_mut()[Map::idx(x, y)] = ROAD_BRIDGE;
             changed += 1;
         }
     }
@@ -258,153 +255,5 @@ fn lay_bridges(grid: &mut WorldGrid, path: &[[i32; 2]]) -> usize {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::world::tiles::Tile;
-
-    /// A rock wall with its only gap far to the north: a walk must go round it.
-    fn walled() -> WorldGrid {
-        let mut grid = WorldGrid::new(1);
-        for y in 60..140 {
-            for x in 60..140 {
-                grid.set(x, y, Tile::Grass);
-            }
-        }
-        for y in 70..=130 {
-            grid.set(100, y, Tile::Rock);
-        }
-        grid
-    }
-
-    #[test]
-    fn a_road_goes_round_a_wall_over_open_ground() {
-        let grid = walled();
-        let path = plan_road(&grid, [90, 100], [110, 100]).expect("a road round the wall");
-        assert_eq!(path.last(), Some(&[110, 100]));
-        assert!(path.iter().all(|&[x, y]| grid.get(x, y).walkable()));
-        assert!(
-            path.iter().any(|&[_, y]| !(70..=130).contains(&y)),
-            "the way round goes past the wall's ends"
-        );
-    }
-
-    #[test]
-    fn a_road_does_not_cross_deep_water() {
-        let mut grid = WorldGrid::new(1);
-        for y in 60..140 {
-            for x in 60..140 {
-                grid.set(x, y, Tile::Grass);
-            }
-        }
-        for y in 60..140 {
-            grid.set(100, y, Tile::Water);
-            grid.depth[WorldGrid::idx(100, y)] = 0.5;
-        }
-        assert!(
-            plan_road(&grid, [90, 100], [110, 100]).is_none(),
-            "no road over a river with no bridge"
-        );
-    }
-
-    #[test]
-    fn a_bridge_runs_straight_from_bank_to_bank() {
-        // A strait four tiles wide, crossed at a slant: the bridge still goes straight across it.
-        let mut grid = WorldGrid::new(1);
-        for y in 80..140 {
-            for x in 80..140 {
-                grid.set(x, y, Tile::Grass);
-            }
-        }
-        for y in 80..140 {
-            for x in 108..112 {
-                grid.set(x, y, Tile::Water);
-            }
-        }
-        let path = plan_bridge(&grid, [100, 100], [120, 112]).expect("a bridge");
-        let wet: Vec<[i32; 2]> = path
-            .iter()
-            .copied()
-            .filter(|&[x, y]| grid.get(x, y) == Tile::Water)
-            .collect();
-        assert_eq!(
-            wet.len(),
-            4,
-            "the bridge spans the strait once, square to it: {wet:?}"
-        );
-        assert!(
-            wet.iter().all(|&[_, y]| y == wet[0][1]),
-            "the bridge turns over the water: {wet:?}"
-        );
-        // Each end of the span lands on the bank straight ahead.
-        let first = path.iter().position(|&p| p == wet[0]).unwrap();
-        let last = path.iter().position(|&p| p == wet[3]).unwrap();
-        assert_eq!(path[first - 1][1], wet[0][1]);
-        assert_eq!(path[last + 1][1], wet[3][1]);
-    }
-
-    /// Grass on both banks, and a river `width` tiles wide running north to south at x = 100.
-    fn river(width: i32) -> WorldGrid {
-        let mut grid = WorldGrid::new(1);
-        for y in 60..140 {
-            for x in 60..140 {
-                grid.set(x, y, Tile::Grass);
-            }
-        }
-        for y in 60..140 {
-            for x in 100..100 + width {
-                grid.set(x, y, Tile::Water);
-                grid.depth[WorldGrid::idx(x, y)] = 0.5;
-            }
-        }
-        grid
-    }
-
-    #[test]
-    fn a_narrow_river_is_crossed_on_a_bridge() {
-        let mut grid = river(4);
-        assert!(
-            plan_road(&grid, [90, 100], [110, 100]).is_none(),
-            "no dry way across"
-        );
-        let path = plan_bridge(&grid, [90, 100], [110, 100]).expect("a bridge over the river");
-        assert_eq!(path.last(), Some(&[110, 100]));
-        let laid = lay_bridges(&mut grid, &path);
-        let wet: Vec<[i32; 2]> = path
-            .iter()
-            .copied()
-            .filter(|p| grid.get(p[0], p[1]) == Tile::Water)
-            .collect();
-        assert_eq!(
-            laid,
-            wet.len(),
-            "one bridge cell on each tile of water the way crosses"
-        );
-        assert!(!wet.is_empty());
-        for &[x, y] in &wet {
-            assert_eq!(grid.road_at(x, y), ROAD_BRIDGE);
-            assert!(!grid.wet_at(x, y), "a bridge is walked, not waded");
-        }
-    }
-
-    #[test]
-    fn a_wide_river_is_not_bridged() {
-        let grid = river(MAX_SPAN as i32 + 2);
-        assert!(
-            plan_bridge(&grid, [90, 100], [120, 100]).is_none(),
-            "too wide for a bridge"
-        );
-    }
-
-    #[test]
-    fn only_tribes_that_know_roads_are_listed() {
-        let mut sim = Simulation::new(3);
-        for o in sim.organisms.iter_mut() {
-            o.alive = false;
-        }
-        sim.organisms[0].alive = true;
-        sim.organisms[0].lineage_id = "road-builders".to_string().into();
-        assert!(lineages_that_build_roads(&sim).is_empty());
-        sim.organisms[0].discover("road_building");
-        assert!(lineages_that_build_roads(&sim).contains("road-builders"));
-    }
-}
+#[path = "village_roads_tests.rs"]
+mod tests;

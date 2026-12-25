@@ -46,7 +46,7 @@ impl Patients for World<'_> {
     }
 
     fn tribe_name(&self, tribe: &str) -> Option<String> {
-        self.0.tribes.lineage_names.get(tribe).cloned()
+        self.0.tribes.names().get(tribe).cloned()
     }
 
     fn position(&self, who: usize) -> (f32, f32) {
@@ -110,12 +110,12 @@ impl Healing for World<'_> {
     }
 
     fn age_of(&self, who: usize) -> Age {
-        let era = self.0.tribes.lineage_eras.get(&self.person(who).lineage_id);
+        let era = self.0.tribes.eras().get(&self.person(who).lineage_id);
         era.map_or(Age::Early, |&era| age(era))
     }
 
     fn newest_age(&self) -> Age {
-        let newest = self.0.tribes.lineage_eras.values().copied().max();
+        let newest = self.0.tribes.eras().values().copied().max();
         newest.map_or(Age::Early, age)
     }
 }

@@ -3,7 +3,7 @@ use crate::organism::animal::PASTURE_REACH;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let o = ctx.org();
-    if o.energy < 0.35 || o.hydration < 0.35 || o.mounted_vehicle.is_some() {
+    if o.energy < 0.35 || o.hydration < 0.35 || o.travel.mounted_vehicle().is_some() {
         return 0.;
     }
     // Daytime grazing is normal. Gather strays first, then bring animals

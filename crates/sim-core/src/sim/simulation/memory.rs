@@ -65,8 +65,8 @@ impl Simulation {
                 while self.history.era_history.len() > 24 {
                     self.history.era_history.pop_front();
                 }
-                while self.tribes.lineage_strategy_history.len() > 16 {
-                    self.tribes.lineage_strategy_history.pop_front();
+                while self.tribes.campaigns().len() > 16 {
+                    self.tribes.retire_campaign();
                 }
                 let alive_lineages: crate::hashing::FxHashSet<String> = self
                     .organisms
@@ -74,21 +74,11 @@ impl Simulation {
                     .filter(|o| o.alive)
                     .map(|o| o.lineage_id.to_string())
                     .collect();
-                self.tribes
-                    .lineage_names
-                    .retain(|k, _| alive_lineages.contains(k));
-                self.tribes
-                    .lineage_strategies
-                    .retain(|k, _| alive_lineages.contains(k));
-                self.tribes
-                    .lineage_strategy_objectives
-                    .retain(|k, _| alive_lineages.contains(k));
-                self.tribes
-                    .lineage_centroid_history
-                    .retain(|k, _| alive_lineages.contains(k));
-                self.tribes
-                    .lineage_elders
-                    .retain(|k, _| alive_lineages.contains(k));
+                self.tribes.retain_names(|k| alive_lineages.contains(k));
+                self.tribes.retain_strategies(|k| alive_lineages.contains(k));
+                self.tribes.retain_objectives(|k| alive_lineages.contains(k));
+                self.tribes.retain_centroids(|k| alive_lineages.contains(k));
+                self.tribes.retain_elders(|k| alive_lineages.contains(k));
             }
         }
         before - self.organisms.len()

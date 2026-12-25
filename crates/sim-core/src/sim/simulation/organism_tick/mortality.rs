@@ -56,7 +56,7 @@ impl Simulation {
     /// so, otherwise whole to the partner, the eldest child or the nearest of their people.
     fn settle_estate(&mut self, idx: usize) {
         let dead = &self.organisms[idx];
-        let bequest = dead.wealth;
+        let bequest = dead.belongings.wealth();
         if bequest > 0 {
             let dead_id = dead.id;
             let dead_name = dead.name.clone();
@@ -111,7 +111,7 @@ impl Simulation {
             };
             let shares = heir_idx.map_or(shares, |hi| vec![(hi, bequest)]);
             for (hi, bequest) in shares {
-                self.organisms[hi].wealth = self.organisms[hi].wealth.saturating_add(bequest);
+                self.organisms[hi].belongings.earn(bequest);
                 let heir_name = self.organisms[hi].name.clone();
                 push_event(
                     &mut self.events,
@@ -121,7 +121,7 @@ impl Simulation {
                     &format!("{} inherited {} from {}", heir_name, bequest, dead_name),
                 );
             }
-            self.organisms[idx].wealth = 0;
+            self.organisms[idx].belongings.set_wealth(0);
         }
     }
 
@@ -269,7 +269,7 @@ impl Simulation {
         if let Some((lineage, "starvation")) = &noted {
             self.remember_hungry_winter(lineage);
         }
-        let leader_lost = noted.is_some() && self.organisms[idx].is_leader;
+        let leader_lost = noted.is_some() && self.organisms[idx].office.is_leader();
         if let Some((lineage, cause)) = noted {
             self.note_death(&lineage, cause);
             self.history.record_death(self.tick_count);
@@ -277,10 +277,7 @@ impl Simulation {
             if killed_by.is_none() {
                 self.lay_to_rest_losses_to(id);
             }
-            self.people.fallen.push_back((id.to_string(), self.tick_count));
-            while self.people.fallen.len() > 96 {
-                self.people.fallen.pop_front();
-            }
+            self.people.remember_fallen(id.to_string(), self.tick_count);
         }
         if let Some(harm) = killed_by {
             self.record_killing(idx, harm);
@@ -594,20 +591,9 @@ impl Simulation {
 mod lifespan_tests {
     use super::*;
     use crate::organism::organism::Organism;
-    use crate::organism::traits::Traits;
 
     fn person(max_age: u32) -> Organism {
-        let mut o = Organism::new(
-            "p",
-            "p".into(),
-            0.0,
-            0.0,
-            0,
-            String::new(),
-            "clan",
-            9000,
-            Traits::default(),
-        );
+        let mut o = crate::sim::test_support::person("p", "p", "clan", (0.0, 0.0), 0, 9000);
         o.max_age = max_age;
         o
     }
@@ -640,23 +626,13 @@ mod estate_tests {
             .iter()
             .zip([3000, 2900, 1500, 1200, 2000])
             .map(|(id, age)| {
-                let mut o = crate::organism::organism::Organism::new(
-                    *id,
-                    String::new(),
-                    0.0,
-                    0.0,
-                    0,
-                    String::new(),
-                    "clan",
-                    4000,
-                    Default::default(),
-                );
+                let mut o = crate::sim::test_support::person(*id, "", "clan", (0.0, 0.0), 0, 4000);
                 o.age = age;
-                o.wealth = 0;
+                o.belongings.set_wealth(0);
                 o
             })
             .collect();
-        sim.organisms[0].wealth = estate;
+        sim.organisms[0].belongings.set_wealth(estate);
         sim.organisms[0].partner_id = Some("widow".into());
         sim.organisms[2].parent_id = "dead".into();
         sim.organisms[3].father_id = Some("dead".into());
@@ -667,11 +643,11 @@ mod estate_tests {
                 enacted_tick: 0,
             });
         }
-        sim.tribes.governments.insert("clan".into(), government);
+        sim.tribes.establish("clan".into(), government);
         sim.organisms[0].alive = false;
         sim.settle_estate(0);
-        assert_eq!(sim.organisms[0].wealth, 0);
-        [1, 2, 3, 4].map(|i| sim.organisms[i].wealth)
+        assert_eq!(sim.organisms[0].belongings.wealth(), 0);
+        [1, 2, 3, 4].map(|i| sim.organisms[i].belongings.wealth())
     }
 
     #[test]

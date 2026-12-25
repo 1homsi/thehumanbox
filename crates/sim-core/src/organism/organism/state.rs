@@ -52,10 +52,10 @@ impl Organism {
 
     pub fn room_for(&self, good: Carried) -> u32 {
         let held = match good {
-            Carried::Water => u32::from(self.inv_water),
-            Carried::Food => u32::from(self.inv_food),
-            Carried::Wood => u32::from(self.inv_wood),
-            Carried::Stone => u32::from(self.inv_stone),
+            Carried::Water => u32::from(self.belongings.water()),
+            Carried::Food => u32::from(self.belongings.food()),
+            Carried::Wood => u32::from(self.belongings.wood()),
+            Carried::Stone => u32::from(self.belongings.stone()),
         };
         self.carry_max().saturating_sub(held)
     }
@@ -65,15 +65,15 @@ impl Organism {
     }
 
     pub fn give_tool(&mut self, tool: &str) {
-        let cur = self.tools.get(tool).copied().unwrap_or(0);
+        let cur = self.belongings.tools().get(tool).copied().unwrap_or(0);
         if cur < 8 {
-            self.tools.insert(tool.to_string(), cur + 1);
+            self.belongings.tools_mut().insert(tool.to_string(), cur + 1);
         }
     }
 
     /// How many of a land good this person holds (see `LAND_GOOD_CAP`).
     pub fn land_good_count(&self, good: &str) -> u8 {
-        self.goods.get(good).copied().unwrap_or(0)
+        self.belongings.goods().get(good).copied().unwrap_or(0)
     }
 
     /// Room left for a land good: each good is held up to `LAND_GOOD_CAP` per person.
@@ -85,7 +85,7 @@ impl Organism {
     pub fn add_land_good(&mut self, good: &str, amount: u8) -> u8 {
         let take = amount.min(LAND_GOOD_CAP.saturating_sub(self.land_good_count(good)));
         if take > 0 {
-            *self.goods.entry(good.to_string()).or_insert(0) += take;
+            *self.belongings.goods_mut().entry(good.to_string()).or_insert(0) += take;
         }
         take
     }
@@ -97,15 +97,17 @@ impl Organism {
             return false;
         }
         if held == amount {
-            self.goods.remove(good);
+            self.belongings.goods_mut().remove(good);
         } else {
-            self.goods.insert(good.to_string(), held - amount);
+            self.belongings
+                .goods_mut()
+                .insert(good.to_string(), held - amount);
         }
         true
     }
 
     pub fn has_tool(&self, tool: &str) -> bool {
-        self.tools.get(tool).copied().unwrap_or(0) > 0
+        self.belongings.tools().get(tool).copied().unwrap_or(0) > 0
     }
 
     pub fn add_degree(&mut self, degree: &str) {

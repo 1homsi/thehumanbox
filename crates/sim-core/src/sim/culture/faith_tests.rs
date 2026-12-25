@@ -45,16 +45,16 @@ fn a_vanished_tribe_holds_no_land() {
     let mut sim = Simulation::new(42);
     let living = sim.organisms.iter().find(|o| o.alive).unwrap().lineage_id;
     sim.settlements
-        .territory
+        .territory_mut()
         .insert(living.to_string().into(), [(1, 1)].into_iter().collect());
     sim.settlements
-        .territory
+        .territory_mut()
         .insert("gone".into(), [(2, 2)].into_iter().collect());
-    sim.tribes.lineage_homes.insert("gone".into(), [2, 2, 0]);
+    sim.tribes.settle("gone".into(), [2, 2, 0]);
     forget_vanished_tribes(&mut sim);
-    assert!(sim.settlements.territory.contains_key(living.as_str()));
-    assert!(!sim.settlements.territory.contains_key("gone"));
-    assert!(!sim.tribes.lineage_homes.contains_key("gone"));
+    assert!(sim.settlements.territory().contains_key(living.as_str()));
+    assert!(!sim.settlements.territory().contains_key("gone"));
+    assert!(!sim.tribes.homes().contains_key("gone"));
 }
 
 #[test]
@@ -62,7 +62,7 @@ fn a_tribe_raises_its_schools_and_laboratories_before_the_rest_of_the_town() {
     let mut existing: HashSet<BuildingKind> = HashSet::default();
     let mut order = Vec::new();
     for _ in 0..5 {
-        let kind = next_target_building(Era::Renaissance, 45, 350, &existing).unwrap();
+        let kind = next_target_building(Era::Renaissance.into(), 45, 350, &existing).unwrap();
         existing.insert(kind);
         order.push(kind);
     }
@@ -75,6 +75,6 @@ fn a_tribe_raises_its_schools_and_laboratories_before_the_rest_of_the_town() {
         assert!(order[..4].contains(&lab), "{lab:?} came late: {order:?}");
     }
     // Too small a tribe has no use for them yet.
-    let small = next_target_building(Era::Renaissance, 5, 350, &HashSet::default()).unwrap();
+    let small = next_target_building(Era::Renaissance.into(), 5, 350, &HashSet::default()).unwrap();
     assert_ne!(small, BuildingKind::University);
 }

@@ -37,56 +37,56 @@ impl BuildingFunction {
 pub const SHORE_WATER_TILES: usize = 3;
 
 impl BuildingKind {
-    pub fn era_unlock(self) -> Era {
+    pub(crate) fn unlocked_in(self) -> Age {
         use BuildingKind::*;
         match self {
-            Hut => Era::Stone,
-            House => Era::Bronze,
-            Manor | Castle => Era::Medieval,
-            TownHouse => Era::Renaissance,
-            Apartment => Era::Modern,
-            School | Library => Era::Classical,
-            University | Theatre => Era::Renaissance,
-            Market | Plaza => Era::Iron,
-            Temple => Era::Bronze,
-            Cathedral => Era::Medieval,
-            Factory | Bank => Era::Industrial,
-            Hospital | Stadium | Airport | Museum => Era::Modern,
-            Forge | Workshop | Granary | Statue | Fountain | Wall | Tower | Barracks => Era::Bronze,
-            Mill | Windmill | Watermill | Inn | Bakery => Era::Medieval,
-            Aqueduct | Bridge | Lighthouse | Observatory => Era::Classical,
-            TrainStation => Era::Industrial,
-            Port => Era::Iron,
+            Hut => Age::Stone,
+            House => Age::Bronze,
+            Manor | Castle => Age::Medieval,
+            TownHouse => Age::Renaissance,
+            Apartment => Age::Modern,
+            School | Library => Age::Classical,
+            University | Theatre => Age::Renaissance,
+            Market | Plaza => Age::Iron,
+            Temple => Age::Bronze,
+            Cathedral => Age::Medieval,
+            Factory | Bank => Age::Industrial,
+            Hospital | Stadium | Airport | Museum => Age::Modern,
+            Forge | Workshop | Granary | Statue | Fountain | Wall | Tower | Barracks => Age::Bronze,
+            Mill | Windmill | Watermill | Inn | Bakery => Age::Medieval,
+            Aqueduct | Bridge | Lighthouse | Observatory => Age::Classical,
+            TrainStation => Age::Industrial,
+            Port => Age::Iron,
             Tavern | Brewery | Butcher | Fishmonger | Cheesemonger | Tailor | Cobbler | Jeweler
-            | Apothecary | Herbalist | Barbershop | Scribe | Smithy | Goldsmith | GuildHall => Era::Medieval,
+            | Apothecary | Herbalist | Barbershop | Scribe | Smithy | Goldsmith | GuildHall => Age::Medieval,
             ClothingShop | BookStore | ArtGallery | MusicHall | Cafe | Restaurant | Hotel | Courthouse
-            | CityHall | PostOffice => Era::Renaissance,
-            PoliceStation | FireStation | Pharmacy | Clinic | Spa | Bathhouse => Era::Industrial,
-            Greenhouse | Vineyard | Ranch | Stable | Kennel | Dovecote => Era::Medieval,
-            Quarry | Mine | SawMill | Tannery | Shipyard => Era::Bronze,
-            Refinery | PowerPlant | Substation | WaterTower | Reservoir => Era::Industrial,
-            GasStation | AutoShop | Garage | MallShop | Supermarket => Era::Modern,
-            OfficeTower | Skyscraper | Datacenter | Studio => Era::Information,
-            Spaceport | SolarArray | WindFarm => Era::Atomic,
-            OrbitalLift | FusionPlant | Biodome | Cryolab | NanoFab => Era::Fusion,
-            NeuralHub | AiCore | ResearchLab => Era::Digital,
-            Hyperloop | Maglev | Hospital2 => Era::Solar,
-            Megastructure => Era::Galactic,
+            | CityHall | PostOffice => Age::Renaissance,
+            PoliceStation | FireStation | Pharmacy | Clinic | Spa | Bathhouse => Age::Industrial,
+            Greenhouse | Vineyard | Ranch | Stable | Kennel | Dovecote => Age::Medieval,
+            Quarry | Mine | SawMill | Tannery | Shipyard => Age::Bronze,
+            Refinery | PowerPlant | Substation | WaterTower | Reservoir => Age::Industrial,
+            GasStation | AutoShop | Garage | MallShop | Supermarket => Age::Modern,
+            OfficeTower | Skyscraper | Datacenter | Studio => Age::Information,
+            Spaceport | SolarArray | WindFarm => Age::Atomic,
+            OrbitalLift | FusionPlant | Biodome | Cryolab | NanoFab => Age::Fusion,
+            NeuralHub | AiCore | ResearchLab => Age::Digital,
+            Hyperloop | Maglev | Hospital2 => Age::Solar,
+            Megastructure => Age::Galactic,
             Well | Lamppost | Signpost | MarketStall | FoodCart | Cart | Tent | Pavilion | Gazebo | Bench
-            | Fence | Gate | Watchtower | Gallows | Monument | Obelisk | Shrine => Era::Stone,
+            | Fence | Gate | Watchtower | Gallows | Monument | Obelisk | Shrine => Age::Stone,
             Cemetery | GraveStone | Garden | Orchard | Pond | PlayGround | FlagPole | Bandstand | Kiosk => {
-                Era::Bronze
+                Age::Bronze
             }
-            BillBoard | TelephonePole | StreetLight | BusStop | ParkingLot | Crosswalk => Era::Industrial,
+            BillBoard | TelephonePole | StreetLight | BusStop | ParkingLot | Crosswalk => Age::Industrial,
             Pyramid | Ziggurat | Coliseum | TriumphalArch | ClockTower | Mosque | Synagogue | Pagoda
-            | Stupa | Mausoleum => Era::Classical,
-            Hangar | Silo | Warehouse | Dock | Marina | Lighthouse2 | Drydock | Crane => Era::Industrial,
-            RadioTower | SatelliteDish => Era::Atomic,
-            WindTurbine | SolarPanel | ChargingStation | RoboticArm | Drone => Era::Information,
-            HoloBoard | NeonSign | ArcadeBox | Fountain2 | FoodTruck => Era::Modern,
-            Greenhouse2 | MushroomFarm | Aquaculture => Era::Modern,
-            Pen | Barn => Era::Bronze,
-            Longhouse => Era::Iron,
+            | Stupa | Mausoleum => Age::Classical,
+            Hangar | Silo | Warehouse | Dock | Marina | Lighthouse2 | Drydock | Crane => Age::Industrial,
+            RadioTower | SatelliteDish => Age::Atomic,
+            WindTurbine | SolarPanel | ChargingStation | RoboticArm | Drone => Age::Information,
+            HoloBoard | NeonSign | ArcadeBox | Fountain2 | FoodTruck => Age::Modern,
+            Greenhouse2 | MushroomFarm | Aquaculture => Age::Modern,
+            Pen | Barn => Age::Bronze,
+            Longhouse => Age::Iron,
         }
     }
 
@@ -102,17 +102,17 @@ impl BuildingKind {
     /// Whether this kind, at (x, y), has the water it needs: always for a kind that needs none. A
     /// harbour building needs at least `SHORE_WATER_TILES` of open water around it, at least one of
     /// them along a side rather than only at a corner, and firm ground under it: ice can melt.
-    pub fn has_water_for(self, grid: &crate::world::grid::WorldGrid, x: i32, y: i32) -> bool {
+    pub(crate) fn has_water_for(self, ground: &impl Ground, x: i32, y: i32) -> bool {
         use crate::world::tiles::Tile;
         if !self.needs_shore() {
             return true;
         }
         let (w, h) = self.footprint();
         let on_ice =
-            (y..y + i32::from(h)).any(|ty| (x..x + i32::from(w)).any(|tx| grid.get(tx, ty) == Tile::Ice));
+            (y..y + i32::from(h)).any(|ty| (x..x + i32::from(w)).any(|tx| ground.tile(tx, ty) == Tile::Ice));
         !on_ice
-            && grid.open_water_around(x, y, w, h) >= SHORE_WATER_TILES
-            && grid.open_water_on_sides(x, y, w, h) >= 1
+            && ground.open_water_around(x, y, w, h) >= SHORE_WATER_TILES
+            && ground.open_water_on_sides(x, y, w, h) >= 1
     }
 
     pub fn footprint(self) -> (u8, u8) {

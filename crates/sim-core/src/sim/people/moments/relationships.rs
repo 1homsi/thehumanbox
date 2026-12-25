@@ -1,14 +1,15 @@
 use super::*;
+use crate::sim::people::ports::*;
 
-pub(crate) fn tick_grudge_recall(sim: &mut Simulation) {
+pub(crate) fn tick_grudge_recall(world: &mut impl World) {
     use crate::hashing::FxHashSet as HashSet;
     use crate::organism::memory::MemoryKind;
-    let n = sim.organisms.len();
+    let n = world.people().len();
     if n == 0 {
         return;
     }
     let mut snapshot: Vec<(usize, f32, f32, HashSet<String>)> = Vec::with_capacity(n / 4);
-    for (i, o) in sim.organisms.iter().enumerate() {
+    for (i, o) in world.people().iter().enumerate() {
         if !o.alive {
             continue;
         }
@@ -31,9 +32,9 @@ pub(crate) fn tick_grudge_recall(sim: &mut Simulation) {
     if snapshot.is_empty() {
         return;
     }
-    let spatial = crate::sim::spatial::SpatialIndex::build(&sim.organisms, 8);
+    let spatial = world.around(8);
     let mut nearby: Vec<usize> = Vec::with_capacity(32);
-    let tick = sim.tick_count;
+    let tick = world.now();
     for (i, x, y, foes) in snapshot {
         let mut bumps = 0u32;
         let mut reconciled: Vec<(String, String)> = Vec::new();
@@ -43,7 +44,7 @@ pub(crate) fn tick_grudge_recall(sim: &mut Simulation) {
             if j == i {
                 continue;
             }
-            let other = &sim.organisms[j];
+            let other = &world.people()[j];
             if !other.alive {
                 continue;
             }
@@ -51,7 +52,7 @@ pub(crate) fn tick_grudge_recall(sim: &mut Simulation) {
                 continue;
             }
             if foes.contains(other.id.as_str()) {
-                let warmed = sim.organisms[i]
+                let warmed = world.people()[i]
                     .org_trust
                     .get(other.id.as_str())
                     .copied()
@@ -64,7 +65,7 @@ pub(crate) fn tick_grudge_recall(sim: &mut Simulation) {
                 }
             }
         }
-        let me = &mut sim.organisms[i];
+        let me = &mut world.people_mut()[i];
         if bumps > 0 {
             me.fear_level = (me.fear_level + 0.012 * bumps as f32).min(1.0);
             me.comfort = (me.comfort - 0.005 * bumps as f32).max(0.0);
@@ -93,19 +94,19 @@ pub(crate) fn tick_grudge_recall(sim: &mut Simulation) {
     }
 }
 
-pub(crate) fn tick_partner_pillow_talk(sim: &mut Simulation) {
+pub(crate) fn tick_partner_pillow_talk(world: &mut impl World) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
-    let tick = sim.tick_count;
+    let tick = world.now();
     let pairs: Vec<(usize, usize)> = {
         let mut by_id: crate::hashing::FxHashMap<&str, usize> = crate::hashing::FxHashMap::default();
-        for (i, o) in sim.organisms.iter().enumerate() {
+        for (i, o) in world.people().iter().enumerate() {
             if o.alive {
                 by_id.insert(o.id.as_str(), i);
             }
         }
         let mut out: Vec<(usize, usize)> = Vec::new();
         let mut seen: crate::hashing::FxHashSet<(usize, usize)> = crate::hashing::FxHashSet::default();
-        for (i, o) in sim.organisms.iter().enumerate() {
+        for (i, o) in world.people().iter().enumerate() {
             if !o.alive {
                 continue;
             }
@@ -116,7 +117,7 @@ pub(crate) fn tick_partner_pillow_talk(sim: &mut Simulation) {
             if i == j {
                 continue;
             }
-            let p = &sim.organisms[j];
+            let p = &world.people()[j];
             if !p.alive {
                 continue;
             }
@@ -132,18 +133,18 @@ pub(crate) fn tick_partner_pillow_talk(sim: &mut Simulation) {
     };
 
     for (a, b) in pairs {
-        let from_a = sim.organisms[a]
+        let from_a = world.people()[a]
             .memories
             .pick_for_reflection(Some(true))
             .map(|m| (m.text.clone(), m.emotion));
-        let from_b = sim.organisms[b]
+        let from_b = world.people()[b]
             .memories
             .pick_for_reflection(Some(true))
             .map(|m| (m.text.clone(), m.emotion));
 
         if let Some((text, emotion)) = from_a {
-            let a_name = sim.organisms[a].name.clone();
-            let a_id = sim.organisms[a].id;
+            let a_name = world.people()[a].name.clone();
+            let a_id = world.people()[a].id;
             let lower = text.trim_end_matches('.').to_lowercase();
             let entry = MemoryEntry::new(
                 MemoryKind::Bond,
@@ -153,12 +154,12 @@ pub(crate) fn tick_partner_pillow_talk(sim: &mut Simulation) {
             .with_salience(0.65)
             .with_emotion((emotion as i32 / 2).clamp(-2, 2) as i8)
             .with_related(a_id);
-            sim.organisms[b].memories.insert(entry);
-            sim.organisms[b].comfort = (sim.organisms[b].comfort + 0.01).min(1.0);
+            world.people_mut()[b].memories.insert(entry);
+            world.people_mut()[b].comfort = (world.people()[b].comfort + 0.01).min(1.0);
         }
         if let Some((text, emotion)) = from_b {
-            let b_name = sim.organisms[b].name.clone();
-            let b_id = sim.organisms[b].id;
+            let b_name = world.people()[b].name.clone();
+            let b_id = world.people()[b].id;
             let lower = text.trim_end_matches('.').to_lowercase();
             let entry = MemoryEntry::new(
                 MemoryKind::Bond,
@@ -168,28 +169,28 @@ pub(crate) fn tick_partner_pillow_talk(sim: &mut Simulation) {
             .with_salience(0.65)
             .with_emotion((emotion as i32 / 2).clamp(-2, 2) as i8)
             .with_related(b_id);
-            sim.organisms[a].memories.insert(entry);
-            sim.organisms[a].comfort = (sim.organisms[a].comfort + 0.01).min(1.0);
+            world.people_mut()[a].memories.insert(entry);
+            world.people_mut()[a].comfort = (world.people()[a].comfort + 0.01).min(1.0);
         }
     }
 }
 
-pub(crate) fn tick_arguments(sim: &mut Simulation) {
+pub(crate) fn tick_arguments(world: &mut impl World) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
-    use crate::sim::spatial::SpatialIndex;
-    let tick = sim.tick_count;
-    let n = sim.organisms.len();
+    let tick = world.now();
+    let n = world.people().len();
     if n == 0 {
         return;
     }
-    if !sim.organisms.iter().any(|o| o.alive && o.anger >= 0.3) {
+    if !world.people().iter().any(|o| o.alive && o.anger >= 0.3) {
         return;
     }
-    let spatial = SpatialIndex::build(&sim.organisms, 8);
+    let spatial = world.around(8);
     let mut buf: Vec<usize> = Vec::with_capacity(32);
     let mut events: Vec<(usize, usize)> = Vec::new();
+    let (_, people, rng) = world.settling();
     for i in 0..n {
-        let o = &sim.organisms[i];
+        let o = &people[i];
         if !o.alive || o.anger < 0.3 {
             continue;
         }
@@ -201,7 +202,7 @@ pub(crate) fn tick_arguments(sim: &mut Simulation) {
             if j <= i {
                 continue;
             }
-            let p = &sim.organisms[j];
+            let p = &people[j];
             if !p.alive || p.lineage_id != o.lineage_id {
                 continue;
             }
@@ -213,7 +214,7 @@ pub(crate) fn tick_arguments(sim: &mut Simulation) {
             if trust_io > -0.2 && trust_oi > -0.2 {
                 continue;
             }
-            if sim.rng.random::<f32>() > 0.03 {
+            if rng.random::<f32>() > 0.03 {
                 continue;
             }
             events.push((i, j));
@@ -221,13 +222,13 @@ pub(crate) fn tick_arguments(sim: &mut Simulation) {
         }
     }
     for (i, j) in events {
-        let n1 = sim.organisms[i].name.clone();
-        let n2 = sim.organisms[j].name.clone();
+        let n1 = world.people()[i].name.clone();
+        let n2 = world.people()[j].name.clone();
         for idx in [i, j] {
             let other_id = if idx == i {
-                sim.organisms[j].id
+                world.people()[j].id
             } else {
-                sim.organisms[i].id
+                world.people()[i].id
             };
             let entry = MemoryEntry::new(
                 MemoryKind::Episode,
@@ -237,41 +238,34 @@ pub(crate) fn tick_arguments(sim: &mut Simulation) {
             .with_salience(0.65)
             .with_emotion(-2)
             .with_related(other_id);
-            sim.organisms[idx].memories.insert(entry);
-            sim.organisms[idx].regret = (sim.organisms[idx].regret + 0.04).min(1.0);
-            sim.organisms[idx].fear_level = (sim.organisms[idx].fear_level + 0.02).min(1.0);
-            let trust = sim.organisms[idx]
+            world.people_mut()[idx].memories.insert(entry);
+            world.people_mut()[idx].regret = (world.people()[idx].regret + 0.04).min(1.0);
+            world.people_mut()[idx].fear_level = (world.people()[idx].fear_level + 0.02).min(1.0);
+            let trust = world.people_mut()[idx]
                 .org_trust
                 .entry(other_id.to_string())
                 .or_insert(0.0);
             *trust = (*trust - 0.08).max(-1.0);
         }
-        push_event(
-            &mut sim.events,
-            tick,
-            "argument",
-            &n1,
-            &format!("argued with {}", n2),
-        );
+        world.event("argument", &n1, &format!("argued with {}", n2));
     }
 }
 
-pub(crate) fn tick_reconciliations(sim: &mut Simulation) {
+pub(crate) fn tick_reconciliations(world: &mut impl World) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
-    use crate::sim::spatial::SpatialIndex;
-    let tick = sim.tick_count;
-    let n = sim.organisms.len();
+    let tick = world.now();
+    let n = world.people().len();
     if n == 0 {
         return;
     }
-    if !sim.organisms.iter().any(|o| o.alive && o.regret >= 0.4) {
+    if !world.people().iter().any(|o| o.alive && o.regret >= 0.4) {
         return;
     }
-    let spatial = SpatialIndex::build(&sim.organisms, 8);
+    let spatial = world.around(8);
     let mut buf: Vec<usize> = Vec::with_capacity(32);
     let mut events: Vec<(usize, usize)> = Vec::new();
     for i in 0..n {
-        let o = &sim.organisms[i];
+        let o = &world.people()[i];
         if !o.alive || o.regret < 0.4 {
             continue;
         }
@@ -280,26 +274,26 @@ pub(crate) fn tick_reconciliations(sim: &mut Simulation) {
             if j == i {
                 return false;
             }
-            let p = &sim.organisms[j];
+            let p = &world.people()[j];
             p.alive
                 && p.lineage_id == o.lineage_id
                 && (p.x - o.x).abs() + (p.y - o.y).abs() <= 2.0
                 && o.org_trust.get(p.id.as_str()).copied().unwrap_or(0.0) < -0.1
         });
         if let Some(j) = candidate {
-            if sim.rng.random::<f32>() < 0.06 {
+            if world.rng().random::<f32>() < 0.06 {
                 events.push((i, j));
             }
         }
     }
     for (i, j) in events {
-        let n1 = sim.organisms[i].name.clone();
-        let n2 = sim.organisms[j].name.clone();
+        let n1 = world.people()[i].name.clone();
+        let n2 = world.people()[j].name.clone();
         for idx in [i, j] {
             let other_id = if idx == i {
-                sim.organisms[j].id
+                world.people()[j].id
             } else {
-                sim.organisms[i].id
+                world.people()[i].id
             };
             let entry = MemoryEntry::new(
                 MemoryKind::Episode,
@@ -309,23 +303,17 @@ pub(crate) fn tick_reconciliations(sim: &mut Simulation) {
             .with_salience(0.78)
             .with_emotion(2)
             .with_related(other_id);
-            sim.organisms[idx].memories.insert(entry);
-            sim.organisms[idx].regret = (sim.organisms[idx].regret * 0.4).max(0.0);
-            sim.organisms[idx].joy_ticks = (sim.organisms[idx].joy_ticks + 30).min(1200);
-            sim.organisms[idx].gratitude = (sim.organisms[idx].gratitude + 0.15).min(1.0);
-            let trust = sim.organisms[idx]
+            world.people_mut()[idx].memories.insert(entry);
+            world.people_mut()[idx].regret = (world.people()[idx].regret * 0.4).max(0.0);
+            world.people_mut()[idx].joy_ticks = (world.people()[idx].joy_ticks + 30).min(1200);
+            world.people_mut()[idx].gratitude = (world.people()[idx].gratitude + 0.15).min(1.0);
+            let trust = world.people_mut()[idx]
                 .org_trust
                 .entry(other_id.to_string())
                 .or_insert(0.0);
             *trust = (*trust + 0.18).min(1.0);
         }
-        push_event(
-            &mut sim.events,
-            tick,
-            "reconcile",
-            &n1,
-            &format!("made peace with {}", n2),
-        );
+        world.event("reconcile", &n1, &format!("made peace with {}", n2));
     }
 }
 
@@ -334,18 +322,18 @@ const PARTING: f32 = 0.05;
 /// The same where marriage is bound by law.
 const PARTING_MARRIED: f32 = 0.02;
 
-pub(crate) fn tick_separations(sim: &mut Simulation) {
+pub(crate) fn tick_separations(world: &mut impl World) {
     use rand::RngExt;
-    let tick = sim.tick_count;
+    let tick = world.now();
     let mut by_id: HashMap<String, usize> = HashMap::default();
-    for (i, o) in sim.organisms.iter().enumerate() {
+    for (i, o) in world.people().iter().enumerate() {
         if o.alive {
             by_id.insert(o.id.to_string(), i);
         }
     }
     let mut seen: HashSet<(usize, usize)> = HashSet::default();
     let mut strained: Vec<(usize, usize, String, String)> = Vec::new();
-    for (i, o) in sim.organisms.iter().enumerate() {
+    for (i, o) in world.people().iter().enumerate() {
         if !o.alive {
             continue;
         }
@@ -358,7 +346,7 @@ pub(crate) fn tick_separations(sim: &mut Simulation) {
         if !seen.insert(key) {
             continue;
         }
-        let p = &sim.organisms[j];
+        let p = &world.people()[j];
         let a_trust = o.org_trust.get(p.id.as_str()).copied().unwrap_or(0.0);
         let b_trust = p.org_trust.get(o.id.as_str()).copied().unwrap_or(0.0);
         if a_trust < -0.05 || b_trust < -0.05 {
@@ -366,29 +354,29 @@ pub(crate) fn tick_separations(sim: &mut Simulation) {
         }
     }
     for (i, j, a_name, b_name) in strained {
-        let lid = sim.organisms[i].lineage_id;
-        let chance = if sim.has_law(&lid, crate::sim::tribes::government::LawKind::Marriage) {
+        let lid = world.people()[i].lineage_id;
+        let chance = if world.has_law(&lid, Law::Marriage) {
             PARTING_MARRIED
         } else {
             PARTING
         };
-        if sim.rng.random::<f32>() >= chance {
+        if world.rng().random::<f32>() >= chance {
             continue;
         }
-        sim.organisms[i].partner_id = None;
-        sim.organisms[j].partner_id = None;
-        sim.organisms[i].comfort = (sim.organisms[i].comfort - 0.1).max(0.0);
-        sim.organisms[j].comfort = (sim.organisms[j].comfort - 0.1).max(0.0);
-        let bid = sim.organisms[j].id;
-        let aid = sim.organisms[i].id;
-        sim.organisms[i].log_life_rel(
+        world.people_mut()[i].partner_id = None;
+        world.people_mut()[j].partner_id = None;
+        world.people_mut()[i].comfort = (world.people()[i].comfort - 0.1).max(0.0);
+        world.people_mut()[j].comfort = (world.people()[j].comfort - 0.1).max(0.0);
+        let bid = world.people()[j].id;
+        let aid = world.people()[i].id;
+        world.people_mut()[i].log_life_rel(
             tick,
             "farewell",
             format!("parted ways with {}", b_name),
             Some(bid.to_string()),
             Some(b_name.clone()),
         );
-        sim.organisms[j].log_life_rel(
+        world.people_mut()[j].log_life_rel(
             tick,
             "farewell",
             format!("parted ways with {}", a_name),
@@ -396,15 +384,15 @@ pub(crate) fn tick_separations(sim: &mut Simulation) {
             Some(a_name.clone()),
         );
         let h = format!("\u{1F494} {} and {} parted ways.", a_name, b_name);
-        push_event(&mut sim.events, tick, "marriage", &lid, &h);
-        sim.add_headline((tick, h));
+        world.event("marriage", &lid, &h);
+        world.headline(h);
     }
 }
 
-pub(crate) fn tick_weddings(sim: &mut Simulation) {
+pub(crate) fn tick_weddings(world: &mut impl World) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
-    let tick = sim.tick_count;
-    let n = sim.organisms.len();
+    let tick = world.now();
+    let n = world.people().len();
     if n == 0 {
         return;
     }
@@ -412,12 +400,12 @@ pub(crate) fn tick_weddings(sim: &mut Simulation) {
         let mut seen: HashSet<(usize, usize)> = HashSet::default();
         let mut out: Vec<(usize, usize, String, f32, f32)> = Vec::new();
         let mut by_id: HashMap<String, usize> = HashMap::default();
-        for (i, o) in sim.organisms.iter().enumerate() {
+        for (i, o) in world.people().iter().enumerate() {
             if o.alive {
                 by_id.insert(o.id.to_string(), i);
             }
         }
-        for (i, o) in sim.organisms.iter().enumerate() {
+        for (i, o) in world.people().iter().enumerate() {
             if !o.alive {
                 continue;
             }
@@ -426,7 +414,7 @@ pub(crate) fn tick_weddings(sim: &mut Simulation) {
             if i == j {
                 continue;
             }
-            let p = &sim.organisms[j];
+            let p = &world.people()[j];
             if !p.alive {
                 continue;
             }
@@ -462,7 +450,7 @@ pub(crate) fn tick_weddings(sim: &mut Simulation) {
     if pairs.is_empty() {
         return;
     }
-    let spatial = crate::sim::spatial::SpatialIndex::build(&sim.organisms, 8);
+    let spatial = world.around(8);
     let mut wbuf: Vec<usize> = Vec::with_capacity(32);
     let mut bumps: Vec<usize> = Vec::new();
     let mut headlines: Vec<String> = Vec::new();
@@ -473,7 +461,7 @@ pub(crate) fn tick_weddings(sim: &mut Simulation) {
             if k == *i || k == *j {
                 continue;
             }
-            let o = &sim.organisms[k];
+            let o = &world.people()[k];
             if !o.alive || &o.lineage_id != lid {
                 continue;
             }
@@ -486,20 +474,20 @@ pub(crate) fn tick_weddings(sim: &mut Simulation) {
                 break;
             }
         }
-        let n1 = sim.organisms[*i].name.clone();
-        let n2 = sim.organisms[*j].name.clone();
+        let n1 = world.people()[*i].name.clone();
+        let n2 = world.people()[*j].name.clone();
         headlines.push(format!("{} and {} pledged themselves to each other", n1, n2));
-        let elder_of_pair = if sim.organisms[*i].age >= sim.organisms[*j].age {
+        let elder_of_pair = if world.people()[*i].age >= world.people()[*j].age {
             *i
         } else {
             *j
         };
         let (hx, hy) = (
-            sim.organisms[elder_of_pair].home_x,
-            sim.organisms[elder_of_pair].home_y,
+            world.people()[elder_of_pair].home_x,
+            world.people()[elder_of_pair].home_y,
         );
         for &p in [i, j].iter() {
-            let org = &mut sim.organisms[*p];
+            let org = &mut world.people_mut()[*p];
             org.home_x = hx;
             org.home_y = hy;
             org.attributes.insert("left_home".to_string());
@@ -508,7 +496,7 @@ pub(crate) fn tick_weddings(sim: &mut Simulation) {
         bumps.push(*j);
     }
     for idx in bumps {
-        sim.organisms[idx].joy_ticks = (sim.organisms[idx].joy_ticks + 35).min(1200);
+        world.people_mut()[idx].joy_ticks = (world.people()[idx].joy_ticks + 35).min(1200);
         let entry = MemoryEntry::new(
             MemoryKind::Episode,
             "we celebrated a pairing — vows, dance, and food until the stars dimmed",
@@ -516,29 +504,29 @@ pub(crate) fn tick_weddings(sim: &mut Simulation) {
         )
         .with_salience(0.78)
         .with_emotion(2);
-        sim.organisms[idx].memories.insert(entry);
+        world.people_mut()[idx].memories.insert(entry);
     }
     for h in headlines {
-        push_event(&mut sim.events, tick, "marriage", "world", &h);
-        sim.add_headline((tick, h));
+        world.event("marriage", "world", &h);
+        world.headline(h);
     }
 }
 
-pub(crate) fn tick_friend_gravitation(sim: &mut Simulation) {
-    let n = sim.organisms.len();
+pub(crate) fn tick_friend_gravitation(world: &mut impl World) {
+    let n = world.people().len();
     if n == 0 {
         return;
     }
     // O(1) friend resolution instead of a full organisms scan per friend.
     let mut id_to_idx: HashMap<&str, usize> = HashMap::with_capacity_and_hasher(n, Default::default());
-    for (idx, o) in sim.organisms.iter().enumerate() {
+    for (idx, o) in world.people().iter().enumerate() {
         if o.alive {
             id_to_idx.insert(o.id.as_str(), idx);
         }
     }
     let mut moves: Vec<(usize, f32, f32)> = Vec::new();
     for i in 0..n {
-        let o = &sim.organisms[i];
+        let o = &world.people()[i];
         if !o.alive || o.loneliness < 0.4 || o.energy < 0.2 || o.friends.is_empty() {
             continue;
         }
@@ -555,7 +543,7 @@ pub(crate) fn tick_friend_gravitation(sim: &mut Simulation) {
             let Some(&fi) = id_to_idx.get(friend_id.as_str()) else {
                 continue;
             };
-            let f = &sim.organisms[fi];
+            let f = &world.people()[fi];
             if !f.alive {
                 continue;
             }
@@ -590,35 +578,31 @@ pub(crate) fn tick_friend_gravitation(sim: &mut Simulation) {
         }
     }
     for (i, dx, dy) in moves {
-        sim.organisms[i].x += dx;
-        sim.organisms[i].y += dy;
+        world.people_mut()[i].x += dx;
+        world.people_mut()[i].y += dy;
     }
 }
 
-pub(crate) fn tick_teaching(sim: &mut Simulation) {
-    use crate::sim::spatial::SpatialIndex;
-    let tick = sim.tick_count;
-    let n = sim.organisms.len();
+pub(crate) fn tick_teaching(world: &mut impl World) {
+    let n = world.people().len();
     if n == 0 {
         return;
     }
-    let any_teacher = sim.organisms.iter().any(|o| {
-        o.alive
-            && !o.knowledge.discoveries().is_empty()
-            && matches!(o.age_stage(), AgeStage::Elder | AgeStage::Adult)
+    let any_teacher = world.people().iter().any(|o| {
+        o.alive && !o.discoveries().is_empty() && matches!(o.age_stage(), AgeStage::Elder | AgeStage::Adult)
     });
     if !any_teacher {
         return;
     }
-    let spatial = SpatialIndex::build(&sim.organisms, 8);
+    let spatial = world.around(8);
     let mut buf: Vec<usize> = Vec::with_capacity(32);
     let mut transfers: Vec<(usize, usize, String)> = Vec::with_capacity(8);
     for i in 0..n {
-        let elder = &sim.organisms[i];
+        let elder = &world.people()[i];
         if !elder.alive || !matches!(elder.age_stage(), AgeStage::Elder | AgeStage::Adult) {
             continue;
         }
-        if elder.knowledge.discoveries().is_empty() {
+        if elder.discoveries().is_empty() {
             continue;
         }
         let elder_lid = elder.lineage_id;
@@ -631,7 +615,7 @@ pub(crate) fn tick_teaching(sim: &mut Simulation) {
             if i == j {
                 continue;
             }
-            let child = &sim.organisms[j];
+            let child = &world.people()[j];
             if !child.alive || child.lineage_id != elder_lid {
                 continue;
             }
@@ -641,18 +625,18 @@ pub(crate) fn tick_teaching(sim: &mut Simulation) {
             if (child.x - elder_x).abs() + (child.y - elder_y).abs() > 4.0 {
                 continue;
             }
-            let r: f32 = sim.rng.random();
+            let r: f32 = world.rng().random();
             if r > teach_strength * 0.20 {
                 continue;
             }
-            let elder_d = sim.organisms[i].knowledge.discoveries();
-            let child_d = sim.organisms[j].knowledge.discoveries();
+            let elder_d = world.people()[i].discoveries();
+            let child_d = world.people()[j].discoveries();
             if child_d.knows_all_of(elder_d) {
                 continue;
             }
             let mut chosen: Option<&str> = None;
             for (k, d) in elder_d.unknown_to(child_d).into_iter().enumerate() {
-                if sim.rng.random_range(0..k as u32 + 1) == 0 {
+                if world.rng().random_range(0..k as u32 + 1) == 0 {
                     chosen = Some(d);
                 }
             }
@@ -662,19 +646,12 @@ pub(crate) fn tick_teaching(sim: &mut Simulation) {
         }
     }
     for (teacher, idx, name) in transfers {
-        sim.organisms[teacher]
-            .knowledge
+        world.people_mut()[teacher]
             .discoveries_mut()
             .touch(crate::organism::organism::discovery_id(&name));
-        if sim.organisms[idx]
-            .knowledge
-            .discoveries_mut()
-            .insert(name.clone())
-        {
-            let oname = sim.organisms[idx].name.clone();
-            push_event(
-                &mut sim.events,
-                tick,
+        if world.people_mut()[idx].discoveries_mut().insert(name.clone()) {
+            let oname = world.people()[idx].name.clone();
+            world.event(
                 "teach",
                 &oname,
                 &format!("learned {} from an elder", name.replace('_', " ")),
@@ -684,46 +661,5 @@ pub(crate) fn tick_teaching(sim: &mut Simulation) {
 }
 
 #[cfg(test)]
-mod separation_tests {
-    use super::*;
-    use crate::sim::tribes::government::{Government, GovernmentKind, Law, LawKind};
-
-    #[test]
-    fn a_marriage_law_keeps_more_strained_couples_together() {
-        let parted = |law: bool| {
-            let mut sim = Simulation::new(12);
-            sim.organisms = (0..1200)
-                .map(|i| {
-                    let partner = format!("p{}", i ^ 1);
-                    let mut o = crate::organism::organism::Organism::new(
-                        format!("p{i}"),
-                        String::new(),
-                        0.0,
-                        0.0,
-                        0,
-                        String::new(),
-                        "clan",
-                        4000,
-                        Default::default(),
-                    );
-                    o.org_trust.insert(partner.clone(), -0.5);
-                    o.partner_id = Some(partner);
-                    o
-                })
-                .collect();
-            let mut government = Government::new("clan".into(), GovernmentKind::Chiefdom, 0);
-            if law {
-                government.laws.push(Law {
-                    kind: LawKind::Marriage,
-                    enacted_tick: 0,
-                });
-            }
-            sim.tribes.governments.insert("clan".into(), government);
-            tick_separations(&mut sim);
-            sim.organisms.iter().filter(|o| o.partner_id.is_none()).count() / 2
-        };
-        let (unbound, bound) = (parted(false), parted(true));
-        assert!(bound > 0, "a law does not make parting impossible");
-        assert!(bound * 3 < unbound * 2, "{bound} parted against {unbound}");
-    }
-}
+#[path = "relationships_separation_tests.rs"]
+mod separation_tests;

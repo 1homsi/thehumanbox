@@ -6,18 +6,7 @@
 
 use super::{Command, Simulation, MAX_BRUSH_RADIUS, MAX_BRUSH_REACH};
 
-/// A handler's own note on what it did. `code` is a fixed word the client maps to a sentence.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Report {
-    pub code: &'static str,
-    pub count: u32,
-    pub name: Option<String>,
-    /// Buildings a disaster damaged or destroyed, told beside whom it killed or hurt.
-    pub buildings: u32,
-    pub tribe: Option<String>,
-    pub homes: bool,
-}
-
+pub(crate) use crate::sim::divine::Report;
 /// The result of one command, as the client receives it.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
 pub struct CommandOutcome {
@@ -52,7 +41,7 @@ impl CommandOutcome {
 impl Simulation {
     /// Record what the command in progress did. The last report wins.
     pub(crate) fn report(&mut self, code: &'static str, count: u32, name: Option<&str>) {
-        self.divine.command_report = Some(Report {
+        self.divine.record(Report {
             code,
             count,
             name: name.map(str::to_owned),
@@ -176,11 +165,11 @@ impl Simulation {
                 .iter()
                 .enumerate()
                 .filter(|(_, o)| o.alive)
-                .map(|(i, o)| (i, o.health, o.sickness.infection(), o.inv_food))
+                .map(|(i, o)| (i, o.health, o.sickness.infection(), o.belongings.food()))
                 .collect(),
             buildings: self
                 .settlements
-                .buildings
+                .buildings()
                 .iter()
                 .filter(|b| !b.decorative)
                 .map(|b| {
@@ -204,7 +193,7 @@ impl Simulation {
     /// Smite and thunder keep their own report; for the rest any report a nested strike left (a tornado
     /// smites each tile it crosses) is replaced by the whole disaster's count.
     pub(crate) fn report_disaster(&mut self, before: DisasterBefore) {
-        let keep_report = before.own_report && self.divine.command_report.is_some();
+        let keep_report = before.own_report && self.divine.reported();
         let (mut killed, mut hurt, mut sick, mut robbed) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         for &(i, health, infection, food) in &before.people {
             let Some(o) = self.organisms.get(i) else { continue };
@@ -215,7 +204,7 @@ impl Simulation {
                 hurt.push(i);
             } else if o.sickness.infection() > infection + 0.001 {
                 sick.push(i);
-            } else if o.inv_food < food {
+            } else if o.belongings.food() < food {
                 robbed.push(i);
             }
         }
@@ -224,7 +213,7 @@ impl Simulation {
             .iter()
             .filter(|&&(id, damage, ruined, _, _)| {
                 self.settlements
-                    .buildings
+                    .buildings()
                     .iter()
                     .find(|b| b.id == id)
                     .is_none_or(|b| b.damage > damage + 0.001 || (b.is_ruined() && !ruined))
@@ -261,7 +250,7 @@ impl Simulation {
         let tribe = match hit.first().and_then(|b| b.3.as_deref()) {
             Some(owner) if hit.iter().all(|b| b.3.as_deref() == Some(owner)) => self
                 .tribes
-                .lineage_names
+                .names()
                 .get(owner)
                 .cloned()
                 .filter(|name| !name.is_empty()),
@@ -278,7 +267,7 @@ impl Simulation {
             if !list.is_empty() {
                 let name = name_of(self, list);
                 self.report(code, list.len() as u32, name.as_deref());
-                if let Some(report) = self.divine.command_report.as_mut() {
+                if let Some(report) = self.divine.report_mut() {
                     report.buildings = damaged as u32;
                     report.tribe = tribe;
                     report.homes = homes;
@@ -288,7 +277,7 @@ impl Simulation {
         }
         if damaged > 0 {
             self.report("disaster_buildings", damaged as u32, None);
-            if let Some(report) = self.divine.command_report.as_mut() {
+            if let Some(report) = self.divine.report_mut() {
                 report.buildings = damaged as u32;
                 report.tribe = tribe;
                 report.homes = homes;

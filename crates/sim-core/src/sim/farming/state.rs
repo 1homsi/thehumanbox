@@ -63,12 +63,6 @@ impl Farming {
     pub(crate) fn plot_mut(&mut self, i: usize) -> &mut Farm {
         &mut self.farms[i]
     }
-    pub(crate) fn migration_stats(&mut self) -> &mut land_memory::LandStats {
-        &mut self.land.stats
-    }
-    pub(crate) fn take_migrations(&mut self) -> Vec<land_memory::Migration> {
-        std::mem::take(&mut self.land.migrations)
-    }
     pub fn farms_mut(&mut self) -> &mut [Farm] {
         &mut self.farms
     }

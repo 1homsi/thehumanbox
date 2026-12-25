@@ -41,13 +41,13 @@ impl Simulation {
         }
         let winner_name = self
             .tribes
-            .lineage_names
+            .names()
             .get(winner.as_str())
             .cloned()
             .unwrap_or_else(|| "a tribe".into());
         let loser_name = self
             .tribes
-            .lineage_names
+            .names()
             .get(loser.as_str())
             .cloned()
             .unwrap_or_else(|| "another tribe".into());
@@ -94,14 +94,14 @@ impl Simulation {
         }
         let new_lid = format!("L{}", crate::sim::people::spawn::seeded_id(&mut self.rng, 6));
         let name = crate::organism::organism::generate_tribe_name(&mut self.rng);
-        self.tribes.lineage_names.insert(new_lid.clone(), name.clone());
+        self.tribes.name_tribe(new_lid.clone(), name.clone());
         for &i in &movers {
             crate::sim::culture::tongues::found_people(&mut self.organisms[i], new_lid.as_str().into());
         }
         self.inherit_era(old.as_str(), &new_lid);
         let old_name = self
             .tribes
-            .lineage_names
+            .names()
             .get(old.as_str())
             .cloned()
             .unwrap_or_else(|| "a tribe".into());
@@ -198,10 +198,7 @@ mod tests {
         assert_eq!(tribe_of(&sim, 1), new);
         assert_eq!(tribe_of(&sim, 2), new);
         assert_eq!(tribe_of(&sim, 3), "LA", "the far people stay behind");
-        assert!(
-            sim.tribes.lineage_names.contains_key(&new),
-            "the new tribe has a name"
-        );
+        assert!(sim.tribes.names().contains_key(&new), "the new tribe has a name");
     }
 
     #[test]
@@ -220,13 +217,13 @@ mod tests {
                 ],
             );
             sim.tick_count = 9_000;
-            sim.tribes.lineage_eras.insert("LA".into(), parent);
-            sim.tribes.lineage_era_since.insert("LA".into(), 6_000);
+            sim.tribes.enter_era("LA".into(), parent);
+            sim.tribes.date_era("LA".into(), 6_000);
             assert!(sim.apply_command_json(r#"{"cmd":"split_tribe","x":80.0,"y":80.0,"radius":3.0}"#));
             let new = tribe_of(&sim, 0);
             assert_ne!(new, "LA");
-            assert_eq!(sim.tribes.lineage_eras.get(new.as_str()), Some(&Era::Iron));
-            assert_eq!(sim.tribes.lineage_era_since.get(new.as_str()), Some(&since));
+            assert_eq!(sim.tribes.eras().get(new.as_str()), Some(&Era::Iron));
+            assert_eq!(sim.tribes.era_starts().get(new.as_str()), Some(&since));
             assert_eq!(sim.era("LA"), parent);
         }
     }

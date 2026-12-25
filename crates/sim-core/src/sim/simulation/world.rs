@@ -15,7 +15,7 @@ impl Simulation {
 
     pub fn era(&self, lineage_id: &str) -> crate::sim::tribes::eras::Era {
         self.tribes
-            .lineage_eras
+            .eras()
             .get(lineage_id)
             .copied()
             .unwrap_or(crate::sim::tribes::eras::Era::PreStone)

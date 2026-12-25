@@ -38,7 +38,6 @@ impl PositionIndex {
     }
 
     fn rebuild(&mut self, items: &[Building], version: u64) {
-        use crate::world::grid::{HEIGHT, WIDTH};
         self.columns = ((WIDTH as i32) >> CELL_SHIFT) + 1;
         self.rows = ((HEIGHT as i32) >> CELL_SHIFT) + 1;
         for cell in &mut self.cells {

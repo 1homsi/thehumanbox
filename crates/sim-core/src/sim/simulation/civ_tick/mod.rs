@@ -3,7 +3,6 @@ use crate::sim::simulation::Simulation;
 use crate::sim::spatial::SpatialIndex;
 use crate::sim::tribes::eras::Era;
 
-pub(crate) use crate::sim::people::callings::workshop_pull;
 #[cfg(test)]
 pub(crate) mod tests;
 
@@ -16,7 +15,7 @@ use crate::sim::people::callings::*;
 use crate::sim::settlements::construction::*;
 pub(crate) use crate::sim::settlements::construction::{
     construction_capped, construction_site_is_valid, lineage_can_afford_construction,
-    reconcile_operational_infrastructure, try_start_building_at, wants_longhouse, wants_manor, WorkRequest,
+    reconcile_operational_infrastructure, try_start_building_at, wants_longhouse, wants_manor,
 };
 use crate::sim::settlements::homes::*;
 use crate::sim::settlements::props::*;
@@ -246,28 +245,12 @@ pub fn tick_civ(sim: &mut Simulation, spatial: Option<&SpatialIndex>) {
     }
 }
 
-pub(crate) fn era_index(name: &str) -> u32 {
-    match name {
-        "pre-stone" => 0,
-        "stone" => 1,
-        "bronze" => 2,
-        "iron" => 3,
-        "classical" => 4,
-        "medieval" => 5,
-        "renaissance" => 6,
-        "industrial" => 7,
-        "modern" => 8,
-        "information" => 9,
-        _ => 10,
-    }
-}
-
 pub(crate) fn lineage_era(sim: &Simulation, lid: &str) -> Era {
-    sim.tribes.lineage_eras.get(lid).copied().unwrap_or(Era::PreStone)
+    sim.tribes.eras().get(lid).copied().unwrap_or(Era::PreStone)
 }
 
 pub(crate) fn lineage_pop(sim: &Simulation, lid: &str) -> usize {
-    if let Some(stats) = sim.tribes.lineage_aggregates.get(lid) {
+    if let Some(stats) = sim.tribes.census().get(lid) {
         return stats.population;
     }
     sim.organisms
@@ -277,7 +260,7 @@ pub(crate) fn lineage_pop(sim: &Simulation, lid: &str) -> usize {
 }
 
 pub(crate) fn lineage_center(sim: &Simulation, lid: &str) -> (i32, i32) {
-    if let Some(stats) = sim.tribes.lineage_aggregates.get(lid) {
+    if let Some(stats) = sim.tribes.census().get(lid) {
         return stats.center();
     }
     let mut sx = 0i64;
@@ -297,7 +280,7 @@ pub(crate) fn lineage_center(sim: &Simulation, lid: &str) -> (i32, i32) {
 }
 
 pub(crate) fn lineage_literacy(sim: &Simulation, lid: &str) -> f32 {
-    if let Some(stats) = sim.tribes.lineage_aggregates.get(lid) {
+    if let Some(stats) = sim.tribes.census().get(lid) {
         return stats.literacy();
     }
     let mut sum = 0.0;

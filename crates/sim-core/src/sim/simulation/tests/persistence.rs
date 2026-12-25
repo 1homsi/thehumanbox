@@ -81,9 +81,8 @@ fn save_load_preserves_social_continuity_and_rng_stream() {
         .unwrap()
         .lineage_id;
     sim.tribes
-        .lineage_strategies
-        .insert(guided_lineage.to_string(), ("settle".to_string(), 13_000));
-    sim.tribes.lineage_strategy_objectives.insert(
+        .plan(guided_lineage.to_string(), ("settle".to_string(), 13_000));
+    sim.tribes.set_objective(
         guided_lineage.to_string(),
         StrategyObjective {
             strategy: "settle".to_string(),
@@ -95,22 +94,19 @@ fn save_load_preserves_social_continuity_and_rng_stream() {
             failed_tick: None,
         },
     );
+    sim.tribes.seed_campaigns().push_back(StrategyCampaignRecord {
+        lineage_id: "lineage-a".to_string(),
+        lineage_name: "Lineage A".to_string(),
+        strategy: "trade".to_string(),
+        started_tick: 11_000,
+        ended_tick: 11_800,
+        progress: 80,
+        target: 80,
+        outcome: "completed".to_string(),
+        reason: None,
+    });
     sim.tribes
-        .lineage_strategy_history
-        .push_back(StrategyCampaignRecord {
-            lineage_id: "lineage-a".to_string(),
-            lineage_name: "Lineage A".to_string(),
-            strategy: "trade".to_string(),
-            started_tick: 11_000,
-            ended_tick: 11_800,
-            progress: 80,
-            target: 80,
-            outcome: "completed".to_string(),
-            reason: None,
-        });
-    sim.tribes
-        .lineage_elders
-        .insert("lineage-a".to_string(), "elder-a".to_string());
+        .appoint_elder("lineage-a".to_string(), "elder-a".to_string());
 
     let mut expected_rng = sim.rng.clone();
     let expected_next: u64 = expected_rng.random();
@@ -119,14 +115,10 @@ fn save_load_preserves_social_continuity_and_rng_stream() {
     let mut loaded = Simulation::load_or_new(999, &path_s);
 
     assert_eq!(
-        loaded.tribes.lineage_strategies.get(guided_lineage.as_str()),
+        loaded.tribes.strategies().get(guided_lineage.as_str()),
         Some(&("settle".to_string(), 13_000))
     );
-    let objective = loaded
-        .tribes
-        .lineage_strategy_objectives
-        .get(guided_lineage.as_str())
-        .unwrap();
+    let objective = loaded.tribes.objectives().get(guided_lineage.as_str()).unwrap();
     assert_eq!(objective.strategy, "settle");
     assert_eq!(objective.started_tick, 12_000);
     assert_eq!(objective.expires_tick, 13_000);
@@ -134,14 +126,14 @@ fn save_load_preserves_social_continuity_and_rng_stream() {
     assert_eq!(objective.target, 90);
     assert_eq!(objective.completed_tick, None);
     assert_eq!(objective.failed_tick, None);
-    assert_eq!(loaded.tribes.lineage_strategy_history.len(), 1);
-    let campaign = loaded.tribes.lineage_strategy_history.back().unwrap();
+    assert_eq!(loaded.tribes.campaigns().len(), 1);
+    let campaign = loaded.tribes.campaigns().back().unwrap();
     assert_eq!(campaign.lineage_id, "lineage-a");
     assert_eq!(campaign.strategy, "trade");
     assert_eq!(campaign.outcome, "completed");
     assert_eq!(campaign.ended_tick, 11_800);
     assert_eq!(
-        loaded.tribes.lineage_elders.get("lineage-a"),
+        loaded.tribes.elders().get("lineage-a"),
         Some(&"elder-a".to_string())
     );
     assert_eq!(loaded.rng.random::<u64>(), expected_next);
@@ -195,8 +187,8 @@ fn save_load_preserves_tribe_customs() {
     sim.save_result(&path_s).unwrap();
     let loaded = Simulation::load_or_new(999, &path_s);
 
-    assert_eq!(loaded.tribes.lineage_customs, sim.tribes.lineage_customs);
-    assert_eq!(loaded.tribes.lineage_customs["river"].len(), 2);
+    assert_eq!(loaded.tribes.customs(), sim.tribes.customs());
+    assert_eq!(loaded.tribes.customs()["river"].len(), 2);
 
     let _ = std::fs::remove_file(&path_s);
     let _ = std::fs::remove_file(format!("{}.tmp", path_s));
@@ -241,7 +233,7 @@ fn save_load_preserves_civilization_and_personal_progress() {
 
     let mut sim = Simulation::new(23);
     sim.tick_count = 42_000;
-    sim.settlements.buildings.push(Building::new(
+    sim.settlements.buildings_mut().push(Building::new(
         41,
         BuildingKind::Library,
         100,
@@ -249,16 +241,12 @@ fn save_load_preserves_civilization_and_personal_progress() {
         Some("lineage-a".to_string()),
         40_000,
     ));
-    sim.settlements.next_building_id = 42;
-    sim.tribes.governments.insert(
+    *sim.settlements.next_building_id_mut() = 42;
+    sim.tribes.establish(
         "lineage-a".to_string(),
         Government::new("lineage-a".to_string(), GovernmentKind::Republic, 30_000),
     );
-    sim.tribes
-        .governments
-        .get_mut("lineage-a")
-        .unwrap()
-        .tax_receipts_pending = 17;
+    sim.tribes.govern("lineage-a").unwrap().tax_receipts_pending = 17;
     sim.culture.seed_faith(Religion {
         id: "faith-a".to_string(),
         kind: ReligionKind::Animism,
@@ -272,7 +260,7 @@ fn save_load_preserves_civilization_and_personal_progress() {
     sim.headlines.push_back((41_500, "A library opened".to_string()));
     sim.nature.water_use_mut().insert((100, 80), 17);
     sim.grid.add_structure(101, 80, 0.12);
-    sim.settlements.active_structure_tiles.insert((101, 80));
+    sim.settlements.active_structure_tiles_mut().insert((101, 80));
     sim.war.fortify(FieldFortification {
         x: 101,
         y: 80,
@@ -281,24 +269,26 @@ fn save_load_preserves_civilization_and_personal_progress() {
 
     let idx = sim.organisms.iter().position(|o| o.alive).unwrap();
     let org_id = sim.organisms[idx].id;
-    sim.organisms[idx].wealth = 321;
+    sim.organisms[idx].belongings.set_wealth(321);
     sim.organisms[idx].knowledge.set_literacy(0.84);
     sim.organisms[idx].mood = 0.73;
-    sim.organisms[idx].specialty = Some("scholar".to_string());
+    sim.organisms[idx]
+        .belongings
+        .set_specialty(Some("scholar".to_string()));
     sim.organisms[idx].heritage.follow(Some("faith-a".to_string()));
-    sim.organisms[idx].is_leader = true;
+    sim.organisms[idx].office.lead(true);
 
     sim.save_result(&path_s).unwrap();
     let loaded = Simulation::load_or_new(999, &path_s);
 
-    assert_eq!(loaded.settlements.buildings.len(), 1);
-    assert_eq!(loaded.settlements.buildings[0].kind, BuildingKind::Library);
-    assert_eq!(loaded.settlements.next_building_id, 42);
+    assert_eq!(loaded.settlements.buildings().len(), 1);
+    assert_eq!(loaded.settlements.buildings()[0].kind, BuildingKind::Library);
+    assert_eq!(loaded.settlements.next_building_id(), 42);
     assert_eq!(
-        loaded.tribes.governments["lineage-a"].kind,
+        loaded.tribes.governments()["lineage-a"].kind,
         GovernmentKind::Republic
     );
-    assert_eq!(loaded.tribes.governments["lineage-a"].tax_receipts_pending, 17);
+    assert_eq!(loaded.tribes.governments()["lineage-a"].tax_receipts_pending, 17);
     assert_eq!(loaded.culture.religions()[0].name, "The River Way");
     assert!(loaded.milestones_achieved.contains("first_library"));
     assert_eq!(loaded.headlines.back().unwrap().1, "A library opened");
@@ -314,12 +304,12 @@ fn save_load_preserves_civilization_and_personal_progress() {
     assert_eq!(loaded.physics.tick_count, 8_400);
 
     let loaded_org = loaded.organisms.iter().find(|o| o.id == org_id).unwrap();
-    assert_eq!(loaded_org.wealth, 321);
+    assert_eq!(loaded_org.belongings.wealth(), 321);
     assert_eq!(loaded_org.knowledge.literacy(), 0.84);
     assert_eq!(loaded_org.mood, 0.73);
-    assert_eq!(loaded_org.specialty.as_deref(), Some("scholar"));
+    assert_eq!(loaded_org.belongings.specialty(), Some("scholar"));
     assert_eq!(loaded_org.heritage.faith(), Some("faith-a"));
-    assert!(loaded_org.is_leader);
+    assert!(loaded_org.office.is_leader());
 
     let _ = std::fs::remove_file(&path_s);
     let _ = std::fs::remove_file(format!("{}.tmp", path_s));

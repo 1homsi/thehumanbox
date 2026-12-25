@@ -18,7 +18,7 @@ pub(super) fn workshop_bonus(sim: &Simulation, ix: i32, iy: i32, action: usize) 
         5880..=5929 => &[BK::Brewery, BK::Tavern, BK::Inn, BK::Vineyard],
         _ => return 1.0,
     };
-    let near = sim.settlements.buildings.iter().any(|b| {
+    let near = sim.settlements.buildings().iter().any(|b| {
         if !b.is_operational() || !kinds.contains(&b.kind) {
             return false;
         }

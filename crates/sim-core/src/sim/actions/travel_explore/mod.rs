@@ -94,7 +94,7 @@ fn start_travel(action: usize, ctx: &mut ActionCtx) -> f32 {
         let destination = ctx
             .sim
             .settlements
-            .buildings
+            .buildings()
             .iter()
             .filter(|b| {
                 b.ruined_at_tick.is_none()
@@ -144,7 +144,7 @@ fn start_travel(action: usize, ctx: &mut ActionCtx) -> f32 {
                 1464 => ctx
                     .sim
                     .settlements
-                    .buildings
+                    .buildings()
                     .iter()
                     .any(|b| b.ruined_at_tick.is_some() && (b.x - x).abs() + (b.y - y).abs() < 8),
                 _ => true,
@@ -202,7 +202,7 @@ mod tests {
         assert_eq!(restored.organisms[0].journey.as_ref().unwrap().target, target);
         restored.organisms[0].x = target.0 as f32;
         restored.organisms[0].y = target.1 as f32;
-        restored.validate_or_assign_wander_target(0, None, None);
+        restored.pick_a_walk(0);
         assert!(restored.organisms[0].journey.is_none());
         assert!(restored.organisms[0].wander_target.is_none());
     }
@@ -212,7 +212,7 @@ mod tests {
         let mut sim = Simulation::new(42);
         sim.organisms[0].begin_journey((100, 100), "exploring", 0);
         sim.tick_count = 1000;
-        sim.validate_or_assign_wander_target(0, None, None);
+        sim.pick_a_walk(0);
         assert!(sim.organisms[0].journey.is_none());
     }
 }

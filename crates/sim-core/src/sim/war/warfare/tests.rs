@@ -205,10 +205,10 @@ fn training_and_equipment_create_real_combat_advantage() {
     let index = sim.organisms.iter().position(|org| org.alive).unwrap();
     let civilian_bonus = soldier_bonus(&sim.organisms[index]);
     let recruit = &mut sim.organisms[index];
-    recruit.specialty = Some("soldier".into());
-    recruit.tools.insert("spear".into(), 1);
+    recruit.belongings.set_specialty(Some("soldier".into()));
+    recruit.belongings.tools_mut().insert("spear".into(), 1);
     assert!(soldier_bonus(recruit) > civilian_bonus + 0.2);
-    recruit.tools.insert("rifle".into(), 1);
+    recruit.belongings.tools_mut().insert("rifle".into(), 1);
     assert!(soldier_bonus(recruit) > 0.5);
 }
 
@@ -216,7 +216,7 @@ fn training_and_equipment_create_real_combat_advantage() {
 fn a_crafted_bow_changes_how_someone_fights_and_a_spear_must_be_held() {
     let mut sim = Simulation::new(81);
     let o = &mut sim.organisms[0];
-    o.tools.clear();
+    o.belongings.tools_mut().clear();
     let bare = soldier_bonus(o);
     o.discover("spear");
     o.discover("bow");
@@ -243,7 +243,10 @@ fn firearm_style_applies_only_to_the_equipped_combatant() {
         .filter_map(|(index, org)| org.alive.then_some(index));
     let armed = indices.next().unwrap();
     let unarmed = indices.next().unwrap();
-    sim.organisms[armed].tools.insert("rifle".into(), 1);
+    sim.organisms[armed]
+        .belongings
+        .tools_mut()
+        .insert("rifle".into(), 1);
 
     assert_eq!(
         combat_style_for(&sim.organisms[armed], Era::Modern.modern()),
@@ -601,7 +604,7 @@ fn a_fighter_who_is_not_at_the_battle_is_not_hurt_by_it() {
 fn border_wars_started_by(sore: &[(&str, &str, f32)]) -> std::collections::BTreeSet<String> {
     let mut sim = wars_tests::world(&[("hill", 20, (40.0, 50.0)), ("river", 20, (60.0, 50.0))]);
     *sim.war.scenario() = Default::default();
-    sim.tribes.crowns = Default::default();
+    sim.tribes.set_crowns(Default::default());
     wars_tests::claim(&mut sim, "hill", (40, 50), 10);
     wars_tests::claim(&mut sim, "river", (61, 50), 10);
     for &(who, against, how_much) in sore {
@@ -628,7 +631,7 @@ fn border_wars_started_by(sore: &[(&str, &str, f32)]) -> std::collections::BTree
                 n * BORDER_WAR_CHECK_INTERVAL,
                 &mut rng,
                 &sim.organisms,
-                &sim.settlements.territory,
+                sim.settlements.territory(),
                 &[],
                 &[],
                 &mut events,

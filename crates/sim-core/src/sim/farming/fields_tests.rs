@@ -2,18 +2,16 @@ use super::*;
 use crate::organism::organism::Organism;
 use crate::sim::farming::agriculture::{CropKind, Farm};
 use crate::sim::simulation::Simulation;
+use crate::sim::test_support;
 
 fn person(id: usize, lineage: &str) -> Organism {
-    let mut o = Organism::new(
+    let mut o = test_support::person(
         format!("p{id}"),
-        format!("p{id}"),
-        50.0,
-        50.0,
+        &format!("p{id}"),
+        lineage,
+        (50.0, 50.0),
         0,
-        String::new(),
-        lineage.to_string(),
         20_000,
-        Default::default(),
     );
     o.alive = true;
     o
@@ -40,7 +38,7 @@ fn world(people: usize) -> Simulation {
     sim.organisms = (0..people).map(|i| person(i, "clan")).collect();
     sim.farming.farms.clear();
     sim.events.clear();
-    sim.tribes.lineage_names.insert("clan".into(), "Ashfolk".into());
+    sim.tribes.name_tribe("clan".into(), "Ashfolk".into());
     for x in 40..80 {
         sim.grid.set(x, 60, Tile::Grass);
     }
@@ -142,7 +140,7 @@ fn grazers_eat_ripe_crops_unless_a_fence_guards_them() {
     for x in 40..80 {
         let mut fence = Building::new(500 + x as u32, BuildingKind::Fence, x, 61, Some("clan".into()), 0);
         fence.condition = 1.0;
-        sim.settlements.buildings.push(fence);
+        sim.settlements.buildings_mut().push(fence);
     }
     deer_at(&mut sim, 50.0);
     raid_crops(&mut sim, &living);

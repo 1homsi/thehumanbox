@@ -39,7 +39,7 @@ impl Simulation {
             .filter(|o| o.alive && o.lineage_id == lineage)
         {
             if what == "food" {
-                person.inv_food = person.inv_food.saturating_add(FOOD_PER_PERSON);
+                person.belongings.add_food(FOOD_PER_PERSON);
             } else {
                 person.give_tool(TRIBE_TOOL);
             }
@@ -47,7 +47,7 @@ impl Simulation {
         }
         let name = self
             .tribes
-            .lineage_names
+            .names()
             .get(&lineage)
             .cloned()
             .unwrap_or_else(|| "a tribe".into());
@@ -92,7 +92,7 @@ impl Simulation {
         }
         let name = self
             .tribes
-            .lineage_names
+            .names()
             .get(&lineage)
             .cloned()
             .unwrap_or_else(|| "a tribe".into());
@@ -141,8 +141,8 @@ impl Simulation {
             if portions >= MAX_TRADE {
                 break;
             }
-            if person.inv_food >= SPARE_FROM {
-                person.inv_food -= 1;
+            if person.belongings.food() >= SPARE_FROM {
+                person.belongings.take_food(1);
                 portions += 1;
             }
         }
@@ -151,7 +151,7 @@ impl Simulation {
         }
         for k in 0..portions {
             let i = receivers[k % receivers.len()];
-            self.organisms[i].inv_food = self.organisms[i].inv_food.saturating_add(1);
+            self.organisms[i].belongings.add_food(1);
         }
         for person in self
             .organisms
@@ -162,13 +162,13 @@ impl Simulation {
         }
         let from = self
             .tribes
-            .lineage_names
+            .names()
             .get(giver.as_str())
             .cloned()
             .unwrap_or_else(|| "a tribe".into());
         let to = self
             .tribes
-            .lineage_names
+            .names()
             .get(taker.as_str())
             .cloned()
             .unwrap_or_else(|| "another tribe".into());
@@ -205,16 +205,16 @@ mod tests {
             sim.organisms[i].x = *x;
             sim.organisms[i].y = *y;
             sim.organisms[i].lineage_id = l.to_string().into();
-            sim.organisms[i].inv_food = 0;
+            sim.organisms[i].belongings.set_food(0);
         }
         assert!(
             sim.apply_command_json(r#"{"cmd":"tribe_gift","x":101.0,"y":100.0,"radius":6.0,"what":"food"}"#)
         );
         assert!(
-            sim.organisms[0].inv_food >= 1 && sim.organisms[1].inv_food >= 1,
+            sim.organisms[0].belongings.food() >= 1 && sim.organisms[1].belongings.food() >= 1,
             "the tribe gets food"
         );
-        assert_eq!(sim.organisms[2].inv_food, 0, "the other tribe does not");
+        assert_eq!(sim.organisms[2].belongings.food(), 0, "the other tribe does not");
         assert!(
             !sim.apply_command_json(r#"{"cmd":"tribe_gift","x":500.0,"y":500.0,"radius":6.0,"what":"food"}"#)
         );
@@ -249,11 +249,12 @@ mod tests {
             sim.organisms[i].x = *x;
             sim.organisms[i].y = if i == 2 { 300.0 } else { 100.0 };
             sim.organisms[i].lineage_id = l.to_string().into();
-            sim.organisms[i].inv_food = *food;
+            sim.organisms[i].belongings.set_food(*food);
         }
         assert!(sim.apply_command_json(r#"{"cmd":"trade_gift","ax":100.0,"ay":100.0,"bx":300.0,"by":300.0}"#));
         assert_eq!(
-            sim.organisms[2].inv_food, 2,
+            sim.organisms[2].belongings.food(),
+            2,
             "the other tribe receives the portions"
         );
         assert!(
@@ -270,7 +271,7 @@ mod tests {
         bare.organisms[0].x = 100.0;
         bare.organisms[0].y = 100.0;
         bare.organisms[0].lineage_id = "G1".into();
-        bare.organisms[0].inv_food = 0;
+        bare.organisms[0].belongings.set_food(0);
         bare.organisms[1].x = 300.0;
         bare.organisms[1].y = 300.0;
         bare.organisms[1].lineage_id = "R1".into();

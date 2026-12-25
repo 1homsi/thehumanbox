@@ -127,14 +127,14 @@ impl Simulation {
         } else {
             super::setup::kin_near_structs(&self.organisms, idx, spatial_buf)
         };
-        let near_shelter = self.organisms[idx].near_shelter(&self.grid, &self.settlements.buildings);
+        let near_shelter = self.organisms[idx].near_shelter(&self.grid, self.settlements.buildings());
 
         let my_lid = if self.organism_columns.ready_for(self.organisms.len()) {
             self.organism_columns.lineage[idx]
         } else {
             self.organisms[idx].lineage_id
         };
-        let intruders = if let Some(elder_id) = self.tribes.lineage_elders.get(my_lid.as_str()) {
+        let intruders = if let Some(elder_id) = self.tribes.elders().get(my_lid.as_str()) {
             if let Some(&elder_idx) = org_idx_by_id.get(elder_id.as_str()) {
                 let ex = self.organisms[elder_idx].home_x;
                 let ey = self.organisms[elder_idx].home_y;

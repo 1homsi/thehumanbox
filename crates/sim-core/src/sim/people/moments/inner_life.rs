@@ -1,7 +1,8 @@
 use super::*;
+use crate::sim::people::ports::*;
 
-pub(crate) fn tick_daily_summary(sim: &mut Simulation) {
-    let tick = sim.tick_count;
+pub(crate) fn tick_daily_summary(world: &mut impl World) {
+    let tick = world.now();
     let day_len = crate::sim::cosmos::DAY_LENGTH;
     let Some(ended) = crate::sim::beat::ticks(tick, day_len, day_len - 1).last() else {
         return;
@@ -10,29 +11,29 @@ pub(crate) fn tick_daily_summary(sim: &mut Simulation) {
     if day_idx == 0 {
         return;
     }
-    let alive = sim.organisms.iter().filter(|o| o.alive).count() as u64;
-    let births_today = sim
-        .organisms
+    let alive = world.people().iter().filter(|o| o.alive).count() as u64;
+    let births_today = world
+        .people()
         .iter()
         .filter(|o| o.alive && (o.age as u64) <= day_len)
         .count() as u64;
-    let deaths_today = sim
-        .organisms
+    let deaths_today = world
+        .people()
         .iter()
         .filter(|o| !o.alive && tick.saturating_sub(o.last_story_tick) <= day_len)
         .count() as u64;
-    let joyful = sim
-        .organisms
+    let joyful = world
+        .people()
         .iter()
         .filter(|o| o.alive && o.joy_ticks > 200)
         .count() as u64;
-    let grief = sim
-        .organisms
+    let grief = world
+        .people()
         .iter()
         .filter(|o| o.alive && o.grief_ticks > 100)
         .count() as u64;
-    let lineage_count = sim
-        .organisms
+    let lineage_count = world
+        .people()
         .iter()
         .filter(|o| o.alive)
         .map(|o| o.lineage_id)
@@ -43,27 +44,28 @@ pub(crate) fn tick_daily_summary(sim: &mut Simulation) {
         "day {} ended: {} alive across {} lineages — {} born, {} lost, {} joyful, {} grieving",
         day_idx, alive, lineage_count, births_today, deaths_today, joyful, grief,
     );
-    push_event(&mut sim.events, tick, "daily", "world", &summary);
+    world.event("daily", "world", &summary);
 }
 
-pub(crate) fn tick_dream_sharing(sim: &mut Simulation) {
+pub(crate) fn tick_dream_sharing(world: &mut impl World) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
-    let tick = sim.tick_count;
-    if !sim.is_night() {
+    let tick = world.now();
+    if !world.is_night() {
         return;
     }
-    let n = sim.organisms.len();
+    let n = world.people().len();
     if n == 0 {
         return;
     }
     let mut shares: Vec<(usize, usize)> = Vec::new();
     let mut by_id: HashMap<String, usize> = HashMap::default();
-    for (i, o) in sim.organisms.iter().enumerate() {
+    for (i, o) in world.people().iter().enumerate() {
         if o.alive {
             by_id.insert(o.id.to_string(), i);
         }
     }
-    for (i, o) in sim.organisms.iter().enumerate() {
+    let (_, people, rng) = world.settling();
+    for (i, o) in people.iter().enumerate() {
         if !o.alive {
             continue;
         }
@@ -75,14 +77,14 @@ pub(crate) fn tick_dream_sharing(sim: &mut Simulation) {
         if i == j {
             continue;
         }
-        let p = &sim.organisms[j];
+        let p = &people[j];
         if !p.alive {
             continue;
         }
         if (p.x - o.x).abs() + (p.y - o.y).abs() > 2.0 {
             continue;
         }
-        if sim.rng.random::<f32>() > 0.04 {
+        if rng.random::<f32>() > 0.04 {
             continue;
         }
         shares.push((i, j));
@@ -95,17 +97,17 @@ pub(crate) fn tick_dream_sharing(sim: &mut Simulation) {
         )
         .with_salience(0.6)
         .with_emotion(2);
-        sim.organisms[i].memories.insert(entry.clone());
-        sim.organisms[j].memories.insert(entry);
-        sim.organisms[i].spiritual = (sim.organisms[i].spiritual + 0.02).min(1.0);
-        sim.organisms[j].spiritual = (sim.organisms[j].spiritual + 0.02).min(1.0);
+        world.people_mut()[i].memories.insert(entry.clone());
+        world.people_mut()[j].memories.insert(entry);
+        world.people_mut()[i].spiritual = (world.people()[i].spiritual + 0.02).min(1.0);
+        world.people_mut()[j].spiritual = (world.people()[j].spiritual + 0.02).min(1.0);
     }
 }
 
-pub(crate) fn tick_dreams(sim: &mut Simulation) {
+pub(crate) fn tick_dreams(world: &mut impl World) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
-    let tick = sim.tick_count;
-    let n = sim.organisms.len();
+    let tick = world.now();
+    let n = world.people().len();
     if n == 0 {
         return;
     }
@@ -115,7 +117,7 @@ pub(crate) fn tick_dreams(sim: &mut Simulation) {
         if i % 11 != slot {
             continue;
         }
-        let o = &sim.organisms[i];
+        let o = &world.people()[i];
         if !o.alive {
             continue;
         }
@@ -152,19 +154,19 @@ pub(crate) fn tick_dreams(sim: &mut Simulation) {
             _ => format!("a dream of {}, somehow tangled with {}", lower_a, lower_b),
         };
         let entry = MemoryEntry::new(MemoryKind::Dream, dream_text, tick)
-            .with_salience(0.30 + sim.organisms[i].sleep_debt * 0.3)
+            .with_salience(0.30 + world.people()[i].sleep_debt * 0.3)
             .with_emotion((*ea as i32 / 2).clamp(-2, 2) as i8);
-        sim.organisms[i].memories.insert(entry);
-        sim.organisms[i].sleep_debt = (sim.organisms[i].sleep_debt - 0.02).max(0.0);
+        world.people_mut()[i].memories.insert(entry);
+        world.people_mut()[i].sleep_debt = (world.people()[i].sleep_debt - 0.02).max(0.0);
         dreamed += 1;
     }
     let _ = dreamed;
 }
 
-pub(crate) fn tick_reflections(sim: &mut Simulation) {
-    let tick = sim.tick_count;
-    let mut hashes: Vec<(usize, u8)> = sim
-        .organisms
+pub(crate) fn tick_reflections(world: &mut impl World) {
+    let tick = world.now();
+    let mut hashes: Vec<(usize, u8)> = world
+        .people()
         .iter()
         .enumerate()
         .filter(|(_, o)| o.alive && o.age > 600)
@@ -179,6 +181,6 @@ pub(crate) fn tick_reflections(sim: &mut Simulation) {
         .collect();
     hashes.retain(|&(_, slot)| slot == 0);
     for (i, _) in hashes {
-        sim.organisms[i].reflect_internally(tick);
+        world.people_mut()[i].reflect_internally(tick);
     }
 }

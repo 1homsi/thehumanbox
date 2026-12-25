@@ -5,8 +5,8 @@ pub(super) const LIFETIME: u64 = 3 * DAY_LENGTH;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     if !ctx.tile.road_ground()
-        || ctx.org().mounted_vehicle.is_some()
-        || ctx.org().inv_wood == 0
+        || ctx.org().travel.mounted_vehicle().is_some()
+        || ctx.org().belongings.wood() == 0
         || !ctx.sim.is_good_land_target(ctx.ix, ctx.iy)
         || ctx
             .org()
@@ -17,7 +17,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         return 0.;
     }
     // A trap is not a food source until there is a real catch.
-    ctx.org_mut().inv_wood -= 1;
+    ctx.org_mut().belongings.take_wood(1);
     let trap = Some(((ctx.ix, ctx.iy), ctx.tick, ctx.tick));
     ctx.org_mut().hunting.set_snare(trap);
     ctx.think("setting a trap");

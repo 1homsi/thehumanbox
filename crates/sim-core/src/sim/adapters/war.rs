@@ -60,13 +60,13 @@ impl Combatant for Organism {
         self.home_y
     }
     fn is_leader(&self) -> bool {
-        self.is_leader
+        self.office.is_leader()
     }
     fn wealth(&self) -> u32 {
-        self.wealth
+        self.belongings.wealth()
     }
     fn inv_food(&self) -> u8 {
-        self.inv_food
+        self.belongings.food()
     }
     fn age(&self) -> u32 {
         self.age
@@ -99,7 +99,7 @@ impl Combatant for Organism {
         self.heritage.faith()
     }
     fn specialty(&self) -> Option<&str> {
-        self.specialty.as_deref()
+        self.belongings.specialty()
     }
     fn knows(&self, what: &str) -> bool {
         self.knowledge.discoveries().contains(what)
@@ -138,10 +138,10 @@ impl Combatant for Organism {
         self.org_trust.insert(other.to_string(), value);
     }
     fn pay(&mut self, amount: u32) {
-        self.wealth -= amount;
+        self.belongings.spend(amount);
     }
     fn receive(&mut self, amount: u32) {
-        self.wealth = self.wealth.saturating_add(amount);
+        self.belongings.earn(amount);
     }
     fn wound(&mut self, health: f32, by: Sym, tick: u64, battle: bool) {
         self.health = health;
@@ -286,25 +286,25 @@ impl Powers for Simulation {
         self.tribe_name(lid)
     }
     fn known_name(&self, lid: &str) -> Option<&String> {
-        self.tribes.lineage_names.get(lid)
+        self.tribes.names().get(lid)
     }
     fn leader(&self, lid: &str) -> Option<&str> {
         self.tribes
-            .governments
+            .governments()
             .get(lid)
             .and_then(|g| g.leader_id.as_deref())
     }
     fn councillor(&self, lid: &str, id: Sym) -> bool {
         self.tribes
-            .governments
+            .governments()
             .get(lid)
             .is_some_and(|g| g.council_ids.iter().any(|c| *c == id))
     }
     fn governed(&self, lid: &str) -> bool {
-        self.tribes.governments.contains_key(lid)
+        self.tribes.governments().contains_key(lid)
     }
     fn sides(&self) -> &BTreeMap<String, u32> {
-        &self.tribes.crowns.nation_of
+        self.tribes.crowns().membership()
     }
     fn warlike(&self, lid: &str) -> bool {
         self.ruled_by(lid, RulerTrait::Warlike)
@@ -325,8 +325,8 @@ impl Powers for Simulation {
         self.annex(winner, loser)
     }
     fn forget_absorbed(&mut self, from: &str) {
-        self.tribes.lineage_peak_pop.swap_remove(from);
-        self.tribes.tribe_peril.swap_remove(from);
+        self.tribes.forget_peak(from);
+        self.divine.lift_warning(from);
     }
     fn faiths(&self) -> impl Iterator<Item = (&str, &'static str)> {
         self.culture
@@ -341,47 +341,47 @@ impl Powers for Simulation {
 
 impl Frontiers for Simulation {
     fn towns(&self) -> impl Iterator<Item = Town<'_>> {
-        self.settlements.towns.iter().map(|t| Town {
+        self.settlements.towns().iter().map(|t| Town {
             id: t.id,
             lineage: t.lineage.as_str(),
             center: t.center,
         })
     }
     fn cede(&mut self, id: u32, to: &str) -> Option<[i32; 2]> {
-        let town = self.settlements.towns.iter_mut().find(|t| t.id == id)?;
+        let town = self.settlements.towns_mut().iter_mut().find(|t| t.id == id)?;
         town.lineage = to.to_string().into();
         Some(town.center)
     }
     fn transfer_buildings(&mut self, town: Option<u32>, from: &str, to: &str) {
-        for b in &mut self.settlements.buildings {
+        for b in self.settlements.buildings_mut() {
             if (town.is_none() || b.town == town) && b.owner_lineage.as_deref() == Some(from) {
                 b.owner_lineage = Some(to.to_string().into());
             }
         }
-        self.settlements.building_state_revision = self.settlements.building_state_revision.wrapping_add(1);
+        self.settlements.buildings_changed();
     }
     fn territory(&self) -> &Territory {
-        &self.settlements.territory
+        self.settlements.territory()
     }
     fn owners(&self) -> &Owners {
-        &self.settlements.tile_owner
+        self.settlements.tile_owner()
     }
     fn transfer_land(&mut self, from: &str, to: &str, tiles: &[Place]) {
-        if let Some(set) = self.settlements.territory.get_mut(from) {
+        if let Some(set) = self.settlements.territory_mut().get_mut(from) {
             for t in tiles {
                 set.swap_remove(t);
             }
         }
         let set = self
             .settlements
-            .territory
+            .territory_mut()
             .entry(to.to_string().into())
             .or_default();
         for &t in tiles {
             set.insert(t);
         }
         for &t in tiles {
-            self.settlements.tile_owner.insert(t, to.to_string().into());
+            self.settlements.tile_owner_mut().insert(t, to.to_string().into());
         }
     }
     fn tile(&self, x: i32, y: i32) -> Tile {
@@ -523,9 +523,9 @@ impl Simulation {
             &mut self.events,
             &mut self.history,
             crate::sim::war::warfare::BattleInstitutions {
-                lineage_eras: &self.tribes.lineage_eras,
-                governments: &self.tribes.governments,
-                buildings: &self.settlements.buildings,
+                lineage_eras: self.tribes.eras(),
+                governments: self.tribes.governments(),
+                buildings: self.settlements.buildings(),
                 grid: &self.grid,
                 in_war,
             },

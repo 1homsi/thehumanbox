@@ -13,7 +13,7 @@ pub(crate) fn can_tell(narrator: &Organism, day: u64) -> bool {
         && narrator.hydration >= 0.35
         && narrator.water_ticks == 0
         && narrator.fear_level < 0.5
-        && narrator.mounted_vehicle.is_none()
+        && narrator.travel.mounted_vehicle().is_none()
         && narrator.journey.is_none()
         && narrator.work.is_none()
 }
@@ -23,7 +23,7 @@ pub(crate) fn can_listen(narrator: &Organism, child: &Organism, day: u64) -> boo
         && matches!(child.age_stage(), AgeStage::Child | AgeStage::Infant)
         && child.bedtime_day != Some(day)
         && child.water_ticks == 0
-        && child.mounted_vehicle.is_none()
+        && child.travel.mounted_vehicle().is_none()
         && child.journey.is_none()
         && (child.x - narrator.x).abs().max((child.y - narrator.y).abs()) <= 1.
         && close_kin(narrator, child)
