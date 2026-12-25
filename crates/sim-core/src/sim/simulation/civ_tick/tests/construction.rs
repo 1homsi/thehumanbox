@@ -1321,3 +1321,36 @@ fn a_bank_pays_its_traders_but_not_teens_barred_from_work() {
         assert_eq!(sim.organisms[1].belongings.wealth(), 1);
     }
 }
+
+#[test]
+fn no_building_covers_a_mountain_tile() {
+    use crate::world::tiles::Tile;
+    for kind in [
+        BuildingKind::House,
+        BuildingKind::Castle,
+        BuildingKind::Mine,
+        BuildingKind::SawMill,
+        BuildingKind::Plaza,
+        BuildingKind::FoodCart,
+        BuildingKind::Tent,
+    ] {
+        let mut sim = lakeside(100);
+        assert!(
+            construction_site_is_valid(&sim, kind, 70, 80),
+            "{kind:?} on open land"
+        );
+        // One corner on the rock is enough to refuse it; right beside the rock is fine.
+        let (w, h) = kind.footprint();
+        let (right, bottom) = (70 + i32::from(w), 80 + i32::from(h));
+        sim.grid.set(right, bottom - 1, Tile::Rock);
+        assert!(
+            construction_site_is_valid(&sim, kind, 70, 80),
+            "{kind:?} at the foot"
+        );
+        sim.grid.set(right - 1, bottom - 1, Tile::Rock);
+        assert!(
+            !construction_site_is_valid(&sim, kind, 70, 80),
+            "{kind:?} on the rock"
+        );
+    }
+}

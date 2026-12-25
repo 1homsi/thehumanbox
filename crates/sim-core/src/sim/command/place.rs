@@ -36,7 +36,10 @@ impl Simulation {
             for dy in 0..h {
                 let (tx, ty) = (x + dx, y + dy);
                 if !WorldGrid::in_bounds(tx, ty)
-                    || matches!(self.grid.get(tx, ty), Tile::Water | Tile::Rock | Tile::Void)
+                    || matches!(
+                        self.grid.get(tx, ty),
+                        Tile::Water | Tile::Rock | Tile::Mineral | Tile::Lava | Tile::Void
+                    )
                 {
                     return false;
                 }
@@ -98,6 +101,14 @@ mod tests {
             !sim.apply_command_json(r#"{"cmd":"place_building","x":60,"y":60,"kind":"house"}"#),
             "water in the footprint"
         );
+        for mountain in [Tile::Rock, Tile::Mineral, Tile::Lava] {
+            sim.grid.set(61, 60, mountain);
+            assert!(
+                !sim.apply_command_json(r#"{"cmd":"place_building","x":60,"y":60,"kind":"house"}"#),
+                "{mountain:?} in the footprint"
+            );
+        }
+        sim.grid.set(61, 60, Tile::Water);
         assert!(
             !sim.apply_command_json(r#"{"cmd":"place_building","x":60,"y":60,"kind":"castle"}"#),
             "unknown kind"

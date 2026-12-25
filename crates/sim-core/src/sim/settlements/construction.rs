@@ -208,18 +208,18 @@ pub(crate) fn construction_terrain_is_valid(world: &impl World, kind: BuildingKi
     } else {
         for tile_y in y..y + i32::from(height) {
             for tile_x in x..x + i32::from(width) {
-                if matches!(
-                    super::town::zone_of(kind),
-                    super::town::Zone::Core | super::town::Zone::Civic
-                ) && matches!(
-                    world.tile(tile_x, tile_y),
-                    Tile::Rock | Tile::Mineral | Tile::Lava
-                ) {
-                    return false;
-                }
+                // Nothing is built on a mountain, not even with one corner: a mine or a castle stands at its foot.
                 if matches!(
                     world.tile(tile_x, tile_y),
-                    Tile::Void | Tile::Water | Tile::Fire | Tile::Campfire | Tile::Hut | Tile::Flooded
+                    Tile::Void
+                        | Tile::Water
+                        | Tile::Fire
+                        | Tile::Campfire
+                        | Tile::Hut
+                        | Tile::Flooded
+                        | Tile::Rock
+                        | Tile::Mineral
+                        | Tile::Lava
                 ) {
                     return false;
                 }
@@ -1379,7 +1379,9 @@ pub(crate) fn raise_palisade(world: &mut impl World, lineage: &str) -> usize {
         });
         if let Some(index) = fence {
             // An old fence becomes stone, once the tribe can pay for the piece.
+            // Checked before the fence goes: a wall is wider, and may reach onto rock where the fence did not.
             if desired != BuildingKind::Fence
+                && construction_terrain_is_valid(world, desired, x, y)
                 && construction_cost_available(world, lineage, desired)
                 && construction_site_has_reachable_worker(world, lineage, x, y)
             {
@@ -1490,6 +1492,7 @@ fn raise_towers(world: &mut impl World, lineage: &str, ring: &[(i32, i32)], budg
                 && (b.y - y).abs() <= 3
         });
         if towered
+            || !construction_terrain_is_valid(world, BuildingKind::Tower, x, y)
             || !construction_cost_available(world, lineage, BuildingKind::Tower)
             || !construction_site_has_reachable_worker(world, lineage, x, y)
         {

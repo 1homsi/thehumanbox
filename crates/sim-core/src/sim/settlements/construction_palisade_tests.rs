@@ -265,3 +265,43 @@ fn a_tribe_is_at_war_while_it_fights_and_for_a_while_after() {
     assert!(!at_war(&sim, "old"));
     assert!(!at_war(&sim, "forest"));
 }
+
+#[test]
+fn a_fence_beside_rock_stays_when_no_wall_or_tower_fits_there() {
+    use crate::world::tiles::Tile;
+    let mut sim = stone_clan_sim();
+    for _ in 0..8 {
+        tick_buildings_construct(&mut sim);
+        for b in sim.settlements.buildings.iter_mut() {
+            b.condition = 1.0;
+        }
+    }
+    let fences: Vec<(i32, i32)> = sim
+        .settlements
+        .buildings
+        .iter()
+        .filter(|b| b.kind == BuildingKind::Fence)
+        .map(|b| (b.x, b.y))
+        .collect();
+    assert!(!fences.is_empty());
+    // The fences come from an older save, where they could stand on rock: nothing can replace them now.
+    for &(x, y) in &fences {
+        sim.grid.set(x, y, Tile::Rock);
+    }
+    sim.tribes.enter_era("clan".into(), Era::Bronze);
+    for _ in 0..20 {
+        raise_palisade(&mut sim, "clan");
+        for b in sim.settlements.buildings.iter_mut() {
+            b.condition = 1.0;
+        }
+    }
+    for (x, y) in fences {
+        assert!(
+            sim.settlements
+                .buildings
+                .iter()
+                .any(|b| b.kind == BuildingKind::Fence && (b.x, b.y) == (x, y)),
+            "the fence at {x},{y} was taken down for nothing"
+        );
+    }
+}
