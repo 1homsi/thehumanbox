@@ -5,7 +5,57 @@
 //! this order, into one slice. The order matters: discovery rolls walk the
 //! table front to back and draw from the shared RNG per candidate.
 
-use crate::sim::tribes::eras::Era;
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Era {
+    PreStone,
+    Stone,
+    Bronze,
+    Iron,
+    Classical,
+    Medieval,
+    Renaissance,
+    Industrial,
+    Modern,
+    Information,
+    Atomic,
+    Space,
+    Digital,
+    Quantum,
+    Solar,
+    Fusion,
+    Genetic,
+    Orbital,
+    Lunar,
+    Martian,
+    Cyber,
+    Neural,
+    Posthuman,
+    Interstellar,
+    Singularity,
+    Galactic,
+    Dyson,
+    Kardashev2,
+    Kardashev3,
+    Stellar,
+    Nebular,
+    Universal,
+    Multiverse,
+    Transcendent,
+    Eldritch,
+    Voidborn,
+    Chronal,
+    Akashic,
+    Entropic,
+    Oneiric,
+    Mythic,
+    Demiurge,
+    Pantheon,
+    Omega,
+    Rebirth,
+    Bloom,
+    Confluence,
+    Starweave,
+}
 
 mod ancient;
 mod branches;

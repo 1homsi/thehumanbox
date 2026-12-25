@@ -96,14 +96,14 @@ impl Simulation {
                 o.think("saw the sky turn white", now);
             }
         }
-        for i in 0..self.wildlife.animals.len() {
-            let a = &self.wildlife.animals[i];
+        for i in 0..self.wildlife.animals().len() {
+            let a = &self.wildlife.animals()[i];
             if !a.alive {
                 continue;
             }
             let d = (a.x - fx).det_hypot(a.y - fy);
             if d <= blast || (d <= storm && self.rng.random::<f32>() < FIRESTORM_DEATHS) {
-                self.wildlife.animals[i].alive = false;
+                self.wildlife.animals_mut()[i].alive = false;
             }
         }
         // Every building in the blast falls; those in the firestorm are wrecked.
@@ -154,7 +154,7 @@ impl Simulation {
             }
         }
         self.grid.wash_roads(x, y, rings.blast);
-        self.farming.planting_revision = self.farming.planting_revision.wrapping_add(1);
+        self.farming.plantings_changed();
         self.lay_fallout(fx, fy, rings.fallout as f32);
         let what = match killed {
             0 => format!("a bomb fell at ({x}, {y}); fallout settles on the land around it"),
@@ -270,8 +270,8 @@ mod tests {
             (sim.organisms[i].health - 0.75).abs() < 1e-5,
             "scorched, not killed"
         );
-        assert_eq!(sim.nature.fallout.len(), 1, "fallout settles");
-        assert!(sim.nature.fallout[0].covers(out, 120.0));
+        assert_eq!(sim.nature.fallout().len(), 1, "fallout settles");
+        assert!(sim.nature.fallout()[0].covers(out, 120.0));
     }
 
     #[test]
@@ -304,7 +304,7 @@ mod tests {
         // A loaded world keeps the crater and the fallout.
         let loaded = Simulation::from_save(6, sim.to_save_state());
         assert_eq!(loaded.grid.get(120, 120), Tile::Rock);
-        assert_eq!(loaded.nature.fallout, sim.nature.fallout);
+        assert_eq!(loaded.nature.fallout(), sim.nature.fallout());
     }
 
     #[test]
@@ -330,7 +330,7 @@ mod tests {
         assert_eq!(sim.grid.get(120, 120), Tile::Rock);
         assert_eq!(sim.grid.get(120 + rings.blast, 120), Tile::Scorched);
         assert_eq!(sim.grid.get(120 + rings.storm + 2, 120), Tile::Grass);
-        assert!(sim.nature.fallout[0].covers(120.0 + rings.fallout as f32 - 1.0, 120.0));
-        assert!(!sim.nature.fallout[0].covers(120.0 + FALLOUT_RADIUS as f32 - 1.0, 120.0));
+        assert!(sim.nature.fallout()[0].covers(120.0 + rings.fallout as f32 - 1.0, 120.0));
+        assert!(!sim.nature.fallout()[0].covers(120.0 + FALLOUT_RADIUS as f32 - 1.0, 120.0));
     }
 }

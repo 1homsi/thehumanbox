@@ -280,14 +280,14 @@ fn main() {
             let fire_count = sim
                 .organisms
                 .iter()
-                .filter(|o| o.alive && o.discoveries.contains("fire"))
+                .filter(|o| o.alive && o.knowledge.discoveries().contains("fire"))
                 .count();
             let shelter_count = sim
                 .organisms
                 .iter()
-                .filter(|o| o.alive && o.discoveries.contains("shelter"))
+                .filter(|o| o.alive && o.knowledge.discoveries().contains("shelter"))
                 .count();
-            let animal_count = sim.wildlife.animals.iter().filter(|a| a.alive).count();
+            let animal_count = sim.wildlife.animals().iter().filter(|a| a.alive).count();
             let lineage_count: std::collections::HashSet<&str> = sim
                 .organisms
                 .iter()
@@ -343,7 +343,7 @@ fn main() {
                     && b.is_operational()
             )
             .count(),
-        sim.economy.trade_income.values().sum::<u64>()
+        sim.economy.trade_income().values().sum::<u64>()
     );
     println!(
         "bakeries:    {} standing, {} started",

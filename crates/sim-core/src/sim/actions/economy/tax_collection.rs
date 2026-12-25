@@ -13,7 +13,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         return 0.0;
     }
 
-    let amount = crate::sim::economy::economy_tick::remit_pending_income_taxes(ctx.sim, &ctx.lid);
+    let amount = crate::sim::adapters::economy::remit_pending_income_taxes(ctx.sim, &ctx.lid);
     if amount == 0 {
         ctx.think("all payroll tax receipts are already accounted for");
         return 0.0;

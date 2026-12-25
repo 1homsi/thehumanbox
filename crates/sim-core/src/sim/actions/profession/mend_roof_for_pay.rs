@@ -72,7 +72,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     *trust = (*trust + 0.03).min(1.);
     ctx.org_mut().inv_wood -= 1;
     ctx.org_mut().wealth += 1;
-    ctx.sim.economy.labor.entry(ctx.lid.clone()).or_default().receipts += 1;
+    ctx.sim.economy.earn(&ctx.lid, 1);
     ctx.think("mend roof for pay");
     ctx.event("life", "mend roof for pay");
     0.005
@@ -132,7 +132,7 @@ mod tests {
         s.settlements.buildings[0].damage = 0.;
         assert_eq!(repair(&mut s), 0.);
         assert_eq!(s.organisms[0].inv_wood, 1);
-        assert_eq!(s.economy.labor["oak"].receipts, 1);
+        assert_eq!(s.economy.markets()["oak"].receipts, 1);
         assert_eq!((s.organisms[0].wealth, s.organisms[1].wealth), (4, 2));
     }
     #[test]

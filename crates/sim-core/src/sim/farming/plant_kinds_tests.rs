@@ -17,7 +17,7 @@ fn flat_sim(biome: Biome) -> Simulation {
     }
     sim.organisms.clear();
     sim.farming.plantings.clear();
-    sim.nature.drought.active = false;
+    sim.nature.drought_mut().active = false;
     sim
 }
 

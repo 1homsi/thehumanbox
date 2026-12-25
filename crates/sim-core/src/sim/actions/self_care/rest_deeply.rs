@@ -21,7 +21,7 @@ pub(super) fn rest(ctx: &mut ActionCtx, deep: bool) -> f32 {
         return 0.;
     }
     let sheltered = o.near_shelter(&ctx.sim.grid, &ctx.sim.settlements.buildings);
-    if !sheltered && (deep || ctx.sim.nature.weather.kind != 0 || ctx.is_night()) {
+    if !sheltered && (deep || ctx.sim.nature.weather().kind != 0 || ctx.is_night()) {
         return 0.;
     }
     let limit = match (deep, sheltered) {
@@ -48,7 +48,7 @@ mod tests {
         let mut s = Simulation::new(81);
         s.settlements.buildings.clear();
         s.tick_count = DAY_LENGTH / 2;
-        s.nature.weather.kind = 0;
+        s.nature.weather_mut().kind = 0;
         for x in 97..=103 {
             for y in 97..=103 {
                 s.grid.set(x, y, Tile::Grass);
@@ -65,7 +65,7 @@ mod tests {
         assert_eq!(sleep(&mut s, true), 0.);
         assert!(sleep(&mut s, false) > 0.);
         assert!((s.organisms[0].sleep_debt - 0.325).abs() < 1e-6);
-        s.nature.weather.kind = 2;
+        s.nature.weather_mut().kind = 2;
         assert_eq!(sleep(&mut s, false), 0.);
         s.grid.set(101, 100, Tile::Hut);
         s.grid.set(100, 101, Tile::Fire);

@@ -404,8 +404,7 @@ fn action_passes_judges(
                 && religion_expanded::action_is_possible(sim, idx, action, nearby, sim.tick_count)
                 && sightings::action_is_possible(sim, action, ix, iy)
                 && relationships_deep::action_is_possible(sim, idx, action, nearby)
-                && crate::sim::economy::trade_routes::action_is_possible(sim, idx, action, nearby)
-                && (action != 2704 || crate::sim::economy::trade_routes::can_dispatch_caravan(sim, idx))))
+                && crate::sim::adapters::economy::action_is_possible(sim, idx, action, nearby)))
         && registry::is_possible(sim, idx, action, ix, iy)
 }
 

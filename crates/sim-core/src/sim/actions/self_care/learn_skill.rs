@@ -6,11 +6,16 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         ctx.think("seeking a teacher");
         return 0.0;
     };
-    let theirs: Vec<String> = ctx.sim.organisms[ki].discoveries.iter().cloned().collect();
+    let theirs: Vec<String> = ctx.sim.organisms[ki]
+        .knowledge
+        .discoveries()
+        .iter()
+        .cloned()
+        .collect();
     let mut gained = false;
     for d in theirs {
-        if !ctx.sim.organisms[ctx.idx].discoveries.contains(&d) {
-            ctx.sim.organisms[ctx.idx].discoveries.insert(d);
+        if !ctx.sim.organisms[ctx.idx].knowledge.discoveries().contains(&d) {
+            ctx.sim.organisms[ctx.idx].knowledge.discoveries_mut().insert(d);
             gained = true;
             break;
         }

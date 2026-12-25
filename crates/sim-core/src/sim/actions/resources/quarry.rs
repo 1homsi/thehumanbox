@@ -7,7 +7,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         return 0.0;
     }
 
-    let disc = &ctx.sim.organisms[ctx.idx].discoveries;
+    let disc = ctx.sim.organisms[ctx.idx].knowledge.discoveries();
     // Masonry and stone tools dramatically improve quarrying yield and speed
     let (yield_amount, reward): (u8, f32) = if disc.contains("masonry") {
         (2, 0.016) // masonry: efficient extraction, 2 stone

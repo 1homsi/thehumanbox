@@ -17,3 +17,4 @@ pub(crate) mod territory;
 pub mod town;
 pub mod town_roles;
 pub mod vacancy;
+pub mod village_stores;

@@ -1,5 +1,6 @@
 use super::*;
 use crate::sim::simulation::Simulation;
+use crate::world::grid::WorldGrid;
 use crate::world::grid::ROAD_TRACK;
 
 const YEAR: u64 = crate::sim::calendar::YEAR_TICKS;
@@ -130,7 +131,7 @@ fn a_dry_spell_moves_the_desert_out_and_a_wet_one_moves_it_back() {
     let east: usize = (100..300)
         .map(|y| {
             (400..WIDTH as i32)
-                .filter(|&x| grid.biome_at(x, y) == Biome::Desert)
+                .filter(|&x| Ground::biome_at(&grid, x, y) == Biome::Desert)
                 .count()
         })
         .sum();
@@ -140,17 +141,17 @@ fn a_dry_spell_moves_the_desert_out_and_a_wet_one_moves_it_back() {
         (2.0..=20.0).contains(&advance),
         "the east front moved {advance} cells"
     );
-    assert_eq!(grid.biome_at(400, 200), Biome::Desert);
+    assert_eq!(Ground::biome_at(&grid, 400, 200), Biome::Desert);
     assert_eq!(grid.get(400, 200), Tile::Sand);
     assert!(grid.fertility[edge] < 0.2);
-    assert_eq!(grid.biome_at(460, 200), Biome::Grassland);
+    assert_eq!(Ground::biome_at(&grid, 460, 200), Biome::Grassland);
 
     let wet = steady(0.8, 0.0);
     for pass in 40..120 {
         drift_pass(&mut grid, &[], 7, pass, &wet, drift_budget());
     }
     assert!(count(&grid, Biome::Desert) < start);
-    assert_eq!(grid.biome_at(400, 200), Biome::Grassland);
+    assert_eq!(Ground::biome_at(&grid, 400, 200), Biome::Grassland);
     assert_eq!(grid.get(400, 200), Tile::Grass);
     assert!((grid.fertility[edge] - grass_soil).abs() < 1e-4);
 }
@@ -178,11 +179,11 @@ fn held_and_road_cells_never_change() {
         drift_pass(&mut grid, &held, 7, pass, &steady(-1.0, 0.0), drift_budget());
     }
     for y in (150..160).chain([170]) {
-        assert_eq!(grid.biome_at(400, y), Biome::Grassland);
+        assert_eq!(Ground::biome_at(&grid, 400, y), Biome::Grassland);
         assert_eq!(grid.get(400, y), Tile::Grass);
     }
     let moved = (100..300)
-        .filter(|&y| grid.biome_at(400, y) == Biome::Desert)
+        .filter(|&y| Ground::biome_at(&grid, 400, y) == Biome::Desert)
         .count();
     assert!(moved > 150, "only {moved} open cells of the front moved");
 }
@@ -197,7 +198,7 @@ fn what_people_built_and_what_other_systems_own_is_held() {
     sim.settlements
         .buildings
         .push(Building::new(1, BuildingKind::House, 50, 50, None, 0));
-    sim.farming.farms.push(Farm {
+    sim.farming.open_plot(Farm {
         id: 1,
         x: 60,
         y: 60,
@@ -211,9 +212,8 @@ fn what_people_built_and_what_other_systems_own_is_held() {
         withered: false,
     });
     sim.farming
-        .plantings
-        .insert(WorldGrid::idx(70, 70) as u32, Planting::new(PlantKind::Orchard));
-    sim.farming.land.cleared.push(ClearedForest {
+        .add_planting(WorldGrid::idx(70, 70) as u32, Planting::new(PlantKind::Orchard));
+    sim.farming.land_mut().cleared.push(ClearedForest {
         at: [75, 75],
         biome: Biome::Forest as u8,
         tick: 0,

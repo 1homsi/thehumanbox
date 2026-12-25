@@ -155,7 +155,7 @@ fn social_knowledge_share_spreads_memories_to_trusted_friend() {
         test_org("student", "Student", "lineage-b", 12.0, 10.0),
     ];
     organisms[0].org_trust.insert("student".into(), 0.65);
-    organisms[0].lineage_attitudes.insert("lineage-b".into(), 0.25);
+    organisms[0].conflict.feel("lineage-b".into(), 0.25);
     organisms[0].food_memory.insert((40, 10), 0.9);
     organisms[0].water_memory.insert((12, 50), 0.8);
     organisms[0].danger_memory.insert((20, 20), 0.7);
@@ -192,7 +192,7 @@ fn social_knowledge_share_does_not_inform_hostile_stranger() {
         test_org("speaker", "Speaker", "lineage-a", 10.0, 10.0),
         test_org("stranger", "Stranger", "lineage-b", 11.0, 10.0),
     ];
-    organisms[0].lineage_attitudes.insert("lineage-b".into(), -0.50);
+    organisms[0].conflict.feel("lineage-b".into(), -0.50);
     organisms[0].food_memory.insert((40, 10), 0.9);
     organisms[0].danger_memory.insert((20, 20), 0.7);
 
@@ -213,7 +213,7 @@ fn social_knowledge_share_discounts_distrusted_source_claims() {
     ];
     organisms[0].org_trust.insert("trusting".into(), 0.70);
     organisms[0].org_trust.insert("skeptic".into(), 0.70);
-    organisms[0].lineage_attitudes.insert("lineage-b".into(), 0.45);
+    organisms[0].conflict.feel("lineage-b".into(), 0.45);
     organisms[0].food_memory.insert((40, 10), 0.9);
     organisms[0].danger_memory.insert((20, 20), 0.7);
     organisms[1].org_trust.insert("speaker".into(), 0.60);
@@ -240,7 +240,7 @@ fn groom_cares_for_trusted_cross_lineage_friend() {
     ];
     organisms[0].add_friend("friend", "Friend", 1);
     organisms[0].org_trust.insert("friend".into(), 0.60);
-    organisms[0].lineage_attitudes.insert("lineage-b".into(), 0.10);
+    organisms[0].conflict.feel("lineage-b".into(), 0.10);
     organisms[1].sickness.set_infection(0.40);
     organisms[1].grief_ticks = 20;
 
@@ -265,7 +265,7 @@ fn groom_ignores_hostile_stranger_without_bond() {
         test_org("caregiver", "Caregiver", "lineage-a", 10.0, 10.0),
         test_org("stranger", "Stranger", "lineage-b", 11.0, 10.0),
     ];
-    organisms[0].lineage_attitudes.insert("lineage-b".into(), -0.50);
+    organisms[0].conflict.feel("lineage-b".into(), -0.50);
     organisms[1].sickness.set_infection(0.40);
 
     let mut events = std::collections::VecDeque::new();
@@ -420,7 +420,7 @@ fn knowledge_gift_between_non_ascii_lineages_does_not_panic() {
     organisms[taker].x = 102.0;
     organisms[taker].y = 100.0;
     organisms[giver].food_memory.insert((105, 100), 0.9);
-    organisms[giver].lineage_attitudes.insert("zé€x".into(), 0.24);
+    organisms[giver].conflict.feel("zé€x".into(), 0.24);
 
     let spatial = SpatialIndex::build(organisms, 10);
     let mut events = std::collections::VecDeque::new();
@@ -460,14 +460,14 @@ fn a_challenge_with_nobody_in_reach_leaves_no_trace() {
     let reward = challenge_stranger(0, &mut organisms, &spatial, 500, &mut events, &mut history);
     assert_eq!(reward, 0.0);
     assert_eq!(organisms[0].thought, "fishing");
-    assert_eq!(organisms[0].last_challenged, 0);
+    assert_eq!(organisms[0].conflict.last_challenged(), 0);
     assert!(events.is_empty());
 
     organisms[1].x = 11.0;
     let spatial = SpatialIndex::build(&organisms, 10);
     challenge_stranger(0, &mut organisms, &spatial, 500, &mut events, &mut history);
     assert_eq!(organisms[0].thought, "challenging alone");
-    assert_eq!(organisms[0].last_challenged, 500);
+    assert_eq!(organisms[0].conflict.last_challenged(), 500);
 }
 
 #[test]

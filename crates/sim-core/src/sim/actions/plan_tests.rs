@@ -87,14 +87,17 @@ fn equal_gate_keys_pass_the_same_bands() {
         // Small changes, so that many states repeat.
         match next() % 6 {
             0 => {
-                org.discoveries
+                org.knowledge
+                    .discoveries_mut()
                     .insert(names[(next() % names.len() as u64) as usize].clone());
             }
             1 => {
                 let name = names[(next() % names.len() as u64) as usize].clone();
-                org.discoveries.remove(&name);
+                org.knowledge.discoveries_mut().remove(&name);
             }
-            2 => org.literacy = [0.0, 0.04, 0.1, 0.16, 0.3, 0.5, 0.9, 1.0, f32::NAN][(next() % 9) as usize],
+            2 => org
+                .knowledge
+                .set_literacy([0.0, 0.04, 0.1, 0.16, 0.3, 0.5, 0.9, 1.0, f32::NAN][(next() % 9) as usize]),
             3 => org.specialty = (next() % 3 != 0).then(|| specialties[(next() % 8) as usize].to_string()),
             4 => org.is_leader = !org.is_leader,
             _ => org.age = [10, 700, 1200, 2500, 9000][(next() % 5) as usize],

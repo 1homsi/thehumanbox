@@ -124,7 +124,7 @@ impl Simulation {
 
     /// The nearest good swimmer in reach brings someone who is drowning to land.
     fn pull_ashore(&mut self, idx: usize) -> bool {
-        if self.nature.weather.kind == 2 {
+        if self.nature.weather().kind == 2 {
             return false;
         }
         let (x, y) = (self.organisms[idx].x, self.organisms[idx].y);
@@ -168,7 +168,7 @@ impl Simulation {
         *trust = (*trust + 0.4).min(1.0);
         o.think("pulled out of the water", now);
         o.log_event(format!("was pulled out of the water by {hero_name}"));
-        self.nature.waters.stats.rescues += 1;
+        self.nature.waters_mut().stats.rescues += 1;
         push_event(
             &mut self.events,
             now,
@@ -187,7 +187,7 @@ mod tests {
 
     fn lake() -> (Simulation, usize) {
         let mut sim = Simulation::new(33);
-        sim.wildlife.animals.clear();
+        sim.wildlife.clear_animals();
         for y in 30..=90 {
             for x in 30..=90 {
                 let i = WorldGrid::idx(x, y);
@@ -237,7 +237,7 @@ mod tests {
             (sim.organisms[1].x, sim.organisms[1].y) = (60.0, 60.0);
             sim.organisms[1].swim = ability;
             soak(&mut sim, i, 80);
-            assert_eq!(sim.nature.waters.stats.rescues > 0, saved, "ability {ability}");
+            assert_eq!(sim.nature.waters().stats.rescues > 0, saved, "ability {ability}");
             if saved {
                 assert!(sim.organisms[i].health > 0.0);
             }
@@ -271,7 +271,7 @@ mod tests {
             sim.organisms[i].health = health;
             sim.apply_water_fatigue(i, 55, 60);
             assert_eq!(
-                sim.nature.waters.stats.rescues,
+                sim.nature.waters().stats.rescues,
                 u32::from(saved),
                 "health {health}"
             );

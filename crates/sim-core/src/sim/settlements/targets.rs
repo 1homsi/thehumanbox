@@ -109,7 +109,7 @@ impl Needs {
         Needs {
             shore: near(16, &|t| t == Tile::Water),
             rock: near(20, &|t| matches!(t, Tile::Rock | Tile::Mineral)),
-            fields: sim.farming.farms.iter().any(|f| f.owner_lineage == lineage)
+            fields: sim.farming.farms().iter().any(|f| f.owner_lineage == lineage)
                 || sim
                     .settlements
                     .buildings

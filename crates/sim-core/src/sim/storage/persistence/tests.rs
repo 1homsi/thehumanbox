@@ -136,9 +136,9 @@ fn mutable_depth_wind_and_operational_infrastructure_survive_reload() {
     let water_index = WorldGrid::idx(water_x, water_y);
     sim.grid.set(water_x, water_y, Tile::Water);
     sim.grid.depth[water_index] = 0.73;
-    sim.nature.weather.wind_x = -0.31;
-    sim.nature.weather.wind_y = 0.62;
-    sim.nature.weather.wind_last_tick = 1_234;
+    sim.nature.weather_mut().wind_x = -0.31;
+    sim.nature.weather_mut().wind_y = 0.62;
+    sim.nature.weather_mut().wind_last_tick = 1_234;
 
     // Simulate an imported legacy world whose completed well has lost its
     // one-time terrain effect. Loading must repair it without completing
@@ -171,9 +171,9 @@ fn mutable_depth_wind_and_operational_infrastructure_survive_reload() {
 
     assert_eq!(loaded.grid.get(water_x, water_y), Tile::Water);
     assert!((loaded.grid.depth_at(water_x, water_y) - 0.73).abs() < f32::EPSILON);
-    assert!((loaded.nature.weather.wind_x - (-0.31)).abs() < f32::EPSILON);
-    assert!((loaded.nature.weather.wind_y - 0.62).abs() < f32::EPSILON);
-    assert_eq!(loaded.nature.weather.wind_last_tick, 1_234);
+    assert!((loaded.nature.weather().wind_x - (-0.31)).abs() < f32::EPSILON);
+    assert!((loaded.nature.weather().wind_y - 0.62).abs() < f32::EPSILON);
+    assert_eq!(loaded.nature.weather().wind_last_tick, 1_234);
     assert_eq!(loaded.grid.get(well_x, well_y), Tile::Water);
     assert_eq!(loaded.grid.depth_at(well_x, well_y), 0.0);
     assert_eq!(loaded.grid.get(well_x + 2, well_y), Tile::Grass);
@@ -353,15 +353,15 @@ fn legacy_default_counters_advance_past_all_persisted_ids() {
 
     let loaded = Simulation::from_save(7, state);
 
-    assert_eq!(loaded.wildlife.next_animal_id, 42);
+    assert_eq!(loaded.wildlife.next_id(), 42);
     assert_eq!(loaded.settlements.next_building_id, 52);
-    assert_eq!(loaded.culture.next_religion_id, 62);
-    assert_eq!(loaded.culture.next_artwork_id, 72);
-    assert_eq!(loaded.culture.next_festival_id, 82);
-    assert_eq!(loaded.culture.next_book_id, 92);
-    assert_eq!(loaded.farming.next_farm_id, 102);
+    assert_eq!(loaded.culture.next_religion_id(), 62);
+    assert_eq!(loaded.culture.next_artwork_id(), 72);
+    assert_eq!(loaded.culture.next_festival_id(), 82);
+    assert_eq!(loaded.culture.next_book_id(), 92);
+    assert_eq!(loaded.farming.next_plot_id(), 102);
     assert_eq!(loaded.transport.next_vehicle_id, 112);
-    assert_eq!(loaded.war.next_battle_id, 3);
+    assert_eq!(loaded.war.next_battle_id(), 3);
 }
 
 #[test]
@@ -457,18 +457,18 @@ fn loading_repairs_dangling_religions_and_exact_live_adherent_counts() {
         .find(|organism| organism.id == "dangling-alive")
         .unwrap();
 
-    assert_eq!(valid_alive.religion_id.as_deref(), Some("rel7"));
-    assert_eq!(valid_alive.piety, 0.8);
-    assert_eq!(valid_dead.religion_id.as_deref(), Some("rel7"));
-    assert_eq!(valid_dead.piety, 0.7);
-    assert_eq!(dangling.religion_id, None);
-    assert_eq!(dangling.piety, 0.0);
-    assert_eq!(loaded.culture.religions.len(), 2);
-    assert_eq!(loaded.culture.religions[0].id, "rel7");
-    assert_eq!(loaded.culture.religions[0].name, "Living Path");
-    assert_eq!(loaded.culture.religions[0].adherents, 1);
-    assert_eq!(loaded.culture.religions[1].adherents, 0);
-    assert_eq!(loaded.culture.next_religion_id, 9);
+    assert_eq!(valid_alive.heritage.faith(), Some("rel7"));
+    assert_eq!(valid_alive.heritage.piety(), 0.8);
+    assert_eq!(valid_dead.heritage.faith(), Some("rel7"));
+    assert_eq!(valid_dead.heritage.piety(), 0.7);
+    assert_eq!(dangling.heritage.faith(), None);
+    assert_eq!(dangling.heritage.piety(), 0.0);
+    assert_eq!(loaded.culture.religions().len(), 2);
+    assert_eq!(loaded.culture.religions()[0].id, "rel7");
+    assert_eq!(loaded.culture.religions()[0].name, "Living Path");
+    assert_eq!(loaded.culture.religions()[0].adherents, 1);
+    assert_eq!(loaded.culture.religions()[1].adherents, 0);
+    assert_eq!(loaded.culture.next_religion_id(), 9);
 }
 
 #[test]
@@ -512,11 +512,11 @@ fn loading_consolidates_treaties_to_one_active_record_per_pair() {
 
     let loaded = Simulation::from_save(7, state);
 
-    assert_eq!(loaded.war.treaties.len(), 1);
-    assert_eq!(loaded.war.treaties[0].lineage_a, "hill");
-    assert_eq!(loaded.war.treaties[0].lineage_b, "river");
-    assert_eq!(loaded.war.treaties[0].kind, TreatyKind::Trade);
-    assert_eq!(loaded.war.treaties[0].signed_tick, 20);
+    assert_eq!(loaded.war.treaties().len(), 1);
+    assert_eq!(loaded.war.treaties()[0].lineage_a, "hill");
+    assert_eq!(loaded.war.treaties()[0].lineage_b, "river");
+    assert_eq!(loaded.war.treaties()[0].kind, TreatyKind::Trade);
+    assert_eq!(loaded.war.treaties()[0].signed_tick, 20);
 }
 
 #[test]
@@ -540,7 +540,7 @@ fn fleece_regrows_on_the_sheep_and_weaving_spends_wool_once() {
     use crate::sim::{actions::try_apply, config::SEASON_LENGTH, spatial::SpatialIndex};
     let mut s = Simulation::new(81);
     s.tick_count = 300;
-    s.nature.weather.kind = 0;
+    s.nature.weather_mut().kind = 0;
     let o = &mut s.organisms[0];
     o.x = 100.;
     o.y = 100.;
@@ -552,25 +552,25 @@ fn fleece_regrows_on_the_sheep_and_weaving_spends_wool_once() {
     let mut sheep = Animal::new(1, 101., 100., AnimalKind::Sheep);
     sheep.keeper = Some(owner.clone());
     sheep.pen = Some((101, 100));
-    s.wildlife.animals = vec![sheep];
+    s.wildlife.replace_animals(vec![sheep]);
     let act = |s: &mut Simulation, id| {
         let spatial = SpatialIndex::build(&s.organisms, 10);
         try_apply(s, 0, id, 100, 100, &spatial).unwrap_or_default()
     };
-    s.wildlife.animals[0].born_tick = 200;
+    s.wildlife.animals_mut()[0].born_tick = 200;
     assert_eq!(act(&mut s, 359), 0.);
-    s.wildlife.animals[0].born_tick = 0;
-    s.wildlife.animals[0].keeper = Some("other".into());
+    s.wildlife.animals_mut()[0].born_tick = 0;
+    s.wildlife.animals_mut()[0].keeper = Some("other".into());
     assert_eq!(act(&mut s, 359), 0.);
-    s.wildlife.animals[0].keeper = Some(owner);
-    s.wildlife.animals[0].x = 104.;
+    s.wildlife.animals_mut()[0].keeper = Some(owner);
+    s.wildlife.animals_mut()[0].x = 104.;
     assert_eq!(act(&mut s, 359), 0.);
-    s.wildlife.animals[0].x = 101.;
+    s.wildlife.animals_mut()[0].x = 101.;
     assert!(act(&mut s, 359) > 0.);
     assert_eq!(act(&mut s, 359), 0.);
     let bytes = serde_json::to_vec(&s.to_save_state()).unwrap();
     let mut s = Simulation::from_save(81, serde_json::from_slice(&bytes).unwrap());
-    assert_eq!(s.wildlife.animals[0].fleece_ready_tick, 300 + 4 * SEASON_LENGTH);
+    assert_eq!(s.wildlife.animals()[0].fleece_ready_tick, 300 + 4 * SEASON_LENGTH);
     assert_eq!(act(&mut s, 359), 0.);
     assert!(act(&mut s, 164) > 0.);
     assert_eq!(s.organisms[0].inv_wood, 0);
@@ -583,7 +583,7 @@ fn fleece_regrows_on_the_sheep_and_weaving_spends_wool_once() {
     assert_eq!(act(&mut s, 359), 0.);
     s.tick_count = 7 * SEASON_LENGTH + 300;
     assert!(act(&mut s, 359) > 0.);
-    assert!(s.wildlife.animals[0].alive);
+    assert!(s.wildlife.animals()[0].alive);
 }
 
 #[test]
@@ -592,7 +592,7 @@ fn a_fishing_weir_survives_reload_and_only_lands_local_adult_fish() {
     use crate::world::{grid::WorldGrid, tiles::Tile};
     let mut s = Simulation::new(81);
     s.tick_count = 60;
-    s.nature.weather.kind = 0;
+    s.nature.weather_mut().kind = 0;
     let o = &mut s.organisms[0];
     o.x = 100.;
     o.y = 100.;
@@ -619,30 +619,30 @@ fn a_fishing_weir_survives_reload_and_only_lands_local_adult_fish() {
     assert!(act(&mut s, 2183) > 0.);
     assert_eq!(s.organisms[0].inv_wood, 0);
     assert!(!s.organisms[0].has_tool("fish_basket"));
-    s.wildlife.animals = vec![
+    s.wildlife.replace_animals(vec![
         Animal::new(1, 101., 100., AnimalKind::Fish),
         Animal::new(2, 102., 100., AnimalKind::Fish),
-    ];
-    s.wildlife.animals[0].born_tick = 50;
+    ]);
+    s.wildlife.animals_mut()[0].born_tick = 50;
     s.tick_count += DAY_LENGTH / 4;
     assert_eq!(act(&mut s, 2183), 0.);
     let bytes = serde_json::to_vec(&s.to_save_state()).unwrap();
     let mut s = Simulation::from_save(81, serde_json::from_slice(&bytes).unwrap());
-    assert_eq!(s.organisms[0].fishing_weir, Some((101, 100, 60, 210)));
-    s.wildlife.animals[0].born_tick = 0;
+    assert_eq!(s.organisms[0].water.weir(), Some((101, 100, 60, 210)));
+    s.wildlife.animals_mut()[0].born_tick = 0;
     assert_eq!(act(&mut s, 2183), 0.);
-    assert!(s.wildlife.animals.iter().all(|a| a.alive));
+    assert!(s.wildlife.animals().iter().all(|a| a.alive));
     s.tick_count += DAY_LENGTH / 4;
     s.organisms[0].inv_food = s.organisms[0].carry_max() as u8;
     assert_eq!(act(&mut s, 28), 0.);
-    assert!(s.wildlife.animals[0].alive);
+    assert!(s.wildlife.animals()[0].alive);
     s.organisms[0].inv_food = 0;
     assert!(act(&mut s, 28) > 0.);
-    assert!(!s.wildlife.animals[0].alive && s.wildlife.animals[1].alive);
+    assert!(!s.wildlife.animals()[0].alive && s.wildlife.animals()[1].alive);
     assert_eq!(s.organisms[0].inv_food, 1);
     s.tick_count = 60 + 3 * DAY_LENGTH;
     assert_eq!(act(&mut s, 2183), 0.);
-    assert!(s.organisms[0].fishing_weir.is_none());
+    assert!(s.organisms[0].water.weir().is_none());
 }
 
 #[test]
@@ -661,13 +661,13 @@ fn every_animal_kind_survives_a_save() {
 fn a_snare_survives_a_save_and_older_worlds_have_none() {
     let mut sim = Simulation::new(81);
     let snare = Some(((10, 20), 15, 200));
-    sim.organisms[0].snare = snare;
+    sim.organisms[0].hunting.set_snare(snare);
     let mut data = serde_json::to_value(sim.to_save_state()).unwrap();
     let loaded = Simulation::from_save(81, serde_json::from_value(data.clone()).unwrap());
-    assert_eq!(loaded.organisms[0].snare, snare);
+    assert_eq!(loaded.organisms[0].hunting.snare(), snare);
     data["organisms"][0].as_object_mut().unwrap().remove("snare");
     let old = Simulation::from_save(81, serde_json::from_value(data).unwrap());
-    assert!(old.organisms[0].snare.is_none());
+    assert!(old.organisms[0].hunting.snare().is_none());
 }
 
 #[test]
@@ -702,16 +702,16 @@ fn washing_survives_a_save_and_defaults_to_none_in_old_worlds() {
 #[test]
 fn tracking_lesson_day_survives_reload_and_is_optional_in_older_worlds() {
     let mut sim = Simulation::new(81);
-    sim.organisms[0].tracking_lesson_day = Some(0);
+    sim.organisms[0].hunting.tracked(Some(0));
     let mut data = serde_json::to_value(sim.to_save_state()).unwrap();
     let loaded = Simulation::from_save(81, serde_json::from_value(data.clone()).unwrap());
-    assert_eq!(loaded.organisms[0].tracking_lesson_day, Some(0));
+    assert_eq!(loaded.organisms[0].hunting.tracking_lesson_day(), Some(0));
     data["organisms"][0]
         .as_object_mut()
         .unwrap()
         .remove("tracking_lesson_day");
     let old = Simulation::from_save(81, serde_json::from_value(data).unwrap());
-    assert_eq!(old.organisms[0].tracking_lesson_day, None);
+    assert_eq!(old.organisms[0].hunting.tracking_lesson_day(), None);
 }
 
 #[test]
@@ -1157,7 +1157,7 @@ fn the_dead_are_saved_without_what_only_the_living_use() {
     let dead = sim
         .organisms
         .iter()
-        .position(|o| o.alive && !o.q_table.is_empty() && !o.vocabulary.is_empty())
+        .position(|o| o.alive && !o.q_table.is_empty() && !o.heritage.vocabulary().is_empty())
         .expect("someone has learned things");
     sim.organisms[dead].alive = false;
     let saved = organism::org_to_save(&sim.organisms[dead]);

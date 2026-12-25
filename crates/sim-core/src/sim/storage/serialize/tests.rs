@@ -143,8 +143,8 @@ fn full_frame_sends_lineage_words_instead_of_per_organism_vocabularies() {
 fn a_full_frame_lists_discoveries_once_and_each_person_by_index() {
     let mut sim = Simulation::new(42);
     for org in sim.organisms.iter_mut().take(3) {
-        org.discoveries.insert("fire".to_string());
-        org.discoveries.insert("pottery".to_string());
+        org.knowledge.discoveries_mut().insert("fire".to_string());
+        org.knowledge.discoveries_mut().insert("pottery".to_string());
     }
     let payload = sim.state_json();
     let names: Vec<&str> = payload["discovery_names"]
@@ -167,7 +167,7 @@ fn a_full_frame_lists_discoveries_once_and_each_person_by_index() {
             .iter()
             .map(|i| names[i.as_u64().unwrap() as usize])
             .collect();
-        let expected: Vec<&str> = model.discoveries.iter().map(String::as_str).collect();
+        let expected: Vec<&str> = model.knowledge.discoveries().iter().map(String::as_str).collect();
         assert_eq!(back, expected, "{}", model.id);
     }
 }
@@ -305,10 +305,10 @@ fn full_payload_includes_lineage_era_progress() {
         .lineage_id
         .to_string();
     for org in sim.organisms.iter_mut().filter(|o| o.lineage_id == lid) {
-        org.discoveries.insert("fire".to_string());
-        org.discoveries.insert("stone_tools".to_string());
-        org.discoveries.insert("shelter".to_string());
-        org.discoveries.insert("smelting".to_string());
+        org.knowledge.discoveries_mut().insert("fire".to_string());
+        org.knowledge.discoveries_mut().insert("stone_tools".to_string());
+        org.knowledge.discoveries_mut().insert("shelter".to_string());
+        org.knowledge.discoveries_mut().insert("smelting".to_string());
     }
     let mut kept_one_lineage_member = false;
     for org in sim.organisms.iter_mut().filter(|o| o.lineage_id == lid) {
@@ -471,7 +471,7 @@ fn full_payload_exposes_farm_lifecycle_contract() {
         lineage_id.to_string().into(),
         crate::sim::tribes::eras::Era::Bronze,
     );
-    sim.farming.farms.push(crate::sim::farming::agriculture::Farm {
+    sim.farming.open_plot(crate::sim::farming::agriculture::Farm {
         id: 7,
         x: 120,
         y: 120,
@@ -674,7 +674,7 @@ fn entity_head_matches_the_deep_copy_reference() {
     let grid = |sim: &Simulation| sim.grid.to_json_viewport(300, 150, VP_W, VP_H, true, true, true);
     let animals: Vec<serde_json::Value> = sim
         .wildlife
-        .animals
+        .animals()
         .iter()
         .map(|a| serde_json::to_value(a.to_json(0)).unwrap())
         .collect();
@@ -791,7 +791,7 @@ fn full_payload_carries_each_nation_with_its_towns_and_relations() {
             ..Default::default()
         })
         .collect();
-    sim.war.diplomacy.nations.push(Nation {
+    sim.tribes.crowns.nations.push(Nation {
         id: 2,
         name: "Ovarra".into(),
         capital: 1,
@@ -804,7 +804,7 @@ fn full_payload_carries_each_nation_with_its_towns_and_relations() {
     });
     sim.index_nations();
     sim.war
-        .diplomacy
+        .scenario()
         .relations
         .remember("east", "far", MemoryKind::Raid, -0.5, 0);
 
@@ -841,7 +841,8 @@ fn full_payload_carries_each_nation_with_its_towns_and_relations() {
 
 #[test]
 fn full_payload_carries_each_town_role_and_what_it_lacks_and_spares() {
-    use crate::sim::economy::trade_routes::{send_cargo, CaravanKind};
+    use crate::sim::adapters::economy::send_cargo;
+    use crate::sim::economy::trade_routes::CaravanKind;
     use crate::sim::settlements::town::Town;
     use crate::sim::settlements::town_roles::TownRole;
 
@@ -863,7 +864,7 @@ fn full_payload_carries_each_town_role_and_what_it_lacks_and_spares() {
             ..Default::default()
         },
     ];
-    sim.economy.caravans.clear();
+    sim.economy.clear_caravans();
     assert!(send_cargo(
         &mut sim,
         "east",
@@ -893,14 +894,14 @@ fn full_payload_carries_ruins_by_stage_and_refugees_on_the_road() {
 
     let mut sim = Simulation::new(48);
     sim.tick_count = 25 * DAY_LENGTH;
-    sim.farming.land.ruins.push(TownRuin {
+    sim.farming.land_mut().ruins.push(TownRuin {
         id: 3,
         name: "Wagepu".into(),
         center: [40, 60],
         ..Default::default()
     });
     let walker = sim.organisms[0].id;
-    sim.farming.land.migrations.push(Migration {
+    sim.farming.land_mut().migrations.push(Migration {
         id: 1,
         lineage: "east".into(),
         cause: MigrationCause::War,
@@ -942,8 +943,13 @@ fn a_delta_reports_a_persons_facts_when_they_change_and_only_then() {
     for o in sim.organisms.iter_mut() {
         o.is_leader = false;
         o.sickness.clear();
-        o.religion_id = None;
-        o.degrees.clear();
+        o.heritage.follow(None);
+        o.knowledge.restore_education(
+            o.knowledge.literacy(),
+            o.knowledge.schooling_ticks(),
+            o.knowledge.university_ticks(),
+            vec![],
+        );
     }
     sim.state_json_incremental();
     let id = sim.organisms.iter().find(|o| o.alive).unwrap().id;
@@ -954,7 +960,7 @@ fn a_delta_reports_a_persons_facts_when_they_change_and_only_then() {
     let body = format!(r#"{{"cmd":"rename_person","id":"{id}","name":"Mira"}}"#);
     assert!(sim.apply_command_json(&body));
     sim.organisms[i].is_leader = true;
-    sim.organisms[i].piety = 0.304;
+    sim.organisms[i].heritage.devotion(0.304);
     sim.organisms[i].sickness.inflict("plague", 3);
     // The deep full a joiner is handed is not on the stream: the delta still reports the change.
     sim.state_json();
@@ -977,7 +983,7 @@ fn a_delta_reports_a_persons_facts_when_they_change_and_only_then() {
 
     // Back to nothing at all is a change too.
     sim.organisms[i].custom_name = None;
-    sim.organisms[i].piety = 0.0;
+    sim.organisms[i].heritage.devotion(0.0);
     let facts = delta_facts(&sim.state_json_incremental(), id.as_str()).expect("reported");
     assert_eq!(facts, serde_json::json!({}));
     assert_eq!(delta_facts(&sim.state_json_incremental(), id.as_str()), None);
@@ -991,9 +997,14 @@ fn every_full_frame_carries_the_facts_and_what_they_refer_to() {
     let id = sim.organisms.iter().find(|o| o.alive).unwrap().id;
     let person = sim.organisms.iter_mut().find(|o| o.id == id).unwrap();
     person.custom_name = Some("Mira".into());
-    person.religion_id = Some("rel1".into());
-    person.degrees = vec!["law".into()];
-    person.literacy = 0.71;
+    person.heritage.follow(Some("rel1".into()));
+    person.knowledge.restore_education(
+        person.knowledge.literacy(),
+        person.knowledge.schooling_ticks(),
+        person.knowledge.university_ticks(),
+        vec!["law".into()],
+    );
+    person.knowledge.set_literacy(0.71);
     for frame in [sim.state_json_periodic_full(), sim.state_json()] {
         let rows = frame["organisms"].as_array().unwrap();
         let row = rows.iter().find(|o| o["id"] == id.as_str()).unwrap();

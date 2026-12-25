@@ -111,7 +111,7 @@ impl Simulation {
         }
         if !self.on_minute(100, idx as u64)
             || self.is_night()
-            || self.nature.weather.kind >= 2
+            || self.nature.weather().kind >= 2
             || self.organisms[idx].friends.is_empty()
             || !self.free_for_visit(idx)
         {
@@ -208,7 +208,7 @@ impl Simulation {
                 && o.mounted_vehicle.is_none()
                 && o.journey.is_none()
                 && !self.is_night()
-                && self.nature.weather.kind < 2
+                && self.nature.weather().kind < 2
         };
         let peer = o.visiting.and_then(|id| ids.get(&id).copied()).filter(|&j| {
             let other = &self.organisms[j];
@@ -517,7 +517,7 @@ mod tests {
     fn friends_reach_each_other_during_regular_ticks() {
         let mut sim = open_ground();
         sim.tick_count = 199;
-        sim.nature.weather.kind = 0;
+        sim.nature.weather_mut().kind = 0;
         let owner = sim.organisms[0].lineage_id;
         for (i, o) in sim.organisms.iter_mut().take(2).enumerate() {
             o.x = 100. + i as f32 * 15.;

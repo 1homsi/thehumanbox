@@ -470,7 +470,7 @@ fn take_one(sim: &mut Simulation, lineage: &str) -> bool {
 pub(crate) fn build_stores(sim: &mut Simulation, tribe: &Tribe) {
     let plots = sim
         .farming
-        .farms
+        .farms()
         .iter()
         .filter(|f| f.owner_lineage == tribe.lineage)
         .count();
@@ -542,7 +542,7 @@ impl OccupiedMap {
                 map.outside.insert((x, y));
             }
         };
-        for f in &sim.farming.farms {
+        for f in sim.farming.farms() {
             mark(f.x, f.y);
         }
         for b in &sim.settlements.buildings {
@@ -581,7 +581,7 @@ impl OccupiedMap {
 
 #[cfg(test)]
 pub(crate) fn occupied_tiles(sim: &Simulation) -> FxHashSet<(i32, i32)> {
-    let mut tiles: FxHashSet<(i32, i32)> = sim.farming.farms.iter().map(|f| (f.x, f.y)).collect();
+    let mut tiles: FxHashSet<(i32, i32)> = sim.farming.farms().iter().map(|f| (f.x, f.y)).collect();
     for b in &sim.settlements.buildings {
         let (fw, fh) = b.kind.footprint();
         for dy in 0..fh as i32 {
@@ -728,7 +728,7 @@ mod tests {
         // A 2x2 pen at (10, 10) covers (10..=11, 10..=11). A barn (2x2) starting at (9, 10) or
         // (11, 11) would overlap it: those sites must not fit. A clear site must still fit.
         let mut sim = Simulation::new(9);
-        sim.farming.farms.clear();
+        sim.farming.clear_fields();
         sim.settlements.buildings.clear();
         for y in 8..16 {
             for x in 8..24 {
@@ -1016,7 +1016,7 @@ mod tests {
     fn a_tribe_with_two_fields_and_a_house_builds_one_granary_beside_it() {
         let mut sim = Simulation::new(5_005);
         sim.settlements.buildings.clear();
-        sim.farming.farms.clear();
+        sim.farming.clear_fields();
         for dy in -6..=6 {
             for dx in -6..=6 {
                 sim.grid.set(120 + dx, 120 + dy, Tile::Grass);
@@ -1026,7 +1026,7 @@ mod tests {
         house.condition = 1.0;
         sim.settlements.buildings.push(house);
         for i in 0..2 {
-            sim.farming.farms.push(crate::sim::farming::agriculture::Farm {
+            sim.farming.open_plot(crate::sim::farming::agriculture::Farm {
                 id: i + 1,
                 x: 130 + i as i32,
                 y: 130,
@@ -1076,7 +1076,7 @@ mod tests {
         for &(x, y) in water {
             sim.grid.set(x, y, Tile::Water);
         }
-        sim.farming.farms.clear();
+        sim.farming.clear_fields();
         sim.settlements.buildings.clear();
         let tribe = Tribe {
             lineage,
@@ -1144,7 +1144,7 @@ mod tests {
         let (mut sim, tribe) = tribe_by_a_house(5_204, &[(124, 120), (124, 121)]);
         sim.settlements.buildings.push(granary(1, &tribe.lineage, 0));
         for i in 0..MILL_MIN_PLOTS as u32 {
-            sim.farming.farms.push(crate::sim::farming::agriculture::Farm {
+            sim.farming.open_plot(crate::sim::farming::agriculture::Farm {
                 id: i + 1,
                 x: 116 + i as i32,
                 y: 116,
@@ -1197,7 +1197,7 @@ mod bread_tests {
         let mut sim = Simulation::new(seed);
         let lineage = sim.organisms[0].lineage_id;
         for o in sim.organisms.iter_mut().filter(|o| o.lineage_id == lineage) {
-            o.discoveries.insert("agriculture".to_string());
+            o.knowledge.discoveries_mut().insert("agriculture".to_string());
             o.inv_food = 0;
         }
         sim.tribes
@@ -1208,7 +1208,7 @@ mod bread_tests {
                 sim.grid.set(120 + dx, 120 + dy, Tile::Grass);
             }
         }
-        sim.farming.farms.clear();
+        sim.farming.clear_fields();
         sim.settlements.buildings.clear();
         let mut house = Building::new(900, BuildingKind::House, 120, 120, Some(lineage.to_string()), 0);
         house.condition = 1.0;

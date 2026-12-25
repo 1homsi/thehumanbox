@@ -42,7 +42,7 @@ mod fire_is_never_a_destination {
         for seed in [0x5EED_u64, 1, 42, 1337, 2026] {
             let mut sim = Simulation::new(seed);
             sim.organisms.clear();
-            sim.wildlife.animals.clear();
+            sim.wildlife.clear_animals();
             flatten_test_area(&mut sim, 50, 50);
             sim.organisms.push(autonomy_test_organism("subject", 50.0, 50.0));
 
@@ -96,7 +96,7 @@ fn tick_first_org(sim: &mut Simulation) {
     let mut lineage_counts = FxHashMap::default();
     lineage_counts.insert(crate::intern::Sym::new("lineage-a"), 1);
     let spatial = SpatialIndex::build(&sim.organisms, 10);
-    let animal_spatial = SpatialIndex::build_animals(&sim.wildlife.animals, 10);
+    let animal_spatial = SpatialIndex::build_animals(sim.wildlife.animals(), 10);
     let mut buffers = TickBuffers::new();
     let org_idx_by_id: FxHashMap<crate::intern::Sym, usize> = sim
         .organisms
@@ -126,14 +126,12 @@ fn nearby_prey_does_not_override_learned_action_choice() {
     for draw in 0..12u64 {
         let mut sim = Simulation::new(0xa701);
         sim.organisms.clear();
-        sim.wildlife.animals.clear();
+        sim.wildlife.clear_animals();
         flatten_test_area(&mut sim, 50, 50);
         let mut org = autonomy_test_organism("learner", 50.0, 50.0);
         org.energy = 0.50;
         sim.organisms.push(org);
-        sim.wildlife
-            .animals
-            .push(Animal::new(1, 54.0, 50.0, AnimalKind::Deer));
+        sim.wildlife.release(Animal::new(1, 54.0, 50.0, AnimalKind::Deer));
         sim.tick_count = 5_000;
         sim.rng = ChaCha8Rng::seed_from_u64(draw);
 
@@ -160,13 +158,11 @@ fn nearby_prey_does_not_override_learned_action_choice() {
 fn tick_learner_with_distant_wolf(with_wolf: bool) -> Simulation {
     let mut sim = Simulation::new(0xa702);
     sim.organisms.clear();
-    sim.wildlife.animals.clear();
+    sim.wildlife.clear_animals();
     flatten_test_area(&mut sim, 50, 50);
     sim.organisms.push(autonomy_test_organism("learner", 50.0, 50.0));
     if with_wolf {
-        sim.wildlife
-            .animals
-            .push(Animal::new(1, 54.0, 50.0, AnimalKind::Wolf));
+        sim.wildlife.release(Animal::new(1, 54.0, 50.0, AnimalKind::Wolf));
     }
     sim.tick_count = 5_000;
 
@@ -199,12 +195,10 @@ fn distant_wolf_pressure_updates_memory_without_forcing_action() {
 fn adjacent_wolf_still_triggers_emergency_reflex() {
     let mut sim = Simulation::new(0xa703);
     sim.organisms.clear();
-    sim.wildlife.animals.clear();
+    sim.wildlife.clear_animals();
     flatten_test_area(&mut sim, 50, 50);
     sim.organisms.push(autonomy_test_organism("learner", 50.0, 50.0));
-    sim.wildlife
-        .animals
-        .push(Animal::new(1, 51.0, 51.0, AnimalKind::Wolf));
+    sim.wildlife.release(Animal::new(1, 51.0, 51.0, AnimalKind::Wolf));
     sim.tick_count = 5_000;
 
     tick_first_org(&mut sim);
@@ -351,7 +345,7 @@ fn deep_water_fatigue_causes_panic_and_marks_danger() {
 fn someone_walled_into_a_pond_walks_out_through_a_house() {
     let mut sim = Simulation::new(42);
     sim.organisms.clear();
-    sim.wildlife.animals.clear();
+    sim.wildlife.clear_animals();
     flatten_test_area(&mut sim, 50, 50);
     for dy in -2..=2 {
         for dx in -2..=3 {
@@ -407,7 +401,7 @@ fn assert_reaches_open_ground(sim: &mut Simulation, ticks: usize) {
 fn someone_in_a_big_walled_pond_crosses_a_thick_wall_of_huts() {
     let mut sim = Simulation::new(42);
     sim.organisms.clear();
-    sim.wildlife.animals.clear();
+    sim.wildlife.clear_animals();
     flatten_test_area(&mut sim, 50, 50);
     for dy in -5i32..=5 {
         for dx in -5i32..=5 {
@@ -434,7 +428,7 @@ fn someone_in_a_big_walled_pond_crosses_a_thick_wall_of_huts() {
 fn a_swimmer_in_open_water_still_moves() {
     let mut sim = Simulation::new(42);
     sim.organisms.clear();
-    sim.wildlife.animals.clear();
+    sim.wildlife.clear_animals();
     flatten_test_area(&mut sim, 50, 50);
     for dy in -3..=3 {
         for dx in -3..=3 {
@@ -457,7 +451,7 @@ fn a_swimmer_in_open_water_still_moves() {
 fn someone_boxed_in_by_huts_walks_out() {
     let mut sim = Simulation::new(42);
     sim.organisms.clear();
-    sim.wildlife.animals.clear();
+    sim.wildlife.clear_animals();
     flatten_test_area(&mut sim, 50, 50);
     for dy in -2..=2 {
         for dx in -2..=2 {
@@ -490,7 +484,7 @@ fn someone_boxed_in_by_huts_walks_out() {
 fn a_thirsty_person_on_the_bank_drinks_without_wading_in() {
     let mut sim = Simulation::new(42);
     sim.organisms.clear();
-    sim.wildlife.animals.clear();
+    sim.wildlife.clear_animals();
     flatten_test_area(&mut sim, 50, 50);
     for dy in -4..=4 {
         for dx in 1..=6 {
@@ -518,7 +512,7 @@ fn a_thirsty_person_on_the_bank_drinks_without_wading_in() {
 fn a_parched_walker_who_chooses_an_interior_hut_goes_out_through_one_that_opens() {
     let mut sim = Simulation::new(42);
     sim.organisms.clear();
-    sim.wildlife.animals.clear();
+    sim.wildlife.clear_animals();
     flatten_test_area(&mut sim, 50, 50);
     for x in 48..=52 {
         for y in 48..=52 {
@@ -546,7 +540,7 @@ fn a_parched_walker_who_chooses_an_interior_hut_goes_out_through_one_that_opens(
 fn a_parched_walled_in_walker_takes_an_open_step_and_only_a_shut_one_goes_through_a_house() {
     let mut sim = Simulation::new(42);
     sim.organisms.clear();
-    sim.wildlife.animals.clear();
+    sim.wildlife.clear_animals();
     flatten_test_area(&mut sim, 50, 50);
     for x in 48..=52 {
         for y in 48..=52 {

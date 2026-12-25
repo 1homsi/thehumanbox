@@ -93,8 +93,8 @@ pub fn spawn_organism_as(
     org.zodiac = crate::sim::cosmos::ZodiacSign::from_birth_tick(stagger_tick)
         .label()
         .to_string();
-    org.vocabulary = Vocabulary::generate(rng);
-    org.discoveries.insert("foraging".to_string());
+    org.heritage.adopt_words(Vocabulary::generate(rng));
+    org.knowledge.discoveries_mut().insert("foraging".to_string());
     assign_birth_attributes(&mut org, rng);
     check_earned_attributes(&mut org);
 
@@ -325,7 +325,10 @@ pub fn try_reproduce(
     child.zodiac = crate::sim::cosmos::ZodiacSign::from_birth_tick(tick)
         .label()
         .to_string();
-    child.vocabulary = Vocabulary::inherit_from(&organisms[org_idx].vocabulary, rng);
+    child.heritage.adopt_words(Vocabulary::inherit_from(
+        organisms[org_idx].heritage.vocabulary(),
+        rng,
+    ));
     crate::sim::culture::tongues::raise_among(&mut child, &organisms[org_idx], organisms, tick);
 
     {
@@ -421,14 +424,14 @@ pub fn try_reproduce(
         }
     }
 
-    for (lid, &att) in &organisms[org_idx].lineage_attitudes {
-        child.lineage_attitudes.insert(*lid, att * 0.7);
+    for (lid, &att) in organisms[org_idx].conflict.attitudes() {
+        child.conflict.feel(*lid, att * 0.7);
     }
     for (oid, &trust) in &organisms[org_idx].org_trust {
         child.org_trust.insert(oid.clone(), trust * 0.4);
     }
 
-    child.discoveries.insert("foraging".to_string());
+    child.knowledge.discoveries_mut().insert("foraging".to_string());
 
     let always_inherit = [
         "fire",
@@ -467,12 +470,14 @@ pub fn try_reproduce(
     // on hash-set iteration order.
     let mut parent_knowledge: Vec<(&str, u8)> = Vec::new();
     let mut mother = organisms[org_idx]
-        .discoveries
+        .knowledge
+        .discoveries()
         .iter()
         .map(String::as_str)
         .peekable();
     let mut father = organisms[partner_idx]
-        .discoveries
+        .knowledge
+        .discoveries()
         .iter()
         .map(String::as_str)
         .peekable();
@@ -504,7 +509,7 @@ pub fn try_reproduce(
         };
         let chance = 1.0 - (1.0f32 - per_parent).det_powi(i32::from(knowers));
         if chance >= 1.0 || rng.random::<f32>() < chance {
-            child.discoveries.insert(d.to_string());
+            child.knowledge.discoveries_mut().insert(d.to_string());
         }
     }
 
@@ -528,9 +533,9 @@ pub fn try_reproduce(
     child.age = 0;
     child.father_id = Some(partner_id.to_string());
     // A child grows up with some of the caution their parents learned.
-    child.lessons = crate::organism::lessons::Lessons::inherited(
-        &organisms[org_idx].lessons,
-        Some(&organisms[partner_idx].lessons),
+    *child.knowledge.lessons_mut() = crate::organism::lessons::Lessons::inherited(
+        organisms[org_idx].knowledge.lessons(),
+        Some(organisms[partner_idx].knowledge.lessons()),
     );
     child.surname =
         crate::organism::organism::child_surname(Some(&organisms[partner_idx]), &organisms[org_idx]);

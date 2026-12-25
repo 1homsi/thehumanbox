@@ -11,11 +11,16 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         ctx.think("looking for a pupil");
         return 0.0;
     };
-    let mine: Vec<String> = ctx.sim.organisms[ctx.idx].discoveries.iter().cloned().collect();
+    let mine: Vec<String> = ctx.sim.organisms[ctx.idx]
+        .knowledge
+        .discoveries()
+        .iter()
+        .cloned()
+        .collect();
     let mut taught = false;
     for d in mine {
-        if !ctx.sim.organisms[ki].discoveries.contains(&d) {
-            ctx.sim.organisms[ki].discoveries.insert(d);
+        if !ctx.sim.organisms[ki].knowledge.discoveries().contains(&d) {
+            ctx.sim.organisms[ki].knowledge.discoveries_mut().insert(d);
             taught = true;
             break;
         }

@@ -23,7 +23,7 @@ impl Simulation {
             .min_by(|a, b| a.1.total_cmp(&b.1));
         let nearest_animal = self
             .wildlife
-            .animals
+            .animals()
             .iter()
             .enumerate()
             .filter(|(_, a)| a.alive)
@@ -64,8 +64,8 @@ impl Simulation {
                 true
             }
             (_, Some((i, _))) => {
-                self.wildlife.animals[i].alive = false;
-                let kind = self.wildlife.animals[i].kind.a_name();
+                self.wildlife.animals_mut()[i].alive = false;
+                let kind = self.wildlife.animals()[i].kind.a_name();
                 push_event(
                     &mut self.events,
                     self.tick_count,
@@ -110,48 +110,48 @@ impl Simulation {
         let now = self.tick_count;
         match kind.as_str() {
             "rain" => {
-                self.nature.weather.kind = 1;
-                self.nature.weather.start_tick = now;
-                self.nature.weather.duration = 1800;
-                self.nature.weather.intensity = 0.7;
+                self.nature.weather_mut().kind = 1;
+                self.nature.weather_mut().start_tick = now;
+                self.nature.weather_mut().duration = 1800;
+                self.nature.weather_mut().intensity = 0.7;
             }
             "snow" => {
-                self.nature.weather.kind = 3;
-                self.nature.weather.start_tick = now;
-                self.nature.weather.duration = 1500;
-                self.nature.weather.intensity = 0.6;
+                self.nature.weather_mut().kind = 3;
+                self.nature.weather_mut().start_tick = now;
+                self.nature.weather_mut().duration = 1500;
+                self.nature.weather_mut().intensity = 0.6;
             }
             // A monsoon is a long, heavy rain: the rivers rise and the land stays soaked for days.
             "monsoon" => {
-                self.nature.weather.kind = 1;
-                self.nature.weather.start_tick = now;
-                self.nature.weather.duration = 6000;
-                self.nature.weather.intensity = 1.0;
+                self.nature.weather_mut().kind = 1;
+                self.nature.weather_mut().start_tick = now;
+                self.nature.weather_mut().duration = 6000;
+                self.nature.weather_mut().intensity = 1.0;
             }
             // A cold snap is a short, hard fall of snow that chills everyone out in it.
             "cold_snap" => {
-                self.nature.weather.kind = 3;
-                self.nature.weather.start_tick = now;
-                self.nature.weather.duration = 900;
-                self.nature.weather.intensity = 1.0;
+                self.nature.weather_mut().kind = 3;
+                self.nature.weather_mut().start_tick = now;
+                self.nature.weather_mut().duration = 900;
+                self.nature.weather_mut().intensity = 1.0;
             }
             "fog" => {
-                self.nature.weather.kind = 4;
-                self.nature.weather.start_tick = now;
-                self.nature.weather.duration = 1200;
-                self.nature.weather.intensity = 0.5;
+                self.nature.weather_mut().kind = 4;
+                self.nature.weather_mut().start_tick = now;
+                self.nature.weather_mut().duration = 1200;
+                self.nature.weather_mut().intensity = 0.5;
             }
             "storm" => {
-                self.nature.weather.kind = 2;
-                self.nature.weather.start_tick = now;
-                self.nature.weather.duration = 1800;
-                self.nature.weather.intensity = 0.9;
+                self.nature.weather_mut().kind = 2;
+                self.nature.weather_mut().start_tick = now;
+                self.nature.weather_mut().duration = 1800;
+                self.nature.weather_mut().intensity = 0.9;
             }
             _ => {
-                self.nature.weather.kind = 0;
-                self.nature.weather.duration = 0;
-                self.nature.weather.intensity = 0.0;
-                self.nature.weather.wet_until = 0;
+                self.nature.weather_mut().kind = 0;
+                self.nature.weather_mut().duration = 0;
+                self.nature.weather_mut().intensity = 0.0;
+                self.nature.weather_mut().wet_until = 0;
             }
         }
         true
@@ -185,8 +185,7 @@ impl Simulation {
                     }
                     if self
                         .farming
-                        .plantings
-                        .remove(&(WorldGrid::idx(nx, ny) as u32))
+                        .remove_planting(&(WorldGrid::idx(nx, ny) as u32))
                         .is_some()
                     {
                         hit = true;
@@ -199,7 +198,7 @@ impl Simulation {
             }
         }
         if hit {
-            self.farming.planting_revision = self.farming.planting_revision.wrapping_add(1);
+            self.farming.plantings_changed();
         }
         let now = self.tick_count;
         push_event(
@@ -217,9 +216,9 @@ impl Simulation {
     pub(super) fn cmd_gale(&mut self) -> bool {
         use std::f32::consts::TAU;
         let theta = self.rng.random::<f32>() * TAU;
-        self.nature.weather.wind_x = theta.det_cos() * 0.9;
-        self.nature.weather.wind_y = theta.det_sin() * 0.9;
-        self.nature.weather.wind_last_tick = self.tick_count;
+        self.nature.weather_mut().wind_x = theta.det_cos() * 0.9;
+        self.nature.weather_mut().wind_y = theta.det_sin() * 0.9;
+        self.nature.weather_mut().wind_last_tick = self.tick_count;
         const QUARTERS: [&str; 8] = [
             "east",
             "south-east",
@@ -244,13 +243,13 @@ impl Simulation {
 
     pub(super) fn cmd_drought(&mut self, active: bool) -> bool {
         if active {
-            self.nature.drought.active = true;
-            self.nature.drought.start_tick = self.tick_count;
-            self.nature.drought.rain_relief = 0;
+            self.nature.drought_mut().active = true;
+            self.nature.drought_mut().start_tick = self.tick_count;
+            self.nature.drought_mut().rain_relief = 0;
         } else {
-            self.nature.drought.active = false;
-            self.nature.drought.dried_tiles.clear();
-            self.nature.drought.rain_relief = self.tick_count;
+            self.nature.drought_mut().active = false;
+            self.nature.drought_mut().dried_tiles.clear();
+            self.nature.drought_mut().rain_relief = self.tick_count;
         }
         true
     }
@@ -379,7 +378,7 @@ impl Simulation {
             crate::sim::settlements::building_damage::DamageCause::Meteor,
         );
         self.wither_plantings(x, y, r + 2);
-        for a in self.wildlife.animals.iter_mut() {
+        for a in self.wildlife.animals_mut().iter_mut() {
             if a.alive && (a.x - fx).det_hypot(a.y - fy) <= fr {
                 a.alive = false;
             }
@@ -434,7 +433,7 @@ impl Simulation {
             radius.min(MAX_BRUSH_REACH)
         };
         let mut banished = 0;
-        for a in self.wildlife.animals.iter_mut() {
+        for a in self.wildlife.animals_mut().iter_mut() {
             if a.alive && a.kind.hostile() && (a.x - x).det_hypot(a.y - y) <= r {
                 a.alive = false;
                 banished += 1;
@@ -557,8 +556,7 @@ impl Simulation {
                     }
                     if self
                         .farming
-                        .plantings
-                        .remove(&(WorldGrid::idx(nx, ny) as u32))
+                        .remove_planting(&(WorldGrid::idx(nx, ny) as u32))
                         .is_some()
                     {
                         hit = true;
@@ -577,7 +575,7 @@ impl Simulation {
                     hit = true;
                 }
             }
-            for a in self.wildlife.animals.iter_mut() {
+            for a in self.wildlife.animals_mut().iter_mut() {
                 if a.alive
                     && matches!(a.kind, AnimalKind::Bird | AnimalKind::Chicken)
                     && (a.x - fx).det_hypot(a.y - fy) <= 2.0
@@ -592,7 +590,7 @@ impl Simulation {
             hit = true;
         }
         if hit {
-            self.farming.planting_revision = self.farming.planting_revision.wrapping_add(1);
+            self.farming.plantings_changed();
             let now = self.tick_count;
             push_event(
                 &mut self.events,
@@ -653,9 +651,9 @@ impl Simulation {
                 }
                 self.grid.set(nx, ny, Tile::Flooded);
                 *self.grid.fire_intensity_mut(nx, ny) = 0.0;
-                if self.nature.flood_tiles.len() < crate::sim::nature::world_events::MAX_FLOOD_TILES {
+                if self.nature.flooding().len() < crate::sim::nature::world_events::MAX_FLOOD_TILES {
                     let stay = crate::sim::nature::world_events::FLOOD_RIM_TICKS;
-                    self.nature.flood_tiles.push((nx, ny, self.tick_count + stay));
+                    self.nature.flood((nx, ny, self.tick_count + stay));
                 }
                 flooded += 1;
             }
@@ -681,7 +679,7 @@ impl Simulation {
                 o.think("a wave swept us off our feet", self.tick_count);
             }
         }
-        for a in self.wildlife.animals.iter_mut() {
+        for a in self.wildlife.animals_mut().iter_mut() {
             if a.alive
                 && !a.kind.aquatic()
                 && !a.kind.flies()
@@ -725,13 +723,13 @@ impl Simulation {
                 self.grid
                     .set(nx, ny, if deep { Tile::Water } else { Tile::Flooded });
                 *self.grid.fire_intensity_mut(nx, ny) = 0.0;
-                if self.nature.flood_tiles.len() < crate::sim::nature::world_events::MAX_FLOOD_TILES {
+                if self.nature.flooding().len() < crate::sim::nature::world_events::MAX_FLOOD_TILES {
                     let stay = if deep {
                         crate::sim::nature::world_events::FLOOD_DEEP_TICKS
                     } else {
                         crate::sim::nature::world_events::FLOOD_RIM_TICKS
                     };
-                    self.nature.flood_tiles.push((nx, ny, self.tick_count + stay));
+                    self.nature.flood((nx, ny, self.tick_count + stay));
                 }
                 flooded += 1;
             }
@@ -834,7 +832,7 @@ impl Simulation {
         use crate::sim::settlements::building_damage::{strike_buildings, DamageCause};
         let (x, y) = (clamp_cmd_coord(x), clamp_cmd_coord(y));
         let r = radius.clamp(4, 20);
-        let (wx, wy) = (self.nature.weather.wind_x, self.nature.weather.wind_y);
+        let (wx, wy) = (self.nature.weather().wind_x, self.nature.weather().wind_y);
         let m = wx.det_hypot(wy);
         let (dirx, diry) = if m > 0.05 { (wx / m, wy / m) } else { (1.0, 0.0) };
         let mut lit = 0;
@@ -960,7 +958,7 @@ impl Simulation {
                 o.fear_level = 1.0;
             }
         }
-        for a in self.wildlife.animals.iter_mut() {
+        for a in self.wildlife.animals_mut().iter_mut() {
             if a.alive && (a.x - x as f32).det_hypot(a.y - y as f32) < rf * 1.2 {
                 a.alive = false;
             }

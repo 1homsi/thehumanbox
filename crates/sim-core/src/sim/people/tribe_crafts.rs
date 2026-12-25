@@ -25,7 +25,7 @@ const UPBRINGING_PER_DAY: f32 = 0.01;
 impl Simulation {
     /// The craft `lineage` is known for, if any.
     pub fn tribe_craft(&self, lineage: &str) -> Option<Skill> {
-        self.economy.lineage_crafts.get(lineage).copied()
+        self.people.lineage_crafts.get(lineage).copied()
     }
 
     /// Once a day: which craft each tribe is known for, and what its children pick up.
@@ -71,12 +71,12 @@ impl Simulation {
         // The map is rebuilt from today's people, so a tribe with no grown
         // members left loses its craft too. The first pass after a world is
         // made or loaded fills it in quietly: those crafts are not news.
-        let announce = self.economy.lineage_crafts_ready;
-        let before_all = std::mem::take(&mut self.economy.lineage_crafts);
+        let announce = self.people.lineage_crafts_ready;
+        let before_all = std::mem::take(&mut self.people.lineage_crafts);
         for (lineage, craft) in crafts {
             let before = before_all.get(&lineage).copied();
             if let Some(skill) = craft {
-                self.economy.lineage_crafts.insert(lineage.clone(), skill);
+                self.people.lineage_crafts.insert(lineage.clone(), skill);
                 if announce && before != Some(skill) {
                     let name = self
                         .tribes
@@ -96,17 +96,17 @@ impl Simulation {
                 }
             }
         }
-        self.economy.lineage_crafts_ready = true;
+        self.people.lineage_crafts_ready = true;
         // Dread of a kind of work eases a little each day, as do the lessons
         // of deaths they saw, and children pick up the craft of the tribe they
         // grow up in.
         for o in self.organisms.iter_mut().filter(|o| o.alive) {
             o.skills.ease_dread();
-            o.lessons.fade();
+            o.knowledge.lessons_mut().fade();
             if !matches!(o.age_stage(), AgeStage::Child | AgeStage::Teen) {
                 continue;
             }
-            let Some(&skill) = self.economy.lineage_crafts.get(o.lineage_id.as_str()) else {
+            let Some(&skill) = self.people.lineage_crafts.get(o.lineage_id.as_str()) else {
                 continue;
             };
             let level = o.skills.level(skill);
@@ -145,7 +145,7 @@ mod tests {
     #[test]
     fn a_tribe_of_fishers_is_known_for_fishing_and_its_children_pick_it_up() {
         let mut sim = tribe(0.5);
-        sim.economy.lineage_crafts_ready = true;
+        sim.people.lineage_crafts_ready = true;
         assert_eq!(sim.organisms[4].age_stage(), AgeStage::Child);
         next_day(&mut sim);
         assert_eq!(sim.tribe_craft("clan"), Some(Skill::Fishing));
@@ -182,7 +182,7 @@ mod tests {
     #[test]
     fn crafts_found_on_the_first_pass_after_loading_are_not_announced() {
         let mut sim = tribe(0.5);
-        sim.economy.lineage_crafts_ready = false;
+        sim.people.lineage_crafts_ready = false;
         next_day(&mut sim);
         assert_eq!(sim.tribe_craft("clan"), Some(Skill::Fishing));
         assert!(!sim

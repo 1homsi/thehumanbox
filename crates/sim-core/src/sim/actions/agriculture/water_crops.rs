@@ -7,9 +7,13 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         return 0.0;
     }
     let has_irrigation = ctx.sim.organisms[ctx.idx]
-        .discoveries
+        .knowledge
+        .discoveries()
         .contains("irrigation_farming")
-        || ctx.sim.organisms[ctx.idx].discoveries.contains("irrigation");
+        || ctx.sim.organisms[ctx.idx]
+            .knowledge
+            .discoveries()
+            .contains("irrigation");
     if !farm_ops::tend_crop(
         ctx.sim,
         ctx.idx,

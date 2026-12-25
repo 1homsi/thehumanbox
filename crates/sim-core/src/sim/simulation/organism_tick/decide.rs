@@ -37,7 +37,7 @@ impl Simulation {
         let distance = x.abs_diff(site.0) + y.abs_diff(site.1);
         if distance > 8
             || night
-            || self.nature.weather.kind >= 2
+            || self.nature.weather().kind >= 2
             || org.intent.is_some()
             || org.journey.is_some()
             || org.work.is_some()
@@ -68,9 +68,9 @@ impl Simulation {
         use crate::organism::organism::Carried;
         use crate::sim::config::DAY_LENGTH;
         let o = &self.organisms[idx];
-        let (x, y, set, last) = o.fishing_weir?;
+        let (x, y, set, last) = o.water.weir()?;
         if night
-            || self.nature.weather.kind >= 2
+            || self.nature.weather().kind >= 2
             || self.tick_count.saturating_sub(set) >= 3 * DAY_LENGTH
             || self.tick_count.saturating_sub(last) < DAY_LENGTH / 4
             || o.intent.is_some()
@@ -152,7 +152,7 @@ pub(super) fn choice_of(origin: &'static str, action: usize) -> Choice {
 fn weir_round_reaches_a_dry_bank_and_respects_interruptions() {
     let mut s = Simulation::new(81);
     s.tick_count = 300;
-    s.nature.weather.kind = 0;
+    s.nature.weather_mut().kind = 0;
     let o = &mut s.organisms[0];
     o.x = 100.;
     o.y = 100.;
@@ -161,7 +161,7 @@ fn weir_round_reaches_a_dry_bank_and_respects_interruptions() {
     o.health = 1.;
     o.fear_level = 0.;
     o.inv_food = 0;
-    o.fishing_weir = Some((103, 101, 60, 60));
+    o.water.set_weir(Some((103, 101, 60, 60)));
     for i in 100..=103 {
         for j in 100..=101 {
             s.grid.set(i, j, Tile::Grass);
@@ -187,9 +187,9 @@ fn weir_round_reaches_a_dry_bank_and_respects_interruptions() {
     s.finish_round(0, &mut raced);
     assert_eq!((raced.action, raced.at), (2183, (102, 101)));
     (s.organisms[0].x, s.organisms[0].y) = (100., 100.);
-    s.organisms[0].snare = Some(((100, 101), 0, 0));
+    s.organisms[0].hunting.set_snare(Some(((100, 101), 0, 0)));
     assert_eq!(s.snare_round(0, false), Some(123));
-    s.organisms[0].snare = Some(((103, 100), 0, 0));
+    s.organisms[0].hunting.set_snare(Some(((103, 100), 0, 0)));
     s.grid.set(102, 100, Tile::Grass);
     let mut raced = choice_of("snare", s.snare_round(0, false).unwrap());
     s.finish_round(0, &mut raced);
@@ -424,7 +424,7 @@ impl Simulation {
                 crate::organism::mind::IntentOp::Keep,
             );
         }
-        if org.fishing_weir.is_some() {
+        if org.water.weir().is_some() {
             if let Some(action) = self.weir_round(idx, s.night) {
                 return (
                     action,
@@ -473,7 +473,7 @@ impl Simulation {
             s.epsilon,
             &self.organisms,
             s.night,
-            self.nature.weather.kind,
+            self.nature.weather().kind,
             rng,
             s.animal_near,
             &s.perception,

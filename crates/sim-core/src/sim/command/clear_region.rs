@@ -31,7 +31,7 @@ impl Simulation {
             }
         }
         let mut animals = 0usize;
-        for a in self.wildlife.animals.iter_mut().filter(|a| a.alive) {
+        for a in self.wildlife.animals_mut().iter_mut().filter(|a| a.alive) {
             if (a.x - x).det_hypot(a.y - y) <= reach {
                 a.alive = false;
                 animals += 1;
@@ -51,8 +51,7 @@ impl Simulation {
                 }
                 if self
                     .farming
-                    .plantings
-                    .remove(&(WorldGrid::idx(ix, iy) as u32))
+                    .remove_planting(&(WorldGrid::idx(ix, iy) as u32))
                     .is_some()
                 {
                     plants += 1;
@@ -111,11 +110,11 @@ mod tests {
     fn clearing_a_region_with_nothing_in_it_changes_nothing() {
         let mut sim = Simulation::new(31);
         only_person_at(&mut sim, &[(150.0, 150.0)]);
-        for a in sim.wildlife.animals.iter_mut() {
+        for a in sim.wildlife.animals_mut().iter_mut() {
             a.alive = false;
         }
         // Bare ground around (10, 10): no wild food and no plantings for the sweep to take.
-        sim.farming.plantings.clear();
+        sim.farming.clear_plantings();
         for dx in -3..=3 {
             for dy in -3..=3 {
                 sim.grid.set(10 + dx, 10 + dy, Tile::Grass);

@@ -71,7 +71,7 @@ impl Simulation {
             o.id.as_str()
                 .bytes()
                 .fold(week, |h, b| (h ^ u64::from(b)).wrapping_mul(1099511628211));
-        let interest = 0.55 * o.piety + 0.25 * o.traits.social_tendency + 0.35 * o.loneliness;
+        let interest = 0.55 * o.heritage.piety() + 0.25 * o.traits.social_tendency + 0.35 * o.loneliness;
         (((key ^ (key >> 32)) % 1000) as f32) < interest * 1000.
     }
 
@@ -108,7 +108,7 @@ impl Simulation {
             || o.energy < 0.5 + travel as f32 * 0.008
             || o.hydration < 0.45 + travel as f32 * 0.006
             || (o.inv_food == 0 && o.energy < 0.7)
-            || self.nature.weather.kind >= 2
+            || self.nature.weather().kind >= 2
         {
             return;
         }
@@ -349,7 +349,7 @@ mod tests {
     #[test]
     fn bereavement_and_belief_replace_seat_number() {
         let mut sim = temple_town();
-        sim.organisms[2].piety = 0.;
+        sim.organisms[2].heritage.devotion(0.);
         sim.organisms[2].traits.social_tendency = 0.;
         sim.organisms[2].loneliness = 0.;
         sim.organisms[1].grief_ticks = 100;

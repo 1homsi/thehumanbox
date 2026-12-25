@@ -85,7 +85,7 @@ impl Simulation {
                             return false;
                         }
                         if journey.description == "travelling on pilgrimage"
-                            && me.piety < 0.4
+                            && me.heritage.piety() < 0.4
                             && me.aspiration != "devout"
                         {
                             return false;

@@ -75,7 +75,7 @@ impl Simulation {
         for (tribe, words) in tribes.iter().zip(spoken) {
             for &index in &tribe.members {
                 let person = &mut self.organisms[index];
-                person.vocabulary = words.clone();
+                person.heritage.adopt_words(words.clone());
                 if person.generation == 0 {
                     person.generation = 1;
                 }
@@ -120,8 +120,8 @@ impl Simulation {
         mother.sex = Sex::Female;
         mother.home_x = home_x;
         mother.home_y = home_y;
-        mother.vocabulary = proto.clone();
-        mother.remember_speech = true;
+        mother.heritage.adopt_words(proto.clone());
+        mother.heritage.preserve_speech();
         let mother_id = mother.id.to_string();
         self.organisms.push(mother);
         self.organisms[child].parent_id = mother_id;
@@ -237,7 +237,7 @@ mod tests {
     fn majority_word(sim: &Simulation, members: &[usize], concept: &str) -> Option<String> {
         let mut counts: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
         for (order, &index) in members.iter().enumerate() {
-            if let Some(word) = sim.organisms[index].vocabulary.known_word(concept) {
+            if let Some(word) = sim.organisms[index].heritage.vocabulary().known_word(concept) {
                 let entry = counts.entry(word).or_insert((0, order));
                 entry.0 += 1;
                 entry.1 = entry.1.min(order);
@@ -283,7 +283,7 @@ mod tests {
             return false;
         };
         FAMILY_WORD_CONCEPTS.iter().any(|concept| {
-            let own = person.vocabulary.known_word(concept);
+            let own = person.heritage.vocabulary().known_word(concept);
             let theirs = mother.vocabulary.get(*concept).map(String::as_str);
             matches!((own, theirs), (Some(child), Some(parent)) if child != parent)
         })
@@ -345,7 +345,14 @@ mod tests {
                         person.parent_id.clone(),
                         FAMILY_WORD_CONCEPTS
                             .iter()
-                            .map(|concept| person.vocabulary.word(concept).unwrap_or("").to_string())
+                            .map(|concept| {
+                                person
+                                    .heritage
+                                    .vocabulary()
+                                    .word(concept)
+                                    .unwrap_or("")
+                                    .to_string()
+                            })
                             .collect::<Vec<_>>(),
                     )
                 })

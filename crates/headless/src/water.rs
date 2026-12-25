@@ -59,7 +59,7 @@ impl WaterLog {
         self.samples[season] += 1;
         self.flooded[season] += flooded as u64;
         self.flooded_peak = self.flooded_peak.max(flooded);
-        for f in &sim.farming.farms {
+        for f in sim.farming.farms() {
             match sim.grid.get(f.x, f.y) {
                 Tile::Water | Tile::Ice => {
                     self.farms_wet.insert(f.id);
@@ -98,7 +98,7 @@ impl WaterLog {
                     .owner_lineage
                     .as_deref()
                     .map_or(sim::tribes::eras::Era::Industrial, |l| sim.era(l));
-                emission(b.kind, era) > 0.0
+                emission(b.kind.into(), era.into()) > 0.0
             })
             .map(|b| (b.x, b.y))
             .collect();
@@ -112,7 +112,7 @@ impl WaterLog {
         };
         for a in sim
             .wildlife
-            .animals
+            .animals()
             .iter()
             .filter(|a| a.alive && a.kind.name() == "fish")
         {
@@ -147,10 +147,10 @@ impl WaterLog {
             ice,
             flooded,
             n[13],
-            sim.farming.farms.len(),
+            sim.farming.farms().len(),
             self.farms_wet.len(),
             self.farms_flooded.len(),
-            sim.nature.waters.stats.buildings_hit,
+            sim.nature.waters().stats.buildings_hit,
             self.buildings_under.len(),
             self.roads_lost,
             sim.history.deaths_drowning,
@@ -162,14 +162,14 @@ impl WaterLog {
         let mean = |i: usize| self.flooded[i] as f64 / self.samples[i].max(1) as f64;
         println!(
             "floods       bursts={} peak={} {}",
-            sim.nature.waters.stats.bursts,
+            sim.nature.waters().stats.bursts,
             self.flooded_peak,
             (0..4)
                 .map(|i| format!("{}={:.1}", SEASONS[i], mean(i)))
                 .collect::<Vec<_>>()
                 .join(" ")
         );
-        let w = &sim.nature.waters;
+        let w = sim.nature.waters();
         println!(
             "crossings    ford={} swim={} sailed={} own_boat={} passenger={} rescue={}",
             w.stats.fords,

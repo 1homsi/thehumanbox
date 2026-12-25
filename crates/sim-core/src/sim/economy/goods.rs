@@ -1,125 +1,21 @@
-use crate::sim::tribes::eras::Era;
+use super::ports::Age;
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub enum Specialty {
-    Farmer,
-    Smith,
-    Hunter,
-    Healer,
-    Scholar,
-    Merchant,
-    Soldier,
-    Builder,
-    Priest,
-    Artist,
-    Engineer,
-    Sailor,
-    Miner,
-    Weaver,
-    Baker,
-    Brewer,
-    Carpenter,
-    Mason,
-    Scribe,
-    Banker,
-    Doctor,
-    Teacher,
-    Lawyer,
-    Officer,
-    Pilot,
-    Programmer,
-    Journalist,
-    Actor,
-    Athlete,
-    Politician,
-}
-
-impl Specialty {
-    pub fn name(self) -> &'static str {
-        match self {
-            Specialty::Farmer => "farmer",
-            Specialty::Smith => "smith",
-            Specialty::Hunter => "hunter",
-            Specialty::Healer => "healer",
-            Specialty::Scholar => "scholar",
-            Specialty::Merchant => "merchant",
-            Specialty::Soldier => "soldier",
-            Specialty::Builder => "builder",
-            Specialty::Priest => "priest",
-            Specialty::Artist => "artist",
-            Specialty::Engineer => "engineer",
-            Specialty::Sailor => "sailor",
-            Specialty::Miner => "miner",
-            Specialty::Weaver => "weaver",
-            Specialty::Baker => "baker",
-            Specialty::Brewer => "brewer",
-            Specialty::Carpenter => "carpenter",
-            Specialty::Mason => "mason",
-            Specialty::Scribe => "scribe",
-            Specialty::Banker => "banker",
-            Specialty::Doctor => "doctor",
-            Specialty::Teacher => "teacher",
-            Specialty::Lawyer => "lawyer",
-            Specialty::Officer => "officer",
-            Specialty::Pilot => "pilot",
-            Specialty::Programmer => "programmer",
-            Specialty::Journalist => "journalist",
-            Specialty::Actor => "actor",
-            Specialty::Athlete => "athlete",
-            Specialty::Politician => "politician",
-        }
-    }
-
-    pub fn era_unlock(self) -> Era {
-        match self {
-            Specialty::Farmer
-            | Specialty::Hunter
-            | Specialty::Healer
-            | Specialty::Builder
-            | Specialty::Priest
-            | Specialty::Artist => Era::Stone,
-            Specialty::Smith
-            | Specialty::Merchant
-            | Specialty::Soldier
-            | Specialty::Sailor
-            | Specialty::Miner
-            | Specialty::Weaver
-            | Specialty::Baker
-            | Specialty::Brewer
-            | Specialty::Carpenter
-            | Specialty::Mason => Era::Bronze,
-            Specialty::Scholar | Specialty::Scribe | Specialty::Engineer => Era::Iron,
-            Specialty::Banker
-            | Specialty::Doctor
-            | Specialty::Teacher
-            | Specialty::Lawyer
-            | Specialty::Officer => Era::Renaissance,
-            Specialty::Pilot
-            | Specialty::Journalist
-            | Specialty::Actor
-            | Specialty::Athlete
-            | Specialty::Politician => Era::Modern,
-            Specialty::Programmer => Era::Information,
-        }
-    }
-}
-
-pub fn currency_unit_for_era(era: Era) -> &'static str {
-    match era {
-        Era::PreStone | Era::Stone => "shells",
-        Era::Bronze => "beads",
-        Era::Iron | Era::Classical => "coins",
-        Era::Medieval => "denarii",
-        Era::Renaissance => "florins",
-        Era::Industrial => "pounds",
-        Era::Modern | Era::Information => "dollars",
-        Era::Atomic | Era::Space => "credits",
-        Era::Digital | Era::Quantum => "tokens",
-        Era::Solar | Era::Fusion => "ergs",
-        Era::Genetic | Era::Orbital | Era::Lunar | Era::Martian => "creds",
-        Era::Cyber | Era::Neural | Era::Posthuman => "synth",
-        Era::Interstellar | Era::Singularity | Era::Galactic => "stars",
+pub(crate) fn currency_unit(age: Age) -> &'static str {
+    match age {
+        Age::PreStone | Age::Stone => "shells",
+        Age::Bronze => "beads",
+        Age::Iron | Age::Classical => "coins",
+        Age::Medieval => "denarii",
+        Age::Renaissance => "florins",
+        Age::Industrial => "pounds",
+        Age::Modern | Age::Information => "dollars",
+        Age::Atomic => "credits",
+        Age::Digital => "tokens",
+        Age::Solar => "ergs",
+        Age::Genetic => "creds",
+        Age::Cyber => "synth",
+        Age::Interstellar => "stars",
         _ => "essence",
     }
 }
@@ -129,12 +25,12 @@ pub fn currency_unit_for_era(era: Era) -> &'static str {
 /// recurring fiscal cycle one source of truth for military procurement.
 pub const MILITARY_EQUIPMENT_COST: u64 = 4;
 
-pub fn military_issue_for_era(era: Era) -> &'static str {
-    if era >= Era::Industrial {
+pub(crate) fn military_issue(age: Age) -> &'static str {
+    if age >= Age::Industrial {
         "rifle"
-    } else if era >= Era::Renaissance {
+    } else if age >= Age::Renaissance {
         "musket"
-    } else if era >= Era::Bronze {
+    } else if age >= Age::Bronze {
         "sword"
     } else {
         "spear"
@@ -153,9 +49,9 @@ pub struct PriceTable {
 }
 
 impl PriceTable {
-    pub fn for_era(era: Era) -> Self {
-        match era {
-            Era::PreStone | Era::Stone => PriceTable {
+    pub(crate) fn for_age(age: Age) -> Self {
+        match age {
+            Age::PreStone | Age::Stone => PriceTable {
                 food: 1,
                 water: 1,
                 wood: 1,
@@ -164,7 +60,7 @@ impl PriceTable {
                 cloth: 0,
                 bread: 0,
             },
-            Era::Bronze => PriceTable {
+            Age::Bronze => PriceTable {
                 food: 2,
                 water: 1,
                 wood: 1,
@@ -173,7 +69,7 @@ impl PriceTable {
                 cloth: 2,
                 bread: 2,
             },
-            Era::Iron => PriceTable {
+            Age::Iron => PriceTable {
                 food: 2,
                 water: 1,
                 wood: 1,
@@ -182,7 +78,7 @@ impl PriceTable {
                 cloth: 2,
                 bread: 2,
             },
-            Era::Classical => PriceTable {
+            Age::Classical => PriceTable {
                 food: 3,
                 water: 1,
                 wood: 2,
@@ -191,7 +87,7 @@ impl PriceTable {
                 cloth: 3,
                 bread: 3,
             },
-            Era::Medieval => PriceTable {
+            Age::Medieval => PriceTable {
                 food: 3,
                 water: 1,
                 wood: 2,
@@ -200,7 +96,7 @@ impl PriceTable {
                 cloth: 4,
                 bread: 3,
             },
-            Era::Renaissance => PriceTable {
+            Age::Renaissance => PriceTable {
                 food: 4,
                 water: 1,
                 wood: 3,
@@ -209,7 +105,7 @@ impl PriceTable {
                 cloth: 5,
                 bread: 4,
             },
-            Era::Industrial => PriceTable {
+            Age::Industrial => PriceTable {
                 food: 5,
                 water: 1,
                 wood: 4,
@@ -218,7 +114,7 @@ impl PriceTable {
                 cloth: 4,
                 bread: 4,
             },
-            Era::Modern => PriceTable {
+            Age::Modern => PriceTable {
                 food: 6,
                 water: 2,
                 wood: 5,
@@ -227,7 +123,7 @@ impl PriceTable {
                 cloth: 5,
                 bread: 5,
             },
-            Era::Information => PriceTable {
+            Age::Information => PriceTable {
                 food: 8,
                 water: 3,
                 wood: 6,
@@ -248,7 +144,7 @@ impl PriceTable {
         }
     }
 
-    pub fn price_for(&self, era: Era, good: &str) -> u32 {
+    pub(crate) fn price_for(&self, age: Age, good: &str) -> u32 {
         match good {
             "food" => self.food,
             "water" => self.water,
@@ -257,8 +153,8 @@ impl PriceTable {
             "iron" => self.iron,
             "cloth" => self.cloth,
             "bread" => self.bread,
-            _ if is_land_good(good) => land_good_price(era, good),
-            _ => tools_price(era, good),
+            _ if is_land_good(good) => land_good_price(age, good),
+            _ => tools_price(age, good),
         }
     }
 }
@@ -301,7 +197,7 @@ pub fn is_land_good(good: &str) -> bool {
 }
 
 /// The era's price of one unit of a land good (before scarcity), rising with the era.
-pub fn land_good_price(era: Era, good: &str) -> u32 {
+pub(crate) fn land_good_price(age: Age, good: &str) -> u32 {
     let base: u32 = match good {
         "clay" => 1,
         "salt" => 2,
@@ -311,10 +207,10 @@ pub fn land_good_price(era: Era, good: &str) -> u32 {
         "fur" => 3,
         _ => return 0,
     };
-    base + (era as u32).min(8) / 2
+    base + (age as u32).min(8) / 2
 }
 
-pub fn tools_price(era: Era, good: &str) -> u32 {
+pub(crate) fn tools_price(age: Age, good: &str) -> u32 {
     let base: u32 = match good {
         "blended_spirit" => 14,
         "aged_spirit" => 11,
@@ -342,7 +238,7 @@ pub fn tools_price(era: Era, good: &str) -> u32 {
     if base == 0 {
         return 0;
     }
-    base + (era as u32).min(8) / 2
+    base + (age as u32).min(8) / 2
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

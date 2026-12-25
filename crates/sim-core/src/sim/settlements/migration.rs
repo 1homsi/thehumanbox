@@ -1,10 +1,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use serde::{Deserialize, Serialize};
-
+use crate::sim::adapters::economy::road_closed_by_war;
 use crate::sim::cosmos::DAY_LENGTH;
 use crate::sim::culture::tongues::{join_people, understanding};
-use crate::sim::economy::trade_routes::{route_is_embargoed, CaravanKind};
+use crate::sim::economy::trade_routes::CaravanKind;
 use crate::sim::farming::land_memory::RESETTLE_REACH;
 use crate::sim::nature::world_events::push_event;
 use crate::sim::settlements::buildings::BuildingKind;
@@ -43,43 +42,7 @@ const SETTLE_REACH: i32 = 40;
 const SETTLE_AWAY: i32 = 12;
 const MAX_PATH: usize = 240;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum MigrationCause {
-    #[default]
-    Famine,
-    War,
-    Settlement,
-    Work,
-}
-
-impl MigrationCause {
-    pub fn name(self) -> &'static str {
-        match self {
-            MigrationCause::Famine => "famine",
-            MigrationCause::War => "war",
-            MigrationCause::Settlement => "settlement",
-            MigrationCause::Work => "work",
-        }
-    }
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Migration {
-    pub id: u32,
-    pub lineage: String,
-    pub cause: MigrationCause,
-    pub members: Vec<String>,
-    pub from_town: u32,
-    pub to_town: u32,
-    pub host: String,
-    pub from: [i32; 2],
-    pub to: [i32; 2],
-    pub path: Vec<[i32; 2]>,
-    pub departed: u64,
-    pub tries: u8,
-}
+pub use crate::sim::farming::land_memory::{Migration, MigrationCause};
 
 #[derive(Clone, Debug, Default)]
 struct Place {
@@ -140,7 +103,7 @@ impl Simulation {
             return;
         }
         if crate::sim::beat::lands(self.tick_count, MOVE_STEP, MOVE_PHASE)
-            && !self.farming.land.migrations.is_empty()
+            && !self.farming.land().migrations.is_empty()
         {
             self.walk_migrations();
         }
@@ -167,7 +130,7 @@ impl Simulation {
         }
         let moving: BTreeSet<&str> = self
             .farming
-            .land
+            .land()
             .migrations
             .iter()
             .flat_map(|m| m.members.iter().map(String::as_str))
@@ -220,14 +183,14 @@ impl Simulation {
         if from == to {
             return 5;
         }
-        if route_is_embargoed(self, from, to) {
+        if road_closed_by_war(self, from, to) {
             return 0;
         }
         if self.same_side(from, to) {
             return 4;
         }
         let tick = self.tick_count;
-        let treaty = self.war.treaties.iter().any(|t| {
+        let treaty = self.war.treaties().iter().any(|t| {
             t.signed_tick <= tick
                 && t.expires_tick > tick
                 && matches!(
@@ -239,7 +202,7 @@ impl Simulation {
         if treaty {
             return 3;
         }
-        let standing = self.war.diplomacy.relations.standing(from, to);
+        let standing = self.war.diplomacy().relations.standing(from, to);
         if standing >= FRIENDLY {
             2
         } else {
@@ -304,7 +267,7 @@ impl Simulation {
 
     fn lost_battle_near(&self, lineage: &str, centre: [i32; 2]) -> bool {
         let tick = self.tick_count;
-        self.war.battles.iter().any(|b| {
+        self.war.battles().iter().any(|b| {
             let lost = b
                 .ended_tick
                 .is_some_and(|t| tick.saturating_sub(t) <= MIGRATION_STEP)
@@ -331,7 +294,7 @@ impl Simulation {
                 >= 5
             || self
                 .farming
-                .land
+                .land()
                 .migrations
                 .iter()
                 .any(|m| m.lineage == place.lineage)
@@ -378,7 +341,7 @@ impl Simulation {
                 if distance < 34
                     || self
                         .farming
-                        .land
+                        .land()
                         .migrations
                         .iter()
                         .any(|m| chebyshev(m.to, to) < 34)
@@ -406,15 +369,15 @@ impl Simulation {
             if path.is_empty() || path.len() > MAX_PATH {
                 continue;
             }
-            let id = self.farming.land.next_migration.max(1);
-            self.farming.land.next_migration = id + 1;
+            let id = self.farming.land().next_migration.max(1);
+            self.farming.land_mut().next_migration = id + 1;
             for &idx in &group {
                 let o = &mut self.organisms[idx];
                 o.work = None;
                 o.wander_target = None;
                 o.last_action = None;
             }
-            self.farming.land.migrations.push(Migration {
+            self.farming.land_mut().migrations.push(Migration {
                 id,
                 lineage: place.lineage.clone(),
                 host: place.lineage.clone(),
@@ -459,13 +422,13 @@ impl Simulation {
     fn seek_work(&mut self, places: &[Place]) {
         let mut busy: BTreeSet<u32> = self
             .farming
-            .land
+            .land()
             .migrations
             .iter()
             .flat_map(|m| [m.from_town, m.to_town])
             .collect();
         for dest in places {
-            if self.farming.land.migrations.len() >= MAX_MIGRATIONS {
+            if self.farming.land().migrations.len() >= MAX_MIGRATIONS {
                 break;
             }
             if busy.contains(&dest.id)
@@ -478,7 +441,7 @@ impl Simulation {
             let Some(job) = self.vacancy_in(dest) else {
                 continue;
             };
-            let slump = self.economy.labor.get(&dest.lineage).is_some_and(|m| m.recession);
+            let slump = self.economy.in_recession(&dest.lineage);
             let mut applicants: Vec<_> = places
                 .iter()
                 .filter(|p| {
@@ -494,7 +457,7 @@ impl Simulation {
                         .iter()
                         .filter(|&&i| {
                             let o = &self.organisms[i];
-                            crate::sim::economy::livelihoods::seeking(o)
+                            crate::sim::adapters::economy::seeks_work(o)
                                 && o.energy >= 0.6
                                 && o.health >= 0.6
                                 && o.journey.is_none()
@@ -517,13 +480,13 @@ impl Simulation {
             else {
                 continue;
             };
-            let id = self.farming.land.next_migration.max(1);
-            self.farming.land.next_migration = id + 1;
+            let id = self.farming.land().next_migration.max(1);
+            self.farming.land_mut().next_migration = id + 1;
             let o = &mut self.organisms[worker];
             o.wander_target = None;
             o.work = None;
             o.think("moving for work", self.tick_count);
-            self.farming.land.migrations.push(Migration {
+            self.farming.land_mut().migrations.push(Migration {
                 id,
                 lineage: origin.lineage.clone(),
                 cause: MigrationCause::Work,
@@ -549,21 +512,27 @@ impl Simulation {
     }
 
     fn start_migrations(&mut self) {
-        if self.farming.land.migrations.len() >= MAX_MIGRATIONS || self.settlements.towns.is_empty() {
+        if self.farming.land().migrations.len() >= MAX_MIGRATIONS || self.settlements.towns.is_empty() {
             return;
         }
         let places = self.places();
         let helped: BTreeSet<[i32; 2]> = self
             .economy
-            .caravans
+            .caravans()
             .iter()
             .filter(|c| c.cargo == "food" && matches!(c.kind, CaravanKind::Relief | CaravanKind::Supply))
             .map(|c| c.to)
             .collect();
-        let leaving: BTreeSet<u32> = self.farming.land.migrations.iter().map(|m| m.from_town).collect();
+        let leaving: BTreeSet<u32> = self
+            .farming
+            .land()
+            .migrations
+            .iter()
+            .map(|m| m.from_town)
+            .collect();
         let relieved: BTreeSet<String> = self
             .economy
-            .caravans
+            .caravans()
             .iter()
             .filter(|c| c.kind == CaravanKind::Relief)
             .map(|c| c.receiver_lineage.clone())
@@ -578,13 +547,13 @@ impl Simulation {
             } else if self.lost_battle_near(&p.lineage, p.centre) {
                 starts.push((i, MigrationCause::War));
             } else if (self.tick_count / MIGRATION_STEP).is_multiple_of(6)
-                && self.farming.land.migrations.len() < MAX_MIGRATIONS
+                && self.farming.land().migrations.len() < MAX_MIGRATIONS
             {
                 self.expand_from(p);
             }
         }
         for (i, cause) in starts {
-            if self.farming.land.migrations.len() >= MAX_MIGRATIONS {
+            if self.farming.land().migrations.len() >= MAX_MIGRATIONS {
                 break;
             }
             let Some((host, path)) = self.pick_host(&places, i, places[i].centre, "") else {
@@ -609,8 +578,8 @@ impl Simulation {
             group.truncate(count);
             let members: Vec<usize> = group.iter().map(|g| g.2).collect();
             let to = places[host].centre;
-            let id = self.farming.land.next_migration.max(1);
-            self.farming.land.next_migration = id + 1;
+            let id = self.farming.land().next_migration.max(1);
+            self.farming.land_mut().next_migration = id + 1;
             let host_name = self.tribe_name(&places[host].lineage);
             let name = self.tribe_name(&place.lineage);
             let tick = self.tick_count;
@@ -623,7 +592,7 @@ impl Simulation {
                 o.home_x = to[0] as f32;
                 o.home_y = to[1] as f32;
             }
-            self.farming.land.migrations.push(Migration {
+            self.farming.land_mut().migrations.push(Migration {
                 id,
                 lineage: place.lineage.clone(),
                 cause,
@@ -637,7 +606,7 @@ impl Simulation {
                 departed: tick,
                 tries: 0,
             });
-            let stats = &mut self.farming.land.stats;
+            let stats = self.farming.migration_stats();
             stats.migrations[usize::from(cause == MigrationCause::War)] += 1;
             stats.refugees += members.len() as u32;
             let why = match cause {
@@ -665,7 +634,7 @@ impl Simulation {
         let tick = self.tick_count;
         let wanted: BTreeSet<&str> = self
             .farming
-            .land
+            .land()
             .migrations
             .iter()
             .flat_map(|m| m.members.iter().map(String::as_str))
@@ -679,7 +648,7 @@ impl Simulation {
             .collect();
         let mut arrived: Vec<usize> = Vec::new();
         let mut empty: Vec<usize> = Vec::new();
-        for (m, migration) in self.farming.land.migrations.iter().enumerate() {
+        for (m, migration) in self.farming.land().migrations.iter().enumerate() {
             let walkers: Vec<usize> = migration
                 .members
                 .iter()
@@ -762,12 +731,12 @@ impl Simulation {
             return;
         }
         let mut done: Vec<Migration> = Vec::new();
-        let all = std::mem::take(&mut self.farming.land.migrations);
+        let all = self.farming.take_migrations();
         for (m, migration) in all.into_iter().enumerate() {
             if arrived.contains(&m) {
                 done.push(migration);
             } else if !empty.contains(&m) {
-                self.farming.land.migrations.push(migration);
+                self.farming.land_mut().migrations.push(migration);
             }
         }
         for migration in done {
@@ -839,7 +808,7 @@ impl Simulation {
                 }
             }
             if settle {
-                self.farming.land.stats.settled += 1;
+                self.farming.land_mut().stats.settled += 1;
                 let name = self.tribe_name(&migration.lineage);
                 push_event(
                     &mut self.events,
@@ -869,11 +838,11 @@ impl Simulation {
                     && walkers.len() <= room
                     && self
                         .war
-                        .diplomacy
+                        .diplomacy()
                         .relations
                         .standing(&p.lineage, &migration.lineage)
                         >= WELCOME_MOOD
-                    && !route_is_embargoed(self, &p.lineage, &migration.lineage)
+                    && !road_closed_by_war(self, &p.lineage, &migration.lineage)
             });
         if welcome {
             let host_lineage = migration.host.clone();
@@ -883,8 +852,8 @@ impl Simulation {
                 o.journey = None;
                 o.wander_target = None;
             }
-            self.farming.land.stats.welcomed += 1;
-            self.farming.land.stats.people_welcomed += walkers.len() as u32;
+            self.farming.land_mut().stats.welcomed += 1;
+            self.farming.land_mut().stats.people_welcomed += walkers.len() as u32;
             if host_lineage != migration.lineage {
                 self.remember(&migration.lineage, &host_lineage, MemoryKind::Relief, 0.3);
                 self.remember(&host_lineage, &migration.lineage, MemoryKind::Gift, 0.05);
@@ -896,7 +865,7 @@ impl Simulation {
             }
             return;
         }
-        self.farming.land.stats.turned_away += 1;
+        self.farming.land_mut().stats.turned_away += 1;
         self.remember(&migration.lineage, &migration.host, MemoryKind::Betrayal, -0.2);
         let detail = format!(
             "\u{1F6AB} The {host_name} turned away {} refugees of the {name}.",
@@ -921,13 +890,13 @@ impl Simulation {
                     self.organisms[i].home_x = migration.to[0] as f32;
                     self.organisms[i].home_y = migration.to[1] as f32;
                 }
-                self.farming.land.migrations.push(migration);
+                self.farming.land_mut().migrations.push(migration);
                 return;
             }
         }
         let ruin = self
             .farming
-            .land
+            .land()
             .ruins
             .iter()
             .filter(|r| chebyshev(r.center, at) <= SETTLE_REACH)
@@ -950,7 +919,7 @@ impl Simulation {
             o.journey = None;
             o.wander_target = None;
         }
-        self.farming.land.stats.settled += 1;
+        self.farming.land_mut().stats.settled += 1;
         let place = if ruin.is_some_and(|r| chebyshev(r, home) <= RESETTLE_REACH) {
             "in the ruins of an old town"
         } else {

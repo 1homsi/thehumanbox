@@ -184,7 +184,7 @@ impl<'a> ActionCtx<'a> {
         let prey = self
             .sim
             .wildlife
-            .animals
+            .animals()
             .iter()
             .enumerate()
             .filter(|(_, a)| a.alive && !a.is_tame() && !a.sleeping && !a.away && !a.is_young(self.tick))
@@ -204,13 +204,13 @@ impl<'a> ActionCtx<'a> {
             return 0;
         };
         // Game hunted here before is quicker to bolt.
-        let (ax, ay) = (self.sim.wildlife.animals[i].x, self.sim.wildlife.animals[i].y);
+        let (ax, ay) = (self.sim.wildlife.animals()[i].x, self.sim.wildlife.animals()[i].y);
         let wary = self.sim.game_wariness(ax, ay);
         if wary > 0.0 && self.chance(crate::sim::wildlife::wary_game::ESCAPE_AT_FULL * wary) {
             return 0;
         }
         self.sim.spook_game(ax, ay, self.idx);
-        self.sim.wildlife.animals[i].alive = false;
+        self.sim.wildlife.animals_mut()[i].alive = false;
         let cold = matches!(
             self.sim.grid.biome_at(self.ix, self.iy),
             crate::world::tiles::Biome::Tundra | crate::world::tiles::Biome::Taiga
@@ -268,8 +268,7 @@ impl<'a> ActionCtx<'a> {
     /// Lets the land give one unit of a land good to the person, with chance `p`.
     pub fn yield_land_good(&mut self, good: &str, p: f32) -> bool {
         // A tribe known for this good (see trade_routes::specialty) finds more of it.
-        let known_for =
-            crate::sim::economy::trade_routes::specialty_good_of(self.sim, &self.lid) == Some(good);
+        let known_for = self.sim.economy.specialty_of(&self.lid) == Some(good);
         let p = if known_for {
             (p * crate::sim::economy::trade_routes::SPECIALTY_BONUS).min(1.0)
         } else {
@@ -354,7 +353,7 @@ impl<'a> ActionCtx<'a> {
             if !o.alive {
                 continue;
             }
-            o.literacy = (o.literacy + amount).min(1.0);
+            o.knowledge.practise_reading(amount, 1.0);
             n += 1;
         }
         n
@@ -362,7 +361,7 @@ impl<'a> ActionCtx<'a> {
 
     pub fn add_literacy(&mut self, amount: f32) {
         let o = self.org_mut();
-        o.literacy = (o.literacy + amount).min(1.0);
+        o.knowledge.practise_reading(amount, 1.0);
     }
 
     pub fn add_comfort(&mut self, amount: f32) {
@@ -372,7 +371,7 @@ impl<'a> ActionCtx<'a> {
 
     pub fn add_piety(&mut self, amount: f32) {
         let o = self.org_mut();
-        o.piety = (o.piety + amount).min(1.0);
+        o.heritage.devotion((o.heritage.piety() + amount).min(1.0));
     }
 
     pub fn add_energy(&mut self, amount: f32) {
@@ -483,7 +482,7 @@ mod food_tests {
 
     fn world() -> Simulation {
         let mut sim = Simulation::new(81);
-        sim.wildlife.animals.clear();
+        sim.wildlife.clear_animals();
         for y in 90..110 {
             for x in 90..110 {
                 sim.grid.set(x, y, Tile::Grass);
@@ -517,19 +516,16 @@ mod food_tests {
         let mut sim = world();
         sim.organisms[0].inv_food = sim.organisms[0].carry_max() as u8;
         sim.grid.set(101, 100, Tile::Food);
-        sim.wildlife
-            .animals
-            .push(Animal::new(1, 101., 100., AnimalKind::Deer));
+        sim.wildlife.release(Animal::new(1, 101., 100., AnimalKind::Deer));
         assert!(!ctx(&mut sim).take_wild_food(3));
         assert_eq!(sim.grid.get(101, 100), Tile::Food);
         assert_eq!(ctx(&mut sim).catch_small_prey(4.), 0);
         assert_eq!(sim.game_wariness(101., 100.), 0.);
         sim.organisms[0].inv_food -= 1;
         sim.wildlife
-            .animals
-            .push(Animal::new(2, 103., 100., AnimalKind::Rabbit));
+            .release(Animal::new(2, 103., 100., AnimalKind::Rabbit));
         assert_eq!(ctx(&mut sim).catch_small_prey(4.), 1);
-        assert!(sim.wildlife.animals[0].alive && !sim.wildlife.animals[1].alive);
+        assert!(sim.wildlife.animals()[0].alive && !sim.wildlife.animals()[1].alive);
         assert_eq!(sim.organisms[0].room_for(Carried::Food), 0);
     }
 
@@ -542,13 +538,14 @@ mod food_tests {
         hen.pen = Some((100, 101));
         let mut fawn = Animal::new(2, 100., 102., AnimalKind::Deer);
         fawn.born_tick = 199;
-        sim.wildlife.animals.extend([hen, fawn]);
+        sim.wildlife.release(hen);
+        sim.wildlife.release(fawn);
         assert_eq!(ctx(&mut sim).catch_small_prey(5.), 0);
-        assert!(sim.wildlife.animals.iter().all(|a| a.alive));
-        sim.wildlife.animals[1].born_tick = 0;
+        assert!(sim.wildlife.animals().iter().all(|a| a.alive));
+        sim.wildlife.animals_mut()[1].born_tick = 0;
         assert_eq!(ctx(&mut sim).catch_small_prey(5.), 3);
         assert_eq!(sim.organisms[0].inv_food, 3);
-        assert!(sim.wildlife.animals[0].alive);
+        assert!(sim.wildlife.animals()[0].alive);
     }
 
     #[test]
@@ -556,15 +553,14 @@ mod food_tests {
         let mut sim = world();
         assert_eq!(ctx(&mut sim).catch_small_prey(5.0), 0, "game from nowhere");
         sim.wildlife
-            .animals
-            .push(Animal::new(1, 102.0, 100.0, AnimalKind::Rabbit));
+            .release(Animal::new(1, 102.0, 100.0, AnimalKind::Rabbit));
         assert_eq!(ctx(&mut sim).catch_small_prey(5.0), 1);
-        assert!(!sim.wildlife.animals[0].alive);
+        assert!(!sim.wildlife.animals()[0].alive);
         assert_eq!(sim.organisms[0].inv_food, 1);
         // A tame animal is not game.
         let mut pet = Animal::new(2, 101.0, 100.0, AnimalKind::Chicken);
         pet.bonded_org = Some("someone".into());
-        sim.wildlife.animals.push(pet);
+        sim.wildlife.release(pet);
         assert_eq!(ctx(&mut sim).catch_small_prey(5.0), 0);
     }
 }

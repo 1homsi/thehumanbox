@@ -8,11 +8,10 @@ pub(crate) use crate::sim::people::callings::workshop_pull;
 pub(crate) mod tests;
 
 use crate::sim::adapters::health::*;
-pub(crate) use crate::sim::culture::arts::pick_topic;
+use crate::sim::adapters::knowledge::{pass_day, tick_cross_lineage_knowledge};
 use crate::sim::culture::arts::*;
 use crate::sim::culture::religion::*;
 use crate::sim::health::DISEASE_STEP;
-use crate::sim::knowledge::spread::*;
 use crate::sim::people::callings::*;
 use crate::sim::settlements::construction::*;
 pub(crate) use crate::sim::settlements::construction::{
@@ -29,7 +28,9 @@ pub fn tick_civ(sim: &mut Simulation, spatial: Option<&SpatialIndex>) {
     let tick = sim.tick_count;
 
     if crate::sim::beat::falls(tick, crate::sim::cosmos::YEAR_LENGTH_TICKS) {
-        let gap = crate::sim::economy::inequality::average_wealth_gap(&sim.organisms);
+        let gap = crate::sim::economy::inequality::average_gap(&crate::sim::adapters::economy::wealth_gaps(
+            &sim.organisms,
+        ));
         sim.history.record_wealth_gap(tick, gap);
     }
 
@@ -115,7 +116,7 @@ pub fn tick_civ(sim: &mut Simulation, spatial: Option<&SpatialIndex>) {
     if crate::sim::beat::falls(tick, 1200) {
         tick_plague_watch(sim);
     }
-    crate::sim::economy::economy_tick::tick_economy(sim, tick);
+    crate::sim::adapters::economy::tick_economy(sim, tick);
     if crate::sim::beat::falls(tick, 1200) {
         tick_disease_introduce(sim);
     }
@@ -303,7 +304,7 @@ pub(crate) fn lineage_literacy(sim: &Simulation, lid: &str) -> f32 {
     let mut n = 0;
     for o in &sim.organisms {
         if o.alive && o.lineage_id == *lid {
-            sum += o.literacy;
+            sum += o.knowledge.literacy();
             n += 1;
         }
     }

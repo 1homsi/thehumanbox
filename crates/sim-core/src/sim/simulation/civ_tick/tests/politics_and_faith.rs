@@ -16,10 +16,10 @@ fn autonomous_diplomacy_respects_active_battles_and_keeps_one_treaty() {
     sim.organisms.clear();
     let mut river = test_org("river-one", "River", "river", 50.0, 50.0);
     let mut hill = test_org("hill-one", "Hill", "hill", 51.0, 50.0);
-    river.lineage_attitudes.insert("hill".into(), 0.8);
-    hill.lineage_attitudes.insert("river".into(), 0.8);
+    river.conflict.feel("hill".into(), 0.8);
+    hill.conflict.feel("river".into(), 0.8);
     sim.organisms.extend([river, hill]);
-    sim.war.battles.push(Battle {
+    sim.war.mobilize(vec![Battle {
         id: "battle-river-hill".into(),
         attackers: vec!["river".into()],
         defenders: vec!["hill".into()],
@@ -34,29 +34,29 @@ fn autonomous_diplomacy_respects_active_battles_and_keeps_one_treaty() {
         outcome: None,
         initial_a: 1,
         initial_d: 1,
-    });
+    }]);
 
     sim.tick_count = 800;
     tick_diplomacy(&mut sim);
-    assert!(sim.war.treaties.is_empty());
+    assert!(sim.war.treaties().is_empty());
 
-    sim.war.battles[0].ended_tick = Some(900);
+    sim.war.staged_battles()[0].ended_tick = Some(900);
     sim.tick_count = 1_600;
     tick_diplomacy(&mut sim);
-    assert_eq!(sim.war.treaties.len(), 1);
-    assert_eq!(sim.war.treaties[0].kind, TreatyKind::Alliance);
+    assert_eq!(sim.war.treaties().len(), 1);
+    assert_eq!(sim.war.treaties()[0].kind, TreatyKind::Alliance);
 
     sim.tick_count = 2_400;
     tick_diplomacy(&mut sim);
-    assert_eq!(sim.war.treaties.len(), 1);
+    assert_eq!(sim.war.treaties().len(), 1);
 }
 
 #[test]
 fn autonomous_religion_founding_assigns_a_real_founder() {
     let mut sim = Simulation::new(0xFA_1001);
     sim.organisms.truncate(5);
-    sim.culture.religions.clear();
-    sim.culture.religions.push(Religion {
+    sim.culture.reset_faiths();
+    sim.culture.seed_faith(Religion {
         id: "rel1".into(),
         kind: ReligionKind::Animism,
         name: "Existing Path".into(),
@@ -65,13 +65,13 @@ fn autonomous_religion_founding_assigns_a_real_founder() {
         adherents: 0,
         last_milestone: None,
     });
-    sim.culture.next_religion_id = 1;
+    sim.culture.seed_faith_id(1);
     let lineage = "autonomous-faith-lineage";
     for organism in &mut sim.organisms {
         organism.alive = true;
         organism.lineage_id = lineage.into();
-        organism.religion_id = None;
-        organism.piety = 0.0;
+        organism.heritage.follow(None);
+        organism.heritage.devotion(0.0);
     }
     sim.tribes.lineage_aggregates.clear();
     sim.tribes.lineage_eras.insert(lineage.into(), Era::PreStone);
@@ -79,14 +79,14 @@ fn autonomous_religion_founding_assigns_a_real_founder() {
     for attempt in 1..=500 {
         sim.tick_count = attempt * 2_400;
         tick_religion_founding(&mut sim);
-        if sim.culture.religions.len() > 1 {
+        if sim.culture.religions().len() > 1 {
             break;
         }
     }
 
     let religion = sim
         .culture
-        .religions
+        .religions()
         .iter()
         .find(|religion| religion.founder_lineage == lineage)
         .expect("a faith should eventually be founded");
@@ -94,10 +94,10 @@ fn autonomous_religion_founding_assigns_a_real_founder() {
     let followers: Vec<_> = sim
         .organisms
         .iter()
-        .filter(|organism| organism.alive && organism.religion_id.as_deref() == Some(religion.id.as_str()))
+        .filter(|organism| organism.alive && organism.heritage.faith() == Some(religion.id.as_str()))
         .collect();
     assert_eq!(followers.len(), 1);
-    assert!(followers[0].piety >= 0.30);
+    assert!(followers[0].heritage.piety() >= 0.30);
     assert_eq!(religion.adherents, 1);
 }
 
@@ -113,11 +113,11 @@ fn autonomous_schism_uses_unique_ids_and_recounts_both_faiths() {
             20.0 + index as f32,
             20.0,
         );
-        follower.religion_id = Some("rel1".into());
+        follower.heritage.follow(Some("rel1".into()));
         sim.organisms.push(follower);
     }
-    sim.culture.religions.clear();
-    sim.culture.religions.push(Religion {
+    sim.culture.reset_faiths();
+    sim.culture.seed_faith(Religion {
         id: "rel1".into(),
         kind: ReligionKind::Animism,
         name: "Parent Path".into(),
@@ -126,21 +126,25 @@ fn autonomous_schism_uses_unique_ids_and_recounts_both_faiths() {
         adherents: 12,
         last_milestone: None,
     });
-    sim.culture.next_religion_id = 1;
+    sim.culture.seed_faith_id(1);
 
     for attempt in 1..=1_000 {
         sim.tick_count = attempt * 1_600;
         tick_religion_schism(&mut sim);
-        if sim.culture.religions.len() > 1 {
+        if sim.culture.religions().len() > 1 {
             break;
         }
     }
 
-    assert_eq!(sim.culture.religions.len(), 2);
-    assert!(sim.culture.religions.iter().any(|religion| religion.id == "rel2"));
+    assert_eq!(sim.culture.religions().len(), 2);
+    assert!(sim
+        .culture
+        .religions()
+        .iter()
+        .any(|religion| religion.id == "rel2"));
     assert_eq!(
         sim.culture
-            .religions
+            .religions()
             .iter()
             .map(|religion| religion.adherents)
             .sum::<u32>(),
@@ -148,7 +152,7 @@ fn autonomous_schism_uses_unique_ids_and_recounts_both_faiths() {
     );
     assert!(sim
         .culture
-        .religions
+        .religions()
         .iter()
         .find(|religion| religion.id == "rel1")
         .is_some_and(|religion| religion.adherents > 0));
@@ -158,10 +162,10 @@ fn autonomous_schism_uses_unique_ids_and_recounts_both_faiths() {
 fn periodic_religion_recount_sets_extinct_faiths_to_zero() {
     let mut sim = Simulation::new(0xFA_1002);
     for organism in &mut sim.organisms {
-        organism.religion_id = None;
+        organism.heritage.follow(None);
     }
-    sim.culture.religions.clear();
-    sim.culture.religions.push(Religion {
+    sim.culture.reset_faiths();
+    sim.culture.seed_faith(Religion {
         id: "rel-extinct".into(),
         kind: ReligionKind::Animism,
         name: "Forgotten Path".into(),
@@ -173,7 +177,7 @@ fn periodic_religion_recount_sets_extinct_faiths_to_zero() {
 
     tick_religion_adherents(&mut sim);
 
-    assert_eq!(sim.culture.religions[0].adherents, 0);
+    assert_eq!(sim.culture.religions()[0].adherents, 0);
 }
 
 #[test]
@@ -195,7 +199,8 @@ fn a_state_religion_draws_the_undecided_to_the_tribes_own_faith() {
                 )
             })
             .collect();
-        sim.culture.religions = vec![Religion {
+        sim.culture.reset_faiths();
+        sim.culture.seed_faith(Religion {
             id: "own".into(),
             kind: ReligionKind::Animism,
             name: "Own Way".into(),
@@ -203,7 +208,7 @@ fn a_state_religion_draws_the_undecided_to_the_tribes_own_faith() {
             founder_lineage: "clan".into(),
             adherents: 0,
             last_milestone: None,
-        }];
+        });
         let mut government = Government::new("clan".into(), GovernmentKind::Monarchy, 0);
         if state {
             government.laws.push(Law {
@@ -215,7 +220,7 @@ fn a_state_religion_draws_the_undecided_to_the_tribes_own_faith() {
         for _ in 0..20 {
             tick_religion_adherents(&mut sim);
         }
-        sim.culture.religions[0].adherents
+        sim.culture.religions()[0].adherents
     };
     let (free, state) = (believers(false), believers(true));
     assert!(free > 0 && state > free, "{state} believers against {free}");

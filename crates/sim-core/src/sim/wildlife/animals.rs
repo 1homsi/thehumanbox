@@ -1,13 +1,7 @@
+use super::animal::{Animal, AnimalKind};
+use super::carcasses::Carcass;
+use super::ports::*;
 use crate::hashing::FxHashMap;
-use crate::organism::animal::{Animal, AnimalKind};
-use crate::organism::organism::Organism;
-use crate::sim::nature::world_events::push_event;
-use crate::sim::simulation::helpers::nearby_human_positions;
-use crate::sim::simulation::helpers::ordered_human_candidates;
-use crate::sim::simulation::*;
-use crate::sim::spatial::SpatialIndex;
-use crate::sim::wildlife::carcasses::Carcass;
-use crate::world::grid::{WorldGrid, HEIGHT, WIDTH};
 use crate::world::tiles::Tile;
 use rand::RngExt;
 
@@ -41,36 +35,32 @@ const FIGHTING_AGE: u32 = 700;
 
 /// Whether someone has a reason to kill an animal within their reach: food they can eat or carry, a hide
 /// for a winter coat, or a beast about to bite. Nobody takes on a beast for the larder.
-fn worth_taking(o: &Organism, a: &Animal, apart: i32) -> bool {
-    let no_coat = !o.has_tool(crate::sim::actions::crafting::clothing::COAT)
-        && !o.has_tool("leather")
-        && !o.has_tool("cloth");
-    let hungry = o.energy < HUNGRY_HUNTER && o.inv_food == 0;
+fn worth_taking(o: &impl Hunter, a: &Animal, apart: i32) -> bool {
+    let no_coat = !o.has_coat() && !o.has_tool("leather") && !o.has_tool("cloth");
+    let hungry = o.energy() < HUNGRY_HUNTER && o.inv_food() == 0;
     match a.kind {
         AnimalKind::Wolf | AnimalKind::Bear => {
             let bites = (a.is_hunting() || a.hunting) && apart <= 1;
-            bites || (o.age >= FIGHTING_AGE && (hungry || no_coat))
+            bites || (o.age() >= FIGHTING_AGE && (hungry || no_coat))
         }
         AnimalKind::Fox => hungry || no_coat,
-        AnimalKind::Bird | AnimalKind::Fish | AnimalKind::Chicken => {
-            hungry || o.room_for(crate::organism::organism::Carried::Food) > 0
-        }
-        _ => hungry || no_coat || o.room_for(crate::organism::organism::Carried::Food) > 0,
+        AnimalKind::Bird | AnimalKind::Fish | AnimalKind::Chicken => hungry || o.can_carry_food(),
+        _ => hungry || no_coat || o.can_carry_food(),
     }
 }
 
-impl Simulation {
+impl<W: Habitat + People + Hunt> Turn<'_, W> {
     pub(crate) fn tick_animals(&mut self, org_idx_by_id: &FxHashMap<crate::intern::Sym, usize>) {
         self.tick_animal_census();
         self.tick_newcomers();
-        let span = self.pace.stride.max(1);
+        let span = self.world.stride().max(1);
 
         // Wild bears sleep the winter through: they keep still, need little
         // and neither hunt nor frighten anyone until spring.
-        let winter = self.season() == "scarcity";
+        let winter = self.world.season() == "scarcity";
         // Family dogs sleep by their owner's hearth at night, once they have
         // walked home (see the owner loop below).
-        let night = self.is_night();
+        let night = self.world.is_night();
         for animal in &mut self.wildlife.animals {
             let wild = animal.alive && animal.bonded_org.is_none();
             // A summoned pack hunts through the night, fed or not (see the movement and bite rules below).
@@ -83,10 +73,10 @@ impl Simulation {
                     .bonded_org
                     .as_ref()
                     .and_then(|bid| org_idx_by_id.get(bid.as_str()))
-                    .map(|&oi| &self.organisms[oi])
-                    .filter(|o| o.alive);
+                    .map(|&oi| &self.world.people()[oi])
+                    .filter(|o| o.alive());
                 animal.sleeping = home
-                    .map(|o| (o.home_x - animal.x).abs() + (o.home_y - animal.y).abs() <= 1.0)
+                    .map(|o| (o.home_x() - animal.x).abs() + (o.home_y() - animal.y).abs() <= 1.0)
                     .unwrap_or(false);
             }
         }
@@ -94,7 +84,7 @@ impl Simulation {
         // Animals only react to people within their chase/flee radius. Build
         // this after human movement, then reuse the query buffers for every
         // animal instead of scanning the entire population for each one.
-        let human_spatial = SpatialIndex::build(&self.organisms, 10);
+        let human_spatial = self.world.human_index(10);
         let mut human_candidates = Vec::with_capacity(32);
         let mut nearby_humans = Vec::with_capacity(32);
         let mut wolf_candidates = Vec::with_capacity(32);
@@ -120,7 +110,8 @@ impl Simulation {
         for animal in &mut self.wildlife.animals {
             // Livestock grazes on its pasture: it does not flee people or join the herds.
             if animal.is_kept() {
-                animal.graze(&self.grid, &mut self.rng);
+                let (land, rng) = self.world.movement();
+                animal.graze(land, rng);
                 continue;
             }
             if animal.sleeping || animal.away {
@@ -137,8 +128,7 @@ impl Simulation {
             } else {
                 (animal.kind.flee_radius() * (1.0 + animal.wary)).ceil() as i32
             };
-            nearby_human_positions(
-                &self.organisms,
+            self.world.positions(
                 &human_spatial,
                 animal.x,
                 animal.y,
@@ -146,16 +136,17 @@ impl Simulation {
                 &mut human_candidates,
                 &mut nearby_humans,
             );
+            let (land, rng) = self.world.movement();
             animal.tick(
-                &self.grid,
+                land,
                 &nearby_humans,
                 &prey_pos_for_chase,
                 &livestock_pos_for_raid,
                 &wolf_pos_for_flee,
-                &mut self.rng,
+                rng,
             );
             if span > 1 && animal.homing {
-                animal.walk_home(&self.grid, span - 1);
+                animal.walk_home(self.world.land(), span - 1);
             }
         }
 
@@ -198,7 +189,7 @@ impl Simulation {
             if !pred.alive || !pred.kind.predator() || pred.sleeping {
                 continue;
             }
-            if pred.energy > crate::organism::animal::PREDATOR_HUNGRY_ENERGY && !pred.hunting {
+            if pred.energy > super::animal::PREDATOR_HUNGRY_ENERGY && !pred.hunting {
                 continue;
             }
             let packed = hunters.iter().any(|&(oi, ox, oy, okind)| {
@@ -263,20 +254,20 @@ impl Simulation {
             if a.energy >= 0.4 {
                 continue;
             }
-            ordered_human_candidates(&human_spatial, a.x, a.y, 3, &mut wolf_candidates);
+            human_spatial.candidates(a.x, a.y, 3, &mut wolf_candidates);
             for &oi in &wolf_candidates {
-                let o = &self.organisms[oi];
-                if !o.alive || o.energy < 0.7 {
+                let o = &self.world.people()[oi];
+                if !o.alive() || o.energy() < 0.7 {
                     continue;
                 }
-                if o.traits.aggression > 0.5 {
+                if o.aggression() > 0.5 {
                     continue;
                 }
-                if (o.x - a.x).abs() + (o.y - a.y).abs() > 2.5 {
+                if (o.x() - a.x).abs() + (o.y() - a.y).abs() > 2.5 {
                     continue;
                 }
-                let tame_p = 0.004 + (1.0 - o.traits.aggression) * 0.006;
-                if self.rng.random::<f32>() < tame_p {
+                let tame_p = 0.004 + (1.0 - o.aggression()) * 0.006;
+                if self.world.rng().random::<f32>() < tame_p {
                     tames.push((ai, oi));
                     break;
                 }
@@ -289,13 +280,13 @@ impl Simulation {
             if !a.alive || a.kind != AnimalKind::Cat || a.bonded_org.is_some() {
                 continue;
             }
-            ordered_human_candidates(&human_spatial, a.x, a.y, 3, &mut wolf_candidates);
+            human_spatial.candidates(a.x, a.y, 3, &mut wolf_candidates);
             for &oi in &wolf_candidates {
-                let o = &self.organisms[oi];
-                if !o.alive || (o.x - a.x).abs() + (o.y - a.y).abs() > 2.5 {
+                let o = &self.world.people()[oi];
+                if !o.alive() || (o.x() - a.x).abs() + (o.y() - a.y).abs() > 2.5 {
                     continue;
                 }
-                if self.rng.random::<f32>() < CAT_BOND_CHANCE {
+                if self.world.rng().random::<f32>() < CAT_BOND_CHANCE {
                     cat_bonds.push((ai, oi));
                     break;
                 }
@@ -305,36 +296,41 @@ impl Simulation {
             if self.wildlife.animals[ai].bonded_org.is_some() {
                 continue;
             }
-            let owner_id = self.organisms[oi].id;
-            let cat_name = crate::organism::animal::pick_dog_name(&mut self.rng);
+            let owner_id = self.world.people()[oi].id();
+            let cat_name = super::animal::pick_dog_name(self.world.rng());
             self.wildlife.animals[ai].bonded_org = Some(owner_id.to_string());
             self.wildlife.animals[ai].name = Some(cat_name.clone());
             self.wildlife.animals[ai].energy = (self.wildlife.animals[ai].energy + 0.20).min(1.0);
-            let oname = self.organisms[oi].name.clone();
-            self.organisms[oi].joy_ticks = (self.organisms[oi].joy_ticks + 200).min(1200);
-            self.organisms[oi].log_event(format!("took in a cat named {}", cat_name));
-            push_event(
-                &mut self.events,
-                self.tick_count,
-                "life",
-                &oname,
-                &format!("took in a cat named {}", cat_name),
-            );
+            let oname = self.world.people()[oi].name().to_owned();
+            {
+                let value = (self.world.people()[oi].joy_ticks() + 200).min(1200);
+                self.world.person_mut(oi).set_joy_ticks(value);
+            }
+            self.world
+                .person_mut(oi)
+                .log_event(format!("took in a cat named {}", cat_name));
+            self.world
+                .event("life", &oname, &format!("took in a cat named {}", cat_name));
         }
         for (ai, oi) in tames {
             self.wildlife.animals[ai].kind = AnimalKind::Dog;
-            self.wildlife.animals[ai].bonded_org = Some(self.organisms[oi].id.to_string());
+            self.wildlife.animals[ai].bonded_org = Some(self.world.people()[oi].id().to_string());
             self.wildlife.animals[ai].energy = (self.wildlife.animals[ai].energy + 0.30).min(1.0);
-            let dog_name = crate::organism::animal::pick_dog_name(&mut self.rng);
+            let dog_name = super::animal::pick_dog_name(self.world.rng());
             self.wildlife.animals[ai].name = Some(dog_name.clone());
-            let oname = self.organisms[oi].name.clone();
-            self.organisms[oi].discoveries.insert("dog".to_string());
-            self.organisms[oi].joy_ticks = (self.organisms[oi].joy_ticks + 300).min(1200);
-            self.organisms[oi].think(&format!("named the wolf {}", dog_name), self.tick_count);
-            self.organisms[oi].log_event(format!("named their dog {}", dog_name));
-            push_event(
-                &mut self.events,
-                self.tick_count,
+            let oname = self.world.people()[oi].name().to_owned();
+            self.world.person_mut(oi).learn("dog");
+            {
+                let value = (self.world.people()[oi].joy_ticks() + 300).min(1200);
+                self.world.person_mut(oi).set_joy_ticks(value);
+            }
+            self.world
+                .person_mut(oi)
+                .think(&format!("named the wolf {}", dog_name), self.tick_count);
+            self.world
+                .person_mut(oi)
+                .log_event(format!("named their dog {}", dog_name));
+            self.world.event(
                 "build",
                 &oname,
                 &format!("befriended a wolf and named it {}", dog_name),
@@ -353,21 +349,25 @@ impl Simulation {
                 let (ax, ay) = (self.wildlife.animals[ai].x, self.wildlife.animals[ai].y);
                 let mut owner_idx: Option<usize> = None;
                 if let Some(oi) = org_idx_by_id.get(bid.as_str()).copied() {
-                    let o = &self.organisms[oi];
-                    if !o.alive || o.id != bid {
+                    let o = &self.world.people()[oi];
+                    if !o.alive() || o.id() != bid {
                         continue;
                     }
                     // At night the dog heads for the family hearth instead of
                     // the owner, who may be out and about.
-                    let owner_dist = (o.x - ax).abs() + (o.y - ay).abs();
-                    let (gx, gy) = if night { (o.home_x, o.home_y) } else { (o.x, o.y) };
+                    let owner_dist = (o.x() - ax).abs() + (o.y() - ay).abs();
+                    let (gx, gy) = if night {
+                        (o.home_x(), o.home_y())
+                    } else {
+                        (o.x(), o.y())
+                    };
                     let reach = if night { 1.0 } else { 3.0 };
                     if (gx - ax).abs() + (gy - ay).abs() > reach {
                         let dx = (gx - ax).signum();
                         let dy = (gy - ay).signum();
                         let nx = (ax + dx).max(1.0).min(WIDTH as f32 - 2.0);
                         let ny = (ay + dy).max(1.0).min(HEIGHT as f32 - 2.0);
-                        let t = self.grid.get(nx as i32, ny as i32);
+                        let t = self.world.land().get(nx as i32, ny as i32);
                         if !matches!(t, Tile::Void | Tile::Rock | Tile::Water | Tile::Fire) {
                             self.wildlife.animals[ai].x = nx;
                             self.wildlife.animals[ai].y = ny;
@@ -378,10 +378,19 @@ impl Simulation {
                     }
                 }
                 if let Some(oi) = owner_idx {
-                    let o = &mut self.organisms[oi];
-                    o.loneliness = (o.loneliness - 0.004).max(0.0);
-                    o.boredom = (o.boredom - 0.002).max(0.0);
-                    o.comfort = (o.comfort + 0.001).min(1.0);
+                    let o = self.world.person_mut(oi);
+                    {
+                        let value = (o.loneliness() - 0.004).max(0.0);
+                        o.set_loneliness(value);
+                    }
+                    {
+                        let value = (o.boredom() - 0.002).max(0.0);
+                        o.set_boredom(value);
+                    }
+                    {
+                        let value = (o.comfort() + 0.001).min(1.0);
+                        o.set_comfort(value);
+                    }
                 }
             }
         }
@@ -405,7 +414,7 @@ impl Simulation {
                 || a.kind == AnimalKind::Ufo
                 || !(monster
                     || (a.kind.predator()
-                        && (a.energy <= crate::organism::animal::PREDATOR_HUNGRY_ENERGY || a.hunting)))
+                        && (a.energy <= super::animal::PREDATOR_HUNGRY_ENERGY || a.hunting)))
             {
                 continue;
             }
@@ -421,22 +430,22 @@ impl Simulation {
                 _ => 1.5,
             };
             let (ax, ay) = (a.x, a.y);
-            ordered_human_candidates(&human_spatial, ax, ay, 3, &mut wolf_candidates);
+            human_spatial.candidates(ax, ay, 3, &mut wolf_candidates);
             for &oi in &wolf_candidates {
-                let o = &self.organisms[oi];
-                if !o.alive {
+                let o = &self.world.people()[oi];
+                if !o.alive() {
                     continue;
                 }
-                let manh = (o.x - ax).abs() + (o.y - ay).abs();
+                let manh = (o.x() - ax).abs() + (o.y() - ay).abs();
                 if manh <= reach {
                     let kin_nearby = wolf_candidates
                         .iter()
-                        .map(|&index| &self.organisms[index])
-                        .filter(|k| k.alive && k.id != o.id && k.lineage_id == o.lineage_id)
-                        .filter(|k| (k.x - ax).abs() + (k.y - ay).abs() <= 3.0)
+                        .map(|&index| &self.world.people()[index])
+                        .filter(|k| k.alive() && k.id() != o.id() && k.lineage_id() == o.lineage_id())
+                        .filter(|k| (k.x() - ax).abs() + (k.y() - ay).abs() <= 3.0)
                         .count();
                     let pack_defence = if kin_nearby >= 2 { 0.5 } else { 1.0 };
-                    let weak_bonus = if o.health < 0.5 || o.energy < 0.3 {
+                    let weak_bonus = if o.health() < 0.5 || o.energy() < 0.3 {
                         0.20
                     } else {
                         0.0
@@ -456,7 +465,7 @@ impl Simulation {
                         _ => 0.18 + a.energy * 0.10,
                     };
                     let bite_p = (base + weak_bonus) * pack_defence;
-                    if self.rng.random::<f32>() < bite_p {
+                    if self.world.rng().random::<f32>() < bite_p {
                         bites.push((ai, oi));
                     }
                 }
@@ -473,13 +482,16 @@ impl Simulation {
             // Someone already at zero health dies this tick; biting them
             // again must not count, or every zombie around them raised one.
             if !self.wildlife.animals[ai].alive
-                || !self.organisms[oi].alive
-                || self.organisms[oi].health <= 0.0
+                || !self.world.people()[oi].alive()
+                || self.world.people()[oi].health() <= 0.0
             {
                 continue;
             }
             // Beasts will not strike under the gods' ward.
-            if self.warded(self.organisms[oi].x, self.organisms[oi].y) {
+            if self
+                .world
+                .warded(self.world.people()[oi].x(), self.world.people()[oi].y())
+            {
                 continue;
             }
             let beast = self.wildlife.animals[ai].kind;
@@ -493,74 +505,67 @@ impl Simulation {
                 AnimalKind::Alien => 0.18,
                 _ => 0.12,
             };
-            let dmg = base_dmg + self.rng.random::<f32>() * 0.08;
-            let oname = self.organisms[oi].name.clone();
-            self.organisms[oi].health = (self.organisms[oi].health - dmg).max(0.0);
-            self.organisms[oi].mark_harm(crate::organism::organism::Harm::Beast, self.tick_count);
-            self.organisms[oi].think(&format!("{} attacks", beast.a_name()), self.tick_count);
+            let dmg = base_dmg + self.world.rng().random::<f32>() * 0.08;
+            let oname = self.world.people()[oi].name().to_owned();
+            {
+                let value = (self.world.people()[oi].health() - dmg).max(0.0);
+                self.world.person_mut(oi).set_health(value);
+            }
+            self.world.person_mut(oi).mark_bite(self.tick_count);
+            self.world
+                .person_mut(oi)
+                .think(&format!("{} attacks", beast.a_name()), self.tick_count);
             let fright = if beast.monster() { 0.4 } else { 0.25 };
-            self.organisms[oi].fear_level = (self.organisms[oi].fear_level + fright).min(1.0);
+            {
+                let value = (self.world.people()[oi].fear_level() + fright).min(1.0);
+                self.world.person_mut(oi).set_fear_level(value);
+            }
             self.wildlife.animals[ai].energy = (self.wildlife.animals[ai].energy + 0.20).min(1.0);
-            let killed = self.organisms[oi].health <= 0.0;
+            let killed = self.world.people()[oi].health() <= 0.0;
             if killed && beast.monster() {
                 // Exactly zero can heal back above zero before the death
                 // check runs; below zero hands the death to the normal tick,
                 // as smite does, so a monster's kill is final.
-                self.organisms[oi].health = -1.0;
-                self.organisms[oi].mark_harm(crate::organism::organism::Harm::Beast, self.tick_count);
+                {
+                    let value = -1.0;
+                    self.world.person_mut(oi).set_health(value);
+                }
+                self.world.person_mut(oi).mark_bite(self.tick_count);
             }
             // Monsters attack constantly, so only their kills make the log.
             if !beast.monster() {
-                push_event(
-                    &mut self.events,
-                    self.tick_count,
-                    "danger",
-                    &oname,
-                    &format!("mauled by {}", beast.a_name()),
-                );
+                self.world
+                    .event("danger", &oname, &format!("mauled by {}", beast.a_name()));
             } else if killed && beast != AnimalKind::Zombie {
-                push_event(
-                    &mut self.events,
-                    self.tick_count,
-                    "danger",
-                    &oname,
-                    &format!("killed by {}", beast.a_name()),
-                );
+                self.world
+                    .event("danger", &oname, &format!("killed by {}", beast.a_name()));
             }
             // A zombie's victim gets back up as one of them, while the
             // horde has room to grow.
             if beast == AnimalKind::Zombie && killed && zombies < MAX_ZOMBIES {
                 zombies += 1;
-                risen.push((self.organisms[oi].x, self.organisms[oi].y));
-                push_event(
-                    &mut self.events,
-                    self.tick_count,
-                    "danger",
-                    &oname,
-                    "rose as a zombie",
-                );
+                risen.push((self.world.people()[oi].x(), self.world.people()[oi].y()));
+                self.world.event("danger", &oname, "rose as a zombie");
             }
 
             // People fight back: the victim and nearby kin strike at the
             // wolf. Weapons, numbers and boldness decide whether it dies.
             let (ax, ay) = (self.wildlife.animals[ai].x, self.wildlife.animals[ai].y);
-            let victim_lineage = self.organisms[oi].lineage_id;
-            ordered_human_candidates(&human_spatial, ax, ay, 3, &mut wolf_candidates);
+            let victim_lineage = self.world.people()[oi].lineage_id();
+            human_spatial.candidates(ax, ay, 3, &mut wolf_candidates);
             let defenders: Vec<usize> = wolf_candidates
                 .iter()
                 .copied()
                 .filter(|&k| {
-                    let o = &self.organisms[k];
-                    o.alive
-                        && o.age >= 700
-                        && (k == oi || o.lineage_id == victim_lineage)
-                        && (o.x - ax).abs() + (o.y - ay).abs() <= 3.0
+                    let o = &self.world.people()[k];
+                    o.alive()
+                        && o.age() >= 700
+                        && (k == oi || o.lineage_id() == victim_lineage)
+                        && (o.x() - ax).abs() + (o.y() - ay).abs() <= 3.0
                 })
                 .take(4)
                 .collect();
-            let strike = |o: &crate::organism::organism::Organism| -> f32 {
-                0.10 + o.defence_edge() + o.traits.aggression * 0.10
-            };
+            let strike = |o: &W::Person| -> f32 { 0.10 + o.defence_edge() + o.aggression() * 0.10 };
             // A bear takes far more to bring down than a wolf, and a dragon
             // more than anything.
             let toughness = match beast {
@@ -571,29 +576,37 @@ impl Simulation {
                 AnimalKind::Alien => 0.5,
                 _ => 1.0,
             };
-            let kill_p =
-                (defenders.iter().map(|&k| strike(&self.organisms[k])).sum::<f32>() * toughness).min(0.85);
-            let health_ok = self.organisms[oi].health > 0.0;
-            if !defenders.is_empty() && health_ok && self.rng.random::<f32>() < kill_p {
+            let kill_p = (defenders
+                .iter()
+                .map(|&k| strike(&self.world.people()[k]))
+                .sum::<f32>()
+                * toughness)
+                .min(0.85);
+            let health_ok = self.world.people()[oi].health() > 0.0;
+            if !defenders.is_empty() && health_ok && self.world.rng().random::<f32>() < kill_p {
                 self.wildlife.animals[ai].alive = false;
                 for &k in &defenders {
-                    let o = &mut self.organisms[k];
-                    o.fear_level = (o.fear_level - 0.2).max(0.0);
-                    o.think(&format!("fought off {}", beast.a_name()), self.tick_count);
-                    if let Some(weapon) = o.gear_for(crate::organism::skills::Skill::Hunting) {
-                        self.use_gear(k, weapon);
+                    let o = self.world.person_mut(k);
+                    {
+                        let value = (o.fear_level() - 0.2).max(0.0);
+                        o.set_fear_level(value);
                     }
+                    o.think(&format!("fought off {}", beast.a_name()), self.tick_count);
+                    self.world.use_weapon(k);
                 }
                 if !beast.monster() {
-                    let o = &mut self.organisms[oi];
-                    o.inv_food = o.inv_food.saturating_add(if bear { 4 } else { 2 }).min(9);
+                    let o = self.world.person_mut(oi);
+                    {
+                        let value = o.inv_food().saturating_add(if bear { 4 } else { 2 }).min(9);
+                        o.set_inv_food(value);
+                    }
                 }
                 let detail = if defenders.len() > 1 {
                     format!("killed {} with {} others", beast.a_name(), defenders.len() - 1)
                 } else {
                     format!("killed the {} that attacked them", beast.name())
                 };
-                push_event(&mut self.events, self.tick_count, "hunt", &oname, &detail);
+                self.world.event("hunt", &oname, &detail);
             } else if !defenders.is_empty() {
                 // Driven back: a sated wolf stops hunting for a while.
                 self.wildlife.animals[ai].energy = self.wildlife.animals[ai].energy.max(0.9);
@@ -616,7 +629,7 @@ impl Simulation {
 
     /// What monsters do besides biting: dragons set fires near people,
     /// demons scorch the ground they walk on, and UFOs abduct people.
-    pub(crate) fn tick_monsters(&mut self, human_spatial: &SpatialIndex) {
+    pub(crate) fn tick_monsters(&mut self, human_spatial: &W::Index) {
         let mut nearby = Vec::with_capacity(16);
         for ai in 0..self.wildlife.animals.len() {
             let a = &self.wildlife.animals[ai];
@@ -626,63 +639,55 @@ impl Simulation {
             let (kind, ax, ay) = (a.kind, a.x, a.y);
             match kind {
                 AnimalKind::Dragon => {
-                    if self.rng.random::<f32>() >= 0.05 {
+                    if self.world.rng().random::<f32>() >= 0.05 {
                         continue;
                     }
-                    ordered_human_candidates(human_spatial, ax, ay, 6, &mut nearby);
+                    human_spatial.candidates(ax, ay, 6, &mut nearby);
                     let Some(&oi) = nearby.iter().find(|&&oi| {
-                        let o = &self.organisms[oi];
-                        o.alive && (o.x - ax).abs() + (o.y - ay).abs() <= 6.0
+                        let o = &self.world.people()[oi];
+                        o.alive() && (o.x() - ax).abs() + (o.y() - ay).abs() <= 6.0
                     }) else {
                         continue;
                     };
-                    let (tx, ty) = (self.organisms[oi].x as i32, self.organisms[oi].y as i32);
+                    let (tx, ty) = (
+                        self.world.people()[oi].x() as i32,
+                        self.world.people()[oi].y() as i32,
+                    );
                     for (dx, dy) in [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)] {
                         self.ignite(tx + dx, ty + dy);
                     }
-                    crate::sim::settlements::building_damage::strike_buildings(
-                        self,
-                        tx,
-                        ty,
-                        2.5,
-                        0.3,
-                        0.12,
-                        crate::sim::settlements::building_damage::DamageCause::Dragonfire,
-                    );
+                    self.world.dragonfire(tx, ty, 2.5, 0.3, 0.12);
                 }
                 AnimalKind::Demon => {
                     let (x, y) = (ax as i32, ay as i32);
-                    let roll = self.rng.random::<f32>();
+                    let roll = self.world.rng().random::<f32>();
                     if roll < 0.01 {
                         self.ignite(x, y);
                     } else if roll < 0.10
-                        && matches!(self.grid.get(x, y), Tile::Grass | Tile::Food | Tile::Snow)
+                        && matches!(self.world.land().get(x, y), Tile::Grass | Tile::Food | Tile::Snow)
                     {
-                        self.grid.set(x, y, Tile::Scorched);
+                        self.world.land_mut().set(x, y, Tile::Scorched);
                     }
                 }
                 AnimalKind::Ufo => {
-                    if self.rng.random::<f32>() >= 0.04 {
+                    if self.world.rng().random::<f32>() >= 0.04 {
                         continue;
                     }
-                    ordered_human_candidates(human_spatial, ax, ay, 2, &mut nearby);
+                    human_spatial.candidates(ax, ay, 2, &mut nearby);
                     let Some(&oi) = nearby.iter().find(|&&oi| {
-                        let o = &self.organisms[oi];
-                        o.alive && o.health > 0.0 && (o.x - ax).abs() + (o.y - ay).abs() <= 1.5
+                        let o = &self.world.people()[oi];
+                        o.alive() && o.health() > 0.0 && (o.x() - ax).abs() + (o.y() - ay).abs() <= 1.5
                     }) else {
                         continue;
                     };
                     // Health below zero hands the death to the normal tick.
-                    self.organisms[oi].health = -1.0;
-                    self.organisms[oi].mark_harm(crate::organism::organism::Harm::Beast, self.tick_count);
-                    let name = self.organisms[oi].name.clone();
-                    push_event(
-                        &mut self.events,
-                        self.tick_count,
-                        "danger",
-                        &name,
-                        "was abducted by a UFO",
-                    );
+                    {
+                        let value = -1.0;
+                        self.world.person_mut(oi).set_health(value);
+                    }
+                    self.world.person_mut(oi).mark_bite(self.tick_count);
+                    let name = self.world.people()[oi].name().to_owned();
+                    self.world.event("danger", &name, "was abducted by a UFO");
                 }
                 _ => {}
             }
@@ -691,25 +696,25 @@ impl Simulation {
 
     /// Sets a burnable tile alight.
     pub(crate) fn ignite(&mut self, x: i32, y: i32) {
-        if !WorldGrid::in_bounds(x, y) || !self.grid.get(x, y).flammable() {
+        if !Map::in_bounds(x, y) || !self.world.land().get(x, y).flammable() {
             return;
         }
-        self.grid.set(x, y, Tile::Fire);
-        *self.grid.fire_intensity_mut(x, y) = 1.0;
-        self.physics.register_fire(x, y);
+        self.world.land_mut().set(x, y, Tile::Fire);
+        self.world.register_fire(x, y, 1.0);
     }
 
     pub(crate) fn check_animal_catches(&mut self) {
         // Who caught what, and whether only the weapon in their hand made it so.
         let mut to_catch: Vec<(usize, usize, bool)> = Vec::new();
-        let organism_spatial = SpatialIndex::build(&self.organisms, 10);
-        let animal_spatial = SpatialIndex::build_animals(&self.wildlife.animals, 10);
+        let organism_spatial = self.world.human_index(10);
+        let animal_spatial = self.world.animal_index(&self.wildlife.animals, 10);
         let mut nearby_animals: Vec<usize> = Vec::with_capacity(16);
-        for (oi, org) in self.organisms.iter().enumerate() {
-            if !org.alive {
+        for oi in 0..self.world.people().len() {
+            let org = &self.world.people()[oi];
+            if !org.alive() {
                 continue;
             }
-            let (ox, oy) = (org.x as i32, org.y as i32);
+            let (ox, oy) = (org.x() as i32, org.y() as i32);
             animal_spatial.query_into(ox, oy, 3, &mut nearby_animals);
             for &ai in &nearby_animals {
                 let animal = &self.wildlife.animals[ai];
@@ -722,6 +727,7 @@ impl Simulation {
                     if matches!(animal.kind, AnimalKind::Dog) {
                         continue;
                     }
+                    let org = &self.world.people()[oi];
                     if !worth_taking(org, animal, manh) {
                         continue;
                     }
@@ -740,14 +746,11 @@ impl Simulation {
                         _ => 0.0,
                     };
                     let dist_penalty = if manh == 2 { 0.6 } else { 1.0 };
-                    let odds = |weapon_bonus: f32| {
-                        let p = (base_p + org.traits.aggression * 0.18 + weapon_bonus) * dist_penalty;
+                    let odds = |org: &W::Person, weapon_bonus: f32| {
+                        let p = (base_p + org.aggression() * 0.18 + weapon_bonus) * dist_penalty;
                         // A practised hunter closes in without spooking the game.
                         if p > 0.0 {
-                            crate::organism::skills::success_chance(
-                                p,
-                                org.skills.level(crate::organism::skills::Skill::Hunting),
-                            )
+                            org.hunting_chance(p)
                         } else {
                             p
                         }
@@ -761,19 +764,18 @@ impl Simulation {
                     };
                     let unspooked = 1.0 - super::wary_game::ESCAPE_AT_FULL * wary;
                     // A long turn gives the hunter as many tries as it has ticks.
-                    let tries = self.pace.stride.clamp(1, 64);
+                    let tries = self.world.stride().clamp(1, 64);
                     let in_turn = |p: f32| 1.0 - (0..tries).fold(1.0f32, |missed, _| missed * (1.0 - p));
-                    let p = in_turn(odds(org.hunting_edge()) * unspooked);
-                    let roll = self.rng.random::<f32>();
+                    let p = in_turn(odds(org, org.hunting_edge()) * unspooked);
+                    let roll = self.world.rng().random::<f32>();
+                    let armed = self.world.people()[oi].armed();
                     let caught = roll < p;
-                    let armed = org.gear_for(crate::organism::skills::Skill::Hunting).is_some();
                     if p > 0.0 {
-                        let count = &mut self.people.gear_tally.passing[usize::from(armed)];
-                        count.tries += 1;
-                        count.landed += u64::from(caught);
+                        self.world.attempt(armed, caught);
                     }
                     if caught {
-                        let by_weapon = armed && roll >= in_turn(odds(org.unarmed_edge()) * unspooked);
+                        let org = &self.world.people()[oi];
+                        let by_weapon = armed && roll >= in_turn(odds(org, org.unarmed_edge()) * unspooked);
                         to_catch.push((oi, ai, by_weapon));
                     }
                 }
@@ -786,12 +788,8 @@ impl Simulation {
                 continue;
             }
             // An earlier catch may have broken the weapon this one hung on.
-            if by_weapon
-                && self.organisms[oi]
-                    .gear_for(crate::organism::skills::Skill::Hunting)
-                    .is_none()
-            {
-                self.people.gear_tally.passing[1].landed -= 1;
+            if by_weapon && !self.world.people()[oi].armed() {
+                self.world.discount_catch();
                 continue;
             }
             caught.insert(ai);
@@ -842,25 +840,25 @@ impl Simulation {
             if !matches!(self.wildlife.animals[ai].kind, AnimalKind::Fish) {
                 self.spook_game(ax as f32, ay as f32, oi);
             }
-            let ms = self.organisms[oi].traits.memory_strength;
-            let weapon = self.organisms[oi].gear_for(crate::organism::skills::Skill::Hunting);
-            if let Some(weapon) = weapon {
-                self.use_gear(oi, weapon);
+            let ms = self.world.people()[oi].memory_strength();
+            let armed = self.world.people()[oi].armed();
+            if armed {
+                self.world.use_weapon(oi);
             }
-            let has_tools = weapon.is_some() || self.organisms[oi].discoveries.contains("stone_tools");
+            let has_tools = armed || self.world.people()[oi].knows("stone_tools");
             let tool_bonus = if has_tools { 0.10 } else { 0.0 };
-            let hunter_lid = self.organisms[oi].lineage_id;
-            let hunter_x = self.organisms[oi].x;
-            let hunter_y = self.organisms[oi].y;
+            let hunter_lid = self.world.people()[oi].lineage_id();
+            let hunter_x = self.world.people()[oi].x();
+            let hunter_y = self.world.people()[oi].y();
             let pack_kin = organism_spatial
                 .query(hunter_x as i32, hunter_y as i32, 5)
                 .into_iter()
                 .filter(|&i| i != oi)
                 .filter(|&i| {
-                    let o = &self.organisms[i];
-                    o.alive
-                        && o.lineage_id == hunter_lid
-                        && (o.x - hunter_x).abs() + (o.y - hunter_y).abs() <= 5.0
+                    let o = &self.world.people()[i];
+                    o.alive()
+                        && o.lineage_id() == hunter_lid
+                        && (o.x() - hunter_x).abs() + (o.y() - hunter_y).abs() <= 5.0
                 })
                 .count();
             let pack_bonus = if pack_kin >= 3 {
@@ -871,10 +869,8 @@ impl Simulation {
                 0.0
             };
             if pack_kin >= 2 {
-                let name = self.organisms[oi].name.clone();
-                push_event(
-                    &mut self.events,
-                    self.tick_count,
+                let name = self.world.people()[oi].name().to_owned();
+                self.world.event(
                     "hunt",
                     &name,
                     &format!(
@@ -886,55 +882,55 @@ impl Simulation {
                 );
             }
             let watchers = organism_spatial.query(hunter_x as i32, hunter_y as i32, 5);
-            let practised_extra =
-                self.practise_skill(oi, crate::organism::skills::Skill::Hunting, true, &watchers);
-            self.organisms[oi].energy =
-                (self.organisms[oi].energy + boost + tool_bonus + pack_bonus).min(1.0);
-            self.organisms[oi].inv_food = self.organisms[oi]
-                .inv_food
-                .saturating_add(food_yield + practised_extra);
+            let practised_extra = self.world.practise(oi, &watchers);
+            {
+                let value = (self.world.people()[oi].energy() + boost + tool_bonus + pack_bonus).min(1.0);
+                self.world.person_mut(oi).set_energy(value);
+            }
+            {
+                let value = self.world.people()[oi]
+                    .inv_food()
+                    .saturating_add(food_yield + practised_extra);
+                self.world.person_mut(oi).set_inv_food(value);
+            }
             if meat > 0 {
-                let cur = self.organisms[oi].tools.get("meat").copied().unwrap_or(0);
+                let cur = self.world.people()[oi].stock("meat");
                 let next = (cur as u16 + meat as u16).min(8) as u8;
-                self.organisms[oi].tools.insert("meat".to_string(), next);
+                self.world.person_mut(oi).store("meat", next);
             }
-            if leather_chance > 0.0 && self.rng.random::<f32>() < leather_chance {
-                let cur = self.organisms[oi].tools.get("leather").copied().unwrap_or(0);
+            if leather_chance > 0.0 && self.world.rng().random::<f32>() < leather_chance {
+                let cur = self.world.people()[oi].stock("leather");
                 let next = (cur as u16 + 1).min(8) as u8;
-                self.organisms[oi].tools.insert("leather".to_string(), next);
+                self.world.person_mut(oi).store("leather", next);
             }
-            self.organisms[oi].think("hunting", self.tick_count);
-            self.organisms[oi].log_event(format!("hunted a {} at ({},{})", kind, ax, ay));
-            self.organisms[oi].discover("hunt");
-            self.organisms[oi].discover("hunting");
-            Organism::remember(&mut self.organisms[oi].food_memory, ax, ay, 0.65, ms);
+            self.world.person_mut(oi).think("hunting", self.tick_count);
+            self.world
+                .person_mut(oi)
+                .log_event(format!("hunted a {} at ({},{})", kind, ax, ay));
+            self.world.person_mut(oi).discover("hunt");
+            self.world.person_mut(oi).discover("hunting");
+            self.world.person_mut(oi).remember_food(ax, ay, 0.65, ms);
 
             {
-                use crate::organism::memory::{MemoryEntry, MemoryKind};
-                let is_first = !self.organisms[oi].attributes.contains("milestone:first_hunt");
+                let is_first = !self.world.people()[oi].has_milestone("milestone:first_hunt");
                 if is_first {
-                    self.organisms[oi]
-                        .attributes
-                        .insert("milestone:first_hunt".to_string());
-                    self.organisms[oi].memories.insert(
-                        MemoryEntry::new(
-                            MemoryKind::Episode,
-                            format!("my first kill — a {} fell to my hand", kind),
-                            self.tick_count,
-                        )
-                        .with_salience(0.85)
-                        .with_emotion(2),
+                    self.world.person_mut(oi).milestone("milestone:first_hunt");
+                    self.world.person_mut(oi).episode(
+                        format!("my first kill — a {} fell to my hand", kind),
+                        self.tick_count,
+                        0.85,
+                        2,
                     );
-                    self.organisms[oi].joy_ticks = (self.organisms[oi].joy_ticks + 50).min(1200);
+                    {
+                        let value = (self.world.people()[oi].joy_ticks() + 50).min(1200);
+                        self.world.person_mut(oi).set_joy_ticks(value);
+                    }
                 } else if matches!(kind, "deer" | "boar" | "wolf") {
-                    self.organisms[oi].memories.insert(
-                        MemoryEntry::new(
-                            MemoryKind::Episode,
-                            format!("brought down a {} that day", kind),
-                            self.tick_count,
-                        )
-                        .with_salience(0.55)
-                        .with_emotion(1),
+                    self.world.person_mut(oi).episode(
+                        format!("brought down a {} that day", kind),
+                        self.tick_count,
+                        0.55,
+                        1,
                     );
                 }
             }
@@ -946,15 +942,20 @@ impl Simulation {
                     .into_iter()
                     .filter(|&i| i != oi)
                     .filter(|&i| {
-                        let o = &self.organisms[i];
-                        o.alive
-                            && o.lineage_id == hunter_lid
-                            && (o.x - hunter_x).abs() + (o.y - hunter_y).abs() <= 5.0
+                        let o = &self.world.people()[i];
+                        o.alive()
+                            && o.lineage_id() == hunter_lid
+                            && (o.x() - hunter_x).abs() + (o.y() - hunter_y).abs() <= 5.0
                     })
                     .collect();
                 for hi in helpers {
-                    self.organisms[hi].energy = (self.organisms[hi].energy + share).min(1.0);
-                    self.organisms[hi].think("shared in the hunt", self.tick_count);
+                    {
+                        let value = (self.world.people()[hi].energy() + share).min(1.0);
+                        self.world.person_mut(hi).set_energy(value);
+                    }
+                    self.world
+                        .person_mut(hi)
+                        .think("shared in the hunt", self.tick_count);
                 }
             }
         }

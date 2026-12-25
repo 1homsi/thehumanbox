@@ -2,8 +2,6 @@ use super::*;
 use crate::math::DetMath;
 use crate::sim::calendar::YEAR_TICKS;
 use crate::sim::config::SEASON_LENGTH;
-use crate::sim::simulation::Simulation;
-use crate::world::grid::ROAD_NONE;
 
 pub const DRIFT_EVERY: u64 = SEASON_LENGTH;
 pub const DRIFT_STARTS: u64 = YEAR_TICKS;
@@ -19,7 +17,7 @@ const DRIFT_RATE: f32 = 0.25;
 const SPELL: f32 = 0.3;
 const COLD_REACH: f32 = 12.0;
 const HOT_REACH: f32 = 16.0;
-const THAW_FLOOR: f32 = crate::physics::engine::SNOW_LINE;
+const THAW_FLOOR: f32 = Map::SNOW_LINE;
 const TUNDRA_SNOW: f32 = 0.4;
 const TURN: f64 = std::f64::consts::TAU;
 
@@ -177,7 +175,7 @@ pub fn drift_budget() -> usize {
 }
 
 pub fn drift_pass(
-    grid: &mut WorldGrid,
+    grid: &mut impl Ground,
     held: &[bool],
     seed: u64,
     pass: u64,
@@ -187,22 +185,22 @@ pub fn drift_pass(
     let mut picked: Vec<(u64, u32, Biome)> = Vec::new();
     for y in 1..HEIGHT as i32 - 1 {
         for x in 1..WIDTH as i32 - 1 {
-            let i = WorldGrid::idx(x, y);
-            let own = Biome::from_u8(grid.biome[i]);
-            if own == Biome::Volcanic || !drifting_ground(Tile::from_i8(grid.tiles[i]), own) {
+            let i = Map::idx(x, y);
+            let own = Biome::from_u8(grid.biome()[i]);
+            if own == Biome::Volcanic || !drifting_ground(Tile::from_i8(grid.tiles()[i]), own) {
                 continue;
             }
             let mut beside = [own; 4];
             let mut foreign = false;
             for (slot, (dx, dy)) in beside.iter_mut().zip(SIDES) {
-                let j = WorldGrid::idx(x + dx, y + dy);
-                if open_ground(Tile::from_i8(grid.tiles[j])) {
-                    *slot = Biome::from_u8(grid.biome[j]);
+                let j = Map::idx(x + dx, y + dy);
+                if open_ground(Tile::from_i8(grid.tiles()[j])) {
+                    *slot = Biome::from_u8(grid.biome()[j]);
                     foreign |= *slot != own;
                 }
             }
             if !foreign
-                || grid.road[i] != ROAD_NONE
+                || grid.road()[i] != ROAD_NONE
                 || held.get(i).copied().unwrap_or(false)
                 || (own == Biome::Wetland && grid.water_beside(x, y).is_some())
             {
@@ -216,7 +214,7 @@ pub fn drift_pass(
                 }
                 let pull = drift_pull(own, to, here);
                 if pull <= DEADBAND
-                    || !suits(own, to, grid.temperature[i])
+                    || !suits(own, to, grid.temperature()[i])
                     || beside.iter().any(|&side| biomes_clash(to, side))
                 {
                     continue;
@@ -246,8 +244,8 @@ pub fn drift_pass(
         let i = cell as usize;
         let (x, y) = ((i % WIDTH) as i32, (i / WIDTH) as i32);
         let clashes = SIDES.iter().any(|&(dx, dy)| {
-            let j = WorldGrid::idx(x + dx, y + dy);
-            open_ground(Tile::from_i8(grid.tiles[j])) && biomes_clash(to, Biome::from_u8(grid.biome[j]))
+            let j = Map::idx(x + dx, y + dy);
+            open_ground(Tile::from_i8(grid.tiles()[j])) && biomes_clash(to, Biome::from_u8(grid.biome()[j]))
         });
         if !clashes {
             settle(grid, i, to, share(mix(roll)));
@@ -257,13 +255,14 @@ pub fn drift_pass(
     picked.into_iter().map(|(_, cell, _)| cell).collect()
 }
 
-fn settle(grid: &mut WorldGrid, i: usize, to: Biome, roll: f32) {
-    let from = Biome::from_u8(grid.biome[i]);
+fn settle(grid: &mut impl Ground, i: usize, to: Biome, roll: f32) {
+    let from = Biome::from_u8(grid.biome()[i]);
     let dry = |biome: Biome| matches!(biome, Biome::Desert | Biome::Badlands);
     let (x, y) = ((i % WIDTH) as i32, (i / WIDTH) as i32);
-    grid.biome[i] = to as u8;
-    grid.fertility[i] = (grid.fertility[i] + to.base_fertility() - from.base_fertility()).clamp(0.0, 1.0);
-    let tile = Tile::from_i8(grid.tiles[i]);
+    grid.biome_mut()[i] = to as u8;
+    grid.fertility_mut()[i] =
+        (grid.fertility()[i] + to.base_fertility() - from.base_fertility()).clamp(0.0, 1.0);
+    let tile = Tile::from_i8(grid.tiles()[i]);
     let ground = if dry(to) {
         Tile::Sand
     } else if dry(from) && tile == Tile::Sand && grid.water_beside(x, y).is_none() {
@@ -296,32 +295,32 @@ fn spell_news(before: Climate, now: Climate) -> Vec<&'static str> {
     news
 }
 
-impl Simulation {
-    pub(crate) fn drift_held_cells(&self) -> Vec<bool> {
+pub(crate) trait ClimateChange: World {
+    fn drift_held_cells(&self) -> Vec<bool> {
         let mut held = vec![false; WIDTH * HEIGHT];
         let mut hold = |x: i32, y: i32| {
-            if WorldGrid::in_bounds(x, y) {
-                held[WorldGrid::idx(x, y)] = true;
+            if Map::in_bounds(x, y) {
+                held[Map::idx(x, y)] = true;
             }
         };
-        for b in self.settlements.buildings.iter() {
+        for b in self.buildings().iter() {
             let (w, h) = b.footprint();
-            for y in b.y..b.y + i32::from(h) {
-                for x in b.x..b.x + i32::from(w) {
+            for y in b.y()..b.y() + i32::from(h) {
+                for x in b.x()..b.x() + i32::from(w) {
                     hold(x, y);
                 }
             }
         }
-        for farm in &self.farming.farms {
-            hold(farm.x, farm.y);
-        }
-        for cleared in &self.farming.land.cleared {
-            hold(cleared.at[0], cleared.at[1]);
-        }
-        for &(x, y, _) in &self.nature.flood_tiles {
+        for (x, y) in self.farms() {
             hold(x, y);
         }
-        for zone in &self.nature.fallout {
+        for cleared in self.cleared() {
+            hold(cleared[0], cleared[1]);
+        }
+        for &(x, y, _) in &self.state().flood_tiles {
+            hold(x, y);
+        }
+        for zone in &self.state().fallout {
             let reach = zone.radius.ceil() as i32;
             let (cx, cy) = (zone.x.floor() as i32, zone.y.floor() as i32);
             for y in cy - reach..=cy + reach {
@@ -332,7 +331,7 @@ impl Simulation {
                 }
             }
         }
-        for &cell in self.farming.plantings.keys() {
+        for cell in self.plantings() {
             if let Some(slot) = held.get_mut(cell as usize) {
                 *slot = true;
             }
@@ -340,8 +339,8 @@ impl Simulation {
         held
     }
 
-    pub(crate) fn tick_land_drift(&mut self) {
-        let now = self.tick_count;
+    fn tick_land_drift(&mut self) {
+        let now = self.now();
         let beats = crate::sim::beat::beats(now, DRIFT_EVERY, 0);
         if beats == 0 || now < DRIFT_STARTS {
             return;
@@ -352,19 +351,20 @@ impl Simulation {
             if at < DRIFT_STARTS {
                 continue;
             }
-            let field = ClimateField::new(self.world_seed, at);
+            let field = ClimateField::new(self.seed(), at);
             let held = self.drift_held_cells();
+            let seed = self.seed();
             drift_pass(
-                &mut self.grid,
+                self.land_mut(),
                 &held,
-                self.world_seed,
+                seed,
                 pass,
                 &|x, y| field.at(x, y),
                 drift_budget(),
             );
-            let before = ClimateField::new(self.world_seed, at - DRIFT_EVERY).tide();
+            let before = ClimateField::new(self.seed(), at - DRIFT_EVERY).tide();
             for line in spell_news(before, field.tide()) {
-                push_event(&mut self.events, now, "weather", "the climate", line);
+                self.event(now, "weather", "the climate", line);
             }
         }
     }

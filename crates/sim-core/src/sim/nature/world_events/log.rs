@@ -1,3 +1,19 @@
+use serde::{Deserialize, Serialize};
+#[derive(Default, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Event {
+    pub tick: u64,
+    #[serde(rename = "type")]
+    pub etype: String,
+    pub actor: String,
+    pub detail: String,
+    /// Worth the player's attention (see `world_events::is_news`). The log's
+    /// "important" view shows exactly these, so the sim and the client never
+    /// disagree about what matters.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub news: bool,
+}
+
 pub(crate) const MAX_RECENT_EVENTS: usize = 600;
 
 pub fn is_news(etype: &str) -> bool {
@@ -29,13 +45,13 @@ pub fn is_news(etype: &str) -> bool {
 }
 
 pub fn push_event(
-    events: &mut std::collections::VecDeque<crate::sim::simulation::Event>,
+    events: &mut std::collections::VecDeque<Event>,
     tick: u64,
     etype: &str,
     actor: &str,
     detail: &str,
 ) {
-    events.push_back(crate::sim::simulation::Event {
+    events.push_back(Event {
         tick,
         etype: etype.to_string(),
         actor: actor.to_string(),

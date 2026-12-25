@@ -64,7 +64,7 @@ impl Simulation {
             self.report("none_here", 0, None);
             return false;
         };
-        let alive = self.wildlife.animals.iter().filter(|a| a.alive).count();
+        let alive = self.wildlife.animals().iter().filter(|a| a.alive).count();
         if alive >= SANDBOX_ANIMAL_CAP {
             self.report("animal_full", 0, None);
             return false;
@@ -73,13 +73,12 @@ impl Simulation {
         let name = self.organisms[i].name.clone();
         let gx = (self.organisms[i].x + 1.0).clamp(2.0, WIDTH as f32 - 2.0);
         let gy = self.organisms[i].y.clamp(2.0, HEIGHT as f32 - 2.0);
-        let id = self.wildlife.next_animal_id;
-        self.wildlife.next_animal_id += 1;
+        let id = self.wildlife.allocate_id();
         let mut dog = Animal::new(id, gx, gy, AnimalKind::Dog);
         dog.energy = 1.0;
         dog.bonded_org = Some(owner.to_string());
         dog.name = Some(pick_dog_name(&mut self.rng));
-        self.wildlife.animals.push(dog);
+        self.wildlife.release(dog);
         let now = self.tick_count;
         push_event(
             &mut self.events,
@@ -151,10 +150,10 @@ mod tests {
         let mut sim = Simulation::new(42);
         people(&mut sim, &[(60.0, 60.0, "LA", false)]);
         let owner = sim.organisms[0].id;
-        let before = sim.wildlife.animals.len();
+        let before = sim.wildlife.animals().len();
         assert!(sim.apply_command_json(r#"{"cmd":"guardian","x":60.0,"y":60.0}"#));
-        let dog = sim.wildlife.animals.last().expect("a dog was summoned");
-        assert_eq!(sim.wildlife.animals.len(), before + 1);
+        let dog = sim.wildlife.animals().last().expect("a dog was summoned");
+        assert_eq!(sim.wildlife.animals().len(), before + 1);
         assert!(matches!(dog.kind, AnimalKind::Dog), "the guardian is a dog");
         assert_eq!(dog.bonded_org.as_deref(), Some(owner.as_str()));
         assert!(dog.name.is_some(), "the guardian has a name");
@@ -164,8 +163,8 @@ mod tests {
     fn a_guardian_needs_someone_in_reach() {
         let mut sim = Simulation::new(42);
         people(&mut sim, &[(60.0, 60.0, "LA", false)]);
-        let before = sim.wildlife.animals.len();
+        let before = sim.wildlife.animals().len();
         assert!(!sim.apply_command_json(r#"{"cmd":"guardian","x":200.0,"y":200.0}"#));
-        assert_eq!(sim.wildlife.animals.len(), before);
+        assert_eq!(sim.wildlife.animals().len(), before);
     }
 }

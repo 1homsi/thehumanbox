@@ -1,7 +1,9 @@
 //! Animals and what they do to the land: herds, predators, kills and pasture.
 
-mod state;
-pub use state::Wildlife;
+include!("state.rs");
+pub mod animal;
+pub mod ports;
+mod schools;
 
 /// Preserve population order while limiting lineage-wide reads to its members.
 pub(crate) mod animals;

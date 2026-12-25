@@ -462,8 +462,8 @@ fn utterance_with_meaning(
     // (now-positional) slots directly. `words`, not `as_hashmap`: this
     // map feeds the conversation prompt, which must never see the
     // reserved `__thb_last_used` clock blob as if it were a word.
-    let v = &speaker.vocabulary;
-    let lv = &listener.vocabulary;
+    let v = speaker.heritage.vocabulary();
+    let lv = listener.heritage.vocabulary();
 
     match mood {
         0 => {

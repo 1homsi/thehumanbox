@@ -1,5 +1,5 @@
+use super::super::goods::LAND_GOODS;
 use super::*;
-use crate::sim::economy::goods::LAND_GOODS;
 use std::collections::BTreeMap;
 
 /// How often each tribe's specialty is looked at again.
@@ -24,28 +24,30 @@ pub fn specialty_town(good: &str) -> Option<&'static str> {
     })
 }
 
-/// The land good a tribe is known for, if it has a specialty.
-pub fn specialty_good_of<'a>(sim: &'a Simulation, lineage: &str) -> Option<&'a str> {
-    sim.economy.specialties.get(lineage).map(String::as_str)
+impl Economy {
+    /// The land good a tribe is known for, if it has a specialty.
+    pub(crate) fn specialty_of(&self, tribe: &str) -> Option<&str> {
+        self.specialties.get(tribe).map(String::as_str)
+    }
 }
 
 /// Every `SPECIALTY_TICKS`, a tribe that holds most of its land goods in one kind becomes known
 /// for it. The bonus applies when the people of that tribe find that good (see `yield_land_good`).
 /// A tribe that gains a specialty is named in the chronicle.
-pub(crate) fn update_specialties(sim: &mut Simulation) {
-    let tick = sim.tick_count;
+pub(crate) fn update_specialties(economy: &mut Economy, world: &mut impl Market) {
+    let tick = world.now();
     if tick == 0 || !crate::sim::beat::falls(tick, SPECIALTY_TICKS) {
         return;
     }
     let mut holdings: BTreeMap<String, BTreeMap<&'static str, u32>> = BTreeMap::new();
-    for org in sim
-        .organisms
-        .iter()
-        .filter(|org| org.alive && !org.lineage_id.is_empty())
-    {
-        let entry = holdings.entry(org.lineage_id.to_string()).or_default();
+    for who in (0..world.count()).filter(|&who| world.alive(who)) {
+        let tribe = world.tribe(who);
+        if tribe.is_empty() {
+            continue;
+        }
+        let entry = holdings.entry(tribe.to_string()).or_default();
         for &good in LAND_GOODS {
-            *entry.entry(good).or_default() += u32::from(org.land_good_count(good));
+            *entry.entry(good).or_default() += world.stock(who, good);
         }
     }
     for (lineage, goods) in holdings {
@@ -59,38 +61,23 @@ pub(crate) fn update_specialties(sim: &mut Simulation) {
         });
         match specialty {
             Some((good, _)) => {
-                if sim.economy.specialties.get(&lineage).map(String::as_str) != Some(good) {
-                    sim.economy.specialties.insert(lineage.clone(), good.to_string());
+                if economy.specialties.get(&lineage).map(String::as_str) != Some(good) {
+                    economy.specialties.insert(lineage.clone(), good.to_string());
                     if let Some(town) = specialty_town(good) {
-                        let name = sim
-                            .tribes
-                            .lineage_names
-                            .get(&lineage)
-                            .cloned()
-                            .unwrap_or_else(|| lineage.clone());
-                        push_event(
-                            &mut sim.events,
-                            tick,
-                            "trade",
-                            &name,
-                            &format!("{name} became known as a {town}"),
-                        );
+                        let name = world.tribe_name(&lineage);
+                        world.event("trade", &name, &format!("{name} became known as a {town}"));
                     }
                 }
             }
             None => {
-                sim.economy.specialties.remove(&lineage);
+                economy.specialties.remove(&lineage);
             }
         }
     }
     // Tribes with no people left lose their specialty.
-    let living: std::collections::BTreeSet<String> = sim
-        .organisms
-        .iter()
-        .filter(|org| org.alive)
-        .map(|org| org.lineage_id.to_string())
+    let living: BTreeSet<String> = (0..world.count())
+        .filter(|&who| world.alive(who))
+        .map(|who| world.tribe(who).to_string())
         .collect();
-    sim.economy
-        .specialties
-        .retain(|lineage, _| living.contains(lineage));
+    economy.specialties.retain(|lineage, _| living.contains(lineage));
 }

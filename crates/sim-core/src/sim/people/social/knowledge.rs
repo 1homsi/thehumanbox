@@ -116,10 +116,13 @@ pub fn gift_knowledge(
     if new_att >= 0.25 {
         // `absorb_from` reads only the word slots, so a copy of each side as
         // it stands (taken before either absorbs) is what it needs.
-        let their_vocabulary = organisms[ti].vocabulary.clone();
-        let my_vocabulary = organisms[org_idx].vocabulary.clone();
-        organisms[org_idx].vocabulary.absorb_from(&their_vocabulary, rng);
-        organisms[ti].vocabulary.absorb_from(&my_vocabulary, rng);
+        let their_vocabulary = organisms[ti].heritage.vocabulary().clone();
+        let my_vocabulary = organisms[org_idx].heritage.vocabulary().clone();
+        organisms[org_idx]
+            .heritage
+            .speech()
+            .absorb_from(&their_vocabulary, rng);
+        organisms[ti].heritage.speech().absorb_from(&my_vocabulary, rng);
     }
 
     let org_name = organisms[org_idx].name.clone();
@@ -157,7 +160,7 @@ pub fn teach(
     // Any organism with knowledge can teach, not just elders.
     // Elders pass on richer memory alongside discoveries.
     let is_elder = organisms[org_idx].is_elder;
-    let disc_count = organisms[org_idx].discoveries.len();
+    let disc_count = organisms[org_idx].knowledge.discoveries().len();
     if disc_count < 1 && !is_elder {
         return 0.0;
     }
@@ -177,12 +180,12 @@ pub fn teach(
                 return false;
             }
             (o.x - ox).abs() + (o.y - oy).abs() <= 5.0
-                && (o.discoveries.len() < disc_count || o.age < 400)
+                && (o.knowledge.discoveries().len() < disc_count || o.age < 400)
                 && (o.lineage_id == org_lineage
                     || me.friends.contains_key(o.id.as_str())
                     || me.org_trust.get(o.id.as_str()).is_some_and(|&v| v >= 0.55))
         })
-        .min_by_key(|(_, o)| o.discoveries.len())
+        .min_by_key(|(_, o)| o.knowledge.discoveries().len())
         .map(|(i, _)| i);
 
     let Some(ti) = target_idx else {
@@ -235,22 +238,34 @@ pub fn teach(
         let (head, tail) = organisms.split_at_mut(org_idx);
         (&tail[0], &mut head[ti])
     };
-    student.vocabulary.absorb_from(&teacher.vocabulary, rng);
+    student
+        .heritage
+        .speech()
+        .absorb_from(teacher.heritage.vocabulary(), rng);
 
     // Transfer discoveries - elders have higher transmission rate
     let transfer_chance = if is_elder { 0.06 } else { 0.025 };
     let mut learned = Vec::new();
-    if !student.discoveries.knows_all_of(&teacher.discoveries) {
-        for disc in teacher.discoveries.unknown_to(&student.discoveries) {
+    if !student
+        .knowledge
+        .discoveries()
+        .knows_all_of(teacher.knowledge.discoveries())
+    {
+        for disc in teacher
+            .knowledge
+            .discoveries()
+            .unknown_to(student.knowledge.discoveries())
+        {
             if rng.random::<f32>() < transfer_chance {
-                student.discoveries.insert(disc.to_string());
+                student.knowledge.discoveries_mut().insert(disc.to_string());
                 learned.push(disc.to_string());
             }
         }
     }
     for disc in &learned {
         organisms[org_idx]
-            .discoveries
+            .knowledge
+            .discoveries_mut()
             .touch(crate::organism::organism::discovery_id(disc));
         let teacher_short = organisms[org_idx].name.clone();
         let ti_id_str = organisms[ti].id;
@@ -446,7 +461,7 @@ pub fn social_knowledge_share(
         return;
     }
 
-    let my_vocab = organisms[org_idx].vocabulary.clone();
+    let my_vocab = organisms[org_idx].heritage.vocabulary().clone();
 
     let mut shared_any = false;
     for &(ki, relationship_strength) in &share_targets {
@@ -524,16 +539,18 @@ pub fn social_knowledge_share(
     // cost a ~400-number string per peer per conversation for nothing.
     let peer_snapshots: Vec<crate::hashing::FxHashMap<String, String>> = share_targets
         .iter()
-        .map(|&(ki, _)| organisms[ki].vocabulary.words())
+        .map(|&(ki, _)| organisms[ki].heritage.vocabulary().words())
         .collect();
     organisms[org_idx]
-        .vocabulary
+        .heritage
+        .speech()
         .converge_with(&peer_snapshots, rng, 0.40, tick);
     let mut all_snapshots = peer_snapshots.clone();
     all_snapshots.push(my_vocab.words());
     for &(ki, _) in &share_targets {
         organisms[ki]
-            .vocabulary
+            .heritage
+            .speech()
             .converge_with(&all_snapshots, rng, 0.40, tick);
     }
 }

@@ -16,7 +16,7 @@ pub(crate) fn collect(ctx: &mut ActionCtx, species: Option<AnimalKind>) -> f32 {
     let pick = ctx
         .sim
         .wildlife
-        .animals
+        .animals()
         .iter()
         .enumerate()
         .filter(|(_, a)| {
@@ -37,7 +37,7 @@ pub(crate) fn collect(ctx: &mut ActionCtx, species: Option<AnimalKind>) -> f32 {
     let Some(i) = pick else {
         return 0.;
     };
-    let a = &mut ctx.sim.wildlife.animals[i];
+    let a = &mut ctx.sim.wildlife.animals_mut()[i];
     a.milk_collected = true;
     let cow = a.kind == AnimalKind::Cow;
     ctx.org_mut().inv_food += 1;

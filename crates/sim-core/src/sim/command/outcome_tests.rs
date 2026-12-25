@@ -19,7 +19,7 @@ fn people_at(sim: &mut Simulation, who: &[(f32, f32, f32)]) {
 fn healing_a_well_crowd_says_no_one_was_hurt() {
     let mut sim = Simulation::new(21);
     people_at(&mut sim, &[(60.0, 60.0, 1.0), (61.0, 60.0, 1.0)]);
-    sim.wildlife.animals.clear();
+    sim.wildlife.clear_animals();
     let outcome = sim.apply_command_json_reported(r#"{"cmd":"heal","x":60.0,"y":60.0,"radius":4.0}"#);
     assert_eq!(outcome.code, "none_hurt", "nobody here needed healing");
     assert_eq!(outcome.count, 0);
@@ -59,13 +59,13 @@ fn healing_one_person_names_them() {
 fn healing_only_animals_in_reach_says_they_were_fed() {
     let mut sim = Simulation::new(21);
     people_at(&mut sim, &[]);
-    for a in sim.wildlife.animals.iter_mut() {
+    for a in sim.wildlife.animals_mut().iter_mut() {
         a.alive = false;
     }
     let mut animal =
         crate::organism::animal::Animal::new(9_001, 60.0, 60.0, crate::organism::animal::AnimalKind::Deer);
     animal.energy = 0.2;
-    sim.wildlife.animals.push(animal);
+    sim.wildlife.release(animal);
     let outcome = sim.apply_command_json_reported(r#"{"cmd":"heal","x":60.0,"y":60.0,"radius":4.0}"#);
     assert!(outcome.applied);
     assert_eq!(
@@ -73,7 +73,7 @@ fn healing_only_animals_in_reach_says_they_were_fed() {
         "the animal was fed, and nobody was in reach"
     );
     assert_eq!(outcome.count, 1);
-    assert_eq!(sim.wildlife.animals.last().unwrap().energy, 1.0);
+    assert_eq!(sim.wildlife.animals().last().unwrap().energy, 1.0);
 }
 
 #[test]
@@ -132,11 +132,11 @@ fn the_outcome_is_sent_as_json_with_its_fields() {
 fn a_well_crowd_with_a_hungry_beast_reports_the_beast_fed() {
     let mut sim = Simulation::new(21);
     people_at(&mut sim, &[(60.0, 60.0, 1.0)]);
-    sim.wildlife.animals.clear();
+    sim.wildlife.clear_animals();
     let mut deer =
         crate::organism::animal::Animal::new(9_002, 61.0, 60.0, crate::organism::animal::AnimalKind::Deer);
     deer.energy = 0.2;
-    sim.wildlife.animals.push(deer);
+    sim.wildlife.release(deer);
     let outcome = sim.apply_command_json_reported(r#"{"cmd":"heal","x":60.0,"y":60.0,"radius":4.0}"#);
     assert!(outcome.applied);
     assert_eq!(

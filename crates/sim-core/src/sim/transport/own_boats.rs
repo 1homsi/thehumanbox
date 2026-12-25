@@ -53,7 +53,7 @@ fn family(o: &Organism, keeper: &str) -> bool {
 /// Widest water this person crosses in a raft or a canoe.
 fn range(o: &Organism, raft: bool) -> i32 {
     let hull = if raft { RAFT_RANGE } else { CANOE_RANGE };
-    let paddle = o.discoveries.contains("paddle");
+    let paddle = o.knowledge.discoveries().contains("paddle");
     hull + if paddle { PADDLE_RANGE } else { 0 }
 }
 
@@ -164,7 +164,7 @@ impl Simulation {
             keeper: Some(keeper),
         });
         self.transport.next_vehicle_id += 1;
-        self.nature.waters.stats.boats_made += 1;
+        self.nature.waters_mut().stats.boats_made += 1;
         true
     }
 
@@ -197,8 +197,8 @@ impl Simulation {
             return false;
         }
         let here = (o.x as i32, o.y as i32);
-        let raft = !o.discoveries.contains("canoe");
-        if raft && !o.discoveries.contains("raft") {
+        let raft = !o.knowledge.discoveries().contains("canoe");
+        if raft && !o.knowledge.discoveries().contains("raft") {
             return false;
         }
         let Some(goal) = bound_for(o) else {
@@ -269,14 +269,14 @@ impl Simulation {
     pub(crate) fn own_boat_action(&mut self, idx: usize) -> Option<(usize, Option<String>, &'static str)> {
         let o = &self.organisms[idx];
         let here = (o.x as i32, o.y as i32);
-        if self.nature.weather.kind == 2
+        if self.nature.weather().kind == 2
             || matches!(o.age_stage(), AgeStage::Infant | AgeStage::Child)
             || o.mounted_vehicle.is_some()
             || o.water_ticks > 0
             || o.energy < 0.25
             || o.health < 0.35
             || o.fear_level > 0.6
-            || o.flood_escape.is_some()
+            || o.water.escape().is_some()
         {
             return None;
         }
@@ -314,7 +314,7 @@ impl Simulation {
         }
         if let Some(i) = passenger {
             self.organisms[i].think("a passenger in the boat", now);
-            self.nature.waters.stats.passengers += 1;
+            self.nature.waters_mut().stats.passengers += 1;
         }
         let o = &mut self.organisms[idx];
         o.energy -= 0.006 * width as f32;
@@ -325,7 +325,7 @@ impl Simulation {
         (v.x, v.y) = landing;
         v.ready_tick = now + 10 * width as u64;
         self.grid.leave_trail(landing.0, landing.1, TrailKind::Path, 0.8);
-        self.nature.waters.stats.boat_crossings += 1;
+        self.nature.waters_mut().stats.boat_crossings += 1;
         Some((22, Some("paddling across".into()), ORIGIN))
     }
 
@@ -374,7 +374,7 @@ impl Simulation {
             } else {
                 STORM_TAKES_CANOE
             };
-            let lost = self.nature.weather.kind == 2
+            let lost = self.nature.weather().kind == 2
                 && self.rng.random::<f32>() < crate::sim::pace::town_lod::chance(takes, beats);
             let alive = self.organisms.iter().find(|o| o.alive && o.id == keeper.id);
             if lost {
@@ -382,7 +382,7 @@ impl Simulation {
                     o.think("the storm took our boat", now);
                     o.log_event("lost a boat to a storm".into());
                 }
-                self.nature.waters.stats.boats_wrecked += 1;
+                self.nature.waters_mut().stats.boats_wrecked += 1;
                 self.transport.vehicles.remove(i);
                 continue;
             }
@@ -419,10 +419,10 @@ mod tests {
     /// for the far side.
     fn riverside(width: i32) -> Simulation {
         let mut sim = Simulation::new(42);
-        sim.wildlife.animals.clear();
+        sim.wildlife.clear_animals();
         sim.transport.vehicles.clear();
         sim.settlements.buildings.clear();
-        sim.nature.weather.kind = 0;
+        sim.nature.weather_mut().kind = 0;
         sim.tick_count = 1_000;
         for y in 80..=120 {
             for x in 80..=130 {
@@ -477,7 +477,7 @@ mod tests {
         for (wood, knows, crosses) in [(1, true, true), (0, true, false), (1, false, false)] {
             let mut sim = riverside(2);
             let o = &mut sim.organisms[0];
-            o.discoveries = Default::default();
+            *o.knowledge.discoveries_mut() = Default::default();
             o.inv_wood = wood;
             if knows {
                 o.discover("raft");
@@ -497,7 +497,7 @@ mod tests {
     fn a_boat_waits_out_a_storm_and_does_not_reach_across_a_lake() {
         let mut sim = riverside(3);
         assert!(sim.leave_boat(0, false));
-        sim.nature.weather.kind = 2;
+        sim.nature.weather_mut().kind = 2;
         assert!(sim.own_boat_action(0).is_none(), "nobody paddles in a storm");
         let mut lake = riverside(9);
         assert!(!lake.leave_boat(0, false), "no far bank to reach");
@@ -525,7 +525,7 @@ mod tests {
         sim.tick_own_boats();
         let keeper = sim.transport.vehicles[0].keeper.clone().expect("still kept");
         assert_eq!(keeper.id, sim.organisms[1].id.to_string());
-        sim.nature.weather.kind = 2;
+        sim.nature.weather_mut().kind = 2;
         for _ in 0..400 {
             sim.tick_count += LOOK_AFTER_EVERY;
             sim.transport.vehicles.iter_mut().for_each(|v| {
@@ -536,7 +536,7 @@ mod tests {
             sim.tick_own_boats();
         }
         assert!(sim.transport.vehicles.is_empty(), "no boat outlasts every storm");
-        assert_eq!(sim.nature.waters.stats.boats_wrecked, 1);
+        assert_eq!(sim.nature.waters().stats.boats_wrecked, 1);
     }
 
     #[test]
@@ -556,7 +556,7 @@ mod tests {
         for (width, paddle, crosses) in [(5, true, true), (5, false, false), (7, true, false)] {
             let mut sim = riverside(width);
             let o = &mut sim.organisms[0];
-            o.discoveries = Default::default();
+            *o.knowledge.discoveries_mut() = Default::default();
             o.discover("canoe");
             o.inv_wood = 1;
             if paddle {
@@ -612,6 +612,6 @@ mod tests {
         sim.transport.vehicles[1].occupants.pop();
         assert!(sim.own_boat_action(0).is_some());
         assert_eq!(sim.organisms[1].x, 99.0, "the child stays aboard the ferry");
-        assert_eq!(sim.nature.waters.stats.passengers, 0);
+        assert_eq!(sim.nature.waters().stats.passengers, 0);
     }
 }

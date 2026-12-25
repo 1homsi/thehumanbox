@@ -112,7 +112,7 @@ fn main() {
                 row(
                     name,
                     sim.wildlife
-                        .animals
+                        .animals()
                         .iter()
                         .filter(|a| a.alive && kinds.contains(&a.kind))
                         .count() as f64,

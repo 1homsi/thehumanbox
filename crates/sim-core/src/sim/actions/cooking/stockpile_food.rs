@@ -1,7 +1,7 @@
 use super::super::ctx::ActionCtx;
 use crate::organism::organism::Organism;
-use crate::sim::economy::village_stores::GRANARY_CAP;
 use crate::sim::settlements::buildings::{BuildingKind, BuildingList};
+use crate::sim::settlements::village_stores::GRANARY_CAP;
 
 const PACK_RESERVE: u8 = 2;
 
@@ -53,9 +53,9 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
 mod tests {
     use super::*;
     use crate::sim::actions::try_apply;
-    use crate::sim::economy::village_stores::ration;
     use crate::sim::farming::village_fields::Tribe;
     use crate::sim::settlements::buildings::Building;
+    use crate::sim::settlements::village_stores::ration;
     use crate::sim::simulation::Simulation;
     use crate::sim::spatial::SpatialIndex;
 

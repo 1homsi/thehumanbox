@@ -1,5 +1,5 @@
 use super::super::ctx::ActionCtx;
-use crate::sim::economy::trade_routes::establish_route;
+use crate::sim::adapters::economy::establish_route;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let partners = super::super::deterministic_foreign_partners(ctx);

@@ -1,14 +1,48 @@
+use super::ports::*;
 use serde::{Deserialize, Serialize};
 
 use crate::hashing::{FxHashMap, FxHashSet};
 use crate::sim::cosmos::DAY_LENGTH;
-use crate::sim::nature::world_events::push_event;
-use crate::sim::settlements::migration::Migration;
-use crate::sim::settlements::town::{town_residents, Town};
-use crate::sim::settlements::town_roles::TownRole;
-use crate::sim::simulation::Simulation;
-use crate::world::grid::{WorldGrid, ROAD_NONE};
-use crate::world::tiles::{Biome, Tile};
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MigrationCause {
+    #[default]
+    Famine,
+    War,
+    Settlement,
+    Work,
+}
+
+impl MigrationCause {
+    pub fn name(self) -> &'static str {
+        match self {
+            MigrationCause::Famine => "famine",
+            MigrationCause::War => "war",
+            MigrationCause::Settlement => "settlement",
+            MigrationCause::Work => "work",
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Migration {
+    pub id: u32,
+    pub lineage: String,
+    pub cause: MigrationCause,
+    pub members: Vec<String>,
+    pub from_town: u32,
+    pub to_town: u32,
+    pub host: String,
+    pub from: [i32; 2],
+    pub to: [i32; 2],
+    pub path: Vec<[i32; 2]>,
+    pub departed: u64,
+    pub tries: u8,
+}
+
+use crate::world::tiles::Tile;
 
 pub const LAND_STEP: u64 = DAY_LENGTH;
 const LAND_PHASE: u64 = DAY_LENGTH / 3;
@@ -132,18 +166,16 @@ fn chebyshev(a: [i32; 2], b: [i32; 2]) -> i32 {
     (a[0] - b[0]).abs().max((a[1] - b[1]).abs())
 }
 
-pub(crate) fn tick_forests(sim: &mut Simulation) {
-    use rand::RngExt;
-    let residents = town_residents(sim);
+pub(crate) fn tick_forests(sim: &mut impl Countryside) {
+    let residents = sim.residents();
     let mut towns: Vec<(u32, [i32; 2], TownRole)> = sim
-        .settlements
-        .towns
+        .towns()
         .iter()
-        .filter(|t| residents.get(&t.id).copied().unwrap_or(0) >= CLEAR_PEOPLE)
-        .map(|t| (t.id, t.center, t.role))
+        .filter(|t| residents.get(&t.id()).copied().unwrap_or(0) >= CLEAR_PEOPLE)
+        .map(|t| (t.id(), t.center(), t.role()))
         .collect();
     towns.sort_unstable_by_key(|t| t.0);
-    let now = sim.tick_count;
+    let now = sim.tick();
     for (_, [cx, cy], role) in towns {
         let (reach, cap) = if role == TownRole::Timber {
             (TIMBER_REACH, TIMBER_PER_PASS)
@@ -157,37 +189,38 @@ pub(crate) fn tick_forests(sim: &mut Simulation) {
                     break 'scan;
                 }
                 let (x, y) = (cx + dx, cy + dy);
-                if !WorldGrid::in_bounds(x, y) {
+                if !Map::in_bounds(x, y) {
                     continue;
                 }
-                let biome = sim.grid.biome_at(x, y);
-                if biome.wooded() && sim.rng.random::<f32>() < CLEAR_CHANCE {
-                    let i = WorldGrid::idx(x, y);
-                    sim.grid.biome[i] = Biome::Grassland as u8;
-                    sim.farming.land.cleared.push(ClearedForest {
+                let biome = sim.soil().biome_at(x, y);
+                if matches!(biome, Biome::Forest | Biome::Taiga | Biome::Jungle) && sim.roll() < CLEAR_CHANCE
+                {
+                    let i = Map::idx(x, y);
+                    sim.soil_mut().change_biome(i, Biome::Grassland as u8);
+                    sim.fields_mut().land.cleared.push(ClearedForest {
                         at: [x, y],
                         biome: biome as u8,
                         tick: now,
                     });
-                    sim.farming.land.stats.forest_cleared += 1;
+                    sim.fields_mut().land.stats.forest_cleared += 1;
                     cleared += 1;
                 }
             }
         }
     }
-    if sim.farming.land.cleared.len() > MAX_CLEARED {
-        let extra = sim.farming.land.cleared.len() - MAX_CLEARED;
-        sim.farming.land.cleared.drain(..extra);
+    if sim.fields().land.cleared.len() > MAX_CLEARED {
+        let extra = sim.fields().land.cleared.len() - MAX_CLEARED;
+        sim.fields_mut().land.cleared.drain(..extra);
     }
 }
 
-fn covered_tiles(sim: &Simulation) -> FxHashSet<(i32, i32)> {
+fn covered_tiles(sim: &Turn<'_, impl Countryside>) -> FxHashSet<(i32, i32)> {
     let mut covered = FxHashSet::default();
-    for b in &sim.settlements.buildings {
+    for b in sim.world.buildings() {
         let (w, h) = b.footprint();
         for dy in 0..i32::from(h) {
             for dx in 0..i32::from(w) {
-                covered.insert((b.x + dx, b.y + dy));
+                covered.insert((b.x() + dx, b.y() + dy));
             }
         }
     }
@@ -197,7 +230,7 @@ fn covered_tiles(sim: &Simulation) -> FxHashSet<(i32, i32)> {
     covered
 }
 
-impl Simulation {
+impl<W: Countryside> Turn<'_, W> {
     pub(crate) fn tick_land_memory(&mut self) {
         for _ in 0..crate::sim::beat::beats(self.tick_count, LAND_STEP, LAND_PHASE) {
             self.land_memory_day();
@@ -205,7 +238,7 @@ impl Simulation {
     }
 
     fn land_memory_day(&mut self) {
-        let emissions = self.nature.smog.iter().map(|s| s.strength).sum::<f32>();
+        let emissions = self.world.emissions();
         // Approach the current emissions target over many seasons. Clean
         // technology allows the anomaly to decay on the same time scale.
         let target = (emissions * 4.).clamp(0., 250.) as u16;
@@ -218,9 +251,7 @@ impl Simulation {
             old
         };
         if old < 100 && self.farming.land.warming >= 100 {
-            push_event(
-                &mut self.events,
-                self.tick_count,
+            self.world.event(
                 "milestone",
                 "Climate",
                 "industrial haze has warmed the seasons by one degree",
@@ -239,25 +270,27 @@ impl Simulation {
             if ruin.stage(now) != 2 {
                 continue;
             }
-            let Some(scholar) = self.organisms.iter_mut().find(|o| {
-                o.alive
-                    && o.specialty.as_deref() == Some("scholar")
-                    && chebyshev(ruin.center, [o.x as i32, o.y as i32]) <= 4
+            let Some(i) = self.world.people().iter().position(|o| {
+                o.alive()
+                    && o.specialty() == Some("scholar")
+                    && chebyshev(ruin.center, [o.x() as i32, o.y() as i32]) <= 4
             }) else {
                 continue;
             };
+            let scholar = &mut self.world.people_mut()[i];
             let key = format!("survey:{}:{}", ruin.id, ruin.abandoned_tick);
-            if !scholar.attributes.insert(key) {
+            if !scholar.survey(key) {
                 continue;
             }
             let story = format!(
                 "traced the foundations of {} and recovered the town's name",
                 ruin.name
             );
-            scholar.literacy = (scholar.literacy + 0.03).min(1.);
-            scholar.log_life_rel(now, "learned", story.clone(), None, None);
+            scholar.read(0.03, 1.);
+            scholar.learned(now, story.clone());
             scholar.think("reading the old stones", now);
-            push_event(&mut self.events, now, "milestone", &scholar.name, &story);
+            let who = scholar.name().to_owned();
+            self.world.event("milestone", &who, &story);
         }
     }
 
@@ -266,10 +299,10 @@ impl Simulation {
             return;
         }
         let now = self.tick_count;
-        let centres: Vec<[i32; 2]> = self.settlements.towns.iter().map(|t| t.center).collect();
+        let centres: Vec<[i32; 2]> = self.world.towns().iter().map(|t| t.center()).collect();
         let covered = covered_tiles(self);
         let mut regrown = 0;
-        let grid = &mut self.grid;
+        let grid = self.world.soil_mut();
         self.farming.land.cleared.retain(|c| {
             if now.saturating_sub(c.tick) < REGROW_TICKS
                 || centres.iter().any(|&t| chebyshev(t, c.at) <= REGROW_CLEAR)
@@ -283,31 +316,31 @@ impl Simulation {
             if covered.contains(&(x, y)) || grid.road_at(x, y) != ROAD_NONE {
                 return true;
             }
-            grid.biome[WorldGrid::idx(x, y)] = c.biome;
+            grid.change_biome(Map::idx(x, y), c.biome);
             regrown += 1;
             false
         });
         self.farming.land.stats.forest_regrown += regrown;
     }
 
-    pub(crate) fn note_abandoned_towns(&mut self, dropped: &[Town]) {
+    pub(crate) fn note_abandoned_towns(&mut self, dropped: &[impl Village]) {
         let now = self.tick_count;
         for town in dropped {
-            if !town.planned || now.saturating_sub(town.founded_tick) < RUIN_MIN_AGE {
+            if !town.planned() || now.saturating_sub(town.founded_tick()) < RUIN_MIN_AGE {
                 continue;
             }
-            let name = self.tribe_name(&town.lineage);
+            let name = self.world.tribe_name(&town.lineage());
             self.farming.land.ruins.push(TownRuin {
-                id: town.id,
-                lineage: town.lineage.to_string(),
+                id: town.id(),
+                lineage: town.lineage().to_string(),
                 name: name.clone(),
-                center: town.center,
+                center: town.center(),
                 abandoned_tick: now,
-                role: town.role,
+                role: town.role(),
             });
             self.farming.land.stats.towns_abandoned += 1;
             let detail = format!("\u{1F3DA}\u{FE0F} A town of the {name} stands empty.");
-            push_event(&mut self.events, now, "milestone", &name, &detail);
+            self.world.event("milestone", &name, &detail);
         }
         if self.farming.land.ruins.len() > MAX_RUINS {
             let extra = self.farming.land.ruins.len() - MAX_RUINS;
@@ -327,8 +360,7 @@ impl Simulation {
             .min_by_key(|(_, key)| *key)?;
         let ruin = self.farming.land.ruins.remove(i);
         self.farming.land.stats.ruins_resettled += 1;
-        let now = self.tick_count;
-        let name = self.tribe_name(lineage);
+        let name = self.world.tribe_name(lineage);
         let detail = if ruin.lineage == lineage {
             format!("\u{1F3D7}\u{FE0F} The {name} came back to their old town and built it up again.")
         } else {
@@ -337,7 +369,7 @@ impl Simulation {
                 ruin.name
             )
         };
-        push_event(&mut self.events, now, "milestone", &name, &detail);
+        self.world.event("milestone", &name, &detail);
         Some(ruin.center)
     }
 
@@ -352,22 +384,23 @@ impl Simulation {
             .ruins
             .iter()
             .filter_map(|r| {
-                self.settlements
-                    .towns
+                self.world
+                    .towns()
                     .iter()
-                    .filter(|t| chebyshev(t.center, r.center) <= LIVED_IN)
-                    .min_by_key(|t| (chebyshev(t.center, r.center), t.id))
-                    .map(|t| (t.lineage.to_string(), r.center))
+                    .filter(|t| chebyshev(t.center(), r.center) <= LIVED_IN)
+                    .min_by_key(|t| (chebyshev(t.center(), r.center), t.id()))
+                    .map(|t| (t.lineage().to_string(), r.center))
             })
             .collect();
         for (lineage, at) in lived_in {
             self.resettle_ruin(&lineage, at);
         }
         let living: FxHashSet<&str> = self
-            .organisms
+            .world
+            .people()
             .iter()
-            .filter(|o| o.alive)
-            .map(|o| o.lineage_id.as_str())
+            .filter(|o| o.alive())
+            .map(|o| o.lineage_id().as_str())
             .collect();
         let mut gone: Vec<TownRuin> = Vec::new();
         self.farming.land.ruins.retain(|r| {
@@ -382,25 +415,28 @@ impl Simulation {
             return;
         }
         let mut cleared: FxHashMap<usize, ()> = FxHashMap::default();
-        for (i, b) in self.settlements.buildings.iter().enumerate() {
-            let dead = b.owner_lineage.as_deref().is_none_or(|l| !living.contains(l));
-            if b.is_ruined() && dead && gone.iter().any(|r| chebyshev(r.center, [b.x, b.y]) <= RUIN_REACH) {
+        for (i, b) in self.world.buildings().iter().enumerate() {
+            let dead = b.owner().as_deref().is_none_or(|l| !living.contains(l));
+            if b.ruined()
+                && dead
+                && gone
+                    .iter()
+                    .any(|r| chebyshev(r.center, [b.x(), b.y()]) <= RUIN_REACH)
+            {
                 cleared.insert(i, ());
             }
         }
         if !cleared.is_empty() {
             let mut i = 0;
-            self.settlements.buildings.retain(|_| {
+            self.world.retain_buildings(|| {
                 i += 1;
                 !cleared.contains_key(&(i - 1))
             });
-            self.settlements.building_state_revision =
-                self.settlements.building_state_revision.wrapping_add(1);
         }
         for r in gone {
             self.farming.land.stats.ruins_overgrown += 1;
             let detail = format!("\u{1F33F} Grass has grown over the old town of the {}.", r.name);
-            push_event(&mut self.events, now, "life", &r.name, &detail);
+            self.world.event("life", &r.name, &detail);
         }
     }
 }

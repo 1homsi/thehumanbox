@@ -80,7 +80,7 @@ impl Simulation {
                             <= t.members.len() / 2
                         && !self
                             .war
-                            .diplomacy
+                            .diplomacy()
                             .wars
                             .iter()
                             .any(|w| w.active() && w.opposes(lineage, l))
@@ -282,13 +282,13 @@ mod tests {
     fn host_consent_and_food_security_are_required() {
         let mut s = world();
         for o in &mut s.organisms {
-            o.lineage_attitudes.insert("last".into(), -0.8);
+            o.conflict.feel("last".into(), -0.8);
         }
         s.organisms.push(person("guest", "last", 60., Sex::Male));
         s.tick_refugees();
         assert!(s.events.is_empty());
         for o in &mut s.organisms[..8] {
-            o.lineage_attitudes.clear();
+            o.conflict.forget_all();
             o.energy = 0.2;
         }
         s.tick_refugees();
@@ -314,7 +314,7 @@ mod tests {
         let mut sim = world();
         for id in ["a", "b"] {
             let mut o = person(id, "last", 60.0, Sex::Male);
-            o.lineage_attitudes.insert("host".into(), -0.8);
+            o.conflict.feel("host".into(), -0.8);
             sim.organisms.push(o);
         }
         sim.tick_refugees();

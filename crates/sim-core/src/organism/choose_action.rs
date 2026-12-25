@@ -364,7 +364,7 @@ impl Organism {
             !deep && route.steps.len() > route.next && self.water_ticks <= CROSSING_PATIENCE
         };
         // Someone who saw a drowning gets out of the water sooner.
-        let water_wary = self.lessons.heeds(Lesson::Water);
+        let water_wary = self.knowledge.lessons().heeds(Lesson::Water);
         if grid.is_wet(tile, ix, iy)
             && !crossing
             && ((deep && self.hydration >= 0.75 - 0.35 * water_wary)
@@ -384,11 +384,12 @@ impl Organism {
         }
 
         // Fear makes people keep further from fire, and so does having seen someone burn.
-        let flee_r = (2.0 + 2.0 * self.traits.fear + 2.0 * self.lessons.heeds(Lesson::Fire)) as i32;
+        let flee_r =
+            (2.0 + 2.0 * self.traits.fear + 2.0 * self.knowledge.lessons().heeds(Lesson::Fire)) as i32;
         let fire_tile = self.nearest_visible(grid, Tile::Fire, flee_r);
         // By night a fire is for warmth, unless they have seen someone burn.
-        let fire_dangerous =
-            tile == Tile::Fire || (fire_tile.is_some() && (!night || self.lessons.heeds(Lesson::Fire) > 0.0));
+        let fire_dangerous = tile == Tile::Fire
+            || (fire_tile.is_some() && (!night || self.knowledge.lessons().heeds(Lesson::Fire) > 0.0));
         let critical = self.energy < 0.2 || self.hydration < 0.2;
         // Heat hurts only on the fire itself. A hungry person turns back from a
         // fire's ring only when standing on the fire: turning back at the edge of
@@ -397,7 +398,7 @@ impl Organism {
         if !critical && fire_dangerous && (tile == Tile::Fire || !hungry) {
             set_thought!("heat dangerous");
             if let Some((fx, fy)) = fire_tile {
-                if !night || self.lessons.heeds(Lesson::Fire) > 0.0 {
+                if !night || self.knowledge.lessons().heeds(Lesson::Fire) > 0.0 {
                     let tdx = ix - fx;
                     let tdy = iy - fy;
                     return (self.toward((ix + tdx * 3, iy + tdy * 3), grid), thought);
@@ -891,7 +892,7 @@ impl Organism {
                 }
             }
             // Someone who saw a death by hunger eats sooner and goes further for it.
-            let hunger_wary = self.lessons.heeds(Lesson::Hunger);
+            let hunger_wary = self.knowledge.lessons().heeds(Lesson::Hunger);
             if self.energy < 0.78 + 0.12 * hunger_wary && self.energy > 0.42 {
                 if let Some(v) = self.nearest_visible(grid, Tile::Food, 8) {
                     let dist = (v.0 - ix).abs() + (v.1 - iy).abs();
@@ -901,7 +902,7 @@ impl Organism {
                 }
             }
             // And one who saw a death by thirst drinks sooner and goes further for it.
-            let thirst_wary = self.lessons.heeds(Lesson::Thirst);
+            let thirst_wary = self.knowledge.lessons().heeds(Lesson::Thirst);
             if self.hydration < 0.82 + 0.1 * thirst_wary && self.hydration > 0.45 {
                 if let Some(source) = self.drinks_here(grid) {
                     set_thought!(at_the_water(source));
@@ -958,9 +959,9 @@ impl Organism {
                     }
                 }
             }
-            let has_blade = self.discoveries.has(Hot::StoneTools)
-                || self.discoveries.has(Hot::Axe)
-                || self.discoveries.has(Hot::ToolMaking);
+            let has_blade = self.knowledge.discoveries().has(Hot::StoneTools)
+                || self.knowledge.discoveries().has(Hot::Axe)
+                || self.knowledge.discoveries().has(Hot::ToolMaking);
             if has_blade
                 && !journeying
                 && self.inv_wood < 3
@@ -1018,7 +1019,7 @@ impl Organism {
                     errand!(Purpose::Stone, t, 1, Some(29), "heading to the quarry");
                 }
             }
-            if self.discoveries.has(Hot::Forestry)
+            if self.knowledge.discoveries().has(Hot::Forestry)
                 && !journeying
                 && self.inv_wood == 0
                 && dist_home < 8.0
@@ -1526,9 +1527,9 @@ impl Organism {
                 return (148, thought);
             }
 
-            let has_blade = self.discoveries.has(Hot::Knife)
-                || self.discoveries.has(Hot::Axe)
-                || self.discoveries.has(Hot::Spear);
+            let has_blade = self.knowledge.discoveries().has(Hot::Knife)
+                || self.knowledge.discoveries().has(Hot::Axe)
+                || self.knowledge.discoveries().has(Hot::Spear);
             if has_blade
                 && self.boredom > 0.50
                 && self.near_shelter(grid, buildings)

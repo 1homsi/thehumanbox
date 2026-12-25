@@ -18,7 +18,7 @@ use crate::organism::animal::AnimalKind;
 use crate::organism::gear::Gear;
 use crate::organism::skills::Skill;
 use crate::sim::cosmos::DAY_LENGTH;
-use crate::sim::economy::village_stores;
+use crate::sim::settlements::village_stores;
 use crate::sim::simulation::Simulation;
 use crate::sim::tribes::government::LawKind;
 use crate::world::tiles::Tile;
@@ -201,7 +201,7 @@ impl Simulation {
     fn field_to_work(&self, idx: usize, lineage: &str, from: (i32, i32)) -> Option<((i32, i32), bool)> {
         let tick = self.tick_count;
         self.farming
-            .farms
+            .farms()
             .iter()
             .filter(|f| f.owner_lineage == lineage && !f.harvested && !f.withered)
             .map(|f| ((f.x, f.y), f.is_mature(tick)))
@@ -228,7 +228,7 @@ impl Simulation {
             Skill::Foraging => self.nearest_tile(from, Tile::Food, WORK_REACH),
             Skill::Hunting => self
                 .wildlife
-                .animals
+                .animals()
                 .iter()
                 .filter(|a| a.alive && a.bonded_org.is_none() && !a.away)
                 .filter(|a| {
@@ -708,7 +708,7 @@ mod tests {
     fn shore() -> Simulation {
         let mut sim = Simulation::new(77);
         sim.organisms.truncate(1);
-        sim.wildlife.animals.clear();
+        sim.wildlife.clear_animals();
         for x in 80..=125 {
             for y in 80..=120 {
                 sim.grid
@@ -779,11 +779,9 @@ mod tests {
         let mut sim = shore();
         sim.tick_count = morning(0);
         sim.wildlife
-            .animals
-            .push(Animal::new(0, 102., 100., AnimalKind::Rabbit));
+            .release(Animal::new(0, 102., 100., AnimalKind::Rabbit));
         sim.wildlife
-            .animals
-            .push(Animal::new(1, 106., 100., AnimalKind::Rabbit));
+            .release(Animal::new(1, 106., 100., AnimalKind::Rabbit));
         sim.organisms[0].skills.set(Skill::Hunting, 1.);
         sim.assign_daily_work(0);
         assert_eq!(sim.organisms[0].work.unwrap().spot, (102, 100));
@@ -1012,7 +1010,7 @@ mod tests {
         let mut sim = shore();
         let lineage = sim.organisms[0].lineage_id;
         sim.tick_count = morning(0);
-        sim.farming.farms.push(Farm {
+        sim.farming.open_plot(Farm {
             id: 1,
             x: 96,
             y: 100,
@@ -1039,7 +1037,7 @@ mod tests {
         let mut sim = shore();
         let lineage = sim.organisms[0].lineage_id;
         sim.tick_count = morning(0);
-        sim.farming.farms.push(Farm {
+        sim.farming.open_plot(Farm {
             id: 1,
             x: 96,
             y: 100,
@@ -1071,7 +1069,7 @@ mod tests {
         sim.organisms[0].inv_food = 255;
         sim.organisms[0].skills.set(Skill::Farming, 0.8);
         sim.tick_count = morning(0);
-        sim.farming.farms.push(Farm {
+        sim.farming.open_plot(Farm {
             id: 1,
             x: 96,
             y: 100,

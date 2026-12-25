@@ -87,7 +87,8 @@ fn entry(id: &str, relation: &'static str, found: Option<&Organism>) -> FamilyWo
             vocabulary: FAMILY_WORD_CONCEPTS
                 .iter()
                 .filter_map(|&concept| {
-                    o.vocabulary
+                    o.heritage
+                        .vocabulary()
                         .known_word(concept)
                         .map(|word| (concept.to_string(), word.to_string()))
                 })
@@ -137,7 +138,7 @@ mod tests {
             .iter()
             .map(|(c, w)| (c.to_string(), w.to_string()))
             .collect();
-        o.vocabulary = Vocabulary::from_hashmap(&map);
+        o.heritage.adopt_words(Vocabulary::from_hashmap(&map));
         o
     }
 

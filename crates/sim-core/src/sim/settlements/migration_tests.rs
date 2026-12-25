@@ -30,7 +30,7 @@ fn world(tribes: &[(&str, usize, [i32; 2], u8)]) -> Simulation {
             o.home_y = o.y;
             o.inv_food = food;
             o.energy = if food == 0 { 0.3 } else { 0.9 };
-            o.lineage_attitudes.clear();
+            o.conflict.forget_all();
             i += 1;
         }
         sim.tribes
@@ -44,18 +44,19 @@ fn world(tribes: &[(&str, usize, [i32; 2], u8)]) -> Simulation {
         }
     }
     sim.settlements.towns.clear();
-    sim.economy.caravans.clear();
-    sim.war.treaties.clear();
-    sim.war.battles.clear();
+    sim.economy.clear_caravans();
+    sim.war.clear_treaties();
+    sim.war.clear_battles();
     sim.settlements.buildings.clear();
     sim.transport.road_net = Default::default();
-    sim.war.diplomacy = Default::default();
-    sim.farming.land = Default::default();
+    *sim.war.scenario() = Default::default();
+    sim.tribes.crowns = Default::default();
+    *sim.farming.land_mut() = Default::default();
     sim
 }
 
 fn nation(sim: &mut Simulation, members: &[&str]) {
-    sim.war.diplomacy.nations.push(Nation {
+    sim.tribes.crowns.nations.push(Nation {
         id: 1,
         name: "Ovarra".into(),
         capital: 2,
@@ -75,8 +76,8 @@ fn pass(sim: &mut Simulation, n: u64) {
 }
 
 fn arrive(sim: &mut Simulation) {
-    let to = sim.farming.land.migrations[0].to;
-    let members = sim.farming.land.migrations[0].members.clone();
+    let to = sim.farming.land().migrations[0].to;
+    let members = sim.farming.land().migrations[0].members.clone();
     for o in sim
         .organisms
         .iter_mut()
@@ -95,8 +96,8 @@ fn a_starving_town_sends_a_group_down_the_road_to_a_fed_town_of_its_nation() {
     sim.settlements.towns = vec![town(1, "hungry", [100, 100]), town(2, "fed", [140, 100])];
     nation(&mut sim, &["fed", "hungry"]);
     pass(&mut sim, 2);
-    assert_eq!(sim.farming.land.migrations.len(), 1);
-    let m = sim.farming.land.migrations[0].clone();
+    assert_eq!(sim.farming.land().migrations.len(), 1);
+    let m = sim.farming.land().migrations[0].clone();
     assert_eq!((m.cause, m.from_town, m.to_town), (MigrationCause::Famine, 1, 2));
     assert_eq!(m.members.len(), 3);
     assert_eq!(m.path.first(), Some(&[100, 100]));
@@ -118,20 +119,20 @@ fn a_starving_town_sends_a_group_down_the_road_to_a_fed_town_of_its_nation() {
     assert_eq!(walking, 3, "the group sets out together");
     pass(&mut sim, 3);
     assert_eq!(
-        sim.farming.land.migrations.len(),
+        sim.farming.land().migrations.len(),
         1,
         "one group at a time from a town"
     );
     arrive(&mut sim);
-    assert!(sim.farming.land.migrations.is_empty());
+    assert!(sim.farming.land().migrations.is_empty());
     let joined = sim
         .organisms
         .iter()
         .filter(|o| m.members.iter().any(|v| o.id == *v) && o.lineage_id == "fed")
         .count();
     assert_eq!(joined, 3, "the nation takes them in");
-    assert_eq!(sim.farming.land.stats.welcomed, 1);
-    assert!(sim.war.diplomacy.relations.standing("hungry", "fed") > 0.2);
+    assert_eq!(sim.farming.land().stats.welcomed, 1);
+    assert!(sim.war.diplomacy().relations.standing("hungry", "fed") > 0.2);
     assert!(sim
         .events
         .iter()
@@ -144,7 +145,7 @@ fn a_poor_stranger_turns_refugees_away_and_they_make_camp_in_old_ruins() {
     let mut sim = world(&[("hungry", 9, [100, 100], 0), ("cold", 9, [140, 100], 4)]);
     sim.settlements.towns = vec![town(1, "hungry", [100, 100]), town(2, "cold", [140, 100])];
     sim.farming
-        .land
+        .land_mut()
         .ruins
         .push(crate::sim::farming::land_memory::TownRuin {
             id: 9,
@@ -153,14 +154,14 @@ fn a_poor_stranger_turns_refugees_away_and_they_make_camp_in_old_ruins() {
         });
     pass(&mut sim, 2);
     assert_eq!(
-        sim.farming.land.migrations.len(),
+        sim.farming.land().migrations.len(),
         1,
         "a stranger without a grudge is worth asking"
     );
     arrive(&mut sim);
-    assert_eq!(sim.farming.land.stats.turned_away, 1);
-    assert_eq!(sim.farming.land.stats.settled, 1);
-    assert!(sim.war.diplomacy.relations.standing("hungry", "cold") < 0.0);
+    assert_eq!(sim.farming.land().stats.turned_away, 1);
+    assert_eq!(sim.farming.land().stats.settled, 1);
+    assert!(sim.war.diplomacy().relations.standing("hungry", "cold") < 0.0);
     let members = sim
         .organisms
         .iter()
@@ -187,8 +188,8 @@ fn nobody_leaves_toward_enemies_or_a_town_out_of_reach() {
     ];
     sim.remember("hungry", "foe", MemoryKind::Raid, -0.5);
     pass(&mut sim, 2);
-    assert!(sim.farming.land.migrations.is_empty());
-    assert_eq!(sim.farming.land.stats.refugees, 0);
+    assert!(sim.farming.land().migrations.is_empty());
+    assert_eq!(sim.farming.land().stats.refugees, 0);
 }
 
 #[test]
@@ -202,8 +203,8 @@ fn settlement_requires_arrival_before_homes_move() {
         o.age = o.max_age / 2;
     }
     pass(&mut sim, 6);
-    assert_eq!(sim.farming.land.migrations.len(), 1);
-    let dest = sim.farming.land.migrations[0].to;
+    assert_eq!(sim.farming.land().migrations.len(), 1);
+    let dest = sim.farming.land().migrations[0].to;
     assert!(chebyshev(dest, [110, 120]) >= 34);
     assert!(sim
         .organisms
@@ -217,7 +218,7 @@ fn settlement_requires_arrival_before_homes_move() {
             .count()
             >= 6
     );
-    assert_eq!(sim.farming.land.stats.refugees, 0);
+    assert_eq!(sim.farming.land().stats.refugees, 0);
 }
 
 #[test]
@@ -241,7 +242,7 @@ fn an_open_forge_draws_a_worker_only_if_the_job_survives_the_trip() {
         forge.condition = 1.;
         sim.settlements.buildings.push(forge);
         pass(&mut sim, 3);
-        assert_eq!(sim.farming.land.migrations[0].cause, MigrationCause::Work);
+        assert_eq!(sim.farming.land().migrations[0].cause, MigrationCause::Work);
         assert_eq!(sim.organisms[0].home_x, 100.);
         if closed {
             sim.settlements.buildings.clear();
@@ -252,7 +253,7 @@ fn an_open_forge_draws_a_worker_only_if_the_job_survives_the_trip() {
             sim.organisms[0].specialty.as_deref(),
             if closed { None } else { Some("smith") }
         );
-        assert_eq!(sim.farming.land.stats.refugees, 0);
+        assert_eq!(sim.farming.land().stats.refugees, 0);
     }
 }
 
@@ -308,10 +309,10 @@ fn a_poor_applicant_gets_the_first_vacancy_in_a_slump() {
     b.town = Some(2);
     b.condition = 1.;
     s.settlements.buildings.push(b);
-    s.economy.labor.entry("oak".into()).or_default().recession = true;
+    s.economy.market_mut("oak").recession = true;
     pass(&mut s, 3);
     assert_eq!(
-        s.farming.land.migrations[0].members,
+        s.farming.land().migrations[0].members,
         vec![s.organisms[5].id.to_string()]
     );
     arrive(&mut s);
@@ -332,11 +333,11 @@ fn a_near_stranger_takes_people_in_when_no_road_leads_to_those_they_understand()
         .map(|(i, &(lineage, _, at, _))| town(i as u32 + 1, lineage, at))
         .collect();
     crate::sim::culture::tongues::speak_apart(&mut sim);
-    let words = sim.organisms[0].vocabulary.clone();
+    let words = sim.organisms[0].heritage.vocabulary().clone();
     for o in sim.organisms.iter_mut().filter(|o| o.lineage_id != "near") {
-        o.vocabulary = words.clone();
+        o.heritage.adopt_words(words.clone());
     }
     pass(&mut sim, 2);
-    assert_eq!(sim.farming.land.migrations.len(), 1);
-    assert_eq!(sim.farming.land.migrations[0].host, "near");
+    assert_eq!(sim.farming.land().migrations.len(), 1);
+    assert_eq!(sim.farming.land().migrations[0].host, "near");
 }

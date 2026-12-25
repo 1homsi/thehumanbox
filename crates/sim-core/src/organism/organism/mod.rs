@@ -1,21 +1,21 @@
 use super::traits::Traits;
-use super::vocabulary::Vocabulary;
+
 use crate::hashing::FxHashMap;
 use crate::hashing::FxHashMap as HashMap;
+pub use crate::sim::knowledge::discoveries::{
+    discovery_id, discovery_name, known_ids, Discoveries, DiscoveryMask, Hot, KnownBits, DISCOVERY_MASK_WORDS,
+};
 use crate::sim::settlements::buildings::BuildingList;
 use crate::world::{
     grid::{TrailKind, WorldGrid},
     tiles::Tile,
-};
-pub use discoveries::{
-    discovery_id, discovery_name, known_ids, Discoveries, DiscoveryMask, Hot, KnownBits, DISCOVERY_MASK_WORDS,
 };
 use rand::{Rng, RngExt};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 mod basics;
-mod discoveries;
+
 mod helpers;
 mod inner;
 mod json;
@@ -78,9 +78,7 @@ pub struct Organism {
     pub learning_trace: Vec<(String, u16)>,
 
     pub last_reproduced: u64,
-    pub last_challenged: u64,
-
-    pub lineage_attitudes: BTreeMap<crate::intern::Sym, f32>,
+    pub conflict: crate::sim::war::Conflict,
     pub org_trust: BTreeMap<String, f32>,
 
     pub traits: Traits,
@@ -89,18 +87,11 @@ pub struct Organism {
     pub carrying: u32,
     pub carrying_type: u8,
 
-    pub vocabulary: Vocabulary,
-    /// How well this person speaks languages other than their own, 0 to 1. A newcomer to a tribe has
-    /// that tribe's here too until they speak it (see `civ::society::tongues`).
-    pub tongues: BTreeMap<crate::intern::Sym, f32>,
-    /// Dead people normally lose their words when the world is saved. This
-    /// stays true for a parent who was never alive in this world, so a
-    /// child's word history can still read what they said.
-    pub remember_speech: bool,
+    pub heritage: crate::sim::culture::Heritage,
     pub last_story_tick: u64,
     pub bedtime_day: Option<u64>,
     pub life_log: VecDeque<LifeEvent>,
-    pub discoveries: Discoveries,
+    pub knowledge: crate::sim::knowledge::Learning,
 
     pub home_x: f32,
     pub home_y: f32,
@@ -108,14 +99,10 @@ pub struct Organism {
     pub home_style_seed: u32,
 
     pub is_elder: bool,
-    pub last_experiment_tick: u64,
-    pub tracking_lesson_day: Option<u64>,
+    pub hunting: crate::sim::wildlife::Hunting,
     pub winter_circle_day: Option<u64>,
     pub last_coat_tick: Option<u64>,
-    /// Water tile, placement tick and last inspection tick.
-    pub fishing_weir: Option<(i32, i32, u64, u64)>,
-    /// Where someone a flood caught is making for, until they stand on dry ground.
-    pub flood_escape: Option<(i32, i32)>,
+    pub water: crate::sim::nature::Watercraft,
     /// How well they swim, 0 to 1, from time spent in the water (see `simulation/swimming.rs`).
     pub swim: f32,
 
@@ -153,8 +140,6 @@ pub struct Organism {
     /// What last hurt this person, and when: a death is told by its true
     /// cause instead of every wound counting as combat. Runtime only.
     pub last_harm: Option<(Harm, u64)>,
-    /// Whose hand dealt that wound, when it was a person's. Runtime only.
-    pub last_blow: Option<crate::intern::Sym>,
     pub area_ticks: u32,
     pub last_area_cell: (i32, i32),
     pub wander_target: Option<(i32, i32)>,
@@ -195,8 +180,6 @@ pub struct Organism {
     pub inv_water: u8,
     pub inv_food: u8,
     pub inv_wood: u8,
-    /// One personal snare: site, placement tick, last inspection tick.
-    pub snare: Option<((i32, i32), u64, u64)>,
     pub inv_stone: u8,
 
     pub nursing_until: u64,
@@ -205,20 +188,12 @@ pub struct Organism {
     pub fetch_stone_until: u64,
 
     pub wealth: u32,
-    pub literacy: f32,
-    pub schooling_ticks: u32,
-    pub university_ticks: u32,
-    pub piety: f32,
     pub specialty: Option<String>,
     /// Practice in each trade this person has worked at, 0 to 1. Grows with
     /// every attempt at the trade's actions and is kept when they change job.
     pub practice: BTreeMap<String, f32>,
     /// What this person has learned to do by doing it or watching others (see `organism::skills`).
     pub skills: super::skills::Skills,
-    /// What the deaths they have seen taught them (see `organism::lessons`).
-    pub lessons: super::lessons::Lessons,
-    pub religion_id: Option<String>,
-    pub degrees: Vec<String>,
     pub tools: BTreeMap<String, u8>,
     /// Uses the piece of each kind of gear in hand has had (see `organism::gear`).
     pub gear_worn: [u8; super::gear::KINDS],
@@ -311,31 +286,26 @@ impl Organism {
             q_table: FxHashMap::default(),
             learning_trace: Vec::new(),
             last_reproduced: 0,
-            last_challenged: 0,
-            lineage_attitudes: BTreeMap::new(),
+            conflict: Default::default(),
             org_trust: BTreeMap::new(),
             traits,
             sickness: Default::default(),
             carrying: 0,
             carrying_type: 0,
-            vocabulary: Vocabulary::from_hashmap(&crate::hashing::FxHashMap::default()),
-            remember_speech: false,
+            heritage: Default::default(),
             last_story_tick: 0,
             bedtime_day: None,
             life_log: VecDeque::new(),
-            tongues: BTreeMap::new(),
-            discoveries: Discoveries::new(),
+            knowledge: Default::default(),
             home_x: x,
             home_y: y,
             home_furniture: Vec::new(),
             home_style_seed: 0,
             is_elder: false,
-            last_experiment_tick: 0,
-            tracking_lesson_day: None,
+            hunting: Default::default(),
             winter_circle_day: None,
             last_coat_tick: None,
-            fishing_weir: None,
-            flood_escape: None,
+            water: Default::default(),
             swim: 0.0,
             directive: String::new(),
             directive_until: 0,
@@ -360,7 +330,6 @@ impl Organism {
             sleep_debt: 0.0,
             water_ticks: 0,
             last_harm: None,
-            last_blow: None,
             area_ticks: 0,
             last_area_cell: (x as i32, y as i32),
             wander_target: None,
@@ -393,21 +362,13 @@ impl Organism {
             inv_water: 0,
             inv_food: 0,
             inv_wood: 0,
-            snare: None,
             inv_stone: 0,
             nursing_until: 0,
             fetch_stone_until: 0,
             wealth: 5,
-            literacy: 0.0,
-            schooling_ticks: 0,
-            university_ticks: 0,
-            piety: 0.0,
             specialty: None,
             practice: BTreeMap::new(),
             skills: Default::default(),
-            lessons: Default::default(),
-            religion_id: None,
-            degrees: Vec::new(),
             tools: BTreeMap::new(),
             gear_worn: [0; super::gear::KINDS],
             last_mark: None,

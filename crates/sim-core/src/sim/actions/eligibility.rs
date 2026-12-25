@@ -127,12 +127,12 @@ pub(super) fn qualifies(org: &crate::organism::organism::Organism, requirement: 
             requirement
                 .discoveries
                 .iter()
-                .all(|discovery| org.discoveries.contains(*discovery))
+                .all(|discovery| org.knowledge.discoveries().contains(*discovery))
         } else {
             requirement
                 .discoveries
                 .iter()
-                .any(|discovery| org.discoveries.contains(*discovery))
+                .any(|discovery| org.knowledge.discoveries().contains(*discovery))
         };
         passed_gates += usize::from(has_discoveries);
     }
@@ -147,7 +147,7 @@ pub(super) fn qualifies(org: &crate::organism::organism::Organism, requirement: 
 
     if requirement.min_literacy > 0.0 {
         active_gates += 1;
-        passed_gates += usize::from(org.literacy >= requirement.min_literacy);
+        passed_gates += usize::from(org.knowledge.literacy() >= requirement.min_literacy);
     }
 
     match requirement.mode {

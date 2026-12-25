@@ -29,9 +29,12 @@ fn lineage_era_does_not_regress_when_population_dips() {
         crate::organism::traits::Traits::default(),
     );
     survivor.alive = true;
-    survivor.discoveries.insert("fire".to_string());
-    survivor.discoveries.insert("stone_tools".to_string());
-    survivor.discoveries.insert("shelter".to_string());
+    survivor.knowledge.discoveries_mut().insert("fire".to_string());
+    survivor
+        .knowledge
+        .discoveries_mut()
+        .insert("stone_tools".to_string());
+    survivor.knowledge.discoveries_mut().insert("shelter".to_string());
     sim.organisms.push(survivor);
     sim.tribes
         .lineage_eras
@@ -70,7 +73,7 @@ fn prepare_atomic_population_gate_world(
         .filter(|org| org.alive && org.lineage_id == lineage_id)
     {
         for discovery in Era::Atomic.required_discoveries() {
-            org.discoveries.insert((*discovery).to_string());
+            org.knowledge.discoveries_mut().insert((*discovery).to_string());
         }
     }
 
@@ -229,9 +232,9 @@ fn twelve_hundred_tick_boundary_emits_only_real_technological_era_advances() {
 
     let mut sim = Simulation::new(0x7ec4);
     for org in sim.organisms.iter_mut().filter(|org| org.alive) {
-        org.discoveries.insert("fire".to_string());
-        org.discoveries.insert("stone_tools".to_string());
-        org.discoveries.insert("shelter".to_string());
+        org.knowledge.discoveries_mut().insert("fire".to_string());
+        org.knowledge.discoveries_mut().insert("stone_tools".to_string());
+        org.knowledge.discoveries_mut().insert("shelter".to_string());
     }
     prepare_technological_era_boundary(&mut sim, Era::PreStone);
 
@@ -284,7 +287,7 @@ fn one_tribe_knowing_everything_up_to(
     {
         for era in LADDER.iter().copied().filter(|era| *era <= top) {
             for discovery in era.required_discoveries() {
-                org.discoveries.insert((*discovery).to_string());
+                org.knowledge.discoveries_mut().insert((*discovery).to_string());
             }
         }
     }
@@ -384,7 +387,7 @@ fn a_tribe_past_its_stay_waits_for_the_next_eras_discoveries() {
         .filter(|org| org.alive && org.lineage_id == lineage_id)
     {
         for discovery in Era::Classical.required_discoveries() {
-            org.discoveries.insert((*discovery).to_string());
+            org.knowledge.discoveries_mut().insert((*discovery).to_string());
         }
     }
     sim.tribes.lineage_eras.insert(lineage_id, Era::Bronze);
@@ -631,7 +634,7 @@ fn every_post_space_era_requires_two_live_towns_and_reaches_the_frame() {
                     // Introduce discoveries only as needed. In particular, index
                     // three doesn't require the entire next tier here.
                     for org in sim.organisms.iter_mut().filter(|o| o.lineage_id == owner) {
-                        org.discoveries.insert(age.discovery.to_string());
+                        org.knowledge.discoveries_mut().insert(age.discovery.to_string());
                     }
                     if i == 4 {
                         sim.settlements.towns[1].planned = false;

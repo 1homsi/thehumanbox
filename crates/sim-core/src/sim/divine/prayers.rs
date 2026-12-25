@@ -187,7 +187,7 @@ impl Simulation {
             let share = |k: usize| k as f32 / n.people as f32;
             let beasts = self
                 .wildlife
-                .animals
+                .animals()
                 .iter()
                 .filter(|a| {
                     a.alive && !a.sleeping && a.kind.hostile() && (a.x - cx).det_hypot(a.y - cy) < 16.0
@@ -220,7 +220,7 @@ impl Simulation {
             consider((share(n.sick) - 0.25).max(0.0) * 3.0, PrayerKind::Sickness);
             consider((share(n.thirsty) - 0.3).max(0.0) * 2.5, PrayerKind::Thirst);
             consider((share(n.hungry) - 0.2).max(0.0) * 2.5, PrayerKind::Hunger);
-            let at_war = self.war.battles.iter().any(|b| {
+            let at_war = self.war.battles().iter().any(|b| {
                 b.ended_tick.is_none() && (b.attackers.contains(&lineage) || b.defenders.contains(&lineage))
             });
             consider(if at_war { 0.9 } else { 0.0 }, PrayerKind::Peace);
@@ -245,14 +245,14 @@ impl Simulation {
                 let room = self.shelter_room(&lineage, cx, cy);
                 if (room as f32) < n.people as f32 * 0.6 {
                     consider(
-                        if self.nature.hard_winter { 0.7 } else { 0.35 },
+                        if self.nature.hard_winter() { 0.7 } else { 0.35 },
                         PrayerKind::Shelter,
                     );
                 }
             }
-            let raining = self.nature.weather.kind >= 1;
+            let raining = self.nature.weather().kind >= 1;
             consider(
-                if self.nature.drought.active && !raining {
+                if self.nature.drought().active && !raining {
                     0.4
                 } else {
                     0.0
@@ -303,7 +303,12 @@ impl Simulation {
                             | crate::sim::people::age_stage::AgeStage::Elder
                     )
             })
-            .max_by_key(|o| (o.specialty.as_deref() == Some("priest"), (o.piety * 100.) as i32))
+            .max_by_key(|o| {
+                (
+                    o.specialty.as_deref() == Some("priest"),
+                    (o.heritage.piety() * 100.) as i32,
+                )
+            })
         else {
             return kind.plea().into();
         };
@@ -379,7 +384,7 @@ impl Simulation {
     /// When rain comes by itself, prayers for rain are settled: nobody
     /// was forsaken, but the gods earned no thanks either.
     fn settle_rain_prayers(&mut self, now: u64) {
-        let rained = self.nature.weather.kind >= 1 || !self.nature.drought.active;
+        let rained = self.nature.weather().kind >= 1 || !self.nature.drought().active;
         if !rained
             || !self
                 .divine
@@ -450,7 +455,7 @@ impl Simulation {
             {
                 o.hope = (o.hope - 0.2).max(0.0);
                 o.gratitude = (o.gratitude - 0.1).max(0.0);
-                o.piety = (o.piety - 0.05).max(0.0);
+                o.heritage.devotion((o.heritage.piety() - 0.05).max(0.0));
                 o.think("the gods did not answer us", now);
             }
             let name = self.tribe_name(&p.lineage);
@@ -681,7 +686,7 @@ impl Simulation {
                 o.hope = (o.hope + 0.25).min(1.0);
                 o.gratitude = (o.gratitude + 0.3).min(1.0);
                 o.awe = (o.awe + 0.15).min(1.0);
-                o.piety = (o.piety + 0.1).min(1.0);
+                o.heritage.devotion((o.heritage.piety() + 0.1).min(1.0));
                 o.think("the gods heard our prayer", now);
             }
             let name = self.tribe_name(&p.lineage);
@@ -699,8 +704,8 @@ mod tests {
 
     fn tribe_sim() -> (Simulation, String) {
         let mut sim = Simulation::new(11);
-        sim.wildlife.animals.clear();
-        sim.nature.drought.active = false;
+        sim.wildlife.clear_animals();
+        sim.nature.drought_mut().active = false;
         let lineage = sim
             .organisms
             .iter()
@@ -798,7 +803,7 @@ mod tests {
     #[test]
     fn rain_answers_a_drought_prayer_anywhere() {
         let (mut sim, _) = tribe_sim();
-        sim.nature.drought.active = true;
+        sim.nature.drought_mut().active = true;
         check(&mut sim);
         assert_eq!(
             sim.divine.prayers.active.first().map(|p| p.kind),
@@ -862,14 +867,14 @@ mod tests {
     #[test]
     fn natural_rain_settles_rain_prayers_without_faith_or_blame() {
         let (mut sim, lineage) = tribe_sim();
-        sim.nature.drought.active = true;
-        sim.nature.weather.kind = 0;
+        sim.nature.drought_mut().active = true;
+        sim.nature.weather_mut().kind = 0;
         check(&mut sim);
         assert_eq!(
             sim.divine.prayers.active.first().map(|p| p.kind),
             Some(PrayerKind::Rain)
         );
-        sim.nature.weather.kind = 1;
+        sim.nature.weather_mut().kind = 1;
         sim.tick_count += 1;
         sim.tick_prayers();
         assert!(sim.divine.prayers.active.is_empty());
@@ -960,7 +965,7 @@ mod tests {
             .buildings
             .retain(|b| b.owner_lineage.as_deref() != Some(&lineage));
         sim.tick_count = SEASON_LENGTH * 2;
-        sim.nature.hard_winter = true;
+        sim.nature.set_hard_winter(true);
         check(&mut sim);
         let p = sim.divine.prayers.active.first().expect("a prayer").clone();
         assert_eq!(p.kind, PrayerKind::Shelter);

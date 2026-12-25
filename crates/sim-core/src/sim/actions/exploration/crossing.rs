@@ -52,7 +52,7 @@ pub(super) fn cross(ctx: &mut ActionCtx, swim: bool) -> f32 {
     o.route = Default::default();
     o.water_ticks = 0;
     ctx.sim.grid.stamp_pressure(tx, ty);
-    let stats = &mut ctx.sim.nature.waters.stats;
+    let stats = &mut ctx.sim.nature.waters_mut().stats;
     *(if swim { &mut stats.swims } else { &mut stats.fords }) += 1;
     if swim {
         ctx.think("swimming across");
@@ -121,6 +121,6 @@ mod tests {
         sim.grid.depth[channel] = 0.12;
         assert!(attempt(&mut sim, false) > 0.);
         assert_eq!(sim.organisms[0].x, 102.);
-        assert!(sim.organisms[0].discoveries.contains("fords"));
+        assert!(sim.organisms[0].knowledge.discoveries().contains("fords"));
     }
 }

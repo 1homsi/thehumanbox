@@ -34,9 +34,9 @@ impl Simulation {
         }
         // Neither tribe keeps an attitude toward the other once they are one.
         for o in self.organisms.iter_mut() {
-            o.lineage_attitudes.remove(loser.as_str());
+            o.conflict.forget(loser.as_str());
             if o.lineage_id == winner {
-                o.lineage_attitudes.remove(winner.as_str());
+                o.conflict.forget(winner.as_str());
             }
         }
         let winner_name = self
@@ -161,9 +161,9 @@ mod tests {
         assert_eq!(tribe_of(&sim, 1), "LA");
         assert_eq!(tribe_of(&sim, 2), "LA");
         assert_eq!(tribe_of(&sim, 3), "LC", "a third tribe is untouched");
-        assert_eq!(sim.organisms[1].tongues.get("LB"), Some(&1.0));
+        assert_eq!(sim.organisms[1].heritage.tongues().get("LB"), Some(&1.0));
         assert_eq!(
-            sim.organisms[1].tongues.get("LA"),
+            sim.organisms[1].heritage.tongues().get("LA"),
             Some(&0.0),
             "a language still to learn"
         );

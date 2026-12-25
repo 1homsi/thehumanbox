@@ -17,13 +17,13 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         // the village brings it in; what the stores cannot take stays in hand.
         let lineage = ctx.org().lineage_id;
         let units = harvest.yield_units.saturating_add(extra);
-        let grain = (units as f32 * crate::sim::economy::village_stores::yield_factor(ctx.sim, &lineage))
+        let grain = (units as f32 * crate::sim::settlements::village_stores::yield_factor(ctx.sim, &lineage))
             .round() as u32;
         let o = ctx.org_mut();
         o.inv_food = carried;
         let at = (ctx.ix, ctx.iy);
         if !crate::sim::economy::village_carts::haul_harvest(ctx.sim, &lineage, at, grain) {
-            let left = crate::sim::economy::village_stores::deposit(ctx.sim, &lineage, grain);
+            let left = crate::sim::settlements::village_stores::deposit(ctx.sim, &lineage, grain);
             let o = ctx.org_mut();
             o.inv_food = o.inv_food.saturating_add(left.min(255) as u8);
         }
@@ -60,7 +60,7 @@ mod tests {
         let mut granary = Building::new(1, BuildingKind::Granary, x + 3, y, Some(lineage.to_string()), 0);
         granary.condition = 1.0;
         sim.settlements.buildings.push(granary);
-        sim.farming.farms.push(Farm {
+        sim.farming.open_plot(Farm {
             id: 1,
             x,
             y,

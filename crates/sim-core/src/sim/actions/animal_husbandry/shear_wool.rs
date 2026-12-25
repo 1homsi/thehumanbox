@@ -6,7 +6,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let o = ctx.org();
     if !matches!(ctx.sim.season(), "recovery" | "abundance")
         || ctx.is_night()
-        || ctx.sim.nature.weather.kind != 0
+        || ctx.sim.nature.weather().kind != 0
         || o.mounted_vehicle.is_some()
         || o.water_ticks > 0
         || o.energy < 0.35
@@ -17,7 +17,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let sheep = ctx
         .sim
         .wildlife
-        .animals
+        .animals()
         .iter()
         .enumerate()
         .filter(|(_, a)| {
@@ -37,7 +37,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         return 0.;
     };
     // Regrowth follows the sheep through changes of keeper and save/reload.
-    ctx.sim.wildlife.animals[i].fleece_ready_tick = ctx.tick.saturating_add(4 * SEASON_LENGTH);
+    ctx.sim.wildlife.animals_mut()[i].fleece_ready_tick = ctx.tick.saturating_add(4 * SEASON_LENGTH);
     ctx.add_good("wool", 1);
     ctx.think("shearing wool for weaving");
     ctx.discover("shearing", "gathered a fleece from the flock");

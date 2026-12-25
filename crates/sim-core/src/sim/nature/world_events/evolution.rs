@@ -1,5 +1,4 @@
 use super::*;
-use crate::sim::nature::waters::Waters;
 
 /// Event kinds worth keeping in the log ahead of everyday chatter.
 /// Most flooded tiles the world tracks draining at once.
@@ -14,8 +13,8 @@ pub(crate) const FLOOD_SILT: f32 = 0.25;
 
 #[allow(clippy::too_many_arguments)]
 pub fn tick_world_evolution(
-    grid: &mut WorldGrid,
-    organisms: &mut [Organism],
+    grid: &mut impl Ground,
+    organisms: &mut [impl Resident],
     flood_tiles: &mut Vec<(i32, i32, u64)>,
     waters: &mut Waters,
     held: &[bool],
@@ -23,7 +22,7 @@ pub fn tick_world_evolution(
     season: &str,
     drought_active: bool,
     weather: &WeatherState,
-    events: &mut std::collections::VecDeque<crate::sim::simulation::Event>,
+    events: &mut std::collections::VecDeque<Event>,
     rng: &mut impl Rng,
 ) -> Vec<(i32, i32)> {
     let mut ignited_fires = Vec::new();
@@ -44,9 +43,9 @@ pub fn tick_world_evolution(
                 let dirs = [(-1i32, 0i32), (1, 0), (0, -1), (0, 1)];
                 let (dx, dy) = dirs[rng.random_range(0..4)];
                 let (nx, ny) = (fx + dx, fy + dy);
-                if WorldGrid::in_bounds(nx, ny) && grid.get(nx, ny) == Tile::Grass {
+                if Map::in_bounds(nx, ny) && grid.get(nx, ny) == Tile::Grass {
                     let near_water = [(-1i32, 0i32), (1, 0), (0, -1), (0, 1)].iter().any(|&(ox, oy)| {
-                        WorldGrid::in_bounds(nx + ox, ny + oy) && grid.get(nx + ox, ny + oy) == Tile::Water
+                        Map::in_bounds(nx + ox, ny + oy) && grid.get(nx + ox, ny + oy) == Tile::Water
                     });
                     if near_water && rng.random::<f32>() < 0.75 {
                         continue;
@@ -62,7 +61,7 @@ pub fn tick_world_evolution(
         for _ in 0..400 {
             let x = rng.random_range(2..(WIDTH as i32 - 2));
             let y = rng.random_range(2..(HEIGHT as i32 - 2));
-            if grid.get(x, y) != Tile::Water || held[WorldGrid::idx(x, y)] {
+            if grid.get(x, y) != Tile::Water || held[Map::idx(x, y)] {
                 continue;
             }
             if grid.depth_at(x, y) > 0.35 {
@@ -76,7 +75,7 @@ pub fn tick_world_evolution(
                         continue;
                     }
                     let (nx, ny) = (x + dx, y + dy);
-                    if !WorldGrid::in_bounds(nx, ny) {
+                    if !Map::in_bounds(nx, ny) {
                         continue;
                     }
                     total += 1;
@@ -100,7 +99,7 @@ pub fn tick_world_evolution(
     }
 
     if !drought_active && (weather.kind >= 1 || season == "abundance" || season == "recovery") {
-        let refills = crate::sim::pace::town_lod::chance(0.10, crate::sim::beat::beats(tick, 300, 0));
+        let refills = Map::chance(0.10, crate::sim::beat::beats(tick, 300, 0));
         waters.refill(grid, held, refills, rng);
     }
 
@@ -138,10 +137,7 @@ pub fn tick_world_evolution(
             }
             let x = rng.random_range(1..WIDTH as i32 - 1);
             let y = rng.random_range(1..HEIGHT as i32 - 1);
-            if grid.get(x, y) == Tile::Grass
-                && !held[WorldGrid::idx(x, y)]
-                && grid.water_beside(x, y).is_some()
-            {
+            if grid.get(x, y) == Tile::Grass && !held[Map::idx(x, y)] && grid.water_beside(x, y).is_some() {
                 grid.set(x, y, Tile::Flooded);
                 flood_tiles.push((x, y, expiry));
                 rose += 1;
@@ -198,7 +194,7 @@ pub fn tick_world_evolution(
                 let dx = rng.random_range(-3i32..=3);
                 let dy = rng.random_range(-3i32..=3);
                 let (nx, ny) = (x + dx, y + dy);
-                if WorldGrid::in_bounds(nx, ny) {
+                if Map::in_bounds(nx, ny) {
                     grid.set(nx, ny, Tile::Fire);
                     *grid.fire_intensity_mut(nx, ny) = 1.0;
                     ignited_fires.push((nx, ny));
@@ -212,7 +208,7 @@ pub fn tick_world_evolution(
                 let dx = rng.random_range(-8i32..=8);
                 let dy = rng.random_range(-8i32..=8);
                 let (nx, ny) = (x + dx, y + dy);
-                if WorldGrid::in_bounds(nx, ny) && grid.get(nx, ny) == Tile::Grass {
+                if Map::in_bounds(nx, ny) && grid.get(nx, ny) == Tile::Grass {
                     grid.set(nx, ny, Tile::Mineral);
                     placed += 1;
                 }
@@ -230,32 +226,29 @@ pub fn tick_world_evolution(
     for _ in 0..20 {
         let x = rng.random_range(0..WIDTH as i32);
         let y = rng.random_range(0..HEIGHT as i32);
-        let i = WorldGrid::idx(x, y);
+        let i = Map::idx(x, y);
         let biome = grid.biome_at(x, y);
-        let fert = grid.fertility[i];
-        let pressure = grid.pressure[i];
-        let hazard = grid.hazard[i];
+        let fert = grid.fertility()[i];
+        let pressure = grid.pressure()[i];
+        let hazard = grid.hazard()[i];
 
         if biome == Biome::Forest && fert < 0.25 && pressure > 2.0 && rng.random::<f32>() < 0.003 {
-            grid.biome[i] = Biome::Grassland as u8;
+            grid.biome_mut()[i] = Biome::Grassland as u8;
             if grid.get(x, y) == Tile::Food {
                 grid.set(x, y, Tile::Grass);
             }
             for (dx, dy) in [(-1i32, 0i32), (1, 0), (0, -1), (0, 1)] {
                 let (nx, ny) = (x + dx, y + dy);
-                if WorldGrid::in_bounds(nx, ny)
-                    && grid.get(nx, ny) == Tile::Food
-                    && rng.random::<f32>() < 0.35
-                {
+                if Map::in_bounds(nx, ny) && grid.get(nx, ny) == Tile::Food && rng.random::<f32>() < 0.35 {
                     grid.set(nx, ny, Tile::Grass);
                 }
             }
         }
         if biome == Biome::Wetland && drought_active && fert < 0.35 && rng.random::<f32>() < 0.002 {
-            grid.biome[i] = Biome::Grassland as u8;
+            grid.biome_mut()[i] = Biome::Grassland as u8;
         }
         if biome == Biome::Grassland && fert < 0.07 && rng.random::<f32>() < 0.004 {
-            grid.biome[i] = Biome::Desert as u8;
+            grid.biome_mut()[i] = Biome::Desert as u8;
         }
 
         if biome == Biome::Desert
@@ -264,7 +257,7 @@ pub fn tick_world_evolution(
             && (season == "recovery" || season == "abundance")
             && rng.random::<f32>() < 0.001
         {
-            grid.biome[i] = Biome::Grassland as u8;
+            grid.biome_mut()[i] = Biome::Grassland as u8;
         }
         if biome == Biome::Grassland
             && fert > 0.80
@@ -273,10 +266,10 @@ pub fn tick_world_evolution(
         {
             let near_water = (-6i32..=6).any(|dx| {
                 (-6i32..=6)
-                    .any(|dy| WorldGrid::in_bounds(x + dx, y + dy) && grid.get(x + dx, y + dy) == Tile::Water)
+                    .any(|dy| Map::in_bounds(x + dx, y + dy) && grid.get(x + dx, y + dy) == Tile::Water)
             });
             if near_water && rng.random::<f32>() < 0.0008 {
-                grid.biome[i] = Biome::Forest as u8;
+                grid.biome_mut()[i] = Biome::Forest as u8;
                 if grid.get(x, y) == Tile::Grass {
                     grid.set(x, y, Tile::Food);
                 }
@@ -285,12 +278,12 @@ pub fn tick_world_evolution(
         if biome == Biome::Grassland && fert > 0.70 {
             let flood_adj = (-2i32..=2).any(|dx| {
                 (-2i32..=2).any(|dy| {
-                    WorldGrid::in_bounds(x + dx, y + dy)
+                    Map::in_bounds(x + dx, y + dy)
                         && matches!(grid.get(x + dx, y + dy), Tile::Water | Tile::Flooded)
                 })
             });
             if flood_adj && rng.random::<f32>() < 0.0003 {
-                grid.biome[i] = Biome::Wetland as u8;
+                grid.biome_mut()[i] = Biome::Wetland as u8;
             }
         }
 
@@ -299,7 +292,7 @@ pub fn tick_world_evolution(
             && fert < 0.50
             && rng.random::<f32>() < 0.008
         {
-            grid.fertility[i] = (grid.fertility[i] + 0.18).min(0.95);
+            grid.fertility_mut()[i] = (grid.fertility()[i] + 0.18).min(0.95);
         }
         if biome == Biome::Volcanic && grid.get(x, y) == Tile::Fire {
             grid.add_hazard(x, y, 0.001);
@@ -317,15 +310,15 @@ pub fn tick_world_evolution(
             if grid.get(x, y) != Tile::Water {
                 continue;
             }
-            for (nx, ny) in WorldGrid::neighbors(x, y) {
+            for (nx, ny) in Map::neighbors(x, y) {
                 let tile = grid.get(nx, ny);
                 if matches!(
                     tile,
                     Tile::Grass | Tile::Food | Tile::Sand | Tile::Snow | Tile::Ash
                 ) {
-                    let i = WorldGrid::idx(nx, ny);
-                    let biome_cap = Biome::from_u8(grid.biome[i]).base_fertility();
-                    grid.fertility[i] = (grid.fertility[i] + 0.003).min(biome_cap.max(0.80));
+                    let i = Map::idx(nx, ny);
+                    let biome_cap = Biome::from_u8(grid.biome()[i]).base_fertility();
+                    grid.fertility_mut()[i] = (grid.fertility()[i] + 0.003).min(biome_cap.max(0.80));
                 }
             }
         }
@@ -359,44 +352,44 @@ pub fn tick_world_evolution(
     }
 
     for org in organisms.iter_mut() {
-        if !org.alive {
+        if !org.alive() {
             continue;
         }
-        let biome = grid.biome_at(org.x as i32, org.y as i32);
+        let biome = grid.biome_at(org.x() as i32, org.y() as i32);
         match biome {
             Biome::Desert => {
-                org.traits.resilience = (org.traits.resilience + 0.001).clamp(0.1, 0.9);
-                org.traits.social_tendency = (org.traits.social_tendency - 0.0005).clamp(0.1, 0.9);
+                org.set_resilience((org.resilience() + 0.001).clamp(0.1, 0.9));
+                org.set_social_tendency((org.social_tendency() - 0.0005).clamp(0.1, 0.9));
             }
             Biome::Tundra => {
-                org.traits.resilience = (org.traits.resilience + 0.0015).clamp(0.1, 0.9);
-                org.traits.fear = (org.traits.fear + 0.0005).clamp(0.1, 0.9);
+                org.set_resilience((org.resilience() + 0.0015).clamp(0.1, 0.9));
+                org.set_fear((org.fear() + 0.0005).clamp(0.1, 0.9));
             }
             Biome::Volcanic => {
-                org.traits.fear = (org.traits.fear + 0.001).clamp(0.1, 0.9);
-                org.traits.curiosity = (org.traits.curiosity - 0.0005).clamp(0.1, 0.9);
+                org.set_fear((org.fear() + 0.001).clamp(0.1, 0.9));
+                org.set_curiosity((org.curiosity() - 0.0005).clamp(0.1, 0.9));
             }
             Biome::Jungle => {
-                org.traits.curiosity = (org.traits.curiosity + 0.0005).clamp(0.1, 0.9);
-                org.traits.fear = (org.traits.fear + 0.0005).clamp(0.1, 0.9);
+                org.set_curiosity((org.curiosity() + 0.0005).clamp(0.1, 0.9));
+                org.set_fear((org.fear() + 0.0005).clamp(0.1, 0.9));
             }
             Biome::Savanna => {
-                org.traits.social_tendency = (org.traits.social_tendency + 0.0005).clamp(0.1, 0.9);
-                org.traits.resilience = (org.traits.resilience + 0.0005).clamp(0.1, 0.9);
+                org.set_social_tendency((org.social_tendency() + 0.0005).clamp(0.1, 0.9));
+                org.set_resilience((org.resilience() + 0.0005).clamp(0.1, 0.9));
             }
             Biome::Taiga => {
-                org.traits.resilience = (org.traits.resilience + 0.001).clamp(0.1, 0.9);
+                org.set_resilience((org.resilience() + 0.001).clamp(0.1, 0.9));
             }
             Biome::Badlands => {
-                org.traits.resilience = (org.traits.resilience + 0.001).clamp(0.1, 0.9);
-                org.traits.aggression = (org.traits.aggression + 0.0005).clamp(0.1, 0.9);
+                org.set_resilience((org.resilience() + 0.001).clamp(0.1, 0.9));
+                org.set_aggression((org.aggression() + 0.0005).clamp(0.1, 0.9));
             }
             Biome::Forest => {
-                org.traits.social_tendency = (org.traits.social_tendency + 0.001).clamp(0.1, 0.9);
-                org.traits.curiosity = (org.traits.curiosity + 0.0005).clamp(0.1, 0.9);
+                org.set_social_tendency((org.social_tendency() + 0.001).clamp(0.1, 0.9));
+                org.set_curiosity((org.curiosity() + 0.0005).clamp(0.1, 0.9));
             }
             Biome::Wetland => {
-                org.traits.memory_strength = (org.traits.memory_strength + 0.0005).clamp(0.1, 0.9);
+                org.set_memory_strength((org.memory_strength() + 0.0005).clamp(0.1, 0.9));
             }
             Biome::Grassland => {}
         }

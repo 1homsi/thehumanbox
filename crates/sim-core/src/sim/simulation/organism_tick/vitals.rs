@@ -16,7 +16,7 @@ impl Simulation {
             return 0;
         }
         let prev_s = self.grid.structure_at(cx, cy);
-        let has_masonry = self.organisms[idx].discoveries.has(Hot::Masonry);
+        let has_masonry = self.organisms[idx].knowledge.discoveries().has(Hot::Masonry);
         let deposit = match (self.organisms[idx].carrying_type, has_masonry) {
             (2, true) => 0.0090,
             (2, false) => 0.0060,
@@ -120,7 +120,7 @@ impl Simulation {
             verify_local_danger_memory(
                 &mut self.organisms[idx],
                 &self.grid,
-                &self.wildlife.animals,
+                self.wildlife.animals(),
                 animal_spatial,
                 spatial_buf,
                 cx,
@@ -324,7 +324,7 @@ impl Simulation {
                             .with_emotion(emotion.clamp(-2, 2));
                         listener_o.memories.insert(entry);
                         listener_o.comfort = (listener_o.comfort + 0.01).min(1.0);
-                        listener_o.literacy = (listener_o.literacy + 0.0015).min(1.0);
+                        listener_o.knowledge.practise_reading(0.0015, 1.0);
                     }
                 }
             }
@@ -404,7 +404,7 @@ impl Simulation {
             }
         }
 
-        if self.organisms[idx].discoveries.has(Hot::Trap) {
+        if self.organisms[idx].knowledge.discoveries().has(Hot::Trap) {
             let (cx2, cy2) = (self.organisms[idx].x as i32, self.organisms[idx].y as i32);
             let food_trail = self.grid.detect_trail(cx2, cy2, TrailKind::Food, 3);
             if food_trail > 0.45
@@ -457,7 +457,7 @@ impl Simulation {
     }
 
     pub(super) fn climate(&self, night: bool) -> Climate {
-        let (heat_thirst, heat_tire) = if self.nature.weather.heat_active(self.tick_count) {
+        let (heat_thirst, heat_tire) = if self.nature.weather().heat_active(self.tick_count) {
             (1.6, 1.25)
         } else {
             (1.0, 1.0)
@@ -580,7 +580,7 @@ pub(super) fn weather_and_sickness(
     shelter: f32,
 ) {
     if climate.night {
-        let night_base = if o.discoveries.has(Hot::Torch) {
+        let night_base = if o.knowledge.discoveries().has(Hot::Torch) {
             0.0002
         } else {
             0.0005
@@ -613,7 +613,7 @@ pub(super) fn weather_and_sickness(
         }
     }
     if o.sickness.infection() > 0.01 {
-        let d = &o.discoveries;
+        let d = o.knowledge.discoveries();
         let med_mult = if d.has(Hot::Antibiotics) {
             0.970
         } else if d.has(Hot::Alchemy) {
@@ -630,7 +630,7 @@ pub(super) fn weather_and_sickness(
 }
 
 pub(super) fn ritual_comfort(o: &mut Organism, grid: &WorldGrid, night: bool) {
-    if !night || !o.discoveries.has(Hot::Ritual) {
+    if !night || !o.knowledge.discoveries().has(Hot::Ritual) {
         return;
     }
     let (cx, cy) = (o.x as i32, o.y as i32);
@@ -758,7 +758,7 @@ pub(super) fn upkeep_chunk(
         o.think("eating stored food", tick);
     }
     if climate.night {
-        let night_base = if o.discoveries.has(Hot::Torch) {
+        let night_base = if o.knowledge.discoveries().has(Hot::Torch) {
             0.0002
         } else {
             0.0005
@@ -776,7 +776,7 @@ pub(super) fn upkeep_chunk(
     }
     let inf = o.sickness.infection();
     if inf > 0.01 {
-        let d = &o.discoveries;
+        let d = o.knowledge.discoveries();
         let med_mult = if d.has(Hot::Antibiotics) {
             0.970
         } else if d.has(Hot::Alchemy) {
@@ -974,7 +974,7 @@ fn passive_rates(
         energy += 0.0008 + shelter * 0.0022;
     }
     if climate.night {
-        let night_base = if o.discoveries.has(Hot::Torch) {
+        let night_base = if o.knowledge.discoveries().has(Hot::Torch) {
             0.0002
         } else {
             0.0005

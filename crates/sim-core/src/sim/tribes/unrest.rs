@@ -6,7 +6,8 @@
 
 use super::government::{Government, LawKind};
 use crate::hashing::FxHashMap as HashMap;
-use crate::sim::economy::inequality::{lineage_inequality, STARK_GINI};
+use crate::sim::adapters::economy::wealth_gaps;
+use crate::sim::economy::inequality::STARK_GINI;
 use crate::sim::simulation::Simulation;
 
 /// Unrest a stark, mostly-poor tribe builds up each day.
@@ -37,7 +38,7 @@ pub(crate) fn daily_unrest(sim: &Simulation, lid: &str) -> f32 {
 /// reaches the threshold. Tribes are visited in id order, so the result is the
 /// same on every run.
 pub(crate) fn tick_unrest(sim: &mut Simulation, tick: u64) {
-    let rows = lineage_inequality(&sim.organisms);
+    let rows = wealth_gaps(&sim.organisms);
     let gap: HashMap<String, (f32, usize)> = rows
         .iter()
         .map(|(lid, gini, people)| (lid.clone(), (*gini, *people)))
@@ -187,7 +188,10 @@ fn reform_after_rising(sim: &mut Simulation, lid: &str, deposed_id: &str, poor: 
         return None;
     }
     let suited = |o: &crate::organism::organism::Organism| {
-        o.traits.social_tendency + o.traits.memory_strength + o.traits.curiosity + o.literacy * 0.5
+        o.traits.social_tendency
+            + o.traits.memory_strength
+            + o.traits.curiosity
+            + o.knowledge.literacy() * 0.5
     };
     let next = poor
         .iter()

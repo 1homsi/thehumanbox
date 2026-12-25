@@ -1,7 +1,7 @@
 use super::super::ctx::ActionCtx;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    let owned: Vec<String> = ctx.org().discoveries.iter().cloned().collect();
+    let owned: Vec<String> = ctx.org().knowledge.discoveries().iter().cloned().collect();
     if owned.is_empty() || ctx.kin.is_empty() {
         ctx.think("nobody to teach");
         return 0.02;
@@ -14,8 +14,8 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         if !o.alive {
             continue;
         }
-        if !o.discoveries.contains(&pick) {
-            o.discoveries.insert(pick.clone());
+        if !o.knowledge.discoveries().contains(&pick) {
+            o.knowledge.discoveries_mut().insert(pick.clone());
             passed += 1;
             if passed >= 2 {
                 break;

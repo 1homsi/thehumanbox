@@ -232,7 +232,7 @@ impl Simulation {
         let seafaring = |o: &crate::organism::organism::Organism| {
             ["fishing", "raft_building", "navigation", "sailing"]
                 .iter()
-                .any(|d| o.discoveries.contains(*d))
+                .any(|d| o.knowledge.discoveries().contains(*d))
         };
         let mut launch: Option<(String, usize, i32)> = None;
         for (idx, o) in self.organisms.iter().enumerate() {
@@ -448,7 +448,7 @@ impl Simulation {
             return Some((22, Some("building a wooden boat".into()), "boat_build"));
         }
         // A storm keeps a boat that is out on the water in harbour until it passes.
-        if self.nature.weather.kind == 2 && !boat.route.is_empty() {
+        if self.nature.weather().kind == 2 && !boat.route.is_empty() {
             return Some((22, Some("sheltering from the storm".into()), "boat_wait"));
         }
         if let Some(&(x, y)) = boat.route.last() {
@@ -495,7 +495,7 @@ mod tests {
     #[test]
     fn a_coastal_tribe_sails_to_settle_an_empty_island() {
         let mut sim = Simulation::new(42);
-        sim.wildlife.animals.clear();
+        sim.wildlife.clear_animals();
         // A mainland strip, a strait, and an empty island to the south-east
         // that no straight crossing reaches.
         use crate::world::grid::{HEIGHT, WIDTH};
@@ -525,7 +525,7 @@ mod tests {
             o.energy = 1.0;
             o.hydration = 1.0;
             o.health = 1.0;
-            o.discoveries.insert("fishing".into());
+            o.knowledge.discoveries_mut().insert("fishing".into());
         }
         sim.tick_count = COLONY_CHECK_TICKS + crate::sim::simulation::COLONY_PHASE;
         sim.tick_colonization();
@@ -572,7 +572,7 @@ mod tests {
     fn resident_builds_crosses_and_lands_without_swimming_damage() {
         let mut sim = Simulation::new(42);
         sim.organisms.truncate(1);
-        sim.wildlife.animals.clear();
+        sim.wildlife.clear_animals();
         for y in 90..=110 {
             for x in 90..=120 {
                 sim.grid.set(x, y, Tile::Rock);
@@ -642,7 +642,7 @@ mod storm_tests {
             keeper: None,
         });
         sim.tick_count = 500;
-        sim.nature.weather.kind = 2;
+        sim.nature.weather_mut().kind = 2;
         let (_, thought, origin) = sim.boat_action(0).expect("the passenger is aboard");
         assert_eq!(origin, "boat_wait");
         assert_eq!(thought.as_deref(), Some("sheltering from the storm"));
@@ -652,7 +652,7 @@ mod storm_tests {
             "the boat holds still"
         );
 
-        sim.nature.weather.kind = 0;
+        sim.nature.weather_mut().kind = 0;
         let (_, thought, _) = sim.boat_action(0).expect("the passenger is aboard");
         assert_ne!(thought.as_deref(), Some("sheltering from the storm"));
     }
@@ -666,7 +666,7 @@ mod deck_tests {
     fn a_boat_takes_on_its_passengers_goods_and_the_frame_names_its_owners_era() {
         let mut sim = Simulation::new(42);
         sim.organisms.truncate(1);
-        sim.wildlife.animals.clear();
+        sim.wildlife.clear_animals();
         for y in 95..=105 {
             for x in 95..=120 {
                 sim.grid.set(x, y, Tile::Grass);
@@ -778,7 +778,7 @@ mod aboard_tests {
     fn aboard(hut: bool) -> Simulation {
         let mut sim = Simulation::new(42);
         sim.organisms.truncate(1);
-        sim.wildlife.animals.clear();
+        sim.wildlife.clear_animals();
         for y in 90..=110 {
             for x in 90..=125 {
                 sim.grid.set(x, y, Tile::Rock);
@@ -855,7 +855,7 @@ mod aboard_tests {
             for x in 92..=98 {
                 sim.grid.set(x, 100, Tile::Food);
             }
-            sim.nature.weather.kind = 2;
+            sim.nature.weather_mut().kind = 2;
             sim.tick_count = 300;
             let o = &mut sim.organisms[0];
             (o.energy, o.inv_food, o.wander_target) = (energy, 0, Some((92, 100)));
@@ -888,7 +888,7 @@ mod aboard_tests {
     #[test]
     fn a_thirsty_passenger_drinks_over_the_side() {
         let mut sim = aboard(false);
-        sim.nature.weather.kind = 2;
+        sim.nature.weather_mut().kind = 2;
         sim.organisms[0].hydration = 0.3;
         assert_eq!(sim.boat_action(0).map(|c| (c.0, c.2)), Some((9, "boat_drink")));
         assert_eq!(sim.transport.vehicles[0].occupants.len(), 1, "still aboard");

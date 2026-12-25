@@ -181,7 +181,7 @@ impl Simulation {
         let now = self.tick_count;
         let fallout: Vec<&crate::sim::nature::world_events::Fallout> = self
             .nature
-            .fallout
+            .fallout()
             .iter()
             .filter(|f| f.strength(now) > 0.0)
             .collect();
@@ -202,7 +202,7 @@ impl Simulation {
             }
             c.hungry += u32::from(o.energy < 0.45);
             c.sick += u32::from(o.sickness.infection() > 0.3 && o.sickness.has_disease());
-            c.faithful += u32::from(o.religion_id.is_some() && o.piety >= 0.5);
+            c.faithful += u32::from(o.heritage.faith().is_some() && o.heritage.piety() >= 0.5);
             c.ashen += u32::from(matches!(
                 self.grid.get(x, y),
                 Tile::Ash | Tile::Scorched | Tile::Lava
@@ -218,7 +218,7 @@ impl Simulation {
     fn war_record(&self, lineage: &str) -> WarRecord {
         let now = self.tick_count;
         let mut record = WarRecord::default();
-        for war in &self.war.diplomacy.wars {
+        for war in &self.war.diplomacy().wars {
             if !war.fights(lineage) {
                 continue;
             }
@@ -240,7 +240,7 @@ impl Simulation {
                 }
             }
         }
-        for battle in &self.war.battles {
+        for battle in self.war.battles() {
             let attacker = battle.attackers.iter().any(|l| l == lineage);
             let defender = battle.defenders.iter().any(|l| l == lineage);
             if !attacker && !defender {
@@ -287,7 +287,7 @@ impl Simulation {
         let theocracy = government.is_some_and(|g| g.kind == GovernmentKind::Theocracy);
         let routes = self
             .economy
-            .trade_routes
+            .trade_routes()
             .iter()
             .filter(|r| {
                 (r.lineage_a == lineage || r.lineage_b == lineage)
@@ -298,7 +298,7 @@ impl Simulation {
         let trading = routes >= BUSY_ROUTES;
         let treaty = self
             .war
-            .treaties
+            .treaties()
             .iter()
             .any(|t| t.expires_tick > now && (t.lineage_a == lineage || t.lineage_b == lineage));
         let here = census.get(lineage).map(Census::center).unwrap_or_default();
@@ -325,7 +325,7 @@ impl Simulation {
 
     pub(crate) fn update_lineage_branches(&mut self) {
         let census = self.branch_census();
-        let gini: HashMap<String, f32> = crate::sim::economy::inequality::lineage_inequality(&self.organisms)
+        let gini: HashMap<String, f32> = crate::sim::adapters::economy::wealth_gaps(&self.organisms)
             .into_iter()
             .map(|(lid, g, _)| (lid, g))
             .collect();

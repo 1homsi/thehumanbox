@@ -546,7 +546,7 @@ fn resource_dest(kind: BuildingKind) -> Option<Dest> {
 }
 
 fn allied(sim: &Simulation, a: &str, b: &str) -> bool {
-    sim.war.treaties.iter().any(|t| {
+    sim.war.treaties().iter().any(|t| {
         matches!(
             t.kind,
             TreatyKind::Alliance | TreatyKind::Trade | TreatyKind::Defensive
@@ -642,7 +642,7 @@ fn wanted(sim: &Simulation, knowing: &BTreeSet<String>) -> Vec<Want> {
             }
             let mut fields: Vec<(i32, [i32; 2])> = sim
                 .farming
-                .farms
+                .farms()
                 .iter()
                 .filter(|f| &f.owner_lineage == owner)
                 .map(|f| (chebyshev(t.center, [f.x, f.y]), [f.x, f.y]))
@@ -678,13 +678,13 @@ fn wanted(sim: &Simulation, knowing: &BTreeSet<String>) -> Vec<Want> {
     let recent = sim.tick_count.saturating_sub(UNUSED_TICKS);
     for route in sim
         .economy
-        .trade_routes
+        .trade_routes()
         .iter()
         .filter(|r| r.deliveries >= 1 && r.last_dispatch_tick >= recent)
     {
         partners.insert((route.lineage_a.clone(), route.lineage_b.clone()));
     }
-    for t in &sim.war.treaties {
+    for t in sim.war.treaties() {
         if allied(sim, &t.lineage_a, &t.lineage_b) {
             let (a, b) = if t.lineage_a <= t.lineage_b {
                 (t.lineage_a, t.lineage_b)
@@ -1044,7 +1044,7 @@ impl Simulation {
             return;
         }
         let covered = footprint_cells(self);
-        let fields: FxHashSet<(i32, i32)> = self.farming.farms.iter().map(|f| (f.x, f.y)).collect();
+        let fields: FxHashSet<(i32, i32)> = self.farming.farms().iter().map(|f| (f.x, f.y)).collect();
         for w in picks {
             if self.transport.road_net.planned() >= MAX_EDGES {
                 break;
@@ -1229,7 +1229,7 @@ impl Simulation {
             if !matches!(
                 self.grid.get(x, y),
                 Tile::Grass | Tile::Sand | Tile::Snow | Tile::Ash
-            ) || self.farming.plantings.contains_key(&cell)
+            ) || self.farming.plantings().contains_key(&cell)
             {
                 continue;
             }
@@ -1258,7 +1258,7 @@ impl Simulation {
         }
         let mut busy = footprint_cells(self);
         busy.extend(reserved_tiles(self));
-        busy.extend(self.farming.farms.iter().map(|f| (f.x, f.y)));
+        busy.extend(self.farming.farms().iter().map(|f| (f.x, f.y)));
         candidates.retain(|&[x, y]| !busy.contains(&(x, y)));
         // A reloaded save may visit dirty cells in a different order.
         candidates.sort_unstable_by_key(|&[x, y]| {
@@ -1474,7 +1474,7 @@ mod tests {
     fn world() -> Simulation {
         let mut sim = Simulation::new(0x80AD);
         sim.settlements.buildings.clear();
-        sim.farming.farms.clear();
+        sim.farming.clear_fields();
         sim.transport.rail_lines.clear();
         sim.transport.village_roads.clear();
         sim.settlements.towns.clear();

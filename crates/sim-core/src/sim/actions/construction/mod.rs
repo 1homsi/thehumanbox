@@ -183,7 +183,10 @@ mod tests {
     fn library_and_greenhouse_actions_open_real_scaled_projects() {
         let (x, y) = (120, 120);
         let mut sim = prepare_builder(0xAC71_0002, x, y);
-        sim.organisms[0].discoveries.insert("chronicle".into());
+        sim.organisms[0]
+            .knowledge
+            .discoveries_mut()
+            .insert("chronicle".into());
         let library_cost = BuildingKind::Library.construction_cost();
         assert!(library_cost.wood > 1);
         assert!(library_cost.stone > 1);
@@ -199,13 +202,13 @@ mod tests {
         assert_eq!(sim.organisms[0].inv_stone, 0);
         assert_eq!(sim.settlements.buildings[0].kind, BuildingKind::Library);
         assert_eq!(sim.settlements.buildings[0].condition, 0.0);
-        assert!(!sim.organisms[0].discoveries.contains("library"));
+        assert!(!sim.organisms[0].knowledge.discoveries().contains("library"));
 
         sim.settlements.buildings[0].condition = 0.99;
         sim.tick_count = 20;
         crate::sim::simulation::civ_tick::tick_civ(&mut sim, None);
         assert!(sim.settlements.buildings[0].is_operational());
-        assert!(sim.organisms[0].discoveries.contains("library"));
+        assert!(sim.organisms[0].knowledge.discoveries().contains("library"));
 
         let greenhouse_x = x + 8;
         sim.organisms[0].x = greenhouse_x as f32;
@@ -220,7 +223,7 @@ mod tests {
         assert_eq!(sim.settlements.buildings.len(), 2);
         assert_eq!(sim.settlements.buildings[1].kind, BuildingKind::Greenhouse);
         assert!(!sim.settlements.buildings[1].is_operational());
-        assert!(!sim.organisms[0].discoveries.contains("greenhouse"));
+        assert!(!sim.organisms[0].knowledge.discoveries().contains("greenhouse"));
         assert!(sim
             .events
             .iter()
@@ -247,13 +250,13 @@ mod tests {
         };
         assert!(reward > 0.0);
         assert_eq!(sim.grid.get(x, y), Tile::Grass);
-        assert!(!sim.organisms[0].discoveries.contains("well"));
+        assert!(!sim.organisms[0].knowledge.discoveries().contains("well"));
 
         sim.settlements.buildings[0].condition = 0.99;
         sim.tick_count = 20;
         crate::sim::simulation::civ_tick::tick_civ(&mut sim, None);
         assert!(sim.settlements.buildings[0].is_operational());
         assert_eq!(sim.grid.get(x, y), Tile::Water);
-        assert!(sim.organisms[0].discoveries.contains("well"));
+        assert!(sim.organisms[0].knowledge.discoveries().contains("well"));
     }
 }

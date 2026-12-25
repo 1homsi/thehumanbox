@@ -1,4 +1,6 @@
 use super::*;
+use crate::physics::engine::PhysicsEngine;
+use crate::world::grid::WorldGrid;
 use std::collections::VecDeque;
 
 #[test]
@@ -70,7 +72,7 @@ fn lava_pass(sim: &mut crate::sim::simulation::Simulation, pass: u64) {
         &mut sim.grid,
         &mut sim.physics,
         &mut sim.organisms,
-        &mut sim.wildlife.animals,
+        sim.wildlife.animals_mut(),
         pass * LAVA_EVERY,
         &mut sim.events,
         &mut sim.rng,
@@ -86,7 +88,7 @@ fn lava_only_runs_on_its_pass() {
         &mut sim.grid,
         &mut sim.physics,
         &mut sim.organisms,
-        &mut sim.wildlife.animals,
+        sim.wildlife.animals_mut(),
         LAVA_EVERY + 1,
         &mut sim.events,
         &mut sim.rng,
@@ -96,7 +98,6 @@ fn lava_only_runs_on_its_pass() {
 
 #[test]
 fn lava_never_runs_uphill_and_takes_a_lower_cell() {
-    use crate::world::grid::WorldGrid;
     use crate::world::tiles::Tile;
     let mut sim = crate::sim::simulation::Simulation::new(42);
     for (x, y) in [(100, 100), (101, 100), (99, 100), (100, 101), (100, 99)] {
@@ -197,7 +198,7 @@ fn rain_starts_as_often_in_a_raced_world() {
                 &mut weather,
                 grid,
                 &mut physics,
-                &mut [],
+                &mut [] as &mut [crate::organism::organism::Organism],
                 tick,
                 "recovery",
                 &mut VecDeque::new(),
@@ -225,7 +226,7 @@ fn rain_after_a_wet_spell_only_has_the_dry_ticks_to_start_in() {
             &mut weather,
             &mut grid,
             &mut physics,
-            &mut [],
+            &mut [] as &mut [crate::organism::organism::Organism],
             tick,
             "recovery",
             &mut VecDeque::new(),
@@ -247,7 +248,7 @@ fn droughts_and_sickness_come_as_often_in_a_raced_world() {
             tick_drought(
                 &mut drought,
                 &mut grid,
-                &[],
+                &[] as &[crate::organism::organism::Organism],
                 &WeatherState::default(),
                 tick,
                 "abundance",
@@ -320,7 +321,7 @@ fn a_raced_rain_relieves_a_drought_by_every_tick_it_falls() {
             tick_drought(
                 &mut drought,
                 &mut grid,
-                &[],
+                &[] as &[crate::organism::organism::Organism],
                 &rain,
                 call * stride,
                 "abundance",
@@ -355,7 +356,7 @@ fn a_raced_rain_counts_only_while_it_falls() {
     tick_drought(
         &mut drought,
         &mut grid,
-        &[],
+        &[] as &[crate::organism::organism::Organism],
         &rain,
         768,
         "abundance",
@@ -368,7 +369,7 @@ fn a_raced_rain_counts_only_while_it_falls() {
         &mut rain,
         &mut grid,
         &mut crate::physics::engine::PhysicsEngine::new(),
-        &mut [],
+        &mut [] as &mut [crate::organism::organism::Organism],
         768,
         "abundance",
         &mut VecDeque::new(),

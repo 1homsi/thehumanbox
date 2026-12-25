@@ -2,8 +2,8 @@
 //! the flock is flying and turn back when they drift off its middle, so a
 //! flock wheels across the sky as one.
 
-use crate::organism::animal::AnimalKind;
-use crate::sim::simulation::*;
+use super::animal::AnimalKind;
+use super::ports::*;
 use rand::RngExt;
 
 /// How far (Manhattan tiles) a bird looks for flockmates.
@@ -21,7 +21,7 @@ pub(crate) const HEADINGS: [(i32, i32); 8] = [
     (1, 1),
 ];
 
-impl Simulation {
+impl<W: Habitat + People + Hunt> Turn<'_, W> {
     /// One flocking step for every bird that has flockmates in range. Headings
     /// and positions are read before any bird changes, so the order of the
     /// birds in the list does not change what the flock does.
@@ -61,7 +61,7 @@ impl Simulation {
                 continue;
             }
             // Alignment: most of the time, take the heading the flock is flying.
-            if self.rng.random::<f32>() < 0.5 {
+            if self.world.rng().random::<f32>() < 0.5 {
                 let mut best = 0usize;
                 for h in 1..8 {
                     if votes[h] > votes[best] {

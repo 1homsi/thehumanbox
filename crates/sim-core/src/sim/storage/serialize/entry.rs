@@ -57,8 +57,8 @@ impl Simulation {
             "day_progress":       ((self.tick_count % DAY_LENGTH) as f32 / DAY_LENGTH as f32 * 1000.0).round() / 1000.0,
             "season":             self.season(),
             "season_progress":    (self.season_progress() * 1000.0).round() / 1000.0,
-            "drought":            self.nature.drought.active,
-            "weather":            { "kind": self.nature.weather.phase(self.tick_count), "intensity": self.nature.weather.effective_intensity(self.tick_count), "wind_x": self.nature.weather.wind_x, "wind_y": self.nature.weather.wind_y },
+            "drought":            self.nature.drought().active,
+            "weather":            { "kind": self.nature.weather().phase(self.tick_count), "intensity": self.nature.weather().effective_intensity(self.tick_count), "wind_x": self.nature.weather().wind_x, "wind_y": self.nature.weather().wind_y },
             "cosmos": {
                 "moon_phase":    crate::sim::cosmos::moon_phase_at(self.tick_count).label(),
                 "moon_illum":    crate::sim::cosmos::moon_phase_at(self.tick_count).illumination(),
@@ -112,8 +112,8 @@ impl Simulation {
                 "day_progress":       ((self.tick_count % DAY_LENGTH) as f32 / DAY_LENGTH as f32 * 1000.0).round() / 1000.0,
                 "season":             self.season(),
                 "season_progress":    (self.season_progress() * 1000.0).round() / 1000.0,
-                "drought":            self.nature.drought.active,
-                "weather":            { "kind": self.nature.weather.phase(self.tick_count), "intensity": self.nature.weather.effective_intensity(self.tick_count), "wind_x": self.nature.weather.wind_x, "wind_y": self.nature.weather.wind_y },
+                "drought":            self.nature.drought().active,
+                "weather":            { "kind": self.nature.weather().phase(self.tick_count), "intensity": self.nature.weather().effective_intensity(self.tick_count), "wind_x": self.nature.weather().wind_x, "wind_y": self.nature.weather().wind_y },
                 "cosmos": {
                     "moon_phase":    crate::sim::cosmos::moon_phase_at(self.tick_count).label(),
                     "moon_illum":    crate::sim::cosmos::moon_phase_at(self.tick_count).illumination(),
@@ -133,8 +133,8 @@ impl Simulation {
                 "day_progress":       ((self.tick_count % DAY_LENGTH) as f32 / DAY_LENGTH as f32 * 1000.0).round() / 1000.0,
                 "season":             self.season(),
                 "season_progress":    (self.season_progress() * 1000.0).round() / 1000.0,
-                "drought":            self.nature.drought.active,
-                "weather":            { "kind": self.nature.weather.phase(self.tick_count), "intensity": self.nature.weather.effective_intensity(self.tick_count), "wind_x": self.nature.weather.wind_x, "wind_y": self.nature.weather.wind_y },
+                "drought":            self.nature.drought().active,
+                "weather":            { "kind": self.nature.weather().phase(self.tick_count), "intensity": self.nature.weather().effective_intensity(self.tick_count), "wind_x": self.nature.weather().wind_x, "wind_y": self.nature.weather().wind_y },
                 "cosmos": {
                     "moon_phase":    crate::sim::cosmos::moon_phase_at(self.tick_count).label(),
                     "moon_illum":    crate::sim::cosmos::moon_phase_at(self.tick_count).illumination(),

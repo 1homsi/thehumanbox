@@ -5,13 +5,13 @@ fn held_back(action: usize, ctx: &mut ActionCtx) -> Option<&'static str> {
     let boat = |ctx: &ActionCtx| {
         ["canoe", "raft"]
             .iter()
-            .any(|&d| ctx.org().discoveries.contains(d))
+            .any(|&d| ctx.org().knowledge.discoveries().contains(d))
     };
     match action {
         4530..=4534 => {
             let sails = ["sailing", "raft_building", "navigation"]
                 .iter()
-                .any(|&d| ctx.org().discoveries.contains(d));
+                .any(|&d| ctx.org().knowledge.discoveries().contains(d));
             return (!sails).then_some("no boat to sail");
         }
         4520..=4529 => return (!boat(ctx)).then_some("no boat to paddle"),
@@ -140,7 +140,7 @@ mod tests {
         }
         let o = &mut sim.organisms[0];
         (o.x, o.y, o.age, o.max_age, o.inv_wood) = (100.0, 100.0, 10_000, 20_000, 1);
-        o.discoveries = Default::default();
+        *o.knowledge.discoveries_mut() = Default::default();
         let spatial = SpatialIndex::build(&sim.organisms, 10);
         let mut ctx = ActionCtx::new(&mut sim, 0, 100, 100, &spatial);
         assert!(apply(SWIM, &mut ctx) > 0.0);

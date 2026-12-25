@@ -359,7 +359,7 @@ pub fn try_apply_with(
         }
     };
     if r > 0.0 && records_experiment(action) {
-        ctx.sim.organisms[idx].last_experiment_tick = ctx.tick;
+        ctx.sim.organisms[idx].knowledge.experimented(ctx.tick);
     }
     // Healers learn by tending, and a practised one does more good with each
     // remedy: whatever health it restored is raised by up to half again.

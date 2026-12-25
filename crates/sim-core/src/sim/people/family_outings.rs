@@ -70,7 +70,7 @@ impl Simulation {
             AgeStage::Child => self.keep_with_anchor(idx, spatial, org_idx_by_id, true),
             AgeStage::Elder if self.is_night() => self.sit_by_the_fire(idx, spatial),
             AgeStage::Adult | AgeStage::Teen
-                if self.nature.weather.kind < 2 && self.on_minute(90, idx as u64) =>
+                if self.nature.weather().kind < 2 && self.on_minute(90, idx as u64) =>
             {
                 if self.is_night() {
                     self.join_fire(idx);
@@ -264,7 +264,7 @@ impl Simulation {
             return;
         }
         if !may_play
-            || self.nature.weather.kind >= 2
+            || self.nature.weather().kind >= 2
             || self.is_night()
             || school.is_some()
             || !self.on_minute(120, idx as u64 % 60)
@@ -363,7 +363,7 @@ impl Simulation {
             .collect();
         for &p in &pupils {
             let pupil = &mut self.organisms[p];
-            pupil.literacy = (pupil.literacy + LESSON_LITERACY).min(1.0);
+            pupil.knowledge.practise_reading(LESSON_LITERACY, 1.0);
         }
         self.pass_on_the_old_ways(idx, &pupils);
         self.tell_of_a_loss(idx, &pupils);
@@ -373,18 +373,18 @@ impl Simulation {
     /// of it, and the children take a share of the caution.
     fn tell_of_a_loss(&mut self, idx: usize, pupils: &[usize]) {
         use crate::organism::lessons::TOLD;
-        let Some(&lesson) = self.organisms[idx].lessons.heeded().first() else {
+        let Some(&lesson) = self.organisms[idx].knowledge.lessons().heeded().first() else {
             return;
         };
         if pupils.is_empty() {
             return;
         }
-        let told = self.organisms[idx].lessons.strength(lesson) * TOLD;
+        let told = self.organisms[idx].knowledge.lessons().strength(lesson) * TOLD;
         let tick = self.tick_count;
         let thought = format!("telling the children of {}", lesson.told_as());
         self.organisms[idx].think(&thought, tick);
         for &p in pupils {
-            self.organisms[p].lessons.learn(lesson, told);
+            self.organisms[p].knowledge.lessons_mut().learn(lesson, told);
         }
     }
 
@@ -627,16 +627,19 @@ mod tests {
         place(&mut sim, elder, 103.0, 100.0);
         sim.organisms[elder].age = 3000;
         sim.organisms[elder].max_age = 4000;
-        sim.organisms[elder].lessons = Default::default();
-        sim.organisms[elder].lessons.learn(Lesson::Water, 1.0);
+        *sim.organisms[elder].knowledge.lessons_mut() = Default::default();
+        sim.organisms[elder]
+            .knowledge
+            .lessons_mut()
+            .learn(Lesson::Water, 1.0);
         make_child(&mut sim, child, elder);
-        sim.organisms[child].lessons = Default::default();
+        *sim.organisms[child].knowledge.lessons_mut() = Default::default();
         sim.organisms[child].x = 104.0;
         sim.organisms[child].y = 101.0;
         sim.grid.set(104, 100, Tile::Campfire);
         let spatial = crate::sim::spatial::SpatialIndex::build(&sim.organisms, 10);
         sim.teach_by_the_fire(elder, &spatial);
-        assert!(sim.organisms[child].lessons.strength(Lesson::Water) >= HEEDED);
+        assert!(sim.organisms[child].knowledge.lessons().strength(Lesson::Water) >= HEEDED);
         assert_eq!(
             sim.organisms[elder].thought,
             "telling the children of the drowning"
@@ -665,11 +668,11 @@ mod tests {
         sim.organisms[elder].x = 104.0;
         sim.organisms[elder].wander_target = None;
         sim.organisms[child].x = 106.0;
-        sim.organisms[child].literacy = 0.0;
+        sim.organisms[child].knowledge.set_literacy(0.0);
         sim.tick_count = cadence_tick(night, 30, elder);
         let spatial = SpatialIndex::build(&sim.organisms, 10);
         sim.assign_family_outing(elder, &spatial, &ids);
-        assert!(sim.organisms[child].literacy > 0.0);
+        assert!(sim.organisms[child].knowledge.literacy() > 0.0);
     }
 
     #[test]

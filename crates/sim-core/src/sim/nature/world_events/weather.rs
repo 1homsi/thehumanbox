@@ -156,12 +156,12 @@ pub(crate) const WET_AFTERMATH_TICKS: u64 = 1200;
 
 pub fn tick_weather(
     weather: &mut WeatherState,
-    grid: &mut WorldGrid,
-    physics: &mut PhysicsEngine,
-    organisms: &mut [Organism],
+    grid: &mut impl Ground,
+    physics: &mut impl Fires,
+    organisms: &mut [impl Resident],
     tick: u64,
     season: &str,
-    events: &mut std::collections::VecDeque<crate::sim::simulation::Event>,
+    events: &mut std::collections::VecDeque<Event>,
     rng: &mut impl Rng,
 ) {
     // Wind drifts every tick, independent of whether there's active
@@ -224,7 +224,7 @@ pub fn tick_weather(
         "scarcity" => 0.2,
         _ => 1.0,
     };
-    if rng.random::<f32>() < crate::sim::pace::town_lod::chance(RAIN_BASE_PROB * mult, dry) {
+    if rng.random::<f32>() < Map::chance(RAIN_BASE_PROB * mult, dry) {
         let storm = rng.random::<f32>() < 0.22;
         weather.kind = if storm { 2 } else { 1 };
         weather.start_tick = tick;
@@ -237,7 +237,7 @@ pub fn tick_weather(
 
 pub(crate) fn apply_wet_aftermath(
     weather: &WeatherState,
-    grid: &mut WorldGrid,
+    grid: &mut impl Ground,
     tick: u64,
     rng: &mut impl Rng,
 ) {
@@ -246,7 +246,7 @@ pub(crate) fn apply_wet_aftermath(
     }
 }
 
-fn dry_out(weather: &WeatherState, grid: &mut WorldGrid, at: u64, rng: &mut impl Rng) {
+fn dry_out(weather: &WeatherState, grid: &mut impl Ground, at: u64, rng: &mut impl Rng) {
     for _ in 0..3 {
         let x = rng.random_range(1..WIDTH as i32 - 1);
         let y = rng.random_range(1..HEIGHT as i32 - 1);
@@ -260,9 +260,9 @@ fn dry_out(weather: &WeatherState, grid: &mut WorldGrid, at: u64, rng: &mut impl
         for _ in 0..4 {
             let x = rng.random_range(1..WIDTH as i32 - 1);
             let y = rng.random_range(1..HEIGHT as i32 - 1);
-            let idx = WorldGrid::idx(x, y);
-            if grid.fertility[idx] < 0.5 {
-                grid.fertility[idx] = (grid.fertility[idx] + 0.005).min(0.6);
+            let idx = Map::idx(x, y);
+            if grid.fertility()[idx] < 0.5 {
+                grid.fertility_mut()[idx] = (grid.fertility()[idx] + 0.005).min(0.6);
             }
         }
     }
@@ -270,13 +270,12 @@ fn dry_out(weather: &WeatherState, grid: &mut WorldGrid, at: u64, rng: &mut impl
 
 pub(crate) fn apply_weather(
     weather: &WeatherState,
-    grid: &mut WorldGrid,
-    physics: &mut PhysicsEngine,
-    organisms: &mut [Organism],
+    grid: &mut impl Ground,
+    physics: &mut impl Fires,
+    organisms: &mut [impl Resident],
     tick: u64,
     rng: &mut impl Rng,
 ) {
-    use crate::world::grid::{HEIGHT, WIDTH};
     if !crate::sim::beat::falls(tick, 20) {
         return;
     }
@@ -295,9 +294,9 @@ pub(crate) fn apply_weather(
     for _ in 0..8 {
         let x = rng.random_range(1..WIDTH as i32 - 1);
         let y = rng.random_range(1..HEIGHT as i32 - 1);
-        let idx = WorldGrid::idx(x, y);
-        if grid.fertility[idx] < 0.35 {
-            grid.fertility[idx] = (grid.fertility[idx] + 0.015 * weather.intensity).min(0.55);
+        let idx = Map::idx(x, y);
+        if grid.fertility()[idx] < 0.35 {
+            grid.fertility_mut()[idx] = (grid.fertility()[idx] + 0.015 * weather.intensity).min(0.55);
         }
     }
 
@@ -311,14 +310,14 @@ pub(crate) fn apply_weather(
                 grid.set(x, y, Tile::Snow);
             }
         }
-        for org in organisms.iter_mut().filter(|o| o.alive) {
-            org.energy = (org.energy - 0.0004 * weather.intensity).max(0.0);
+        for org in organisms.iter_mut().filter(|o| o.alive()) {
+            org.set_energy((org.energy() - 0.0004 * weather.intensity).max(0.0));
         }
     }
 
     if weather.kind == 2 {
-        for org in organisms.iter_mut().filter(|o| o.alive) {
-            org.energy = (org.energy - 0.0006 * weather.intensity).max(0.0);
+        for org in organisms.iter_mut().filter(|o| o.alive()) {
+            org.set_energy((org.energy() - 0.0006 * weather.intensity).max(0.0));
         }
         // Storm lightning ignitions are a known runaway hazard: the
         // suppression at engine.rs:52-56 only fires while kind==2, so

@@ -4,6 +4,8 @@ use super::*;
 use crate::sim::farming::agriculture::{CropKind, Farm};
 use crate::sim::farming::village_fields::tick_village_fields;
 use crate::sim::settlements::buildings::Building;
+use crate::sim::settlements::buildings::BuildingKind;
+use crate::sim::simulation::Simulation;
 use crate::sim::tribes::eras::Era;
 use crate::world::grid::WorldGrid;
 use crate::world::tiles::Tile;
@@ -16,7 +18,7 @@ fn farming_village(seed: u64, stock: u32) -> (Simulation, String, (i32, i32)) {
     let mut sim = Simulation::new(seed);
     let lineage = sim.organisms[0].lineage_id;
     for o in sim.organisms.iter_mut().filter(|o| o.lineage_id == lineage) {
-        o.discoveries.insert("agriculture".to_string());
+        o.knowledge.discoveries_mut().insert("agriculture".to_string());
         o.inv_food = 0;
     }
     sim.tribes
@@ -153,7 +155,7 @@ fn locusts_empty_the_granary_on_their_road_and_spare_the_rest() {
 #[test]
 fn a_dry_spell_wilts_unwatered_fields_and_spares_the_ones_by_water() {
     let (mut sim, lineage, (hx, hy)) = farming_village(6_003, 0);
-    sim.nature.drought.active = true;
+    sim.nature.drought_mut().active = true;
     sim.tick_count = SPRING;
     let ready = SPRING + 6_000;
     // Plots 1..=20 are dry; plot 21 has water two tiles from it.
@@ -189,7 +191,7 @@ fn a_dry_spell_wilts_unwatered_fields_and_spares_the_ones_by_water() {
 #[test]
 fn a_dug_channel_waters_a_field_through_a_dry_spell() {
     let (mut sim, lineage, (hx, hy)) = farming_village(6_004, 0);
-    sim.nature.drought.active = true;
+    sim.nature.drought_mut().active = true;
     sim.tick_count = SPRING;
     let ready = SPRING + 6_000;
     // A field with no river near it, but a dug channel two tiles away.

@@ -66,7 +66,7 @@ mod tests {
     /// A lake from x 90 to 120 with grass on its western shore, and `people` people (the first ones of the world).
     fn lake(people: usize) -> Simulation {
         let mut sim = Simulation::new(42);
-        sim.wildlife.animals.clear();
+        sim.wildlife.clear_animals();
         sim.organisms.truncate(people);
         for y in 90..=110 {
             for x in 90..=120 {

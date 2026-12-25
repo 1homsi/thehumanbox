@@ -481,7 +481,7 @@ impl Simulation {
         }
         danger.extend(
             self.wildlife
-                .animals
+                .animals()
                 .iter()
                 .filter(|a| a.alive && !a.away && a.kind.hostile())
                 .map(|a| (a.x as i32, a.y as i32))

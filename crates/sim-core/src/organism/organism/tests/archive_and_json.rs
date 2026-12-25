@@ -22,10 +22,10 @@ fn compress_for_archive_clears_heavy_state_but_keeps_skeleton() {
     org.danger_memory.insert((3, 3), 0.5);
     org.q_table
         .insert("state".into(), vec![(0, 0.1), (1, 0.1), (2, 0.1)]);
-    org.lineage_attitudes.insert("other".into(), 0.7);
+    org.conflict.feel("other".into(), 0.7);
     org.org_trust.insert("xyz".into(), 0.5);
     org.log_event("something happened".into());
-    org.discoveries.insert("fire".into());
+    org.knowledge.discoveries_mut().insert("fire".into());
     org.father_id = Some("father77".into());
     org.alive = false;
 
@@ -35,10 +35,10 @@ fn compress_for_archive_clears_heavy_state_but_keeps_skeleton() {
     assert!(org.water_memory.is_empty());
     assert!(org.danger_memory.is_empty());
     assert!(org.q_table.is_empty());
-    assert!(org.lineage_attitudes.is_empty());
+    assert!(org.conflict.attitudes().is_empty());
     assert!(org.org_trust.is_empty());
     assert!(org.life_log.is_empty());
-    assert!(org.discoveries.is_empty());
+    assert!(org.knowledge.discoveries().is_empty());
     assert_eq!(org.id, "abc12345");
     assert_eq!(org.name, "Testname");
     assert_eq!(org.lineage_id, "lineage1");
@@ -113,24 +113,29 @@ fn direct_org_value_matches_the_serde_conversion() {
                     org.birth_tick = 31;
                     org.custom_name = Some("Mira".into());
                     org.is_leader = true;
-                    org.religion_id = Some("rel1".into());
-                    org.piety = 0.456;
-                    org.literacy = 0.123;
-                    org.degrees = vec!["law".into(), "arts".into()];
+                    org.heritage.follow(Some("rel1".into()));
+                    org.heritage.devotion(0.456);
+                    org.knowledge.set_literacy(0.123);
+                    org.knowledge.restore_education(
+                        org.knowledge.literacy(),
+                        org.knowledge.schooling_ticks(),
+                        org.knowledge.university_ticks(),
+                        vec!["law".into(), "arts".into()],
+                    );
                     org.sickness.inflict("plague", 40);
                     org.sickness.inflict("cold", 90);
                     // Two long ids that share their first eight characters.
                     org.org_trust.insert("abcdefgh-one".into(), 0.9);
                     org.org_trust.insert("abcdefgh-two".into(), -0.7);
                     org.org_trust.insert("zz".into(), 0.05);
-                    org.lineage_attitudes.insert("rival".into(), -0.4);
-                    org.lineage_attitudes.insert("kin".into(), 0.05);
+                    org.conflict.feel("rival".into(), -0.4);
+                    org.conflict.feel("kin".into(), 0.05);
                 }
                 1 => {
                     org.x = f32::NAN;
                     org.energy = f32::INFINITY;
-                    org.piety = f32::NAN;
-                    org.literacy = 0.004;
+                    org.heritage.devotion(f32::NAN);
+                    org.knowledge.set_literacy(0.004);
                     org.father_id = None;
                 }
                 _ => {}

@@ -383,8 +383,8 @@ impl Simulation {
     /// travel still use their own departure rules.
     fn set_out_to_explore(&mut self, idx: usize, target: (i32, i32)) {
         use crate::organism::organism::Carried;
-        use crate::sim::economy::village_stores::RATIONS_PER_PASS;
         use crate::sim::settlements::buildings::BuildingKind;
+        use crate::sim::settlements::village_stores::RATIONS_PER_PASS;
         let o = &self.organisms[idx];
         if o.route.borrow().recently_blocked(target) {
             return;
@@ -393,7 +393,7 @@ impl Simulation {
         let distance = x.abs_diff(target.0).max(y.abs_diff(target.1));
         if self.season() == "scarcity" && distance >= 30 {
             // Allow one meal per 40 tiles, with an extra for hard winters.
-            let need = distance.div_ceil(40) + u32::from(self.nature.hard_winter);
+            let need = distance.div_ceil(40) + u32::from(self.nature.hard_winter());
             let packed =
                 u32::from(o.inv_food) + u32::from(o.tools.get("winter_provisions").copied().unwrap_or(0));
             let missing = need.saturating_sub(packed);
@@ -511,7 +511,7 @@ mod travel_rations {
     fn winter() -> Simulation {
         let mut s = Simulation::new(42);
         s.tick_count = 2 * SEASON_LENGTH;
-        s.nature.hard_winter = false;
+        s.nature.set_hard_winter(false);
         s.settlements.buildings.clear();
         let o = &mut s.organisms[0];
         o.x = 100.;
@@ -526,7 +526,7 @@ mod travel_rations {
     #[test]
     fn pack_only_the_shortfall_and_leave_village_rations() {
         let mut s = winter();
-        s.nature.hard_winter = true;
+        s.nature.set_hard_winter(true);
         let o = &mut s.organisms[0];
         o.inv_food = 1;
         o.tools.insert("winter_provisions".into(), 1);

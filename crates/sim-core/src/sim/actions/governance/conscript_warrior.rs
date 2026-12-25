@@ -1,6 +1,8 @@
 use super::super::ctx::ActionCtx;
-use crate::sim::economy::goods::{military_issue_for_era, Specialty, MILITARY_EQUIPMENT_COST};
+use crate::sim::adapters::economy::age;
+use crate::sim::economy::goods::{military_issue, MILITARY_EQUIPMENT_COST};
 use crate::sim::people::age_stage::AgeStage;
+use crate::sim::people::specialty::Specialty;
 use crate::sim::tribes::government::LawKind;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
@@ -27,7 +29,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         return 0.0;
     };
     let era = ctx.sim.era(&ctx.lid);
-    let equipment = military_issue_for_era(era);
+    let equipment = military_issue(age(era));
     let needs_equipment = !ctx.sim.organisms[ki].has_tool(equipment);
     let government = ctx
         .sim
@@ -46,7 +48,10 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
 
     let recruit = &mut ctx.sim.organisms[ki];
     recruit.specialty = Some(Specialty::Soldier.name().into());
-    recruit.discoveries.insert("military_training".into());
+    recruit
+        .knowledge
+        .discoveries_mut()
+        .insert("military_training".into());
     if needs_equipment {
         recruit.give_tool(equipment);
     }

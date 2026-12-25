@@ -4,6 +4,7 @@ use std::collections::VecDeque;
 /// What a tribe is: its name, government, era, plans and past.
 #[derive(Default)]
 pub struct Tribes {
+    pub crowns: Crowns,
     pub(crate) choosing_tribes: Option<HashMap<crate::intern::Sym, (usize, usize)>>,
     pub lineage_names: HashMap<String, String>,
     pub(crate) lineage_strategies: HashMap<String, (String, u64)>,
@@ -44,4 +45,24 @@ pub struct Tribes {
     pub(crate) tribe_chronicle: crate::sim::tribes::tribe_chronicle::TribeChronicle,
     /// Each tribe's recent deaths and their causes, newest last (runtime).
     pub(crate) recent_deaths: HashMap<String, VecDeque<(u64, &'static str)>>,
+}
+
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Crowns {
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub nations: Vec<super::nations::Nation>,
+    pub next_nation_id: u32,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub claims: Vec<crate::sim::tribes::rulers::Claim>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub marriages: Vec<crate::sim::tribes::rulers::RoyalMarriage>,
+    #[serde(skip)]
+    pub nation_of: std::collections::BTreeMap<String, u32>,
+}
+
+impl Tribes {
+    pub(crate) fn retain_homes(&mut self, mut keep: impl FnMut(&String) -> bool) {
+        self.lineage_homes.retain(|k, _| keep(k));
+    }
 }

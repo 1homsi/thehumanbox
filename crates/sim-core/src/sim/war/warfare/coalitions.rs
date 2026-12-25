@@ -6,8 +6,7 @@
 use super::*;
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::sim::simulation::Simulation;
-use crate::sim::war::relations::MemoryKind;
+use super::relations::MemoryKind;
 
 /// Most tribes that march beside each side.
 const MAX_ALLIES: usize = 2;
@@ -22,7 +21,7 @@ const SWORN_BOND: f32 = 0.15;
 const REFUSED: f32 = -0.08;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Side {
+pub(crate) enum Side {
     Attack,
     Defend,
 }
@@ -83,16 +82,16 @@ impl War {
     }
 }
 
-impl Simulation {
+pub(crate) trait Coalitions: World {
     /// Both sides of a war call on their friends before a battle.
-    pub(crate) fn join_allies(&mut self, battle: &mut Battle, wi: usize) {
+    fn join_allies(&mut self, battle: &mut Battle, wi: usize) {
         self.call_allies(battle, wi, Side::Defend);
         self.call_allies(battle, wi, Side::Attack);
     }
 
     /// What `a` as a whole thinks of `b`.
-    pub(crate) fn tribe_opinion(&self, a: &str, b: &str) -> f32 {
-        let mood = tribe_mood(&self.organisms, &self.living_of(a))
+    fn tribe_opinion(&self, a: &str, b: &str) -> f32 {
+        let mood = tribe_mood(self.fighters(), &self.living_of(a))
             .get(b)
             .copied()
             .unwrap_or(0.0);
@@ -104,9 +103,9 @@ impl Simulation {
         if self.same_side(ally, lead) {
             return Some(NATION_BOND);
         }
-        let now = self.tick_count;
-        self.war
-            .treaties
+        let now = self.now();
+        self.campaigns()
+            .treaties()
             .iter()
             .any(|t| {
                 t.signed_tick <= now
@@ -134,13 +133,13 @@ impl Simulation {
             Side::Attack => battle.defenders.clone(),
             Side::Defend => battle.attackers.clone(),
         };
-        let war = self.war.diplomacy.wars[wi].clone();
-        let now = self.tick_count;
+        let war = self.campaigns().diplomacy().wars[wi].clone();
+        let now = self.now();
         let front = battle.location;
         let mut busy = self.engaged_lineages();
         busy.extend(
-            self.war
-                .diplomacy
+            self.campaigns()
+                .diplomacy()
                 .wars
                 .iter()
                 .filter(|w| w.active() && w.id != war.id)
@@ -148,8 +147,8 @@ impl Simulation {
         );
         busy.extend(battle.attackers.iter().chain(&battle.defenders).cloned());
         let mut pops: BTreeMap<String, Vec<usize>> = BTreeMap::new();
-        for (i, o) in self.organisms.iter().enumerate().filter(|(_, o)| o.alive) {
-            pops.entry(o.lineage_id.to_string()).or_default().push(i);
+        for (i, o) in self.fighters().iter().enumerate().filter(|(_, o)| o.alive()) {
+            pops.entry(o.lineage_id().to_string()).or_default().push(i);
         }
         let faiths = (war.reason == CasusBelli::Faith && side == Side::Attack).then(|| self.tribe_facts());
         let faith = |l: &str| {
@@ -163,12 +162,10 @@ impl Simulation {
         for (l, members) in &pops {
             if members.len() < RAID_MIN_POP
                 || busy.contains(l)
-                || war
-                    .foes()
-                    .any(|(x, y)| (x == lead && y == l) || (y == lead && x == l))
+                || war.foes().any(|(x, y)| (x == lead && y == l) || (y == lead && x == l))
                 // Nobody fights a friend, or someone they have signed with, on any part of the other side.
                 || against.iter().any(|e| {
-                    self.bond(l, e, Side::Defend).is_some() || has_active_treaty(&self.war.treaties, l, e, now)
+                    self.bond(l, e, Side::Defend).is_some() || has_active_treaty(self.campaigns().treaties(), l, e, now)
                 })
             {
                 continue;
@@ -176,7 +173,7 @@ impl Simulation {
             let Some(bond) = self.bond(l, &lead, side) else {
                 continue;
             };
-            let (cx, cy) = lineage_centroid(&self.organisms, l);
+            let (cx, cy) = lineage_centroid(self.fighters(), l);
             if (cx - front.0).abs().max((cy - front.1).abs()) > ALLY_REACH {
                 continue;
             }
@@ -200,17 +197,16 @@ impl Simulation {
 
     /// `ally` will not come. `lead` holds it against them, once in a war.
     fn refuse_call(&mut self, wi: usize, ally: &str, lead: &str) {
-        let war = &mut self.war.diplomacy.wars[wi];
+        let war = &mut self.campaigns_mut().diplomacy_mut().wars[wi];
         if war.refused.iter().any(|l| l == ally) {
             return;
         }
         war.refused.push(ally.to_string());
         self.remember(lead, ally, MemoryKind::Aid, REFUSED);
-        self.war.diplomacy.stats.calls_refused += 1;
+        self.campaigns_mut().diplomacy_mut().stats.calls_refused += 1;
         let (who, whom) = (self.tribe_name(ally), self.tribe_name(lead));
-        push_event(
-            &mut self.events,
-            self.tick_count,
+        self.event(
+            self.now(),
             "warfare",
             &who,
             &format!("did not answer the {whom}'s call to war"),
@@ -227,24 +223,25 @@ impl Simulation {
     ) -> bool {
         let n = (2 + members.len() / 12).min(5);
         let index: HashMap<String, Vec<usize>> = [(ally.to_string(), members.to_vec())].into_iter().collect();
-        let fighters = pick_combatants(&self.organisms, &index, ally, n, battle.location, &mut self.rng);
+        let fighters = pick_from(self.muster(), &index, ally, n, battle.location);
         if fighters.is_empty() {
             return false;
         }
-        let war = &mut self.war.diplomacy.wars[wi];
+        let diplomacy = self.campaigns_mut().diplomacy_mut();
+        let war = &mut diplomacy.wars[wi];
         let (lead, foe, allies) = match side {
             Side::Attack => {
                 battle.initial_a += fighters.len() as u32;
                 battle.attacker_orgs.extend(fighters);
                 battle.attackers.push(ally.to_string());
-                self.war.diplomacy.stats.attack_allies_joined += 1;
+                diplomacy.stats.attack_allies_joined += 1;
                 (&war.attacker, &war.defender, &mut war.attacker_allies)
             }
             Side::Defend => {
                 battle.initial_d += fighters.len() as u32;
                 battle.defender_orgs.extend(fighters);
                 battle.defenders.push(ally.to_string());
-                self.war.diplomacy.stats.allies_joined += 1;
+                diplomacy.stats.allies_joined += 1;
                 (&war.defender, &war.attacker, &mut war.allies)
             }
         };
@@ -264,32 +261,27 @@ impl Simulation {
     }
 
     /// When a war is over it is over for everyone who fought in it: allies sign with the other side too.
-    pub(crate) fn allies_make_peace(&mut self, war: &War, until: u64) {
-        let now = self.tick_count;
+    fn allies_make_peace(&mut self, war: &War, until: u64) {
+        let now = self.now();
         let living: BTreeSet<&str> = self
-            .organisms
+            .fighters()
             .iter()
-            .filter(|o| o.alive)
-            .map(|o| o.lineage_id.as_str())
+            .filter(|o| o.alive())
+            .map(|o| o.lineage_id().as_str())
             .collect();
         let pairs: Vec<(&str, &str)> = war
             .foes()
             .filter(|&(a, d)| !war.between(a, d) && living.contains(a) && living.contains(d))
-            .filter(|&(a, d)| !self.same_side(a, d) && !has_active_treaty(&self.war.treaties, a, d, now))
+            .filter(|&(a, d)| {
+                !self.same_side(a, d) && !has_active_treaty(self.campaigns().treaties(), a, d, now)
+            })
             .collect();
         for (a, d) in pairs {
-            establish_treaty(
-                &mut self.war.treaties,
-                &mut self.organisms,
-                a,
-                d,
-                TreatyKind::NonAggression,
-                now,
-                until,
-            );
+            establish_treaty_from(self.negotiators(), a, d, TreatyKind::NonAggression, now, until);
         }
     }
 }
+impl<T: World> Coalitions for T {}
 
 #[cfg(test)]
 #[path = "coalitions_tests.rs"]

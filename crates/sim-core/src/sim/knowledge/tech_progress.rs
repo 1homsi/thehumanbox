@@ -1,16 +1,9 @@
+use super::{
+    discoveries::{Hot, KnownBits},
+    ports::*,
+    tech_tree::{all_tech, Era},
+};
 use crate::hashing::{FxHashMap as HashMap, FxHashSet as HashSet};
-use rand::RngExt;
-use rand_chacha::ChaCha8Rng;
-use std::collections::VecDeque;
-
-use super::tech_tree::all_tech;
-use crate::organism::organism::{Hot, KnownBits, Organism};
-use crate::organism::skills::{self, Skill};
-use crate::sim::nature::world_events::push_event;
-use crate::sim::settlements::buildings::{Building, BuildingKind};
-use crate::sim::simulation::Event;
-use crate::sim::tribes::government::{Government, LawKind};
-
 pub(crate) const TICK_INTERVAL: u64 = 40;
 
 const BASE_RATE: f32 = 0.012;
@@ -19,14 +12,14 @@ const FARMING_NEIGHBOUR_REACH: i32 = 24;
 /// How much faster a tribe with a farming neighbour makes the discovery of agriculture.
 const FARMING_NEIGHBOUR_BOOST: f32 = 1.6;
 
-pub fn tick_tech_progress(
+pub(crate) fn tick_tech_progress<B: Site>(
     tick: u64,
-    rng: &mut ChaCha8Rng,
-    organisms: &mut [Organism],
-    events: &mut VecDeque<Event>,
+    rng: &mut impl Chance,
+    organisms: &mut [impl Learner],
+    events: &mut impl News,
     lineage_names: &HashMap<String, String>,
-    buildings: &[Building],
-    governments: &HashMap<String, Government>,
+    buildings: &[B],
+    governments: &HashMap<String, impl Support>,
 ) {
     if tick == 0 || !crate::sim::beat::falls(tick, TICK_INTERVAL) {
         return;
@@ -39,15 +32,15 @@ pub fn tick_tech_progress(
     let mut tribes: HashMap<crate::intern::Sym, Tribe> = HashMap::default();
     let mut everything: Vec<u64> = Vec::new();
     for (i, org) in organisms.iter().enumerate() {
-        if !org.alive {
+        if !org.alive() {
             continue;
         }
-        let tribe = tribes.entry(org.lineage_id).or_insert_with(|| Tribe {
+        let tribe = tribes.entry(org.tribe()).or_insert_with(|| Tribe {
             discoveries: Vec::new(),
             members: Vec::new(),
         });
         tribe.members.push(i);
-        let known = org.discoveries.known();
+        let known = org.learning().discoveries().known();
         if tribe.discoveries.len() < known.len() {
             tribe.discoveries.resize(known.len(), 0);
         }
@@ -63,8 +56,8 @@ pub fn tick_tech_progress(
             *all |= theirs;
         }
     }
-    let mut by_name: Vec<(&str, u32)> = crate::organism::organism::known_ids(&everything)
-        .map(|id| (crate::organism::organism::discovery_name(id), id))
+    let mut by_name: Vec<(&str, u32)> = super::discoveries::known_ids(&everything)
+        .map(|id| (super::discoveries::discovery_name(id), id))
         .collect();
     by_name.sort_unstable();
     let index = node_index();
@@ -109,9 +102,9 @@ pub fn tick_tech_progress(
         .map(|(lid, disc, _)| (lid.as_str(), disc.contains(&text, "agriculture")))
         .collect();
     let neighbours_farm = farming_neighbours(&farming, buildings);
-    let mut owned: HashMap<&str, Vec<&Building>> = HashMap::default();
-    for building in buildings.iter().filter(|building| building.is_operational()) {
-        if let Some(owner) = building.owner_lineage.as_deref() {
+    let mut owned: HashMap<&str, Vec<&B>> = HashMap::default();
+    for building in buildings.iter().filter(|building| building.operational()) {
+        if let Some(owner) = building.owner() {
             owned.entry(owner).or_default().push(building);
         }
     }
@@ -156,7 +149,7 @@ pub fn tick_tech_progress(
             };
             let p = (BASE_RATE * node.discovery_rate * pop_factor * profile.capacity * evidence * boost)
                 .min(0.85);
-            if rng.random::<f32>() >= p {
+            if rng.roll() >= p {
                 continue;
             }
 
@@ -166,7 +159,7 @@ pub fn tick_tech_progress(
             // candidate up front: drawing it inside `max_by` made the number
             // of RNG draws depend on the comparator's internal call pattern
             // rather than on the roster.
-            let jitter: Vec<f32> = members.iter().map(|_| rng.random::<f32>() * 0.15).collect();
+            let jitter: Vec<f32> = members.iter().map(|_| rng.roll() * 0.15).collect();
             let skill = discovery_skill(node.name);
             let scores: Vec<f32> = members
                 .iter()
@@ -183,16 +176,19 @@ pub fn tick_tech_progress(
                 // index it carries.
                 .map(|(member_slot, _)| members[member_slot])
                 .unwrap_or(members[0]);
-            organisms[pick].discoveries.insert(node.name.to_string());
+            organisms[pick]
+                .learning_mut()
+                .discoveries_mut()
+                .insert(node.name.to_string());
             credit_know_how(&mut organisms[pick], node.name, tick);
-            let name = organisms[pick].name.clone();
+            let name = organisms[pick].name().to_owned();
             let lname = lineage_names.get(lid).cloned().unwrap_or_else(|| lid.clone());
             let detail = if learned_from_neighbours {
                 format!("{lname} learned farming from its neighbours")
             } else {
                 format!("{} discovered {}", lname, node.name.replace('_', " "))
             };
-            push_event(events, tick, "build", &name, &detail);
+            events.event(tick, "build", &name, &detail);
         }
 
         spread_tribal_knowledge(
@@ -229,19 +225,14 @@ impl Known<'_> {
 /// of a tribe that farms. Farming crosses a border like a fence does not: a neighbour's fields
 /// are seen, and their seed and their tools are traded over the hedge. Walks tribes in sorted
 /// order and only asks whether a dwelling is near, so the same seed gives the same answer.
-fn farming_neighbours(tribes: &[(&str, bool)], buildings: &[Building]) -> HashSet<String> {
+fn farming_neighbours(tribes: &[(&str, bool)], buildings: &[impl Site]) -> HashSet<String> {
     let mut dwellings: std::collections::BTreeMap<&str, Vec<(i32, i32)>> = std::collections::BTreeMap::new();
     for b in buildings {
-        if !b.is_operational()
-            || !matches!(
-                b.kind,
-                BuildingKind::Hut | BuildingKind::House | BuildingKind::Longhouse
-            )
-        {
+        if !b.operational() || !matches!(b.kind(), SiteKind::Hut | SiteKind::House | SiteKind::Longhouse) {
             continue;
         }
-        if let Some(owner) = b.owner_lineage.as_deref() {
-            dwellings.entry(owner).or_default().push((b.x, b.y));
+        if let Some(owner) = b.owner() {
+            dwellings.entry(owner).or_default().push(b.position());
         }
     }
     let farmers: Vec<&str> = tribes
@@ -293,8 +284,8 @@ fn farming_neighbours(tribes: &[(&str, bool)], buildings: &[Building]) -> HashSe
 /// a literate tribe. Without this the discoveries that unlock new eras sat
 /// with a handful of people and were lost when they died.
 fn spread_tribal_knowledge<'a>(
-    rng: &mut ChaCha8Rng,
-    organisms: &mut [Organism],
+    rng: &mut impl Chance,
+    organisms: &mut [impl Learner],
     members: &[usize],
     discoveries: impl Iterator<Item = (&'a str, u32)>,
     literacy: f32,
@@ -302,28 +293,31 @@ fn spread_tribal_knowledge<'a>(
     let chance = 0.02 + literacy.clamp(0.0, 1.0) * 0.10;
     let mut learners: Vec<usize> = Vec::new();
     for (discovery, id) in discoveries {
-        if rng.random::<f32>() >= chance {
+        if rng.roll() >= chance {
             continue;
         }
         learners.clear();
         learners.extend(members.iter().copied().filter(|&m| {
             let o = &organisms[m];
-            o.alive && o.age >= 300 && !o.discoveries.has_id(id)
+            o.alive() && o.age() >= 300 && !o.learning().discoveries().has_id(id)
         }));
         if learners.is_empty() {
             continue;
         }
         // Whoever teaches it has it fresh in mind again. With few who know it they
         // teach often, so lore held by one or two people does not fade.
-        let first = rng.random_range(0..members.len());
+        let first = rng.pick(members.len());
         if let Some(&teacher) = members[first..].iter().chain(&members[..first]).find(|&&m| {
             let o = &organisms[m];
-            o.alive && o.discoveries.has_id(id)
+            o.alive() && o.learning().discoveries().has_id(id)
         }) {
-            organisms[teacher].discoveries.touch(id);
+            organisms[teacher].learning_mut().discoveries_mut().touch(id);
         }
-        let pick = learners[rng.random_range(0..learners.len())];
-        organisms[pick].discoveries.insert(discovery.to_string());
+        let pick = learners[rng.pick(learners.len())];
+        organisms[pick]
+            .learning_mut()
+            .discoveries_mut()
+            .insert(discovery.to_string());
     }
 }
 
@@ -382,28 +376,12 @@ pub(crate) fn discovery_skill(discovery: &str) -> Option<Skill> {
     }
 }
 
-#[cfg(test)]
-fn research_profile(
-    tick: u64,
-    lineage_id: &str,
-    members: &[usize],
-    organisms: &[Organism],
-    buildings: &[Building],
-    government: Option<&Government>,
-) -> ResearchProfile {
-    let owned: Vec<&Building> = buildings
-        .iter()
-        .filter(|building| building.owner_lineage.as_deref() == Some(lineage_id) && building.is_operational())
-        .collect();
-    owned_research_profile(tick, members, organisms, &owned, government)
-}
-
 fn owned_research_profile(
     tick: u64,
     members: &[usize],
-    organisms: &[Organism],
-    owned: &[&Building],
-    government: Option<&Government>,
+    organisms: &[impl Learner],
+    owned: &[&impl Site],
+    government: Option<&impl Support>,
 ) -> ResearchProfile {
     let mut literacy = 0.0;
     let mut curiosity = 0.0;
@@ -415,17 +393,19 @@ fn owned_research_profile(
     let mut recent_experiments = 0usize;
     for &index in members {
         let org = &organisms[index];
-        literacy += org.literacy;
-        curiosity += org.traits.curiosity;
-        wealth = wealth.saturating_add(u64::from(org.wealth));
-        match org.specialty.as_deref() {
+        literacy += org.learning().literacy();
+        curiosity += org.curiosity();
+        wealth = wealth.saturating_add(u64::from(org.wealth()));
+        match org.specialty() {
             Some("scholar" | "teacher" | "scribe") => scholars += 1,
             Some("engineer" | "programmer" | "smith" | "builder") => makers += 1,
             Some("healer" | "doctor") => healers += 1,
             Some("farmer" | "hunter") => food_workers += 1,
             _ => {}
         }
-        if org.last_experiment_tick > 0 && tick.saturating_sub(org.last_experiment_tick) <= 6_000 {
+        if org.learning().last_experiment_tick() > 0
+            && tick.saturating_sub(org.learning().last_experiment_tick()) <= 6_000
+        {
             recent_experiments += 1;
         }
     }
@@ -435,40 +415,30 @@ fn owned_research_profile(
     let specialist_ratio = (scholars + makers) as f32 / count;
     let research_sites = owned
         .iter()
-        .map(|building| research_site_weight(building.kind))
+        .map(|building| research_site_weight(building.kind()))
         .sum::<f32>();
     let laboratory_capacity = owned
         .iter()
-        .map(|building| laboratory_weight(building.kind))
+        .map(|building| laboratory_weight(building.kind()))
         .sum::<f32>();
     let dwellings = owned
         .iter()
         .filter(|building| {
             matches!(
-                building.kind,
-                BuildingKind::Hut | BuildingKind::House | BuildingKind::Longhouse
+                building.kind(),
+                SiteKind::Hut | SiteKind::House | SiteKind::Longhouse
             )
         })
         .count() as f32;
     let settled = (dwellings / count).min(1.0);
     let treasury_factor = government
-        .map(|government| (government.treasury as f32 / (count * 30.0)).min(0.35))
+        .map(|government| (government.treasury() as f32 / (count * 30.0)).min(0.35))
         .unwrap_or(0.0);
     let law_factor = government
         .map(|government| {
-            (if government.has_law(LawKind::Education) {
-                0.20
-            } else {
-                0.0
-            }) + (if government.has_law(LawKind::FreedomOfSpeech) {
-                0.10
-            } else {
-                0.0
-            }) + (if government.has_law(LawKind::DigitalRights) {
-                0.08
-            } else {
-                0.0
-            })
+            (if government.education() { 0.20 } else { 0.0 })
+                + (if government.free_speech() { 0.10 } else { 0.0 })
+                + (if government.digital_rights() { 0.08 } else { 0.0 })
         })
         .unwrap_or(0.0);
     let wealth_factor = (wealth as f32 / (count * 20.0)).min(0.25);
@@ -498,28 +468,28 @@ fn owned_research_profile(
     }
 }
 
-fn research_site_weight(kind: BuildingKind) -> f32 {
+fn research_site_weight(kind: SiteKind) -> f32 {
     match kind {
-        BuildingKind::School => 0.12,
-        BuildingKind::Library => 0.20,
-        BuildingKind::University => 0.32,
-        BuildingKind::Observatory => 0.30,
-        BuildingKind::ResearchLab => 0.48,
-        BuildingKind::Datacenter => 0.24,
-        BuildingKind::NeuralHub => 0.40,
-        BuildingKind::AiCore => 0.55,
+        SiteKind::School => 0.12,
+        SiteKind::Library => 0.20,
+        SiteKind::University => 0.32,
+        SiteKind::Observatory => 0.30,
+        SiteKind::ResearchLab => 0.48,
+        SiteKind::Datacenter => 0.24,
+        SiteKind::NeuralHub => 0.40,
+        SiteKind::AiCore => 0.55,
         _ => 0.0,
     }
 }
 
-fn laboratory_weight(kind: BuildingKind) -> f32 {
+fn laboratory_weight(kind: SiteKind) -> f32 {
     match kind {
-        BuildingKind::University => 0.18,
-        BuildingKind::Observatory => 0.20,
-        BuildingKind::ResearchLab => 0.55,
-        BuildingKind::Datacenter => 0.22,
-        BuildingKind::NeuralHub => 0.40,
-        BuildingKind::AiCore => 0.50,
+        SiteKind::University => 0.18,
+        SiteKind::Observatory => 0.20,
+        SiteKind::ResearchLab => 0.55,
+        SiteKind::Datacenter => 0.22,
+        SiteKind::NeuralHub => 0.40,
+        SiteKind::AiCore => 0.50,
         _ => 0.0,
     }
 }
@@ -530,9 +500,7 @@ fn laboratory_weight(kind: BuildingKind) -> f32 {
 /// A working lab is where its experiments happen, so it is the lab that is
 /// required: hands-on experiments are rare in a village, and demanding them
 /// as well left tribes stuck at the Space age for good.
-fn research_requirements_met(era: crate::sim::tribes::eras::Era, profile: &ResearchProfile) -> bool {
-    use crate::sim::tribes::eras::Era;
-
+fn research_requirements_met(era: Era, profile: &ResearchProfile) -> bool {
     let specialists = profile.scholars + profile.makers + profile.healers;
     let practitioners = specialists + profile.food_workers;
     if era <= Era::Stone {
@@ -665,411 +633,61 @@ fn evidence_from(kind: Evidence, profile: &ResearchProfile) -> f32 {
 }
 
 /// A discoverer skilled at the related work remembers how they came to it.
-fn credit_know_how(org: &mut Organism, discovery: &str, tick: u64) {
-    if let Some(skill) = discovery_skill(discovery).filter(|&s| org.skills.level(s) >= skills::SKILLED) {
+fn credit_know_how<L: Learner>(org: &mut L, discovery: &str, tick: u64) {
+    if let Some(skill) = discovery_skill(discovery).filter(|&s| org.skilled(s)) {
         let text = format!(
             "worked out {} after years of {}",
             discovery.replace('_', " "),
-            skill.name()
+            L::skill_name(skill)
         );
-        org.log_life(tick, "milestone", text);
+        org.milestone(tick, text);
     }
 }
 
 #[cfg(test)]
-fn researcher_score(org: &Organism, discovery: &str) -> f32 {
+fn researcher_score(org: &impl Learner, discovery: &str) -> f32 {
     researcher_score_with(org, discovery_skill(discovery))
 }
 
-fn researcher_score_with(org: &Organism, skill: Option<Skill>) -> f32 {
-    let specialty = match org.specialty.as_deref() {
+fn researcher_score_with(org: &impl Learner, skill: Option<Skill>) -> f32 {
+    let specialty = match org.specialty() {
         Some("scholar" | "teacher" | "scribe") => 0.35,
         Some("engineer" | "programmer" | "doctor") => 0.25,
         _ => 0.0,
     };
     // Whoever has done the related work longest is likeliest to see the next step.
-    let hands_on = skill.map_or(0.0, |skill| org.skills.level(skill) * 0.4);
-    org.literacy * 0.45 + org.traits.curiosity * 0.35 + specialty + hands_on
+    let hands_on = skill.map_or(0.0, |skill| org.level(skill) * 0.4);
+    org.learning().literacy() * 0.45 + org.curiosity() * 0.35 + specialty + hands_on
 }
 
-pub fn seed_baseline_discoveries(organisms: &mut [Organism], tick: u64) {
+pub(crate) fn seed_baseline_discoveries(organisms: &mut [impl Learner], tick: u64) {
     for org in organisms.iter_mut() {
-        if !org.alive {
+        if !org.alive() {
             continue;
         }
-        if !org.discoveries.has(Hot::Foraging) {
-            org.discoveries.insert("foraging".to_string());
+        if !org.learning().discoveries().has(Hot::Foraging) {
+            org.learning_mut()
+                .discoveries_mut()
+                .insert("foraging".to_string());
         }
-        if tick >= 1200 && org.age > 200 && !org.discoveries.has(Hot::Fire) {
-            org.discoveries.insert("fire".to_string());
+        if tick >= 1200 && org.age() > 200 && !org.learning().discoveries().has(Hot::Fire) {
+            org.learning_mut().discoveries_mut().insert("fire".to_string());
         }
-        if tick >= 2400 && org.age > 400 && !org.discoveries.has(Hot::Shelter) {
-            org.discoveries.insert("shelter".to_string());
+        if tick >= 2400 && org.age() > 400 && !org.learning().discoveries().has(Hot::Shelter) {
+            org.learning_mut().discoveries_mut().insert("shelter".to_string());
         }
         if tick >= 3600
-            && org.age > 600
-            && !org.discoveries.has(Hot::StoneTools)
-            && org.discoveries.has(Hot::Fire)
+            && org.age() > 600
+            && !org.learning().discoveries().has(Hot::StoneTools)
+            && org.learning().discoveries().has(Hot::Fire)
         {
-            org.discoveries.insert("stone_tools".to_string());
+            org.learning_mut()
+                .discoveries_mut()
+                .insert("stone_tools".to_string());
         }
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::sim::simulation::Simulation;
-    use crate::sim::tribes::government::{GovernmentKind, Law};
-
-    #[test]
-    fn tribal_knowledge_spreads_to_members_who_lack_it() {
-        let mut sim = Simulation::new(1);
-        let lineage = sim.organisms[0].lineage_id;
-        let members: Vec<usize> = sim
-            .organisms
-            .iter()
-            .enumerate()
-            .filter(|(_, o)| o.alive && o.lineage_id == lineage)
-            .map(|(i, _)| i)
-            .collect();
-        assert!(members.len() >= 2);
-        for &m in &members {
-            sim.organisms[m].age = 1000;
-            sim.organisms[m].discoveries.remove("printing");
-        }
-        sim.organisms[members[0]]
-            .discoveries
-            .insert("printing".to_string());
-        let known = ["printing"];
-
-        let mut rng = <ChaCha8Rng as rand::SeedableRng>::seed_from_u64(9);
-        for _ in 0..200 {
-            let with_ids = known
-                .into_iter()
-                .map(|name| (name, crate::organism::organism::discovery_id(name)));
-            spread_tribal_knowledge(&mut rng, &mut sim.organisms, &members, with_ids, 1.0);
-        }
-        let knowers = members
-            .iter()
-            .filter(|&&m| sim.organisms[m].discoveries.contains("printing"))
-            .count();
-        assert!(knowers >= 2, "the discovery reached another member");
-    }
-
-    #[test]
-    fn only_teaching_someone_keeps_a_discovery_fresh() {
-        let mut sim = Simulation::new(1);
-        sim.organisms.truncate(2);
-        let id = crate::organism::organism::discovery_id("printing");
-        for o in &mut sim.organisms {
-            o.alive = true;
-            o.age = 1000;
-            o.discoveries.remove("printing");
-        }
-        sim.organisms[0].discoveries.insert("printing".to_string());
-        sim.organisms[0].discoveries.pass_days(5);
-        let mut rng = <ChaCha8Rng as rand::SeedableRng>::seed_from_u64(9);
-        let mut spread = |sim: &mut Simulation, members: &[usize]| {
-            for _ in 0..200 {
-                let known = std::iter::once(("printing", id));
-                spread_tribal_knowledge(&mut rng, &mut sim.organisms, members, known, 1.0);
-            }
-        };
-        spread(&mut sim, &[0]);
-        assert!(
-            sim.organisms[0].discoveries.unused_for(5).contains(&id),
-            "nobody to teach"
-        );
-        spread(&mut sim, &[0, 1]);
-        assert!(sim.organisms[1].discoveries.has_id(id));
-        assert!(!sim.organisms[0].discoveries.unused_for(5).contains(&id));
-    }
-
-    #[test]
-    fn scholars_literacy_and_institutions_raise_research_capacity() {
-        let mut sim = Simulation::new(91);
-        let indices: Vec<usize> = sim
-            .organisms
-            .iter()
-            .enumerate()
-            .filter_map(|(index, org)| org.alive.then_some(index))
-            .collect();
-        let lineage = sim.organisms[indices[0]].lineage_id;
-        let baseline = research_profile(10_000, &lineage, &indices, &sim.organisms, &[], None).capacity;
-
-        for &index in &indices {
-            sim.organisms[index].literacy = 0.85;
-            sim.organisms[index].specialty = Some("scholar".into());
-        }
-        let mut library = Building::new(1, BuildingKind::Library, 5, 5, Some(lineage.to_string()), 1);
-        library.condition = 1.0;
-        let mut government = Government::new(lineage.to_string(), GovernmentKind::Republic, 1);
-        government.treasury = 100;
-        government.laws.push(Law {
-            kind: LawKind::Education,
-            enacted_tick: 2,
-        });
-        sim.organisms[indices[0]].last_experiment_tick = 9_900;
-        let developed = research_profile(
-            10_000,
-            &lineage,
-            &indices,
-            &sim.organisms,
-            &[library],
-            Some(&government),
-        )
-        .capacity;
-        assert!(developed > baseline + 0.5);
-    }
-
-    #[test]
-    fn evidence_connects_specialists_to_their_fields() {
-        let base = ResearchProfile {
-            capacity: 1.0,
-            literacy: 0.5,
-            ..ResearchProfile::default()
-        };
-        let mut medical = base;
-        medical.healers = 4;
-        assert!(
-            evidence_multiplier("vaccine_research", &medical)
-                > evidence_multiplier("vaccine_research", &base)
-        );
-
-        let mut engineering = base;
-        engineering.makers = 4;
-        engineering.research_sites = 1.0;
-        assert!(
-            evidence_multiplier("orbital_engineering", &engineering)
-                > evidence_multiplier("orbital_engineering", &base)
-        );
-    }
-
-    #[test]
-    fn the_skilled_hand_is_credited_with_the_discovery() {
-        let traits = crate::organism::traits::Traits::default();
-        let mut novice = Organism::new("a", "A".into(), 0.0, 0.0, 0, "".into(), "l", 5000, traits.clone());
-        let mut master = Organism::new("b", "B".into(), 0.0, 0.0, 0, "".into(), "l", 5000, traits);
-        novice.literacy = 0.3;
-        master.literacy = 0.3;
-        master.skills.set(Skill::Quarrying, 0.9);
-        assert!(researcher_score(&master, "masonry") > researcher_score(&novice, "masonry") + 0.3);
-        credit_know_how(&mut master, "masonry", 10);
-        assert!(master
-            .life_log
-            .iter()
-            .any(|e| e.text == "worked out masonry after years of quarrying"));
-        credit_know_how(&mut novice, "masonry", 10);
-        assert!(novice.life_log.is_empty());
-    }
-
-    #[test]
-    fn formal_and_modern_research_have_real_readiness_gates() {
-        use crate::sim::tribes::eras::Era;
-
-        let empty = ResearchProfile::default();
-        assert!(research_requirements_met(Era::Stone, &empty));
-        assert!(!research_requirements_met(Era::Iron, &empty));
-        assert!(!research_requirements_met(Era::Modern, &empty));
-
-        let formal = ResearchProfile {
-            literacy: 0.45,
-            scholars: 1,
-            research_sites: 0.2,
-            ..ResearchProfile::default()
-        };
-        assert!(research_requirements_met(Era::Renaissance, &formal));
-        assert!(!research_requirements_met(Era::Modern, &formal));
-
-        let with_lab = ResearchProfile {
-            laboratory_capacity: 0.2,
-            ..formal
-        };
-        assert!(research_requirements_met(Era::Modern, &with_lab));
-        assert!(research_requirements_met(Era::Eldritch, &with_lab));
-        let unlettered = ResearchProfile {
-            literacy: 0.1,
-            ..with_lab
-        };
-        assert!(!research_requirements_met(Era::Eldritch, &unlettered));
-    }
-
-    /// Builds a mature tribe (lettered, specialised, with a lab and fresh
-    /// experiments) and returns the tick each era's secrets were all known.
-    fn era_timeline(
-        seed: u64,
-        members: usize,
-        horizon: u64,
-        literacy: f32,
-        scholar_every: usize,
-        experiment_every: usize,
-    ) -> Vec<(crate::sim::tribes::eras::Era, u64)> {
-        use crate::sim::tribes::eras::{determine_era_for_lineage, Era, LADDER};
-        let mut sim = Simulation::new(seed);
-        sim.organisms.truncate(members);
-        for (i, o) in sim.organisms.iter_mut().enumerate() {
-            o.lineage_id = "L".into();
-            o.alive = true;
-            o.literacy = literacy;
-            o.specialty = (i % scholar_every == 0).then(|| "scholar".to_string());
-        }
-        for o in sim.organisms.iter_mut() {
-            for d in ["foraging", "fire", "shelter", "stone_tools"] {
-                o.discoveries.insert(d.to_string());
-            }
-        }
-        let lineage_names: HashMap<String, String> = HashMap::default();
-        let mut lab = Building::new(1, BuildingKind::ResearchLab, 5, 5, Some("L".into()), 1);
-        lab.condition = 1.0;
-        let mut library = Building::new(2, BuildingKind::Library, 6, 6, Some("L".into()), 1);
-        library.condition = 1.0;
-        let buildings = [lab, library];
-        let governments: HashMap<String, Government> = HashMap::default();
-        let mut events = VecDeque::new();
-        let mut rng = <ChaCha8Rng as rand::SeedableRng>::seed_from_u64(seed);
-        let mut reached: Vec<(Era, u64)> = Vec::new();
-        let mut best = Era::PreStone;
-        let mut tick = 0;
-        while tick < horizon && best < *LADDER.last().unwrap() {
-            tick += TICK_INTERVAL;
-            for (i, o) in sim.organisms.iter_mut().enumerate() {
-                if i % experiment_every == 0 {
-                    o.last_experiment_tick = tick;
-                }
-                o.age = 2_000;
-            }
-            tick_tech_progress(
-                tick,
-                &mut rng,
-                &mut sim.organisms,
-                &mut events,
-                &lineage_names,
-                &buildings,
-                &governments,
-            );
-            events.clear();
-            let known: HashSet<String> = sim
-                .organisms
-                .iter()
-                .flat_map(|o| o.discoveries.iter().cloned())
-                .collect();
-            let era = determine_era_for_lineage(&known, 10_000, 10_000);
-            if era > best {
-                best = era;
-                reached.push((era, tick));
-            }
-        }
-        reached
-    }
-
-    #[test]
-    fn a_modest_tribe_with_a_lab_climbs_every_age_to_the_last() {
-        use crate::sim::tribes::eras::{Era, LADDER};
-        let last = *LADDER.last().unwrap();
-        assert_eq!(last, Era::Starweave);
-        // Fifteen people, a tenth of them readers, a few scholars and the odd
-        // experiment: nothing like an ideal tribe, and still it must get there.
-        for seed in [5, 6] {
-            let reached = era_timeline(seed, 15, 400_000, 0.35, 8, 4);
-            let (era, tick) = *reached.last().expect("it climbed at all");
-            assert_eq!(
-                era,
-                last,
-                "seed {seed} stalled at {} after {tick} ticks",
-                era.name()
-            );
-            // The later ages are worth waiting for, not skipped in a blink.
-            let space = reached.iter().find(|(e, _)| *e >= Era::Space).unwrap().1;
-            assert!(tick > space + 5_000, "the far future arrived too cheaply");
-        }
-    }
-}
-
-#[cfg(test)]
-mod farming_neighbour_tests {
-    use super::*;
-
-    fn hut(id: u32, x: i32, y: i32, owner: &str) -> Building {
-        let mut b = Building::new(id, BuildingKind::Hut, x, y, Some(owner.to_string()), 0);
-        b.condition = 1.0;
-        b
-    }
-
-    fn tribe(lineage: &str, farms: bool) -> (&str, bool) {
-        (lineage, farms)
-    }
-
-    #[test]
-    fn a_tribe_within_reach_of_a_farming_tribe_is_near_farming_and_a_far_one_is_not() {
-        let tribes = vec![tribe("a", true), tribe("b", false), tribe("c", false)];
-        let buildings = vec![
-            hut(1, 100, 100, "a"),
-            hut(2, 110, 100, "b"),
-            hut(3, 300, 300, "c"),
-        ];
-        let near = farming_neighbours(&tribes, &buildings);
-        assert!(near.contains("b"), "ten tiles from a farming tribe");
-        assert!(!near.contains("c"), "far beyond the reach");
-        assert!(!near.contains("a"), "a farming tribe does not learn from itself");
-    }
-
-    fn brute_force(tribes: &[(&str, bool)], buildings: &[Building]) -> HashSet<String> {
-        let dwellings = |lid: &str| -> Vec<(i32, i32)> {
-            buildings
-                .iter()
-                .filter(|b| b.is_operational() && b.owner_lineage.is_some_and(|o| o == lid))
-                .map(|b| (b.x, b.y))
-                .collect()
-        };
-        let mut near = HashSet::default();
-        for &(lid, farms) in tribes {
-            if farms {
-                continue;
-            }
-            let mine = dwellings(lid);
-            let touches = tribes
-                .iter()
-                .filter(|&&(f, farms)| farms && f != lid)
-                .any(|&(f, _)| {
-                    dwellings(f).iter().any(|&(tx, ty)| {
-                        mine.iter()
-                            .any(|&(mx, my)| (tx - mx).abs().max((ty - my).abs()) <= FARMING_NEIGHBOUR_REACH)
-                    })
-                });
-            if touches {
-                near.insert(lid.to_string());
-            }
-        }
-        near
-    }
-
-    #[test]
-    fn the_cell_search_finds_the_same_neighbours_as_comparing_every_pair_of_dwellings() {
-        let names = ["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7"];
-        let mut state = 0x9E37_79B9_7F4A_7C15u64;
-        let mut next = |n: u64| {
-            state ^= state << 13;
-            state ^= state >> 7;
-            state ^= state << 17;
-            state % n
-        };
-        for _ in 0..200 {
-            let tribes: Vec<(&str, bool)> = names.iter().map(|&n| (n, next(3) == 0)).collect();
-            let buildings: Vec<Building> = (0..40)
-                .map(|id| {
-                    let x = next(160) as i32 - 80;
-                    let y = next(160) as i32 - 80;
-                    hut(id, x, y, names[next(names.len() as u64) as usize])
-                })
-                .collect();
-            let near = farming_neighbours(&tribes, &buildings);
-            let expected = brute_force(&tribes, &buildings);
-            let mut near: Vec<&String> = near.iter().collect();
-            let mut expected: Vec<&String> = expected.iter().collect();
-            near.sort();
-            expected.sort();
-            assert_eq!(near, expected);
-        }
-    }
-}
+#[path = "tech_tests.rs"]
+mod tests;

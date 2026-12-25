@@ -13,7 +13,7 @@
 
 use super::government::{Government, GovernmentKind, LawKind};
 use crate::organism::organism::Harm;
-use crate::sim::economy::inequality::lineage_inequality;
+use crate::sim::adapters::economy::wealth_gaps;
 use crate::sim::nature::world_events::push_event;
 use crate::sim::people::age_stage::AgeStage;
 use crate::sim::simulation::Simulation;
@@ -165,7 +165,7 @@ fn verdict_for(kind: GovernmentKind, caught: bool) -> Verdict {
 /// in id order and the random draws happen only for tribes that are uneven enough, so the
 /// same seed gives the same crimes on every run.
 pub(crate) fn tick_crime(sim: &mut Simulation, tick: u64) {
-    let mut tribes: Vec<(String, f32)> = lineage_inequality(&sim.organisms)
+    let mut tribes: Vec<(String, f32)> = wealth_gaps(&sim.organisms)
         .into_iter()
         .filter(|(_, _, people)| *people >= MIN_PEOPLE_FOR_CRIME)
         .map(|(lid, gini, _)| (lid, gini))

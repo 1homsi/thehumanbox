@@ -107,8 +107,8 @@ impl Organism {
     }
 
     pub fn knows_gear(&self, gear: Gear) -> bool {
-        self.discoveries.contains(gear.craft())
-            || (gear == Gear::Hook && self.discoveries.contains("fishing-line"))
+        self.knowledge.discoveries().contains(gear.craft())
+            || (gear == Gear::Hook && self.knowledge.discoveries().contains("fishing-line"))
     }
 
     /// The best piece this person holds for a kind of work.
@@ -190,9 +190,11 @@ impl Organism {
 
     /// What someone with no weapon in hand adds to those odds.
     pub fn unarmed_edge(&self) -> f32 {
-        if self.discoveries.contains("stone_tools") || self.discoveries.contains("spear") {
+        if self.knowledge.discoveries().contains("stone_tools")
+            || self.knowledge.discoveries().contains("spear")
+        {
             0.12
-        } else if self.discoveries.contains("hunt") {
+        } else if self.knowledge.discoveries().contains("hunt") {
             0.06
         } else {
             0.0
@@ -205,7 +207,7 @@ impl Organism {
             0.20
         } else if ["spear", "bow", "hunting"]
             .iter()
-            .any(|known| self.discoveries.contains(*known))
+            .any(|known| self.knowledge.discoveries().contains(*known))
         {
             0.10
         } else {

@@ -562,7 +562,7 @@ fn toolmakers_fetch_stone_from_nearby_rock() {
     org.hydration = 0.9;
     org.energy = 0.9;
     org.health = 1.0;
-    org.discoveries.insert("stone_tools".into());
+    org.knowledge.discoveries_mut().insert("stone_tools".into());
 
     let thoughts: Vec<Option<String>> = (0..200)
         .map(|seed| {

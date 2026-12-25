@@ -134,7 +134,7 @@ impl Simulation {
             && o.water_ticks == 0
             && o.journey.is_none()
             && o.mounted_vehicle.is_none()
-            && self.nature.weather.kind < 2
+            && self.nature.weather().kind < 2
             && !self.is_night();
         if let Some(mut shift) = o.shift {
             let Some(intent) = o
@@ -186,9 +186,7 @@ impl Simulation {
             me.intent = None;
             me.think("finished a shift", now);
             let id = me.lineage_id.as_str();
-            if crate::sim::economy::livelihoods::seeking(me)
-                && me.wealth < 4
-                && self.economy.labor.get(id).is_some_and(|m| m.recession)
+            if crate::sim::adapters::economy::seeks_work(me) && me.wealth < 4 && self.economy.in_recession(id)
             {
                 if let Some(g) = self.tribes.governments.get_mut(id).filter(|g| {
                     g.treasury > 5 && g.has_law(crate::sim::tribes::government::LawKind::Education)
@@ -378,7 +376,7 @@ mod tests {
         o.home_x = 100.;
         o.home_y = 100.;
         o.specialty = None;
-        s.nature.weather.kind = 0;
+        s.nature.weather_mut().kind = 0;
         s.tribes.lineage_eras.insert(owner, Era::Industrial);
         let mut b = Building::new(91, Kind::Factory, 108, 100, Some(owner.to_string()), 0);
         b.condition = 1.;
@@ -493,7 +491,7 @@ mod tests {
         });
         g.treasury = 6;
         s.tribes.governments.insert(id.clone(), g);
-        s.economy.labor.entry(id.clone()).or_default().recession = true;
+        s.economy.market_mut(&id).recession = true;
         s.practice_trade(0, &SpatialIndex::build(&s.organisms, 10));
         let goal = s.organisms[0].intent.unwrap().target;
         s.organisms[0].x = goal.0 as f32;

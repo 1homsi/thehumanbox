@@ -24,7 +24,7 @@ impl Simulation {
 
             let mut att_totals: HashMap<(String, String), (f32, u32)> = HashMap::default();
             for org in self.organisms.iter().filter(|o| o.alive) {
-                for (other_lid, &att) in &org.lineage_attitudes {
+                for (other_lid, &att) in org.conflict.attitudes() {
                     if alive_lineages.contains(other_lid.as_str()) {
                         let key = if org.lineage_id < *other_lid {
                             (org.lineage_id.to_string(), other_lid.to_string())
@@ -215,8 +215,8 @@ impl Simulation {
                     organisms_json.push(o.to_frame_json_value_with(per_org_cold));
                 }
             }
-            let mut animals_json: Vec<serde_json::Value> = Vec::with_capacity(self.wildlife.animals.len());
-            for a in self.wildlife.animals.iter() {
+            let mut animals_json: Vec<serde_json::Value> = Vec::with_capacity(self.wildlife.animals().len());
+            for a in self.wildlife.animals().iter() {
                 animals_json.push(serde_json::to_value(a.to_json(self.tick_count)).unwrap());
             }
             self.entity_head(
@@ -236,8 +236,8 @@ impl Simulation {
                     soa.push(o, lookahead);
                 }
             }
-            let mut animals_json: Vec<serde_json::Value> = Vec::with_capacity(self.wildlife.animals.len());
-            for a in self.wildlife.animals.iter() {
+            let mut animals_json: Vec<serde_json::Value> = Vec::with_capacity(self.wildlife.animals().len());
+            for a in self.wildlife.animals().iter() {
                 if in_view(a.x, a.y) {
                     animals_json.push(serde_json::to_value(a.to_json(self.tick_count)).unwrap());
                 }
@@ -290,7 +290,7 @@ impl Simulation {
                 "carcasses".into(),
                 serde_json::Value::Array(
                     self.wildlife
-                        .carcasses
+                        .carcasses()
                         .iter()
                         .map(|c| {
                             json!({
@@ -310,11 +310,11 @@ impl Simulation {
             obj.insert("lineage_strategies".to_string(), lineage_strategy_payload(self));
             obj.insert(
                 "hard_winter".to_string(),
-                serde_json::Value::Bool(self.nature.hard_winter),
+                serde_json::Value::Bool(self.nature.hard_winter()),
             );
             obj.insert(
                 "hard_winter_ahead".to_string(),
-                serde_json::Value::Bool(self.nature.hard_winter_ahead),
+                serde_json::Value::Bool(self.nature.hard_winter_ahead()),
             );
             // Prayers are the player's to-do list; they must never lag.
             let now = self.tick_count;
@@ -376,7 +376,7 @@ impl Simulation {
             obj.insert(
                 "fallout".to_string(),
                 serde_json::Value::Array(
-                    self.nature.fallout
+                    self.nature.fallout()
                         .iter()
                         .filter(|f| now < f.until)
                         .map(|f| json!({"x": f.x, "y": f.y, "radius": f.radius, "cast": f.cast, "until": f.until}))
@@ -386,7 +386,7 @@ impl Simulation {
             obj.insert(
                 "smog".to_string(),
                 serde_json::Value::Array(
-                    self.nature.smog
+                    self.nature.smoke()
                         .iter()
                         .filter(|s| s.strength > 0.05)
                         .map(|s| json!({"x": s.x, "y": s.y, "s": (f64::from(s.strength) * 100.0).round() / 100.0}))
@@ -407,7 +407,7 @@ impl Simulation {
                 "festivals".to_string(),
                 serde_json::Value::Array(
                     self.culture
-                        .festivals
+                        .festivals()
                         .iter()
                         .filter(|f| now < f.start_tick + u64::from(f.duration_ticks))
                         .map(|f| {
@@ -457,7 +457,7 @@ impl Simulation {
             // Q-learning credit never crosses this boundary.
             let trade_routes = self
                 .economy
-                .trade_routes
+                .trade_routes()
                 .iter()
                 .map(|route| {
                     json!({
@@ -471,12 +471,12 @@ impl Simulation {
                         "deliveries": route.deliveries,
                         "volume": route.volume,
                         "way": route.way,
-                        "agreement": crate::sim::economy::trade_routes::route_has_agreement(
+                        "agreement": crate::sim::adapters::economy::trade_agreement(
                             self,
                             &route.lineage_a,
                             &route.lineage_b,
                         ),
-                        "embargoed": crate::sim::economy::trade_routes::route_is_embargoed(
+                        "embargoed": crate::sim::adapters::economy::road_closed_by_war(
                             self,
                             &route.lineage_a,
                             &route.lineage_b,
@@ -487,7 +487,7 @@ impl Simulation {
             obj.insert("trade_routes".to_string(), serde_json::Value::Array(trade_routes));
             let caravans = self
                 .economy
-                .caravans
+                .caravans()
                 .iter()
                 .map(|caravan| {
                     json!({
@@ -517,7 +517,7 @@ impl Simulation {
                 .collect();
             let migrations: Vec<serde_json::Value> = self
                 .farming
-                .land
+                .land()
                 .migrations
                 .iter()
                 .map(|m| {
@@ -565,15 +565,15 @@ impl Simulation {
             );
             obj.insert(
                 "trade_income".to_string(),
-                serde_json::to_value(&self.economy.trade_income).unwrap_or_default(),
+                serde_json::to_value(self.economy.trade_income()).unwrap_or_default(),
             );
             obj.insert(
                 "trade_barter".to_string(),
-                serde_json::to_value(&self.economy.trade_barter).unwrap_or_default(),
+                serde_json::to_value(self.economy.trade_barter()).unwrap_or_default(),
             );
             obj.insert(
                 "specialties".to_string(),
-                serde_json::to_value(&self.economy.specialties).unwrap_or_default(),
+                serde_json::to_value(self.economy.specialties()).unwrap_or_default(),
             );
         }
         // Every full frame, the periodic ones too: these go with the people's own facts, which can name a
@@ -599,7 +599,7 @@ impl Simulation {
                 obj.insert("governments".to_string(), serde_json::Value::Array(gov_json));
                 let religions_json: Vec<serde_json::Value> = self
                     .culture
-                    .religions
+                    .religions()
                     .iter()
                     .map(|r| {
                         json!({
@@ -692,7 +692,7 @@ impl Simulation {
                     serde_json::to_value(&branches).unwrap_or_default(),
                 );
                 let inequality: Vec<serde_json::Value> =
-                    crate::sim::economy::inequality::lineage_inequality(&self.organisms)
+                    crate::sim::adapters::economy::wealth_gaps(&self.organisms)
                         .into_iter()
                         .map(|(lid, gini, people)| {
                             json!({ "lineage_id": lid, "gini": (gini * 1000.0).round() / 1000.0, "people": people })
@@ -702,28 +702,30 @@ impl Simulation {
                     "lineage_inequality".to_string(),
                     serde_json::Value::Array(inequality),
                 );
-                obj.insert("labor".to_string(), json!(self.economy.labor));
+                obj.insert("labor".to_string(), json!(self.economy.markets()));
                 // Grain in each tribe's granaries, for the tribe card and the trade agent.
-                let stores: Vec<serde_json::Value> = crate::sim::economy::village_stores::food_stores(self)
-                    .into_iter()
-                    .map(|(lid, stock)| json!({ "lineage_id": lid, "stock": stock }))
-                    .collect();
+                let stores: Vec<serde_json::Value> =
+                    crate::sim::settlements::village_stores::food_stores(self)
+                        .into_iter()
+                        .map(|(lid, stock)| json!({ "lineage_id": lid, "stock": stock }))
+                        .collect();
                 obj.insert(
                     "lineage_food_stores".to_string(),
                     serde_json::Value::Array(stores),
                 );
                 // Loaves in each tribe's bakeries, for the tribe card.
-                let bread: Vec<serde_json::Value> = crate::sim::economy::village_stores::bread_stores(self)
-                    .into_iter()
-                    .map(|(lid, loaves)| json!({ "lineage_id": lid, "loaves": loaves }))
-                    .collect();
+                let bread: Vec<serde_json::Value> =
+                    crate::sim::settlements::village_stores::bread_stores(self)
+                        .into_iter()
+                        .map(|(lid, loaves)| json!({ "lineage_id": lid, "loaves": loaves }))
+                        .collect();
                 obj.insert(
                     "lineage_bread_stores".to_string(),
                     serde_json::Value::Array(bread),
                 );
                 // Livestock each tribe keeps in its pens, for the tribe card.
                 let mut herds: std::collections::BTreeMap<String, u32> = std::collections::BTreeMap::new();
-                for a in self.wildlife.animals.iter().filter(|a| a.alive && a.is_kept()) {
+                for a in self.wildlife.animals().iter().filter(|a| a.alive && a.is_kept()) {
                     if let Some(owner) = a.keeper.as_deref() {
                         *herds.entry(owner.to_string()).or_insert(0) += 1;
                     }
@@ -787,7 +789,7 @@ impl Simulation {
                 for org in self.organisms.iter().filter(|o| o.alive) {
                     *lineage_pop.entry(org.lineage_id.to_string()).or_insert(0) += 1;
                     let entry = lineage_discoveries.entry(org.lineage_id.to_string()).or_default();
-                    for d in &org.discoveries {
+                    for d in org.knowledge.discoveries() {
                         entry.insert(d.clone());
                     }
                 }
@@ -868,7 +870,7 @@ impl Simulation {
 
                 let farms_json: Vec<serde_json::Value> = self
                     .farming
-                    .farms
+                    .farms()
                     .iter()
                     .map(|farm| {
                         let fertility = self.grid.fertility_at(farm.x, farm.y);
@@ -876,7 +878,7 @@ impl Simulation {
                         // A field the village sowed in spring was broken by its plough: the ox or tractor is drawn
                         // in it while it grows.
                         let plough = (!farm.harvested && farm.season_timed)
-                            .then(|| plough_for(era))
+                            .then(|| plough_for(era.into()))
                             .flatten()
                             .map(|p| p.name());
                         json!({
@@ -895,7 +897,7 @@ impl Simulation {
                             "yield": if farm.harvested {
                                 0
                             } else {
-                                farm.projected_yield(era, fertility)
+                                farm.projected_yield(era.into(), fertility)
                             },
                         })
                     })
@@ -947,7 +949,7 @@ impl Simulation {
                 let now = self.tick_count;
                 let ruins_json: Vec<serde_json::Value> = self
                     .farming
-                    .land
+                    .land()
                     .ruins
                     .iter()
                     .map(|ruin| {
@@ -986,7 +988,7 @@ impl Simulation {
 
                 let books_json: Vec<serde_json::Value> = self
                     .culture
-                    .books
+                    .books()
                     .iter()
                     .rev()
                     .take(30)
@@ -1001,7 +1003,7 @@ impl Simulation {
 
                 let artworks_json: Vec<serde_json::Value> = self
                     .culture
-                    .artworks
+                    .artworks()
                     .iter()
                     .rev()
                     .take(30)
@@ -1046,7 +1048,7 @@ impl Simulation {
                 let now = self.tick_count;
                 let battles_json: Vec<serde_json::Value> = self
                     .war
-                    .battles
+                    .battles()
                     .iter()
                     .filter(|b| b.ended_tick.is_none_or(|e| now.saturating_sub(e) < 900))
                     .rev()
@@ -1073,7 +1075,7 @@ impl Simulation {
 
                 let treaties_json: Vec<serde_json::Value> = self
                     .war
-                    .treaties
+                    .treaties()
                     .iter()
                     .filter(|t| t.expires_tick > now)
                     .rev()
@@ -1091,7 +1093,7 @@ impl Simulation {
 
                 let trades_json: Vec<serde_json::Value> = self
                     .economy
-                    .trades
+                    .trades()
                     .iter()
                     .rev()
                     .take(30)
@@ -1115,7 +1117,9 @@ impl Simulation {
                     .map(|(lid, era)| {
                         (
                             lid.to_string(),
-                            crate::sim::economy::goods::currency_unit_for_era(*era),
+                            crate::sim::economy::goods::currency_unit(crate::sim::adapters::economy::age(
+                                *era,
+                            )),
                         )
                     })
                     .collect();
@@ -1147,12 +1151,12 @@ impl Simulation {
         }
         if include_cold
             || force_full
-            || self.farming.planting_revision != self.wire.serialized_planting_revision
+            || self.farming.planting_revision() != self.wire.serialized_planting_revision
         {
             if let Some(obj) = payload.as_object_mut() {
                 // Flat [x, y, kind, stage, ...] - fields can hold thousands.
-                let mut flat: Vec<u32> = Vec::with_capacity(self.farming.plantings.len() * 4);
-                for (&i, p) in &self.farming.plantings {
+                let mut flat: Vec<u32> = Vec::with_capacity(self.farming.plantings().len() * 4);
+                for (&i, p) in self.farming.plantings() {
                     let i = i as usize;
                     flat.extend([
                         (i % crate::world::grid::WIDTH) as u32,
@@ -1162,7 +1166,7 @@ impl Simulation {
                     ]);
                 }
                 obj.insert("plantings".to_string(), json!(flat));
-                self.wire.serialized_planting_revision = self.farming.planting_revision;
+                self.wire.serialized_planting_revision = self.farming.planting_revision();
             }
         }
         payload
@@ -1188,7 +1192,7 @@ fn lineage_words(
     for (order, org) in organisms.iter().filter(|org| org.alive).enumerate() {
         let concepts = counts.entry(org.lineage_id.as_str()).or_default();
         for &concept in CONCEPTS {
-            if let Some(word) = org.vocabulary.known_word(concept) {
+            if let Some(word) = org.heritage.vocabulary().known_word(concept) {
                 let word_counts = concepts.entry(concept).or_default();
                 let word_count = word_counts.entry(word).or_insert(WordCount {
                     count: 0,
@@ -1227,7 +1231,7 @@ fn lineage_words(
 fn lineage_lore(sim: &Simulation) -> serde_json::Value {
     use crate::sim::tribes::hard_winters::REMEMBERED;
     let mut lore = serde_json::Map::new();
-    for (lineage, skill) in &sim.economy.lineage_crafts {
+    for (lineage, skill) in &sim.people.lineage_crafts {
         lore.insert(lineage.clone(), json!({ "craft": skill.name() }));
     }
     for (lineage, memory) in &sim.tribes.lineage_winter_memory {
@@ -1237,7 +1241,7 @@ fn lineage_lore(sim: &Simulation) -> serde_json::Value {
         let entry = lore.entry(lineage.clone()).or_insert_with(|| json!({}));
         entry["hungry_winter"] = json!(memory.year + 1);
     }
-    for (lineage, war) in &sim.war.lineage_war_weariness {
+    for (lineage, war) in sim.war.weariness() {
         if war.weariness < crate::sim::war::war_weariness::WEARY {
             continue;
         }

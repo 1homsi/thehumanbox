@@ -8,7 +8,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     }
 
     let axe = ctx.org().gear_for(Skill::Woodcutting);
-    let disc = &ctx.org().discoveries;
+    let disc = ctx.org().knowledge.discoveries();
     // An axe in hand fells surely and yields more; knowing of one is worth no more than stone tools.
     let (success_p, yield_bonus): (f32, u8) = if axe.is_some() {
         (0.80, 1) // axe: high success, 2 wood

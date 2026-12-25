@@ -10,14 +10,16 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         || !ctx.sim.is_good_land_target(ctx.ix, ctx.iy)
         || ctx
             .org()
-            .snare
+            .hunting
+            .snare()
             .is_some_and(|(_, placed, _)| ctx.tick.saturating_sub(placed) < LIFETIME)
     {
         return 0.;
     }
     // A trap is not a food source until there is a real catch.
     ctx.org_mut().inv_wood -= 1;
-    ctx.org_mut().snare = Some(((ctx.ix, ctx.iy), ctx.tick, ctx.tick));
+    let trap = Some(((ctx.ix, ctx.iy), ctx.tick, ctx.tick));
+    ctx.org_mut().hunting.set_snare(trap);
     ctx.think("setting a trap");
     ctx.discover("trap", "set a hunting trap");
     0.004

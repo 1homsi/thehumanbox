@@ -5,7 +5,12 @@ use crate::sim::tribes::government::LawKind;
 /// person who knows medicine lives a fifth longer, so a tribe that has learned it keeps its
 /// elders for longer.
 pub(super) fn lifespan(org: &crate::organism::organism::Organism) -> u32 {
-    if org.max_age > 0 && org.discoveries.has(crate::organism::organism::Hot::Medicine) {
+    if org.max_age > 0
+        && org
+            .knowledge
+            .discoveries()
+            .has(crate::organism::organism::Hot::Medicine)
+    {
         org.max_age + org.max_age / 5
     } else {
         org.max_age
@@ -289,9 +294,7 @@ impl Simulation {
             self.chronicle(&lineage, "leader_died", None, Some(&name), place);
         }
         if let Some(g) = grave {
-            if self.culture.grave_queue.len() < 200 {
-                self.culture.grave_queue.push(g);
-            }
+            self.culture.await_burial(g);
         }
 
         if !self.organisms[idx].alive {
@@ -494,11 +497,15 @@ impl Simulation {
                         .is_some_and(|f| self.organisms[idx].id == *f);
                 if is_direct_kin {
                     let missing = self.organisms[idx]
-                        .discoveries
-                        .unknown_to(&self.organisms[*gi].discoveries);
+                        .knowledge
+                        .discoveries()
+                        .unknown_to(self.organisms[*gi].knowledge.discoveries());
                     for d in missing {
                         if self.rng.random::<f32>() < 0.45 {
-                            self.organisms[*gi].discoveries.insert(d.to_string());
+                            self.organisms[*gi]
+                                .knowledge
+                                .discoveries_mut()
+                                .insert(d.to_string());
                         }
                     }
                 }

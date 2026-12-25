@@ -95,7 +95,7 @@ pub(super) fn print_learning(sim: &Simulation) {
     );
     let weary: Vec<String> = sim
         .war
-        .lineage_war_weariness
+        .weariness()
         .iter()
         .filter(|(_, w)| w.weariness >= crate::sim::war::war_weariness::WEARY)
         .map(|(l, w)| {
@@ -119,7 +119,10 @@ pub(super) fn print_learning(sim: &Simulation) {
     let heeding: Vec<String> = crate::organism::lessons::Lesson::ALL
         .into_iter()
         .map(|l| {
-            let n = alive.iter().filter(|o| o.lessons.heeds(l) > 0.0).count();
+            let n = alive
+                .iter()
+                .filter(|o| o.knowledge.lessons().heeds(l) > 0.0)
+                .count();
             format!("{} {}", l.name(), n)
         })
         .collect();

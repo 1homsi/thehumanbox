@@ -6,7 +6,7 @@ impl Simulation {
     /// one is on starts the count over. Always lands.
     pub(super) fn cmd_heat_wave(&mut self) -> bool {
         let now = self.tick_count;
-        self.nature.weather.heat_until = now + HEAT_WAVE_TICKS;
+        self.nature.weather_mut().heat_until = now + HEAT_WAVE_TICKS;
         push_event(
             &mut self.events,
             now,
@@ -58,26 +58,31 @@ mod tests {
         let mut sim = Simulation::new(61);
         sim.tick_count = 500;
         assert!(sim.apply_command_json(r#"{"cmd":"heat_wave"}"#));
-        assert!(sim.nature.weather.heat_active(500), "the heat is on as it begins");
-        assert!(sim.nature.weather.heat_active(500 + 1799));
         assert!(
-            !sim.nature.weather.heat_active(500 + 1800),
+            sim.nature.weather().heat_active(500),
+            "the heat is on as it begins"
+        );
+        assert!(sim.nature.weather().heat_active(500 + 1799));
+        assert!(
+            !sim.nature.weather().heat_active(500 + 1800),
             "the heat is over after its length"
         );
-        let end = sim.nature.weather.heat_until;
-        let mut farms = Vec::new();
+        let end = sim.nature.weather().heat_until;
+        let mut farms = Vec::<crate::sim::farming::agriculture::Farm>::new();
         let mut events = std::collections::VecDeque::new();
+        let (weather, waters) = sim.nature.heat();
         tick_heat_wave(
-            &mut sim.nature.weather,
+            weather,
             &mut sim.grid,
-            &mut sim.nature.waters,
+            waters,
             &mut farms,
             end,
             &mut events,
             &mut sim.rng,
         );
         assert_eq!(
-            sim.nature.weather.heat_until, 0,
+            sim.nature.weather().heat_until,
+            0,
             "the wave is cleared when it ends"
         );
         assert!(
@@ -92,14 +97,15 @@ mod tests {
         grass_world(&mut sim);
         water_pool(&mut sim, 100, 100, 12);
         let before = water_count(&sim, 100, 100, 12);
-        sim.nature.weather.heat_until = 100_000;
-        let mut farms = Vec::new();
+        sim.nature.weather_mut().heat_until = 100_000;
+        let mut farms = Vec::<crate::sim::farming::agriculture::Farm>::new();
         let mut events = std::collections::VecDeque::new();
         for k in 1..=300u64 {
+            let (weather, waters) = sim.nature.heat();
             tick_heat_wave(
-                &mut sim.nature.weather,
+                weather,
                 &mut sim.grid,
-                &mut sim.nature.waters,
+                waters,
                 &mut farms,
                 k * 60,
                 &mut events,
@@ -114,7 +120,9 @@ mod tests {
             "dried shore cells become sand"
         );
         let held = vec![false; WIDTH * HEIGHT];
-        sim.nature.waters.refill(&mut sim.grid, &held, 1.0, &mut sim.rng);
+        sim.nature
+            .waters_mut()
+            .refill(&mut sim.grid, &held, 1.0, &mut sim.rng);
         assert_eq!(water_count(&sim, 100, 100, 12), before, "rain brings it back");
     }
 
@@ -131,7 +139,7 @@ mod tests {
             sim.organisms[0].y = 200.0;
             sim.organisms[0].hydration = 0.9;
             if heat {
-                sim.nature.weather.heat_until = 1_000_000;
+                sim.nature.weather_mut().heat_until = 1_000_000;
             }
             for _ in 0..200 {
                 sim.organisms[0].alive = true;

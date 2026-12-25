@@ -37,7 +37,7 @@ fn commission(sim: &mut Simulation, buyer: usize, item: &str) -> bool {
     sim.organisms[buyer].wealth -= 2;
     sim.organisms[maker].wealth += 2;
     sim.organisms[maker].think("finished a furniture order", sim.tick_count);
-    sim.economy.labor.entry(owner.to_string()).or_default().receipts += 2;
+    sim.economy.earn(owner.as_str(), 2);
     true
 }
 
@@ -66,8 +66,8 @@ pub(crate) fn tick_home_furnishing(sim: &mut Simulation) {
         let aggression = o.traits.aggression;
         let resilience = o.traits.resilience;
         let wealth = o.wealth;
-        let literacy = o.literacy;
-        let piety = o.piety;
+        let literacy = o.knowledge.literacy();
+        let piety = o.heritage.piety();
         let specialty = o.specialty.clone();
 
         let mut candidates: Vec<&'static str> = Vec::new();
@@ -78,7 +78,7 @@ pub(crate) fn tick_home_furnishing(sim: &mut Simulation) {
             if era_index(min_era) > era_idx {
                 continue;
             }
-            if !reqs.iter().all(|r| o.discoveries.contains(*r)) {
+            if !reqs.iter().all(|r| o.knowledge.discoveries().contains(*r)) {
                 continue;
             }
             let trait_match = match *name {
@@ -217,24 +217,24 @@ pub(crate) fn tick_building_auras(sim: &mut Simulation) {
             }
             match *kind {
                 BK::Library | BK::BookStore | BK::Scribe => {
-                    org.literacy = (org.literacy + 0.002).min(1.0);
+                    org.knowledge.practise_reading(0.002, 1.0);
                 }
                 BK::Hospital | BK::Hospital2 | BK::Clinic | BK::Pharmacy | BK::Apothecary => {
                     org.sickness.ease(0.01);
                     org.health = (org.health + 0.004).min(1.0);
                 }
                 BK::Temple | BK::Cathedral | BK::Shrine | BK::Mosque | BK::Synagogue | BK::Pagoda => {
-                    org.piety = (org.piety + 0.003).min(1.0);
+                    org.heritage.devotion((org.heritage.piety() + 0.003).min(1.0));
                     org.comfort = (org.comfort + 0.002).min(1.0);
                 }
                 BK::School => {
                     if org.age < 2000 {
-                        org.literacy = (org.literacy + 0.004).min(1.0);
+                        org.knowledge.practise_reading(0.004, 1.0);
                     }
                 }
                 BK::University => {
-                    if org.literacy > 0.4 {
-                        org.literacy = (org.literacy + 0.003).min(1.0);
+                    if org.knowledge.literacy() > 0.4 {
+                        org.knowledge.practise_reading(0.003, 1.0);
                     }
                 }
                 BK::Bank => {
@@ -252,7 +252,7 @@ pub(crate) fn tick_building_auras(sim: &mut Simulation) {
                 }
                 BK::ArtGallery | BK::MusicHall | BK::Theatre | BK::Museum => {
                     org.comfort = (org.comfort + 0.004).min(1.0);
-                    org.literacy = (org.literacy + 0.001).min(1.0);
+                    org.knowledge.practise_reading(0.001, 1.0);
                 }
                 BK::Tavern | BK::Inn | BK::Cafe | BK::Restaurant => {
                     org.comfort = (org.comfort + 0.003).min(1.0);
@@ -304,5 +304,5 @@ fn only_a_local_maker_gets_paid_for_luxury_orders() {
     s.organisms[1].x = 42.;
     assert!(commission(&mut s, 0, "sofa"));
     assert_eq!((s.organisms[0].wealth, s.organisms[1].wealth), (7, 10));
-    assert_eq!(s.economy.labor["carpentry"].receipts, 2);
+    assert_eq!(s.economy.markets()["carpentry"].receipts, 2);
 }

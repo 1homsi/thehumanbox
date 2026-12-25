@@ -1,10 +1,7 @@
-use crate::organism::organism::Organism;
-use crate::physics::engine::PhysicsEngine;
+use super::ports::*;
+use super::waters::Waters;
 use crate::sim::config::{DROUGHT_BASE_PROB, DROUGHT_DURATION, OUTBREAK_BASE_PROB};
-use crate::world::{
-    grid::{WorldGrid, HEIGHT, WIDTH},
-    tiles::{Biome, Tile},
-};
+use crate::world::tiles::Tile;
 use rand::{Rng, RngExt};
 
 mod climate;

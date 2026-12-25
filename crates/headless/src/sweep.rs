@@ -138,7 +138,7 @@ pub(super) fn run_one_seed(seed: u64, max_ticks: u64) -> SweepResult {
         sim.population_limit(),
     );
 
-    let adherents_total: u32 = sim.culture.religions.iter().map(|r| r.adherents).sum();
+    let adherents_total: u32 = sim.culture.religions().iter().map(|r| r.adherents).sum();
     let era_idx_max = sim
         .tribes
         .lineage_eras
@@ -171,14 +171,14 @@ pub(super) fn run_one_seed(seed: u64, max_ticks: u64) -> SweepResult {
         extinction_tick,
         births: h.births,
         surviving_lineages,
-        religions: sim.culture.religions.len(),
+        religions: sim.culture.religions().len(),
         adherents: adherents_total,
         governments: sim.tribes.governments.len(),
         leaders: leaders_n,
         buildings: sim.settlements.buildings.len(),
-        books: sim.culture.books.len(),
-        artworks: sim.culture.artworks.len(),
-        trades: sim.economy.trades.len(),
+        books: sim.culture.books().len(),
+        artworks: sim.culture.artworks().len(),
+        trades: sim.economy.trades().len(),
         era_max: era_idx_max,
         era_avg: era_idx_avg,
         partnerships: partner_pairs,

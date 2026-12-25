@@ -1,7 +1,7 @@
 //! What a tribe is: its name, government, era, plans and past.
 
 mod state;
-pub use state::Tribes;
+pub use state::{Crowns, Tribes};
 
 pub mod crime;
 pub mod customs;

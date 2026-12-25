@@ -11,21 +11,31 @@ fn cross_lineage_learning_uses_nearby_contact_without_snapshot_clones() {
     let mut learner = test_org("learner", "Learner", "lineage-a", 20.0, 20.0);
     learner.traits.curiosity = 1.0;
     learner.traits.social_tendency = 1.0;
-    learner.lineage_attitudes.insert("lineage-b".into(), 0.8);
+    learner.conflict.feel("lineage-b".into(), 0.8);
     let mut teacher = test_org("teacher", "Teacher", "lineage-b", 21.0, 20.0);
-    teacher.discoveries.insert("bronze_working".into());
+    teacher
+        .knowledge
+        .discoveries_mut()
+        .insert("bronze_working".into());
     sim.organisms.push(learner);
     sim.organisms.push(teacher);
 
     let spatial = SpatialIndex::build(&sim.organisms, 8);
     for _ in 0..100 {
         tick_cross_lineage_knowledge(&mut sim, &spatial);
-        if sim.organisms[0].discoveries.contains("bronze_working") {
+        if sim.organisms[0]
+            .knowledge
+            .discoveries()
+            .contains("bronze_working")
+        {
             break;
         }
     }
 
-    assert!(sim.organisms[0].discoveries.contains("bronze_working"));
+    assert!(sim.organisms[0]
+        .knowledge
+        .discoveries()
+        .contains("bronze_working"));
     assert!(sim.organisms[0].org_trust.get("teacher").copied().unwrap_or(0.0) > 0.0);
 }
 
@@ -38,25 +48,29 @@ fn cross_lineage_learning_passes_over_a_nearer_neighbour_with_nothing_new() {
     let mut learner = test_org("learner", "Learner", "lineage-a", 20.0, 20.0);
     learner.traits.curiosity = 1.0;
     learner.traits.social_tendency = 1.0;
-    learner.discoveries.insert("fire".into());
-    learner.discoveries.insert("pottery".into());
+    learner.knowledge.discoveries_mut().insert("fire".into());
+    learner.knowledge.discoveries_mut().insert("pottery".into());
     let mut near = test_org("near", "Near", "lineage-b", 21.0, 20.0);
-    near.discoveries.insert("fire".into());
+    near.knowledge.discoveries_mut().insert("fire".into());
     let mut far = test_org("far", "Far", "lineage-b", 22.0, 21.0);
-    far.discoveries.insert("fire".into());
-    far.discoveries.insert("bronze_working".into());
+    far.knowledge.discoveries_mut().insert("fire".into());
+    far.knowledge.discoveries_mut().insert("bronze_working".into());
     sim.organisms.extend([learner, near, far]);
 
     let spatial = SpatialIndex::build(&sim.organisms, 8);
     for _ in 0..200 {
         tick_cross_lineage_knowledge(&mut sim, &spatial);
-        if sim.organisms[0].discoveries.contains("bronze_working") {
+        if sim.organisms[0]
+            .knowledge
+            .discoveries()
+            .contains("bronze_working")
+        {
             break;
         }
     }
 
     let learner = &sim.organisms[0];
-    assert!(learner.discoveries.contains("bronze_working"));
+    assert!(learner.knowledge.discoveries().contains("bronze_working"));
     assert!(learner.org_trust.get("far").copied().unwrap_or(0.0) > 0.0);
     assert_eq!(learner.org_trust.get("near").copied().unwrap_or(0.0), 0.0);
 }
@@ -120,7 +134,7 @@ fn friend_gravitation_follows_cross_lineage_friend() {
 
     let mut lonely = test_org("lonely", "Lonely", "lineage-a", 20.0, 20.0);
     lonely.friends.insert("friend".into(), "Friend".into());
-    lonely.lineage_attitudes.insert("lineage-b".into(), 0.20);
+    lonely.conflict.feel("lineage-b".into(), 0.20);
     sim.organisms.push(lonely);
     sim.organisms
         .push(test_org("friend", "Friend", "lineage-b", 42.0, 20.0));
@@ -138,7 +152,7 @@ fn friend_gravitation_ignores_hostile_cross_lineage_friend() {
 
     let mut lonely = test_org("lonely", "Lonely", "lineage-a", 20.0, 20.0);
     lonely.friends.insert("friend".into(), "Friend".into());
-    lonely.lineage_attitudes.insert("lineage-b".into(), -0.50);
+    lonely.conflict.feel("lineage-b".into(), -0.50);
     sim.organisms.push(lonely);
     sim.organisms
         .push(test_org("friend", "Friend", "lineage-b", 42.0, 20.0));

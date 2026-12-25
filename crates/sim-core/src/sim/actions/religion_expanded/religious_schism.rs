@@ -5,13 +5,13 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     if !action_is_possible(ctx.sim, ctx.idx, 469, &ctx.near, ctx.tick) {
         return 0.0;
     }
-    let Some(parent_id) = ctx.org().religion_id.clone() else {
+    let Some(parent_id) = ctx.org().heritage.faith().map(str::to_owned) else {
         return 0.0;
     };
     let Some(parent) = ctx
         .sim
         .culture
-        .religions
+        .religions()
         .iter()
         .find(|religion| religion.id == parent_id)
         .cloned()
@@ -22,28 +22,28 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         .kin
         .iter()
         .copied()
-        .filter(|&kin_idx| ctx.sim.organisms[kin_idx].religion_id.as_deref() == Some(parent_id.as_str()))
+        .filter(|&kin_idx| ctx.sim.organisms[kin_idx].heritage.faith() == Some(parent_id.as_str()))
         .collect();
     coreligionists.sort_unstable();
     let name_seed = ctx
         .sim
         .world_seed
         .wrapping_add(ctx.tick)
-        .wrapping_add(u64::from(ctx.sim.culture.next_religion_id));
+        .wrapping_add(u64::from(ctx.sim.culture.next_religion_id()));
     let sect_id = create_religion(ctx.sim, parent.kind, &ctx.lid, ctx.tick, name_seed);
     let mut converts = vec![ctx.idx];
     converts.extend(coreligionists.into_iter().take(MIN_SCHISM_MEMBERS - 1));
     for convert_idx in converts {
         let convert = &mut ctx.sim.organisms[convert_idx];
-        convert.religion_id = Some(sect_id.clone());
-        convert.piety = convert.piety.max(0.25);
+        convert.heritage.follow(Some(sect_id.clone()));
+        convert.heritage.devotion(convert.heritage.piety().max(0.25));
     }
     recount_religion_adherents(ctx.sim);
 
     let sect_name = ctx
         .sim
         .culture
-        .religions
+        .religions()
         .iter()
         .find(|religion| religion.id == sect_id)
         .map(|religion| religion.name.clone())

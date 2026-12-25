@@ -5,7 +5,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     if ctx.org().inv_wood == 0 {
         return 0.0;
     }
-    if !ctx.org().discoveries.contains("scroll_writing") {
+    if !ctx.org().knowledge.discoveries().contains("scroll_writing") {
         return 0.0;
     }
     let Some(book) = ctx.sim.book_at_hand(ctx.idx, Simulation::wants_copying) else {
@@ -46,13 +46,13 @@ mod tests {
         sim.write_books(&[0, 0]);
         let spatial = SpatialIndex::build(&sim.organisms, 10);
         let copy = |sim: &mut Simulation| apply(&mut ActionCtx::new(sim, 0, 100, 100, &spatial));
-        sim.culture.books[0].copies = 20;
+        sim.culture.set_copies(0, 20);
         assert!(copy(&mut sim) > 0.0);
         assert_eq!(
-            (sim.culture.books[0].copies, sim.culture.books[1].copies),
+            (sim.culture.books()[0].copies, sim.culture.books()[1].copies),
             (20, 2)
         );
-        sim.culture.books[1].copies = 20;
+        sim.culture.set_copies(1, 20);
         assert_eq!(copy(&mut sim), 0.0);
         assert_eq!(sim.organisms[0].inv_wood, 4, "no wood spent on nothing");
     }

@@ -1,3 +1,4 @@
+use crate::sim::war::Exchange;
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
@@ -217,7 +218,7 @@ pub fn town_land(sim: &Simulation, centre: [i32; 2], id: u32) -> TownLand {
         .count();
     let routes = sim
         .economy
-        .trade_routes
+        .trade_routes()
         .iter()
         .filter(|r| {
             r.deliveries >= ROUTE_DELIVERIES
@@ -233,8 +234,8 @@ impl Simulation {
     pub(crate) fn score_town_roles(&mut self) {
         let now = self.tick_count;
         let capitals: BTreeMap<u32, ()> = self
-            .war
-            .diplomacy
+            .tribes
+            .crowns
             .nations
             .iter()
             .map(|n| (n.capital, ()))
@@ -263,7 +264,7 @@ impl Simulation {
             if before == TownRole::Capital || after == TownRole::Capital {
                 continue;
             }
-            self.war.diplomacy.stats.role_changes += 1;
+            self.war.record(Exchange::RoleChanges);
             let name = self.tribe_name(&lineage);
             let detail = format!(
                 "{} A town of the {name} became {} (it was {}).",

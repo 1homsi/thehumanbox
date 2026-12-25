@@ -122,11 +122,11 @@ impl Simulation {
 
         let physics_steps = crate::sim::beat::beats(self.tick_count, 5, 0);
         if physics_steps > 0 {
-            let wet = self.nature.weather.is_wet(self.tick_count);
+            let wet = self.nature.weather().is_wet(self.tick_count);
             self.physics.tick_span(
                 &mut self.grid,
                 &mut self.rng,
-                self.nature.weather.kind,
+                self.nature.weather().kind,
                 wet,
                 physics_steps,
             );
@@ -135,12 +135,13 @@ impl Simulation {
         let _phase = self.tick_count % DAY_LENGTH;
 
         let season_str: &str = season;
-        let drought_was_active = self.nature.drought.active;
+        let drought_was_active = self.nature.drought().active;
+        let (drought, weather) = self.nature.drought_weather();
         let drought_over = tick_drought(
-            &mut self.nature.drought,
+            drought,
             &mut self.grid,
             &self.organisms,
-            &self.nature.weather,
+            weather,
             self.tick_count,
             season_str,
             self.divine.goals.difficulty.disaster_mult(),
@@ -150,16 +151,17 @@ impl Simulation {
         );
         if drought_over {
             let held = self.shore_held_cells();
+            let (drought, waters) = self.nature.drought_waters();
             end_drought(
-                &mut self.nature.drought,
-                &mut self.nature.waters,
+                drought,
+                waters,
                 &held,
                 &mut self.grid,
                 self.tick_count,
                 &mut self.events,
             );
         }
-        if self.nature.drought.active && !drought_was_active {
+        if self.nature.drought().active && !drought_was_active {
             self.add_headline((
                 self.tick_count,
                 "\u{1F325}\u{FE0F} A drought grips the land — water retreats and crops wither.".to_string(),
@@ -175,9 +177,9 @@ impl Simulation {
             &mut self.events,
             &mut self.rng,
         );
-        let stormed = self.nature.weather.stormed(self.tick_count);
+        let stormed = self.nature.weather().stormed(self.tick_count);
         tick_weather(
-            &mut self.nature.weather,
+            self.nature.weather_mut(),
             &mut self.grid,
             &mut self.physics,
             &mut self.organisms,
@@ -186,11 +188,12 @@ impl Simulation {
             &mut self.events,
             &mut self.rng,
         );
+        let (weather, waters) = self.nature.heat();
         tick_heat_wave(
-            &mut self.nature.weather,
+            weather,
             &mut self.grid,
-            &mut self.nature.waters,
-            &mut self.farming.farms,
+            waters,
+            self.farming.farms_mut(),
             self.tick_count,
             &mut self.events,
             &mut self.rng,
@@ -201,7 +204,7 @@ impl Simulation {
                 &mut self.grid,
                 &mut self.physics,
                 &mut self.organisms,
-                &mut self.wildlife.animals,
+                self.wildlife.animals_mut(),
                 self.tick_count,
                 &mut self.events,
                 &mut self.rng,
@@ -211,10 +214,10 @@ impl Simulation {
         tick_ice(&mut self.grid, temperature, self.tick_count, &mut self.rng);
         self.tick_land_drift();
         crate::sim::farming::agriculture::tick_farm_weather(
-            &mut self.farming.farms,
+            self.farming.farms_mut(),
             self.tick_count,
-            self.nature.drought.active,
-            self.nature.weather.is_wet(self.tick_count),
+            self.nature.drought().active,
+            self.nature.weather().is_wet(self.tick_count),
             season_str,
         );
         if self.tick_count > 0
@@ -232,16 +235,17 @@ impl Simulation {
 
         if crate::sim::beat::falls(self.tick_count, 300) {
             let held = self.shore_held_cells();
+            let (flood_tiles, waters, dry, weather) = self.nature.evolution();
             let ignited_fires = tick_world_evolution(
                 &mut self.grid,
                 &mut self.organisms,
-                &mut self.nature.flood_tiles,
-                &mut self.nature.waters,
+                flood_tiles,
+                waters,
                 &held,
                 self.tick_count,
                 season_str,
-                self.nature.drought.active,
-                &self.nature.weather,
+                dry,
+                weather,
                 &mut self.events,
                 &mut self.rng,
             );
@@ -256,7 +260,8 @@ impl Simulation {
         // building's one-time completion effect. Operational wells and
         // bridges must remain usable world infrastructure across those
         // ecological changes; unfinished projects are deliberately ignored.
-        if drought_was_active != self.nature.drought.active || crate::sim::beat::falls(self.tick_count, 300) {
+        if drought_was_active != self.nature.drought().active || crate::sim::beat::falls(self.tick_count, 300)
+        {
             crate::sim::simulation::civ_tick::reconcile_operational_infrastructure(self);
         }
 
@@ -275,10 +280,7 @@ impl Simulation {
         // Baseline discoveries keep the 600-tick multiples: their thresholds are absolute ticks (fire at 1200,
         // shelter at 2400, stone tools at 3600), and a later pass would hand each one out late.
         if crate::sim::beat::falls(self.tick_count, 600) {
-            crate::sim::knowledge::tech_progress::seed_baseline_discoveries(
-                &mut self.organisms,
-                self.tick_count,
-            );
+            crate::sim::adapters::knowledge::seed_baseline_discoveries(self);
         }
         if on_beat(self.tick_count, 600, ERAS_PHASE) {
             self.update_lineage_eras();
@@ -293,15 +295,7 @@ impl Simulation {
             crate::sim::knowledge::tech_progress::TICK_INTERVAL,
             0,
         ) {
-            crate::sim::knowledge::tech_progress::tick_tech_progress(
-                self.tick_count,
-                &mut self.rng,
-                &mut self.organisms,
-                &mut self.events,
-                &self.tribes.lineage_names,
-                &self.settlements.buildings,
-                &self.tribes.governments,
-            );
+            crate::sim::adapters::knowledge::tick_tech_progress(self);
         }
 
         {
@@ -318,13 +312,13 @@ impl Simulation {
                 &mut self.rng,
                 &self.organisms,
                 &self.settlements.territory,
-                &self.war.treaties,
-                &self.war.battles,
+                self.war.treaties(),
+                self.war.battles(),
                 &mut self.events,
                 &crate::sim::war::warfare::WarMinds {
-                    relations: &self.war.diplomacy.relations,
+                    relations: &self.war.diplomacy().relations,
                     facts: &facts,
-                    sides: &self.war.diplomacy.nation_of,
+                    sides: &self.tribes.crowns.nation_of,
                     at_war: &at_war,
                 },
                 &mut reasons,
@@ -336,19 +330,19 @@ impl Simulation {
             for battle in &new_battles {
                 self.chronicle_battle(battle);
             }
-            self.war.battles.extend(new_battles);
+            self.war.mobilize(new_battles);
             let new_wars = crate::sim::war::warfare::try_spawn_border_wars(
                 self.tick_count,
                 &mut self.rng,
                 &self.organisms,
                 &self.settlements.territory,
-                &self.war.treaties,
-                &self.war.battles,
+                self.war.treaties(),
+                self.war.battles(),
                 &mut self.events,
                 &crate::sim::war::warfare::WarMinds {
-                    relations: &self.war.diplomacy.relations,
+                    relations: &self.war.diplomacy().relations,
                     facts: &facts,
-                    sides: &self.war.diplomacy.nation_of,
+                    sides: &self.tribes.crowns.nation_of,
                     at_war: &at_war,
                 },
                 &mut reasons,
@@ -360,7 +354,7 @@ impl Simulation {
             for battle in &new_wars {
                 self.chronicle_battle(battle);
             }
-            self.war.battles.extend(new_wars);
+            self.war.mobilize(new_wars);
             self.tick_councils();
             let front_battles = self.tick_wars();
             let front_battles = self.turn_away_warded(front_battles);
@@ -368,26 +362,10 @@ impl Simulation {
             for battle in &front_battles {
                 self.chronicle_battle(battle);
             }
-            self.war.battles.extend(front_battles);
+            self.war.mobilize(front_battles);
             let in_war = self.war_battle_ids();
             let standing: Vec<bool> = self.organisms.iter().map(|o| o.alive).collect();
-            crate::sim::war::warfare::tick_battles(
-                self.tick_count,
-                &mut self.rng,
-                &mut self.war.battles,
-                &mut self.war.treaties,
-                &mut self.organisms,
-                &mut self.events,
-                &mut self.history,
-                crate::sim::war::warfare::BattleInstitutions {
-                    lineage_eras: &self.tribes.lineage_eras,
-                    governments: &self.tribes.governments,
-                    buildings: &self.settlements.buildings,
-                    field_fortifications: &self.war.field_fortifications,
-                    grid: &self.grid,
-                    in_war: &in_war,
-                },
-            );
+            self.fight_battles(&in_war);
             self.record_fallen_leaders(&standing);
             for (idx, &stood) in standing.iter().enumerate() {
                 if stood && !self.organisms[idx].alive {
@@ -516,7 +494,7 @@ impl Simulation {
         }
         self.organism_columns.sync_from(&self.organisms);
         let spatial = SpatialIndex::build_columns(&self.organism_columns, 10);
-        let animal_spatial = SpatialIndex::build_animals(&self.wildlife.animals, 10);
+        let animal_spatial = SpatialIndex::build_animals(self.wildlife.animals(), 10);
         let mut buffers = TickBuffers::new();
         let mut org_idx_by_id: FxHashMap<crate::intern::Sym, usize> =
             FxHashMap::with_capacity_and_hasher(self.organisms.len(), Default::default());
@@ -653,7 +631,7 @@ impl Simulation {
         self.organism_columns.invalidate();
         let tick_seed: u64 = self.rng.random();
         self.tribes.choosing_tribes = Some(crate::sim::farming::fields::tribe_people_and_plots(self));
-        self.wildlife.animals_about = Some(SpatialIndex::build_animals(&self.wildlife.animals, 10));
+        self.animals_about = Some(SpatialIndex::build_animals(self.wildlife.animals(), 10));
         let mut choices = self.choose_all(&sensed, &spatial, tick_seed);
         self.tribes.choosing_tribes = None;
         for i in 0..n {
@@ -697,7 +675,7 @@ impl Simulation {
         self.tick_waymarks(&before_walking);
         self.coarse_conceptions(&tiers, population_slots_used, &mut lineage_counts, &org_idx_by_id);
         self.learn_from_the_tick(&spatial);
-        self.wildlife.animals_about = None;
+        self.animals_about = None;
         self.organism_columns.smooth_velocity(&mut self.organisms);
 
         if crate::sim::beat::falls(self.tick_count, 1200) {
@@ -755,7 +733,7 @@ impl Simulation {
         }
 
         // After the people have chosen their actions, so the market crowd's thoughts and walks show in this tick's frame.
-        self.tick_market_crowds();
+        crate::sim::adapters::economy::tick_market_crowds(self);
         self.tick_animals(&org_idx_by_id);
         self.tick_colonization();
         self.tick_fleet();
@@ -796,7 +774,7 @@ impl Simulation {
             let stormed = if stride > 1 {
                 stormed
             } else {
-                u64::from(self.nature.weather.kind >= 2)
+                u64::from(self.nature.weather().kind >= 2)
             };
             let decay = 0.00025 * stormed as f32 + 0.000025 * (stride - stormed) as f32;
             let mut promote = Vec::new();
@@ -840,9 +818,7 @@ impl Simulation {
                     self.settlements.active_structure_tiles.swap_remove(tile);
                 }
                 let removed: crate::hashing::FxHashSet<(i32, i32)> = to_remove.into_iter().collect();
-                self.war
-                    .field_fortifications
-                    .retain(|fortification| !removed.contains(&(fortification.x, fortification.y)));
+                self.war.remove_forts(|tile| removed.contains(&tile));
             }
             for (x, y) in promote {
                 self.grid.set(x, y, Tile::Hut);
@@ -854,7 +830,7 @@ impl Simulation {
     }
 
     pub(super) fn should_start_emergency_shelter(&self, idx: usize) -> bool {
-        if self.nature.weather.kind < 2 || self.organisms[idx].inv_wood < 1 {
+        if self.nature.weather().kind < 2 || self.organisms[idx].inv_wood < 1 {
             return false;
         }
         let org = &self.organisms[idx];

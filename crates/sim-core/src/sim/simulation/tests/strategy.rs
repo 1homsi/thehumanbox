@@ -354,7 +354,7 @@ fn emergency_shelter_reflex_does_not_reopen_an_existing_project() {
     let mut sim = Simulation::new(0xE911);
     let idx = sim.organisms.iter().position(|organism| organism.alive).unwrap();
     sim.settlements.buildings.clear();
-    sim.nature.weather.kind = 2;
+    sim.nature.weather_mut().kind = 2;
     sim.organisms[idx].inv_wood = 1;
     let lineage = sim.organisms[idx].lineage_id.to_string();
     let (x, y) = (90, 90);
@@ -401,7 +401,7 @@ fn fortify_position_consumes_material_and_records_lineage_ownership() {
 
     assert!(result.is_some_and(|reward| reward > 0.0));
     assert_eq!(sim.organisms[idx].inv_wood, 0);
-    assert!(sim.war.field_fortifications.iter().any(|fortification| {
+    assert!(sim.war.fortifications().iter().any(|fortification| {
         fortification.x == x && fortification.y == y && fortification.lineage_id == lineage_id
     }));
 }
@@ -411,7 +411,7 @@ fn someone_starving_in_a_storm_goes_for_food_before_building() {
     let mut sim = Simulation::new(0xE912);
     let idx = sim.organisms.iter().position(|organism| organism.alive).unwrap();
     sim.settlements.buildings.clear();
-    sim.nature.weather.kind = 2;
+    sim.nature.weather_mut().kind = 2;
     sim.organisms[idx].inv_wood = 1;
     let (x, y) = (90, 90);
     sim.organisms[idx].x = x as f32;

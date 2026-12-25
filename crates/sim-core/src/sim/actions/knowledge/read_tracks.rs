@@ -7,7 +7,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let animals: Vec<(i32, i32)> = ctx
         .sim
         .wildlife
-        .animals
+        .animals()
         .iter()
         .filter(|a| a.alive)
         .filter(|a| (a.x - sx).abs() + (a.y - sy).abs() <= 12.0)

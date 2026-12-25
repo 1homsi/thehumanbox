@@ -20,7 +20,7 @@ pub(crate) fn tick_milestones(sim: &mut Simulation) {
     let any_discoveries = |key: &str| {
         sim.organisms
             .iter()
-            .any(|o| o.alive && o.discoveries.contains(key))
+            .any(|o| o.alive && o.knowledge.discoveries().contains(key))
     };
 
     if any_discoveries("fire") {
@@ -35,16 +35,16 @@ pub(crate) fn tick_milestones(sim: &mut Simulation) {
     if any_discoveries("writing") {
         new_ms.push(Milestone::FirstWriting);
     }
-    if !sim.culture.books.is_empty() {
+    if !sim.culture.books().is_empty() {
         new_ms.push(Milestone::FirstBook);
     }
-    if !sim.culture.religions.is_empty() {
+    if !sim.culture.religions().is_empty() {
         new_ms.push(Milestone::FirstReligion);
     }
-    if !sim.war.battles.is_empty() {
+    if !sim.war.battles().is_empty() {
         new_ms.push(Milestone::FirstWar);
     }
-    if !sim.war.treaties.is_empty() {
+    if !sim.war.treaties().is_empty() {
         new_ms.push(Milestone::FirstTreaty);
     }
 

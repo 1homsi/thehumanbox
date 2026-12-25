@@ -86,7 +86,7 @@ impl Simulation {
         let now = self.tick_count;
         let conquests: Vec<(String, String, (i32, i32))> = self
             .war
-            .battles
+            .battles()
             .iter()
             .filter(|b| b.ended_tick == Some(now))
             .filter_map(|b| {

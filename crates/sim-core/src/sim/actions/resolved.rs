@@ -200,13 +200,13 @@ impl ResolvedTables {
                 matches!(stage, AgeStage::Adult | AgeStage::Elder),
                 stage == AgeStage::Elder || org.is_elder,
             ],
-            discoveries: *org.discoveries.mask(),
+            discoveries: *org.knowledge.discoveries().mask(),
             specialty_bit: specialty
                 .and_then(|name| self.specialties.get(name))
                 .map_or(0, |&bit| 1u128 << bit),
             has_specialty: specialty.is_some(),
             is_leader: org.is_leader,
-            literacy: org.literacy,
+            literacy: org.knowledge.literacy(),
         }
     }
 }
@@ -372,21 +372,23 @@ mod tests {
 
         let all_bands = || tables.base.iter().chain(&tables.banded).chain(&tables.registered);
         for round in 0..400 {
-            org.discoveries.clear();
+            org.knowledge.discoveries_mut().clear();
             let density = next() % 5;
             for name in &names {
                 if next() % 5 < density {
-                    org.discoveries.insert((*name).to_string());
+                    org.knowledge.discoveries_mut().insert((*name).to_string());
                 }
             }
-            org.discoveries.insert("not-in-any-band".to_string());
+            org.knowledge
+                .discoveries_mut()
+                .insert("not-in-any-band".to_string());
             org.specialty = match next() % 4 {
                 0 => None,
                 1 => Some("not-in-any-band".to_string()),
                 _ => Some(specialties[(next() % specialties.len() as u64) as usize].to_string()),
             };
             org.is_leader = next() % 3 == 0;
-            org.literacy = (next() % 101) as f32 / 100.0;
+            org.knowledge.set_literacy((next() % 101) as f32 / 100.0);
             let gate = tables.org_gate(&org);
             for resolved in all_bands() {
                 assert_eq!(

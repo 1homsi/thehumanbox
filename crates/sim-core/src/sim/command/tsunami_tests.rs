@@ -16,7 +16,7 @@ fn coast(sim: &mut Simulation) {
         o.x = 10.0;
         o.y = 10.0;
     }
-    sim.wildlife.animals.clear();
+    sim.wildlife.clear_animals();
 }
 
 #[test]
@@ -28,7 +28,7 @@ fn a_tsunami_floods_the_land_behind_the_coast() {
     assert_eq!(sim.grid.get(151, 150), Tile::Water, "the sea itself stays sea");
     assert!(sim
         .nature
-        .flood_tiles
+        .flooding()
         .iter()
         .any(|&(x, y, _)| (x, y) == (153, 150)));
 }
@@ -37,15 +37,13 @@ fn a_tsunami_floods_the_land_behind_the_coast() {
 fn a_tsunami_drowns_land_animals_in_the_wave_but_not_fish() {
     let mut sim = Simulation::new(5);
     coast(&mut sim);
-    let deer = Animal::new(sim.wildlife.next_animal_id, 153.0, 150.0, AnimalKind::Deer);
-    sim.wildlife.next_animal_id += 1;
-    let fish = Animal::new(sim.wildlife.next_animal_id, 150.0, 140.0, AnimalKind::Fish);
-    sim.wildlife.next_animal_id += 1;
-    sim.wildlife.animals.push(deer);
-    sim.wildlife.animals.push(fish);
+    let deer = Animal::new(sim.wildlife.allocate_id(), 153.0, 150.0, AnimalKind::Deer);
+    let fish = Animal::new(sim.wildlife.allocate_id(), 150.0, 140.0, AnimalKind::Fish);
+    sim.wildlife.release(deer);
+    sim.wildlife.release(fish);
     assert!(sim.apply_command_json(r#"{"cmd":"tsunami","x":155,"y":150,"radius":8}"#));
-    assert!(!sim.wildlife.animals[0].alive, "the deer drowns");
-    assert!(sim.wildlife.animals[1].alive, "the fish swims on");
+    assert!(!sim.wildlife.animals()[0].alive, "the deer drowns");
+    assert!(sim.wildlife.animals()[1].alive, "the fish swims on");
 }
 
 #[test]
@@ -56,7 +54,7 @@ fn a_tsunami_needs_the_sea_nearby() {
             sim.grid.set(x, y, Tile::Grass);
         }
     }
-    sim.wildlife.animals.clear();
+    sim.wildlife.clear_animals();
     for o in sim.organisms.iter_mut() {
         o.x = 10.0;
         o.y = 10.0;

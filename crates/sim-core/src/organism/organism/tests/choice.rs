@@ -856,7 +856,7 @@ fn someone_who_saw_a_burning_flees_a_fire_even_at_night() {
     org.energy = 0.9;
     org.hydration = 0.9;
     org.traits.fear = 0.0;
-    org.lessons.learn(Lesson::Fire, 1.0);
+    org.knowledge.lessons_mut().learn(Lesson::Fire, 1.0);
     let (action, thought) = org.choose_action(
         &grid,
         &BuildingList::new(),

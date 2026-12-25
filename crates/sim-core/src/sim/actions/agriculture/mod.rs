@@ -120,22 +120,22 @@ mod tests {
         assert!(act(&mut sim, 473) > 0.);
         assert_eq!(act(&mut sim, 473), 0.);
         assert_eq!(sim.organisms[0].tools["seeds"], 1);
-        assert!(sim.farming.farms[0].season_timed);
-        let ready = sim.farming.farms[0].ready_tick;
+        assert!(sim.farming.farms()[0].season_timed);
+        let ready = sim.farming.farms()[0].ready_tick;
         assert_eq!(ready, 5 * SEASON_LENGTH + 300);
         sim.tick_count = ready - 1;
         assert_eq!(act(&mut sim, 474), 0.);
         sim.tick_count = ready;
-        sim.farming.farms[0].withered = true;
+        sim.farming.farms_mut()[0].withered = true;
         assert_eq!(act(&mut sim, 474), 0.);
         assert!(harvest_crop(&mut sim, 0, 120, 120).is_none());
         assert_eq!(sim.organisms[0].inv_food, 2);
-        sim.farming.farms[0].withered = false;
+        sim.farming.farms_mut()[0].withered = false;
         assert!(act(&mut sim, 474) > 0.);
         assert!(sim.organisms[0].inv_food > 2);
         assert_eq!(act(&mut sim, 474), 0.);
         plant_crop(&mut sim, 0, 120, 120, CropKind::Wheat, false).unwrap();
-        assert!(!sim.farming.farms[0].season_timed);
+        assert!(!sim.farming.farms()[0].season_timed);
     }
 
     #[test]
@@ -163,7 +163,7 @@ mod tests {
         assert!(action_is_possible(&sim, idx, 338, x, y, false));
         assert!(!action_is_possible(&sim, idx, 340, x, y, false));
 
-        sim.tick_count = sim.farming.farms[0].ready_tick;
+        sim.tick_count = sim.farming.farms()[0].ready_tick;
         assert!(!action_is_possible(&sim, idx, 338, x, y, false));
         assert!(action_is_possible(&sim, idx, 340, x, y, false));
         harvest_crop(&mut sim, idx, x, y).unwrap();

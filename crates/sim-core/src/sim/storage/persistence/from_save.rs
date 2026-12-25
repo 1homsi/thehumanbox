@@ -1,7 +1,7 @@
 use super::*;
 use crate::sim::culture::Culture;
 use crate::sim::divine::Divine;
-use crate::sim::economy::Economy;
+use crate::sim::economy::{Economy, Saved};
 use crate::sim::farming::Farming;
 use crate::sim::health::Health;
 use crate::sim::nature::Nature;
@@ -182,6 +182,7 @@ impl Simulation {
             state.caravans.iter().map(|caravan| caravan.id),
         );
 
+        let (diplomacy, crowns) = state.diplomacy.restore();
         let mut sim = Simulation {
             grid,
             physics,
@@ -231,14 +232,15 @@ impl Simulation {
             workshop_hits: HashMap::default(),
             milestones_achieved: state.milestones_achieved,
             headlines: state.headlines.into_iter().collect(),
-            wildlife: Wildlife {
-                animals: state.animals.into_iter().map(animal_from_save).collect(),
-                game_wariness: state
+            animals_about: None,
+            wildlife: Wildlife::from_saved(
+                state.animals.into_iter().map(animal_from_save).collect(),
+                state
                     .game_wariness
                     .iter()
                     .map(|&(x, y, w)| ((x, y), w.clamp(0.0, 1.0)))
                     .collect(),
-                carcasses: state
+                state
                     .carcasses
                     .into_iter()
                     .map(|c| Carcass {
@@ -250,17 +252,16 @@ impl Simulation {
                     })
                     .collect(),
                 next_animal_id,
-                pasture: crate::sim::wildlife::pasture::Pasture::from_save(&state.pasture),
-                wild_gone_since: state
+                crate::sim::wildlife::pasture::Pasture::from_save(&state.pasture),
+                state
                     .wild_gone_since
                     .iter()
                     .map(|&(kind, since)| (kind_from_code(kind), since))
                     .collect(),
-                ..Default::default()
-            },
-            nature: Nature {
+            ),
+            nature: Nature::from_saved(
                 drought,
-                weather: WeatherState {
+                WeatherState {
                     kind: state.weather.kind,
                     start_tick: state.weather.start_tick,
                     duration: state.weather.duration,
@@ -271,26 +272,17 @@ impl Simulation {
                     wind_last_tick: state.weather.wind_last_tick,
                     heat_until: state.weather.heat_until,
                 },
-                flood_tiles: state.flood_tiles,
-                fallout: state.fallout,
-                hard_winter: state.hard_winter,
-                hard_winter_ahead: state.hard_winter_ahead,
-                waters: state.waters,
-                water_use: state
+                state.flood_tiles,
+                state.fallout,
+                (state.hard_winter, state.hard_winter_ahead),
+                state.waters,
+                state
                     .water_use
                     .into_iter()
                     .map(|entry| ((entry.x, entry.y), entry.count))
                     .collect(),
-                ..Default::default()
-            },
-            farming: Farming {
-                plantings: state.plantings,
-                planting_revision: 1,
-                farms,
-                next_farm_id,
-                land: state.land,
-                cart_grain: state.cart_grain,
-            },
+            ),
+            farming: Farming::from_saved(state.plantings, farms, next_farm_id, state.land, state.cart_grain),
             settlements: Settlements {
                 active_structure_tiles,
                 settlement_tiers: state.settlement_tiers,
@@ -323,7 +315,7 @@ impl Simulation {
                 road_net: state.road_net,
                 ..Default::default()
             },
-            economy: Economy {
+            economy: Economy::from_saved(Saved {
                 labor: state.labor,
                 trades: state.trades.into_iter().collect(),
                 trade_routes: state.trade_routes,
@@ -333,17 +325,17 @@ impl Simulation {
                 trade_income: state.trade_income,
                 trade_barter: state.trade_barter,
                 specialties: state.specialties,
-                ..Default::default()
-            },
-            war: War {
-                lineage_war_weariness: state.lineage_war_weariness,
+            }),
+            war: War::from_saved(
+                state.lineage_war_weariness,
                 field_fortifications,
-                battles: state.battles,
+                state.battles,
                 next_battle_id,
                 treaties,
-                diplomacy: state.diplomacy,
-            },
+                diplomacy,
+            ),
             tribes: Tribes {
+                crowns,
                 lineage_strategies: state.lineage_strategies,
                 lineage_strategy_objectives: state.lineage_strategy_objectives,
                 lineage_strategy_history: state.lineage_strategy_history.into_iter().collect(),
@@ -387,17 +379,12 @@ impl Simulation {
                 lineage_peak_pop: state.lineage_peak_pop,
                 ..Default::default()
             },
-            culture: Culture {
-                religions,
-                next_religion_id,
-                artworks: state.artworks,
-                next_artwork_id,
-                festivals: state.festivals,
-                next_festival_id,
-                books: state.books,
-                next_book_id,
-                ..Default::default()
-            },
+            culture: Culture::from_saved(
+                (religions, next_religion_id),
+                (state.artworks, next_artwork_id),
+                (state.festivals, next_festival_id),
+                (state.books, next_book_id),
+            ),
             divine: Divine {
                 wards: state.wards,
                 prayers: state.prayers,
@@ -435,7 +422,7 @@ impl Simulation {
             sim.outfit_everyone();
         }
         sim.grid.enforce_ocean_border();
-        let fouled = std::mem::take(&mut sim.nature.waters.fouled);
+        let fouled = sim.nature.take_fouled();
         sim.set_fouled(fouled);
         sim.relocate_edge_squatters();
         sim.release_the_parted();
@@ -501,7 +488,7 @@ impl Simulation {
         // living residents and operational buildings so extinct/imported
         // stale rows disappear immediately on load without emitting events.
         crate::sim::settlements::snapshots::rebuild_tiers(&mut sim);
-        crate::sim::economy::trade_routes::repair_loaded_state(&mut sim);
+        crate::sim::adapters::economy::repair_loaded_trade(&mut sim);
         crate::sim::settlements::town::settle_loaded_towns(&mut sim);
         sim.seed_relations_from_treaties();
         sim.index_nations();
@@ -531,7 +518,7 @@ impl Simulation {
                 org.wander_target = None;
             }
         }
-        for animal in self.wildlife.animals.iter_mut() {
+        for animal in self.wildlife.animals_mut().iter_mut() {
             if WorldGrid::is_edge_border(animal.x as i32, animal.y as i32) {
                 animal.x = animal.x.clamp(interior_w_min, interior_w_max);
                 animal.y = animal.y.clamp(interior_h_min, interior_h_max);

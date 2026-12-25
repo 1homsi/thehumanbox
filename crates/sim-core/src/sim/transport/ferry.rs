@@ -338,7 +338,7 @@ impl Simulation {
                 count += 1;
                 seafaring |= ["fishing", "raft_building", "navigation", "sailing"]
                     .iter()
-                    .any(|d| o.discoveries.contains(*d));
+                    .any(|d| o.knowledge.discoveries().contains(*d));
             }
             if count >= MIN_TRIBE_FOR_FERRY && seafaring {
                 owner = Some(lineage.clone());
@@ -417,7 +417,7 @@ impl Simulation {
     /// someone is waiting on either shore, and lands the passengers.
     fn board_and_sail(&mut self) {
         let now = self.tick_count;
-        let storm = self.nature.weather.kind == 2;
+        let storm = self.nature.weather().kind == 2;
         let lines: Vec<usize> = self
             .transport
             .vehicles
@@ -712,7 +712,7 @@ mod tests {
     /// tribe (four on each island), all seafaring.
     fn strait_world() -> Simulation {
         let mut sim = Simulation::new(42);
-        sim.wildlife.animals.clear();
+        sim.wildlife.clear_animals();
         for y in 80..=120 {
             for x in 80..=130 {
                 sim.grid.set(x, y, Tile::Rock);
@@ -981,7 +981,7 @@ mod tests {
         sim.tick_ferries();
         for t in 201..=260 {
             sim.tick_count = t;
-            sim.nature.weather.kind = 2;
+            sim.nature.weather_mut().kind = 2;
             sim.tick_ferries();
         }
         assert!(sim.transport.vehicles[0].occupants.is_empty());

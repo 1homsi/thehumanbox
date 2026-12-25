@@ -12,19 +12,19 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         .sim
         .world_seed
         .wrapping_add(ctx.tick)
-        .wrapping_add(u64::from(ctx.sim.culture.next_religion_id));
+        .wrapping_add(u64::from(ctx.sim.culture.next_religion_id()));
     let religion_id = create_religion(ctx.sim, kind, &lid, ctx.tick, name_seed);
 
     {
         let founder = &mut ctx.sim.organisms[ctx.idx];
-        founder.religion_id = Some(religion_id.clone());
-        founder.piety = founder.piety.max(0.35);
+        founder.heritage.follow(Some(religion_id.clone()));
+        founder.heritage.devotion(founder.heritage.piety().max(0.35));
     }
     for &kin_idx in &ctx.kin {
         let follower = &mut ctx.sim.organisms[kin_idx];
-        if follower.religion_id.is_none() {
-            follower.religion_id = Some(religion_id.clone());
-            follower.piety = follower.piety.max(0.20);
+        if follower.heritage.faith().is_none() {
+            follower.heritage.follow(Some(religion_id.clone()));
+            follower.heritage.devotion(follower.heritage.piety().max(0.20));
         }
     }
     recount_religion_adherents(ctx.sim);
@@ -32,7 +32,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let religion_name = ctx
         .sim
         .culture
-        .religions
+        .religions()
         .iter()
         .find(|religion| religion.id == religion_id)
         .map(|religion| religion.name.clone())

@@ -40,8 +40,8 @@ fn desert_clan(seed: u64) -> Simulation {
     sim.tribes.lineage_eras.insert(CLAN.into(), Era::PreStone);
     sim.tribes.lineage_era_since.insert(CLAN.into(), 0);
     sim.tribes.lineage_winter_memory.clear();
-    sim.war.diplomacy.wars.clear();
-    sim.war.battles.clear();
+    sim.war.scenario().wars.clear();
+    sim.war.clear_battles();
     sim.events.clear();
     sim
 }
@@ -110,7 +110,7 @@ fn entering_a_new_era_returns_the_tribe_to_the_main_line_for_a_fresh_check() {
 
     for org in sim.organisms.iter_mut() {
         for d in Era::Stone.required_discoveries() {
-            org.discoveries.insert((*d).to_string());
+            org.knowledge.discoveries_mut().insert((*d).to_string());
         }
     }
     sim.tick_count = 3_151 + Era::PreStone.minimum_stay();
@@ -161,14 +161,14 @@ fn a_lost_war_and_a_won_war_are_read_from_the_record_of_wars() {
         towns_ceded: 0,
         tiles_ceded: 0,
     };
-    sim.war.diplomacy.wars.push(war("rivals"));
+    sim.war.scenario().wars.push(war("rivals"));
     sim.update_lineage_branches();
     assert_eq!(branch_of(&sim), Some("the_enslaved"));
 
     let mut sim = desert_clan(0x130d);
     sim.tribes.lineage_eras.insert(CLAN.into(), Era::Modern);
     sim.tick_count = 30_000;
-    sim.war.diplomacy.wars.push(war(CLAN));
+    sim.war.scenario().wars.push(war(CLAN));
     sim.update_lineage_branches();
     assert_eq!(branch_of(&sim), Some("war_economy"));
 }

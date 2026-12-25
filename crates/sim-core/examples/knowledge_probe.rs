@@ -36,7 +36,7 @@ fn tongues(sim: &Simulation) -> BTreeMap<String, Vec<String>> {
             .entry(o.lineage_id.to_string())
             .or_insert_with(|| vec![BTreeMap::new(); EVERYDAY.len()]);
         for (row, concept) in rows.iter_mut().zip(EVERYDAY) {
-            if let Some(word) = o.vocabulary.word(concept) {
+            if let Some(word) = o.heritage.vocabulary().word(concept) {
                 *row.entry(word.to_string()).or_default() += 1;
             }
         }
@@ -71,7 +71,7 @@ fn own_tongue(sim: &Simulation) -> (f64, f64) {
             asked += 1;
             let row = rows.entry((o.lineage_id.to_string(), i)).or_default();
             row.1 += 1;
-            match o.vocabulary.word(concept) {
+            match o.heritage.vocabulary().word(concept) {
                 Some(w) => *row.0.entry(w.to_string()).or_default() += 1,
                 None => none += 1,
             }
@@ -146,7 +146,7 @@ fn main() {
         let mut left: BTreeSet<String> = BTreeSet::new();
         for o in sim.organisms.iter().filter(|o| o.alive) {
             let id = o.id.to_string();
-            let known = o.discoveries.known().to_vec();
+            let known = o.knowledge.discoveries().known().to_vec();
             if let Some(before) = known_by.get(&id) {
                 for (w, &had) in before.iter().enumerate() {
                     let gone = had & !known.get(w).copied().unwrap_or(0);
@@ -222,14 +222,14 @@ fn main() {
             (Some(a), Some(b)) => alike(a, b),
             _ => 0.0,
         };
-        for t in &sim.war.treaties {
+        for t in sim.war.treaties() {
             let key = (t.lineage_a.to_string(), t.lineage_b.to_string(), t.signed_tick);
             if treaties.insert(key) {
                 met.insert(pair(&t.lineage_a, &t.lineage_b));
                 signed[usize::from(between(&t.lineage_a, &t.lineage_b) >= 0.25)] += 1;
             }
         }
-        for r in &sim.economy.trade_routes {
+        for r in sim.economy.trade_routes() {
             let before = deliveries.insert(r.id, r.deliveries).unwrap_or(0);
             if r.deliveries > 0 {
                 met.insert(pair(&r.lineage_a, &r.lineage_b));
@@ -245,7 +245,7 @@ fn main() {
         mark = (sim.tick_count / every + 1) * every;
         let routes: BTreeSet<(&str, &str)> = sim
             .economy
-            .trade_routes
+            .trade_routes()
             .iter()
             .map(|r| (r.lineage_a.as_str(), r.lineage_b.as_str()))
             .collect();
@@ -281,7 +281,7 @@ fn main() {
             }
         }
         let alive: Vec<_> = sim.organisms.iter().filter(|o| o.alive).collect();
-        let sizes: Vec<usize> = alive.iter().map(|o| o.discoveries.len()).collect();
+        let sizes: Vec<usize> = alive.iter().map(|o| o.knowledge.discoveries().len()).collect();
         let tribes = held.len().max(1) as f64;
         let eras: Vec<f64> = held.keys().map(|t| sim.era(t) as u8 as f64).collect();
         let mean = |sum: (f64, u64)| if sum.1 == 0 { -1.0 } else { sum.0 / sum.1 as f64 };
@@ -298,19 +298,20 @@ fn main() {
             "person_max": sizes.iter().max().copied().unwrap_or(0),
             "era_mean": eras.iter().sum::<f64>() / tribes,
             "era_max": eras.iter().copied().fold(0.0, f64::max),
-            "literacy": alive.iter().map(|o| f64::from(o.literacy)).sum::<f64>() / alive.len().max(1) as f64,
-            "readers": alive.iter().filter(|o| o.literacy >= 0.3).count(),
+            "literacy": alive.iter().map(|o| f64::from(o.knowledge.literacy())).sum::<f64>() / alive.len().max(1) as f64,
+            "readers": alive.iter().filter(|o| o.knowledge.literacy() >= 0.3).count(),
             "person_lost": person_lost, "farming_lost": farming_lost, "antibiotics_lost": antibiotics_lost,
             "tribe_lost": tribe_lost, "tribe_regained": tribe_regained, "tribe_farming_lost": tribe_farming_lost,
-            "books_written": sim.culture.next_book_id - 1, "books": sim.culture.books.len(), "shared_pairs": shared_pairs,
+            "books_written": sim.culture.next_book_id() - 1, "books": sim.culture.books().len(), "shared_pairs": shared_pairs,
             "alike_partners": mean(understood_treaty), "alike_others": mean(understood_none),
             "treaties_shared": signed[1], "treaties_unshared": signed[0],
             "deliveries_shared": delivered[1], "deliveries_unshared": delivered[0],
-            "routes": sim.economy.trade_routes.len(), "gifts": h.gifts_total,
+            "routes": sim.economy.trade_routes().len(), "gifts": h.gifts_total,
         });
         let grown: Vec<_> = alive.iter().filter(|o| o.age_stage().can_teach()).collect();
         let (agree, wordless) = own_tongue(&sim);
-        let has = |o: &sim_core::organism::organism::Organism, what: &str| o.discoveries.contains(what);
+        let has =
+            |o: &sim_core::organism::organism::Organism, what: &str| o.knowledge.discoveries().contains(what);
         let buildings = |kinds: &[&str]| {
             sim.settlements
                 .buildings
@@ -326,10 +327,10 @@ fn main() {
             "adults": grown.len(),
             "adults_language": grown.iter().filter(|o| has(o, "language")).count(),
             "adults_writing": grown.iter().filter(|o| has(o, "writing")).count(),
-            "adults_can_write": grown.iter().filter(|o| o.literacy >= 0.4).count(),
-            "adults_schooled": grown.iter().filter(|o| o.schooling_ticks > 0).count(),
-            "writers_with_writing": grown.iter().filter(|o| o.literacy >= 0.4 && has(o, "writing")).count(),
-            "literacy_of_writing": grown.iter().filter(|o| has(o, "writing")).map(|o| f64::from(o.literacy)).sum::<f64>()
+            "adults_can_write": grown.iter().filter(|o| o.knowledge.literacy() >= 0.4).count(),
+            "adults_schooled": grown.iter().filter(|o| o.knowledge.schooling_ticks() > 0).count(),
+            "writers_with_writing": grown.iter().filter(|o| o.knowledge.literacy() >= 0.4 && has(o, "writing")).count(),
+            "literacy_of_writing": grown.iter().filter(|o| has(o, "writing")).map(|o| f64::from(o.knowledge.literacy())).sum::<f64>()
                 / grown.iter().filter(|o| has(o, "writing")).count().max(1) as f64,
             "tribes_writing": held.iter().filter(|(_, k)| k.iter().any(|&d| discovery_name(d) == "writing")).count(),
             "tribes_bronze_on": held.keys().filter(|t| sim.era(t) >= sim_core::sim::tribes::eras::Era::Bronze).count(),

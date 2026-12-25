@@ -19,7 +19,7 @@ impl Simulation {
             !self
                 .organisms
                 .iter()
-                .any(|o| o.alive && o.lineage_id == lineage && o.discoveries.contains(*d))
+                .any(|o| o.alive && o.lineage_id == lineage && o.knowledge.discoveries().contains(*d))
         })
     }
 
@@ -111,7 +111,7 @@ mod tests {
             .filter(|o| o.alive && o.lineage_id == lineage)
         {
             assert!(
-                o.discoveries.contains(secret),
+                o.knowledge.discoveries().contains(secret),
                 "{} never learned {secret}",
                 o.name
             );

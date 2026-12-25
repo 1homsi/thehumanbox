@@ -7,7 +7,7 @@ impl Organism {
     /// Remember what just hurt this person.
     pub fn mark_harm(&mut self, harm: Harm, tick: u64) {
         self.last_harm = Some((harm, tick));
-        self.last_blow = None;
+        self.conflict.struck_by(None);
         // Hurt at their work, a person comes to dread that work and drops it.
         let what = match harm {
             Harm::Beast => "an animal attack",
@@ -32,7 +32,7 @@ impl Organism {
     /// Remember a wound another person dealt.
     pub fn struck_by(&mut self, harm: Harm, by: crate::intern::Sym, tick: u64) {
         self.mark_harm(harm, tick);
-        self.last_blow = Some(by);
+        self.conflict.struck_by(Some(by));
     }
 
     /// The recent wound most likely to have killed this person.
@@ -109,10 +109,7 @@ impl Organism {
     }
 
     pub fn add_degree(&mut self, degree: &str) {
-        let d = degree.to_string();
-        if !self.degrees.contains(&d) {
-            self.degrees.push(d);
-        }
+        self.knowledge.award(degree);
     }
 
     pub fn add_anchor(&mut self, tick: u64, desc: String, strength: f32) {
@@ -175,8 +172,7 @@ impl Organism {
     pub fn trim_social_maps(&mut self) {
         const MAX_TRUST: usize = 32;
         const TRUST_KEEP: usize = 24;
-        const MAX_ATTITUDES: usize = 24;
-        const ATT_KEEP: usize = 18;
+
         if self.org_trust.len() > MAX_TRUST {
             let mut v: Vec<(String, f32)> = std::mem::take(&mut self.org_trust).into_iter().collect();
             v.sort_by(|a, b| {
@@ -187,17 +183,7 @@ impl Organism {
             v.truncate(TRUST_KEEP);
             self.org_trust = v.into_iter().collect();
         }
-        if self.lineage_attitudes.len() > MAX_ATTITUDES {
-            let mut v: Vec<(crate::intern::Sym, f32)> =
-                std::mem::take(&mut self.lineage_attitudes).into_iter().collect();
-            v.sort_by(|a, b| {
-                b.1.abs()
-                    .partial_cmp(&a.1.abs())
-                    .unwrap_or(std::cmp::Ordering::Equal)
-            });
-            v.truncate(ATT_KEEP);
-            self.lineage_attitudes = v.into_iter().collect();
-        }
+        self.conflict.keep_strongest();
     }
 
     pub fn trim_cognitive_state(&mut self, critical: bool) {
@@ -243,8 +229,8 @@ impl Organism {
     }
 
     pub fn discover(&mut self, what: &str) -> bool {
-        let relearned = self.discoveries.once_knew(what);
-        let inserted = self.discoveries.insert(what.to_string());
+        let relearned = self.knowledge.discoveries().once_knew(what);
+        let inserted = self.knowledge.discoveries_mut().insert(what.to_string());
         if inserted && !relearned {
             // Learning something new is a genuine high.
             self.joy_ticks = (self.joy_ticks + 220).min(1200);
@@ -254,8 +240,8 @@ impl Organism {
 
     /// Put a piece of know-how to use, learning it if need be. True the first time ever.
     pub fn put_to_use(&mut self, what: &str) -> bool {
-        let first = !self.discoveries.once_knew(what);
-        self.discoveries.insert(what.to_string()) && first
+        let first = !self.knowledge.discoveries().once_knew(what);
+        self.knowledge.discoveries_mut().insert(what.to_string()) && first
     }
 
     pub fn log_event(&mut self, text: String) {
@@ -374,18 +360,14 @@ impl Organism {
         if other_lid == self.lineage_id {
             return;
         }
-        let v = match self.lineage_attitudes.get_mut(other_lid) {
-            Some(v) => v,
-            None => self.lineage_attitudes.entry(other_lid.into()).or_insert(0.0),
-        };
-        *v = (*v + delta).clamp(-1.0, 1.0);
+        self.conflict.shift(other_lid, delta);
     }
 
     pub fn attitude_toward(&self, other_lid: &str) -> f32 {
         if other_lid == self.lineage_id {
             return 1.0;
         }
-        *self.lineage_attitudes.get(other_lid).unwrap_or(&0.0)
+        *self.conflict.attitudes().get(other_lid).unwrap_or(&0.0)
     }
 
     pub fn compress_for_archive(&mut self) {
@@ -399,10 +381,10 @@ impl Organism {
         self.thought_history.clear();
         self.q_table.clear();
         self.learning_trace.clear();
-        self.lineage_attitudes.clear();
+        self.conflict.forget_all();
         self.org_trust.clear();
         self.life_log.clear();
-        self.discoveries.clear();
+        self.knowledge.discoveries_mut().clear();
         self.conversations.clear();
         self.friends.clear();
         self.attributes.clear();

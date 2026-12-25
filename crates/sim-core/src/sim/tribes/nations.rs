@@ -1,3 +1,4 @@
+use crate::sim::war::Exchange;
 use std::collections::{BTreeMap, BTreeSet};
 
 use rand::SeedableRng;
@@ -89,22 +90,22 @@ fn chebyshev(a: [i32; 2], b: [i32; 2]) -> i32 {
 impl Simulation {
     pub(crate) fn index_nations(&mut self) {
         let index: BTreeMap<String, u32> = self
-            .war
-            .diplomacy
+            .tribes
+            .crowns
             .nations
             .iter()
             .flat_map(|n| n.members.iter().map(move |m| (m.clone(), n.id)))
             .collect();
-        self.war.diplomacy.nation_of = index;
+        self.tribes.crowns.nation_of = index;
     }
 
     pub fn nation_of(&self, lineage: &str) -> Option<&Nation> {
-        let id = self.war.diplomacy.nation_of.get(lineage)?;
-        self.war.diplomacy.nations.iter().find(|n| n.id == *id)
+        let id = self.tribes.crowns.nation_of.get(lineage)?;
+        self.tribes.crowns.nations.iter().find(|n| n.id == *id)
     }
 
     fn nation_index(&self, id: u32) -> Option<usize> {
-        self.war.diplomacy.nations.iter().position(|n| n.id == id)
+        self.tribes.crowns.nations.iter().position(|n| n.id == id)
     }
 
     fn nation_census(&self) -> Census {
@@ -153,8 +154,8 @@ impl Simulation {
     }
 
     fn actor_key(&self, lineage: &str) -> String {
-        self.war
-            .diplomacy
+        self.tribes
+            .crowns
             .nation_of
             .get(lineage)
             .map_or_else(|| format!("l:{lineage}"), |id| format!("n:{id}"))
@@ -187,7 +188,7 @@ impl Simulation {
     }
 
     fn at_war_between(&self, xs: &[String], ys: &[String]) -> bool {
-        self.war.diplomacy.wars.iter().any(|w| {
+        self.war.diplomacy().wars.iter().any(|w| {
             w.active()
                 && w.foes().any(|(a, d)| {
                     let on = |side: &[String], l: &str| side.iter().any(|m| m == l);
@@ -204,7 +205,7 @@ impl Simulation {
     }
 
     fn free_colour(&self, id: u32) -> u8 {
-        let used: BTreeSet<u8> = self.war.diplomacy.nations.iter().map(|n| n.colour).collect();
+        let used: BTreeSet<u8> = self.tribes.crowns.nations.iter().map(|n| n.colour).collect();
         (0..NATION_COLOURS)
             .find(|c| !used.contains(c))
             .unwrap_or((id % u32::from(NATION_COLOURS)) as u8)
@@ -225,8 +226,8 @@ impl Simulation {
     }
 
     fn found_nation(&mut self, census: &Census, ruler: &str, members: Vec<String>) -> u32 {
-        let id = self.war.diplomacy.next_nation_id.max(1);
-        self.war.diplomacy.next_nation_id = id + 1;
+        let id = self.tribes.crowns.next_nation_id.max(1);
+        self.tribes.crowns.next_nation_id = id + 1;
         let nation = Nation {
             id,
             name: self.nation_name(id),
@@ -238,14 +239,14 @@ impl Simulation {
             cohesion: 1.0,
             sovereign: None,
         };
-        self.war.diplomacy.nations.push(nation);
-        self.war.diplomacy.stats.nations_formed += 1;
+        self.tribes.crowns.nations.push(nation);
+        self.war.record(Exchange::NationsFormed);
         self.index_nations();
         id
     }
 
     fn leave_nation(&mut self, lineage: &str) {
-        let Some(&id) = self.war.diplomacy.nation_of.get(lineage) else {
+        let Some(&id) = self.tribes.crowns.nation_of.get(lineage) else {
             return;
         };
         let Some(i) = self.nation_index(id) else {
@@ -259,7 +260,7 @@ impl Simulation {
                     *m.entry(o.lineage_id.to_string()).or_insert(0) += 1;
                     m
                 });
-        let nation = &mut self.war.diplomacy.nations[i];
+        let nation = &mut self.tribes.crowns.nations[i];
         nation.members.retain(|m| m != lineage);
         if nation.ruler == lineage {
             if let Some(next) = nation
@@ -285,18 +286,18 @@ impl Simulation {
         }
         let census = self.nation_census();
         self.leave_nation(loser);
-        let name = match self.war.diplomacy.nation_of.get(winner).copied() {
+        let name = match self.tribes.crowns.nation_of.get(winner).copied() {
             Some(id) => {
                 if let Some(i) = self.nation_index(id) {
-                    self.war.diplomacy.nations[i].members.push(loser.to_string());
+                    self.tribes.crowns.nations[i].members.push(loser.to_string());
                 }
                 self.index_nations();
                 self.nation_of(winner).map(|n| n.name.clone()).unwrap_or_default()
             }
             None => {
                 let id = self.found_nation(&census, winner, vec![winner.to_string(), loser.to_string()]);
-                self.war
-                    .diplomacy
+                self.tribes
+                    .crowns
                     .nations
                     .iter()
                     .find(|n| n.id == id)
@@ -304,7 +305,7 @@ impl Simulation {
                     .unwrap_or_default()
             }
         };
-        self.war.diplomacy.stats.nations_annexed += 1;
+        self.war.record(Exchange::NationsAnnexed);
         let line = format!(
             "\u{1F451} The {} now belong to {name}, the realm of the {}.",
             self.tribe_name(loser),
@@ -329,7 +330,7 @@ impl Simulation {
 
     fn prune_nations(&mut self, census: &Census) {
         let mut gone: Vec<(String, String)> = Vec::new();
-        let mut nations = std::mem::take(&mut self.war.diplomacy.nations);
+        let mut nations = std::mem::take(&mut self.tribes.crowns.nations);
         for n in nations.iter_mut() {
             n.members.retain(|m| census.pop(m) > 0);
             n.members.sort();
@@ -368,10 +369,10 @@ impl Simulation {
             }
             keep
         });
-        self.war.diplomacy.nations = nations;
+        self.tribes.crowns.nations = nations;
         self.index_nations();
         for (name, _) in gone {
-            self.war.diplomacy.stats.nations_dissolved += 1;
+            self.war.record(Exchange::NationsDissolved);
             self.headline(format!("\u{1F3DA}\u{FE0F} The nation of {name} is no more."));
         }
     }
@@ -380,7 +381,7 @@ impl Simulation {
         let founders: Vec<String> = census
             .pop
             .keys()
-            .filter(|l| !self.war.diplomacy.nation_of.contains_key(l.as_str()))
+            .filter(|l| !self.tribes.crowns.nation_of.contains_key(l.as_str()))
             .filter(|l| {
                 self.settlements
                     .settlement_tiers
@@ -395,8 +396,8 @@ impl Simulation {
         for lineage in founders {
             let id = self.found_nation(census, &lineage, vec![lineage.clone()]);
             let name = self
-                .war
-                .diplomacy
+                .tribes
+                .crowns
                 .nations
                 .iter()
                 .find(|n| n.id == id)
@@ -414,7 +415,7 @@ impl Simulation {
         let now = self.tick_count;
         let mut vassals: Vec<(String, String)> = self
             .war
-            .treaties
+            .treaties()
             .iter()
             .filter(|t| {
                 t.kind == TreatyKind::Vassalage
@@ -439,7 +440,7 @@ impl Simulation {
         let wards: Vec<String> = census
             .pop
             .iter()
-            .filter(|(l, &n)| n <= WARD_MAX && !self.war.diplomacy.nation_of.contains_key(l.as_str()))
+            .filter(|(l, &n)| n <= WARD_MAX && !self.tribes.crowns.nation_of.contains_key(l.as_str()))
             .map(|(l, _)| l.to_string())
             .collect();
         let placed: Vec<(crate::intern::Sym, [i32; 2])> =
@@ -448,7 +449,7 @@ impl Simulation {
         let mut taken: BTreeMap<String, usize> = BTreeMap::new();
         let wars: Vec<(String, String)> = self
             .war
-            .diplomacy
+            .diplomacy()
             .wars
             .iter()
             .filter(|w| w.active())
@@ -536,7 +537,7 @@ impl Simulation {
         holder: crate::intern::Sym,
     ) -> crate::hashing::FxHashMap<usize, f32> {
         let mut parts: crate::hashing::FxHashMap<usize, (f32, f32)> = Default::default();
-        for (other, standing) in self.war.diplomacy.relations.standings_held(holder) {
+        for (other, standing) in self.war.diplomacy().relations.standings_held(holder) {
             parts.entry(other.addr()).or_default().0 = standing;
         }
         for (other, &mood) in census.moods.get(&holder).into_iter().flatten() {
@@ -558,23 +559,23 @@ impl Simulation {
             .and_then(|m| m.get(&b))
             .copied()
             .unwrap_or(0.0);
-        (self.war.diplomacy.relations.standing_of(a, b) + crate::sim::war::relations::MOOD_SHARE * mood)
+        (self.war.diplomacy().relations.standing_of(a, b) + crate::sim::war::relations::MOOD_SHARE * mood)
             .clamp(-1.0, 1.0)
     }
 
     fn take_under_wing(&mut self, census: &Census, ruler: &str, ward: &str) {
-        let name = match self.war.diplomacy.nation_of.get(ruler).copied() {
+        let name = match self.tribes.crowns.nation_of.get(ruler).copied() {
             Some(id) => {
                 if let Some(i) = self.nation_index(id) {
-                    self.war.diplomacy.nations[i].members.push(ward.to_string());
+                    self.tribes.crowns.nations[i].members.push(ward.to_string());
                 }
                 self.index_nations();
                 self.nation_of(ruler).map(|n| n.name.clone()).unwrap_or_default()
             }
             None => {
                 let id = self.found_nation(census, ruler, vec![ruler.to_string(), ward.to_string()]);
-                self.war
-                    .diplomacy
+                self.tribes
+                    .crowns
                     .nations
                     .iter()
                     .find(|n| n.id == id)
@@ -582,7 +583,7 @@ impl Simulation {
                     .unwrap_or_default()
             }
         };
-        self.war.diplomacy.stats.protected += 1;
+        self.war.record(Exchange::Protected);
         self.remember_both(ward, ruler, MemoryKind::Peace, 0.1);
         let line = format!(
             "\u{1F451} The {} sought the protection of the {} and joined {name}.",
@@ -595,7 +596,7 @@ impl Simulation {
     fn unite_allies(&mut self, census: &Census) {
         let now = self.tick_count;
         let mut candidates: BTreeSet<(String, String)> = BTreeSet::new();
-        for t in &self.war.treaties {
+        for t in self.war.treaties() {
             if matches!(
                 t.kind,
                 TreatyKind::Alliance | TreatyKind::Defensive | TreatyKind::Trade
@@ -674,16 +675,16 @@ impl Simulation {
         let small_nation = self.nation_of(small).map(|n| (n.id, n.name.clone()));
         if let Some((id, _)) = small_nation {
             if let Some(i) = self.nation_index(id) {
-                self.war.diplomacy.nations.remove(i);
+                self.tribes.crowns.nations.remove(i);
             }
             self.index_nations();
         }
-        let line = match self.war.diplomacy.nation_of.get(big).copied() {
+        let line = match self.tribes.crowns.nation_of.get(big).copied() {
             Some(id) => {
                 if let Some(i) = self.nation_index(id) {
                     for m in &small_members {
-                        if !self.war.diplomacy.nations[i].members.contains(m) {
-                            self.war.diplomacy.nations[i].members.push(m.clone());
+                        if !self.tribes.crowns.nations[i].members.contains(m) {
+                            self.tribes.crowns.nations[i].members.push(m.clone());
                         }
                     }
                 }
@@ -699,8 +700,8 @@ impl Simulation {
                 members.extend(small_members.iter().cloned());
                 let id = self.found_nation(census, big, members);
                 let name = self
-                    .war
-                    .diplomacy
+                    .tribes
+                    .crowns
                     .nations
                     .iter()
                     .find(|n| n.id == id)
@@ -713,7 +714,7 @@ impl Simulation {
                 )
             }
         };
-        self.war.diplomacy.stats.unions += 1;
+        self.war.record(Exchange::Unions);
         for x in &xs {
             for y in &ys {
                 self.remember_both(x, y, MemoryKind::Peace, 0.1);
@@ -757,8 +758,8 @@ impl Simulation {
 
     fn split_nations(&mut self, census: &Census) {
         let mut breaks: Vec<(u32, String)> = Vec::new();
-        for i in 0..self.war.diplomacy.nations.len() {
-            let nation = self.war.diplomacy.nations[i].clone();
+        for i in 0..self.tribes.crowns.nations.len() {
+            let nation = self.tribes.crowns.nations[i].clone();
             let weakest = nation
                 .members
                 .iter()
@@ -766,7 +767,7 @@ impl Simulation {
                 .map(|m| (self.cohesion_of(census, &nation, m), m.clone()))
                 .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
             let cohesion = weakest.as_ref().map_or(1.0, |w| w.0);
-            self.war.diplomacy.nations[i].cohesion = cohesion.clamp(0.0, 1.0);
+            self.tribes.crowns.nations[i].cohesion = cohesion.clamp(0.0, 1.0);
             if let Some((c, member)) = weakest {
                 if c < SPLIT_BELOW {
                     breaks.push((nation.id, member));
@@ -774,15 +775,15 @@ impl Simulation {
             }
         }
         for (id, member) in breaks {
-            let Some(nation) = self.war.diplomacy.nations.iter().find(|n| n.id == id).cloned() else {
+            let Some(nation) = self.tribes.crowns.nations.iter().find(|n| n.id == id).cloned() else {
                 continue;
             };
             let bitter = self.opinion_in(census, &member, &nation.ruler) < CIVIL_WAR_BELOW;
             self.leave_nation(&member);
-            self.war.diplomacy.stats.secessions += 1;
+            self.war.record(Exchange::Secessions);
             let who = self.tribe_name(&member);
             if bitter {
-                self.war.diplomacy.stats.civil_wars += 1;
+                self.war.record(Exchange::CivilWars);
                 self.headline(format!(
                     "\u{2694}\u{FE0F} Civil war: the {who} rose against {} and broke away.",
                     nation.name
@@ -812,8 +813,8 @@ impl Simulation {
     fn actor_name(&self, key: &str) -> String {
         match key.strip_prefix("n:").and_then(|id| id.parse::<u32>().ok()) {
             Some(id) => self
-                .war
-                .diplomacy
+                .tribes
+                .crowns
                 .nations
                 .iter()
                 .find(|n| n.id == id)
@@ -823,8 +824,8 @@ impl Simulation {
     }
 
     fn outward_key(&self, lineage: &str) -> String {
-        self.war
-            .diplomacy
+        self.tribes
+            .crowns
             .nation_of
             .get(lineage)
             .map_or_else(|| lineage.to_string(), |id| format!("n:{id}"))
@@ -835,20 +836,20 @@ impl Simulation {
         let own = format!("n:{}", nation.id);
         let mut sums: BTreeMap<String, (f32, u32)> = BTreeMap::new();
         for m in &nation.members {
-            for other in self.war.diplomacy.relations.others_of(m) {
+            for other in self.war.diplomacy().relations.others_of(m) {
                 let key = self.outward_key(other);
                 if key == own {
                     continue;
                 }
                 let e = sums.entry(key).or_insert((0.0, 0));
-                e.0 += self.war.diplomacy.relations.standing(m, other);
+                e.0 += self.war.diplomacy().relations.standing(m, other);
                 e.1 += 1;
             }
         }
         let mut status: BTreeMap<String, &'static str> = BTreeMap::new();
         for t in self
             .war
-            .treaties
+            .treaties()
             .iter()
             .filter(|t| t.signed_tick <= tick && t.expires_tick > tick)
         {
@@ -872,7 +873,7 @@ impl Simulation {
             status.entry(key).or_insert(word);
         }
         let ours = |l: &str| nation.members.iter().any(|m| m == l);
-        let wars = self.war.diplomacy.wars.iter().filter(|w| w.active());
+        let wars = self.war.diplomacy().wars.iter().filter(|w| w.active());
         for (a, d) in wars.flat_map(|w| w.foes()) {
             let other = if ours(a) {
                 d
@@ -910,8 +911,8 @@ impl Simulation {
 
     pub(crate) fn nations_json(&self) -> serde_json::Value {
         let list: Vec<serde_json::Value> = self
-            .war
-            .diplomacy
+            .tribes
+            .crowns
             .nations
             .iter()
             .map(|n| {
@@ -962,13 +963,11 @@ impl Simulation {
                         "traits": s.traits.iter().map(|t| t.name()).collect::<Vec<_>>(),
                     })),
                     "claims": self
-                        .war.diplomacy
-                        .claims
+                        .tribes.crowns.claims
                         .iter()
                         .filter(|c| c.holder == n.id)
                         .filter_map(|c| {
-                            self.war.diplomacy
-                                .nations
+                            self.tribes.crowns.nations
                                 .iter()
                                 .find(|o| o.id == c.on)
                                 .map(|o| serde_json::json!({ "on": o.name, "pressed": c.pressed }))

@@ -161,7 +161,7 @@ fn save_load_preserves_experiment_evidence() {
     let mut sim = Simulation::new(42);
     sim.tick_count = 50_000;
     let idx = sim.organisms.iter().position(|o| o.alive).unwrap();
-    sim.organisms[idx].last_experiment_tick = 3_000;
+    sim.organisms[idx].knowledge.experimented(3_000);
     let org_id = sim.organisms[idx].id;
 
     sim.save_result(&path_s).unwrap();
@@ -169,7 +169,8 @@ fn save_load_preserves_experiment_evidence() {
 
     let loaded_org = loaded.organisms.iter().find(|o| o.id == org_id).unwrap();
     assert_eq!(
-        loaded_org.last_experiment_tick, 3_000,
+        loaded_org.knowledge.last_experiment_tick(),
+        3_000,
         "experiment evidence was lost on load"
     );
 
@@ -211,12 +212,12 @@ fn save_load_preserves_in_progress_flood_tiles() {
 
     let mut sim = Simulation::new(7);
     sim.tick_count = 100;
-    sim.nature.flood_tiles = vec![(10, 20, 200), (30, 40, 250)];
+    sim.nature.set_flooding(vec![(10, 20, 200), (30, 40, 250)]);
 
     sim.save_result(&path_s).unwrap();
     let loaded = Simulation::load_or_new(999, &path_s);
 
-    assert_eq!(loaded.nature.flood_tiles, vec![(10, 20, 200), (30, 40, 250)]);
+    assert_eq!(loaded.nature.flooding(), vec![(10, 20, 200), (30, 40, 250)]);
 
     let _ = std::fs::remove_file(&path_s);
     let _ = std::fs::remove_file(format!("{}.tmp", path_s));
@@ -258,7 +259,7 @@ fn save_load_preserves_civilization_and_personal_progress() {
         .get_mut("lineage-a")
         .unwrap()
         .tax_receipts_pending = 17;
-    sim.culture.religions.push(Religion {
+    sim.culture.seed_faith(Religion {
         id: "faith-a".to_string(),
         kind: ReligionKind::Animism,
         name: "The River Way".to_string(),
@@ -269,10 +270,10 @@ fn save_load_preserves_civilization_and_personal_progress() {
     });
     sim.milestones_achieved.insert("first_library".to_string());
     sim.headlines.push_back((41_500, "A library opened".to_string()));
-    sim.nature.water_use.insert((100, 80), 17);
+    sim.nature.water_use_mut().insert((100, 80), 17);
     sim.grid.add_structure(101, 80, 0.12);
     sim.settlements.active_structure_tiles.insert((101, 80));
-    sim.war.field_fortifications.push(FieldFortification {
+    sim.war.fortify(FieldFortification {
         x: 101,
         y: 80,
         lineage_id: "lineage-a".to_string(),
@@ -281,10 +282,10 @@ fn save_load_preserves_civilization_and_personal_progress() {
     let idx = sim.organisms.iter().position(|o| o.alive).unwrap();
     let org_id = sim.organisms[idx].id;
     sim.organisms[idx].wealth = 321;
-    sim.organisms[idx].literacy = 0.84;
+    sim.organisms[idx].knowledge.set_literacy(0.84);
     sim.organisms[idx].mood = 0.73;
     sim.organisms[idx].specialty = Some("scholar".to_string());
-    sim.organisms[idx].religion_id = Some("faith-a".to_string());
+    sim.organisms[idx].heritage.follow(Some("faith-a".to_string()));
     sim.organisms[idx].is_leader = true;
 
     sim.save_result(&path_s).unwrap();
@@ -298,12 +299,12 @@ fn save_load_preserves_civilization_and_personal_progress() {
         GovernmentKind::Republic
     );
     assert_eq!(loaded.tribes.governments["lineage-a"].tax_receipts_pending, 17);
-    assert_eq!(loaded.culture.religions[0].name, "The River Way");
+    assert_eq!(loaded.culture.religions()[0].name, "The River Way");
     assert!(loaded.milestones_achieved.contains("first_library"));
     assert_eq!(loaded.headlines.back().unwrap().1, "A library opened");
-    assert_eq!(loaded.nature.water_use.get(&(100, 80)), Some(&17));
+    assert_eq!(loaded.nature.water_use().get(&(100, 80)), Some(&17));
     assert_eq!(
-        loaded.war.field_fortifications,
+        loaded.war.fortifications(),
         vec![FieldFortification {
             x: 101,
             y: 80,
@@ -314,10 +315,10 @@ fn save_load_preserves_civilization_and_personal_progress() {
 
     let loaded_org = loaded.organisms.iter().find(|o| o.id == org_id).unwrap();
     assert_eq!(loaded_org.wealth, 321);
-    assert_eq!(loaded_org.literacy, 0.84);
+    assert_eq!(loaded_org.knowledge.literacy(), 0.84);
     assert_eq!(loaded_org.mood, 0.73);
     assert_eq!(loaded_org.specialty.as_deref(), Some("scholar"));
-    assert_eq!(loaded_org.religion_id.as_deref(), Some("faith-a"));
+    assert_eq!(loaded_org.heritage.faith(), Some("faith-a"));
     assert!(loaded_org.is_leader);
 
     let _ = std::fs::remove_file(&path_s);

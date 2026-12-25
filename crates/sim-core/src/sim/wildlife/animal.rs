@@ -1,7 +1,5 @@
-use crate::world::{
-    grid::{WorldGrid, HEIGHT, WIDTH},
-    tiles::{Biome, Tile},
-};
+use super::ports::*;
+use crate::world::tiles::Tile;
 use rand::{Rng, RngExt};
 use serde::Serialize;
 
@@ -480,6 +478,12 @@ const GRAZE_STEP_CHANCE: f32 = 0.05;
 pub const YOUNG_ANIMAL_TICKS: u64 = 1000;
 
 impl Animal {
+    pub(crate) fn move_to_pen(&mut self, lineage: String, pen: (i32, i32)) {
+        self.keeper = Some(lineage);
+        self.pen = Some(pen);
+        self.x = pen.0 as f32;
+        self.y = pen.1 as f32;
+    }
     /// True for an animal born from a parent less than `YOUNG_ANIMAL_TICKS` ago.
     pub fn is_young(&self, tick: u64) -> bool {
         self.born_tick > 0 && tick.saturating_sub(self.born_tick) < YOUNG_ANIMAL_TICKS
@@ -523,7 +527,7 @@ impl Animal {
     /// Livestock grazes on the pasture round its pen: it wanders a step now and then,
     /// never further than `PASTURE_REACH` tiles from the pen, and does not flee people.
     /// Its keepers feed it, so its energy holds.
-    pub fn graze(&mut self, grid: &WorldGrid, rng: &mut impl Rng) {
+    pub fn graze(&mut self, grid: &impl Ground, rng: &mut impl Rng) {
         let Some((px, py)) = self.pen else {
             return;
         };
@@ -538,7 +542,7 @@ impl Animal {
         let (dx, dy) = DIRS[rng.random_range(0..DIRS.len())];
         let (nx, ny) = (ix + dx, iy + dy);
         let inside = (nx - px).abs().max((ny - py).abs()) <= PASTURE_REACH;
-        let can_stand = WorldGrid::in_bounds(nx, ny) && self.kind.fits_ground(grid.get(nx, ny));
+        let can_stand = Map::in_bounds(nx, ny) && self.kind.fits_ground(grid.get(nx, ny));
         if inside && can_stand {
             self.x = nx as f32;
             self.y = ny as f32;
@@ -547,7 +551,7 @@ impl Animal {
 
     pub fn tick(
         &mut self,
-        grid: &WorldGrid,
+        grid: &impl Ground,
         org_positions: &[(f32, f32)],
         prey_positions: &[(f32, f32)],
         livestock_positions: &[(f32, f32)],
@@ -759,7 +763,7 @@ impl Animal {
     }
 
     /// As much of the walk home as `steps` allow, for a turn of many ticks.
-    pub fn walk_home(&mut self, grid: &WorldGrid, steps: u64) {
+    pub fn walk_home(&mut self, grid: &impl Ground, steps: u64) {
         for _ in 0..steps {
             let Some((hx, hy)) = self.way_home() else {
                 return;
@@ -768,7 +772,7 @@ impl Animal {
         }
     }
 
-    fn move_toward(&mut self, grid: &WorldGrid, ix: i32, iy: i32, tx: i32, ty: i32) {
+    fn move_toward(&mut self, grid: &impl Ground, ix: i32, iy: i32, tx: i32, ty: i32) {
         let flies = self.kind.flies();
         // Demons walk through fire; dragons and UFOs fly over everything.
         let fireproof = flies || self.kind == AnimalKind::Demon;
@@ -891,134 +895,5 @@ pub fn pick_dog_name<R: rand::Rng>(rng: &mut R) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use rand::SeedableRng;
-
-    #[test]
-    fn a_newborn_is_young_until_it_has_grown_and_placed_animals_never_are() {
-        let mut child = Animal::new(9, 10.0, 10.0, AnimalKind::Deer);
-        assert!(!child.is_young(5_000), "an animal placed by the world is grown");
-        child.born_tick = 4_000;
-        assert!(child.is_young(4_000));
-        assert!(child.is_young(4_000 + YOUNG_ANIMAL_TICKS - 1));
-        assert!(!child.is_young(4_000 + YOUNG_ANIMAL_TICKS));
-        assert!(child.to_json(4_500).young);
-        assert!(!child.to_json(20_000).young);
-        let json = serde_json::to_value(child.to_json(4_500)).unwrap();
-        assert_eq!(json["young"], serde_json::json!(true));
-        let grown = serde_json::to_value(child.to_json(20_000)).unwrap();
-        assert!(
-            grown.get("young").is_none(),
-            "grown animals leave the flag out of the frame"
-        );
-    }
-
-    #[test]
-    fn the_frame_says_whether_an_animal_is_tame_hungry_or_hunting() {
-        let frame = |a: &Animal| serde_json::to_value(a.to_json(5_000)).unwrap();
-
-        let mut wolf = Animal::new(2, 10.0, 10.0, AnimalKind::Wolf);
-        wolf.energy = 0.95;
-        let rested = frame(&wolf);
-        assert!(rested.get("tame").is_none() && rested.get("hungry").is_none());
-        assert!(
-            rested.get("hunting").is_none(),
-            "a rested wolf is not out hunting"
-        );
-
-        wolf.energy = 0.5;
-        let hungry = frame(&wolf);
-        assert_eq!(hungry["hungry"], serde_json::json!(true));
-        assert_eq!(hungry["hunting"], serde_json::json!(true));
-
-        wolf.sleeping = true;
-        assert!(
-            frame(&wolf).get("hunting").is_none(),
-            "a sleeping wolf does not hunt"
-        );
-        wolf.sleeping = false;
-
-        let mut deer = Animal::new(3, 10.0, 10.0, AnimalKind::Deer);
-        deer.energy = 0.5;
-        let grazing = frame(&deer);
-        assert_eq!(grazing["hungry"], serde_json::json!(true));
-        assert!(
-            grazing.get("hunting").is_none(),
-            "prey looks for food, it does not hunt"
-        );
-
-        let mut zombie = Animal::new(4, 10.0, 10.0, AnimalKind::Zombie);
-        zombie.energy = 0.95;
-        assert_eq!(
-            frame(&zombie)["hunting"],
-            serde_json::json!(true),
-            "a monster always hunts"
-        );
-        assert!(
-            frame(&zombie).get("hungry").is_none(),
-            "a monster is never hungry"
-        );
-
-        let mut dog = Animal::new(5, 10.0, 10.0, AnimalKind::Dog);
-        dog.bonded_org = Some("someone".into());
-        assert_eq!(frame(&dog)["tame"], serde_json::json!(true));
-        let mut cow = Animal::new(6, 10.0, 10.0, AnimalKind::Cow);
-        cow.keeper = Some("red".into());
-        cow.pen = Some((10, 10));
-        assert_eq!(frame(&cow)["tame"], serde_json::json!(true));
-        assert!(frame(&Animal::new(7, 10.0, 10.0, AnimalKind::Deer))
-            .get("tame")
-            .is_none());
-    }
-
-    #[test]
-    fn a_wolf_leaves_game_beside_people_alone_until_it_starves() {
-        let mut grid = WorldGrid::new(7);
-        for x in 30..=70 {
-            for y in 30..=70 {
-                grid.set(x, y, Tile::Grass);
-            }
-        }
-        let hunt = |energy: f32, people: &[(f32, f32)]| {
-            let mut wolf = Animal::new(1, 40.0, 50.0, AnimalKind::Wolf);
-            wolf.energy = energy;
-            let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(3);
-            for _ in 0..12 {
-                wolf.tick(&grid, people, &[(52.0, 50.0)], &[], &[], &mut rng);
-            }
-            wolf.x
-        };
-        let person = [(54.0, 50.0)];
-        assert!(hunt(0.5, &[]) > 49.0, "a hungry wolf runs down game");
-        assert!(hunt(0.5, &person) < 49.0, "it came for game beside a person");
-        assert!(hunt(0.2, &person) > 49.0, "a starving wolf has no fear");
-    }
-
-    #[test]
-    fn rabbits_and_deer_flee_the_nearest_wolf_instead_of_wandering_toward_it() {
-        let mut grid = WorldGrid::new(7);
-        for x in 45..=55 {
-            for y in 45..=55 {
-                grid.set(x, y, Tile::Grass);
-            }
-        }
-
-        for kind in [AnimalKind::Rabbit, AnimalKind::Deer] {
-            let mut without_wolf = Animal::new(1, 50.0, 50.0, kind);
-            let mut with_wolf = Animal::new(2, 50.0, 50.0, kind);
-            let mut calm_rng = rand_chacha::ChaCha8Rng::seed_from_u64(3);
-            let mut wary_rng = rand_chacha::ChaCha8Rng::seed_from_u64(3);
-
-            without_wolf.tick(&grid, &[(46.0, 50.0)], &[], &[], &[], &mut calm_rng);
-            with_wolf.tick(&grid, &[(46.0, 50.0)], &[], &[], &[(53.0, 50.0)], &mut wary_rng);
-
-            assert!(
-                without_wolf.x > 50.0,
-                "{} should flee the nearby person",
-                kind.name()
-            );
-            assert!(with_wolf.x < 50.0, "{} should flee the closer wolf", kind.name());
-        }
-    }
-}
+#[path = "animal_tests.rs"]
+mod tests;

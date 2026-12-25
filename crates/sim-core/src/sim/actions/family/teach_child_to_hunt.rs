@@ -32,7 +32,7 @@ fn ready(o: &Organism, day: u64) -> bool {
         && o.journey.is_none()
         && o.work.is_none()
         && !o.skills.dreads(Skill::Hunting)
-        && o.tracking_lesson_day != Some(day)
+        && o.hunting.tracking_lesson_day() != Some(day)
 }
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
@@ -43,7 +43,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         || level < HANDY
         || !ready(teacher, day)
         || ctx.is_night()
-        || ctx.sim.nature.weather.kind >= 2
+        || ctx.sim.nature.weather().kind >= 2
     {
         return 0.0;
     }
@@ -72,7 +72,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
             .then(a.2.cmp(&b.2))
     });
     let mut seen = None;
-    for animal in &ctx.sim.wildlife.animals {
+    for animal in ctx.sim.wildlife.animals() {
         if !animal.alive
             || animal.away
             || animal.sleeping
@@ -106,9 +106,9 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let learner = learners[rank].2;
     ctx.sim
         .teach_by_example(ctx.idx, Skill::Hunting, level, &[learner]);
-    ctx.org_mut().tracking_lesson_day = Some(day);
+    ctx.org_mut().hunting.tracked(Some(day));
     let o = &mut ctx.sim.organisms[learner];
-    o.tracking_lesson_day = Some(day);
+    o.hunting.tracked(Some(day));
     o.boredom = (o.boredom - 0.10).max(0.);
     o.think("learning to spot wild game", ctx.tick);
     ctx.think("showing how to track game");
@@ -126,7 +126,7 @@ mod tests {
     fn tracking_teaches_without_feeding_or_killing_and_waits_for_safe_daylight() {
         let mut s = Simulation::new(81);
         s.organisms.truncate(3);
-        s.wildlife.animals.clear();
+        s.wildlife.clear_animals();
         let lid = s.organisms[0].lineage_id;
         for o in &mut s.organisms {
             o.lineage_id = lid;
@@ -146,18 +146,16 @@ mod tests {
         let spatial = SpatialIndex::build(&s.organisms, 10);
         let teach = |s: &mut Simulation| apply(&mut ActionCtx::new(s, 0, 100, 100, &spatial));
         s.tick_count = DAY_LENGTH / 2;
-        s.nature.weather.kind = 0;
-        s.wildlife
-            .animals
-            .push(Animal::new(1, 103., 100., AnimalKind::Rabbit));
+        s.nature.weather_mut().kind = 0;
+        s.wildlife.release(Animal::new(1, 103., 100., AnimalKind::Rabbit));
         assert_eq!(teach(&mut s), 0.);
         s.organisms[0].skills.set(Skill::Hunting, 0.8);
-        s.wildlife.animals[0].bonded_org = Some("neighbor".into());
+        s.wildlife.animals_mut()[0].bonded_org = Some("neighbor".into());
         assert_eq!(teach(&mut s), 0.);
-        s.wildlife.animals[0].bonded_org = None;
-        s.wildlife.animals[0].x = 106.;
+        s.wildlife.animals_mut()[0].bonded_org = None;
+        s.wildlife.animals_mut()[0].x = 106.;
         assert_eq!(teach(&mut s), 0.);
-        s.wildlife.animals[0].x = 103.;
+        s.wildlife.animals_mut()[0].x = 103.;
         for x in 100..=103 {
             s.grid.set(x, 100, Tile::Grass);
         }
@@ -166,9 +164,9 @@ mod tests {
         s.grid.set(101, 100, Tile::Grass);
         let mut wolf = Animal::new(2, 102., 100., AnimalKind::Wolf);
         wolf.energy = 0.1;
-        s.wildlife.animals.push(wolf);
+        s.wildlife.release(wolf);
         assert_eq!(teach(&mut s), 0.);
-        s.wildlife.animals.pop();
+        s.wildlife.truncate_animals(s.wildlife.animals().len() - 1);
         s.tick_count = DAY_LENGTH - 1;
         assert_eq!(teach(&mut s), 0.);
         s.tick_count += DAY_LENGTH / 2;
@@ -179,7 +177,7 @@ mod tests {
         assert_eq!(s.organisms[1].skills.level(Skill::Hunting), 0.);
         assert!(s.organisms[2].skills.level(Skill::Hunting) > 0.);
         assert_eq!(s.organisms[2].energy, 0.7);
-        assert!(s.wildlife.animals[0].alive);
+        assert!(s.wildlife.animals()[0].alive);
         s.tick_count += DAY_LENGTH;
         s.organisms[2].age = 100;
         assert!(teach(&mut s) > 0.);

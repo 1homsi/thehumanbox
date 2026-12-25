@@ -1,27 +1,20 @@
 use super::*;
 
-pub struct BattleInstitutions<'a> {
-    pub lineage_eras: &'a HashMap<crate::intern::Sym, Era>,
-    pub governments: &'a HashMap<String, Government>,
-    pub buildings: &'a [Building],
-    pub field_fortifications: &'a [FieldFortification],
-    pub grid: &'a WorldGrid,
+pub(crate) struct BattleInstitutions<'a, E, G, B, F> {
+    pub lineage_eras: &'a HashMap<crate::intern::Sym, E>,
+    pub governments: &'a HashMap<String, G>,
+    pub buildings: &'a [B],
+    pub grid: &'a F,
     pub in_war: &'a HashSet<String>,
 }
 
 /// A person killed in a battle. Battle deaths skip the mortality phase, so
 /// this does the bookkeeping that phase does: the cause, the life story, and
 /// the death counts (totals and the year the stats panel charts them in).
-fn fall_in_battle(
-    org: &mut crate::organism::organism::Organism,
-    tick: u64,
-    history: &mut crate::sim::simulation::History,
-) {
-    org.alive = false;
-    org.death_cause = "war".to_string();
-    org.log_life(tick, "death", format!("fell in battle at age {}", org.age));
-    history.deaths_combat += 1;
-    history.record_death(tick);
+fn fall_in_battle(org: &mut impl Combatant, tick: u64, history: &mut impl Casualties) {
+    org.fall();
+    org.log_life(tick, "death", format!("fell in battle at age {}", org.age()));
+    history.combat_death(tick);
 }
 
 /// How close (in tiles) a fighter must be to a battle's place to fight in it: a battle ranges over the land around
@@ -39,7 +32,7 @@ const WITHDRAW_AT: f32 = 0.25;
 fn withdraw_wounded(
     ids: &mut Vec<String>,
     index: &HashMap<String, usize>,
-    organisms: &mut [crate::organism::organism::Organism],
+    organisms: &mut [impl Combatant],
     health_before: &HashMap<String, f32>,
     tick: u64,
     rng: &mut rand_chacha::ChaCha8Rng,
@@ -51,31 +44,33 @@ fn withdraw_wounded(
             return true;
         };
         let o = &mut organisms[i];
-        let just_wounded = health_before.get(id).is_some_and(|&h| h >= WITHDRAW_AT) && o.health < WITHDRAW_AT;
-        if !o.alive || !just_wounded {
+        let just_wounded =
+            health_before.get(id).is_some_and(|&h| h >= WITHDRAW_AT) && o.health() < WITHDRAW_AT;
+        if !o.alive() || !just_wounded {
             return true;
         }
-        if rng.random::<f32>() >= 0.1 + 0.4 * o.traits.fear {
+        if rng.random::<f32>() >= 0.1 + 0.4 * o.fear() {
             return true;
         }
         o.think("wounded, leaving the fight", tick);
         o.log_life(tick, "battle", "came away wounded from a battle".to_string());
-        o.wander_target = Some((o.home_x as i32, o.home_y as i32));
+        o.head_home();
         left += 1;
         false
     });
     left
 }
 
-pub fn tick_battles(
+pub(crate) fn tick_battles<C: Combatant>(
     tick: u64,
     rng: &mut rand_chacha::ChaCha8Rng,
     battles: &mut Vec<Battle>,
     treaties: &mut Vec<Treaty>,
-    organisms: &mut [crate::organism::organism::Organism],
-    events: &mut std::collections::VecDeque<crate::sim::simulation::Event>,
-    history: &mut crate::sim::simulation::History,
-    institutions: BattleInstitutions<'_>,
+    organisms: &mut [C],
+    events: &mut impl Dispatches,
+    history: &mut impl Casualties,
+    institutions: BattleInstitutions<'_, impl Arms + Copy, impl Military, impl Defence, impl Earthworks>,
+    field_fortifications: &[FieldFortification],
 ) {
     use rand::RngExt;
     let mut signed: Vec<(String, String, TreatyKind)> = Vec::new();
@@ -93,8 +88,8 @@ pub fn tick_battles(
             .collect();
         let mut index = HashMap::default();
         for (i, o) in organisms.iter().enumerate() {
-            if wanted.contains(o.id.as_str()) {
-                index.entry(o.id.to_string()).or_insert(i);
+            if wanted.contains(o.id().as_str()) {
+                index.entry(o.id().to_string()).or_insert(i);
             }
         }
         index
@@ -108,19 +103,19 @@ pub fn tick_battles(
             .attacker_orgs
             .iter()
             .filter_map(|id| index.get(id).copied())
-            .filter(|&i| organisms[i].alive)
+            .filter(|&i| organisms[i].alive())
             .collect();
         let def_alive: Vec<usize> = battle
             .defender_orgs
             .iter()
             .filter_map(|id| index.get(id).copied())
-            .filter(|&i| organisms[i].alive)
+            .filter(|&i| organisms[i].alive())
             .collect();
 
         let defender_wall_bonus =
             nearby_operational_defense(institutions.buildings, &battle.defenders, battle.location)
                 || nearby_field_fortification(
-                    institutions.field_fortifications,
+                    field_fortifications,
                     &battle.defenders,
                     battle.location,
                     institutions.grid,
@@ -130,12 +125,12 @@ pub fn tick_battles(
             .attackers
             .first()
             .and_then(|lid| institutions.lineage_eras.get(lid.as_str()).copied())
-            .unwrap_or(Era::PreStone);
+            .is_some_and(|era| era.modern());
         let def_era = battle
             .defenders
             .first()
             .and_then(|lid| institutions.lineage_eras.get(lid.as_str()).copied())
-            .unwrap_or(Era::PreStone);
+            .is_some_and(|era| era.modern());
         let att_policy_bonus = battle
             .attackers
             .first()
@@ -151,7 +146,7 @@ pub fn tick_battles(
         let health_before: HashMap<String, f32> = att_alive
             .iter()
             .chain(def_alive.iter())
-            .map(|&i| (organisms[i].id.to_string(), organisms[i].health))
+            .map(|&i| (organisms[i].id().to_string(), organisms[i].health()))
             .collect();
 
         // A combatant can die to fire, illness, or another system between
@@ -163,9 +158,9 @@ pub fn tick_battles(
         // at home a hundred tiles off "fell in battle".
         let at_battle = |i: &usize| {
             let o = &organisms[*i];
-            (o.x as i32 - battle.location.0)
+            (o.x() as i32 - battle.location.0)
                 .abs()
-                .max((o.y as i32 - battle.location.1).abs())
+                .max((o.y() as i32 - battle.location.1).abs())
                 <= AT_BATTLE
         };
         let att_here: Vec<usize> = att_alive.iter().copied().filter(at_battle).collect();
@@ -191,17 +186,16 @@ pub fn tick_battles(
             let d_dmg =
                 base_dmg * damage_multiplier(def_style) * (1.0 + d_bonus) * (0.7 + rng.random::<f32>() * 0.6);
 
-            organisms[di].health = (organisms[di].health - a_dmg).max(0.0);
-            let (a_id, d_id) = (organisms[ai].id, organisms[di].id);
-            organisms[di].struck_by(crate::organism::organism::Harm::War, a_id, tick);
-            let di_falls = organisms[di].health <= 0.0 && organisms[di].alive;
+            let (a_id, d_id) = (organisms[ai].id(), organisms[di].id());
+            organisms[di].wound((organisms[di].health() - a_dmg).max(0.0), a_id, tick, true);
+            let di_falls = organisms[di].health() <= 0.0 && organisms[di].alive();
             if di_falls {
                 fall_in_battle(&mut organisms[di], tick, history);
                 battle.casualties_d += 1;
             }
-            organisms[ai].health = (organisms[ai].health - d_dmg).max(0.0);
-            organisms[ai].struck_by(crate::organism::organism::Harm::War, d_id, tick);
-            let ai_falls = organisms[ai].health <= 0.0 && organisms[ai].alive;
+
+            organisms[ai].wound((organisms[ai].health() - d_dmg).max(0.0), d_id, tick, true);
+            let ai_falls = organisms[ai].health() <= 0.0 && organisms[ai].alive();
             if ai_falls {
                 fall_in_battle(&mut organisms[ai], tick, history);
                 battle.casualties_a += 1;
@@ -211,10 +205,8 @@ pub fn tick_battles(
                 if !falls {
                     continue;
                 }
-                if let Some(weapon) = organisms[victor].own_weapon() {
-                    organisms[victor].wear_gear(weapon);
-                }
-                take_from_the_fallen(organisms, fallen, victor, tick);
+                organisms[victor].wear_weapon();
+                C::take_spoils(organisms, fallen, victor, tick);
             }
         }
 
@@ -239,13 +231,13 @@ pub fn tick_battles(
             .attacker_orgs
             .iter()
             .filter_map(|id| index.get(id).copied())
-            .filter(|&i| organisms[i].alive)
+            .filter(|&i| organisms[i].alive())
             .count() as f32;
         let def_now = battle
             .defender_orgs
             .iter()
             .filter_map(|id| index.get(id).copied())
-            .filter(|&i| organisms[i].alive)
+            .filter(|&i| organisms[i].alive())
             .count() as f32;
         let a_frac = att_now / battle.initial_a.max(1) as f32;
         let d_frac = def_now / battle.initial_d.max(1) as f32;
@@ -273,8 +265,7 @@ pub fn tick_battles(
 
             let a_lid = battle.attackers.first().cloned().unwrap_or_default();
             let b_lid = battle.defenders.first().cloned().unwrap_or_default();
-            push_event(
-                events,
+            events.event(
                 tick,
                 "battle_ended",
                 &battle.id,
@@ -317,16 +308,14 @@ pub fn tick_battles(
         if !establish_treaty(treaties, organisms, &a, &b, kind, tick, expires) {
             continue;
         }
-        push_event(
-            events,
+        events.event(
             tick,
             "treaty_signed",
             &a,
             &format!("{} signs {} with {}", a, kind.name(), b),
         );
         if matches!(kind, TreatyKind::Vassalage) {
-            push_event(
-                events,
+            events.event(
                 tick,
                 "vassal_state",
                 &a,
@@ -359,9 +348,9 @@ pub fn tick_battles(
     let _ = active_finished;
 }
 
-pub(crate) fn combat_style_for(org: &crate::organism::organism::Organism, era: Era) -> CombatStyle {
+pub(crate) fn combat_style_for(org: &impl Combatant, modern: bool) -> CombatStyle {
     if org.has_tool("rifle") {
-        if era >= Era::Modern {
+        if modern {
             CombatStyle::Modern
         } else {
             CombatStyle::Rifle
@@ -377,21 +366,21 @@ pub(crate) fn combat_style_for(org: &crate::organism::organism::Organism, era: E
     }
 }
 
-pub(crate) fn military_policy_bonus(government: Option<&Government>) -> f32 {
+pub(crate) fn military_policy_bonus(government: Option<&impl Military>) -> f32 {
     let Some(government) = government else {
         return 0.0;
     };
-    if !government.has_law(LawKind::MilitaryService) {
+    if !government.requires_service() {
         return 0.0;
     }
     // An enacted service law improves coordination. A funded treasury adds a
     // smaller logistics bonus, capped so equipment and individual skill still
     // decide battles.
-    0.08 + (government.treasury as f32 / 500.0).min(0.12)
+    0.08 + (government.treasury() as f32 / 500.0).min(0.12)
 }
 
-pub(crate) fn soldier_bonus(o: &crate::organism::organism::Organism) -> f32 {
-    let training: f32 = match o.specialty.as_deref() {
+pub(crate) fn soldier_bonus(o: &impl Combatant) -> f32 {
+    let training: f32 = match o.specialty() {
         Some("officer") => 0.38,
         Some("soldier") => 0.24,
         _ => 0.0,
@@ -404,47 +393,51 @@ pub(crate) fn soldier_bonus(o: &crate::organism::organism::Organism) -> f32 {
         0.16
     } else if o.has_tool("spear") {
         0.10
-    } else if o.discoveries.contains("spear") {
+    } else if o.knows("spear") {
         // Sharpened sticks and stones, by someone who knows what a spear is.
         0.04
     } else {
         0.0
     };
-    let readiness = (0.55 + 0.25 * o.energy + 0.20 * o.health).clamp(0.4, 1.0);
+    let readiness = (0.55 + 0.25 * o.energy() + 0.20 * o.health()).clamp(0.4, 1.0);
     (training + equipment) * readiness
 }
 
-pub(crate) fn is_defensive_building(kind: BuildingKind) -> bool {
+pub(crate) fn is_defensive_building(kind: DefenceKind) -> bool {
     matches!(
         kind,
-        BuildingKind::Wall
-            | BuildingKind::Tower
-            | BuildingKind::Watchtower
-            | BuildingKind::Barracks
-            | BuildingKind::Castle
-            | BuildingKind::Gate
-            | BuildingKind::Fence
+        DefenceKind::Wall
+            | DefenceKind::Tower
+            | DefenceKind::Watchtower
+            | DefenceKind::Barracks
+            | DefenceKind::Castle
+            | DefenceKind::Gate
+            | DefenceKind::Fence
     )
 }
 
 pub(crate) fn nearby_operational_defense(
-    buildings: &[Building],
+    buildings: &[impl Defence],
     defenders: &[String],
     loc: (i32, i32),
 ) -> bool {
     buildings.iter().any(|building| {
-        if !building.is_operational() || !is_defensive_building(building.kind) {
+        if !building.operational() || !is_defensive_building(building.kind()) {
             return false;
         }
-        let Some(owner) = building.owner_lineage.as_deref() else {
+        let Some(owner) = building.owner() else {
             return false;
         };
         if !defenders.iter().any(|lineage| lineage == owner) {
             return false;
         }
         let (width, height) = building.footprint();
-        let nearest_x = loc.0.clamp(building.x, building.x + i32::from(width) - 1);
-        let nearest_y = loc.1.clamp(building.y, building.y + i32::from(height) - 1);
+        let nearest_x = loc
+            .0
+            .clamp(building.position().0, building.position().0 + width - 1);
+        let nearest_y = loc
+            .1
+            .clamp(building.position().1, building.position().1 + height - 1);
         (loc.0 - nearest_x).abs() <= 3 && (loc.1 - nearest_y).abs() <= 3
     })
 }
@@ -453,7 +446,7 @@ pub(crate) fn nearby_field_fortification(
     fortifications: &[FieldFortification],
     defenders: &[String],
     loc: (i32, i32),
-    grid: &WorldGrid,
+    grid: &impl Earthworks,
 ) -> bool {
     fortifications.iter().any(|fortification| {
         grid.structure_at(fortification.x, fortification.y) > 0.0

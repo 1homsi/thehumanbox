@@ -21,7 +21,7 @@ const WEDDING_PEACE_BELOW: f32 = -0.2;
 impl Simulation {
     /// `a` and `b` have married: if they are of two tribes, the tribes are bound.
     pub(crate) fn join_tribes_by_marriage(&mut self, a: usize, b: usize) {
-        use crate::sim::war::warfare::{establish_treaty, has_active_treaty, tribe_mood, TreatyKind};
+        use crate::sim::war::warfare::{establish_treaty_from, has_active_treaty, tribe_mood, TreatyKind};
         let (la, lb) = (self.organisms[a].lineage_id, self.organisms[b].lineage_id);
         if la == lb || la.is_empty() || lb.is_empty() {
             return;
@@ -58,10 +58,9 @@ impl Simulation {
         let couple = format!("{} and {}", self.organisms[a].name, self.organisms[b].name);
         let hostile = (mood_a + mood_b) / 2.0 < WEDDING_PEACE_BELOW;
         let detail = if hostile
-            && !has_active_treaty(&self.war.treaties, &la, &lb, tick)
-            && establish_treaty(
-                &mut self.war.treaties,
-                &mut self.organisms,
+            && !has_active_treaty(self.war.treaties(), &la, &lb, tick)
+            && establish_treaty_from(
+                (&mut self.war, &mut self.organisms),
                 &la,
                 &lb,
                 TreatyKind::NonAggression,
@@ -251,9 +250,9 @@ mod tests {
         let mut sim = village();
         for (i, o) in sim.organisms.iter_mut().enumerate() {
             o.lineage_id = if i < 4 { "river".into() } else { "hill".into() };
-            o.lineage_attitudes.clear();
+            o.conflict.forget_all();
             let other = if i < 4 { "hill" } else { "river" };
-            o.lineage_attitudes.insert(other.into(), attitude);
+            o.conflict.feel(other.into(), attitude);
         }
         sim
     }
@@ -264,7 +263,7 @@ mod tests {
         let mut sim = two_tribes(-0.5);
         sim.join_tribes_by_marriage(0, 4);
         assert!(has_active_treaty(
-            &sim.war.treaties,
+            sim.war.treaties(),
             "river",
             "hill",
             sim.tick_count
@@ -283,7 +282,7 @@ mod tests {
         let mut sim = two_tribes(0.2);
         sim.join_tribes_by_marriage(0, 4);
         assert!(!has_active_treaty(
-            &sim.war.treaties,
+            sim.war.treaties(),
             "river",
             "hill",
             sim.tick_count

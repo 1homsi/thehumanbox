@@ -8,13 +8,13 @@ pub(super) fn print_growth_row(tick: u64, sim: &Simulation) {
         .filter(|o| o.alive)
         .map(|o| o.lineage_id.as_str())
         .collect();
-    let religions = sim.culture.religions.len();
-    let adherents: u32 = sim.culture.religions.iter().map(|r| r.adherents).sum();
+    let religions = sim.culture.religions().len();
+    let adherents: u32 = sim.culture.religions().iter().map(|r| r.adherents).sum();
     let governments = sim.tribes.governments.len();
     let buildings = sim.settlements.buildings.len();
-    let books = sim.culture.books.len();
-    let artworks = sim.culture.artworks.len();
-    let trades = sim.economy.trades.len();
+    let books = sim.culture.books().len();
+    let artworks = sim.culture.artworks().len();
+    let trades = sim.economy.trades().len();
     let era_max = sim
         .tribes
         .lineage_eras
