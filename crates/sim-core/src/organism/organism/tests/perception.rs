@@ -118,8 +118,8 @@ fn perception_encodes_carried_food_and_water_reserves() {
         5000,
         traits,
     );
-    org.inv_food = 3;
-    org.inv_water = 1;
+    org.belongings.set_food(3);
+    org.belongings.set_water(1);
 
     let perception = org.perceive(&grid, &[], false, false, &spatial);
 

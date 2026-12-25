@@ -160,7 +160,7 @@ impl Intent {
         match self.purpose {
             Purpose::Water => o.hydration < 0.9,
             Purpose::Food => o.energy < 0.95 && (!in_sight || at == Tile::Food),
-            Purpose::Wood => o.carrying == 0 && matches!(at, Tile::Grass | Tile::Food),
+            Purpose::Wood => o.belongings.load() == 0 && matches!(at, Tile::Grass | Tile::Food),
             Purpose::Stone => matches!(at, Tile::Rock | Tile::Mineral),
             _ => true,
         }

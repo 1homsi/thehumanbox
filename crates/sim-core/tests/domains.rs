@@ -1,21 +1,24 @@
-//! Each domain keeps its own state (`sim.war`, `sim.economy`, ...). This counts how often code outside a
-//! domain changes that state directly, and fails when a count grows. Put the change in a method of the
-//! domain and call that instead. When a count drops, lower its number here.
-//!
-//! A domain in `ON_PORTS` goes further: it names nothing outside itself. What it needs is a trait in its
-//! `ports.rs`, and `sim/adapters` answers it.
+//! Each domain keeps its own state (`sim.war`, `sim.economy`, ...) and names nothing outside its folder.
+//! What it needs is a trait in its `ports.rs`, and `sim/adapters` answers it. Code outside a domain changes
+//! its state through its methods. This fails when either rule is broken.
 
 use std::path::{Path, PathBuf};
 
 /// Domains that reach others only through ports.
 const ON_PORTS: &[&str] = &[
+    "economy",
     "health",
     "knowledge",
     "wildlife",
     "farming",
     "nature",
+    "divine",
     "war",
     "culture",
+    "settlements",
+    "tribes",
+    "people",
+    "transport",
 ];
 
 const KERNEL: &[&str] = &[
@@ -34,16 +37,16 @@ const KERNEL: &[&str] = &[
 /// Direct changes allowed from outside each domain.
 const FROM_OUTSIDE: &[(&str, usize)] = &[
     ("culture", 0),
-    ("divine", 5),
+    ("divine", 0),
     ("economy", 0),
     ("farming", 0),
     ("health", 0),
     ("nature", 0),
     ("pace", 6),
-    ("people", 10),
-    ("settlements", 80),
-    ("transport", 23),
-    ("tribes", 45),
+    ("people", 0),
+    ("settlements", 0),
+    ("transport", 0),
+    ("tribes", 0),
     ("war", 0),
     ("wildlife", 0),
     ("wire", 10),
@@ -180,6 +183,13 @@ fn domains_are_not_changed_from_outside_more_than_before() {
 fn a_domain_on_ports_names_nothing_outside_itself() {
     let sim = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/sim");
     for domain in ON_PORTS {
+        let own = format!("crate::sim::{domain}");
+        let mut allowed = KERNEL.to_vec();
+        allowed.push(&own);
+        if *domain == "people" {
+            // The person is this domain's own model.
+            allowed.push("crate::organism");
+        }
         let mut files = Vec::new();
         sources(&sim.join(domain), &mut files);
         assert!(!files.is_empty(), "no sim/{domain}");
@@ -192,7 +202,7 @@ fn a_domain_on_ports_names_nothing_outside_itself() {
                 let code = line.split("//").next().unwrap();
                 assert!(
                     code.match_indices("crate::")
-                        .all(|(at, _)| KERNEL
+                        .all(|(at, _)| allowed
                             .iter()
                             .any(|path| code[at..].strip_prefix(path).is_some_and(
                                 |rest| !rest.starts_with(|c: char| c.is_alphanumeric() || c == '_')

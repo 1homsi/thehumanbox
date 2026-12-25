@@ -14,7 +14,7 @@ fn ready(o: &Organism, tick: u64) -> bool {
         && o.health > 0.5
         && o.fear_level < 0.5
         && o.water_ticks == 0
-        && o.mounted_vehicle.is_none()
+        && o.travel.mounted_vehicle().is_none()
         && o.work.is_none()
         && o.journey.is_none()
         && o.last_family_game

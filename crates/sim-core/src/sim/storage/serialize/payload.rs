@@ -61,7 +61,7 @@ pub struct BuildingJson {
     repairing: bool,
     ruined: bool,
     ruined_at_tick: Option<u64>,
-    /// A shipyard's hull on the slip, by stage (see `ports::slip_stage`); absent when the slip is
+    /// A shipyard's hull on the slip, by stage (see `harbours::slip_stage`); absent when the slip is
     /// empty and on every other building, so it costs the frame nothing there.
     #[serde(skip_serializing_if = "Option::is_none")]
     slip: Option<u8>,
@@ -99,7 +99,7 @@ impl BuildingJson {
             repairing: b.is_repairing_at(tick),
             ruined: b.is_ruined(),
             ruined_at_tick: b.ruined_at_tick,
-            slip: crate::sim::transport::ports::slip_stage(b.hull_work),
+            slip: crate::sim::transport::harbours::slip_stage(b.hull_work),
             town: b.town,
             x: b.x,
             y: b.y,

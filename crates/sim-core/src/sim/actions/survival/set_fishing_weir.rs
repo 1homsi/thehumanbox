@@ -44,7 +44,7 @@ pub(crate) fn inspect(ctx: &mut ActionCtx) -> Option<f32> {
         return Some(0.);
     };
     fish.alive = false;
-    ctx.org_mut().inv_food += 1;
+    ctx.org_mut().belongings.add_food(1);
     ctx.practised(Skill::Fishing, true);
     ctx.think("taking a fish from the weir");
     ctx.discover("fishing", "landed a fish in a basket");
@@ -56,7 +56,7 @@ fn safe_bank(ctx: &ActionCtx) -> bool {
         && !ctx.is_night()
         && ctx.sim.nature.weather().kind < 2
         && ctx.org().water_ticks == 0
-        && ctx.org().mounted_vehicle.is_none()
+        && ctx.org().travel.mounted_vehicle().is_none()
         && ctx.sim.grid.hazard_at(ctx.ix, ctx.iy) < 0.45
 }
 
@@ -66,7 +66,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     }
     if ctx.org().water.weir().is_some()
         || ctx.good("fish_basket") == 0
-        || ctx.org().inv_wood == 0
+        || ctx.org().belongings.wood() == 0
         || !safe_bank(ctx)
     {
         return 0.;
@@ -80,7 +80,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     };
     let now = ctx.tick;
     ctx.take_good("fish_basket", 1);
-    ctx.org_mut().inv_wood -= 1;
+    ctx.org_mut().belongings.take_wood(1);
     ctx.org_mut().water.set_weir(Some((x, y, now, now)));
     ctx.think("staking a fish basket in the shallows");
     ctx.event("life", "set a fishing weir");

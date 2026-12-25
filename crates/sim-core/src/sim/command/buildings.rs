@@ -19,9 +19,9 @@ impl Simulation {
         // Command coordinates are untrusted: clamp before any offset is added.
         let (x, y) = (clamp_cmd_coord(x), clamp_cmd_coord(y));
         let r = radius.clamp(0, MAX_BRUSH_RADIUS);
-        let before = self.settlements.buildings.len();
+        let before = self.settlements.buildings().len();
         self.settlements
-            .buildings
+            .buildings_mut()
             .retain(|b| !footprint_touches(b, x, y, r));
         let mut cleared = 0usize;
         for dx in -r..=r {
@@ -39,11 +39,11 @@ impl Simulation {
                 }
             }
         }
-        let removed = before - self.settlements.buildings.len();
+        let removed = before - self.settlements.buildings().len();
         if removed == 0 && cleared == 0 {
             return false;
         }
-        self.settlements.building_state_revision = self.settlements.building_state_revision.wrapping_add(1);
+        self.settlements.buildings_changed();
         true
     }
 
@@ -54,7 +54,7 @@ impl Simulation {
         let r = radius.clamp(0, MAX_BRUSH_RADIUS);
         let tick = self.tick_count;
         let mut repaired = 0usize;
-        for building in self.settlements.buildings.iter_mut() {
+        for building in self.settlements.buildings_mut().iter_mut() {
             if !footprint_touches(building, x, y, r) || !(building.is_damaged() || building.is_ruined()) {
                 continue;
             }
@@ -66,7 +66,7 @@ impl Simulation {
         if repaired == 0 {
             return false;
         }
-        self.settlements.building_state_revision = self.settlements.building_state_revision.wrapping_add(1);
+        self.settlements.buildings_changed();
         true
     }
 }
@@ -78,7 +78,7 @@ mod tests {
 
     fn hut_at(sim: &mut Simulation, id: u32, x: i32, y: i32) {
         let tick = sim.tick_count;
-        sim.settlements.buildings.push(Building::new(
+        sim.settlements.buildings_mut().push(Building::new(
             id,
             BuildingKind::Hut,
             x,
@@ -91,18 +91,18 @@ mod tests {
     #[test]
     fn demolish_removes_only_buildings_the_radius_touches() {
         let mut sim = Simulation::new(3);
-        sim.settlements.buildings.clear();
+        sim.settlements.buildings_mut().clear();
         hut_at(&mut sim, 1, 100, 100);
         hut_at(&mut sim, 2, 200, 200);
         assert!(sim.apply_command_json(r#"{"cmd":"demolish","x":100,"y":100,"radius":3}"#));
-        let ids: Vec<u32> = sim.settlements.buildings.iter().map(|b| b.id).collect();
+        let ids: Vec<u32> = sim.settlements.buildings().iter().map(|b| b.id).collect();
         assert_eq!(ids, vec![2]);
     }
 
     #[test]
     fn demolish_clears_huts_and_campfires_on_the_grid_to_grass() {
         let mut sim = Simulation::new(3);
-        sim.settlements.buildings.clear();
+        sim.settlements.buildings_mut().clear();
         sim.grid.set(50, 50, Tile::Hut);
         sim.grid.set(51, 50, Tile::Campfire);
         sim.grid.set(52, 50, Tile::Rock);
@@ -115,27 +115,28 @@ mod tests {
     #[test]
     fn demolish_reports_nothing_to_pull_down() {
         let mut sim = Simulation::new(3);
-        sim.settlements.buildings.clear();
-        let revision = sim.settlements.building_state_revision;
+        sim.settlements.buildings_mut().clear();
+        let revision = sim.settlements.building_state_revision();
         assert!(!sim.apply_command_json(r#"{"cmd":"demolish","x":10,"y":10,"radius":2}"#));
-        assert_eq!(sim.settlements.building_state_revision, revision);
+        assert_eq!(sim.settlements.building_state_revision(), revision);
     }
 
     #[test]
     fn repair_restores_damaged_and_ruined_buildings_in_reach() {
         let mut sim = Simulation::new(3);
-        sim.settlements.buildings.clear();
+        sim.settlements.buildings_mut().clear();
         hut_at(&mut sim, 1, 100, 100);
         hut_at(&mut sim, 2, 200, 200);
-        sim.settlements.buildings[0].damage = 0.6;
-        sim.settlements.buildings[0].ruined_at_tick = Some(5);
-        sim.settlements.buildings[1].damage = 0.6;
+        sim.settlements.buildings_mut()[0].damage = 0.6;
+        sim.settlements.buildings_mut()[0].ruined_at_tick = Some(5);
+        sim.settlements.buildings_mut()[1].damage = 0.6;
         assert!(sim.apply_command_json(r#"{"cmd":"repair","x":100,"y":100,"radius":3}"#));
-        assert_eq!(sim.settlements.buildings[0].damage, 0.0);
-        assert!(sim.settlements.buildings[0].ruined_at_tick.is_none());
-        assert!(!sim.settlements.buildings[0].is_ruined());
+        assert_eq!(sim.settlements.buildings()[0].damage, 0.0);
+        assert!(sim.settlements.buildings()[0].ruined_at_tick.is_none());
+        assert!(!sim.settlements.buildings()[0].is_ruined());
         assert_eq!(
-            sim.settlements.buildings[1].damage, 0.6,
+            sim.settlements.buildings()[1].damage,
+            0.6,
             "a building out of reach is left alone"
         );
     }
@@ -143,7 +144,7 @@ mod tests {
     #[test]
     fn repair_reports_nothing_to_do_on_intact_buildings() {
         let mut sim = Simulation::new(3);
-        sim.settlements.buildings.clear();
+        sim.settlements.buildings_mut().clear();
         hut_at(&mut sim, 1, 100, 100);
         assert!(!sim.apply_command_json(r#"{"cmd":"repair","x":100,"y":100,"radius":3}"#));
     }

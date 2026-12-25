@@ -1,4 +1,5 @@
 use crate::sim::simulation::Simulation;
+use crate::sim::test_support::grass_patch;
 
 use super::*;
 use crate::organism::animal::{Animal, AnimalKind};
@@ -41,11 +42,7 @@ fn catches_make_a_patch_wary_and_it_settles_over_days() {
 #[test]
 fn wary_game_bolts_from_further_off() {
     let mut grid = crate::world::grid::WorldGrid::new(4);
-    for x in 40..=60 {
-        for y in 40..=60 {
-            grid.set(x, y, crate::world::tiles::Tile::Grass);
-        }
-    }
+    grass_patch(&mut grid, 40..=60, 40..=60);
     let person = [(55.0, 50.0)];
     let mut calm = Animal::new(1, 50.0, 50.0, AnimalKind::Deer);
     let mut wary = Animal::new(2, 50.0, 50.0, AnimalKind::Deer);

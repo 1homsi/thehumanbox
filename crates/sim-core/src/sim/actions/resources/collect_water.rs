@@ -12,7 +12,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         return 0.;
     };
     let o = ctx.org_mut();
-    o.inv_water += fill;
+    o.belongings.add_water(fill);
     if ctx.sim.drink_foul_water(ctx.idx, x, y) {
         return 0.;
     }
@@ -44,24 +44,24 @@ mod tests {
         let o = &mut s.organisms[0];
         o.x = 100.;
         o.y = 100.;
-        o.inv_water = 0;
+        o.belongings.set_water(0);
         o.water_memory.clear();
         let spatial = SpatialIndex::build(&s.organisms, 10);
         let fill = |s: &mut Simulation| apply(&mut ActionCtx::new(s, 0, 100, 100, &spatial));
         s.grid.set(102, 100, Tile::Water);
         assert_eq!(fill(&mut s), 0.);
-        assert_eq!(s.organisms[0].inv_water, 0);
+        assert_eq!(s.organisms[0].belongings.water(), 0);
         assert!(s.organisms[0].water_memory.is_empty());
         s.grid.set(101, 100, Tile::Ice);
         assert!(fill(&mut s) > 0.);
-        assert_eq!(s.organisms[0].inv_water, 2);
+        assert_eq!(s.organisms[0].belongings.water(), 2);
         assert!(s.organisms[0].water_memory.contains_key(&(101, 100)));
         s.grid.set(99, 100, Tile::Water);
         let cap = s.organisms[0].carry_max() as u8;
-        s.organisms[0].inv_water = cap - 1;
+        s.organisms[0].belongings.set_water(cap - 1);
         assert!(fill(&mut s) > 0.);
         assert_eq!(fill(&mut s), 0.);
-        assert_eq!(s.organisms[0].inv_water, cap);
+        assert_eq!(s.organisms[0].belongings.water(), cap);
         assert_eq!(s.nature.water_use()[&(99, 100)], 1);
         assert!(s.organisms[0].water_memory.contains_key(&(99, 100)));
     }

@@ -127,13 +127,13 @@ fn main() {
         .unwrap_or(Era::PreStone);
     // A new diagnostic run has a fresh timeout but keeps every real observation.
     let mut recovered = if resume { start } else { last };
-    let mut previous = sim.tribes.lineage_eras.clone();
+    let mut previous = sim.tribes.eras().clone();
     let duration = if resume { 2400 } else { DAYS };
     for day in start..=start + duration {
         if day > start {
             sim.tick_n(DAY_LENGTH as u32);
         }
-        for (&owner, &era) in &sim.tribes.lineage_eras {
+        for (&owner, &era) in sim.tribes.eras() {
             if let Some(&before) = previous.get(&owner) {
                 if era < before {
                     println!(
@@ -143,14 +143,8 @@ fn main() {
                 }
             }
         }
-        previous.clone_from(&sim.tribes.lineage_eras);
-        let leader = sim
-            .tribes
-            .lineage_eras
-            .values()
-            .copied()
-            .max()
-            .unwrap_or(Era::PreStone);
+        previous.clone_from(sim.tribes.eras());
+        let leader = sim.tribes.eras().values().copied().max().unwrap_or(Era::PreStone);
         if leader > high {
             high = leader;
             recovered = day;

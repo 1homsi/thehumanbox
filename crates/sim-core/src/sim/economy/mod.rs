@@ -1,6 +1,8 @@
 //! Work, goods and trade.
 
+mod belongings;
 mod state;
+pub use belongings::Belongings;
 pub use state::Economy;
 pub(crate) use state::Saved;
 
@@ -14,7 +16,6 @@ pub mod relief;
 pub mod store_thefts;
 pub mod supply;
 pub mod trade_routes;
-pub mod village_carts;
 
 /// How far apart two tiles are, counting a diagonal step as one.
 fn chebyshev(a: [i32; 2], b: [i32; 2]) -> i32 {

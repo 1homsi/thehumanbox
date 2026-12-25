@@ -7,7 +7,7 @@ const JOY_CAP: u32 = 1200;
 
 impl ActionCtx<'_> {
     /// Thinks `thought`, tells the world `told` as an event of `kind`, and gives `reward` back.
-    fn done(&mut self, thought: &str, kind: &str, told: &str, reward: f32) -> f32 {
+    pub(super) fn done(&mut self, thought: &str, kind: &str, told: &str, reward: f32) -> f32 {
         self.think(thought);
         self.event(kind, told);
         reward
@@ -22,8 +22,10 @@ impl ActionCtx<'_> {
     /// One more of a thing made, up to `most`.
     fn made(&mut self, thing: &str, most: u8) {
         let o = self.org_mut();
-        let have = o.tools.get(thing).copied().unwrap_or(0);
-        o.tools.insert(thing.to_string(), (have + 1).min(most));
+        let have = o.belongings.tools().get(thing).copied().unwrap_or(0);
+        o.belongings
+            .tools_mut()
+            .insert(thing.to_string(), (have + 1).min(most));
     }
 
     /// A small thing done for its own sake.
@@ -59,7 +61,7 @@ impl ActionCtx<'_> {
 
     /// A dish cooked over a fire from one portion of food.
     pub fn cook(&mut self, what: &str, dish: &str, told: &str, energy: f32) -> f32 {
-        if !self.fire_near || self.org().inv_food == 0 {
+        if !self.fire_near || self.org().belongings.food() == 0 {
             return 0.0;
         }
         self.serve(what, dish, told, energy)
@@ -67,16 +69,35 @@ impl ActionCtx<'_> {
 
     /// A dish cooked over a fire from one portion of food and one of water.
     pub fn stew(&mut self, what: &str, dish: &str, told: &str, energy: f32) -> f32 {
-        if !self.fire_near || self.org().inv_food == 0 || self.org().inv_water == 0 {
+        if !self.fire_near || self.org().belongings.food() == 0 || self.org().belongings.water() == 0 {
             return 0.0;
         }
-        self.org_mut().inv_water -= 1;
+        self.org_mut().belongings.take_water(1);
         self.serve(what, dish, told, energy)
     }
 
     fn serve(&mut self, what: &str, dish: &str, told: &str, energy: f32) -> f32 {
         let o = self.org_mut();
-        o.inv_food -= 1;
+        o.belongings.take_food(1);
+        self.finish_dish(what, dish, told, energy)
+    }
+
+    pub(super) fn emulsify(&mut self, what: &str, dish: &str, told: &str) -> f32 {
+        if self.org().belongings.food() == 0 {
+            return 0.0;
+        }
+        self.serve(what, dish, told, 0.08)
+    }
+
+    pub(super) fn saute(&mut self, what: &str, dish: &str, told: &str) -> f32 {
+        if !self.fire_near {
+            return 0.0;
+        }
+        self.finish_dish(what, dish, told, 0.04)
+    }
+
+    fn finish_dish(&mut self, what: &str, dish: &str, told: &str, energy: f32) -> f32 {
+        let o = self.org_mut();
         o.energy = (o.energy + energy).min(1.0);
         o.comfort = (o.comfort + 0.04).min(1.0);
         self.made(dish, 15);
@@ -121,5 +142,125 @@ impl ActionCtx<'_> {
         let reward = self.craft(thing, base);
         self.think(thought);
         reward
+    }
+}
+
+impl ActionCtx<'_> {
+    pub(super) fn comfort_together(
+        &mut self,
+        kin: f32,
+        self_comfort: f32,
+        base: f32,
+        bonus: f32,
+        (thought, detail): (&str, &str),
+    ) -> f32 {
+        let n = self.comfort_kin(kin);
+        self.add_comfort(self_comfort);
+        self.done(thought, "chore", detail, base + n as f32 * bonus)
+    }
+
+    /// Roll before studying. `study_and_find` studies before the roll.
+    pub(super) fn try_make(
+        &mut self,
+        chance: f32,
+        good: &str,
+        literacy: f32,
+        reward: f32,
+        (thought, detail): (&str, &str),
+    ) -> f32 {
+        if self.chance(chance) {
+            self.add_good(good, 1);
+        }
+        self.study(literacy, thought, detail, reward)
+    }
+
+    pub(super) fn study_and_find(
+        &mut self,
+        literacy: f32,
+        chance: f32,
+        good: &str,
+        reward: f32,
+        (thought, detail): (&str, &str),
+    ) -> f32 {
+        self.add_literacy(literacy);
+        if self.chance(chance) {
+            self.add_good(good, 1);
+        }
+        self.done(thought, "chore", detail, reward)
+    }
+
+    pub(super) fn process(
+        &mut self,
+        input: &str,
+        missing: &str,
+        output: &str,
+        reward: f32,
+        (thought, detail): (&str, &str),
+    ) -> f32 {
+        if !self.take_good(input, 1) {
+            self.think(missing);
+            return 0.005;
+        }
+        self.add_good(output, 1);
+        self.done(thought, "chore", detail, reward)
+    }
+
+    pub(super) fn duty(&mut self, literacy: f32, thought: &str, detail: &str, reward: f32) -> f32 {
+        self.add_piety(0.005);
+        self.add_literacy(literacy);
+        self.done(thought, "chore", detail, reward)
+    }
+
+    pub(super) fn work_with(
+        &mut self,
+        (input, missing): (&str, &str),
+        (chance, output): (f32, &str),
+        literacy: f32,
+        reward: f32,
+        words: (&str, &str),
+    ) -> f32 {
+        if self.good(input) == 0 {
+            self.think(missing);
+            return 0.005;
+        }
+        self.try_make(chance, output, literacy, reward, words)
+    }
+
+    pub(super) fn sell(
+        &mut self,
+        good: &str,
+        missing: &str,
+        price: u32,
+        reward: f32,
+        (thought, kind, detail): (&str, &str, &str),
+    ) -> f32 {
+        if !self.take_good(good, 1) {
+            self.think(missing);
+            return 0.005;
+        }
+        self.add_wealth(price);
+        self.done(thought, kind, detail, reward)
+    }
+
+    pub(super) fn teach(&mut self, kin: f32, literacy: f32, thought: &str, detail: &str, base: f32) -> f32 {
+        let n = self.literacy_kin(kin);
+        self.add_literacy(literacy);
+        self.done(thought, "chore", detail, base + n as f32 * 0.005)
+    }
+
+    pub(super) fn relax_with(
+        &mut self,
+        good: &str,
+        missing: &str,
+        comfort: f32,
+        thought: &str,
+        detail: &str,
+    ) -> f32 {
+        if self.good(good) == 0 {
+            self.think(missing);
+            return 0.005;
+        }
+        self.add_comfort(comfort);
+        self.done(thought, "chore", detail, 0.03)
     }
 }

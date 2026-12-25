@@ -1,6 +1,7 @@
 //! Wild kinds with a habitat: where foxes and cats are placed in the world.
 
 use super::*;
+use crate::sim::test_support::grass_patch;
 use crate::world::grid::{HEIGHT, WIDTH};
 use crate::world::tiles::Biome;
 
@@ -94,11 +95,7 @@ fn released_camels_land_in_the_desert_and_whales_only_in_water() {
 #[test]
 fn a_wild_cat_that_stays_by_a_person_takes_to_them() {
     let mut sim = Simulation::new(7);
-    for x in 95..=105 {
-        for y in 95..=105 {
-            sim.grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut sim.grid, 95..=105, 95..=105);
     for o in sim.organisms.iter_mut() {
         o.alive = false;
     }

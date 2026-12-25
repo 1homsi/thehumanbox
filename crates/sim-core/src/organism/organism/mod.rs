@@ -84,8 +84,8 @@ pub struct Organism {
     pub traits: Traits,
     /// How ill this person is; `sim::health` keeps it.
     pub sickness: crate::sim::health::Sickness,
-    pub carrying: u32,
-    pub carrying_type: u8,
+    /// What they own and do for a living; `sim::economy` keeps it.
+    pub belongings: crate::sim::economy::Belongings,
 
     pub heritage: crate::sim::culture::Heritage,
     pub last_story_tick: u64,
@@ -98,7 +98,7 @@ pub struct Organism {
     pub home_furniture: Vec<String>,
     pub home_style_seed: u32,
 
-    pub is_elder: bool,
+    pub office: crate::sim::tribes::Office,
     pub hunting: crate::sim::wildlife::Hunting,
     pub winter_circle_day: Option<u64>,
     pub last_coat_tick: Option<u64>,
@@ -177,48 +177,19 @@ pub struct Organism {
     pub pregnant: bool,
     pub pregnancy_start: u64,
 
-    pub inv_water: u8,
-    pub inv_food: u8,
-    pub inv_wood: u8,
-    pub inv_stone: u8,
-
     pub nursing_until: u64,
     /// Until this tick, a lineage whose craft or civic project lacks stone sends
     /// its people further to the rock face. Set by the building scheduler.
     pub fetch_stone_until: u64,
 
-    pub wealth: u32,
-    pub specialty: Option<String>,
     /// Practice in each trade this person has worked at, 0 to 1. Grows with
     /// every attempt at the trade's actions and is kept when they change job.
     pub practice: BTreeMap<String, f32>,
     /// What this person has learned to do by doing it or watching others (see `organism::skills`).
     pub skills: super::skills::Skills,
-    pub tools: BTreeMap<String, u8>,
     /// Uses the piece of each kind of gear in hand has had (see `organism::gear`).
     pub gear_worn: [u8; super::gear::KINDS],
-    /// The last cairn or landmark this person marked, to steer back by.
-    pub last_mark: Option<(i32, i32)>,
-    /// Where and when they last looked out over the land.
-    pub outlook: Option<(i32, i32, u64)>,
-    /// The last cairn they read, and when.
-    pub cairn_read: Option<(i32, i32, u64)>,
-    /// The cairn, or the home it points to, that someone in need is making for.
-    pub cairn_way: Option<(i32, i32)>,
-    /// Where they last walked through standing food, and when.
-    pub food_seen: Option<(i32, i32, u64)>,
-    /// Food a cairn told them of and they have not been to yet.
-    pub cairn_food: Option<crate::sim::transport::waymarks::FoodWord>,
-    /// The cairn whose word of food last proved false, and the day of that word.
-    pub cairn_false: Option<(i32, i32, u64)>,
-    /// Back from scouting with news not yet told at home.
-    pub scouted: bool,
-    /// Goods the land gave this person (clay, salt, ore, spice, ochre, fur), each
-    /// held up to `LAND_GOOD_CAP`. They ride caravans between tribes; see
-    /// `sim::economy::goods::LAND_GOODS`.
-    pub goods: BTreeMap<String, u8>,
-    pub mounted_vehicle: Option<u32>,
-    pub is_leader: bool,
+    pub travel: crate::sim::transport::Travel,
     /// What killed this person ("starvation", "combat", "old age", ...). Empty while alive.
     pub death_cause: String,
 
@@ -290,8 +261,7 @@ impl Organism {
             org_trust: BTreeMap::new(),
             traits,
             sickness: Default::default(),
-            carrying: 0,
-            carrying_type: 0,
+            belongings: Default::default(),
             heritage: Default::default(),
             last_story_tick: 0,
             bedtime_day: None,
@@ -301,7 +271,7 @@ impl Organism {
             home_y: y,
             home_furniture: Vec::new(),
             home_style_seed: 0,
-            is_elder: false,
+            office: Default::default(),
             hunting: Default::default(),
             winter_circle_day: None,
             last_coat_tick: None,
@@ -359,29 +329,12 @@ impl Organism {
             last_action: None,
             pregnant: false,
             pregnancy_start: 0,
-            inv_water: 0,
-            inv_food: 0,
-            inv_wood: 0,
-            inv_stone: 0,
             nursing_until: 0,
             fetch_stone_until: 0,
-            wealth: 5,
-            specialty: None,
             practice: BTreeMap::new(),
             skills: Default::default(),
-            tools: BTreeMap::new(),
             gear_worn: [0; super::gear::KINDS],
-            last_mark: None,
-            outlook: None,
-            cairn_read: None,
-            cairn_way: None,
-            food_seen: None,
-            cairn_food: None,
-            cairn_false: None,
-            scouted: false,
-            goods: BTreeMap::new(),
-            mounted_vehicle: None,
-            is_leader: false,
+            travel: Default::default(),
             death_cause: String::new(),
             conversations: VecDeque::new(),
             friends: BTreeMap::new(),

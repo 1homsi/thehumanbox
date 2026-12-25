@@ -24,13 +24,13 @@ const LAW_AGENDA: [LawKind; 19] = [
 ];
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    let is_elder = ctx.sim.organisms[ctx.idx].is_elder;
+    let is_elder = ctx.sim.organisms[ctx.idx].office.is_elder();
     if !is_elder && ctx.kin.len() < 3 {
         ctx.think("lacks authority to pass a law");
         return 0.0;
     }
     let era = ctx.sim.era(&ctx.lid);
-    let Some(government) = ctx.sim.tribes.governments.get_mut(&ctx.lid) else {
+    let Some(government) = ctx.sim.tribes.governments().get(&ctx.lid) else {
         ctx.think("there is no government able to enact a law");
         return 0.0;
     };
@@ -43,13 +43,13 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         return 0.0;
     };
 
-    government.laws.push(Law {
-        kind,
-        enacted_tick: ctx.tick,
-    });
-    if kind == LawKind::MilitaryService {
-        government.conscription = true;
-    }
+    ctx.sim.tribes.enact(
+        &ctx.lid,
+        Law {
+            kind,
+            enacted_tick: ctx.tick,
+        },
+    );
 
     let detail = format!("enacted the {} law", kind.name());
     ctx.think("passing a new law");

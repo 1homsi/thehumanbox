@@ -614,10 +614,10 @@ impl Organism {
             // When nearly exhausted, try a nearby root patch before pursuing
             // hearsay or an old trail. Digging still has to succeed normally.
             if self.energy < 0.12
-                && self.inv_food == 0
+                && self.belongings.food() == 0
                 && !self.has_tool("winter_provisions")
                 && on_land
-                && self.mounted_vehicle.is_none()
+                && self.travel.mounted_vehicle().is_none()
             {
                 let safe_grass = |x, y| {
                     grid.get(x, y) == Tile::Grass
@@ -751,7 +751,7 @@ impl Organism {
             needs_easy
                 && !fire_dangerous
                 && !journeying
-                && !(self.carrying > 0 && self.carrying_type != 2)
+                && !(self.belongings.load() > 0 && self.belongings.load_type() != 2)
                 && weather_kind < 2
                 && self.fear_level < 0.65
                 && !self
@@ -782,7 +782,7 @@ impl Organism {
             && dusk_in <= 60
             && ix.abs_diff(home_tx).max(iy.abs_diff(home_ty)) as u64 > dusk_in
             && dist_home >= NIGHT_HOME_REACH
-            && self.inv_food == 0
+            && self.belongings.food() == 0
             && !self.has_tool("winter_provisions")
             && crate::sim::people::routine::season_of(tick) == 2
         {
@@ -845,7 +845,7 @@ impl Organism {
                 .route
                 .borrow()
                 .recently_blocked((self.home_x as i32, self.home_y as i32));
-            if self.carrying > 0 && self.carrying_type != 2 && !home_unreachable {
+            if self.belongings.load() > 0 && self.belongings.load_type() != 2 && !home_unreachable {
                 if at_home_zone {
                     let hx = self.home_x as i32;
                     let hy = self.home_y as i32;
@@ -872,7 +872,7 @@ impl Organism {
                     );
                 }
             }
-            if self.carrying == 0
+            if self.belongings.load() == 0
                 && !journeying
                 && !in_shelter
                 && self.energy > 0.55
@@ -922,7 +922,7 @@ impl Organism {
                 let in_time = |left: f32, t: (i32, i32)| left < away(t) * 1.5 + 30.0;
                 let thirsty_in = ((self.hydration - 0.38) / THIRST_PER_TICK).max(0.0);
                 let hungry_in = ((self.energy - 0.42) / HUNGER_PER_TICK).max(0.0);
-                if self.inv_water == 0
+                if self.belongings.water() == 0
                     && self.hydration < 0.75
                     && self.nearest_visible(grid, Tile::Water, 6).is_none()
                 {
@@ -941,7 +941,7 @@ impl Organism {
                         );
                     }
                 }
-                if self.inv_food == 0
+                if self.belongings.food() == 0
                     && self.energy < 0.75
                     && self.nearest_visible(grid, Tile::Food, 8).is_none()
                 {
@@ -964,7 +964,7 @@ impl Organism {
                 || self.knowledge.discoveries().has(Hot::ToolMaking);
             if has_blade
                 && !journeying
-                && self.inv_wood < 3
+                && self.belongings.wood() < 3
                 && self.energy > 0.55
                 // Someone hurt felling trees leaves the trees alone for a while;
                 // someone who likes the work goes more often.
@@ -990,7 +990,7 @@ impl Organism {
             let fetching_stone = self.fetch_stone_until > tick;
             if has_blade
                 && !journeying
-                && self.inv_stone < if fetching_stone { 4 } else { 2 }
+                && self.belongings.stone() < if fetching_stone { 4 } else { 2 }
                 && self.energy > 0.55
                 // Dread keeps them from the quarry unless the tribe is waiting on stone.
                 && (fetching_stone || !self.skills.dreads(Skill::Quarrying))
@@ -1021,7 +1021,7 @@ impl Organism {
             }
             if self.knowledge.discoveries().has(Hot::Forestry)
                 && !journeying
-                && self.inv_wood == 0
+                && self.belongings.wood() == 0
                 && dist_home < 8.0
                 && self.energy > 0.50
                 && rng.random::<f32>() < 0.08
@@ -1257,7 +1257,10 @@ impl Organism {
         if self.age < 350 {
             let elder_pos: Option<(i32, i32)> = kin_people()
                 .filter(|o| {
-                    !std::ptr::eq(*o, self) && o.alive && o.lineage_id == self.lineage_id && o.is_elder
+                    !std::ptr::eq(*o, self)
+                        && o.alive
+                        && o.lineage_id == self.lineage_id
+                        && o.office.is_elder()
                 })
                 .min_by(|a, b| {
                     let da = (a.x - self.x).abs() + (a.y - self.y).abs();
@@ -1492,7 +1495,8 @@ impl Organism {
                 })
                 .count();
 
-            let fire_adj = self.inv_water > 0 && crate::sim::actions::cooking::safe_hearth(grid, ix, iy);
+            let fire_adj =
+                self.belongings.water() > 0 && crate::sim::actions::cooking::safe_hearth(grid, ix, iy);
 
             if self.hydration <= 0.82 && fire_adj && rng.random::<f32>() < 0.18 {
                 set_thought!("boiling water clean");
@@ -1515,7 +1519,7 @@ impl Organism {
                 return (147, thought);
             }
 
-            if self.inv_water > 1
+            if self.belongings.water() > 1
                 && self.has_tool("dried_herbs")
                 && self.hydration <= 0.82
                 && fire_adj
@@ -1553,13 +1557,13 @@ impl Organism {
                         && o.lineage_id == self.lineage_id
                 })
                 .count();
-            if kin_afraid >= 1 && self.inv_wood > 0 && rng.random::<f32>() < 0.10 {
+            if kin_afraid >= 1 && self.belongings.wood() > 0 && rng.random::<f32>() < 0.10 {
                 set_thought!("lighting a signal fire");
                 return (179, thought);
             }
 
             let far_from_home = (self.x - self.home_x).abs() + (self.y - self.home_y).abs() > 40.0;
-            if far_from_home && self.inv_stone > 0 && rng.random::<f32>() < 0.05 {
+            if far_from_home && self.belongings.stone() > 0 && rng.random::<f32>() < 0.05 {
                 set_thought!("stacking a cairn");
                 return (216, thought);
             }
@@ -1587,12 +1591,16 @@ impl Organism {
                 return (224, thought);
             }
 
-            if self.is_elder && kin_nearby_n >= 1 && self.comfort > 0.55 && rng.random::<f32>() < 0.06 {
+            if self.office.is_elder()
+                && kin_nearby_n >= 1
+                && self.comfort > 0.55
+                && rng.random::<f32>() < 0.06
+            {
                 set_thought!("reciting a proverb");
                 return (135, thought);
             }
 
-            if self.is_elder
+            if self.office.is_elder()
                 && kin_nearby_n == 0
                 && self.sleep_debt > 0.20
                 && self.comfort > 0.40
@@ -1643,7 +1651,7 @@ impl Organism {
         };
         let q_row = self.q_table.get(cached_perception);
         let general_row = generalization_key(cached_perception).and_then(|key| self.q_table.get(&key));
-        let custom_row = crate::sim::tribes::customs::custom_for(customs, cached_perception);
+        let custom_row = crate::sim::adapters::tribes::custom_for(customs, cached_perception);
         let active_directive = if tick < self.directive_until {
             self.directive.as_str()
         } else {
@@ -1723,8 +1731,8 @@ impl Organism {
                 .filter(|&a| match a {
                     8 => on_food,
                     9 => on_water && !shuns_the_water,
-                    15 => self.carrying > 0 && self.carrying_type != 2,
-                    14 => self.carrying == 0,
+                    15 => self.belongings.load() > 0 && self.belongings.load_type() != 2,
+                    14 => self.belongings.load() == 0,
                     // Trying things out never means going back to work that hurt them.
                     _ => workable(a) && !Skill::of_action(a).is_some_and(|s| self.skills.dreads(s)),
                 })

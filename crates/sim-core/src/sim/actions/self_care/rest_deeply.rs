@@ -8,7 +8,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
 pub(super) fn rest(ctx: &mut ActionCtx, deep: bool) -> f32 {
     let o = ctx.org();
     if o.sleep_debt <= 0.
-        || o.mounted_vehicle.is_some()
+        || o.travel.mounted_vehicle().is_some()
         || o.fear_level >= 0.5
         || o.water_ticks > 0
         || !ctx.tile.walkable()
@@ -20,7 +20,7 @@ pub(super) fn rest(ctx: &mut ActionCtx, deep: bool) -> f32 {
     {
         return 0.;
     }
-    let sheltered = o.near_shelter(&ctx.sim.grid, &ctx.sim.settlements.buildings);
+    let sheltered = o.near_shelter(&ctx.sim.grid, ctx.sim.settlements.buildings());
     if !sheltered && (deep || ctx.sim.nature.weather().kind != 0 || ctx.is_night()) {
         return 0.;
     }
@@ -46,7 +46,7 @@ mod tests {
     #[test]
     fn sleep_needs_fatigue_and_a_safe_place_for_the_weather() {
         let mut s = Simulation::new(81);
-        s.settlements.buildings.clear();
+        s.settlements.buildings_mut().clear();
         s.tick_count = DAY_LENGTH / 2;
         s.nature.weather_mut().kind = 0;
         for x in 97..=103 {

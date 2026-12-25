@@ -3,7 +3,10 @@ use crate::organism::animal::{pick_dog_name, AnimalKind};
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let owner = ctx.org();
-    if owner.inv_food < 2 || owner.energy < 0.55 || owner.fear_level > 0.4 || owner.mounted_vehicle.is_some()
+    if owner.belongings.food() < 2
+        || owner.energy < 0.55
+        || owner.fear_level > 0.4
+        || owner.travel.mounted_vehicle().is_some()
     {
         return 0.;
     }
@@ -38,7 +41,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         .clone();
     pet.bonded_org = Some(id.to_string());
     let owner = ctx.org_mut();
-    owner.inv_food -= 1;
+    owner.belongings.take_food(1);
     owner.loneliness = (owner.loneliness - 0.05).max(0.);
     if adopted {
         ctx.event("life", &format!("shared food and took in {name}"));
@@ -65,7 +68,7 @@ mod tests {
         o.y = 100.;
         o.energy = 0.9;
         o.fear_level = 0.;
-        o.inv_food = 1;
+        o.belongings.set_food(1);
         let id = o.id.to_string();
         let mut dog = Animal::new(1, 100., 100., AnimalKind::Dog);
         dog.energy = 0.1;
@@ -77,7 +80,7 @@ mod tests {
         let mut ctx = ActionCtx::new(&mut sim, 0, 100, 100, &spatial);
         assert_eq!(apply(&mut ctx), 0.);
         assert!(ctx.sim.wildlife.animals()[1].bonded_org.is_none());
-        ctx.org_mut().inv_food = 3;
+        ctx.org_mut().belongings.set_food(3);
         assert_eq!(apply(&mut ctx), 0.02);
         assert_eq!(ctx.sim.wildlife.animals()[0].energy, 0.1);
         assert_eq!(ctx.sim.wildlife.animals()[1].bonded_org.as_ref(), Some(&id));
@@ -86,7 +89,7 @@ mod tests {
         ctx.sim.wildlife.animals_mut()[1].energy = 0.1;
         assert_eq!(apply(&mut ctx), 0.004);
         assert_eq!(ctx.sim.wildlife.animals()[1].name.as_ref(), Some(&name));
-        assert_eq!(ctx.org().inv_food, 1);
+        assert_eq!(ctx.org().belongings.food(), 1);
         assert!(ctx.org().knowledge.discoveries().contains("animal-taming"));
     }
 }

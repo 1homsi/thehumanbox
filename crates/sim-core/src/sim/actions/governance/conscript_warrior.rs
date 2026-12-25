@@ -9,7 +9,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let military_service = ctx
         .sim
         .tribes
-        .governments
+        .governments()
         .get(&ctx.lid)
         .is_some_and(|government| government.has_law(LawKind::MilitaryService));
     if !military_service {
@@ -21,7 +21,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         let candidate = &ctx.sim.organisms[k];
         matches!(candidate.age_stage(), AgeStage::Teen | AgeStage::Adult)
             && candidate.health > 0.5
-            && !matches!(candidate.specialty.as_deref(), Some("soldier" | "officer"))
+            && !matches!(candidate.belongings.specialty(), Some("soldier" | "officer"))
             && !ctx.sim.barred_from_work(candidate)
     });
     let Some(ki) = pick else {
@@ -34,20 +34,22 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let government = ctx
         .sim
         .tribes
-        .governments
-        .get_mut(&ctx.lid)
+        .governments()
+        .get(&ctx.lid)
         .expect("military-service authority was checked before selecting a recruit");
     if needs_equipment && government.treasury < MILITARY_EQUIPMENT_COST {
         ctx.think("the public treasury cannot equip another warrior");
         return 0.0;
     }
     if needs_equipment {
-        government.treasury -= MILITARY_EQUIPMENT_COST;
+        ctx.sim.tribes.spend(&ctx.lid, MILITARY_EQUIPMENT_COST);
     }
-    government.conscription = true;
+    ctx.sim.tribes.enlist(&ctx.lid);
 
     let recruit = &mut ctx.sim.organisms[ki];
-    recruit.specialty = Some(Specialty::Soldier.name().into());
+    recruit
+        .belongings
+        .set_specialty(Some(Specialty::Soldier.name().into()));
     recruit
         .knowledge
         .discoveries_mut()

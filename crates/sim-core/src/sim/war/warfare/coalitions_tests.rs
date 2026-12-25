@@ -10,9 +10,9 @@ fn nation_at_war() -> Simulation {
         ("ford", 12, (40.0, 60.0)),
     ]);
     *sim.war.scenario() = Default::default();
-    sim.tribes.crowns = Default::default();
-    sim.tribes.crowns.nation_of.insert("river".into(), 1);
-    sim.tribes.crowns.nation_of.insert("ford".into(), 1);
+    sim.tribes.set_crowns(Default::default());
+    sim.tribes.seed_crowns().include("river".into(), 1);
+    sim.tribes.seed_crowns().include("ford".into(), 1);
     sim.tick_count = 1_000;
     sim
 }
@@ -63,7 +63,7 @@ fn a_weary_one_stays_home_and_loses_standing_once() {
 fn a_sworn_ally_weighs_the_reason_and_what_it_thinks_of_both() {
     let call = |kind: TreatyKind, reason: CasusBelli, dislikes: bool| {
         let mut sim = nation_at_war();
-        sim.tribes.crowns.nation_of.clear();
+        sim.tribes.seed_crowns().clear_membership();
         sim.war.record_treaty(Treaty {
             lineage_a: "ford".into(),
             lineage_b: "river".into(),
@@ -135,9 +135,9 @@ fn no_more_than_two_tribes_march_beside_a_side() {
         ("dune", 8, (30.0, 60.0)),
     ]);
     *sim.war.scenario() = Default::default();
-    sim.tribes.crowns = Default::default();
+    sim.tribes.set_crowns(Default::default());
     for l in ["river", "ford", "marsh", "dune"] {
-        sim.tribes.crowns.nation_of.insert(l.into(), 1);
+        sim.tribes.seed_crowns().include(l.into(), 1);
     }
     assert_eq!(go_to_war(&mut sim, CasusBelli::Revenge).attackers.len(), 3);
     assert_eq!(
@@ -157,9 +157,9 @@ fn allies_who_have_signed_with_each_other_are_not_called_to_opposite_sides() {
             ("marsh", 12, (60.0, 60.0)),
         ]);
         *sim.war.scenario() = Default::default();
-        sim.tribes.crowns = Default::default();
+        sim.tribes.set_crowns(Default::default());
         for (l, nation) in [("river", 1), ("ford", 1), ("hill", 2), ("marsh", 2)] {
-            sim.tribes.crowns.nation_of.insert(l.into(), nation);
+            sim.tribes.seed_crowns().include(l.into(), nation);
         }
         sim.tick_count = 1_000;
         if signed {
@@ -188,9 +188,9 @@ fn a_tribe_with_its_own_war_that_day_is_not_called_to_another() {
         ("dune", 12, (70.0, 70.0)),
     ]);
     *sim.war.scenario() = Default::default();
-    sim.tribes.crowns = Default::default();
-    sim.tribes.crowns.nation_of.insert("river".into(), 1);
-    sim.tribes.crowns.nation_of.insert("ford".into(), 1);
+    sim.tribes.set_crowns(Default::default());
+    sim.tribes.seed_crowns().include("river".into(), 1);
+    sim.tribes.seed_crowns().include("ford".into(), 1);
     sim.tick_count = 1_000;
     let day = vec![
         border_battle("river", "hill", (50, 50), &sim),

@@ -1,17 +1,5 @@
-pub mod bag_garment;
-pub mod copy_pattern;
-pub mod cut_pattern_fabric;
-pub mod draft_pattern_garment;
 pub mod fit_garment;
-pub mod gather_fabric;
-pub mod package_garment;
-pub mod pleat_fabric;
-pub mod press_garment;
-pub mod press_seam;
-pub mod ruffle_fabric;
-pub mod sketch_drape;
 pub mod steam_garment;
-pub mod stitch_seam_garment;
 
 use super::ctx::ActionCtx;
 
@@ -19,8 +7,20 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     match action {
         5760 => ctx.study(0.004, "measure customer", "took measurements", 0.03),
         5761 => ctx.study(0.004, "pattern block", "drew a pattern block", 0.03),
-        5762 => draft_pattern_garment::apply(ctx),
-        5763 => cut_pattern_fabric::apply(ctx),
+        5762 => ctx.try_make(
+            0.5,
+            "pattern",
+            0.004,
+            0.04,
+            ("draft pattern", "drafted a pattern"),
+        ),
+        5763 => ctx.process(
+            "pattern",
+            "no pattern to cut",
+            "piece",
+            0.05,
+            ("cut fabric", "cut pattern pieces"),
+        ),
         5764 => ctx.study_good(
             "pattern",
             "no pattern to pin",
@@ -37,7 +37,13 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
             "basted a seam",
             0.03,
         ),
-        5766 => stitch_seam_garment::apply(ctx),
+        5766 => ctx.process(
+            "piece",
+            "no pieces to stitch",
+            "garment",
+            0.06,
+            ("stitch seam", "stitched a garment together"),
+        ),
         5767 => ctx.study_good(
             "garment",
             "no garment to serge",
@@ -54,7 +60,13 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
             "bound a seam",
             0.03,
         ),
-        5769 => press_seam::apply(ctx),
+        5769 => ctx.relax_with(
+            "garment",
+            "no garment to press",
+            0.02,
+            "press seam",
+            "pressed a seam",
+        ),
         5770 => ctx.study_good(
             "garment",
             "no garment for zipper",
@@ -144,9 +156,9 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
             "ease a seam",
             0.03,
         ),
-        5782 => gather_fabric::apply(ctx),
-        5783 => pleat_fabric::apply(ctx),
-        5784 => ruffle_fabric::apply(ctx),
+        5782 => ctx.try_make(0.3, "pattern", 0.003, 0.03, ("gather fabric", "gathered fabric")),
+        5783 => ctx.try_make(0.3, "pattern", 0.003, 0.03, ("pleat fabric", "pleated fabric")),
+        5784 => ctx.try_make(0.3, "pattern", 0.003, 0.03, ("ruffle fabric", "ruffled fabric")),
         5785 => ctx.study(0.003, "drape form", "draped the form", 0.03),
         5786 => ctx.study(0.003, "drape torso", "draped the torso", 0.03),
         5787 => ctx.study(0.003, "drape skirt", "draped the skirt", 0.03),
@@ -156,11 +168,11 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         5791 => ctx.study(0.003, "adjust drape", "adjusted the drape", 0.03),
         5792 => ctx.study(0.004, "evaluate drape", "evaluated the drape", 0.03),
         5793 => ctx.study(0.003, "photograph drape", "photographed the drape", 0.03),
-        5794 => sketch_drape::apply(ctx),
+        5794 => ctx.try_make(0.4, "pattern", 0.004, 0.04, ("sketch drape", "sketched a drape")),
         5795 => ctx.study(0.004, "block pattern", "blocked a pattern", 0.03),
         5796 => ctx.study(0.004, "grade pattern", "graded a pattern", 0.03),
         5797 => ctx.study(0.004, "grade size", "graded sizes", 0.03),
-        5798 => copy_pattern::apply(ctx),
+        5798 => ctx.try_make(0.5, "pattern", 0.003, 0.04, ("copy pattern", "copied a pattern")),
         5799 => ctx.study(0.003, "label pattern", "labeled a pattern", 0.03),
         5800 => ctx.study_good(
             "garment",
@@ -202,11 +214,29 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
             "slip-stitched lining",
             0.03,
         ),
-        5805 => bag_garment::apply(ctx),
+        5805 => ctx.sell(
+            "garment",
+            "no garment to bag",
+            2,
+            0.08,
+            ("bag garment", "life", "sold a garment"),
+        ),
         5806 => ctx.study(0.003, "bag lining", "bagged lining", 0.03),
         5807 => steam_garment::apply(ctx),
-        5808 => press_garment::apply(ctx),
-        5809 => package_garment::apply(ctx),
+        5808 => ctx.relax_with(
+            "garment",
+            "no garment to press",
+            0.02,
+            "press garment",
+            "pressed a garment",
+        ),
+        5809 => ctx.sell(
+            "garment",
+            "no garment to package",
+            2,
+            0.08,
+            ("package garment", "life", "packaged a garment for sale"),
+        ),
         _ => 0.0,
     }
 }

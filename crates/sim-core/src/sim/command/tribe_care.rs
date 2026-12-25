@@ -43,7 +43,7 @@ impl Simulation {
         self.report("cured_tribe", cured as u32, None);
         let name = self
             .tribes
-            .lineage_names
+            .names()
             .get(lid.as_str())
             .cloned()
             .unwrap_or_else(|| "a tribe".into());

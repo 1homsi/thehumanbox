@@ -1,7 +1,7 @@
 use super::super::ctx::ActionCtx;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if ctx.sim.organisms[ctx.idx].inv_stone == 0 {
+    if ctx.sim.organisms[ctx.idx].belongings.stone() == 0 {
         ctx.think("no stone to offer as tribute");
         return 0.0;
     }
@@ -15,8 +15,8 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         ctx.think("no one to pay tribute to");
         return 0.0;
     };
-    ctx.sim.organisms[ctx.idx].inv_stone -= 1;
-    ctx.sim.organisms[ki].inv_stone = ctx.sim.organisms[ki].inv_stone.saturating_add(1);
+    ctx.sim.organisms[ctx.idx].belongings.take_stone(1);
+    ctx.sim.organisms[ki].belongings.add_stone(1);
     let their = ctx.sim.organisms[ki].lineage_id;
     ctx.sim.organisms[ctx.idx].update_attitude(&their, 0.08);
     ctx.think("paying tribute");

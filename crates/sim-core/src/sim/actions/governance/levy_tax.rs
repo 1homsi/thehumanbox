@@ -6,7 +6,7 @@ const MAX_TAX_RATE: f32 = 0.5;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let cycle = ctx.tick / FISCAL_CYCLE;
-    let Some(government) = ctx.sim.tribes.governments.get_mut(&ctx.lid) else {
+    let Some(government) = ctx.sim.tribes.governments().get(&ctx.lid) else {
         ctx.think("there is no government able to levy a tax");
         return 0.0;
     };
@@ -26,8 +26,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         ctx.think("the tax rate is already at its legal limit");
         return 0.0;
     }
-    government.tax_rate = new_rate;
-    government.last_levy_cycle = Some(cycle);
+    ctx.sim.tribes.levy(&ctx.lid, new_rate, cycle);
 
     let detail = format!("set the public tax rate to {:.0}%", new_rate * 100.0);
     ctx.think("levying a tax");

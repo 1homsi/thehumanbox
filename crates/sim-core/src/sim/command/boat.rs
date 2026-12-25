@@ -24,7 +24,7 @@ impl Simulation {
         });
         let boats = self
             .transport
-            .vehicles
+            .vehicles()
             .iter()
             .filter(|v| v.kind == TransportKind::Boat && v.keeper.is_none())
             .count();
@@ -38,8 +38,9 @@ impl Simulation {
             .min_by_key(|o| (o.x as i32 - x).abs() + (o.y as i32 - y).abs())
             .map(|o| o.lineage_id)
             .unwrap_or_default();
-        self.transport.vehicles.push(Vehicle {
-            id: self.transport.next_vehicle_id,
+        let id = self.transport.allocate_id();
+        self.transport.add_vehicle(Vehicle {
+            id,
             kind: TransportKind::Boat,
             owner_lineage: owner.to_string(),
             x,
@@ -54,7 +55,6 @@ impl Simulation {
             rail_line: None,
             keeper: None,
         });
-        self.transport.next_vehicle_id += 1;
         true
     }
 }
@@ -85,7 +85,7 @@ mod tests {
     fn a_boat_goes_on_the_water_beside_the_shore_and_moors_there() {
         let mut sim = lake(0);
         assert!(sim.cmd_place_boat(90, 100));
-        let boat = sim.transport.vehicles.last().expect("a boat was placed");
+        let boat = sim.transport.vehicles().last().expect("a boat was placed");
         assert_eq!((boat.x, boat.y), (90, 100));
         assert_eq!(boat.harbour, Some((90, 100)));
         assert_eq!(boat.owner_lineage, "", "no one lives here: a log raft");
@@ -97,7 +97,7 @@ mod tests {
         assert!(!sim.cmd_place_boat(105, 100), "open water, far from land");
         assert!(!sim.cmd_place_boat(85, 100), "dry land");
         assert!(!sim.cmd_place_boat(-5, -5), "off the map");
-        assert!(sim.transport.vehicles.is_empty());
+        assert!(sim.transport.vehicles().is_empty());
     }
 
     #[test]
@@ -112,6 +112,6 @@ mod tests {
         sim.organisms[1].y = 99.0;
         sim.organisms[1].alive = true;
         assert!(sim.cmd_place_boat(90, 100));
-        assert_eq!(sim.transport.vehicles[0].owner_lineage, "near");
+        assert_eq!(sim.transport.vehicles()[0].owner_lineage, "near");
     }
 }

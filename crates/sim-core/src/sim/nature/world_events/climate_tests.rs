@@ -196,7 +196,7 @@ fn what_people_built_and_what_other_systems_own_is_held() {
     use crate::sim::settlements::buildings::{Building, BuildingKind};
     let mut sim = Simulation::new_blank(3);
     sim.settlements
-        .buildings
+        .buildings_mut()
         .push(Building::new(1, BuildingKind::House, 50, 50, None, 0));
     sim.farming.open_plot(Farm {
         id: 1,

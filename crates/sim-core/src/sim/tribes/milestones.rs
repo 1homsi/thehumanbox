@@ -1,27 +1,21 @@
-use crate::sim::nature::world_events::push_event;
-use crate::sim::settlements::buildings::BuildingKind;
-use crate::sim::simulation::Simulation;
-use crate::sim::tribes::eras::Era;
-use crate::sim::tribes::government::GovernmentKind;
-use crate::sim::tribes::world_milestones::Milestone;
+use super::eras::Era;
+use super::government::GovernmentKind;
+use super::ports::*;
+use super::world_milestones::Milestone;
 
-pub(crate) fn tick_milestones(sim: &mut Simulation) {
-    let tick = sim.tick_count;
+pub(crate) fn tick_milestones(sim: &mut impl World) {
+    let tick = sim.now();
     let max_era = sim
-        .tribes
+        .tribes()
         .lineage_eras
         .values()
         .copied()
         .max()
         .unwrap_or(Era::PreStone);
-    let alive_count = sim.organisms.iter().filter(|o| o.alive).count();
+    let alive_count = sim.people().iter().filter(|o| o.alive()).count();
     let mut new_ms: Vec<Milestone> = Vec::new();
 
-    let any_discoveries = |key: &str| {
-        sim.organisms
-            .iter()
-            .any(|o| o.alive && o.knowledge.discoveries().contains(key))
-    };
+    let any_discoveries = |key: &str| sim.people().iter().any(|o| o.alive() && o.knows(key));
 
     if any_discoveries("fire") {
         new_ms.push(Milestone::FirstFire);
@@ -35,65 +29,35 @@ pub(crate) fn tick_milestones(sim: &mut Simulation) {
     if any_discoveries("writing") {
         new_ms.push(Milestone::FirstWriting);
     }
-    if !sim.culture.books().is_empty() {
+    if sim.has_books() {
         new_ms.push(Milestone::FirstBook);
     }
-    if !sim.culture.religions().is_empty() {
+    if sim.has_religions() {
         new_ms.push(Milestone::FirstReligion);
     }
-    if !sim.war.battles().is_empty() {
+    if sim.has_battles() {
         new_ms.push(Milestone::FirstWar);
     }
-    if !sim.war.treaties().is_empty() {
+    if sim.pacts().next().is_some() {
         new_ms.push(Milestone::FirstTreaty);
     }
 
-    if sim
-        .settlements
-        .buildings
-        .iter()
-        .any(|b| b.is_operational() && matches!(b.kind, BuildingKind::School))
-    {
+    if sim.operating(BuildingKind::School) {
         new_ms.push(Milestone::FirstSchool);
     }
-    if sim
-        .settlements
-        .buildings
-        .iter()
-        .any(|b| b.is_operational() && matches!(b.kind, BuildingKind::University))
-    {
+    if sim.operating(BuildingKind::University) {
         new_ms.push(Milestone::FirstUniversity);
     }
-    if sim
-        .settlements
-        .buildings
-        .iter()
-        .any(|b| b.is_operational() && matches!(b.kind, BuildingKind::Factory))
-    {
+    if sim.operating(BuildingKind::Factory) {
         new_ms.push(Milestone::FirstFactory);
     }
-    if sim
-        .settlements
-        .buildings
-        .iter()
-        .any(|b| b.is_operational() && matches!(b.kind, BuildingKind::Hospital))
-    {
+    if sim.operating(BuildingKind::Hospital) {
         new_ms.push(Milestone::FirstHospital);
     }
-    if sim
-        .settlements
-        .buildings
-        .iter()
-        .any(|b| b.is_operational() && matches!(b.kind, BuildingKind::TrainStation))
-    {
+    if sim.operating(BuildingKind::TrainStation) {
         new_ms.push(Milestone::FirstTrain);
     }
-    if sim
-        .settlements
-        .buildings
-        .iter()
-        .any(|b| b.is_operational() && matches!(b.kind, BuildingKind::Airport))
-    {
+    if sim.operating(BuildingKind::Airport) {
         new_ms.push(Milestone::FirstPlane);
     }
 
@@ -121,7 +85,7 @@ pub(crate) fn tick_milestones(sim: &mut Simulation) {
     }
 
     if sim
-        .tribes
+        .tribes()
         .governments
         .values()
         .any(|g| matches!(g.kind, GovernmentKind::Republic))
@@ -129,7 +93,7 @@ pub(crate) fn tick_milestones(sim: &mut Simulation) {
         new_ms.push(Milestone::RepublicBorn);
     }
     if sim
-        .tribes
+        .tribes()
         .governments
         .values()
         .any(|g| matches!(g.kind, GovernmentKind::Democracy | GovernmentKind::Federation))
@@ -137,7 +101,7 @@ pub(crate) fn tick_milestones(sim: &mut Simulation) {
         new_ms.push(Milestone::DemocracyBorn);
     }
     if sim
-        .tribes
+        .tribes()
         .governments
         .values()
         .any(|g| matches!(g.kind, GovernmentKind::Empire))
@@ -145,15 +109,15 @@ pub(crate) fn tick_milestones(sim: &mut Simulation) {
         new_ms.push(Milestone::EmpireBorn);
     }
 
-    if !sim.health.outbreaks().is_empty() {
+    if sim.has_outbreaks() {
         new_ms.push(Milestone::FirstPlague);
     }
 
     let mut headlines: Vec<(u64, String)> = Vec::new();
     for ms in new_ms {
         let key = ms.name().to_string();
-        if sim.milestones_achieved.insert(key.clone()) {
-            push_event(&mut sim.events, tick, "milestone", "the world", ms.description());
+        if sim.first(key) {
+            sim.event(tick, "milestone", Who::Named("the world"), ms.description());
             headlines.push((tick, format!("{}: {}", ms.name(), ms.description())));
         }
     }

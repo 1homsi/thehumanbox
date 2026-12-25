@@ -21,7 +21,7 @@ use super::ctx::ActionCtx;
 fn put_by(ctx: &mut ActionCtx) -> bool {
     let o = ctx.org();
     if ctx.sim.season() != "decline"
-        || o.inv_food <= 2
+        || o.belongings.food() <= 2
         || o.energy < 0.55
         || o.hydration < 0.35
         || ctx.good("winter_provisions") >= crate::sim::nature::seasons::PROVISIONS_CAP

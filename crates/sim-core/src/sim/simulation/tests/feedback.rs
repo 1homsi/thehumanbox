@@ -1,6 +1,7 @@
 //! Reward feedback for movement and reserves, and memory verification.
 
 use super::*;
+use crate::sim::test_support::grass_patch;
 
 #[test]
 fn salted_food_is_eaten_once_after_fresh_meals_run_out() {
@@ -10,13 +11,9 @@ fn salted_food_is_eaten_once_after_fresh_meals_run_out() {
     o.y = 100.;
     o.energy = 0.8;
     o.hydration = 0.9;
-    o.inv_food = 3;
+    o.belongings.set_food(3);
     o.add_land_good("salt", 1);
-    for x in 99..=101 {
-        for y in 99..=101 {
-            sim.grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut sim.grid, 99..=101, 99..=101);
     let spatial = crate::sim::spatial::SpatialIndex::build(&sim.organisms, 10);
     assert!(crate::sim::actions::try_apply(&mut sim, 0, 145, 100, 100, &spatial).unwrap() > 0.);
     let o = &mut sim.organisms[0];
@@ -33,11 +30,7 @@ fn salted_food_is_eaten_once_after_fresh_meals_run_out() {
 #[test]
 fn movement_feedback_penalizes_blocked_detour() {
     let mut grid = WorldGrid::new(105);
-    for x in 8..=12 {
-        for y in 8..=12 {
-            grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut grid, 8..=12, 8..=12);
     grid.set(11, 10, Tile::Rock);
 
     let feedback = movement_step_feedback(&grid, 10, 10, 3, Some((11, 11)));
@@ -48,11 +41,7 @@ fn movement_feedback_penalizes_blocked_detour() {
 #[test]
 fn movement_feedback_penalizes_hazardous_destination_more_than_safe_step() {
     let mut grid = WorldGrid::new(106);
-    for x in 8..=12 {
-        for y in 8..=12 {
-            grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut grid, 8..=12, 8..=12);
     grid.hazard[WorldGrid::idx(11, 10)] = 0.9;
 
     let hazardous = movement_step_feedback(&grid, 10, 10, 3, Some((11, 10)));
@@ -126,8 +115,8 @@ fn resource_progress_feedback_penalizes_moving_away_from_remembered_water() {
 fn reserve_inventory_feedback_rewards_useful_food_reserve_gain() {
     let mut sim = Simulation::new(115);
     let idx = sim.organisms.iter().position(|o| o.alive).unwrap();
-    sim.organisms[idx].inv_food = 1;
-    sim.organisms[idx].inv_water = 0;
+    sim.organisms[idx].belongings.set_food(1);
+    sim.organisms[idx].belongings.set_water(0);
 
     let feedback = reserve_inventory_feedback(0.45, 0.90, 0, 0, &sim.organisms[idx]);
 
@@ -138,8 +127,8 @@ fn reserve_inventory_feedback_rewards_useful_food_reserve_gain() {
 fn reserve_inventory_feedback_does_not_reward_food_hoarding_past_small_buffer() {
     let mut sim = Simulation::new(116);
     let idx = sim.organisms.iter().position(|o| o.alive).unwrap();
-    sim.organisms[idx].inv_food = 4;
-    sim.organisms[idx].inv_water = 0;
+    sim.organisms[idx].belongings.set_food(4);
+    sim.organisms[idx].belongings.set_water(0);
 
     let feedback = reserve_inventory_feedback(0.45, 0.90, 3, 0, &sim.organisms[idx]);
 
@@ -150,8 +139,8 @@ fn reserve_inventory_feedback_does_not_reward_food_hoarding_past_small_buffer() 
 fn reserve_inventory_feedback_rewards_water_reserve_when_future_thirsty() {
     let mut sim = Simulation::new(117);
     let idx = sim.organisms.iter().position(|o| o.alive).unwrap();
-    sim.organisms[idx].inv_food = 0;
-    sim.organisms[idx].inv_water = 2;
+    sim.organisms[idx].belongings.set_food(0);
+    sim.organisms[idx].belongings.set_water(2);
 
     let feedback = reserve_inventory_feedback(0.90, 0.35, 0, 0, &sim.organisms[idx]);
 
@@ -164,15 +153,15 @@ fn critical_reserve_use_ignores_periodic_cadence() {
     let idx = sim.organisms.iter().position(|o| o.alive).unwrap();
     sim.organisms[idx].energy = 0.20;
     sim.organisms[idx].hydration = 0.18;
-    sim.organisms[idx].inv_food = 1;
-    sim.organisms[idx].inv_water = 1;
+    sim.organisms[idx].belongings.set_food(1);
+    sim.organisms[idx].belongings.set_water(1);
 
     let (used_food, used_water) = use_needed_reserves(&mut sim.organisms[idx], 5);
 
     assert!(used_food);
     assert!(used_water);
-    assert_eq!(sim.organisms[idx].inv_food, 0);
-    assert_eq!(sim.organisms[idx].inv_water, 0);
+    assert_eq!(sim.organisms[idx].belongings.food(), 0);
+    assert_eq!(sim.organisms[idx].belongings.water(), 0);
     assert!(sim.organisms[idx].energy > 0.20);
     assert!(sim.organisms[idx].hydration > 0.18);
 }
@@ -183,15 +172,15 @@ fn moderate_reserve_use_keeps_periodic_cadence() {
     let idx = sim.organisms.iter().position(|o| o.alive).unwrap();
     sim.organisms[idx].energy = 0.40;
     sim.organisms[idx].hydration = 0.50;
-    sim.organisms[idx].inv_food = 1;
-    sim.organisms[idx].inv_water = 1;
+    sim.organisms[idx].belongings.set_food(1);
+    sim.organisms[idx].belongings.set_water(1);
 
     let (used_food, used_water) = use_needed_reserves(&mut sim.organisms[idx], 5);
 
     assert!(!used_food);
     assert!(!used_water);
-    assert_eq!(sim.organisms[idx].inv_food, 1);
-    assert_eq!(sim.organisms[idx].inv_water, 1);
+    assert_eq!(sim.organisms[idx].belongings.food(), 1);
+    assert_eq!(sim.organisms[idx].belongings.water(), 1);
 }
 
 #[test]
@@ -199,13 +188,19 @@ fn stored_winter_provisions_feed_an_organism_after_carried_food_runs_out() {
     let mut sim = Simulation::new(120);
     let idx = sim.organisms.iter().position(|o| o.alive).unwrap();
     sim.organisms[idx].energy = 0.20;
-    sim.organisms[idx].inv_food = 0;
-    sim.organisms[idx].tools.insert("winter_provisions".into(), 2);
+    sim.organisms[idx].belongings.set_food(0);
+    sim.organisms[idx]
+        .belongings
+        .tools_mut()
+        .insert("winter_provisions".into(), 2);
 
     let (used_food, _) = use_needed_reserves(&mut sim.organisms[idx], 5);
 
     assert!(used_food);
-    assert_eq!(sim.organisms[idx].tools.get("winter_provisions"), Some(&1));
+    assert_eq!(
+        sim.organisms[idx].belongings.tools().get("winter_provisions"),
+        Some(&1)
+    );
     assert!(sim.organisms[idx].energy > 0.20);
 }
 
@@ -213,11 +208,7 @@ fn stored_winter_provisions_feed_an_organism_after_carried_food_runs_out() {
 fn local_resource_verification_decays_stale_food_memory_nearby() {
     let mut sim = Simulation::new(109);
     let idx = sim.organisms.iter().position(|o| o.alive).unwrap();
-    for x in 9..=11 {
-        for y in 9..=11 {
-            sim.grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut sim.grid, 9..=11, 9..=11);
     sim.organisms[idx].food_memory.insert((10, 10), 0.9);
     sim.organisms[idx].food_memory.insert((11, 10), 0.8);
 
@@ -244,11 +235,7 @@ fn local_resource_verification_decays_stale_food_memory_nearby() {
 #[test]
 fn a_frozen_source_stays_in_memory_until_the_pond_disappears() {
     let mut sim = Simulation::new(110);
-    for x in 9..=11 {
-        for y in 9..=11 {
-            sim.grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut sim.grid, 9..=11, 9..=11);
     let o = &mut sim.organisms[0];
     o.water_memory.insert((11, 10), 0.8);
     sim.grid.set(11, 10, Tile::Ice);
@@ -269,11 +256,7 @@ fn a_frozen_source_stays_in_memory_until_the_pond_disappears() {
 fn local_resource_verification_keeps_memory_when_resource_is_nearby() {
     let mut sim = Simulation::new(110);
     let idx = sim.organisms.iter().position(|o| o.alive).unwrap();
-    for x in 9..=11 {
-        for y in 9..=11 {
-            sim.grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut sim.grid, 9..=11, 9..=11);
     sim.grid.set(11, 10, Tile::Food);
     sim.organisms[idx].food_memory.insert((10, 10), 0.9);
 

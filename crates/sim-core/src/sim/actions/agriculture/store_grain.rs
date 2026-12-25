@@ -8,7 +8,7 @@ const SHELF_SPACE: u32 = 6;
 /// neighboring houses overlap its doorstep. Stock stays behind when moving.
 fn pantry(sim: &Simulation, idx: usize) -> Option<usize> {
     let o = &sim.organisms[idx];
-    if !o.alive || o.water_ticks > 0 || o.mounted_vehicle.is_some() {
+    if !o.alive || o.water_ticks > 0 || o.travel.mounted_vehicle().is_some() {
         return None;
     }
     let home = (o.home_x as i32, o.home_y as i32);
@@ -19,7 +19,7 @@ fn pantry(sim: &Simulation, idx: usize) -> Option<usize> {
         return None;
     }
     let mut best = None;
-    sim.settlements.buildings.visit_near(home.0, home.1, 1, |i, b| {
+    sim.settlements.buildings().visit_near(home.0, home.1, 1, |i, b| {
         if b.kind == BuildingKind::Hut
             && !b.decorative
             && b.is_operational()
@@ -35,26 +35,26 @@ fn pantry(sim: &Simulation, idx: usize) -> Option<usize> {
         false
     });
     let (_, _, i) = best?;
-    let (a, b) = sim.settlements.buildings[i].closest_footprint_tile(x, y);
+    let (a, b) = sim.settlements.buildings()[i].closest_footprint_tile(x, y);
     (x.abs_diff(a) + y.abs_diff(b) <= 1).then_some(i)
 }
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let o = ctx.org();
-    if o.inv_food <= 2 || o.energy < 0.55 || o.hydration < 0.35 {
+    if o.belongings.food() <= 2 || o.energy < 0.55 || o.hydration < 0.35 {
         return 0.;
     }
     let Some(i) = pantry(ctx.sim, ctx.idx) else {
         return 0.;
     };
     let amount = SHELF_SPACE
-        .saturating_sub(ctx.sim.settlements.buildings[i].stock)
-        .min(u32::from(o.inv_food - 2));
+        .saturating_sub(ctx.sim.settlements.buildings()[i].stock)
+        .min(u32::from(o.belongings.food() - 2));
     if amount == 0 {
         return 0.;
     }
-    ctx.org_mut().inv_food -= amount as u8;
-    ctx.sim.settlements.buildings[i].stock += amount;
+    ctx.org_mut().belongings.take_food(amount as u8);
+    ctx.sim.settlements.buildings_mut()[i].stock += amount;
     ctx.think("putting grain away at home");
     ctx.discover("grain_storage", "stored grain reserves for the first time");
     ctx.event("life", "put spare grain in the household pantry");
@@ -64,15 +64,15 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
 /// Put one portion in the pouch. Ordinary metabolism handles eating it.
 pub(crate) fn take_home_meal(sim: &mut Simulation, idx: usize) {
     let o = &sim.organisms[idx];
-    if o.inv_food != 0 || o.energy >= 0.45 || o.has_tool("winter_provisions") {
+    if o.belongings.food() != 0 || o.energy >= 0.45 || o.has_tool("winter_provisions") {
         return;
     }
     let Some(i) = pantry(sim, idx) else {
         return;
     };
-    if sim.settlements.buildings[i].stock > 0 {
-        sim.settlements.buildings[i].stock -= 1;
-        sim.organisms[idx].inv_food = 1;
+    if sim.settlements.buildings()[i].stock > 0 {
+        sim.settlements.buildings_mut()[i].stock -= 1;
+        sim.organisms[idx].belongings.set_food(1);
         sim.organisms[idx].think("taking a meal from the pantry", sim.tick_count);
     }
 }

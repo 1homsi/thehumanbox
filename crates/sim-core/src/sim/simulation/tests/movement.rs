@@ -2,19 +2,10 @@
 //! targets, land targets and obstacles.
 
 use super::*;
+use crate::sim::test_support::{grass_patch, person};
 
 fn autonomy_test_organism(id: &str, x: f32, y: f32) -> Organism {
-    let mut org = Organism::new(
-        id.to_string(),
-        "Autonomous".to_string(),
-        x,
-        y,
-        0,
-        String::new(),
-        "lineage-a".to_string(),
-        20_000,
-        crate::organism::traits::Traits::default(),
-    );
+    let mut org = person(id, "Autonomous", "lineage-a", (x, y), 0, 20_000);
     org.alive = true;
     org.age = 1500;
     org.energy = 0.60;
@@ -98,13 +89,7 @@ fn tick_first_org(sim: &mut Simulation) {
     let spatial = SpatialIndex::build(&sim.organisms, 10);
     let animal_spatial = SpatialIndex::build_animals(sim.wildlife.animals(), 10);
     let mut buffers = TickBuffers::new();
-    let org_idx_by_id: FxHashMap<crate::intern::Sym, usize> = sim
-        .organisms
-        .iter()
-        .enumerate()
-        .filter(|(_, o)| o.alive)
-        .map(|(i, o)| (o.id, i))
-        .collect();
+    let org_idx_by_id = crate::sim::test_support::living_index(&sim.organisms);
     let mut lineage_members = lineage_member_index(&sim.organisms);
     sim.tick_organism(
         0,
@@ -211,11 +196,7 @@ fn adjacent_wolf_still_triggers_emergency_reflex() {
 #[test]
 fn fallback_walkable_step_detours_around_blocked_direction() {
     let mut grid = WorldGrid::new(101);
-    for x in 8..=12 {
-        for y in 8..=12 {
-            grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut grid, 8..=12, 8..=12);
     grid.set(11, 10, Tile::Rock);
 
     let step = fallback_walkable_step(&grid, 10, 10, 3, 0.5, 1.0);
@@ -226,11 +207,7 @@ fn fallback_walkable_step_detours_around_blocked_direction() {
 #[test]
 fn fallback_walkable_step_prefers_safer_aligned_detour() {
     let mut grid = WorldGrid::new(102);
-    for x in 8..=12 {
-        for y in 8..=12 {
-            grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut grid, 8..=12, 8..=12);
     grid.set(11, 10, Tile::Rock);
     grid.hazard[WorldGrid::idx(11, 9)] = 0.95;
 
@@ -302,7 +279,7 @@ fn wander_validation_clears_hazardous_existing_target() {
     sim.grid.set(80, 80, Tile::Grass);
     sim.grid.hazard[WorldGrid::idx(80, 80)] = 0.90;
 
-    sim.validate_or_assign_wander_target(idx, None, None);
+    sim.pick_a_walk(idx);
 
     assert_ne!(sim.organisms[idx].wander_target, Some((80, 80)));
 }
@@ -318,11 +295,7 @@ fn deep_water_fatigue_causes_panic_and_marks_danger() {
     sim.organisms[idx].fear_level = 0.1;
     sim.organisms[idx].water_ticks = 13;
     // A swimmer just off a small island.
-    for x in 51..=56 {
-        for y in 47..=53 {
-            sim.grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut sim.grid, 51..=56, 47..=53);
     sim.grid.set(50, 50, Tile::Water);
     sim.grid.depth[WorldGrid::idx(50, 50)] = 0.8;
 
@@ -519,11 +492,7 @@ fn a_parched_walker_who_chooses_an_interior_hut_goes_out_through_one_that_opens(
             sim.grid.set(x, y, Tile::Hut);
         }
     }
-    for x in 49..=51 {
-        for y in 49..=51 {
-            sim.grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut sim.grid, 49..=51, 49..=51);
     // The interior hut east of (49, 50) is the step they chose; the wall hut west of them opens onto sand.
     sim.grid.set(50, 50, Tile::Hut);
     let exit = super::super::helpers::walled_exit(&sim.grid, 49, 50, 3, true);
@@ -547,11 +516,7 @@ fn a_parched_walled_in_walker_takes_an_open_step_and_only_a_shut_one_goes_throug
             sim.grid.set(x, y, Tile::Hut);
         }
     }
-    for x in 49..=51 {
-        for y in 49..=51 {
-            sim.grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut sim.grid, 49..=51, 49..=51);
     // East of (49, 49) is open ground inside the walls.
     assert_eq!(
         super::super::helpers::walled_exit(&sim.grid, 49, 49, 3, true),

@@ -1,15 +1,16 @@
 use super::*;
+use crate::sim::people::ports::*;
 
-pub(crate) fn tick_maybe_eclipse(sim: &mut Simulation) {
+pub(crate) fn tick_maybe_eclipse(world: &mut impl World) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
     use crate::sim::cosmos::{moon_phase_at, MoonPhase};
-    let tick = sim.tick_count;
+    let tick = world.now();
     let phase = moon_phase_at(tick);
     let is_eligible = matches!(phase, MoonPhase::FullMoon | MoonPhase::NewMoon);
     if !is_eligible {
         return;
     }
-    let r: f32 = sim.rng.random();
+    let r: f32 = world.rng().random();
     if r > 0.04 {
         return;
     }
@@ -17,7 +18,7 @@ pub(crate) fn tick_maybe_eclipse(sim: &mut Simulation) {
         MoonPhase::NewMoon => ("the sun was eaten by the moon at midday", -2, 0.95, true),
         _ => ("the moon ran red in the night sky", -1, 0.90, false),
     };
-    for o in sim.organisms.iter_mut() {
+    for o in world.people_mut().iter_mut() {
         if !o.alive {
             continue;
         }
@@ -34,20 +35,14 @@ pub(crate) fn tick_maybe_eclipse(sim: &mut Simulation) {
     } else {
         "lunar eclipse"
     };
-    push_event(
-        &mut sim.events,
-        tick,
-        "sky",
-        "world",
-        &format!("{}: {}", label, text),
-    );
-    sim.add_headline((tick, format!("a {} stunned the people: {}", label, text)));
+    world.event("sky", "world", &format!("{}: {}", label, text));
+    world.headline(format!("a {} stunned the people: {}", label, text));
 }
 
-pub(crate) fn tick_season_change(sim: &mut Simulation) {
+pub(crate) fn tick_season_change(world: &mut impl World) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
     use crate::sim::config::{SEASONS, SEASON_LENGTH};
-    let tick = sim.tick_count;
+    let tick = world.now();
     if tick == 0 || !crate::sim::beat::falls(tick, SEASON_LENGTH) {
         return;
     }
@@ -80,19 +75,20 @@ pub(crate) fn tick_season_change(sim: &mut Simulation) {
         ),
         _ => return,
     };
-    push_event(&mut sim.events, tick, "season", "world", headline);
-    sim.add_headline((tick, headline.to_string()));
-    let alive_n = sim.organisms.iter().filter(|o| o.alive).count();
+    world.event("season", "world", headline);
+    world.headline(headline.to_string());
+    let alive_n = world.people().iter().filter(|o| o.alive).count();
     if alive_n == 0 {
         return;
     }
     let pick_n = (alive_n / 10).clamp(1, 20);
     let mut picked = 0usize;
-    for o in sim.organisms.iter_mut() {
+    let (_, people, rng) = world.settling();
+    for o in people.iter_mut() {
         if !o.alive || picked >= pick_n {
             continue;
         }
-        if sim.rng.random::<f32>() > pick_n as f32 / alive_n as f32 {
+        if rng.random::<f32>() > pick_n as f32 / alive_n as f32 {
             continue;
         }
         let entry = MemoryEntry::new(MemoryKind::Episode, mem_text, tick)
@@ -103,42 +99,38 @@ pub(crate) fn tick_season_change(sim: &mut Simulation) {
     }
 }
 
-pub(crate) fn tick_aurora_sighting(sim: &mut Simulation) {
+pub(crate) fn tick_aurora_sighting(world: &mut impl World) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
-    let tick = sim.tick_count;
-    if !sim.is_night() {
+    let tick = world.now();
+    if !world.is_night() {
         return;
     }
-    let season = sim.season();
+    let season = world.season();
     if season != "scarcity" && season != "recovery" {
         return;
     }
-    let r: f32 = sim.rng.random();
+    let r: f32 = world.rng().random();
     if r > 0.025 {
         return;
     }
-    let alive_n = sim.organisms.iter().filter(|o| o.alive).count();
+    let alive_n = world.people().iter().filter(|o| o.alive).count();
     if alive_n == 0 {
         return;
     }
-    push_event(
-        &mut sim.events,
-        tick,
+    world.event(
         "sky",
         "world",
         "the night sky rippled with green and violet curtains",
     );
-    sim.add_headline((
-        tick,
-        "the people watched green light dance across the cold sky".to_string(),
-    ));
+    world.headline("the people watched green light dance across the cold sky".to_string());
     let pick_n = (alive_n / 6).clamp(1, 40);
     let mut picked = 0usize;
-    for o in sim.organisms.iter_mut() {
+    let (_, people, rng) = world.settling();
+    for o in people.iter_mut() {
         if !o.alive || picked >= pick_n {
             continue;
         }
-        if sim.rng.random::<f32>() > pick_n as f32 / alive_n as f32 {
+        if rng.random::<f32>() > pick_n as f32 / alive_n as f32 {
             continue;
         }
         let entry = MemoryEntry::new(
@@ -154,27 +146,28 @@ pub(crate) fn tick_aurora_sighting(sim: &mut Simulation) {
     }
 }
 
-pub(crate) fn tick_meteor_shower(sim: &mut Simulation) {
+pub(crate) fn tick_meteor_shower(world: &mut impl World) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
-    let tick = sim.tick_count;
-    if !sim.is_night() {
+    let tick = world.now();
+    if !world.is_night() {
         return;
     }
-    let r: f32 = sim.rng.random();
-    if r > 0.015 * sim.divine.goals.difficulty.disaster_mult() {
+    let r: f32 = world.rng().random();
+    if r > 0.015 * world.misfortune() {
         return;
     }
-    let alive_count = sim.organisms.iter().filter(|o| o.alive).count();
+    let alive_count = world.people().iter().filter(|o| o.alive).count();
     if alive_count == 0 {
         return;
     }
     let pick_n = (alive_count / 8).clamp(1, 20);
     let mut picked = 0;
-    for o in sim.organisms.iter_mut() {
+    let (_, people, rng) = world.settling();
+    for o in people.iter_mut() {
         if !o.alive || picked >= pick_n {
             continue;
         }
-        if sim.rng.random::<f32>() > pick_n as f32 / alive_count as f32 {
+        if rng.random::<f32>() > pick_n as f32 / alive_count as f32 {
             continue;
         }
         let entry = MemoryEntry::new(
@@ -188,20 +181,14 @@ pub(crate) fn tick_meteor_shower(sim: &mut Simulation) {
         o.joy_ticks = (o.joy_ticks + 30).min(1200);
         picked += 1;
     }
-    push_event(
-        &mut sim.events,
-        tick,
-        "sky",
-        "world",
-        "a meteor shower lit the night",
-    );
-    sim.add_headline((tick, "stars fell across the sky — many made wishes".to_string()));
+    world.event("sky", "world", "a meteor shower lit the night");
+    world.headline("stars fell across the sky — many made wishes".to_string());
 }
 
-pub(crate) fn tick_lunar_observation(sim: &mut Simulation) {
+pub(crate) fn tick_lunar_observation(world: &mut impl World) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
     use crate::sim::cosmos::{moon_phase_at, MoonPhase};
-    let tick = sim.tick_count;
+    let tick = world.now();
     let phase = moon_phase_at(tick);
     let yesterday_phase = moon_phase_at(tick.saturating_sub(crate::sim::cosmos::DAY_LENGTH));
     if phase == yesterday_phase {
@@ -223,7 +210,7 @@ pub(crate) fn tick_lunar_observation(sim: &mut Simulation) {
         _ => (MemoryKind::Fact, 0, 0.40),
     };
     let mut wrote = 0;
-    for o in sim.organisms.iter_mut() {
+    for o in world.people_mut().iter_mut() {
         if !o.alive {
             continue;
         }
@@ -239,13 +226,13 @@ pub(crate) fn tick_lunar_observation(sim: &mut Simulation) {
         wrote += 1;
     }
     if wrote > 0 {
-        push_event(&mut sim.events, tick, "sky", "world", text);
+        world.event("sky", "world", text);
         if matches!(phase, MoonPhase::FullMoon | MoonPhase::NewMoon) {
-            sim.add_headline((tick, text.to_string()));
+            world.headline(text.to_string());
         }
         if matches!(phase, MoonPhase::NewMoon) {
             let cycle_ticks = crate::sim::cosmos::LUNAR_CYCLE_TICKS;
-            for o in sim.organisms.iter_mut() {
+            for o in world.people_mut().iter_mut() {
                 if !o.alive {
                     continue;
                 }
@@ -271,11 +258,11 @@ pub(crate) fn tick_lunar_observation(sim: &mut Simulation) {
     }
 }
 
-pub(crate) fn tick_sky_omens(sim: &mut Simulation) {
-    if !sim.is_night() {
+pub(crate) fn tick_sky_omens(world: &mut impl World) {
+    if !world.is_night() {
         return;
     }
-    let r: f32 = sim.rng.random();
+    let r: f32 = world.rng().random();
     let (label, joy_bump, fear_bump): (&str, u32, f32) = if r < 0.012 {
         ("a meteor split the sky", 40, 0.04)
     } else if r < 0.06 {
@@ -286,9 +273,9 @@ pub(crate) fn tick_sky_omens(sim: &mut Simulation) {
         return;
     };
 
-    let tick = sim.tick_count;
+    let tick = world.now();
     let mut seen_any = false;
-    for o in sim.organisms.iter_mut() {
+    for o in world.people_mut().iter_mut() {
         if !o.alive {
             continue;
         }
@@ -304,6 +291,6 @@ pub(crate) fn tick_sky_omens(sim: &mut Simulation) {
         seen_any = true;
     }
     if seen_any {
-        push_event(&mut sim.events, tick, "sky", "world", label);
+        world.event("sky", "world", label);
     }
 }

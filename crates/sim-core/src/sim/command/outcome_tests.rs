@@ -167,7 +167,7 @@ fn a_meteor_on_a_crowd_says_whom_it_killed_or_hurt() {
 fn a_quake_far_from_everyone_and_everything_says_nobody_was_in_its_way() {
     let mut sim = Simulation::new(21);
     people_at(&mut sim, &[(10.0, 10.0, 1.0)]);
-    sim.settlements.buildings.clear();
+    sim.settlements.buildings_mut().clear();
     let outcome = sim.apply_command_reported(crate::sim::command::Command::Earthquake {
         x: 300,
         y: 200,
@@ -191,7 +191,7 @@ fn a_disaster_that_takes_time_counts_the_people_in_its_reach() {
     let before = before.expect("blight is a disaster");
     // Nothing changed yet (as with a blight on fields, or a fire still spreading): the report counts reach.
     sim.report_disaster(before);
-    let report = sim.divine.command_report.take().expect("a report");
+    let report = sim.divine.take_report().expect("a report");
     assert_eq!(report.code, "disaster_in_reach");
     assert_eq!(report.count, 2);
 }
@@ -219,7 +219,7 @@ fn a_plague_says_how_many_fell_sick() {
 fn locusts_say_whose_food_they_took() {
     let mut sim = Simulation::new(21);
     people_at(&mut sim, &[(60.0, 60.0, 1.0)]);
-    sim.organisms[0].inv_food = 10;
+    sim.organisms[0].belongings.set_food(10);
     let before = sim
         .disaster_before(&crate::sim::command::Command::Locusts {
             x: 60,
@@ -227,9 +227,9 @@ fn locusts_say_whose_food_they_took() {
             radius: 6,
         })
         .expect("locusts are a disaster");
-    sim.organisms[0].inv_food = 5;
+    sim.organisms[0].belongings.set_food(5);
     sim.report_disaster(before);
-    let report = sim.divine.command_report.take().expect("a report");
+    let report = sim.divine.take_report().expect("a report");
     assert_eq!(report.code, "disaster_food");
     assert_eq!(report.count, 1);
 }
@@ -249,10 +249,10 @@ fn a_tornado_reports_the_whole_storm_not_its_last_strike() {
     // Its last nested strike missed and said so.
     sim.report("none_here", 0, None);
     sim.report_disaster(before);
-    let report = sim.divine.command_report.take().expect("a report");
+    let report = sim.divine.take_report().expect("a report");
     assert_eq!(report.code, "disaster_hurt");
     let lineage = sim.organisms[0].lineage_id.as_str();
-    assert_eq!(sim.divine.prayers.encounters[lineage][0].1, "harm");
+    assert_eq!(sim.divine.prayers().encounters[lineage][0].1, "harm");
 }
 
 #[test]
@@ -267,7 +267,7 @@ fn a_zero_radius_blight_counts_reach_with_the_handlers_default() {
         })
         .expect("blight is a disaster");
     sim.report_disaster(before);
-    let report = sim.divine.command_report.take().expect("a report");
+    let report = sim.divine.take_report().expect("a report");
     assert_eq!(
         report.code, "disaster_in_reach",
         "four tiles away is inside blight's default of five"
@@ -288,7 +288,7 @@ fn a_tsunami_counts_the_people_by_the_coast_it_rises_on_not_by_the_click() {
     assert!(WorldGrid::in_bounds(70, 60));
     // Within the wave's least reach (6) of the sea, but 9 tiles from the click.
     people_at(&mut sim, &[(69.0, 60.0, 1.0)]);
-    sim.settlements.buildings.clear();
+    sim.settlements.buildings_mut().clear();
     let before = sim
         .disaster_before(&crate::sim::command::Command::Tsunami {
             x: 60,
@@ -298,7 +298,7 @@ fn a_tsunami_counts_the_people_by_the_coast_it_rises_on_not_by_the_click() {
         .expect("a tsunami is a disaster");
     // Nobody hurt and nothing wrecked: the report falls back to who stood in the wave's reach.
     sim.report_disaster(before);
-    let report = sim.divine.command_report.take().expect("a report");
+    let report = sim.divine.take_report().expect("a report");
     assert_eq!(report.code, "disaster_in_reach");
     assert_eq!(report.count, 1);
 }
@@ -311,7 +311,7 @@ fn huts_at(sim: &mut Simulation, owners: &[Option<&str>]) {
             sim.grid.set(x, y, Tile::Grass);
         }
     }
-    sim.settlements.buildings.clear();
+    sim.settlements.buildings_mut().clear();
     for (k, owner) in owners.iter().enumerate() {
         let mut hut = Building::new(
             7_000 + k as u32,
@@ -322,7 +322,7 @@ fn huts_at(sim: &mut Simulation, owners: &[Option<&str>]) {
             1,
         );
         hut.condition = 1.0;
-        sim.settlements.buildings.push(hut);
+        sim.settlements.buildings_mut().push(hut);
     }
 }
 
@@ -331,7 +331,7 @@ fn a_flood_on_one_tribes_huts_names_the_tribe_and_says_they_were_homes() {
     let mut sim = Simulation::new(21);
     people_at(&mut sim, &[(10.0, 10.0, 1.0)]);
     huts_at(&mut sim, &[Some("tz"), Some("tz"), Some("tz")]);
-    sim.tribes.lineage_names.insert("tz".into(), "Tiseznag".into());
+    sim.tribes.name_tribe("tz".into(), "Tiseznag".into());
     let outcome = sim.apply_command_reported(crate::sim::command::Command::Flood {
         x: 60,
         y: 60,
@@ -353,8 +353,8 @@ fn a_flood_on_two_tribes_buildings_names_no_tribe() {
     let mut sim = Simulation::new(21);
     people_at(&mut sim, &[(10.0, 10.0, 1.0)]);
     huts_at(&mut sim, &[Some("tz"), Some("ok")]);
-    sim.tribes.lineage_names.insert("tz".into(), "Tiseznag".into());
-    sim.tribes.lineage_names.insert("ok".into(), "Okoro".into());
+    sim.tribes.name_tribe("tz".into(), "Tiseznag".into());
+    sim.tribes.name_tribe("ok".into(), "Okoro".into());
     let outcome = sim.apply_command_reported(crate::sim::command::Command::Flood {
         x: 60,
         y: 60,

@@ -45,7 +45,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     }
     if landed {
         let o = ctx.org_mut();
-        o.inv_food = o.inv_food.saturating_add(units);
+        o.belongings.add_food(units);
         if school > 0 {
             ctx.sim.take_nearest_fish(x, y);
         }

@@ -172,12 +172,10 @@ impl Hunt for Simulation {
         self.practise_skill(i, Skill::Hunting, true, watchers)
     }
     fn attempt(&mut self, armed: bool, caught: bool) {
-        let count = &mut self.people.gear_tally.passing[usize::from(armed)];
-        count.tries += 1;
-        count.landed += u64::from(caught);
+        self.people.count_passing(armed, caught);
     }
     fn discount_catch(&mut self) {
-        self.people.gear_tally.passing[1].landed -= 1;
+        self.people.discount_passing_catch();
     }
 }
 impl Hunter for Organism {
@@ -309,10 +307,10 @@ impl Experience for Organism {
 }
 impl Equipment for Organism {
     fn inv_food(&self) -> u8 {
-        self.inv_food
+        self.belongings.food()
     }
     fn set_inv_food(&mut self, value: u8) {
-        self.inv_food = value;
+        self.belongings.set_food(value);
     }
     fn has_coat(&self) -> bool {
         self.has_tool(crate::sim::actions::crafting::clothing::COAT)
@@ -327,10 +325,10 @@ impl Equipment for Organism {
         self.gear_for(Skill::Hunting).is_some()
     }
     fn stock(&self, name: &str) -> u8 {
-        self.tools.get(name).copied().unwrap_or(0)
+        self.belongings.tools().get(name).copied().unwrap_or(0)
     }
     fn store(&mut self, name: &str, n: u8) {
-        self.tools.insert(name.to_string(), n);
+        self.belongings.tools_mut().insert(name.to_string(), n);
     }
 }
 impl Simulation {

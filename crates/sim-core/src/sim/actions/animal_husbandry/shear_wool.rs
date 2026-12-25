@@ -7,7 +7,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     if !matches!(ctx.sim.season(), "recovery" | "abundance")
         || ctx.is_night()
         || ctx.sim.nature.weather().kind != 0
-        || o.mounted_vehicle.is_some()
+        || o.travel.mounted_vehicle().is_some()
         || o.water_ticks > 0
         || o.energy < 0.35
         || ctx.good("wool") >= 8

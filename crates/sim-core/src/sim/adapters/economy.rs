@@ -51,7 +51,7 @@ pub(crate) fn age(era: Era) -> Age {
 fn worker(o: &Organism) -> Option<Worker> {
     (o.alive && o.age_stage() == AgeStage::Adult).then(|| Worker {
         tribe: o.lineage_id,
-        has_trade: o.specialty.is_some(),
+        has_trade: o.belongings.specialty().is_some(),
         roams: o.aspiration == "wanderer",
         on_shift: o.shift.is_some(),
         has_work: o.work.is_some(),
@@ -97,16 +97,15 @@ impl Workforce for Simulation {
     }
 
     fn coins(&self, who: usize) -> u32 {
-        self.organisms[who].wealth
+        self.organisms[who].belongings.wealth()
     }
 
     fn give_coins(&mut self, who: usize, coins: u32) {
-        let wealth = &mut self.organisms[who].wealth;
-        *wealth = wealth.saturating_add(coins);
+        self.organisms[who].belongings.earn(coins);
     }
 
     fn take_coins(&mut self, who: usize, coins: u32) {
-        self.organisms[who].wealth -= coins;
+        self.organisms[who].belongings.spend(coins);
     }
 
     fn energy(&self, who: usize) -> f32 {
@@ -114,7 +113,7 @@ impl Workforce for Simulation {
     }
 
     fn food(&self, who: usize) -> u8 {
-        self.organisms[who].inv_food
+        self.organisms[who].belongings.food()
     }
 
     fn think(&mut self, who: usize, thought: &str) {
@@ -144,7 +143,7 @@ impl Trader for Simulation {
     }
 
     fn is_merchant(&self, who: usize) -> bool {
-        self.organisms[who].specialty.as_deref() == Some("merchant")
+        self.organisms[who].belongings.specialty() == Some("merchant")
     }
 
     fn market_goer(&self, who: usize) -> Option<MarketGoer> {
@@ -196,12 +195,12 @@ impl Carrier for Simulation {
     fn stock(&self, who: usize, good: &str) -> u32 {
         let o = &self.organisms[who];
         u32::from(match good {
-            "food" => o.inv_food,
-            "water" => o.inv_water,
-            "wood" => o.inv_wood,
-            "stone" => o.inv_stone,
+            "food" => o.belongings.food(),
+            "water" => o.belongings.water(),
+            "wood" => o.belongings.wood(),
+            "stone" => o.belongings.stone(),
             land if is_land_good(land) => o.land_good_count(land),
-            tool => o.tools.get(tool).copied().unwrap_or(0),
+            tool => o.belongings.tools().get(tool).copied().unwrap_or(0),
         })
     }
 
@@ -213,7 +212,7 @@ impl Carrier for Simulation {
             "wood" => o.room_for(Carried::Wood),
             "stone" => o.room_for(Carried::Stone),
             land if is_land_good(land) => o.land_good_room(land),
-            tool => u32::from(u8::MAX - o.tools.get(tool).copied().unwrap_or(0)),
+            tool => u32::from(u8::MAX - o.belongings.tools().get(tool).copied().unwrap_or(0)),
         }
     }
 
@@ -224,12 +223,9 @@ impl Carrier for Simulation {
         }
         let o = &mut self.organisms[who];
         let slot = match good {
-            "food" => &mut o.inv_food,
-            "water" => &mut o.inv_water,
-            "wood" => &mut o.inv_wood,
-            "stone" => &mut o.inv_stone,
+            "food" | "water" | "wood" | "stone" => o.belongings.staple_mut(good).unwrap(),
             land if is_land_good(land) => return u32::from(o.add_land_good(land, accepted)),
-            tool => o.tools.entry(tool.to_string()).or_insert(0),
+            tool => o.belongings.tools_mut().entry(tool.to_string()).or_insert(0),
         };
         *slot = slot.saturating_add(accepted);
         u32::from(accepted)
@@ -241,12 +237,9 @@ impl Carrier for Simulation {
         };
         let amount = u8::try_from(amount).unwrap_or(u8::MAX);
         let slot = match good {
-            "food" => &mut o.inv_food,
-            "water" => &mut o.inv_water,
-            "wood" => &mut o.inv_wood,
-            "stone" => &mut o.inv_stone,
+            "food" | "water" | "wood" | "stone" => o.belongings.staple_mut(good).unwrap(),
             land if is_land_good(land) => return o.take_land_good(land, amount),
-            tool => match o.tools.get_mut(tool) {
+            tool => match o.belongings.tools_mut().get_mut(tool) {
                 Some(slot) => slot,
                 None => return false,
             },
@@ -255,20 +248,21 @@ impl Carrier for Simulation {
             return false;
         }
         *slot -= amount;
-        if o.tools.get(good) == Some(&0) {
-            o.tools.remove(good);
+        if o.belongings.tools().get(good) == Some(&0) {
+            o.belongings.tools_mut().remove(good);
         }
         true
     }
 
     fn land_goods(&self, who: usize) -> Vec<(String, u32)> {
-        let goods = self.organisms[who].goods.iter();
+        let goods = self.organisms[who].belongings.goods().iter();
         goods.map(|(good, &n)| (good.clone(), u32::from(n))).collect()
     }
 
     fn spare_tools(&self, who: usize) -> Vec<(String, u32)> {
         self.organisms[who]
-            .tools
+            .belongings
+            .tools()
             .iter()
             .filter(|(tool, _)| tool.as_str() != "winter_provisions")
             .map(|(tool, &n)| {
@@ -281,11 +275,11 @@ impl Carrier for Simulation {
 
     fn sell_meal(&mut self, seller: usize, buyer: usize, price: u32) {
         let o = &mut self.organisms[seller];
-        o.inv_food -= 1;
-        o.wealth = o.wealth.saturating_add(price);
+        o.belongings.take_food(1);
+        o.belongings.earn(price);
         let o = &mut self.organisms[buyer];
-        o.inv_food += 1;
-        o.wealth = o.wealth.saturating_sub(price);
+        o.belongings.add_food(1);
+        o.belongings.spend(price);
     }
 }
 
@@ -314,22 +308,15 @@ impl Roads for Simulation {
     }
 
     fn travel(&mut self, way: &Way) {
-        let edges = self.transport.road_net.edges.iter_mut();
-        for edge in edges.filter(|e| way.legs.iter().any(|&(id, _)| id == e.id)) {
-            edge.traffic = edge.traffic.saturating_add(road_net::CARAVAN_TRAFFIC);
-            edge.last_used = self.tick_count;
-        }
+        self.transport.note_caravan(&way.legs, self.tick_count);
     }
 
     fn caravan_left(&mut self, way: Option<&Way>, straight: f64) {
-        let stats = &mut self.transport.road_net.stats;
         let Some(way) = way else {
-            stats.caravans_off_roads += 1;
+            self.transport.off_road();
             return;
         };
-        stats.caravans_on_roads += 1;
-        stats.caravan_path += way.length;
-        stats.caravan_straight += straight;
+        self.transport.on_road(way.length, straight);
         self.travel(way);
     }
 
@@ -402,7 +389,7 @@ impl Town for Simulation {
 
     fn working_markets(&self) -> Vec<(Sym, [i32; 2])> {
         self.settlements
-            .buildings
+            .buildings()
             .iter()
             .filter(|b| b.kind == BuildingKind::Market && b.is_operational())
             .filter_map(|b| {
@@ -414,19 +401,17 @@ impl Town for Simulation {
     }
 
     fn age(&self, tribe: &str) -> Option<Age> {
-        self.tribes.lineage_eras.get(tribe).copied().map(age)
+        self.tribes.eras().get(tribe).copied().map(age)
     }
 }
 
 impl Treasury for Simulation {
     fn treasury(&self, tribe: &str) -> Option<u64> {
-        self.tribes.governments.get(tribe).map(|g| g.treasury)
+        self.tribes.governments().get(tribe).map(|g| g.treasury)
     }
 
     fn spend_treasury(&mut self, tribe: &str, coins: u64) {
-        if let Some(government) = self.tribes.governments.get_mut(tribe) {
-            government.treasury = government.treasury.saturating_sub(coins);
-        }
+        self.tribes.pay_from_treasury(tribe, coins);
     }
 }
 
@@ -440,7 +425,7 @@ impl News for Simulation {
     }
 
     fn named(&self, tribe: &str, unnamed: &str) -> String {
-        let name = self.tribes.lineage_names.get(tribe);
+        let name = self.tribes.names().get(tribe);
         name.map_or(unnamed, String::as_str).to_string()
     }
 
@@ -463,12 +448,16 @@ fn stage(o: &Organism) -> Stage {
 }
 
 fn without_food(o: &Organism) -> bool {
-    o.inv_food == 0 && o.tools.get("winter_provisions").is_none_or(|&n| n == 0)
+    o.belongings.food() == 0
+        && o.belongings
+            .tools()
+            .get("winter_provisions")
+            .is_none_or(|&n| n == 0)
 }
 
 impl Payroll for Simulation {
     fn policies(&self) -> Vec<(String, Policy)> {
-        let governments = self.tribes.governments.iter();
+        let governments = self.tribes.governments().iter();
         governments
             .map(|(tribe, g)| {
                 let policy = Policy {
@@ -486,25 +475,19 @@ impl Payroll for Simulation {
     }
 
     fn remit_all_taxes(&mut self) {
-        for government in self.tribes.governments.values_mut() {
-            government.remit_taxes();
-        }
+        self.tribes.remit_all_taxes();
     }
 
     fn withhold_taxes(&mut self, tribe: &str, coins: u64) {
-        if let Some(g) = self.tribes.governments.get_mut(tribe) {
-            g.tax_receipts_pending = g.tax_receipts_pending.saturating_add(coins);
-        }
+        self.tribes.withhold(tribe, coins);
     }
 
     fn keep_army(&mut self, tribe: &str, keep: bool) {
-        if let Some(government) = self.tribes.governments.get_mut(tribe) {
-            government.conscription = keep;
-        }
+        self.tribes.keep_army(tribe, keep);
     }
 
     fn workplaces(&self) -> Vec<Workplace> {
-        let working = self.settlements.buildings.iter().filter(|b| b.is_operational());
+        let working = self.settlements.buildings().iter().filter(|b| b.is_operational());
         working
             .filter_map(|b| {
                 let kind = match b.kind {
@@ -530,7 +513,7 @@ impl Payroll for Simulation {
         o.alive.then(|| Earner {
             tribe: o.lineage_id,
             stage: stage(o),
-            trade: o.specialty.clone(),
+            trade: o.belongings.specialty().map(str::to_owned),
             at: (o.x, o.y),
         })
     }
@@ -548,7 +531,7 @@ impl Payroll for Simulation {
         let o = &mut self.organisms[who];
         let without = !o.has_tool(weapon);
         if without {
-            o.tools.insert(weapon.to_string(), 1);
+            o.belongings.tools_mut().insert(weapon.to_string(), 1);
         }
         without
     }
@@ -580,41 +563,32 @@ impl Bazaar for Simulation {
             tribe: o.lineage_id,
             x: o.x,
             y: o.y,
-            food: o.inv_food,
-            water: o.inv_water,
-            wood: o.inv_wood,
-            stone: o.inv_stone,
-            tools: o.tools.clone(),
-            coins: o.wealth,
+            food: o.belongings.food(),
+            water: o.belongings.water(),
+            wood: o.belongings.wood(),
+            stone: o.belongings.stone(),
+            tools: o.belongings.tools().clone(),
+            coins: o.belongings.wealth(),
             barters: o.knowledge.discoveries().contains("barter"),
             plans_ahead: o.aspiration == "provider",
         }
     }
 
     fn hand_over(&mut self, from: usize, to: usize, good: &str) {
-        fn staple<'a>(o: &'a mut Organism, good: &str) -> Option<&'a mut u8> {
-            match good {
-                "food" => Some(&mut o.inv_food),
-                "water" => Some(&mut o.inv_water),
-                "wood" => Some(&mut o.inv_wood),
-                "stone" => Some(&mut o.inv_stone),
-                _ => None,
-            }
-        }
         let giver = &mut self.organisms[from];
-        if let Some(held) = staple(giver, good) {
+        if let Some(held) = giver.belongings.staple_mut(good) {
             *held = held.saturating_sub(1);
-        } else if let Some(held) = giver.tools.get_mut(good) {
+        } else if let Some(held) = giver.belongings.tools_mut().get_mut(good) {
             *held = held.saturating_sub(1);
             if *held == 0 {
-                giver.tools.remove(good);
+                giver.belongings.tools_mut().remove(good);
             }
         }
         let taker = &mut self.organisms[to];
-        if let Some(held) = staple(taker, good) {
+        if let Some(held) = taker.belongings.staple_mut(good) {
             *held = held.saturating_add(1);
         } else {
-            let held = taker.tools.entry(good.to_string()).or_default();
+            let held = taker.belongings.tools_mut().entry(good.to_string()).or_default();
             *held = held.saturating_add(1).min(8);
         }
     }
@@ -649,7 +623,7 @@ impl Stores for Simulation {
     const BATCH: u32 = village_stores::BAKE_GRAIN;
 
     fn stores(&self) -> Vec<Store> {
-        let buildings = self.settlements.buildings.iter().enumerate();
+        let buildings = self.settlements.buildings().iter().enumerate();
         buildings
             .filter(|(_, b)| b.is_operational())
             .filter_map(|(index, b)| {
@@ -674,15 +648,15 @@ impl Stores for Simulation {
     }
 
     fn stock_in(&self, store: usize) -> u32 {
-        self.settlements.buildings[store].stock
+        self.settlements.buildings()[store].stock
     }
 
     fn draw(&mut self, store: usize, amount: u32) {
-        self.settlements.buildings[store].stock -= amount;
+        self.settlements.buildings_mut()[store].stock -= amount;
     }
 
     fn put(&mut self, store: usize, amount: u32) {
-        self.settlements.buildings[store].stock += amount;
+        self.settlements.buildings_mut()[store].stock += amount;
     }
 }
 
@@ -708,10 +682,10 @@ impl Security for Simulation {
                 idle: o.journey.is_none()
                     && o.work.is_none()
                     && o.intent.is_none()
-                    && o.mounted_vehicle.is_none()
+                    && o.travel.mounted_vehicle().is_none()
                     && o.water_ticks == 0,
                 strolling: o.wander_target.is_some(),
-                patrols: matches!(o.specialty.as_deref(), Some("officer" | "guard" | "soldier")),
+                patrols: matches!(o.belongings.specialty(), Some("officer" | "guard" | "soldier")),
             })
             .collect()
     }
@@ -731,7 +705,7 @@ impl Security for Simulation {
     }
 
     fn serve(&mut self, who: usize, food: u8) {
-        self.organisms[who].inv_food = food;
+        self.organisms[who].belongings.set_food(food);
     }
 
     fn frighten(&mut self, who: usize, fear: f32) {
@@ -766,7 +740,7 @@ impl Households for Simulation {
                 home: [o.home_x as i32, o.home_y as i32],
                 energy: o.energy,
                 health: o.health,
-                held: [o.inv_food, o.inv_wood, o.inv_stone],
+                held: [o.belongings.food(), o.belongings.wood(), o.belongings.stone()],
                 without_food: without_food(o),
                 fetches_stone: o.fetch_stone_until > self.tick_count,
             })
@@ -774,7 +748,7 @@ impl Households for Simulation {
     }
 
     fn towns(&self) -> Vec<Settlement> {
-        let towns = self.settlements.towns.iter();
+        let towns = self.settlements.towns().iter();
         towns
             .map(|t| Settlement {
                 id: t.id,
@@ -786,7 +760,7 @@ impl Households for Simulation {
     }
 
     fn mark_supply(&mut self, town: u32, short: u8, spare: u8) {
-        if let Some(town) = self.settlements.towns.iter_mut().find(|t| t.id == town) {
+        if let Some(town) = self.settlements.towns_mut().iter_mut().find(|t| t.id == town) {
             town.short = short;
             town.spare = spare;
         }
@@ -799,9 +773,8 @@ impl Households for Simulation {
     fn give_back(&mut self, who: usize, good: &str, amount: u32) {
         let o = &mut self.organisms[who];
         let held = match good {
-            "food" => &mut o.inv_food,
-            "wood" => &mut o.inv_wood,
-            _ => &mut o.inv_stone,
+            "food" | "wood" => o.belongings.staple_mut(good).unwrap(),
+            _ => o.belongings.staple_mut("stone").unwrap(),
         };
         *held = held.saturating_add(amount.min(u32::from(u8::MAX)) as u8);
     }
@@ -909,9 +882,7 @@ pub(crate) fn tick_economy(sim: &mut Simulation, tick: u64) {
     }
     for at in beat::ticks(tick, FISCAL_CYCLE, 0) {
         run(sim, |economy, world| pay::run_fiscal_cycle(economy, world, at));
-        for government in sim.tribes.governments.values_mut() {
-            government.ease_tax_rate(1);
-        }
+        sim.tribes.ease_taxes();
     }
     if beat::falls(tick, crate::sim::cosmos::DAY_LENGTH) {
         close_day(sim);
@@ -933,8 +904,7 @@ pub(crate) fn tick_economy(sim: &mut Simulation, tick: u64) {
 }
 
 pub(crate) fn remit_pending_income_taxes(sim: &mut Simulation, tribe: &str) -> u64 {
-    let government = sim.tribes.governments.get_mut(tribe);
-    government.map_or(0, |g| g.remit_taxes())
+    sim.tribes.collect_taxes(tribe)
 }
 
 /// Runs part of the economy on the rest of the world. Nothing the ports reach reads `sim.economy`, which is
@@ -1038,5 +1008,5 @@ pub(crate) fn seeks_work(o: &Organism) -> bool {
 
 pub(crate) fn wealth_gaps(people: &[Organism]) -> Vec<(String, f32, usize)> {
     let owners = people.iter().filter(|o| o.alive && !o.lineage_id.is_empty());
-    inequality::wealth_gaps(owners.map(|o| (o.lineage_id.as_str(), o.wealth)))
+    inequality::wealth_gaps(owners.map(|o| (o.lineage_id.as_str(), o.belongings.wealth())))
 }

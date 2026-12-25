@@ -231,7 +231,7 @@ fn plan_offer(
 
     if has_food {
         plan.range(141, 150);
-    } else if org.inv_water >= 2 && org.has_tool("flour") {
+    } else if org.belongings.water() >= 2 && org.has_tool("flour") {
         plan.range(142, 142);
     }
 
@@ -247,7 +247,7 @@ fn plan_offer(
         plan.range(261, 275);
     }
 
-    if any_near || org.inv_food > 0 || org.inv_wood > 0 {
+    if any_near || org.belongings.food() > 0 || org.belongings.wood() > 0 {
         plan.range(276, 295);
     }
 
@@ -281,7 +281,7 @@ fn plan_offer(
         plan.range(436, 455);
     }
 
-    if org.is_elder || org.health < 0.40 || kin_near {
+    if org.office.is_elder() || org.health < 0.40 || kin_near {
         plan.range(486, 500);
     }
 

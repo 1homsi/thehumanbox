@@ -6,8 +6,8 @@ use crate::sim::farming::village_fields::tick_village_fields;
 use crate::sim::settlements::buildings::Building;
 use crate::sim::settlements::buildings::BuildingKind;
 use crate::sim::simulation::Simulation;
+use crate::sim::test_support::{farming_tribe, granary_stock};
 use crate::sim::tribes::eras::Era;
-use crate::world::grid::WorldGrid;
 use crate::world::tiles::Tile;
 
 /// Tick of a spring pass (season "recovery").
@@ -15,39 +15,19 @@ const SPRING: u64 = 9_000;
 
 /// A tribe that farms by a house, with open grass round it and a granary holding `stock`.
 fn farming_village(seed: u64, stock: u32) -> (Simulation, String, (i32, i32)) {
-    let mut sim = Simulation::new(seed);
-    let lineage = sim.organisms[0].lineage_id;
-    for o in sim.organisms.iter_mut().filter(|o| o.lineage_id == lineage) {
-        o.knowledge.discoveries_mut().insert("agriculture".to_string());
-        o.inv_food = 0;
-    }
-    sim.tribes
-        .lineage_eras
-        .insert(lineage.to_string().into(), Era::Bronze);
-    let (hx, hy) = (120, 120);
-    for dy in -12..=12 {
-        for dx in -12..=12 {
-            sim.grid.set(hx + dx, hy + dy, Tile::Grass);
-            sim.grid.fertility[WorldGrid::idx(hx + dx, hy + dy)] = 0.8;
-        }
-    }
-    sim.farming.farms.clear();
-    sim.settlements.buildings.clear();
-    let mut house = Building::new(900, BuildingKind::Hut, hx, hy, Some(lineage.to_string()), 0);
-    house.condition = 1.0;
-    sim.settlements.buildings.push(house);
+    let (mut sim, lineage, (hx, hy)) = farming_tribe(seed, 0, 12);
     let mut granary = Building::new(
         901,
         BuildingKind::Granary,
         hx + 1,
         hy + 1,
-        Some(lineage.to_string()),
+        Some(lineage.clone()),
         0,
     );
     granary.condition = 1.0;
     granary.stock = stock;
-    sim.settlements.buildings.push(granary);
-    (sim, lineage.to_string(), (hx, hy))
+    sim.settlements.buildings_mut().push(granary);
+    (sim, lineage, (hx, hy))
 }
 
 fn field(id: u32, x: i32, y: i32, owner: &str, ready: u64) -> Farm {
@@ -64,15 +44,6 @@ fn field(id: u32, x: i32, y: i32, owner: &str, ready: u64) -> Farm {
         season_timed: true,
         withered: false,
     }
-}
-
-fn granary_stock(sim: &Simulation) -> u32 {
-    sim.settlements
-        .buildings
-        .iter()
-        .find(|b| b.kind == BuildingKind::Granary)
-        .map(|b| b.stock)
-        .unwrap_or(0)
 }
 
 fn chronicle(sim: &Simulation) -> Vec<String> {
@@ -102,9 +73,9 @@ fn a_plough_sows_more_plots_in_a_spring_than_the_hand() {
         let (mut sim, lineage, _) = farming_village(6_006, 10);
         // Someone must have food to carry the seed (the helper leaves everyone hungry).
         for o in sim.organisms.iter_mut().filter(|o| o.lineage_id == lineage) {
-            o.inv_food = 5;
+            o.belongings.set_food(5);
         }
-        sim.tribes.lineage_eras.insert(lineage.clone().into(), era);
+        sim.tribes.enter_era(lineage.clone().into(), era);
         sim.tick_count = SPRING;
         tick_village_fields(&mut sim);
         sim.farming
@@ -222,9 +193,19 @@ fn a_ruined_field_gives_nothing_and_lies_fallow_until_it_is_sown_again() {
     sim.farming.farms.push(field(1, hx + 3, hy, &lineage, ready));
     sim.farming.farms[0].withered = true;
     sim.tick_count = ready;
-    let food_before: u32 = sim.organisms.iter().map(|o| o.inv_food as u32).sum::<u32>() + granary_stock(&sim);
+    let food_before: u32 = sim
+        .organisms
+        .iter()
+        .map(|o| o.belongings.food() as u32)
+        .sum::<u32>()
+        + granary_stock(&sim);
     tick_village_fields(&mut sim);
-    let food_after: u32 = sim.organisms.iter().map(|o| o.inv_food as u32).sum::<u32>() + granary_stock(&sim);
+    let food_after: u32 = sim
+        .organisms
+        .iter()
+        .map(|o| o.belongings.food() as u32)
+        .sum::<u32>()
+        + granary_stock(&sim);
     assert!(sim.farming.farms[0].harvested, "the dead field is cut down");
     assert!(!sim.farming.farms[0].withered, "and cleared for the next sowing");
     assert_eq!(food_after, food_before, "a ruined field brings in no food");
@@ -242,7 +223,7 @@ fn an_empty_granary_after_a_failure_with_hungry_people_is_a_named_famine() {
     ruin(&mut sim, &[(hx + 3, hy)], 2, Blow::Blight);
     assert!(sim
         .settlements
-        .buildings
+        .buildings()
         .iter()
         .any(|b| b.kind == BuildingKind::Granary && b.spoiled_tick.is_some()));
     let tribe = tribe_of(&sim, &lineage, (hx, hy));
@@ -254,7 +235,10 @@ fn an_empty_granary_after_a_failure_with_hungry_people_is_a_named_famine() {
         .iter()
         .any(|c| c.contains("famine: the stores are empty")));
     assert!(
-        sim.settlements.buildings.iter().all(|b| b.spoiled_tick.is_none()),
+        sim.settlements
+            .buildings()
+            .iter()
+            .all(|b| b.spoiled_tick.is_none()),
         "the warning is spent"
     );
 }
@@ -282,11 +266,11 @@ fn empty_silos_do_not_mean_famine_when_bakeries_still_have_bread() {
     let mut bakery = Building::new(902, BuildingKind::Bakery, x, y, Some(l.clone()), 0);
     bakery.condition = 1.;
     bakery.stock = 4;
-    s.settlements.buildings[1].spoiled_tick = Some(11_999);
-    s.settlements.buildings.push(bakery);
+    s.settlements.buildings_mut()[1].spoiled_tick = Some(11_999);
+    s.settlements.buildings_mut().push(bakery);
     famine(&mut s, &tribe);
     assert!(!chronicle(&s).iter().any(|c| c.contains("famine")));
-    s.settlements.buildings[2].stock = 0;
+    s.settlements.buildings_mut()[2].stock = 0;
     famine(&mut s, &tribe);
     famine(&mut s, &tribe);
     assert_eq!(chronicle(&s).iter().filter(|c| c.contains("famine")).count(), 1);
@@ -297,7 +281,7 @@ fn a_stocked_granary_after_a_failure_is_no_famine() {
     let (mut sim, lineage, (hx, hy)) = farming_village(6_006, 25);
     sim.tick_count = 12_000;
     sim.settlements
-        .buildings
+        .buildings_mut()
         .iter_mut()
         .for_each(|b| b.spoiled_tick = Some(11_900));
     let tribe = tribe_of(&sim, &lineage, (hx, hy));

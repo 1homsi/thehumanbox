@@ -1,6 +1,6 @@
+use super::construction::start_project;
+use crate::sim::settlements::buildings::BuildingKind;
 pub mod brew_beer;
-pub mod build_barn;
-pub mod build_greenhouse;
 pub mod compost_heap;
 pub mod dry_fruit;
 pub(crate) mod farm_ops;
@@ -73,7 +73,7 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         342 => mill_grain::apply(ctx),
         343 => store_grain::apply(ctx),
         344 => rotate_crops::apply(ctx),
-        345 => build_barn::apply(ctx),
+        345 => start_project(ctx, BuildingKind::Granary, "building a barn", 0.012),
         346 => tend_orchard::apply(ctx),
         347 => graft_tree::apply(ctx),
         348 => dry_fruit::apply(ctx),
@@ -81,7 +81,7 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         350 => ferment_grain::apply(ctx),
         351 => brew_beer::apply(ctx),
         352 => plant_herb_garden::apply(ctx),
-        353 => build_greenhouse::apply(ctx),
+        353 if ctx.rock_near => start_project(ctx, BuildingKind::Greenhouse, "building a greenhouse", 0.015),
         354 => compost_heap::apply(ctx),
         355 => seed_saving::apply(ctx),
         _ => 0.0,
@@ -105,11 +105,11 @@ mod tests {
         o.x = 120.;
         o.y = 120.;
         o.age = o.max_age / 2;
-        o.specialty = Some("farmer".into());
+        o.belongings.set_specialty(Some("farmer".into()));
         o.discover("agriculture");
-        o.inv_food = 2;
-        o.tools.insert("seeds".into(), 2);
-        sim.tribes.lineage_eras.insert(o.lineage_id, Era::Bronze);
+        o.belongings.set_food(2);
+        o.belongings.tools_mut().insert("seeds".into(), 2);
+        sim.tribes.enter_era(o.lineage_id, Era::Bronze);
         sim.grid.set(120, 120, Tile::Grass);
         sim.grid.fertility[WorldGrid::idx(120, 120)] = 0.8;
         let spatial = SpatialIndex::build(&sim.organisms, 10);
@@ -119,7 +119,7 @@ mod tests {
         sim.tick_count += 1;
         assert!(act(&mut sim, 473) > 0.);
         assert_eq!(act(&mut sim, 473), 0.);
-        assert_eq!(sim.organisms[0].tools["seeds"], 1);
+        assert_eq!(sim.organisms[0].belongings.tools()["seeds"], 1);
         assert!(sim.farming.farms()[0].season_timed);
         let ready = sim.farming.farms()[0].ready_tick;
         assert_eq!(ready, 5 * SEASON_LENGTH + 300);
@@ -129,10 +129,10 @@ mod tests {
         sim.farming.farms_mut()[0].withered = true;
         assert_eq!(act(&mut sim, 474), 0.);
         assert!(harvest_crop(&mut sim, 0, 120, 120).is_none());
-        assert_eq!(sim.organisms[0].inv_food, 2);
+        assert_eq!(sim.organisms[0].belongings.food(), 2);
         sim.farming.farms_mut()[0].withered = false;
         assert!(act(&mut sim, 474) > 0.);
-        assert!(sim.organisms[0].inv_food > 2);
+        assert!(sim.organisms[0].belongings.food() > 2);
         assert_eq!(act(&mut sim, 474), 0.);
         plant_crop(&mut sim, 0, 120, 120, CropKind::Wheat, false).unwrap();
         assert!(!sim.farming.farms()[0].season_timed);
@@ -144,10 +144,8 @@ mod tests {
         let idx = sim.organisms.iter().position(|org| org.alive).unwrap();
         let (x, y) = (120, 120);
         let lineage = sim.organisms[idx].lineage_id;
-        sim.tribes
-            .lineage_eras
-            .insert(lineage.to_string().into(), Era::Bronze);
-        sim.organisms[idx].inv_food = 2;
+        sim.tribes.enter_era(lineage.to_string().into(), Era::Bronze);
+        sim.organisms[idx].belongings.set_food(2);
         sim.grid.set(x, y, Tile::Grass);
         sim.grid.fertility[WorldGrid::idx(x, y)] = 0.8;
 
@@ -178,7 +176,10 @@ mod tests {
         ));
         assert!(!action_is_possible(&sim, idx, 344, x, y, false));
 
-        sim.organisms[idx].tools.insert("seeds".to_string(), 1);
+        sim.organisms[idx]
+            .belongings
+            .tools_mut()
+            .insert("seeds".to_string(), 1);
         sim.tick_count = 9_100;
         assert!(action_is_possible(&sim, idx, 473, x, y, false));
         let crop = super::farm_ops::crop_for_plot(&sim, idx, x, y, false);

@@ -1,17 +1,18 @@
 use super::*;
 use crate::sim::config::DAY_LENGTH;
+use crate::sim::people::ports::*;
 
 fn in_view(o: &Organism, (x, y): (i32, i32), radius: i32) -> bool {
     (o.x as i32).abs_diff(x).saturating_add((o.y as i32).abs_diff(y)) <= radius as u32
 }
 
-pub fn signal_food(
+pub(crate) fn signal_food(
     org_idx: usize,
     organisms: &mut [Organism],
-    spatial: &SpatialIndex,
-    grid: &crate::world::grid::WorldGrid,
+    spatial: &impl Nearby,
+    grid: &impl Ground,
     tick: u64,
-    events: &mut std::collections::VecDeque<Event>,
+    events: &mut impl News,
     rng: &mut impl Rng,
 ) -> f32 {
     let org_lineage = organisms[org_idx].lineage_id;
@@ -21,11 +22,10 @@ pub fn signal_food(
     // equal and count as recognising each other's signal. Capture the real
     // word (if any) so a forgotten word is treated as missing.
     let signal_word = organisms[org_idx]
-        .heritage
         .vocabulary()
         .known_word("food")
         .map(str::to_string);
-    organisms[org_idx].heritage.speech().touch_concept("food", tick);
+    organisms[org_idx].speech().touch_concept("food", tick);
 
     let radius = if tick % DAY_LENGTH >= DAY_LENGTH * 7 / 10 {
         1
@@ -34,7 +34,7 @@ pub fn signal_food(
     };
     let speaker = &organisms[org_idx];
     let visible =
-        speaker.nearest_visible_where(grid, Tile::Food, radius, |(x, y)| grid.hazard_at(x, y) < 0.45);
+        grid.nearest_visible_where(speaker, Tile::Food, radius, |(x, y)| grid.hazard_at(x, y) < 0.45);
     // Keep old hunting grounds in personal memory, but don't announce an
     // empty spot in plain sight. A distant report cannot confirm today's yield.
     let best = visible.or_else(|| {
@@ -75,14 +75,14 @@ pub fn signal_food(
         return 0.0;
     }
 
-    let my_vocab = organisms[org_idx].heritage.vocabulary().clone();
+    let my_vocab = organisms[org_idx].vocabulary().clone();
     let mut reached = 0usize;
     let mut understood = 0usize;
 
     for &ni in &nearby_indices {
-        let recognizes = signal_word.is_some()
-            && organisms[ni].heritage.vocabulary().known_word("food") == signal_word.as_deref();
-        organisms[ni].heritage.speech().touch_concept("food", tick);
+        let recognizes =
+            signal_word.is_some() && organisms[ni].vocabulary().known_word("food") == signal_word.as_deref();
+        organisms[ni].speech().touch_concept("food", tick);
         let is_kin = organisms[ni].lineage_id == org_lineage;
         let trust = *organisms[ni].org_trust.get(org_id.as_str()).unwrap_or(&0.0);
 
@@ -116,7 +116,7 @@ pub fn signal_food(
             *old = old.max(confidence);
         }
 
-        organisms[ni].heritage.speech().absorb_from(&my_vocab, rng);
+        organisms[ni].speech().absorb_from(&my_vocab, rng);
         if recognizes {
             understood += 1;
         }
@@ -125,8 +125,7 @@ pub fn signal_food(
 
     let spoken = signal_word.as_deref().unwrap_or("~");
     organisms[org_idx].think(&format!("\"{}\" ({}/{})", spoken, understood, reached), tick);
-    push_event(
-        events,
+    events.event(
         tick,
         "signal",
         &organisms[org_idx].name.clone(),
@@ -135,13 +134,13 @@ pub fn signal_food(
     0.025 * (understood.min(4) as f32)
 }
 
-pub fn sound_alarm(
+pub(crate) fn sound_alarm(
     org_idx: usize,
     organisms: &mut [Organism],
-    spatial: &SpatialIndex,
-    grid: &crate::world::grid::WorldGrid,
+    spatial: &impl Nearby,
+    grid: &impl Ground,
     tick: u64,
-    events: &mut std::collections::VecDeque<Event>,
+    events: &mut impl News,
     rng: &mut impl Rng,
 ) -> f32 {
     let (ix, iy) = (organisms[org_idx].x as i32, organisms[org_idx].y as i32);
@@ -149,11 +148,10 @@ pub fn sound_alarm(
     let on_fire = grid.get(ix, iy) == Tile::Fire;
     let concept = if on_fire { "fire" } else { "danger" };
     let signal_word = organisms[org_idx]
-        .heritage
         .vocabulary()
         .known_word(concept)
         .map(str::to_string);
-    organisms[org_idx].heritage.speech().touch_concept(concept, tick);
+    organisms[org_idx].speech().touch_concept(concept, tick);
 
     let danger_loc = if on_fire {
         Some((ix, iy))
@@ -186,13 +184,13 @@ pub fn sound_alarm(
         return 0.0;
     }
 
-    let my_vocab = organisms[org_idx].heritage.vocabulary().clone();
+    let my_vocab = organisms[org_idx].vocabulary().clone();
     let mut kin_warned = 0usize;
 
     for &ni in &nearby_indices {
-        let recognizes = signal_word.is_some()
-            && organisms[ni].heritage.vocabulary().known_word(concept) == signal_word.as_deref();
-        organisms[ni].heritage.speech().touch_concept(concept, tick);
+        let recognizes =
+            signal_word.is_some() && organisms[ni].vocabulary().known_word(concept) == signal_word.as_deref();
+        organisms[ni].speech().touch_concept(concept, tick);
         let is_kin = organisms[ni].lineage_id == org_lineage;
 
         let strength = match (is_kin, recognizes) {
@@ -211,7 +209,7 @@ pub fn sound_alarm(
             listener_mem_trait,
         );
 
-        organisms[ni].heritage.speech().absorb_from(&my_vocab, rng);
+        organisms[ni].speech().absorb_from(&my_vocab, rng);
         if is_kin {
             kin_warned += 1;
         }
@@ -225,8 +223,7 @@ pub fn sound_alarm(
         ),
         tick,
     );
-    push_event(
-        events,
+    events.event(
         tick,
         "alarm",
         &organisms[org_idx].name.clone(),

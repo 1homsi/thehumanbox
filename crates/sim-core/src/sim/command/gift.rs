@@ -36,7 +36,7 @@ impl Simulation {
         let person = &mut self.organisms[i];
         let name = person.name.clone();
         if what == "food" {
-            person.inv_food = person.inv_food.saturating_add(FOOD_GIFT);
+            person.belongings.add_food(FOOD_GIFT);
             self.report("gifted_food", 1, Some(name.as_str()));
         } else {
             person.give_tool(GIFT_TOOL);
@@ -57,7 +57,7 @@ mod tests {
         sim.organisms[0].alive = true;
         sim.organisms[0].x = x;
         sim.organisms[0].y = y;
-        sim.organisms[0].inv_food = 0;
+        sim.organisms[0].belongings.set_food(0);
     }
 
     #[test]
@@ -65,7 +65,7 @@ mod tests {
         let mut sim = Simulation::new(8);
         only_person_at(&mut sim, 60.0, 60.0);
         assert!(sim.apply_command_json(r#"{"cmd":"gift","x":61.0,"y":61.0,"what":"food"}"#));
-        assert_eq!(sim.organisms[0].inv_food, 3);
+        assert_eq!(sim.organisms[0].belongings.food(), 3);
     }
 
     #[test]
@@ -83,6 +83,6 @@ mod tests {
         only_person_at(&mut sim, 60.0, 60.0);
         assert!(!sim.apply_command_json(r#"{"cmd":"gift","x":60.0,"y":60.0,"what":"gold"}"#));
         assert!(!sim.apply_command_json(r#"{"cmd":"gift","x":90.0,"y":90.0,"what":"food"}"#));
-        assert_eq!(sim.organisms[0].inv_food, 0);
+        assert_eq!(sim.organisms[0].belongings.food(), 0);
     }
 }

@@ -15,6 +15,7 @@ mod bonus;
 #[cfg(test)]
 mod building_index_tests;
 mod eligibility;
+mod pastimes;
 mod plain;
 #[cfg(test)]
 mod plan_tests;
@@ -190,7 +191,7 @@ pub fn try_apply_with(
         None
     };
     let bonus = workshop_bonus(sim, ix, iy, action);
-    let trade = sim.organisms[idx].specialty.clone();
+    let trade = sim.organisms[idx].belongings.specialty().map(str::to_owned);
     let trade_practice = trade
         .as_ref()
         .and_then(|t| sim.organisms[idx].practice.get(t).copied())
@@ -265,85 +266,85 @@ pub fn try_apply_with(
             501..=520 => education::apply(action, &mut ctx),
             521..=535 => ceremony::apply(action, &mut ctx),
             536..=537 => construction::apply(action, &mut ctx),
-            540..=589 => domestic::apply(action, &mut ctx),
-            600..=649 => hobbies::apply(action, &mut ctx),
-            660..=710 => urban::apply(action, &mut ctx),
-            720..=770 => entertainment::apply(action, &mut ctx),
+            540..=589 => ctx.pastime(pastimes::DOMESTIC[action - 540]),
+            600..=649 => ctx.pastime(pastimes::HOBBIES[action - 600]),
+            660..=710 => ctx.pastime(pastimes::URBAN[action - 660]),
+            720..=770 => ctx.pastime(pastimes::ENTERTAINMENT[action - 720]),
             780..=830 => profession::apply(action, &mut ctx),
-            840..=889 => modern_tech::apply(action, &mut ctx),
+            840..=889 => ctx.pastime(pastimes::MODERN_TECH[action - 840]),
             900..=949 => nature_walk::apply(action, &mut ctx),
-            960..=1011 => transport::apply(action, &mut ctx),
-            1020..=1070 => fitness::apply(action, &mut ctx),
+            960..=1011 => ctx.pastime(pastimes::TRANSPORT[action - 960]),
+            1020..=1070 => ctx.pastime(pastimes::FITNESS[action - 1020]),
             1080..=1131 => creative_make::apply(action, &mut ctx),
-            1140..=1189 => food_drink::apply(action, &mut ctx),
-            1200..=1249 => crafts_advanced::apply(action, &mut ctx),
+            1140..=1189 => ctx.pastime(pastimes::FOOD_DRINK[action - 1140]),
+            1200..=1249 => ctx.pastime(pastimes::CRAFTS_ADVANCED[action - 1200]),
             1260..=1310 => social_play::apply(action, &mut ctx),
-            1320..=1369 => medicine_care::apply(action, &mut ctx),
-            1380..=1428 => learning::apply(action, &mut ctx),
+            1320..=1369 => ctx.pastime(pastimes::MEDICINE_CARE[action - 1320]),
+            1380..=1428 => ctx.pastime(pastimes::LEARNING[action - 1380]),
             1440..=1489 => travel_explore::apply(action, &mut ctx),
-            1500..=1548 => spiritual_practice::apply(action, &mut ctx),
-            1560..=1608 => court_politics::apply(action, &mut ctx),
-            1620..=1668 => childcare::apply(action, &mut ctx),
+            1500..=1548 => ctx.pastime(pastimes::SPIRITUAL_PRACTICE[action - 1500]),
+            1560..=1608 => ctx.pastime(pastimes::COURT_POLITICS[action - 1560]),
+            1620..=1668 => ctx.pastime(pastimes::CHILDCARE[action - 1620]),
             1680..=1729 => work_trade::apply(action, &mut ctx),
-            1740..=1790 => crime_law::apply(action, &mut ctx),
-            1800..=1849 => seafaring::apply(action, &mut ctx),
+            1740..=1790 => ctx.pastime(pastimes::CRIME_LAW[action - 1740]),
+            1800..=1849 => ctx.pastime(pastimes::SEAFARING[action - 1800]),
             1860..=1909 => arts_performance::apply(action, &mut ctx),
             1920..=1969 => agriculture_advanced::apply(action, &mut ctx),
             1980..=2029 => animal_handling::apply(action, &mut ctx),
-            2040..=2089 => industry::apply(action, &mut ctx),
-            2100..=2149 => tech_use::apply(action, &mut ctx),
+            2040..=2089 => ctx.pastime(pastimes::INDUSTRY[action - 2040]),
+            2100..=2149 => ctx.pastime(pastimes::TECH_USE[action - 2100]),
             2160..=2212 => survival::apply(action, &mut ctx),
             2220..=2269 => relationships_deep::apply(action, &mut ctx),
-            2280..=2329 => self_improvement::apply(action, &mut ctx),
-            2340..=2389 => emotion_deep::apply(action, &mut ctx),
-            2400..=2449 => cosmic_arts::apply(action, &mut ctx),
-            2460..=2509 => shadow_arts::apply(action, &mut ctx),
-            2520..=2568 => ritual_advanced::apply(action, &mut ctx),
-            2580..=2629 => architecture_design::apply(action, &mut ctx),
-            2640..=2689 => leadership::apply(action, &mut ctx),
+            2280..=2329 => ctx.pastime(pastimes::SELF_IMPROVEMENT[action - 2280]),
+            2340..=2389 => ctx.pastime(pastimes::EMOTION_DEEP[action - 2340]),
+            2400..=2449 => ctx.pastime(pastimes::COSMIC_ARTS[action - 2400]),
+            2460..=2509 => ctx.pastime(pastimes::SHADOW_ARTS[action - 2460]),
+            2520..=2568 => ctx.pastime(pastimes::RITUAL_ADVANCED[action - 2520]),
+            2580..=2629 => ctx.pastime(pastimes::ARCHITECTURE_DESIGN[action - 2580]),
+            2640..=2689 => ctx.pastime(pastimes::LEADERSHIP[action - 2640]),
             2700..=2749 => trade_advanced::apply(action, &mut ctx),
-            2760..=2809 => theology::apply(action, &mut ctx),
+            2760..=2809 => ctx.pastime(pastimes::THEOLOGY[action - 2760]),
             2820..=2869 => cooking_world::apply(action, &mut ctx),
-            2880..=2929 => community::apply(action, &mut ctx),
-            2940..=2989 => home_decor::apply(action, &mut ctx),
-            3000..=3049 => scholarly::apply(action, &mut ctx),
+            2880..=2929 => ctx.pastime(pastimes::COMMUNITY[action - 2880]),
+            2940..=2989 => ctx.pastime(pastimes::HOME_DECOR[action - 2940]),
+            3000..=3049 => ctx.pastime(pastimes::SCHOLARLY[action - 3000]),
             3060..=3109 => celestial_work::apply(action, &mut ctx),
-            3120..=3169 => mythmaking::apply(action, &mut ctx),
-            3180..=3229 => logistics::apply(action, &mut ctx),
-            3240..=3289 => oral_history::apply(action, &mut ctx),
-            3300..=3349 => infrastructure_work::apply(action, &mut ctx),
-            3360..=3409 => teaching_advanced::apply(action, &mut ctx),
+            3120..=3169 => ctx.pastime(pastimes::MYTHMAKING[action - 3120]),
+            3180..=3229 => ctx.pastime(pastimes::LOGISTICS[action - 3180]),
+            3240..=3289 => ctx.pastime(pastimes::ORAL_HISTORY[action - 3240]),
+            3300..=3349 => ctx.pastime(pastimes::INFRASTRUCTURE_WORK[action - 3300]),
+            3360..=3409 => ctx.pastime(pastimes::TEACHING_ADVANCED[action - 3360]),
             3420..=3469 => caretaking_advanced::apply(action, &mut ctx),
-            3480..=3525 => deep_craft::apply(action, &mut ctx),
-            3540..=3589 => gardening::apply(action, &mut ctx),
-            3600..=3649 => festival_prep::apply(action, &mut ctx),
-            3660..=3709 => martial::apply(action, &mut ctx),
-            3720..=3769 => masonry_work::apply(action, &mut ctx),
-            3780..=3829 => woodwork::apply(action, &mut ctx),
-            3840..=3889 => metalwork::apply(action, &mut ctx),
-            3900..=3949 => glasswork::apply(action, &mut ctx),
-            3960..=4009 => textiles::apply(action, &mut ctx),
-            4020..=4069 => leatherwork::apply(action, &mut ctx),
-            4080..=4124 => ceramics_pottery::apply(action, &mut ctx),
-            4140..=4189 => science_lab::apply(action, &mut ctx),
-            4200..=4249 => field_research::apply(action, &mut ctx),
-            4260..=4309 => cyber_action::apply(action, &mut ctx),
+            3480..=3525 => ctx.pastime(pastimes::DEEP_CRAFT[action - 3480]),
+            3540..=3589 => ctx.pastime(pastimes::GARDENING[action - 3540]),
+            3600..=3649 => ctx.pastime(pastimes::FESTIVAL_PREP[action - 3600]),
+            3660..=3709 => ctx.pastime(pastimes::MARTIAL[action - 3660]),
+            3720..=3769 => ctx.pastime(pastimes::MASONRY_WORK[action - 3720]),
+            3780..=3829 => ctx.pastime(pastimes::WOODWORK[action - 3780]),
+            3840..=3889 => ctx.pastime(pastimes::METALWORK[action - 3840]),
+            3900..=3949 => ctx.pastime(pastimes::GLASSWORK[action - 3900]),
+            3960..=4009 => ctx.pastime(pastimes::TEXTILES[action - 3960]),
+            4020..=4069 => ctx.pastime(pastimes::LEATHERWORK[action - 4020]),
+            4080..=4124 => ctx.pastime(pastimes::CERAMICS_POTTERY[action - 4080]),
+            4140..=4189 => ctx.pastime(pastimes::SCIENCE_LAB[action - 4140]),
+            4200..=4249 => ctx.pastime(pastimes::FIELD_RESEARCH[action - 4200]),
+            4260..=4309 => ctx.pastime(pastimes::CYBER_ACTION[action - 4260]),
             4320..=4369 => bio_action::apply(action, &mut ctx),
-            4380..=4429 => ecological::apply(action, &mut ctx),
-            4440..=4489 => mountaineering::apply(action, &mut ctx),
+            4380..=4429 => ctx.pastime(pastimes::ECOLOGICAL[action - 4380]),
+            4440..=4489 => ctx.pastime(pastimes::MOUNTAINEERING[action - 4440]),
             4500..=4549 => water_sports::apply(action, &mut ctx),
-            4560..=4609 => stargazing::apply(action, &mut ctx),
-            4620..=4669 => emergency_response::apply(action, &mut ctx),
-            4680..=4729 => political_action::apply(action, &mut ctx),
-            4740..=4789 => orbital_act::apply(action, &mut ctx),
-            4800..=4849 => martian_act::apply(action, &mut ctx),
-            4860..=4910 => xenobiology::apply(action, &mut ctx),
-            4920..=4969 => singularity_act::apply(action, &mut ctx),
-            4980..=5029 => cosmic_engineer::apply(action, &mut ctx),
-            5040..=5089 => dreamwork::apply(action, &mut ctx),
-            5100..=5149 => negotiation::apply(action, &mut ctx),
-            5160..=5209 => historical_record::apply(action, &mut ctx),
-            5220..=5269 => courier::apply(action, &mut ctx),
+            4560..=4609 => ctx.pastime(pastimes::STARGAZING[action - 4560]),
+            4620..=4669 => ctx.pastime(pastimes::EMERGENCY_RESPONSE[action - 4620]),
+            4680..=4729 => ctx.pastime(pastimes::POLITICAL_ACTION[action - 4680]),
+            4740..=4789 => ctx.pastime(pastimes::ORBITAL_ACT[action - 4740]),
+            4800..=4849 => ctx.pastime(pastimes::MARTIAN_ACT[action - 4800]),
+            4860..=4910 => ctx.pastime(pastimes::XENOBIOLOGY[action - 4860]),
+            4920..=4969 => ctx.pastime(pastimes::SINGULARITY_ACT[action - 4920]),
+            4980..=5029 => ctx.pastime(pastimes::COSMIC_ENGINEER[action - 4980]),
+            5040..=5089 => ctx.pastime(pastimes::DREAMWORK[action - 5040]),
+            5100..=5149 => ctx.pastime(pastimes::NEGOTIATION[action - 5100]),
+            5160..=5209 => ctx.pastime(pastimes::HISTORICAL_RECORD[action - 5160]),
+            5220..=5269 => ctx.pastime(pastimes::COURIER[action - 5220]),
             5280..=5329 => beekeeping::apply(action, &mut ctx),
             5340..=5389 => cafe_work::apply(action, &mut ctx) * 0.8 * bonus,
             5400..=5449 => barista_advanced::apply(action, &mut ctx) * 1.4 * bonus,
@@ -424,8 +425,6 @@ pub mod animal_handling;
 
 pub mod animal_husbandry;
 
-pub mod architecture_design;
-
 pub mod art_culture;
 
 pub mod arts_performance;
@@ -444,17 +443,11 @@ pub mod caretaking_advanced;
 
 pub mod celestial_work;
 
-pub mod ceramics_pottery;
-
 pub mod ceremony;
-
-pub mod childcare;
 
 pub mod childhood;
 
 pub mod communication;
-
-pub mod community;
 
 pub mod construction;
 
@@ -462,36 +455,15 @@ pub mod cooking;
 
 pub mod cooking_world;
 
-pub mod cosmic_arts;
-
-pub mod cosmic_engineer;
-
-pub mod courier;
-
-pub mod court_politics;
-
 pub mod crafting;
-
-pub mod crafts_advanced;
 
 pub mod creative_make;
 
-pub mod crime_law;
 pub mod ctx;
-
-pub mod cyber_action;
-
-pub mod deep_craft;
 
 pub mod diplomacy;
 
 pub mod distillation;
-
-pub mod domestic;
-
-pub mod dreamwork;
-
-pub mod ecological;
 
 pub mod economy;
 
@@ -499,13 +471,7 @@ pub mod education;
 
 pub mod elder_life;
 
-pub mod emergency_response;
-
 pub mod emotion;
-
-pub mod emotion_deep;
-
-pub mod entertainment;
 
 pub mod environment;
 
@@ -515,73 +481,19 @@ pub mod family;
 
 pub mod fashion;
 
-pub mod festival_prep;
-
-pub mod field_research;
-
-pub mod fitness;
-
-pub mod food_drink;
-
-pub mod gardening;
-
-pub mod glasswork;
-
 pub mod governance;
-
-pub mod historical_record;
-
-pub mod hobbies;
-
-pub mod home_decor;
-
-pub mod industry;
-
-pub mod infrastructure_work;
 
 pub mod journalism;
 
 pub mod knowledge;
 
-pub mod leadership;
-
-pub mod learning;
-
-pub mod leatherwork;
-
 pub mod legacy_death;
-
-pub mod logistics;
-
-pub mod martial;
-
-pub mod martian_act;
-
-pub mod masonry_work;
 
 pub mod medicine;
 
-pub mod medicine_care;
-
-pub mod metalwork;
-
 pub mod military_strategy;
 
-pub mod modern_tech;
-
-pub mod mountaineering;
-
-pub mod mythmaking;
-
 pub mod nature_walk;
-
-pub mod negotiation;
-
-pub mod oral_history;
-
-pub mod orbital_act;
-
-pub mod political_action;
 
 pub mod profession;
 
@@ -595,25 +507,11 @@ pub mod resources;
 
 pub mod retail;
 
-pub mod ritual_advanced;
-
-pub mod scholarly;
-
 pub mod science;
-
-pub mod science_lab;
-
-pub mod seafaring;
 
 pub mod seasonal;
 
 pub mod self_care;
-
-pub mod self_improvement;
-
-pub mod shadow_arts;
-
-pub mod singularity_act;
 
 pub mod social;
 
@@ -621,36 +519,16 @@ pub mod social_play;
 
 pub mod spiritual;
 
-pub mod spiritual_practice;
-
-pub mod stargazing;
-
 pub mod survival;
-
-pub mod teaching_advanced;
 
 pub mod tech_devops;
 
-pub mod tech_use;
-
-pub mod textiles;
-
-pub mod theology;
-
 pub mod trade_advanced;
 
-pub mod transport;
-
 pub mod travel_explore;
-
-pub mod urban;
 
 pub mod warfare;
 
 pub mod water_sports;
 
-pub mod woodwork;
-
 pub mod work_trade;
-
-pub mod xenobiology;

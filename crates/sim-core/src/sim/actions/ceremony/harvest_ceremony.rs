@@ -6,7 +6,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     if !(6000..9000).contains(&season_tick) {
         return 0.0;
     }
-    if !matches!(ctx.tile, Tile::Food) && ctx.org().inv_food == 0 {
+    if !matches!(ctx.tile, Tile::Food) && ctx.org().belongings.food() == 0 {
         return 0.0;
     }
     ctx.think("giving thanks for the abundance of the harvest");

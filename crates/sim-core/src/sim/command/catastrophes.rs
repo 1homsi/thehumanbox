@@ -59,14 +59,13 @@ impl Simulation {
             }
         }
         // Buildings over the pit fall in with it, props included, so the lake is left clear.
-        let before = self.settlements.buildings.len();
-        self.settlements.buildings.retain(|b| {
+        let before = self.settlements.buildings().len();
+        self.settlements.buildings_mut().retain(|b| {
             let (nx, ny) = b.closest_footprint_tile(x, y);
             ((nx - x) as f32).det_hypot((ny - y) as f32) > fr
         });
-        if self.settlements.buildings.len() != before {
-            self.settlements.building_state_revision =
-                self.settlements.building_state_revision.wrapping_add(1);
+        if self.settlements.buildings().len() != before {
+            self.settlements.buildings_changed();
         }
         self.wither_plantings(x, y, r);
         for dy in -r..=r {
@@ -307,12 +306,16 @@ mod tests {
             building.decorative = decorative;
             building
         };
-        sim.settlements.buildings.push(standing(9_001, x, y, false));
-        sim.settlements.buildings.push(standing(9_002, x + 1, y, true));
+        sim.settlements.buildings_mut().push(standing(9_001, x, y, false));
+        sim.settlements
+            .buildings_mut()
+            .push(standing(9_002, x + 1, y, true));
         let mut site = Building::new(9_003, BuildingKind::Hut, x - 1, y, Some("tribe".into()), 0);
         site.condition = 0.4;
-        sim.settlements.buildings.push(site);
-        sim.settlements.buildings.push(standing(9_004, x + 20, y, false));
+        sim.settlements.buildings_mut().push(site);
+        sim.settlements
+            .buildings_mut()
+            .push(standing(9_004, x + 20, y, false));
 
         assert!(sim.apply_command_json(r#"{"cmd":"sinkhole","x":150,"y":150,"radius":4}"#));
         assert_eq!(sim.grid.get(x, y), Tile::Water, "the pit is a lake");
@@ -337,7 +340,7 @@ mod tests {
         );
         let left: Vec<u32> = sim
             .settlements
-            .buildings
+            .buildings()
             .iter()
             .map(|b| b.id)
             .filter(|id| *id >= 9_001)
@@ -349,7 +352,7 @@ mod tests {
         );
         let spared = sim
             .settlements
-            .buildings
+            .buildings()
             .iter()
             .find(|b| b.id == 9_004)
             .expect("the far house");

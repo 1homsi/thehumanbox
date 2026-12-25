@@ -22,7 +22,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     // A practised quarrier knows where the rock splits clean.
     let yield_amount = yield_amount + ctx.practised(Skill::Quarrying, true);
     let o = ctx.org_mut();
-    o.inv_stone = o.inv_stone.saturating_add(yield_amount);
+    o.belongings.add_stone(yield_amount);
     ctx.think(if yield_amount >= 2 {
         "mining efficiently"
     } else {

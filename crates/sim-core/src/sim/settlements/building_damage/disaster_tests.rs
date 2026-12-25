@@ -1,15 +1,13 @@
 use super::*;
 use crate::math::DetMath;
+use crate::sim::simulation::Simulation;
+use crate::sim::test_support::grass_patch;
 
 /// A finished house on open grass, with nobody near enough to be the
 /// nearest living thing for lightning.
 fn house_world() -> (Simulation, u32) {
     let mut sim = Simulation::new(3);
-    for y in 85..120 {
-        for x in 85..120 {
-            sim.grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut sim.grid, 85..120, 85..120);
     sim.organisms
         .retain(|o| (o.x - 102.0).det_hypot(o.y - 102.0) > 40.0);
     sim.wildlife.clear_animals();
@@ -107,7 +105,7 @@ fn many_homes_ruined_at_once_make_one_headline() {
         hut.condition = 1.0;
         sim.settlements.buildings.push(hut);
     }
-    sim.tribes.lineage_names.insert("tz".into(), "Tiseznag".into());
+    sim.tribes.name_tribe("tz".into(), "Tiseznag".into());
     let before = sim.headlines.len();
     strike_buildings(&mut sim, 98, 95, 4.0, 1.0, 1.0, DamageCause::Flood);
     let ruined = sim.events.iter().filter(|e| e.etype == "building_ruined").count();

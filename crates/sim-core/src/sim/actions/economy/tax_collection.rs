@@ -4,7 +4,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let effective_rate = ctx
         .sim
         .tribes
-        .governments
+        .governments()
         .get(&ctx.lid)
         .map(|government| government.effective_tax_rate())
         .unwrap_or(0.0);

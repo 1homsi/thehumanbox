@@ -1,7 +1,7 @@
 use super::super::ctx::ActionCtx;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if ctx.sim.organisms[ctx.idx].inv_wood == 0 {
+    if ctx.sim.organisms[ctx.idx].belongings.wood() == 0 {
         ctx.think("nothing to offer");
         return 0.0;
     }
@@ -9,10 +9,10 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         ctx.think("no kin nearby");
         return 0.0;
     };
-    ctx.sim.organisms[ctx.idx].inv_wood -= 1;
+    ctx.sim.organisms[ctx.idx].belongings.take_wood(1);
     {
         let o = &mut ctx.sim.organisms[ki];
-        o.inv_wood = o.inv_wood.saturating_add(1);
+        o.belongings.add_wood(1);
         o.comfort = (o.comfort + 0.04).min(1.0);
     }
     let oid = ctx.sim.organisms[ki].id;

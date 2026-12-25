@@ -71,7 +71,7 @@ impl Simulation {
 
             // Compute contested tiles: any tile claimed by 2+ lineages
             let mut tile_claim_count: HashMap<(i32, i32), u32> = HashMap::default();
-            for tiles in self.settlements.territory.values() {
+            for tiles in self.settlements.territory().values() {
                 for &tile in tiles {
                     *tile_claim_count.entry(tile).or_insert(0) += 1;
                 }
@@ -82,7 +82,7 @@ impl Simulation {
                 .map(|((x, y), _)| [x, y])
                 .collect();
             self.wire.cached_territory = serde_json::json!({
-                "claimed": self.settlements.territory.iter()
+                "claimed": self.settlements.territory().iter()
                     .map(|(lid, tiles)| {
                         let pts: Vec<[i32;2]> = tiles.iter().map(|&(x,y)| [x,y]).collect();
                         json!({"lid": lid, "tiles": pts})
@@ -118,10 +118,10 @@ impl Simulation {
             include_terrain,
         );
         if let Some(roads) = grid_json.roads.as_mut() {
-            let mut grades = self.transport.road_net.grades();
+            let mut grades = self.transport.roads().grades();
             // Give the plaza and residential streets their local surface, even
             // when another tribe has taken the world into a later era.
-            for town in self.settlements.towns.iter().filter(|t| t.planned) {
+            for town in self.settlements.towns().iter().filter(|t| t.planned) {
                 let era = self.era(town.lineage.as_str());
                 let surface = if era >= crate::sim::tribes::eras::Era::Modern {
                     3
@@ -260,12 +260,12 @@ impl Simulation {
         if let Some(obj) = payload.as_object_mut() {
             let moored: Vec<((i32, i32), &str)> = self
                 .transport
-                .vehicles
+                .vehicles()
                 .iter()
                 .filter_map(|v| v.harbour.map(|h| (h, v.owner_lineage.as_str())))
                 .collect();
-            let mut piers = crate::sim::transport::ports::piers_at_each(self, &moored).into_iter();
-            obj.insert("vehicles".into(), serde_json::Value::Array(self.transport.vehicles.iter().map(|v| json!({
+            let mut piers = crate::sim::transport::harbours::piers_at_each(self, &moored).into_iter();
+            obj.insert("vehicles".into(), serde_json::Value::Array(self.transport.vehicles().iter().map(|v| json!({
                 "id": v.id, "kind": v.kind.name(), "x": v.x, "y": v.y,
                 "rider_id": v.occupants.first(), "building": self.tick_count < v.ready_tick && !v.occupants.is_empty() && v.rail_line.is_none(),
                 // The owner's era picks the hull the boat is drawn with; cargo is the goods on deck.
@@ -319,14 +319,15 @@ impl Simulation {
             // Prayers are the player's to-do list; they must never lag.
             let now = self.tick_count;
             let prayers: Vec<serde_json::Value> = self
-                .divine.prayers
+                .divine
+                .prayers()
                 .active
                 .iter()
                 .map(|p| {
                     json!({
                         "id": p.id,
                         "lineage_id": p.lineage,
-                        "tribe": self.tribes.lineage_names.get(p.lineage.as_str()).cloned().unwrap_or_default(),
+                        "tribe": self.tribes.names().get(p.lineage.as_str()).cloned().unwrap_or_default(),
                         "kind": p.kind.name(),
                         "x": p.x,
                         "y": p.y,
@@ -339,17 +340,17 @@ impl Simulation {
             obj.insert(
                 "faith".to_string(),
                 json!({
-                    "by_lineage": self.divine.prayers.faith,
-                    "encounters":self.divine.prayers.encounters,
-                    "answered": self.divine.prayers.answered,
-                    "forsaken": self.divine.prayers.forsaken,
-                    "blessed": self.divine.prayers.blessed_until.iter().filter(|(_, &t)| now < t).map(|(l, _)| l).collect::<Vec<_>>(),
-                    "despairing": self.divine.prayers.despair_until.iter().filter(|(_, &t)| now < t).map(|(l, _)| l).collect::<Vec<_>>(),
+                    "by_lineage": self.divine.prayers().faith,
+                    "encounters":self.divine.prayers().encounters,
+                    "answered": self.divine.prayers().answered,
+                    "forsaken": self.divine.prayers().forsaken,
+                    "blessed": self.divine.prayers().blessed_until.iter().filter(|(_, &t)| now < t).map(|(l, _)| l).collect::<Vec<_>>(),
+                    "despairing": self.divine.prayers().despair_until.iter().filter(|(_, &t)| now < t).map(|(l, _)| l).collect::<Vec<_>>(),
                 }),
             );
             // Each tribe's recent dead by cause, so the player can see why it shrinks.
             let mut losses = serde_json::Map::new();
-            for (lineage, deaths) in &self.tribes.recent_deaths {
+            for (lineage, deaths) in self.divine.recent_deaths() {
                 let mut by_cause = serde_json::Map::new();
                 for &(at, cause) in deaths {
                     if now.saturating_sub(at) <= crate::sim::divine::peril::DEATH_WINDOW {
@@ -365,7 +366,7 @@ impl Simulation {
             obj.insert(
                 "wards".to_string(),
                 serde_json::Value::Array(
-                    self.divine.wards
+                    self.divine.wards()
                         .iter()
                         .filter(|w| now < w.until)
                         .map(|w| json!({"x": w.x, "y": w.y, "radius": w.radius, "cast": w.cast, "until": w.until}))
@@ -425,7 +426,7 @@ impl Simulation {
                 ),
             );
             let mut peril: Vec<(&String, &crate::sim::divine::peril::Peril)> =
-                self.tribes.tribe_peril.iter().collect();
+                self.divine.perils().iter().collect();
             peril.sort_by(|a, b| a.0.cmp(b.0));
             obj.insert(
                 "tribes_in_peril".to_string(),
@@ -435,7 +436,7 @@ impl Simulation {
                         .map(|(lineage, p)| {
                             json!({
                                 "lineage_id": lineage,
-                                "tribe": self.tribes.lineage_names.get(lineage).cloned().unwrap_or_default(),
+                                "tribe": self.tribes.names().get(lineage).cloned().unwrap_or_default(),
                                 "population": p.population,
                                 "peak": p.peak,
                                 "cause": p.cause.name(),
@@ -516,9 +517,8 @@ impl Simulation {
                 .map(|o| o.id.as_str())
                 .collect();
             let migrations: Vec<serde_json::Value> = self
-                .farming
-                .land()
-                .migrations
+                .settlements
+                .migrations()
                 .iter()
                 .map(|m| {
                     let path: Vec<i32> = m.path.iter().flat_map(|&[x, y]| [x, y]).collect();
@@ -545,7 +545,7 @@ impl Simulation {
                 (&str, std::collections::BTreeMap<&str, u32>),
             > = crate::hashing::FxHashMap::default();
             for org in self.organisms.iter().filter(|org| org.alive) {
-                for (good, &held) in &org.goods {
+                for (good, &held) in org.belongings.goods() {
                     if held > 0 {
                         let total = by_tribe
                             .entry(org.lineage_id.addr())
@@ -583,7 +583,7 @@ impl Simulation {
             if let Some(obj) = payload.as_object_mut() {
                 let gov_json: Vec<serde_json::Value> = self
                     .tribes
-                    .governments
+                    .governments()
                     .values()
                     .map(|g| {
                         json!({
@@ -618,7 +618,7 @@ impl Simulation {
             if let Some(obj) = payload.as_object_mut() {
                 obj.insert(
                     "world_mods".to_string(),
-                    serde_json::to_value(&self.divine.world_mods.mods).unwrap_or_default(),
+                    serde_json::to_value(&self.divine.mods().mods).unwrap_or_default(),
                 );
                 obj.insert("events".to_string(), serde_json::to_value(&self.events).unwrap());
                 obj.insert(
@@ -647,28 +647,28 @@ impl Simulation {
                 );
                 obj.insert(
                     "goals".to_string(),
-                    serde_json::to_value(self.divine.goals.statuses()).unwrap(),
+                    serde_json::to_value(self.divine.goals().statuses()).unwrap(),
                 );
                 obj.insert(
                     "difficulty".to_string(),
-                    json!(self.divine.goals.difficulty.name()),
+                    json!(self.divine.goals().difficulty.name()),
                 );
-                obj.insert("lost_tick".to_string(), json!(self.divine.goals.lost_tick));
+                obj.insert("lost_tick".to_string(), json!(self.divine.goals().lost_tick));
                 obj.insert("territory".to_string(), self.wire.cached_territory.clone());
                 obj.insert(
                     "lineage_names".to_string(),
-                    serde_json::to_value(&self.tribes.lineage_names).unwrap(),
+                    serde_json::to_value(self.tribes.names()).unwrap(),
                 );
                 obj.insert("lineage_lore".to_string(), lineage_lore(self));
                 // Each tribe's own history, for its card, dead tribes included (see `simulation/tribe_chronicle.rs`).
                 obj.insert("tribe_chronicle".to_string(), tribe_chronicle_payload(self));
                 obj.insert(
                     "lineage_centroid_history".to_string(),
-                    serde_json::to_value(&self.tribes.lineage_centroid_history).unwrap(),
+                    serde_json::to_value(self.tribes.centroids()).unwrap(),
                 );
                 obj.insert(
                     "lineage_homes".to_string(),
-                    serde_json::to_value(&self.tribes.lineage_homes).unwrap(),
+                    serde_json::to_value(self.tribes.homes()).unwrap(),
                 );
                 obj.insert(
                     "current_era".to_string(),
@@ -676,14 +676,14 @@ impl Simulation {
                 );
                 let eras_json: Vec<serde_json::Value> = self
                     .tribes
-                    .lineage_eras
+                    .eras()
                     .iter()
                     .map(|(lid, era)| json!({ "lineage_id": lid, "era_name": era.name() }))
                     .collect();
                 obj.insert("lineage_eras".to_string(), serde_json::Value::Array(eras_json));
                 let branches: std::collections::BTreeMap<&str, &str> = self
                     .tribes
-                    .lineage_branches
+                    .branches()
                     .iter()
                     .filter_map(|(lid, state)| state.branch.map(|b| (lid.as_str(), b.name)))
                     .collect();
@@ -738,12 +738,8 @@ impl Simulation {
                     "lineage_livestock".to_string(),
                     serde_json::Value::Array(livestock),
                 );
-                let mut crime_rows: Vec<(&String, &crate::sim::tribes::crime::CrimeTally)> = self
-                    .tribes
-                    .lineage_crime
-                    .iter()
-                    .filter(|(_, t)| t.thefts > 0)
-                    .collect();
+                let mut crime_rows: Vec<(&String, &crate::sim::tribes::crime::CrimeTally)> =
+                    self.tribes.crime().iter().filter(|(_, t)| t.thefts > 0).collect();
                 crime_rows.sort_by(|a, b| a.0.cmp(b.0));
                 let crime: Vec<serde_json::Value> = crime_rows
                     .into_iter()
@@ -766,12 +762,7 @@ impl Simulation {
                     let mut rows: Vec<(String, u32, u32)> = oldest
                         .into_iter()
                         .map(|(lid, oldest)| {
-                            let lived = self
-                                .tribes
-                                .lineage_generations_reached
-                                .get(&lid)
-                                .copied()
-                                .unwrap_or(oldest);
+                            let lived = self.tribes.generations().get(&lid).copied().unwrap_or(oldest);
                             (lid, oldest, lived.max(oldest))
                         })
                         .collect();
@@ -795,8 +786,7 @@ impl Simulation {
                 }
                 let world_population: usize = lineage_pop.values().sum();
                 let era_progress_json: Vec<serde_json::Value> = self
-                    .tribes.lineage_eras
-                    .iter()
+                    .tribes.eras().iter()
                     .map(|(lid, era)| {
                         let lineage_population = *lineage_pop.get(lid.as_str()).unwrap_or(&0);
                         let discoveries = lineage_discoveries.get(lid.as_str());
@@ -820,8 +810,8 @@ impl Simulation {
                             };
                         let discovery_ready = missing.is_empty();
                         let infrastructure = next.map(|target| self.infrastructure_gaps(*lid,target)).unwrap_or_default();
-                        let elapsed = self.tick_count.saturating_sub(self.tribes.lineage_era_since.get(lid).copied().unwrap_or(self.tick_count));
-                        let progress = self.tribes.historical_eras.get(lid).copied().unwrap_or_default();
+                        let elapsed = self.tick_count.saturating_sub(self.tribes.era_starts().get(lid).copied().unwrap_or(self.tick_count));
+                        let progress = self.tribes.historical_eras().get(lid).copied().unwrap_or_default();
                         let recovering = self.recovering_era(*lid, *era);
                         let remaining = if recovering {
                             crate::sim::config::SEASON_LENGTH.saturating_sub(elapsed)
@@ -930,7 +920,7 @@ impl Simulation {
                 );
                 let towns_json: Vec<serde_json::Value> = self
                     .settlements
-                    .towns
+                    .towns()
                     .iter()
                     .map(|town| {
                         json!({
@@ -965,7 +955,7 @@ impl Simulation {
                 obj.insert("ruins".to_string(), serde_json::Value::Array(ruins_json));
                 let edges_json: Vec<serde_json::Value> = self
                     .transport
-                    .road_net
+                    .roads()
                     .edges
                     .iter()
                     .filter(|edge| edge.built > 0)
@@ -1112,7 +1102,7 @@ impl Simulation {
 
                 let currencies: crate::hashing::FxHashMap<String, &str> = self
                     .tribes
-                    .lineage_eras
+                    .eras()
                     .iter()
                     .map(|(lid, era)| {
                         (
@@ -1135,18 +1125,18 @@ impl Simulation {
             }
         }
         let buildings_changed =
-            self.settlements.building_state_revision != self.wire.serialized_building_state_revision;
+            self.settlements.building_state_revision() != self.wire.serialized_building_state_revision;
         if include_cold || force_full || buildings_changed {
             {
                 let tick = self.tick_count;
                 payload.set_buildings(
                     self.settlements
-                        .buildings
+                        .buildings()
                         .iter()
                         .map(|b| BuildingJson::new(b, tick))
                         .collect(),
                 );
-                self.wire.serialized_building_state_revision = self.settlements.building_state_revision;
+                self.wire.serialized_building_state_revision = self.settlements.building_state_revision();
             }
         }
         if include_cold
@@ -1231,10 +1221,10 @@ fn lineage_words(
 fn lineage_lore(sim: &Simulation) -> serde_json::Value {
     use crate::sim::tribes::hard_winters::REMEMBERED;
     let mut lore = serde_json::Map::new();
-    for (lineage, skill) in &sim.people.lineage_crafts {
+    for (lineage, skill) in sim.people.lineage_crafts() {
         lore.insert(lineage.clone(), json!({ "craft": skill.name() }));
     }
-    for (lineage, memory) in &sim.tribes.lineage_winter_memory {
+    for (lineage, memory) in sim.tribes.winters() {
         if memory.strength < REMEMBERED {
             continue;
         }
@@ -1248,13 +1238,13 @@ fn lineage_lore(sim: &Simulation) -> serde_json::Value {
         let entry = lore.entry(lineage.clone()).or_insert_with(|| json!({}));
         entry["war_weary"] = json!(war.fallen);
     }
-    for (lineage, customs) in &sim.tribes.lineage_customs {
+    for (lineage, customs) in sim.tribes.customs() {
         if customs.is_empty() {
             continue;
         }
         let entry = lore.entry(lineage.clone()).or_insert_with(|| json!({}));
         entry["customs"] = json!(customs.len());
-        let (favoured, shunned) = crate::sim::tribes::customs::leanings(customs);
+        let (favoured, shunned) = crate::sim::adapters::tribes::leanings(customs);
         if let Some(skill) = favoured {
             entry["favours"] = json!(skill.name());
         }

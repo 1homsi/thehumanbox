@@ -1,5 +1,4 @@
 use super::*;
-pub(crate) use crate::sim::settlements::construction::can_work_on_construction as can_repair;
 
 pub(crate) const DAMAGE_TICK_INTERVAL: u64 = 5;
 pub(crate) const REPAIR_TICK_INTERVAL: u64 = 20;
@@ -123,31 +122,32 @@ impl RepairPlan {
     }
 }
 
-pub(crate) fn pooled_resource_available(sim: &Simulation, lineage: &str, unit: RepairUnit) -> bool {
-    sim.organisms
+pub(crate) fn pooled_resource_available(world: &impl World, lineage: &str, unit: RepairUnit) -> bool {
+    world
+        .people()
         .iter()
-        .filter(|org| org.alive && org.lineage_id == lineage)
+        .filter(|org| org.alive() && org.lineage_id() == lineage)
         .any(|org| match unit {
-            RepairUnit::Wood => org.inv_wood > 0,
-            RepairUnit::Stone => org.inv_stone > 0,
-            RepairUnit::Wealth => org.wealth > 0,
+            RepairUnit::Wood => org.inv_wood() > 0,
+            RepairUnit::Stone => org.inv_stone() > 0,
+            RepairUnit::Wealth => org.wealth() > 0,
         })
 }
 
-pub(crate) fn consume_pooled_resource(sim: &mut Simulation, lineage: &str, unit: RepairUnit) {
-    let org = sim
-        .organisms
+pub(crate) fn consume_pooled_resource(world: &mut impl World, lineage: &str, unit: RepairUnit) {
+    let org = world
+        .people_mut()
         .iter_mut()
-        .filter(|org| org.alive && org.lineage_id == lineage)
+        .filter(|org| org.alive() && org.lineage_id() == lineage)
         .find(|org| match unit {
-            RepairUnit::Wood => org.inv_wood > 0,
-            RepairUnit::Stone => org.inv_stone > 0,
-            RepairUnit::Wealth => org.wealth > 0,
+            RepairUnit::Wood => org.inv_wood() > 0,
+            RepairUnit::Stone => org.inv_stone() > 0,
+            RepairUnit::Wealth => org.wealth() > 0,
         })
         .expect("resource availability checked before repair payment");
     match unit {
-        RepairUnit::Wood => org.inv_wood -= 1,
-        RepairUnit::Stone => org.inv_stone -= 1,
-        RepairUnit::Wealth => org.wealth -= 1,
+        RepairUnit::Wood => org.take_wood(1),
+        RepairUnit::Stone => org.take_stone(1),
+        RepairUnit::Wealth => org.pay(1),
     }
 }

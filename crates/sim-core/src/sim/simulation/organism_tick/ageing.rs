@@ -80,7 +80,6 @@ pub(super) fn body_ageing(o: &mut Organism, on_fire: bool, tick: u64) {
 #[cfg(test)]
 mod health_tests {
     use super::health_feedback;
-    use crate::organism::{organism::Organism, traits::Traits};
 
     #[test]
     fn injury_penalty_outweighs_equal_passive_healing() {
@@ -92,17 +91,7 @@ mod health_tests {
 
     #[test]
     fn injury_lowers_learned_value_of_the_action() {
-        let mut person = Organism::new(
-            "test",
-            "Test".into(),
-            0.0,
-            0.0,
-            0,
-            String::new(),
-            "tribe",
-            5000,
-            Traits::default(),
-        );
+        let mut person = crate::sim::test_support::person("test", "Test", "tribe", (0.0, 0.0), 0, 5000);
         person.learn_transition(
             "injury",
             24,

@@ -117,7 +117,9 @@ fn scholars_literacy_and_institutions_raise_research_capacity() {
 
     for &index in &indices {
         sim.organisms[index].knowledge.set_literacy(0.85);
-        sim.organisms[index].specialty = Some("scholar".into());
+        sim.organisms[index]
+            .belongings
+            .set_specialty(Some("scholar".into()));
     }
     let mut library = Building::new(1, BuildingKind::Library, 5, 5, Some(lineage.to_string()), 1);
     library.condition = 1.0;
@@ -228,7 +230,8 @@ fn era_timeline(
         o.lineage_id = "L".into();
         o.alive = true;
         o.knowledge.set_literacy(literacy);
-        o.specialty = (i % scholar_every == 0).then(|| "scholar".to_string());
+        o.belongings
+            .set_specialty((i % scholar_every == 0).then(|| "scholar".to_string()));
     }
     for o in sim.organisms.iter_mut() {
         for d in ["foraging", "fire", "shelter", "stone_tools"] {
@@ -303,13 +306,8 @@ fn a_modest_tribe_with_a_lab_climbs_every_age_to_the_last() {
 
 mod farming_neighbour_tests {
     use super::*;
-    use crate::sim::settlements::buildings::{Building, BuildingKind};
-
-    fn hut(id: u32, x: i32, y: i32, owner: &str) -> Building {
-        let mut b = Building::new(id, BuildingKind::Hut, x, y, Some(owner.to_string()), 0);
-        b.condition = 1.0;
-        b
-    }
+    use crate::sim::settlements::buildings::Building;
+    use crate::sim::test_support::hut;
 
     fn tribe(lineage: &str, farms: bool) -> (&str, bool) {
         (lineage, farms)
@@ -319,9 +317,9 @@ mod farming_neighbour_tests {
     fn a_tribe_within_reach_of_a_farming_tribe_is_near_farming_and_a_far_one_is_not() {
         let tribes = vec![tribe("a", true), tribe("b", false), tribe("c", false)];
         let buildings = vec![
-            hut(1, 100, 100, "a"),
-            hut(2, 110, 100, "b"),
-            hut(3, 300, 300, "c"),
+            hut(1, 100, 100, "a", 0),
+            hut(2, 110, 100, "b", 0),
+            hut(3, 300, 300, "c", 0),
         ];
         let near = farming_neighbours(&tribes, &buildings);
         assert!(near.contains("b"), "ten tiles from a farming tribe");
@@ -375,7 +373,7 @@ mod farming_neighbour_tests {
                 .map(|id| {
                     let x = next(160) as i32 - 80;
                     let y = next(160) as i32 - 80;
-                    hut(id, x, y, names[next(names.len() as u64) as usize])
+                    hut(id, x, y, names[next(names.len() as u64) as usize], 0)
                 })
                 .collect();
             let near = farming_neighbours(&tribes, &buildings);

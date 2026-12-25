@@ -239,7 +239,7 @@ impl Building {
             },
             rebuilding: ruined && integrity > REBUILD_INTEGRITY,
             repairing: self.is_repairing_at(tick),
-            slip: crate::sim::transport::ports::slip_stage(self.hull_work),
+            slip: super::slip_stage(self.hull_work),
         }
     }
 

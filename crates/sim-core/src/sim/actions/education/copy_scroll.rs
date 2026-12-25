@@ -2,7 +2,7 @@ use super::super::ctx::ActionCtx;
 use crate::sim::simulation::Simulation;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if ctx.org().inv_wood == 0 {
+    if ctx.org().belongings.wood() == 0 {
         return 0.0;
     }
     if !ctx.org().knowledge.discoveries().contains("scroll_writing") {
@@ -13,7 +13,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         return 0.0;
     };
     ctx.sim.copy_book(book);
-    ctx.org_mut().inv_wood -= 1;
+    ctx.org_mut().belongings.take_wood(1);
     ctx.think("making a copy so knowledge can spread");
     ctx.discover("scroll_copying", "copied a scroll to spread knowledge further");
     ctx.event("build", "a scroll is copied to preserve and share knowledge");
@@ -30,19 +30,18 @@ mod tests {
     fn a_book_with_copies_enough_gives_way_to_the_next() {
         let mut sim = Simulation::new(94);
         sim.organisms.truncate(1);
-        sim.settlements.buildings.clear();
+        sim.settlements.buildings_mut().clear();
         let o = &mut sim.organisms[0];
         o.alive = true;
         o.lineage_id = "clan".into();
         (o.x, o.y, o.home_x, o.home_y) = (100.0, 100.0, 100.0, 100.0);
         o.discover("scroll_writing");
-        o.inv_wood = 5;
+        o.belongings.set_wood(5);
         sim.tribes
-            .lineage_eras
-            .insert("clan".into(), crate::sim::tribes::eras::Era::Classical);
+            .enter_era("clan".into(), crate::sim::tribes::eras::Era::Classical);
         let mut library = Building::new(1, BuildingKind::Library, 101, 100, Some("clan".into()), 1);
         library.condition = 1.0;
-        sim.settlements.buildings.push(library);
+        sim.settlements.buildings_mut().push(library);
         sim.write_books(&[0, 0]);
         let spatial = SpatialIndex::build(&sim.organisms, 10);
         let copy = |sim: &mut Simulation| apply(&mut ActionCtx::new(sim, 0, 100, 100, &spatial));
@@ -54,6 +53,6 @@ mod tests {
         );
         sim.culture.set_copies(1, 20);
         assert_eq!(copy(&mut sim), 0.0);
-        assert_eq!(sim.organisms[0].inv_wood, 4, "no wood spent on nothing");
+        assert_eq!(sim.organisms[0].belongings.wood(), 4, "no wood spent on nothing");
     }
 }

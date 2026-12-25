@@ -33,13 +33,11 @@ pub(super) static LOOKAHEAD_TICKS: std::sync::LazyLock<f32> = std::sync::LazyLoc
 
 pub(super) fn lineage_strategy_payload(sim: &Simulation) -> serde_json::Value {
     let active_strategies: HashMap<String, serde_json::Value> = sim
-        .tribes.lineage_strategies
-        .iter()
+        .tribes.strategies().iter()
         .filter(|(_, (_, expires_tick))| *expires_tick > sim.tick_count)
         .map(|(lineage_id, (strategy, expires_tick))| {
             let objective = sim
-                .tribes.lineage_strategy_objectives
-                .get(lineage_id)
+                .tribes.objectives().get(lineage_id)
                 .filter(|objective| objective.strategy == strategy.as_str());
             (
                 lineage_id.clone(),
@@ -67,7 +65,7 @@ pub(super) fn lineage_strategy_payload(sim: &Simulation) -> serde_json::Value {
 /// died out keeps its history too (its last entry is `extinct`), so its card and end summary stay reachable.
 pub(super) fn tribe_chronicle_payload(sim: &Simulation) -> serde_json::Value {
     let mut out = serde_json::Map::new();
-    for (lid, entries) in sim.tribes.tribe_chronicle.tribes() {
+    for (lid, entries) in sim.tribes.chronicle().tribes() {
         let rows: Vec<serde_json::Value> = entries
             .iter()
             .map(|e| {
@@ -105,13 +103,5 @@ pub(super) fn lineage_work_payload(sim: &Simulation) -> serde_json::Value {
 }
 
 pub(super) fn lineage_strategy_history_payload(sim: &Simulation) -> serde_json::Value {
-    serde_json::to_value(
-        sim.tribes
-            .lineage_strategy_history
-            .iter()
-            .rev()
-            .take(20)
-            .collect::<Vec<_>>(),
-    )
-    .unwrap()
+    serde_json::to_value(sim.tribes.campaigns().iter().rev().take(20).collect::<Vec<_>>()).unwrap()
 }

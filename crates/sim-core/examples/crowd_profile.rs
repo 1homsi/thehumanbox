@@ -52,13 +52,15 @@ fn main() {
                 "priest",
                 "engineer",
             ];
-            person.specialty = Some(SPECIALTIES[i % SPECIALTIES.len()].to_string());
-            person.is_leader = i % 20 == 0;
+            person
+                .belongings
+                .set_specialty(Some(SPECIALTIES[i % SPECIALTIES.len()].to_string()));
+            person.office.lead(i % 20 == 0);
             person.knowledge.set_literacy(1.0);
-            person.inv_food = 4;
-            person.inv_wood = 4;
-            person.inv_stone = 4;
-            person.wealth = 100;
+            person.belongings.set_food(4);
+            person.belongings.set_wood(4);
+            person.belongings.set_stone(4);
+            person.belongings.set_wealth(100);
             person.knowledge.discoveries_mut().extend(
                 [
                     "shelter",
@@ -103,7 +105,7 @@ fn main() {
             BuildingKind::ResearchLab,
         ];
         eprintln!("stress fixture: {building_count} completed buildings, information-era lineages");
-        sim.settlements.buildings.clear();
+        sim.settlements.buildings_mut().clear();
         for i in 0..building_count {
             let mut building = Building::new(
                 i as u32 + 1,
@@ -114,13 +116,11 @@ fn main() {
                 0,
             );
             building.condition = 1.0;
-            sim.settlements.buildings.push(building);
+            sim.settlements.buildings_mut().push(building);
         }
-        sim.settlements.next_building_id = building_count as u32 + 1;
+        *sim.settlements.next_building_id_mut() = building_count as u32 + 1;
         for i in 0..20 {
-            sim.tribes
-                .lineage_eras
-                .insert(format!("clan-{i}").into(), Era::Information);
+            sim.tribes.enter_era(format!("clan-{i}").into(), Era::Information);
         }
     }
     if let Some(animal_count) = animal_count {

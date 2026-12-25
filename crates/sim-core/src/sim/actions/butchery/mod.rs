@@ -46,7 +46,7 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
     let Some(output) = output_key(action) else {
         return 0.0;
     };
-    if ctx.org().tools.get(output).copied().unwrap_or(0) >= OUTPUT_CAP {
+    if ctx.org().belongings.tools().get(output).copied().unwrap_or(0) >= OUTPUT_CAP {
         return 0.0;
     }
 

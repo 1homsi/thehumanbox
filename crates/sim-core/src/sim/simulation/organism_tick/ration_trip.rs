@@ -11,12 +11,12 @@ impl Simulation {
         let o = &self.organisms[idx];
         if !o.alive
             || o.energy >= 0.28
-            || o.inv_food != 0
+            || o.belongings.food() != 0
             || self.season() != "scarcity"
             || o.has_tool("winter_provisions")
             || o.hydration < 0.24
             || o.water_ticks > 0
-            || o.mounted_vehicle.is_some()
+            || o.travel.mounted_vehicle().is_some()
             || o.directive_until > self.tick_count
             || o.journey.is_some()
             || o.fear_level >= 0.6
@@ -36,7 +36,7 @@ impl Simulation {
             return None;
         }
         let mut best = None;
-        self.settlements.buildings.visit_near(x, y, REACH + 4, |i, b| {
+        self.settlements.buildings().visit_near(x, y, REACH + 4, |i, b| {
             if b.kind != BuildingKind::Granary
                 || !b.is_operational()
                 || b.stock == 0
@@ -88,9 +88,9 @@ impl Simulation {
         let Some((i, EAT)) = self.winter_ration_step(idx) else {
             return false;
         };
-        self.settlements.buildings[i].stock -= 1;
+        self.settlements.buildings_mut()[i].stock -= 1;
         let o = &mut self.organisms[idx];
-        o.inv_food = 1;
+        o.belongings.set_food(1);
         super::super::helpers::eat_reserve(o);
         o.think("eating winter grain at the granary", self.tick_count);
         true
@@ -106,12 +106,8 @@ mod tests {
     fn village() -> Simulation {
         let mut s = Simulation::new(81);
         s.tick_count = 2 * SEASON_LENGTH + 100;
-        s.settlements.buildings.clear();
-        for x in 98..=122 {
-            for y in 98..=104 {
-                s.grid.set(x, y, Tile::Grass);
-            }
-        }
+        s.settlements.buildings_mut().clear();
+        crate::sim::test_support::grass_patch(&mut s.grid, 98..=122, 98..=104);
         for o in s.organisms.iter_mut().take(2) {
             o.age = o.max_age / 2;
             o.lineage_id = "oak".into();
@@ -119,13 +115,13 @@ mod tests {
             o.y = 100.;
             o.energy = 0.2;
             o.hydration = 0.8;
-            o.inv_food = 0;
+            o.belongings.set_food(0);
             o.fear_level = 0.;
         }
         let mut b = Building::new(17, BuildingKind::Granary, 115, 100, Some("oak".into()), 0);
         b.condition = 1.;
         b.stock = 1;
-        s.settlements.buildings.push(b);
+        s.settlements.buildings_mut().push(b);
         s
     }
 
@@ -137,7 +133,7 @@ mod tests {
             let (_, action) = s.winter_ration_step(0).unwrap();
             assert_eq!(DIRECTIONS[action], (1, 0));
             s.organisms[0].x += 1.;
-            assert_eq!(s.settlements.buildings[0].stock, 1);
+            assert_eq!(s.settlements.buildings()[0].stock, 1);
         }
         let mut raced = village();
         let mut choice = decide::choice_of("winter_ration", raced.winter_ration_step(0).unwrap().1);
@@ -152,9 +148,9 @@ mod tests {
         assert!(!s.collect_winter_ration(0));
         assert!(!s.collect_winter_ration(1));
         assert_eq!(s.organisms[0].energy, 0.5);
-        assert_eq!(s.organisms[0].inv_food, 0);
+        assert_eq!(s.organisms[0].belongings.food(), 0);
         assert_eq!(s.organisms[1].energy, 0.2);
-        assert_eq!(s.settlements.buildings[0].stock, 0);
+        assert_eq!(s.settlements.buildings()[0].stock, 0);
     }
 
     #[test]
@@ -167,10 +163,10 @@ mod tests {
         s.grid.set(110, 100, Tile::Grass);
         s.organisms[0].give_tool("winter_provisions");
         assert_eq!(s.winter_ration_step(0), None);
-        s.organisms[0].tools.clear();
-        s.settlements.buildings[0].damage = 1.;
+        s.organisms[0].belongings.tools_mut().clear();
+        s.settlements.buildings_mut()[0].damage = 1.;
         assert_eq!(s.winter_ration_step(0), None);
-        s.settlements.buildings[0].damage = 0.;
+        s.settlements.buildings_mut()[0].damage = 0.;
         s.organisms[0].lineage_id = "elm".into();
         assert_eq!(s.winter_ration_step(0), None);
         s.organisms[0].lineage_id = "oak".into();

@@ -1,27 +1,25 @@
 use crate::hashing::FxHashMap as HashMap;
 use crate::organism::organism::Hot;
-use crate::sim::nature::world_events::push_event;
 use crate::sim::people::age_stage::AgeStage;
+use crate::sim::people::ports::*;
 use crate::sim::people::specialty::Specialty;
-use crate::sim::settlements::buildings::BuildingKind;
-use crate::sim::settlements::construction::*;
-use crate::sim::simulation::Simulation;
-use crate::sim::tribes::eras::Era;
 use rand::RngExt;
 
-pub(crate) fn tick_age_stages(sim: &mut Simulation) {
+pub(crate) fn tick_age_stages(world: &mut impl World) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
-    let tick = sim.tick_count;
-    for i in 0..sim.organisms.len() {
-        if !sim.organisms[i].alive {
+    let tick = world.now();
+    for i in 0..world.people().len() {
+        if !world.people()[i].alive {
             continue;
         }
-        if sim.organisms[i].age_stage() == AgeStage::Teen
-            && !sim.organisms[i].attributes.contains("left_home")
+        if world.people()[i].age_stage() == AgeStage::Teen
+            && !world.people()[i].attributes.contains("left_home")
         {
             let drift = 70.0;
-            let dx = sim.rng.random_range(-drift..=drift) * 0.5 + sim.rng.random_range(-drift..=drift) * 0.5;
-            let dy = sim.rng.random_range(-drift..=drift) * 0.5 + sim.rng.random_range(-drift..=drift) * 0.5;
+            let dx = world.rng().random_range(-drift..=drift) * 0.5
+                + world.rng().random_range(-drift..=drift) * 0.5;
+            let dy = world.rng().random_range(-drift..=drift) * 0.5
+                + world.rng().random_range(-drift..=drift) * 0.5;
             let reflect = |mut v: f32, max: f32| {
                 if v < 0.0 {
                     v = -v;
@@ -31,9 +29,9 @@ pub(crate) fn tick_age_stages(sim: &mut Simulation) {
                 }
                 v.clamp(0.0, max)
             };
-            let org = &mut sim.organisms[i];
-            org.home_x = reflect(org.home_x + dx, (crate::world::grid::WIDTH - 1) as f32);
-            org.home_y = reflect(org.home_y + dy, (crate::world::grid::HEIGHT - 1) as f32);
+            let org = &mut world.people_mut()[i];
+            org.home_x = reflect(org.home_x + dx, (WIDTH - 1) as f32);
+            org.home_y = reflect(org.home_y + dy, (HEIGHT - 1) as f32);
             org.attributes.insert("left_home".to_string());
             org.log_life(
                 tick,
@@ -51,13 +49,13 @@ pub(crate) fn tick_age_stages(sim: &mut Simulation) {
             );
         }
     }
-    for org in sim.organisms.iter_mut() {
+    for org in world.people_mut().iter_mut() {
         if !org.alive {
             continue;
         }
         let stage = org.age_stage();
-        if stage == AgeStage::Elder && !org.is_elder {
-            org.is_elder = true;
+        if stage == AgeStage::Elder && !org.is_elder() {
+            org.become_elder();
             org.memories.insert(
                 MemoryEntry::new(
                     MemoryKind::Fact,
@@ -71,10 +69,10 @@ pub(crate) fn tick_age_stages(sim: &mut Simulation) {
         }
     }
 
-    let new_elders: Vec<(String, Option<String>)> = sim
-        .organisms
+    let new_elders: Vec<(String, Option<String>)> = world
+        .people()
         .iter()
-        .filter(|o| o.alive && o.is_elder && o.attributes.contains("milestone:elder_headline:pending"))
+        .filter(|o| o.alive && o.is_elder() && o.attributes.contains("milestone:elder_headline:pending"))
         .map(|o| {
             let testimony = o
                 .memories
@@ -90,7 +88,7 @@ pub(crate) fn tick_age_stages(sim: &mut Simulation) {
             (o.name.clone(), testimony)
         })
         .collect();
-    for o in sim.organisms.iter_mut() {
+    for o in world.people_mut().iter_mut() {
         if o.attributes.remove("milestone:elder_headline:pending") {
             let _ = o;
         }
@@ -100,13 +98,20 @@ pub(crate) fn tick_age_stages(sim: &mut Simulation) {
             Some(t) => format!("{} became an elder, carrying: \"{}\"", name, t),
             None => format!("{} became an elder among the people", name),
         };
-        sim.add_headline((tick, line));
+        world.headline(line);
     }
-    for org in sim.organisms.iter_mut() {
+    for i in 0..world.people().len() {
+        let org = &world.people()[i];
         if !org.alive {
             continue;
         }
         let stage = org.age_stage();
+        let story = if stage == AgeStage::Teen && !org.attributes.contains("milestone:teen") {
+            world.sky_story(&org.lineage_id, org.birth_tick)
+        } else {
+            None
+        };
+        let org = &mut world.people_mut()[i];
         if stage == AgeStage::Elder
             && !org.attributes.contains("milestone:elder_headline:fired")
             && !org.attributes.contains("milestone:elder_headline:pending")
@@ -131,13 +136,7 @@ pub(crate) fn tick_age_stages(sim: &mut Simulation) {
         }
         if stage == AgeStage::Teen && !org.attributes.contains("milestone:teen") {
             // Only stories older than the listener count as inherited memories.
-            if let Some((_, kind)) = sim
-                .divine
-                .prayers
-                .encounters
-                .get(org.lineage_id.as_str())
-                .and_then(|stories| stories.iter().find(|(when, _)| *when < org.birth_tick))
-            {
+            if let Some(kind) = story {
                 let (story, trust) = match kind.as_str() {
                     "harm" => ("the elders say the sky brought us pain", -0.12),
                     "forsaken" => ("our elders prayed once and heard nothing", -0.05),
@@ -150,8 +149,7 @@ pub(crate) fn tick_age_stages(sim: &mut Simulation) {
                 } else {
                     trust
                 };
-                org.heritage
-                    .devotion((org.heritage.piety() + change).clamp(0., 1.));
+                org.set_piety((org.piety() + change).clamp(0., 1.));
                 org.memories.insert(
                     MemoryEntry::new(MemoryKind::Fact, story, tick)
                         .with_salience(0.85)
@@ -207,42 +205,31 @@ pub(crate) fn workshop_pull(kind: BuildingKind) -> Option<Specialty> {
     })
 }
 
-fn travelling_for_work(land: &crate::sim::farming::land_memory::LandMemory, id: &str) -> bool {
-    land.migrations.iter().any(|m| {
-        m.cause == crate::sim::settlements::migration::MigrationCause::Work
-            && m.members.iter().any(|member| member == id)
-    })
-}
-
 /// Fill missing essential trades before routine apprenticeships. Leave the
 /// specialty empty for independent adults so they can still take up a trade.
-fn staff_projects(sim: &mut Simulation) {
+fn staff_projects(world: &mut impl World) {
     use crate::organism::skills::{Skill, HANDY, SKILLED};
     // A practising healer can qualify once the town has medical training.
-    for o in &mut sim.organisms {
-        if o.specialty.as_deref() == Some("healer")
-            && can_work_on_construction(o)
+    for i in 0..world.people().len() {
+        let o = &world.people()[i];
+        if o.specialty() == Some("healer")
+            && o.can_build()
             && o.aspiration != "wanderer"
             && o.skills.level(Skill::Healing) >= SKILLED
-            && sim
-                .tribes
-                .lineage_eras
-                .get(&o.lineage_id)
-                .is_some_and(|era| *era >= Specialty::Doctor.era_unlock())
+            && world
+                .known_era(&o.lineage_id)
+                .is_some_and(|era| era >= Specialty::Doctor.era_unlock())
         {
-            o.specialty = Some("doctor".into());
-            o.think("I can finally practise as a doctor", sim.tick_count);
-            push_event(
-                &mut sim.events,
-                sim.tick_count,
-                "specialty",
-                &o.name,
-                "qualified as a doctor through practice",
-            );
+            let name = o.name.clone();
+            let now = world.now();
+            let o = &mut world.people_mut()[i];
+            o.set_specialty(Some("doctor".into()));
+            o.think("I can finally practise as a doctor", now);
+            world.event("specialty", &name, "qualified as a doctor through practice");
         }
     }
     let mut needs = HashMap::<_, (bool, bool)>::default();
-    for b in &sim.settlements.buildings {
+    for b in world.buildings() {
         let Some(owner) = b.owner_lineage else { continue };
         if !b.decorative && !b.is_complete() && !b.is_ruined() {
             needs.entry(owner).or_default().0 = true;
@@ -252,20 +239,16 @@ fn staff_projects(sim: &mut Simulation) {
             needs.entry(owner).or_default().1 = true;
         }
     }
-    for o in sim
-        .organisms
-        .iter()
-        .filter(|o| o.alive && o.sickness.infection() > 0.2)
-    {
+    for o in world.people().iter().filter(|o| o.alive && o.infection() > 0.2) {
         needs.entry(o.lineage_id).or_default().1 = true;
     }
-    for o in sim
-        .organisms
+    for o in world
+        .people()
         .iter()
         .filter(|o| o.alive && o.age_stage() == AgeStage::Adult)
     {
         if let Some((build, care)) = needs.get_mut(&o.lineage_id) {
-            match o.specialty.as_deref() {
+            match o.specialty() {
                 Some("builder" | "carpenter" | "mason" | "engineer") => *build = false,
                 Some("doctor" | "healer") => *care = false,
                 _ => {}
@@ -274,37 +257,33 @@ fn staff_projects(sim: &mut Simulation) {
     }
     // Offer vacancies to independent adults first.
     for retrain in [false, true] {
-        for o in &mut sim.organisms {
-            if o.specialty.is_some() != retrain
-                || travelling_for_work(sim.farming.land(), o.id.as_str())
+        for i in 0..world.people().len() {
+            let o = &world.people()[i];
+            if o.specialty().is_some() != retrain
+                || world.travelling_for_work(o.id.as_str())
                 || o.aspiration == "wanderer"
-                || !can_work_on_construction(o)
+                || !o.can_build()
             {
                 continue;
             }
             let Some((build, care)) = needs.get_mut(&o.lineage_id) else {
                 continue;
             };
-            let era = sim
-                .tribes
-                .lineage_eras
-                .get(&o.lineage_id)
-                .copied()
-                .unwrap_or(Era::PreStone);
+            let era = world.known_era(&o.lineage_id).unwrap_or(Era::PreStone);
             if era < Era::Stone {
                 continue;
             }
             // Protect essential workers and let a second trade grow out of practice.
             if retrain
                 && matches!(
-                    o.specialty.as_deref(),
+                    o.specialty(),
                     Some("builder" | "carpenter" | "mason" | "engineer" | "doctor" | "healer")
                 )
             {
                 continue;
             }
             let willing = |skill| !o.skills.dreads(skill) && (!retrain || o.skills.level(skill) >= HANDY);
-            let job = if *care && willing(Skill::Healing) && o.sickness.infection() < 0.1 && o.health > 0.4 {
+            let job = if *care && willing(Skill::Healing) && o.infection() < 0.1 && o.health > 0.4 {
                 *care = false;
                 if era >= Specialty::Doctor.era_unlock() {
                     Specialty::Doctor
@@ -317,29 +296,30 @@ fn staff_projects(sim: &mut Simulation) {
             } else {
                 continue;
             };
-            let story = match o.specialty.replace(job.name().to_owned()) {
+            let name = o.name.clone();
+            let o = &mut world.people_mut()[i];
+            let old = o.specialty().map(str::to_owned);
+            o.set_specialty(Some(job.name().to_owned()));
+            let story = match old {
                 Some(old) => format!("left work as a {old} to become a {} for the town", job.name()),
                 None => format!("became a {}", job.name()),
             };
-            push_event(&mut sim.events, sim.tick_count, "specialty", &o.name, &story);
+            world.event("specialty", &name, &story);
         }
     }
 }
 
-pub(crate) fn tick_specialties(sim: &mut Simulation) {
-    staff_projects(sim);
-    let era_map = sim.tribes.lineage_eras.clone();
+pub(crate) fn tick_specialties(world: &mut impl World) {
+    staff_projects(world);
 
-    let workshops: Vec<(f32, f32, Option<String>, Specialty)> = sim
-        .settlements
-        .buildings
-        .iter()
+    let workshops: Vec<(f32, f32, Option<String>, Specialty)> = world
+        .buildings()
         .filter_map(|b| {
             if !b.is_operational() {
                 return None;
             }
             let s = workshop_pull(b.kind)?;
-            let (fw, fh) = b.kind.footprint();
+            let (fw, fh) = b.footprint();
             let bx = b.x as f32 + fw as f32 / 2.0;
             let by = b.y as f32 + fh as f32 / 2.0;
             Some((bx, by, b.owner_lineage.map(String::from), s))
@@ -347,16 +327,16 @@ pub(crate) fn tick_specialties(sim: &mut Simulation) {
         .collect();
 
     type OrgTraitRow = (usize, f32, f32, f32, f32, f32, String, bool);
-    let traits_clone: Vec<OrgTraitRow> = sim
-        .organisms
+    let traits_clone: Vec<OrgTraitRow> = world
+        .people()
         .iter()
         .enumerate()
         .filter_map(|(i, o)| {
             if o.alive
                 && o.age_stage() == AgeStage::Adult
-                && o.specialty.is_none()
+                && o.specialty().is_none()
                 && o.aspiration != "wanderer"
-                && !travelling_for_work(sim.farming.land(), o.id.as_str())
+                && !world.travelling_for_work(o.id.as_str())
             {
                 Some((
                     i,
@@ -366,7 +346,7 @@ pub(crate) fn tick_specialties(sim: &mut Simulation) {
                     o.traits.aggression,
                     o.traits.social_tendency,
                     o.lineage_id.to_string(),
-                    o.knowledge.discoveries().has(Hot::Writing),
+                    o.discoveries().has(Hot::Writing),
                 ))
             } else {
                 None
@@ -375,7 +355,7 @@ pub(crate) fn tick_specialties(sim: &mut Simulation) {
         .collect();
 
     for (i, ox, oy, curiosity, aggression, social, lid, has_writing) in traits_clone {
-        let era = era_map.get(lid.as_str()).copied().unwrap_or(Era::PreStone);
+        let era = world.known_era(lid.as_str()).unwrap_or(Era::PreStone);
         let mut nearest_workshop: Option<(f32, Specialty)> = None;
         for (sx, sy, slid, spec) in &workshops {
             if let Some(slid) = slid {
@@ -395,12 +375,10 @@ pub(crate) fn tick_specialties(sim: &mut Simulation) {
         }
 
         if let Some((_, near_spec)) = nearest_workshop {
-            if near_spec.era_unlock() <= era && sim.rng.random::<f32>() < 0.35 {
-                sim.organisms[i].specialty = Some(near_spec.name().to_string());
-                let name = sim.organisms[i].name.clone();
-                push_event(
-                    &mut sim.events,
-                    sim.tick_count,
+            if near_spec.era_unlock() <= era && world.rng().random::<f32>() < 0.35 {
+                world.people_mut()[i].set_specialty(Some(near_spec.name().to_string()));
+                let name = world.people()[i].name.clone();
+                world.event(
                     "specialty",
                     &name,
                     &format!("became a {} (apprenticed near workshop)", near_spec.name()),
@@ -409,23 +387,17 @@ pub(crate) fn tick_specialties(sim: &mut Simulation) {
             }
         }
 
-        if sim.rng.random::<f32>() > 0.06 {
+        if world.rng().random::<f32>() > 0.06 {
             continue;
         }
         let candidates = candidate_specialties(era, curiosity, aggression, social, has_writing);
         if candidates.is_empty() {
             continue;
         }
-        let pick = candidates[sim.rng.random_range(0..candidates.len())];
-        sim.organisms[i].specialty = Some(pick.name().to_string());
-        let name = sim.organisms[i].name.clone();
-        push_event(
-            &mut sim.events,
-            sim.tick_count,
-            "specialty",
-            &name,
-            &format!("became a {}", pick.name()),
-        );
+        let pick = candidates[world.rng().random_range(0..candidates.len())];
+        world.people_mut()[i].set_specialty(Some(pick.name().to_string()));
+        let name = world.people()[i].name.clone();
+        world.event("specialty", &name, &format!("became a {}", pick.name()));
     }
 }
 
@@ -441,60 +413,48 @@ const MERCHANT_DRIFT_FARMERS_KEPT: usize = 4;
 /// People who work a non-essential trade (or none) drift into trade when a
 /// stall, market or other trading building of their tribe stands nearby. Farmers,
 /// hunters and miners keep their work: food and metal come first.
-pub(crate) fn tick_merchant_drift(sim: &mut Simulation) {
-    let anchors: Vec<(f32, f32, String)> = sim
-        .settlements
-        .buildings
-        .iter()
+pub(crate) fn tick_merchant_drift(world: &mut impl World) {
+    let anchors: Vec<(f32, f32, String)> = world
+        .buildings()
         .filter(|b| {
-            let stall =
-                b.decorative && b.kind == crate::sim::settlements::buildings::BuildingKind::MarketStall;
-            (b.is_operational() || stall)
-                && b.kind.function() == crate::sim::settlements::buildings::BuildingFunction::Trade
+            let stall = b.decorative && b.kind == BuildingKind::MarketStall;
+            (b.is_operational() || stall) && b.market
         })
         .filter_map(|b| {
             let lid = b.owner_lineage.map(String::from)?;
-            let (fw, fh) = b.kind.footprint();
+            let (fw, fh) = b.footprint();
             Some((b.x as f32 + fw as f32 / 2.0, b.y as f32 + fh as f32 / 2.0, lid))
         })
         .collect();
     // A village (a settlement of tier 1 or more) has its market square at its
     // centre, so its people can take up trade there even before a stall stands.
     let mut anchors = anchors;
-    for settlement in crate::sim::settlements::snapshots::snapshots(sim)
-        .iter()
-        .filter(|settlement| settlement.tier >= 1)
-    {
-        anchors.push((
-            settlement.center[0] as f32,
-            settlement.center[1] as f32,
-            settlement.lineage_id.clone(),
-        ));
+    for (centre, tribe) in world.villages() {
+        anchors.push((centre.0 as f32, centre.1 as f32, tribe));
     }
     if anchors.is_empty() {
         return;
     }
-    let tick = sim.tick_count;
     // Farmers are only drawn into trade where the tribe has food to spare: a
     // tribe keeps at least this many farmers, whatever their social pull.
     let mut farmers: HashMap<String, usize> = HashMap::default();
-    for org in sim
-        .organisms
+    for org in world
+        .people()
         .iter()
-        .filter(|org| org.alive && org.specialty.as_deref() == Some("farmer"))
+        .filter(|org| org.alive && org.specialty() == Some("farmer"))
     {
         *farmers.entry(org.lineage_id.to_string()).or_insert(0) += 1;
     }
-    for i in 0..sim.organisms.len() {
-        let org = &sim.organisms[i];
+    for i in 0..world.people().len() {
+        let org = &world.people()[i];
         if !org.alive
             || org.age_stage() != AgeStage::Adult
-            || travelling_for_work(sim.farming.land(), org.id.as_str())
+            || world.travelling_for_work(org.id.as_str())
             || org.traits.social_tendency < MERCHANT_DRIFT_SOCIAL
         {
             continue;
         }
-        let drifts = match org.specialty.as_deref() {
+        let drifts = match org.specialty() {
             None => true,
             Some("farmer") => {
                 farmers.get(org.lineage_id.as_str()).copied().unwrap_or(0) > MERCHANT_DRIFT_FARMERS_KEPT
@@ -510,23 +470,17 @@ pub(crate) fn tick_merchant_drift(sim: &mut Simulation) {
         let near = anchors.iter().any(|(bx, by, lid)| {
             *lid == org.lineage_id && (org.x - bx).abs() + (org.y - by).abs() <= MERCHANT_DRIFT_REACH
         });
-        if !near || sim.rng.random::<f32>() >= MERCHANT_DRIFT_CHANCE {
+        if !near || world.rng().random::<f32>() >= MERCHANT_DRIFT_CHANCE {
             continue;
         }
-        let name = sim.organisms[i].name.clone();
-        let previous = sim.organisms[i].specialty.clone();
-        sim.organisms[i].specialty = Some("merchant".to_string());
+        let name = world.people()[i].name.clone();
+        let previous = world.people()[i].specialty().map(str::to_owned);
+        world.people_mut()[i].set_specialty(Some("merchant".to_string()));
         let detail = match previous {
             Some(old) => format!("left {old} work to trade"),
             None => "became a merchant".to_string(),
         };
-        push_event(
-            &mut sim.events,
-            tick,
-            "specialty",
-            &name,
-            &format!("{name} {detail} at the market"),
-        );
+        world.event("specialty", &name, &format!("{name} {detail} at the market"));
     }
 }
 
@@ -555,33 +509,33 @@ fn can_study(o: &crate::organism::organism::Organism) -> bool {
         && o.energy >= 0.35
         && o.hydration >= 0.3
         && o.fear_level < 0.5
-        && o.sickness.infection() < 0.5
+        && o.infection() < 0.5
         && o.journey.is_none()
 }
 
 /// Parents introduce trades; trusted adults and elders can also mentor.
 /// A practical lesson requires meeting in person, once per tutor per round.
-pub(crate) fn tick_apprenticeships(sim: &mut Simulation) {
+pub(crate) fn tick_apprenticeships(world: &mut impl World) {
     use crate::organism::skills;
     let mut teaching = std::collections::HashSet::new();
-    let tutors: Vec<_> = sim
-        .organisms
+    let tutors: Vec<_> = world
+        .people()
         .iter()
         .enumerate()
         .filter(|(_, o)| {
-            o.specialty.is_some()
+            o.specialty().is_some()
                 && can_study(o)
                 && matches!(o.age_stage(), AgeStage::Adult | AgeStage::Elder)
         })
         .map(|(i, _)| i)
         .collect();
-    let tick = sim.tick_count;
+    let tick = world.now();
     // Give unplaced learners first choice. Rotate both queues each round so
     // an older sibling cannot permanently monopolize a parent's attention.
     let mut students = [Vec::new(), Vec::new()];
-    for (i, teen) in sim.organisms.iter().enumerate() {
+    for (i, teen) in world.people().iter().enumerate() {
         if teen.age_stage() == AgeStage::Teen && can_study(teen) && teen.aspiration != "wanderer" {
-            students[usize::from(teen.specialty.is_some())].push(i);
+            students[usize::from(teen.specialty().is_some())].push(i);
         }
     }
     for queue in &mut students {
@@ -589,18 +543,18 @@ pub(crate) fn tick_apprenticeships(sim: &mut Simulation) {
         queue.rotate_left(offset);
     }
     for i in students.into_iter().flatten() {
-        let teen = &sim.organisms[i];
+        let teen = &world.people()[i];
         let (tx, ty) = (teen.x, teen.y);
         let parent_id = teen.parent_id.clone();
         let father_id = teen.father_id.clone();
         let mut mentor = None;
         let mut best: Option<(f32, usize)> = None;
-        let continuing = teen.specialty.is_some();
-        if continuing && teen.specialty.as_deref().and_then(apprentice_skill).is_none() {
+        let continuing = teen.specialty().is_some();
+        if continuing && teen.specialty().and_then(apprentice_skill).is_none() {
             continue;
         }
         for &j in &tutors {
-            let k = &sim.organisms[j];
+            let k = &world.people()[j];
             let distance = (k.x - tx).abs() + (k.y - ty).abs();
             if distance > APPRENTICE_REACH || (continuing && distance > 4.) {
                 continue;
@@ -610,12 +564,12 @@ pub(crate) fn tick_apprenticeships(sim: &mut Simulation) {
                 continue;
             }
             if (teaching.contains(&j) && (continuing || !is_parent))
-                || (continuing && k.specialty != teen.specialty)
+                || (continuing && k.specialty() != teen.specialty())
                 || teen.org_trust.get(k.id.as_str()).is_some_and(|&v| v < -0.2)
             {
                 continue;
             }
-            let craft = k.specialty.as_deref().and_then(apprentice_skill);
+            let craft = k.specialty().and_then(apprentice_skill);
             if craft.is_some_and(|skill| teen.skills.dreads(skill)) {
                 continue;
             }
@@ -655,21 +609,16 @@ pub(crate) fn tick_apprenticeships(sim: &mut Simulation) {
         let Some(j) = best.map(|(_, j)| j).or_else(|| mentor.map(|(_, j, _)| j)) else {
             continue;
         };
-        let tutor = &sim.organisms[j];
+        let tutor = &world.people()[j];
         let close = (tutor.x - tx).abs() + (tutor.y - ty).abs() <= 4.;
-        if let Some(skill) = tutor
-            .specialty
-            .as_deref()
-            .and_then(apprentice_skill)
-            .filter(|&skill| {
-                close && !teaching.contains(&j) && tutor.skills.level(skill) > teen.skills.level(skill) + 0.05
-            })
-        {
+        if let Some(skill) = tutor.specialty().and_then(apprentice_skill).filter(|&skill| {
+            close && !teaching.contains(&j) && tutor.skills.level(skill) > teen.skills.level(skill) + 0.05
+        }) {
             teaching.insert(j);
             let before = teen.skills.level(skill);
             let gain = skills::watching_gain(
                 before,
-                sim.organisms[j].skills.level(skill),
+                world.people()[j].skills.level(skill),
                 skills::aptitude(
                     teen.age_stage(),
                     teen.traits.memory_strength,
@@ -677,30 +626,31 @@ pub(crate) fn tick_apprenticeships(sim: &mut Simulation) {
                 ),
             );
             let tutor_id = tutor.id.to_string();
-            sim.organisms[i].skills.set(skill, before + gain);
-            let trust = sim.organisms[i].org_trust.entry(tutor_id).or_default();
+            world.people_mut()[i].skills.set(skill, before + gain);
+            let trust = world.people_mut()[i].org_trust.entry(tutor_id).or_default();
             *trust = (*trust + 0.02).min(1.);
-            sim.organisms[j].think("passing on my trade", tick);
-            sim.people.lessons_watched += 1;
+            world.people_mut()[j].think("passing on my trade", tick);
+            world.life_mut().lessons_watched += 1;
         }
         if continuing {
             continue;
         }
-        let trade = sim.organisms[j].specialty.clone().unwrap_or_default();
-        let parent_name = sim.organisms[j].name.clone();
-        let parent_id = sim.organisms[j].id;
-        let name = sim.organisms[i].name.clone();
-        sim.organisms[i].specialty = Some(trade.clone());
-        sim.organisms[i].log_life_rel(
+        let trade = world.people()[j]
+            .specialty()
+            .map(str::to_owned)
+            .unwrap_or_default();
+        let parent_name = world.people()[j].name.clone();
+        let parent_id = world.people()[j].id;
+        let name = world.people()[i].name.clone();
+        world.people_mut()[i].set_specialty(Some(trade.clone()));
+        world.people_mut()[i].log_life_rel(
             tick,
             "apprenticeship",
             format!("apprenticed to {parent_name} and took up their trade as a {trade}"),
             Some(parent_id.to_string()),
             Some(parent_name.clone()),
         );
-        push_event(
-            &mut sim.events,
-            tick,
+        world.event(
             "specialty",
             &name,
             &format!("{name} apprenticed to {parent_name} as a {trade}"),
@@ -711,10 +661,10 @@ pub(crate) fn tick_apprenticeships(sim: &mut Simulation) {
 /// Assign a long-term life aspiration when an org reaches adulthood.
 /// Once set, persists for the rest of the org's life — drives behaviour
 /// via specialty + Q-reward biases downstream.
-pub(crate) fn tick_aspirations(sim: &mut Simulation) {
-    let now = sim.tick_count;
-    for i in 0..sim.organisms.len() {
-        let o = &sim.organisms[i];
+pub(crate) fn tick_aspirations(world: &mut impl World) {
+    let now = world.now();
+    for i in 0..world.people().len() {
+        let o = &world.people()[i];
         if !o.alive {
             continue;
         }
@@ -735,25 +685,25 @@ pub(crate) fn tick_aspirations(sim: &mut Simulation) {
             "warrior"
         } else if t.social_tendency > 0.68 {
             "connector"
-        } else if t.resilience > 0.65 && o.knowledge.literacy() > 0.30 && t.aggression < 0.35 {
+        } else if t.resilience > 0.65 && o.literacy() > 0.30 && t.aggression < 0.35 {
             "healer"
         } else if t.curiosity > 0.55 && t.aggression < 0.30 && t.social_tendency < 0.55 {
             "artist"
         } else if t.resilience > 0.68 {
             "builder"
-        } else if o.heritage.piety() > 0.4 {
+        } else if o.piety() > 0.4 {
             "devout"
-        } else if o.knowledge.literacy() > 0.35 {
+        } else if o.literacy() > 0.35 {
             "sage"
         } else {
             "provider"
         };
-        let o_mut = &mut sim.organisms[i];
+        let o_mut = &mut world.people_mut()[i];
         o_mut.aspiration = pick.to_string();
         let nm = o_mut.name.clone();
         let aspiration_msg = format!("set their heart on becoming a {}", pick);
         o_mut.log_life(now, "aspiration", aspiration_msg.clone());
-        push_event(&mut sim.events, now, "aspiration", &nm, &aspiration_msg);
+        world.event("aspiration", &nm, &aspiration_msg);
     }
 }
 
@@ -904,14 +854,14 @@ impl NeighborhoodReaders {
     }
 }
 
-pub(crate) fn tick_education(sim: &mut Simulation) {
+pub(crate) fn tick_education(world: &mut impl World) {
     use crate::organism::skills::Skill;
     use crate::sim::cosmos::DAY_LENGTH;
-    let day = sim.tick_count % DAY_LENGTH;
+    let day = world.now() % DAY_LENGTH;
     let class_time = (DAY_LENGTH / 10..DAY_LENGTH * 6 / 10).contains(&day);
     let mut campuses = std::collections::BTreeMap::new();
     if class_time {
-        for b in sim.settlements.buildings.iter() {
+        for b in world.buildings() {
             if !matches!(b.kind, BuildingKind::School | BuildingKind::University)
                 || !b.is_operational()
                 || b.damage >= 0.5
@@ -919,14 +869,14 @@ pub(crate) fn tick_education(sim: &mut Simulation) {
                 continue;
             }
             let Some(owner) = b.owner_lineage else { continue };
-            let (w, h) = b.kind.footprint();
+            let (w, h) = b.footprint();
             let (x, y) = (b.x + i32::from(w) / 2, b.y + i32::from(h) / 2);
-            let staffed = sim.organisms.iter().any(|o| {
+            let staffed = world.people().iter().any(|o| {
                 o.alive
                     && o.lineage_id == owner
-                    && o.sickness.infection() < 0.4
+                    && o.infection() < 0.4
                     && o.age_stage().can_teach()
-                    && matches!(o.specialty.as_deref(), Some("teacher" | "scholar" | "professor"))
+                    && matches!(o.specialty(), Some("teacher" | "scholar" | "professor"))
                     && (o.x as i32 - x).abs() <= 5
                     && (o.y as i32 - y).abs() <= 5
             });
@@ -940,32 +890,34 @@ pub(crate) fn tick_education(sim: &mut Simulation) {
     // before lessons so a new reader cannot teach the same round.
     let mut readers = NeighborhoodReaders::default();
     if class_time {
-        for o in sim.organisms.iter() {
+        for o in world.people().iter() {
             // Basic readers can teach letters even before advanced readers
             // graduate. No lesson can take a pupil past the tutor's level.
-            if o.knowledge.literacy() >= 0.35
+            if o.literacy() >= 0.35
                 && o.age_stage().can_teach()
                 && can_study(o)
                 && o.water_ticks == 0
-                && o.sickness.infection() < 0.4
+                && o.infection() < 0.4
                 && campuses
                     .get(&o.lineage_id)
                     .is_some_and(|sites| sites.iter().any(|s| s.2 == BuildingKind::School))
             {
-                readers.add(o.lineage_id, (o.x, o.y), o.knowledge.literacy());
+                readers.add(o.lineage_id, (o.x, o.y), o.literacy());
             }
         }
     }
-    let tick = sim.tick_count;
+    let tick = world.now();
     let mut graduates: Vec<(String, String)> = Vec::new();
 
-    for org in sim.organisms.iter_mut() {
+    for i in 0..world.people().len() {
+        let era = world.known_era(&world.people()[i].lineage_id);
+        let org = &mut world.people_mut()[i];
         if !org.alive {
             continue;
         }
         let mut school = None;
         let mut university = None;
-        if org.sickness.infection() < 0.4
+        if org.infection() < 0.4
             && org.energy >= 0.35
             && org.hydration >= 0.35
             && org.journey.is_none()
@@ -981,13 +933,12 @@ pub(crate) fn tick_education(sim: &mut Simulation) {
             }
         }
         let studying = university.is_some()
-            && org.knowledge.literacy() >= 0.7
+            && org.literacy() >= 0.7
             && org.age_stage() == AgeStage::Adult
-            && org.knowledge.degrees().len() < 3;
+            && org.degrees().len() < 3;
         if school.is_some() && !studying && org.age_stage() != AgeStage::Infant {
-            org.knowledge.attend_school(300);
-            org.knowledge
-                .practise_reading(if school == Some(true) { 0.09 } else { 0.05 }, 1.0);
+            org.attend_school(300);
+            org.practise_reading(if school == Some(true) { 0.09 } else { 0.05 }, 1.0);
             if matches!(org.age_stage(), AgeStage::Child | AgeStage::Teen) {
                 org.think(
                     if school == Some(true) {
@@ -999,43 +950,35 @@ pub(crate) fn tick_education(sim: &mut Simulation) {
                 );
             }
         } else if !studying
-            && org.knowledge.literacy() < 0.5
+            && org.literacy() < 0.5
             && org.age_stage() != AgeStage::Infant
             && can_study(org)
-            && org.sickness.infection() < 0.4
+            && org.infection() < 0.4
             && org.water_ticks == 0
             && readers
-                .take_lesson(org.lineage_id, (org.x, org.y), org.knowledge.literacy())
+                .take_lesson(org.lineage_id, (org.x, org.y), org.literacy())
                 .is_some_and(|tutor| {
-                    let learned = (org.knowledge.literacy() + 0.035).min(tutor).min(0.5);
-                    org.knowledge.set_literacy(learned);
+                    let learned = (org.literacy() + 0.035).min(tutor).min(0.5);
+                    org.set_literacy(learned);
                     true
                 })
         {
             org.think("practicing reading with a neighbor", tick);
-        } else if org.knowledge.discoveries().has(Hot::Language)
-            || org.knowledge.discoveries().has(Hot::Writing)
-        {
-            let cap = if org.knowledge.discoveries().has(Hot::Writing) {
+        } else if org.discoveries().has(Hot::Language) || org.discoveries().has(Hot::Writing) {
+            let cap = if org.discoveries().has(Hot::Writing) {
                 0.6
             } else {
                 0.35
             };
-            if org.knowledge.literacy() < cap {
-                org.knowledge.practise_reading(0.004, cap);
+            if org.literacy() < cap {
+                org.practise_reading(0.004, cap);
             }
         }
         if studying {
-            org.knowledge
-                .study(if university == Some(true) { 300 } else { 150 });
-            if org.knowledge.university_ticks() >= 1800 {
-                org.knowledge.graduate();
-                let era = sim
-                    .tribes
-                    .lineage_eras
-                    .get(org.lineage_id.as_str())
-                    .copied()
-                    .unwrap_or(Era::Stone);
+            org.study(if university == Some(true) { 300 } else { 150 });
+            if org.university_ticks() >= 1800 {
+                org.graduate();
+                let era = era.unwrap_or(Era::Stone);
                 let deg = pick_degree(era, org);
                 let practice = match deg {
                     "medicine" => Some(Skill::Healing),
@@ -1054,13 +997,7 @@ pub(crate) fn tick_education(sim: &mut Simulation) {
         }
     }
     for (name, deg) in graduates {
-        push_event(
-            &mut sim.events,
-            tick,
-            "graduated",
-            &name,
-            &format!("earned a degree in {}", deg),
-        );
+        world.event("graduated", &name, &format!("earned a degree in {}", deg));
     }
 }
 
@@ -1078,8 +1015,8 @@ fn pick_degree(era: Era, org: &crate::organism::organism::Organism) -> &'static 
     if era >= Era::Modern {
         opts.push("science");
     }
-    opts.retain(|&d| !org.knowledge.degrees().iter().any(|earned| earned == d));
-    let preferred = preferred_subject(org.specialty.as_deref().unwrap_or(&org.aspiration));
+    opts.retain(|&d| !org.degrees().iter().any(|earned| earned == d));
+    let preferred = preferred_subject(org.specialty().unwrap_or(&org.aspiration));
     if opts.contains(&preferred) {
         return preferred;
     }
@@ -1106,404 +1043,9 @@ fn preferred_subject(vocation: &str) -> &'static str {
 }
 
 #[cfg(test)]
-mod education_tests {
-    use super::*;
-    use crate::sim::cosmos::DAY_LENGTH;
-    use crate::sim::settlements::buildings::Building;
-
-    fn campus(kind: BuildingKind) -> Simulation {
-        let mut s = Simulation::new(91);
-        s.organisms.truncate(2);
-        s.settlements.buildings.clear();
-        for o in s.organisms.iter_mut() {
-            o.lineage_id = "oak".into();
-            o.x = 101.;
-            o.y = 101.;
-            o.home_x = 101.;
-            o.home_y = 101.;
-            o.age = 1800;
-            o.max_age = 4000;
-            o.energy = 0.9;
-            o.hydration = 0.9;
-            o.knowledge.set_literacy(0.8);
-            o.specialty = None;
-        }
-        s.organisms[1].specialty = Some("teacher".into());
-        let mut b = Building::new(810, kind, 100, 100, Some("oak".into()), 0);
-        b.condition = 1.;
-        s.settlements.buildings.push(b);
-        s.tribes.lineage_eras.insert("oak".into(), Era::Modern);
-        s.tick_count = DAY_LENGTH / 2;
-        s
-    }
-
-    #[test]
-    fn neighborhood_reading_needs_a_local_reader_and_an_open_school() {
-        let mut s = campus(BuildingKind::School);
-        s.organisms[0].knowledge.set_literacy(0.1);
-        s.organisms[0].x = 120.;
-        s.organisms[1].x = 121.;
-        tick_education(&mut s);
-        assert_eq!(s.organisms[0].knowledge.literacy(), 0.135);
-        assert_eq!(s.organisms[0].knowledge.schooling_ticks(), 0);
-        s.organisms[1].x = 130.;
-        tick_education(&mut s);
-        s.organisms[1].x = 121.;
-        s.settlements.buildings[0].damage = 0.7;
-        tick_education(&mut s);
-        assert!(s.organisms[0].knowledge.literacy() < 0.15);
-        s.settlements.buildings[0].damage = 0.;
-        s.organisms[0].knowledge.set_literacy(0.34);
-        s.organisms[1].knowledge.set_literacy(0.35);
-        tick_education(&mut s);
-        assert_eq!(s.organisms[0].knowledge.literacy(), 0.35);
-        assert_eq!(s.organisms[0].knowledge.schooling_ticks(), 0);
-    }
-
-    #[test]
-    fn pupils_get_the_same_tutor_as_when_every_reader_was_asked() {
-        use rand::{RngExt, SeedableRng};
-        let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(94);
-        let lineages: [crate::intern::Sym; 2] = ["oak".into(), "elm".into()];
-        let mut readers = NeighborhoodReaders::default();
-        // The search as it was: every reader of the tribe in one list.
-        let mut lists = [Vec::new(), Vec::new()];
-        // Whole tiles in a crowd put many pupils exactly at the reach.
-        for _ in 0..400 {
-            let (x, y) = (rng.random_range(0..60) as f32, rng.random_range(0..40) as f32);
-            let (tribe, literacy) = (rng.random_range(0..2usize), rng.random_range(0.35f32..0.6));
-            readers.add(lineages[tribe], (x, y), literacy);
-            lists[tribe].push((x, y, 4u8, literacy));
-        }
-        let (mut taught, mut turned_away) = (0, 0);
-        for _ in 0..3000 {
-            let (x, y) = (rng.random_range(0..60) as f32, rng.random_range(0..40) as f32);
-            let (tribe, literacy) = (rng.random_range(0..2usize), rng.random_range(0.0f32..0.5));
-            let listed = lists[tribe]
-                .iter_mut()
-                .find(|r| r.2 > 0 && r.3 > literacy && (r.0 - x).abs().max((r.1 - y).abs()) <= 4.)
-                .map(|r| {
-                    r.2 -= 1;
-                    r.3
-                });
-            assert_eq!(readers.take_lesson(lineages[tribe], (x, y), literacy), listed);
-            match listed {
-                Some(_) => taught += 1,
-                None => turned_away += 1,
-            }
-        }
-        assert!(
-            taught > 500 && turned_away > 500,
-            "{taught} taught, {turned_away} turned away"
-        );
-    }
-
-    #[test]
-    fn no_credit_at_midnight_during_closure_or_in_a_foreign_school() {
-        let mut s = campus(BuildingKind::School);
-        s.tick_count = DAY_LENGTH;
-        tick_education(&mut s);
-        s.tick_count += DAY_LENGTH / 2;
-        s.settlements.buildings[0].damage = 0.6;
-        tick_education(&mut s);
-        s.settlements.buildings[0].damage = 0.;
-        s.organisms[0].lineage_id = "pine".into();
-        tick_education(&mut s);
-        assert_eq!(s.organisms[0].knowledge.schooling_ticks(), 0);
-        s.organisms[0].lineage_id = "oak".into();
-        s.organisms[0].age = 650;
-        tick_education(&mut s);
-        assert_eq!(s.organisms[0].knowledge.schooling_ticks(), 300);
-        assert!(s.organisms[0].knowledge.literacy() > 0.88);
-    }
-
-    #[test]
-    fn repeated_terms_follow_ambition_then_branch_into_distinct_fields() {
-        use crate::organism::skills::Skill;
-        let mut s = campus(BuildingKind::University);
-        s.organisms[0].aspiration = "healer".into();
-        for day in 0..18 {
-            s.tick_count = DAY_LENGTH * day + DAY_LENGTH / 2;
-            tick_education(&mut s);
-            assert_eq!(s.organisms[0].knowledge.degrees().len(), ((day + 1) / 6) as usize);
-        }
-        let graduate = &s.organisms[0];
-        assert_eq!(graduate.knowledge.degrees()[0], "medicine");
-        assert!(graduate.skills.level(Skill::Healing) > 0.);
-        assert_eq!(
-            graduate
-                .life_log
-                .iter()
-                .filter(|e| e.category == "graduated")
-                .count(),
-            3
-        );
-    }
-}
+#[path = "callings_education_tests.rs"]
+mod education_tests;
 
 #[cfg(test)]
-mod apprentice_tests {
-    use super::*;
-    use crate::organism::organism::Organism;
-    use crate::organism::traits::Traits;
-    use crate::sim::settlements::buildings::Building;
-
-    fn person(id: &str, age: u32, x: f32, y: f32) -> Organism {
-        let mut o = Organism::new(
-            id,
-            id.into(),
-            x,
-            y,
-            0,
-            String::new(),
-            "lin",
-            9000,
-            Traits::default(),
-        );
-        o.alive = true;
-        o.max_age = 10_000;
-        o.age = age;
-        o
-    }
-
-    #[test]
-    fn older_encounters_shape_belief_once_when_coming_of_age() {
-        for (kind, positive) in [("harm", false), ("answered", true)] {
-            let mut sim = Simulation::new(8);
-            sim.tick_count = 10;
-            sim.adjust_faith("lin", 1, kind);
-            let mut teen = person("teen", 3000, 10., 10.);
-            teen.birth_tick = 100;
-            teen.heritage.devotion(0.5);
-            sim.organisms = vec![teen];
-            sim.tick_count = 3100;
-            tick_age_stages(&mut sim);
-            let belief = sim.organisms[0].heritage.piety();
-            assert_ne!(belief, 0.5);
-            assert_eq!(belief > 0.5, positive);
-            tick_age_stages(&mut sim);
-            assert_eq!(sim.organisms[0].heritage.piety(), belief);
-        }
-    }
-
-    #[test]
-    fn a_practised_neighbor_changes_careers_then_qualifies() {
-        use crate::organism::skills::{Skill, HANDY, SKILLED};
-        let mut sim = Simulation::new(3);
-        sim.settlements.buildings.clear();
-        sim.tribes.lineage_eras.insert("lin".into(), Era::Stone);
-        let mut worker = person("neighbor", 6000, 10.0, 10.0);
-        worker.specialty = Some("baker".into());
-        let mut patient = person("patient", 6000, 11.0, 10.0);
-        patient.sickness.set_infection(0.45);
-        patient.aspiration = "wanderer".into();
-        sim.organisms = vec![worker, patient];
-        staff_projects(&mut sim);
-        assert_eq!(sim.organisms[0].specialty.as_deref(), Some("baker"));
-        sim.organisms[0].skills.set(Skill::Healing, HANDY);
-        staff_projects(&mut sim);
-        assert_eq!(sim.organisms[0].specialty.as_deref(), Some("healer"));
-        sim.tribes.lineage_eras.insert("lin".into(), Era::Renaissance);
-        staff_projects(&mut sim);
-        assert_eq!(sim.organisms[0].specialty.as_deref(), Some("healer"));
-        sim.organisms[0].skills.set(Skill::Healing, SKILLED);
-        staff_projects(&mut sim);
-        assert_eq!(sim.organisms[0].specialty.as_deref(), Some("doctor"));
-    }
-
-    #[test]
-    fn a_wanderer_can_stay_independent_even_when_the_clan_needs_staff() {
-        let mut sim = Simulation::new(5);
-        let mut free = person("free", 6000, 10.0, 10.0);
-        free.aspiration = "wanderer".into();
-        sim.organisms = vec![free];
-        sim.tribes.lineage_eras.insert("lin".into(), Era::Stone);
-        sim.settlements.buildings.push(Building::new(
-            1,
-            BuildingKind::House,
-            10,
-            10,
-            Some("lin".into()),
-            0,
-        ));
-        for _ in 0..50 {
-            tick_specialties(&mut sim);
-        }
-        assert!(sim.organisms[0].specialty.is_none());
-    }
-
-    #[test]
-    fn staff_only_missing_trades_and_leave_room_for_free_adults() {
-        let mut sim = Simulation::new(3);
-        sim.settlements.buildings.clear();
-        sim.organisms = (0..4)
-            .map(|i| person(&format!("p{i}"), 6000, 10.0, 10.0))
-            .collect();
-        sim.tribes.lineage_eras.insert("lin".into(), Era::Renaissance);
-        sim.organisms[3].sickness.set_infection(0.4);
-        sim.settlements.buildings.push(Building::new(
-            1,
-            BuildingKind::House,
-            10,
-            10,
-            Some("lin".into()),
-            0,
-        ));
-        staff_projects(&mut sim);
-        staff_projects(&mut sim);
-        assert_eq!(sim.organisms[0].specialty.as_deref(), Some("doctor"));
-        assert_eq!(sim.organisms[1].specialty.as_deref(), Some("builder"));
-        assert!(sim.organisms[2].specialty.is_none());
-    }
-
-    #[test]
-    fn a_teen_takes_up_the_trade_of_a_working_parent_nearby() {
-        let mut sim = Simulation::new(8);
-        sim.organisms.clear();
-        let mut parent = person("parent", 6000, 10.0, 10.0);
-        parent.specialty = Some("baker".into());
-        sim.organisms.push(parent);
-        let mut teen = person("teen", 3000, 14.0, 10.0);
-        teen.parent_id = "parent".into();
-        sim.organisms.push(teen);
-        for _ in 0..200 {
-            tick_apprenticeships(&mut sim);
-            sim.tick_count += 1;
-            if sim.organisms[1].specialty.is_some() {
-                break;
-            }
-        }
-        assert_eq!(sim.organisms[1].specialty.as_deref(), Some("baker"));
-        assert!(sim.organisms[1]
-            .life_log
-            .iter()
-            .any(|e| e.text.contains("apprenticed to parent")));
-    }
-
-    #[test]
-    fn an_elder_teaches_one_local_apprentice_and_defers_to_parents() {
-        use crate::organism::skills::Skill;
-        let mut sim = Simulation::new(8);
-        let mut elder = person("elder", 8000, 10.0, 10.0);
-        elder.specialty = Some("builder".into());
-        elder.skills.set(Skill::Building, 0.9);
-        let mut parent = person("mum", 6000, 17.0, 10.0);
-        parent.specialty = Some("baker".into());
-        let mut child = person("child", 3000, 10.0, 10.0);
-        child.parent_id = "mum".into();
-        sim.organisms = vec![
-            elder,
-            parent,
-            child,
-            person("a", 3000, 11.0, 10.0),
-            person("b", 3000, 12.0, 10.0),
-        ];
-        tick_apprenticeships(&mut sim);
-        assert_eq!(sim.organisms[2].specialty.as_deref(), Some("baker"));
-        assert_eq!(sim.organisms[3].specialty.as_deref(), Some("builder"));
-        assert!(sim.organisms[3].skills.level(Skill::Building) > 0.0);
-        assert!(sim.organisms[4].specialty.is_none());
-    }
-
-    #[test]
-    fn introductions_leave_room_for_a_lesson_and_siblings_take_turns() {
-        use crate::organism::skills::Skill;
-        let mut sim = Simulation::new(8);
-        let mut parent = person("mum", 6000, 10., 10.);
-        parent.specialty = Some("farmer".into());
-        parent.skills.set(Skill::Farming, 0.9);
-        let mut older = person("older", 3000, 11., 10.);
-        older.parent_id = "mum".into();
-        older.specialty = Some("farmer".into());
-        let mut younger = person("younger", 3000, 12., 10.);
-        younger.parent_id = "mum".into();
-        let mut distant = person("distant", 3000, 22., 10.);
-        distant.parent_id = "mum".into();
-        sim.organisms = vec![parent, older, distant, younger];
-        sim.tick_count = 0;
-        tick_apprenticeships(&mut sim);
-        assert_eq!(sim.organisms[2].specialty.as_deref(), Some("farmer"));
-        assert_eq!(sim.organisms[2].skills.level(Skill::Farming), 0.);
-        assert!(sim.organisms[3].skills.level(Skill::Farming) > 0.);
-        assert_eq!(sim.organisms[1].skills.level(Skill::Farming), 0.);
-        assert_eq!(sim.people.lessons_watched, 1);
-        for tick in [120, 240, 360] {
-            sim.tick_count = tick;
-            tick_apprenticeships(&mut sim);
-        }
-        assert!(sim.organisms[1].skills.level(Skill::Farming) > 0.);
-        assert_eq!(sim.people.lessons_watched, 4);
-    }
-
-    #[test]
-    fn practical_lessons_continue_without_repeating_the_life_event() {
-        use crate::organism::skills::Skill;
-        let mut sim = Simulation::new(8);
-        let mut p = person("mum", 6000, 10., 10.);
-        p.specialty = Some("farmer".into());
-        p.skills.set(Skill::Farming, 0.9);
-        let mut t = person("teen", 3000, 19., 10.);
-        t.parent_id = "mum".into();
-        sim.organisms = vec![p, t];
-        tick_apprenticeships(&mut sim);
-        assert_eq!(sim.organisms[1].skills.level(Skill::Farming), 0.);
-        sim.organisms[1].x = 11.;
-        for tick in [120, 240] {
-            sim.tick_count = tick;
-            let before = sim.organisms[1].skills.level(Skill::Farming);
-            tick_apprenticeships(&mut sim);
-            assert!(sim.organisms[1].skills.level(Skill::Farming) > before);
-        }
-        assert_eq!(
-            sim.organisms[1]
-                .life_log
-                .iter()
-                .filter(|e| e.category == "apprenticeship")
-                .count(),
-            1
-        );
-        assert!(sim.organisms[1].org_trust["mum"] > 0.);
-    }
-
-    #[test]
-    fn a_teen_can_decline_a_family_trade_and_choose_a_trusted_neighbor() {
-        use crate::organism::skills::Skill;
-        let mut sim = Simulation::new(9);
-        let mut p = person("mum", 6000, 10., 10.);
-        p.specialty = Some("farmer".into());
-        let mut t = person("teen", 3000, 11., 10.);
-        t.parent_id = "mum".into();
-        t.skills.set_feeling(Skill::Farming, -1.);
-        let mut n = person("neighbor", 6000, 12., 10.);
-        n.specialty = Some("doctor".into());
-        n.skills.set(Skill::Healing, 0.9);
-        sim.organisms = vec![p, t, n];
-        tick_apprenticeships(&mut sim);
-        assert!(sim.organisms[1].specialty.is_none());
-        sim.organisms[1].org_trust.insert("neighbor".into(), 0.6);
-        sim.organisms[2].sickness.set_infection(0.8);
-        tick_apprenticeships(&mut sim);
-        assert!(sim.organisms[1].specialty.is_none());
-        sim.organisms[2].sickness.set_infection(0.);
-        tick_apprenticeships(&mut sim);
-        assert_eq!(sim.organisms[1].specialty.as_deref(), Some("doctor"));
-        assert!(sim.organisms[1].skills.level(Skill::Healing) > 0.);
-    }
-
-    #[test]
-    fn a_parent_out_of_reach_teaches_nobody() {
-        let mut sim = Simulation::new(8);
-        sim.organisms.clear();
-        let mut parent = person("parent", 6000, 10.0, 10.0);
-        parent.specialty = Some("baker".into());
-        sim.organisms.push(parent);
-        let mut teen = person("teen", 3000, 90.0, 90.0);
-        teen.parent_id = "parent".into();
-        sim.organisms.push(teen);
-        for _ in 0..200 {
-            tick_apprenticeships(&mut sim);
-            sim.tick_count += 1;
-        }
-        assert!(sim.organisms[1].specialty.is_none());
-    }
-}
+#[path = "callings_apprentice_tests.rs"]
+mod apprentice_tests;

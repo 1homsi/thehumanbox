@@ -9,17 +9,13 @@ pub mod forecast_weather;
 pub mod listen_to_wind;
 pub mod map_terrain;
 pub mod name_place;
-pub mod observe_clouds;
 pub mod observe_stars;
-pub mod observe_weather;
 pub mod paint_symbol;
 pub mod perform_ritual;
 pub mod pray;
 pub mod read_tracks;
 pub mod recite_lineage;
 pub mod recite_proverb;
-pub mod record_event;
-pub mod sing_anthem;
 pub mod sketch_map;
 pub mod study;
 pub mod study_animal_behaviour;
@@ -35,7 +31,12 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         66 => study::apply(ctx),
         67 => experiment::apply(ctx),
         68 => observe_stars::apply(ctx),
-        69 => observe_weather::apply(ctx),
+        69 => ctx.observe(
+            "reading the weather",
+            "meteorology",
+            "learned to read the sky",
+            0.003,
+        ),
         70 => map_terrain::apply(ctx),
         71 => name_place::apply(ctx),
         72 => tell_story::apply(ctx),
@@ -45,7 +46,12 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         76 => pray::apply(ctx),
         77 => celebrate::apply(ctx),
         78 => feast::apply(ctx),
-        79 => sing_anthem::apply(ctx),
+        79 => ctx.observe(
+            "singing the tribe's song",
+            "anthem",
+            "composed a tribal anthem",
+            0.003,
+        ),
         126 => recite_lineage::apply(ctx),
         127 => tell_creation_myth::apply(ctx),
         128 => sketch_map::apply(ctx),
@@ -58,9 +64,27 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
         135 => recite_proverb::apply(ctx),
         136 => study_animal_behaviour::apply(ctx),
         137 => dream_interpretation::apply(ctx),
-        138 => record_event::apply(ctx),
-        139 => observe_clouds::apply(ctx),
+        138 => ctx.observe(
+            "recording the day's events",
+            "chronicle",
+            "began a chronicle",
+            0.002,
+        ),
+        139 => ctx.observe(
+            "watching the clouds drift",
+            "cloud-lore",
+            "learned cloud signs",
+            0.002,
+        ),
         140 => forecast_weather::apply(ctx),
         _ => 0.0,
+    }
+}
+
+impl ActionCtx<'_> {
+    fn observe(&mut self, thought: &str, discovery: &str, detail: &str, reward: f32) -> f32 {
+        self.think(thought);
+        self.discover(discovery, detail);
+        reward
     }
 }

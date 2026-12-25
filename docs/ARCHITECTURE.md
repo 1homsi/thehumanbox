@@ -45,7 +45,7 @@ private world in WebAssembly, `headless` runs it flat out for measurement.
 ### Domains
 
 Each domain folder holds its rules and its own state. The state is a struct in `state.rs`, kept as a field
-of `Simulation`: `sim.war.battles`, `sim.economy.trades`.
+of `Simulation`: `sim.war`, `sim.economy`.
 
 | Folder | What it covers |
 |---|---|
@@ -66,19 +66,26 @@ of `Simulation`: `sim.war.battles`, `sim.economy.trades`.
 What every domain needs stays directly on `Simulation`: the grid, physics, people, tick count, random
 numbers, events, history and headlines.
 
-Domains are moving to ports and adapters one at a time. `health/` is the first; `ON_PORTS` in
-`crates/sim-core/tests/domains.rs` lists those that are done. A domain on ports:
+Domains reach each other only through ports and adapters. A domain:
 
-- keeps its state private, including what it knows about each person (`health::Sickness`);
-- names nothing outside its own folder;
+- keeps its state private, including what it knows about each person: `health::Sickness`,
+  `economy::Belongings`, `transport::Travel` and the like are fields of `Organism` that only their own domain
+  can look inside;
+- names nothing outside its own folder, apart from a few shared basics (hashing, tiles, the calendar);
 - lists what it needs as traits in its `ports.rs`, in its own words (`Patients`, `Healing`, `Chance`, `News`);
 - takes its own state and those traits, never the whole `Simulation`.
+
+`people/` is the one domain that also names `crate::organism`: the person is its own model. What other
+domains keep on a person it reads through the `Facets` trait.
 
 `sim/adapters/` answers the traits, one file per domain. It is the only place that sees both sides. Ports are
 resolved at compile time, so they cost nothing at run time.
 
-For the domains still to move, changing another domain's state belongs in a method of the domain that owns
-it. The same test counts the direct changes made from outside and fails when a count grows.
+The layers above the domains (`simulation/`, `actions/`, `command/`, `storage/`, `pace/`) put them to work.
+They call a domain's public methods and adapters, never its fields.
+
+`crates/sim-core/tests/domains.rs` checks all of this: it fails when a domain names something outside its
+folder, or when code outside changes a domain's state directly.
 
 ## One tick
 

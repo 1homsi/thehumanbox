@@ -268,10 +268,10 @@ pub fn flag_word(o: &Organism) -> u32 {
     if o.partner_id.is_some() {
         flags |= FLAG_PARTNERED;
     }
-    if o.is_elder {
+    if o.office.is_elder() {
         flags |= FLAG_ELDER;
     }
-    if o.is_leader {
+    if o.office.is_leader() {
         flags |= FLAG_LEADER;
     }
     flags
@@ -308,8 +308,8 @@ mod tests {
         o.sex = Sex::Female;
         o.pregnant = true;
         o.partner_id = Some("mate".into());
-        o.is_elder = true;
-        o.is_leader = false;
+        o.office.serve_as_elder(true);
+        o.office.lead(false);
         o.vx_smooth = 0.25;
         o.vy_smooth = -0.5;
         o

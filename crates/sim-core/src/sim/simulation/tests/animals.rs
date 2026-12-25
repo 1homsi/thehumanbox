@@ -2,15 +2,7 @@
 
 use super::*;
 use crate::math::DetMath;
-
-fn alive_resident_indices(sim: &Simulation) -> FxHashMap<crate::intern::Sym, usize> {
-    sim.organisms
-        .iter()
-        .enumerate()
-        .filter(|(_, resident)| resident.alive)
-        .map(|(index, resident)| (resident.id, index))
-        .collect()
-}
+use crate::sim::test_support::{grass_patch, living_index, person};
 
 #[test]
 fn local_human_queries_preserve_animal_moves_and_rng() {
@@ -18,16 +10,13 @@ fn local_human_queries_preserve_animal_moves_and_rng() {
     flatten_test_area(&mut sim, 50, 50);
     sim.organisms.clear();
     for i in 0..96 {
-        let mut person = Organism::new(
+        let mut person = person(
             format!("person-{i}"),
-            "resident".into(),
-            40.0 + (i * 7 % 30) as f32,
-            40.0 + (i * 11 % 25) as f32,
-            1,
-            String::new(),
+            "resident",
             "lineage-a",
+            (40.0 + (i * 7 % 30) as f32, 40.0 + (i * 11 % 25) as f32),
+            1,
             10_000,
-            crate::organism::traits::Traits::default(),
         );
         person.alive = i % 13 != 0;
         sim.organisms.push(person);
@@ -186,7 +175,7 @@ fn animal_population_does_not_respawn_without_living_adults() {
     let mut sim = Simulation::new(29);
     sim.wildlife.clear_animals();
 
-    let resident_indices = alive_resident_indices(&sim);
+    let resident_indices = living_index(&sim.organisms);
     sim.tick_animals(&resident_indices);
 
     assert_eq!(sim.wildlife.animals().iter().filter(|a| a.alive).count(), 0);
@@ -205,7 +194,7 @@ fn dense_animal_clusters_stop_reproducing() {
     sim.wildlife.start_ids_at(100);
     sim.tick_count = 5_000;
 
-    let resident_indices = alive_resident_indices(&sim);
+    let resident_indices = living_index(&sim.organisms);
     for _ in 0..2_000 {
         sim.tick_animals(&resident_indices);
     }
@@ -222,17 +211,7 @@ fn bonded_dog_still_comforts_living_owner_but_ignores_stale_dead_owner_entry() {
     let mut sim = Simulation::new(0xD06);
     flatten_test_area(&mut sim, 50, 50);
     sim.organisms.clear();
-    let mut owner = Organism::new(
-        "owner",
-        "Owner".into(),
-        51.0,
-        50.0,
-        1,
-        String::new(),
-        "lineage-a",
-        10_000,
-        crate::organism::traits::Traits::default(),
-    );
+    let mut owner = person("owner", "Owner", "lineage-a", (51.0, 50.0), 1, 10_000);
     owner.loneliness = 0.5;
     owner.boredom = 0.5;
     owner.comfort = 0.5;
@@ -242,7 +221,7 @@ fn bonded_dog_still_comforts_living_owner_but_ignores_stale_dead_owner_entry() {
     dog.bonded_org = Some("owner".into());
     sim.wildlife.release(dog);
     sim.tick_count = 100;
-    let resident_indices = alive_resident_indices(&sim);
+    let resident_indices = living_index(&sim.organisms);
 
     sim.tick_animals(&resident_indices);
     assert!((sim.organisms[0].loneliness - 0.496).abs() < 0.0001);
@@ -261,31 +240,18 @@ fn archive_compaction_keeps_bonded_dog_owner_index_valid() {
     flatten_test_area(&mut sim, 50, 50);
     sim.organisms.clear();
     for i in 0..802 {
-        let mut archived = Organism::new(
+        let mut archived = person(
             format!("archived-{i}"),
-            "Archived".into(),
-            20.0,
-            20.0,
-            1,
-            String::new(),
+            "Archived",
             "old-lineage",
+            (20.0, 20.0),
+            1,
             10_000,
-            crate::organism::traits::Traits::default(),
         );
         archived.alive = false;
         sim.organisms.push(archived);
     }
-    let owner = Organism::new(
-        "owner",
-        "Owner".into(),
-        51.0,
-        50.0,
-        1,
-        String::new(),
-        "lineage-a",
-        10_000,
-        crate::organism::traits::Traits::default(),
-    );
+    let owner = person("owner", "Owner", "lineage-a", (51.0, 50.0), 1, 10_000);
     sim.organisms.push(owner);
     sim.wildlife.clear_animals();
     let mut dog = Animal::new(1, 50.0, 50.0, AnimalKind::Dog);
@@ -352,11 +318,7 @@ fn wild_bears_hibernate_through_winter() {
     let mut sim = Simulation::new(12);
     sim.wildlife.clear_animals();
     // A quiet patch of grass far from everyone.
-    for y in 20..30 {
-        for x in 20..30 {
-            sim.grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut sim.grid, 20..30, 20..30);
     sim.organisms
         .retain(|o| (o.x - 25.0).det_hypot(o.y - 25.0) > 60.0);
     sim.wildlife
@@ -437,17 +399,7 @@ fn family_dogs_walk_home_and_sleep_by_the_hearth_at_night() {
     let mut sim = Simulation::new(0xD06);
     flatten_test_area(&mut sim, 50, 50);
     sim.organisms.clear();
-    let mut owner = Organism::new(
-        "owner",
-        "Owner".into(),
-        58.0,
-        56.0,
-        1,
-        String::new(),
-        "lineage-a",
-        10_000,
-        crate::organism::traits::Traits::default(),
-    );
+    let mut owner = person("owner", "Owner", "lineage-a", (58.0, 56.0), 1, 10_000);
     // The owner is out at the edge of the village; the family hearth is at (50, 50).
     owner.home_x = 50.0;
     owner.home_y = 50.0;
@@ -459,7 +411,7 @@ fn family_dogs_walk_home_and_sleep_by_the_hearth_at_night() {
     // Night: the last 30 percent of the day.
     sim.tick_count = 500;
 
-    let resident_indices = alive_resident_indices(&sim);
+    let resident_indices = living_index(&sim.organisms);
     let mut slept = false;
     for _ in 0..80 {
         sim.tick_animals(&resident_indices);
@@ -570,7 +522,7 @@ fn people_kill_an_animal_only_for_a_reason() {
         sim.organisms.truncate(1);
         let o = &mut sim.organisms[0];
         (o.x, o.y, o.age, o.energy) = (100.0, 100.0, 3_000, 0.95);
-        o.inv_food = 0;
+        o.belongings.set_food(0);
         o.give_tool(COAT);
         person(o);
         sim.wildlife.clear_animals();
@@ -582,11 +534,11 @@ fn people_kill_an_animal_only_for_a_reason() {
         }
         sim.wildlife.animals().is_empty()
     };
-    let full = |o: &mut Organism| o.inv_food = 250;
+    let full = |o: &mut Organism| o.belongings.set_food(250);
     let hungry = |o: &mut Organism| o.energy = 0.3;
     let cold = |o: &mut Organism| {
-        o.tools.clear();
-        o.inv_food = 250;
+        o.belongings.tools_mut().clear();
+        o.belongings.set_food(250);
     };
     for beast in [AnimalKind::Wolf, AnimalKind::Bear] {
         assert!(
@@ -631,7 +583,7 @@ fn a_weapon_wears_when_it_brings_down_an_attacking_wolf() {
         (o.age, o.max_age) = (2000, 6000);
         (o.health, o.energy) = (1.0, 0.9);
         o.traits.aggression = 0.9;
-        o.tools.clear();
+        o.belongings.tools_mut().clear();
         assert!(o.receive_gear(Gear::Spear, 0));
         sim.events.clear();
         let mut wolf = Animal::new(90_000 + round, 120.0, 90.0, AnimalKind::Wolf);
@@ -660,7 +612,7 @@ fn a_spear_that_breaks_on_the_first_rabbit_is_no_help_with_the_rest() {
             o.traits.aggression = 0.0;
             o.knowledge.discoveries_mut().clear();
             o.skills = Default::default();
-            o.tools.clear();
+            o.belongings.tools_mut().clear();
             assert!(o.receive_gear(Gear::Spear, worn));
             sim.wildlife.calm_game();
             sim.wildlife.replace_animals(
@@ -671,7 +623,7 @@ fn a_spear_that_breaks_on_the_first_rabbit_is_no_help_with_the_rest() {
             sim.check_animal_catches();
             caught += 12 - sim.wildlife.animals().iter().filter(|a| a.alive).count() as u64;
         }
-        assert_eq!(sim.people.gear_tally.passing[1].landed, caught);
+        assert_eq!(sim.people.gear_tally().passing[1].landed, caught);
         caught
     };
     let (sound, worn_out) = (caught(0), caught(Gear::Spear.uses() - 1));

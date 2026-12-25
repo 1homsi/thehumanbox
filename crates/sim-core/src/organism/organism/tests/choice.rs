@@ -969,7 +969,7 @@ fn an_exhausted_forager_stops_chasing_distant_memories_for_local_roots() {
     o.energy = 0.09;
     o.give_tool("winter_provisions");
     assert_eq!(choose(&o, &grid).1.as_deref(), Some("moving to known food"));
-    o.tools.clear();
+    o.belongings.tools_mut().clear();
     grid.set(52, 50, Tile::Food);
     assert_eq!(choose(&o, &grid).1.as_deref(), Some("moving to food"));
     o.hydration = 0.1;
@@ -1467,8 +1467,8 @@ fn winter_traveler_without_a_meal_takes_nearby_cover_before_dark() {
     use crate::organism::mind::{IntentOp, Purpose};
     let (mut org, mut grid, mut rng) = thinker(Some(((96, 50), Tile::Campfire)));
     org.x = 90.;
-    org.inv_food = 0;
-    org.tools.clear();
+    org.belongings.set_food(0);
+    org.belongings.tools_mut().clear();
     let late = 2 * crate::sim::config::SEASON_LENGTH + 400;
     org.x = 95.;
     let (action, _, mind) = think(&org, &grid, &mut rng, late);
@@ -1477,12 +1477,12 @@ fn winter_traveler_without_a_meal_takes_nearby_cover_before_dark() {
     org.x = 90.;
     let (_, _, mind) = think(&org, &grid, &mut rng, late);
     assert!(matches!(mind,IntentOp::Set(i) if i.purpose==Purpose::Shelter && i.stays && i.target==(96,50)));
-    org.inv_food = 1;
+    org.belongings.set_food(1);
     assert_eq!(
         think(&org, &grid, &mut rng, late).1.as_deref(),
         Some("heading home before dark")
     );
-    org.inv_food = 0;
+    org.belongings.set_food(0);
     org.route.borrow_mut().mark_blocked((96, 50));
     grid.set(90, 58, Tile::Hut);
     let (_, _, mind) = think(&org, &grid, &mut rng, late);

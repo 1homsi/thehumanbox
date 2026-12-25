@@ -862,7 +862,7 @@ impl Simulation {
     /// Runs a command and reports whether it changed the world and what it did.
     pub fn apply_command_reported(&mut self, cmd: Command) -> outcome::CommandOutcome {
         let answers = prayer_answers(&cmd);
-        self.divine.command_report = None;
+        self.divine.take_report();
         let disaster = self.disaster_before(&cmd);
         let applied = self.apply_command_inner(cmd);
         if let (true, Some((x, y))) = (applied, answers.as_ref().and_then(|(_, at)| *at)) {
@@ -883,7 +883,7 @@ impl Simulation {
                 self.answer_prayers(kinds, at);
             }
         }
-        let report = self.divine.command_report.take().unwrap_or(outcome::Report {
+        let report = self.divine.take_report().unwrap_or(outcome::Report {
             code: if applied { "applied" } else { "failed" },
             count: 0,
             name: None,

@@ -59,11 +59,6 @@ use memory::read_self_rss_kb_local;
 pub(crate) type StructureBase = ((i32, i32, usize, usize), Vec<[u16; 3]>);
 
 /// Settlement snapshots and the tick they describe.
-pub(crate) type SettlementSnapshotCache = (
-    u64,
-    std::sync::Arc<Vec<crate::sim::settlements::snapshots::SettlementSnapshot>>,
-);
-
 /// Headlines kept for the player.
 pub(crate) const MAX_HEADLINES: usize = 80;
 

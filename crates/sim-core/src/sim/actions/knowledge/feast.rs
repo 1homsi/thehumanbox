@@ -2,11 +2,11 @@ use super::super::ctx::ActionCtx;
 use crate::world::tiles::Tile;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if !matches!(ctx.tile, Tile::Food) && ctx.org().inv_food == 0 {
+    if !matches!(ctx.tile, Tile::Food) && ctx.org().belongings.food() == 0 {
         return 0.0;
     }
-    if ctx.org().inv_food > 0 {
-        ctx.org_mut().inv_food -= 1;
+    if ctx.org().belongings.food() > 0 {
+        ctx.org_mut().belongings.take_food(1);
     }
     for i in 0..ctx.kin.len() {
         let ki = ctx.kin[i];

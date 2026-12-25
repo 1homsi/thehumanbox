@@ -9,11 +9,11 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
             let (px, py) = (ix + dx, iy + dy);
             if ctx.sim.grid.structure_at(px, py) > 0.2 {
                 ctx.sim.grid.add_structure(px, py, -0.45);
-                ctx.sim.settlements.active_structure_tiles.insert((px, py));
+                ctx.sim.settlements.active_structure_tiles_mut().insert((px, py));
                 if matches!(ctx.sim.grid.get(px, py), Tile::Hut) && ctx.sim.grid.structure_at(px, py) < 0.1 {
                     ctx.sim.grid.set(px, py, Tile::Ash);
                 }
-                ctx.sim.organisms[ctx.idx].inv_wood = ctx.sim.organisms[ctx.idx].inv_wood.saturating_add(1);
+                ctx.sim.organisms[ctx.idx].belongings.add_wood(1);
                 hit = true;
                 break 'pl;
             }

@@ -366,9 +366,9 @@ impl Simulation {
             if !o.alive || (o.x - x).det_hypot(o.y - y) > r {
                 continue;
             }
-            o.inv_food = o.inv_food.saturating_add(5).min(9);
-            o.inv_wood = o.inv_wood.saturating_add(5).min(9);
-            o.inv_stone = o.inv_stone.saturating_add(4).min(9);
+            o.belongings.set_food((o.belongings.food() + 5).min(9));
+            o.belongings.set_wood((o.belongings.wood() + 5).min(9));
+            o.belongings.set_stone((o.belongings.stone() + 4).min(9));
             o.comfort = (o.comfort + 0.2).min(1.0);
             o.think("found a gift from the gods", self.tick_count);
             gifted += 1;

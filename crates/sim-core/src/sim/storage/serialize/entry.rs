@@ -151,7 +151,7 @@ impl Simulation {
     pub(super) fn buildings_value_reference(&self) -> serde_json::Value {
         serde_json::Value::Array(
             self.settlements
-                .buildings
+                .buildings()
                 .iter()
                 .map(|b| {
                     let mut v = json!({
@@ -174,7 +174,7 @@ impl Simulation {
                         "fh": b.kind.footprint().1,
                         "function": format!("{:?}", b.kind.function()).to_lowercase(),
                     });
-                    if let Some(stage) = crate::sim::transport::ports::slip_stage(b.hull_work) {
+                    if let Some(stage) = crate::sim::transport::harbours::slip_stage(b.hull_work) {
                         v["slip"] = json!(stage);
                     }
                     v

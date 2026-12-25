@@ -5,14 +5,7 @@ use crate::math::DetMath;
 use crate::world::grid::{HEIGHT, WIDTH};
 use crate::world::tiles::Tile;
 
-/// Every tile grass, so any snowfall has somewhere to land.
-fn all_grass(sim: &mut Simulation) {
-    for x in 0..WIDTH as i32 {
-        for y in 0..HEIGHT as i32 {
-            sim.grid.set(x, y, Tile::Grass);
-        }
-    }
-}
+use crate::sim::command::tests::grass_world;
 
 fn snowy_tiles(sim: &Simulation) -> usize {
     let mut n = 0;
@@ -29,7 +22,7 @@ fn snowy_tiles(sim: &Simulation) -> usize {
 #[test]
 fn snow_settles_on_open_ground_while_it_falls() {
     let mut sim = Simulation::new(3);
-    all_grass(&mut sim);
+    grass_world(&mut sim, None);
     assert!(sim.apply_command_json(r#"{"cmd":"weather","kind":"snow"}"#));
     assert_eq!(sim.nature.weather().kind, 3);
     assert_eq!(sim.nature.weather().kind_str(), "snow");

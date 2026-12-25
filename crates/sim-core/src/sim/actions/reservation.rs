@@ -15,65 +15,65 @@ pub(super) fn reserve_action_resource(
 ) -> Option<ResourceSnapshot> {
     let org = &mut sim.organisms[idx];
     let snapshot = ResourceSnapshot {
-        food: org.inv_food,
-        wood: org.inv_wood,
-        stone: org.inv_stone,
-        wealth: org.wealth,
+        food: org.belongings.food(),
+        wood: org.belongings.wood(),
+        stone: org.belongings.stone(),
+        wealth: org.belongings.wealth(),
     };
     let reserved = match resource {
         ResourceGate::None => true,
-        ResourceGate::Food if org.inv_food > 0 => {
-            org.inv_food -= 1;
+        ResourceGate::Food if org.belongings.food() > 0 => {
+            org.belongings.take_food(1);
             true
         }
-        ResourceGate::CarriedFood if org.inv_food > 0 => {
-            org.inv_food -= 1;
+        ResourceGate::CarriedFood if org.belongings.food() > 0 => {
+            org.belongings.take_food(1);
             true
         }
-        ResourceGate::Materials if org.inv_wood > 0 => {
-            org.inv_wood -= 1;
+        ResourceGate::Materials if org.belongings.wood() > 0 => {
+            org.belongings.take_wood(1);
             true
         }
-        ResourceGate::Materials if org.inv_stone > 0 => {
-            org.inv_stone -= 1;
+        ResourceGate::Materials if org.belongings.stone() > 0 => {
+            org.belongings.take_stone(1);
             true
         }
-        ResourceGate::TradeGoods if org.inv_food > 0 => {
-            org.inv_food -= 1;
+        ResourceGate::TradeGoods if org.belongings.food() > 0 => {
+            org.belongings.take_food(1);
             true
         }
-        ResourceGate::TradeGoods if org.inv_wood > 0 => {
-            org.inv_wood -= 1;
+        ResourceGate::TradeGoods if org.belongings.wood() > 0 => {
+            org.belongings.take_wood(1);
             true
         }
-        ResourceGate::TradeGoods if org.inv_stone > 0 => {
-            org.inv_stone -= 1;
+        ResourceGate::TradeGoods if org.belongings.stone() > 0 => {
+            org.belongings.take_stone(1);
             true
         }
-        ResourceGate::TradeGoods if org.wealth > 0 => {
-            org.wealth -= 1;
+        ResourceGate::TradeGoods if org.belongings.wealth() > 0 => {
+            org.belongings.spend(1);
             true
         }
-        ResourceGate::Wealth if org.wealth > 0 => {
-            org.wealth -= 1;
+        ResourceGate::Wealth if org.belongings.wealth() > 0 => {
+            org.belongings.spend(1);
             true
         }
-        ResourceGate::Wood if org.inv_wood > 0 => {
-            org.inv_wood -= 1;
+        ResourceGate::Wood if org.belongings.wood() > 0 => {
+            org.belongings.take_wood(1);
             true
         }
-        ResourceGate::WoodAndStone if org.inv_wood > 0 && org.inv_stone > 0 => {
-            org.inv_wood -= 1;
-            org.inv_stone -= 1;
+        ResourceGate::WoodAndStone if org.belongings.wood() > 0 && org.belongings.stone() > 0 => {
+            org.belongings.take_wood(1);
+            org.belongings.take_stone(1);
             true
         }
-        ResourceGate::Stone if org.inv_stone > 0 => {
-            org.inv_stone -= 1;
+        ResourceGate::Stone if org.belongings.stone() > 0 => {
+            org.belongings.take_stone(1);
             true
         }
-        ResourceGate::Metalworking if org.inv_stone > 0 && org.wealth > 0 => {
-            org.inv_stone -= 1;
-            org.wealth -= 1;
+        ResourceGate::Metalworking if org.belongings.stone() > 0 && org.belongings.wealth() > 0 => {
+            org.belongings.take_stone(1);
+            org.belongings.spend(1);
             true
         }
         _ => false,
@@ -83,10 +83,10 @@ pub(super) fn reserve_action_resource(
 
 pub(super) fn restore_action_resource(sim: &mut Simulation, idx: usize, snapshot: ResourceSnapshot) {
     let org = &mut sim.organisms[idx];
-    org.inv_food = snapshot.food;
-    org.inv_wood = snapshot.wood;
-    org.inv_stone = snapshot.stone;
-    org.wealth = snapshot.wealth;
+    org.belongings.set_food(snapshot.food);
+    org.belongings.set_wood(snapshot.wood);
+    org.belongings.set_stone(snapshot.stone);
+    org.belongings.set_wealth(snapshot.wealth);
 }
 
 pub(super) fn action_uses_atomic_reservation(action: usize) -> bool {
@@ -148,6 +148,7 @@ pub(super) fn action_requires_semantic_validation(action: usize) -> bool {
 }
 
 pub(super) fn action_output_at_capacity(org: &crate::organism::organism::Organism, action: usize) -> bool {
-    butchery::output_key(action)
-        .is_some_and(|output| org.tools.get(output).copied().unwrap_or(0) >= butchery::OUTPUT_CAP)
+    butchery::output_key(action).is_some_and(|output| {
+        org.belongings.tools().get(output).copied().unwrap_or(0) >= butchery::OUTPUT_CAP
+    })
 }

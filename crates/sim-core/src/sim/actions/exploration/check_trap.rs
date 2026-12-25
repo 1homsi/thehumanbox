@@ -9,7 +9,7 @@ pub(crate) fn due(o: &crate::organism::organism::Organism, now: u64) -> Option<(
     let (site, placed, checked) = o.hunting.snare()?;
     (now.saturating_sub(placed) < super::set_trap::LIFETIME
         && now.saturating_sub(checked) >= INTERVAL
-        && o.mounted_vehicle.is_none()
+        && o.travel.mounted_vehicle().is_none()
         && o.room_for(Carried::Food) > 0)
         .then_some(site)
 }
@@ -63,16 +63,16 @@ mod tests {
         let o = &mut sim.organisms[0];
         o.x = 100.;
         o.y = 100.;
-        o.inv_food = 0;
-        o.inv_wood = 0;
+        o.belongings.set_food(0);
+        o.belongings.set_wood(0);
         let spatial = SpatialIndex::build(&sim.organisms, 10);
         let mut ctx = ActionCtx::new(&mut sim, 0, 100, 100, &spatial);
         let set = super::super::set_trap::apply;
         assert_eq!(set(&mut ctx), 0.);
-        ctx.org_mut().inv_wood = 2;
+        ctx.org_mut().belongings.set_wood(2);
         assert!(set(&mut ctx) > 0.);
         assert_eq!(set(&mut ctx), 0.);
-        assert_eq!(ctx.org().inv_wood, 1);
+        assert_eq!(ctx.org().belongings.wood(), 1);
         let placed = ctx.tick;
         assert_eq!(apply(&mut ctx), 0.);
         ctx.tick += INTERVAL;

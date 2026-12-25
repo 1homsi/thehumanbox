@@ -1,8 +1,8 @@
 use crate::sim::settlements::village_stores;
 use crate::sim::simulation::Simulation;
+use crate::sim::test_support::person;
 
 use super::*;
-use crate::organism::organism::Organism;
 use crate::sim::settlements::buildings::{Building, BuildingKind};
 
 fn world(people: usize) -> Simulation {
@@ -10,24 +10,21 @@ fn world(people: usize) -> Simulation {
     sim.organisms.clear();
     sim.culture.festivals.clear();
     sim.events.clear();
-    sim.tribes.lineage_homes.insert("clan".into(), [100, 100, 0]);
-    sim.tribes.lineage_names.insert("clan".into(), "Ashfolk".into());
+    sim.tribes.settle("clan".into(), [100, 100, 0]);
+    sim.tribes.name_tribe("clan".into(), "Ashfolk".into());
     // A granary of the harvest: a good one (12 measures) unless a test thins it.
     let mut granary = Building::new(900, BuildingKind::Granary, 101, 101, Some("clan".into()), 0);
     granary.condition = 1.0;
     granary.stock = 12;
-    sim.settlements.buildings.push(granary);
+    sim.settlements.buildings_mut().push(granary);
     for i in 0..people {
-        let mut o = Organism::new(
+        let mut o = person(
             format!("p{i}"),
-            format!("p{i}"),
-            98.0 + (i % 5) as f32,
-            100.0,
-            0,
-            String::new(),
+            &format!("p{i}"),
             "clan",
+            (98.0 + (i % 5) as f32, 100.0),
+            0,
             20_000,
-            Default::default(),
         );
         o.alive = true;
         o.age = 9_000;
@@ -64,17 +61,17 @@ fn a_settled_tribe_holds_a_festival_when_the_season_turns_and_is_cheered_by_it()
 #[test]
 fn guests_bring_food_before_the_village_opens_its_reserve() {
     let mut s = world(10);
-    s.organisms[0].inv_food = 3;
+    s.organisms[0].belongings.set_food(3);
     s.organisms[1].energy = 0.35;
     s.organisms[2].energy = 0.1;
     s.organisms[3].energy = 0.1;
     s.organisms[3].x = 130.;
     s.tick_count = SEASON_LENGTH + HARVEST_FEAST_AT + 60;
     s.tick_festivals();
-    assert_eq!(s.organisms[0].inv_food, 3);
+    assert_eq!(s.organisms[0].belongings.food(), 3);
     s.tick_count += FESTIVAL_STEP;
     s.tick_festivals();
-    assert_eq!(s.organisms[0].inv_food, 2);
+    assert_eq!(s.organisms[0].belongings.food(), 2);
     assert_eq!(s.organisms[2].org_trust["p0"], 0.06);
     assert_eq!(s.organisms[3].energy, 0.1);
     assert_eq!(village_stores::stock_of(&s, "clan"), 11);
@@ -86,7 +83,7 @@ fn guests_bring_food_before_the_village_opens_its_reserve() {
 #[test]
 fn midwinter_preserves_seed_grain_and_sick_people_rest() {
     let mut s = world(10);
-    s.settlements.buildings.last_mut().unwrap().stock = 5;
+    s.settlements.buildings_mut().last_mut().unwrap().stock = 5;
     s.organisms[0].energy = 0.2;
     s.organisms[1].sickness.set_infection(0.7);
     s.tick_count = 2 * SEASON_LENGTH + 60;
@@ -101,7 +98,7 @@ fn midwinter_preserves_seed_grain_and_sick_people_rest() {
 #[test]
 fn a_thin_harvest_holds_no_harvest_feast_and_a_good_one_does() {
     let mut thin = world(10);
-    for b in thin.settlements.buildings.iter_mut() {
+    for b in thin.settlements.buildings_mut().iter_mut() {
         b.stock = GOOD_HARVEST_STOCK - 7;
     }
     thin.tick_count = SEASON_LENGTH + HARVEST_FEAST_AT + 60;
@@ -122,7 +119,7 @@ fn a_thin_harvest_holds_no_harvest_feast_and_a_good_one_does() {
 
     // Other feasts do not need a harvest: midwinter is held whatever the granaries hold.
     let mut winter = world(10);
-    for b in winter.settlements.buildings.iter_mut() {
+    for b in winter.settlements.buildings_mut().iter_mut() {
         b.stock = 0;
     }
     winter.tick_count = 2 * SEASON_LENGTH + 60;
@@ -139,7 +136,7 @@ fn small_or_homeless_tribes_hold_none_and_festivals_end() {
     assert!(sim.culture.festivals.is_empty(), "a hamlet held a festival");
 
     let mut sim = world(10);
-    sim.tribes.lineage_homes.clear();
+    sim.tribes.seed_homes().clear();
     sim.tick_count = SEASON_LENGTH + HARVEST_FEAST_AT + 60;
     sim.tick_festivals();
     assert!(sim.culture.festivals.is_empty());

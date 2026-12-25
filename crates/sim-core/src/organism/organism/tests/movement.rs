@@ -70,8 +70,8 @@ fn builder_packs_shelter_beside_a_hut_on_the_home_tile() {
     org.hydration = 0.9;
     org.energy = 0.9;
     org.health = 1.0;
-    org.carrying = 2;
-    org.carrying_type = 1;
+    org.belongings.set_load(2);
+    org.belongings.set_load_type(1);
 
     let (action, thought) = org.choose_action(
         &grid,
@@ -474,7 +474,7 @@ fn indexed_local_decisions_match_population_scan() {
             o.hydration = 0.15 + (i % 7) as f32 * 0.1;
             o.fear_level = if i % 5 == 0 { 0.7 } else { 0.0 };
             o.sickness.set_infection(if i % 9 == 0 { 0.4 } else { 0.0 });
-            o.is_elder = i % 11 == 0;
+            o.office.serve_as_elder(i % 11 == 0);
             o.loneliness = if i % 4 == 0 { 0.9 } else { 0.1 };
             o.alive = i % 13 != 7;
             if i % 2 == 0 {

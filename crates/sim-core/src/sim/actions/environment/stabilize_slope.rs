@@ -1,11 +1,11 @@
 use super::super::ctx::ActionCtx;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if !ctx.rock_near || ctx.org().inv_wood == 0 {
+    if !ctx.rock_near || ctx.org().belongings.wood() == 0 {
         ctx.think("need a rocky slope and timber to stabilize it");
         return 0.0;
     }
-    ctx.org_mut().inv_wood -= 1;
+    ctx.org_mut().belongings.take_wood(1);
     ctx.think("driving posts into the hillside");
     ctx.discover(
         "slope_stabilization",

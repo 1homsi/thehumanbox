@@ -10,7 +10,7 @@ fn free(o: &Organism, day: u64) -> bool {
         && o.hydration >= 0.3
         && o.journey.is_none()
         && o.work.is_none()
-        && o.mounted_vehicle.is_none()
+        && o.travel.mounted_vehicle().is_none()
         && o.water_ticks == 0
 }
 
@@ -28,7 +28,7 @@ pub(super) fn gather(ctx: &mut ActionCtx, story: bool) -> f32 {
         || !ctx.is_night()
         || !free(ctx.org(), day)
         || !safe(grid, ctx.ix, ctx.iy)
-        || (!story && ctx.org().inv_wood == 0)
+        || (!story && ctx.org().belongings.wood() == 0)
     {
         return 0.;
     }

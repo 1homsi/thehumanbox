@@ -69,7 +69,7 @@ mod tests {
         let mut sim = Simulation::new_blank(5);
         assert!(sim.organisms.is_empty());
         assert!(sim.wildlife.animals().is_empty());
-        assert!(sim.settlements.buildings.is_empty());
+        assert!(sim.settlements.buildings().is_empty());
         sim.tick_n(20);
         assert!(sim.organisms.is_empty());
         let mut reloaded = Simulation::from_save(5, sim.to_save_state());

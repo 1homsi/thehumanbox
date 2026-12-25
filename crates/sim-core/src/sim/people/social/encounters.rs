@@ -1,17 +1,18 @@
 use super::*;
+use crate::sim::people::ports::*;
 
 const HOME_GROUND: f32 = 40.0;
 const FRIENDLY: f32 = 0.3;
 
 /// Faces down a stranger from another tribe, which leaves both tribes sourer.
 /// Infants and children neither challenge anyone nor are struck.
-pub fn challenge_stranger(
+pub(crate) fn challenge_stranger(
     org_idx: usize,
     organisms: &mut [Organism],
-    spatial: &SpatialIndex,
+    spatial: &impl Nearby,
     tick: u64,
-    events: &mut std::collections::VecDeque<Event>,
-    history: &mut History,
+    events: &mut impl News,
+    history: &mut impl Records,
 ) -> f32 {
     if !organisms[org_idx].age_stage().can_combat() {
         return 0.0;
@@ -62,7 +63,7 @@ pub fn challenge_stranger(
         }
     }
 
-    organisms[org_idx].conflict.challenged(tick);
+    organisms[org_idx].challenged(tick);
 
     let (damage, reward, thought) = if kin_backing >= 2 {
         (0.025, 0.025, "challenging")
@@ -77,9 +78,7 @@ pub fn challenge_stranger(
 
     organisms[org_idx].update_attitude(&target_lid, -0.20);
     organisms[ti].update_attitude(&org_lineage, -0.30);
-    history
-        .tribe_quarrels
-        .push((target_lid.to_string(), org_lineage.to_string()));
+    history.quarrel(target_lid.to_string(), org_lineage.to_string());
 
     let t_trust = organisms[ti].org_trust.entry(org_id.to_string()).or_insert(0.0);
     *t_trust = (*t_trust - 0.20).max(-1.0);
@@ -112,11 +111,10 @@ pub fn challenge_stranger(
 
     let org_name = organisms[org_idx].name.clone();
     organisms[org_idx].think(thought, tick);
-    history.challenges_total += 1;
+    history.challenge();
 
     if kin_backing >= 1 {
-        push_event(
-            events,
+        events.event(
             tick,
             "challenge",
             &org_name,
@@ -155,12 +153,12 @@ pub fn challenge_stranger(
     reward * (0.5 + organisms[org_idx].traits.aggression)
 }
 
-pub fn groom(
+pub(crate) fn groom(
     org_idx: usize,
     organisms: &mut [Organism],
-    spatial: &SpatialIndex,
+    spatial: &impl Nearby,
     tick: u64,
-    events: &mut std::collections::VecDeque<Event>,
+    events: &mut impl News,
 ) -> f32 {
     let (ox, oy) = (organisms[org_idx].x, organisms[org_idx].y);
     let org_lineage = organisms[org_idx].lineage_id;
@@ -186,8 +184,8 @@ pub fn groom(
         })
         .filter(|(_, o)| (o.x - ox).abs() + (o.y - oy).abs() <= 3.0)
         .min_by(|(_, a), (_, b)| {
-            let a_needs_care = (a.sickness.infection() > 0.05) as u8 + (a.grief_ticks > 0) as u8;
-            let b_needs_care = (b.sickness.infection() > 0.05) as u8 + (b.grief_ticks > 0) as u8;
+            let a_needs_care = (a.infection() > 0.05) as u8 + (a.grief_ticks > 0) as u8;
+            let b_needs_care = (b.infection() > 0.05) as u8 + (b.grief_ticks > 0) as u8;
             if a_needs_care != b_needs_care {
                 return b_needs_care.cmp(&a_needs_care);
             }
@@ -207,8 +205,8 @@ pub fn groom(
     let target_lineage = organisms[ti].lineage_id;
     let cross_lineage = target_lineage != org_lineage;
 
-    organisms[org_idx].sickness.fade(0.94);
-    organisms[ti].sickness.fade(0.94);
+    organisms[org_idx].shake_off_sickness(0.94);
+    organisms[ti].shake_off_sickness(0.94);
 
     organisms[org_idx].last_groomed = tick;
 
@@ -251,13 +249,13 @@ pub fn groom(
         tick,
     );
 
-    if organisms[ti].sickness.infection() > 0.15 || cross_lineage {
+    if organisms[ti].infection() > 0.15 || cross_lineage {
         let detail = if cross_lineage {
             format!("grooming {} (trusted care)", target_name)
         } else {
             format!("grooming {} (healing touch)", target_name)
         };
-        push_event(events, tick, "social", &org_name, &detail);
+        events.event(tick, "social", &org_name, &detail);
     }
     if cross_lineage {
         0.018

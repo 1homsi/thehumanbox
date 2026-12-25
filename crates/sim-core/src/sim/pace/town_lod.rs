@@ -53,8 +53,15 @@ fn stores_cover(o: &Organism, step: u64) -> bool {
     if step <= TOWN_STEP {
         return true;
     }
-    let meals = u64::from(o.inv_food) + u64::from(o.tools.get("winter_provisions").copied().unwrap_or(0));
-    let drinks = u64::from(o.inv_water);
+    let meals = u64::from(o.belongings.food())
+        + u64::from(
+            o.belongings
+                .tools()
+                .get("winter_provisions")
+                .copied()
+                .unwrap_or(0),
+        );
+    let drinks = u64::from(o.belongings.water());
     // 16 ticks can run on whatever still covers the drain. 32 wants a meal,
     // 64 wants two, and the longest step wants a drink as well.
     let need = step / 32;
@@ -246,13 +253,13 @@ impl Simulation {
         }
         mix(self.culture.festivals().len() as u64);
         mix(self.war.diplomacy().wars.iter().filter(|w| w.active()).count() as u64);
-        for (lineage, peril) in &self.tribes.tribe_peril {
+        for (lineage, peril) in self.divine.perils() {
             mix(lineage
                 .bytes()
                 .fold(0u64, |acc, b| acc.wrapping_mul(131).wrapping_add(u64::from(b))));
             mix(peril.cause as u64);
         }
-        for building in &self.settlements.buildings {
+        for building in self.settlements.buildings() {
             if building.kind == crate::sim::settlements::buildings::BuildingKind::Granary
                 && building.stock == 0
             {
@@ -270,7 +277,7 @@ impl Simulation {
                 let at = (o.x as i32, o.y as i32);
                 let near = self
                     .settlements
-                    .towns
+                    .towns()
                     .iter()
                     .filter(|t| chebyshev((t.center[0], t.center[1]), at) <= EVENT_REACH)
                     .map(|t| t.id)
@@ -332,7 +339,7 @@ impl Simulation {
             let list = foes.entry(side.to_string()).or_default();
             list.extend(
                 self.settlements
-                    .towns
+                    .towns()
                     .iter()
                     .filter(|e| e.lineage == *foe)
                     .map(|e| (e.center[0], e.center[1])),
@@ -377,8 +384,8 @@ impl Simulation {
             }
         }
         let starving: HashSet<String> = self
-            .tribes
-            .tribe_peril
+            .divine
+            .perils()
             .iter()
             .filter(|(_, peril)| {
                 matches!(
@@ -392,7 +399,7 @@ impl Simulation {
             .collect();
         let famine: HashSet<crate::intern::Sym> = self
             .settlements
-            .buildings
+            .buildings()
             .iter()
             .filter(|b| {
                 b.kind == crate::sim::settlements::buildings::BuildingKind::Granary
@@ -404,7 +411,7 @@ impl Simulation {
             .collect();
         let towns: HashSet<u32> = self
             .settlements
-            .towns
+            .towns()
             .iter()
             .filter(|t| {
                 !busy.contains(t.lineage.as_str())
@@ -455,7 +462,7 @@ impl Simulation {
         }
         let riders: HashSet<&str> = self
             .transport
-            .vehicles
+            .vehicles()
             .iter()
             .flat_map(|v| v.occupants.iter().map(String::as_str))
             .collect();
@@ -470,7 +477,7 @@ impl Simulation {
                 // happen.
                 let settled = o.alive
                     && o.journey.is_none()
-                    && o.mounted_vehicle.is_none()
+                    && o.travel.mounted_vehicle().is_none()
                     && o.water_ticks == 0
                     && o.last_action.is_some()
                     && o.energy >= WELL
@@ -531,7 +538,7 @@ impl Simulation {
                 return vec![None; n];
             };
             let mut towns: HashMap<&str, Vec<TownSpot>> = HashMap::default();
-            for t in &self.settlements.towns {
+            for t in self.settlements.towns() {
                 towns
                     .entry(t.lineage.as_str())
                     .or_default()
@@ -957,7 +964,7 @@ impl Simulation {
         let mut near = Vec::new();
         let voyagers: HashSet<String> = self
             .transport
-            .vehicles
+            .vehicles()
             .iter()
             .filter(|v| {
                 v.kind == crate::sim::transport::transportation::TransportKind::Boat && v.ferry.is_none()
@@ -966,7 +973,7 @@ impl Simulation {
             .collect();
         for idx in 0..self.organisms.len() {
             let o = &self.organisms[idx];
-            if !o.alive || o.mounted_vehicle.is_some() {
+            if !o.alive || o.travel.mounted_vehicle().is_some() {
                 continue;
             }
             let mut steps = steps;
@@ -974,8 +981,8 @@ impl Simulation {
                 steps -= self.sail(idx, steps);
                 // Still aboard: the boat waits, and they wait with it unless they are out of food or water.
                 let o = &self.organisms[idx];
-                let needy =
-                    (o.hydration < NEEDY && o.inv_water == 0) || (o.energy < hungry && o.inv_food == 0);
+                let needy = (o.hydration < NEEDY && o.belongings.water() == 0)
+                    || (o.energy < hungry && o.belongings.food() == 0);
                 if steps == 0 || (!needy && self.voyage_of(idx).is_some()) {
                     continue;
                 }
@@ -1015,8 +1022,8 @@ impl Simulation {
             }
             let o = &self.organisms[idx];
             let here = (o.x as i32, o.y as i32);
-            let thirsty = o.hydration < NEEDY && o.inv_water == 0 && o.hydration <= o.energy;
-            let mut starving = o.energy < hungry && o.inv_food == 0;
+            let thirsty = o.hydration < NEEDY && o.belongings.water() == 0 && o.hydration <= o.energy;
+            let mut starving = o.energy < hungry && o.belongings.food() == 0;
             let fishes = o.knowledge.discoveries().contains("fishing");
             let want = if thirsty {
                 Some((
@@ -1180,7 +1187,7 @@ impl Simulation {
                 let kin = &self.organisms[i];
                 i != idx
                     && kin.alive
-                    && kin.inv_food >= KIN_SPARE
+                    && kin.belongings.food() >= KIN_SPARE
                     && kin.energy >= 0.35
                     && (kin.lineage_id == lineage || crate::sim::people::lessons::close_kin(o, kin))
                     && (kin.x - o.x).abs().max((kin.y - o.y).abs()) <= KIN_REACH as f32
@@ -1189,23 +1196,23 @@ impl Simulation {
                 let kin = &self.organisms[i];
                 (
                     crate::sim::people::lessons::close_kin(o, kin),
-                    kin.inv_food,
+                    kin.belongings.food(),
                     std::cmp::Reverse(i),
                 )
             });
         let Some(giver) = giver else {
             return false;
         };
-        let meals = (self.organisms[giver].inv_food - KIN_KEEPS)
+        let meals = (self.organisms[giver].belongings.food() - KIN_KEEPS)
             .min(KIN_MEALS)
             .min(o.room_for(crate::organism::organism::Carried::Food) as u8);
         if meals == 0 {
             return false;
         }
-        self.organisms[giver].inv_food -= meals;
+        self.organisms[giver].belongings.take_food(meals);
         let tick = self.tick_count;
         let o = &mut self.organisms[idx];
-        o.inv_food = o.inv_food.saturating_add(meals);
+        o.belongings.add_food(meals);
         o.think("received food from kin", tick);
         true
     }
@@ -1232,7 +1239,7 @@ impl Simulation {
         }
         let tick = self.tick_count;
         let o = &mut self.organisms[idx];
-        o.inv_food = o.inv_food.saturating_add(catch as u8);
+        o.belongings.add_food(catch as u8);
         o.think("caught a fish", tick);
         ticks.saturating_sub(catch * each)
     }
@@ -1267,7 +1274,7 @@ impl Simulation {
                     self.grid.set(at.0, at.1, Tile::Grass);
                     self.grid.reduce_fertility(at.0, at.1, 0.05);
                     let o = &mut self.organisms[idx];
-                    o.inv_food = o.inv_food.saturating_add(1);
+                    o.belongings.add_food(1);
                     spare -= 1;
                 }
             }
@@ -1281,7 +1288,7 @@ impl Simulation {
         let enough = steps.div_ceil(TICKS_PER_MEAL) as f32 * CARRIED_MEAL;
         for _ in 0..FORAGE_PATCHES {
             let o = &self.organisms[idx];
-            if o.energy + f32::from(o.inv_food) * CARRIED_MEAL >= enough {
+            if o.energy + f32::from(o.belongings.food()) * CARRIED_MEAL >= enough {
                 break;
             }
             let here = (o.x as i32, o.y as i32);
@@ -1400,7 +1407,7 @@ impl Simulation {
     fn find_water(&mut self, idx: usize, mut left: u64, seek: i32) -> u64 {
         for _ in 0..WATER_LEGS {
             let o = &self.organisms[idx];
-            if o.hydration >= NEEDY || o.inv_water > 0 {
+            if o.hydration >= NEEDY || o.belongings.water() > 0 {
                 break;
             }
             let remembered = o.known_water(&self.grid, &Default::default(), 0.5, |_| true);
@@ -1440,7 +1447,7 @@ impl Simulation {
     /// Eats, gathers and drinks where they stand. Returns what is left of `left` ticks after the gathering.
     fn carried_meal(&mut self, idx: usize, mut left: u64, hungry: f32, spatial: &SpatialIndex) -> u64 {
         let o = &self.organisms[idx];
-        if o.energy < hungry && o.inv_food == 0 && self.eat_food_here(idx, spatial) {
+        if o.energy < hungry && o.belongings.food() == 0 && self.eat_food_here(idx, spatial) {
             left -= self.gather_around(idx, (left / GATHER_TICKS).min(GATHER_MOST)) * GATHER_TICKS;
         }
         self.drink_here(idx);
@@ -1468,7 +1475,7 @@ impl Simulation {
             let o = &mut self.organisms[idx];
             o.hydration = 1.0;
             let room = o.room_for(crate::organism::organism::Carried::Water).min(4) as u8;
-            o.inv_water = o.inv_water.saturating_add(room);
+            o.belongings.add_water(room);
             if self.drink_foul_water(idx, x, y) {
                 return;
             }
@@ -1591,7 +1598,7 @@ mod tests {
             .unwrap_or_default();
         let town = sim
             .settlements
-            .towns
+            .towns()
             .iter()
             .find(|t| calm.contains(&t.id))
             .cloned()
@@ -1637,7 +1644,7 @@ mod tests {
         {
             let o = &mut sim.organisms[idx];
             o.journey = None;
-            o.mounted_vehicle = None;
+            o.travel.set_mounted_vehicle(None);
             o.water_ticks = 0;
             o.last_action = Some(27);
             o.energy = 0.9;
@@ -1650,7 +1657,7 @@ mod tests {
                 misses: 0,
             });
         }
-        for vehicle in &mut sim.transport.vehicles {
+        for vehicle in sim.transport.vehicles_mut() {
             vehicle.occupants.retain(|id| *id != sim.organisms[idx].id);
         }
         assert_eq!(sim.calm_town_of_each()[idx], unit);
@@ -1672,17 +1679,17 @@ mod tests {
             o.y = 100.;
             o.lineage_id = "oak".into();
             o.energy = 0.9;
-            o.inv_food = 10;
+            o.belongings.set_food(10);
         }
         s.organisms[1].lineage_id = "elm".into();
         s.organisms[0].parent_id = s.organisms[1].id.to_string();
         let capacity = s.organisms[0].carry_max() as u8;
-        s.organisms[0].inv_food = capacity - 1;
+        s.organisms[0].belongings.set_food(capacity - 1);
         let spatial = SpatialIndex::build(&s.organisms, 10);
         assert!(s.meal_from_kin(0, &spatial, &mut Vec::new()));
-        assert_eq!(s.organisms[0].inv_food, capacity);
-        assert_eq!(s.organisms[1].inv_food, 9);
-        assert_eq!(s.organisms[2].inv_food, 10);
+        assert_eq!(s.organisms[0].belongings.food(), capacity);
+        assert_eq!(s.organisms[1].belongings.food(), 9);
+        assert_eq!(s.organisms[2].belongings.food(), 10);
         assert!(!s.meal_from_kin(0, &spatial, &mut Vec::new()));
     }
 
@@ -1720,13 +1727,13 @@ mod tests {
         {
             let o = &mut sim.organisms[idx];
             o.journey = None;
-            o.mounted_vehicle = None;
+            o.travel.set_mounted_vehicle(None);
             o.water_ticks = 0;
             o.last_action = Some(27);
             o.energy = 0.95;
             o.hydration = 0.95;
-            o.inv_food = 6;
-            o.inv_water = 3;
+            o.belongings.set_food(6);
+            o.belongings.set_water(3);
             o.work = Some(WorkPlan {
                 skill: Skill::Woodcutting,
                 spot: (o.x as i32, o.y as i32),
@@ -1735,7 +1742,7 @@ mod tests {
                 misses: 0,
             });
         }
-        for vehicle in &mut sim.transport.vehicles {
+        for vehicle in sim.transport.vehicles_mut() {
             vehicle.occupants.retain(|id| *id != sim.organisms[idx].id);
         }
         assert_eq!(sim.calm_town_of_each()[idx], Some(id));
@@ -1743,8 +1750,8 @@ mod tests {
         sim.organisms[idx].work = None;
         assert_eq!(sim.calm_town_of_each()[idx], Some(id));
         assert_eq!(sim.own_step(idx), TOWN_STEP);
-        sim.organisms[idx].inv_food = 0;
-        sim.organisms[idx].inv_water = 0;
+        sim.organisms[idx].belongings.set_food(0);
+        sim.organisms[idx].belongings.set_water(0);
         assert_eq!(
             sim.calm_town_of_each()[idx],
             Some(id),
@@ -1776,14 +1783,14 @@ mod tests {
         {
             let o = &mut sim.organisms[idx];
             o.journey = None;
-            o.mounted_vehicle = None;
+            o.travel.set_mounted_vehicle(None);
             o.water_ticks = 0;
             o.last_action = Some(27);
             o.energy = 0.95;
             o.hydration = 0.95;
-            o.inv_food = 4;
-            o.inv_water = 4;
-            o.tools.remove("winter_provisions");
+            o.belongings.set_food(4);
+            o.belongings.set_water(4);
+            o.belongings.tools_mut().remove("winter_provisions");
             o.work = Some(crate::sim::people::daily_work::WorkPlan {
                 skill: crate::organism::skills::Skill::Woodcutting,
                 spot: (o.x as i32, o.y as i32),
@@ -1792,7 +1799,7 @@ mod tests {
                 misses: 0,
             });
         }
-        for vehicle in &mut sim.transport.vehicles {
+        for vehicle in sim.transport.vehicles_mut() {
             vehicle.occupants.retain(|id| *id != sim.organisms[idx].id);
         }
         // A day-scale step needs the meals in hand. An empty pocket, or a
@@ -1800,9 +1807,9 @@ mod tests {
         assert_eq!(sim.coarse_step(id), COARSE_MAX);
         let fed = sim.calm_town_of_each()[idx];
         assert!(fed.is_some());
-        sim.organisms[idx].inv_food = 0;
+        sim.organisms[idx].belongings.set_food(0);
         assert_eq!(sim.calm_town_of_each()[idx], None);
-        sim.organisms[idx].inv_food = 4;
+        sim.organisms[idx].belongings.set_food(4);
         sim.organisms[idx].energy = 0.62;
         assert_eq!(sim.calm_town_of_each()[idx], fed);
     }
@@ -1834,7 +1841,7 @@ mod tests {
         sim.refresh_calm_towns();
         let town = sim
             .settlements
-            .towns
+            .towns()
             .iter()
             .find(|t| {
                 sim.pace
@@ -1875,7 +1882,7 @@ mod tests {
         sim.refresh_calm_towns();
         let town = sim
             .settlements
-            .towns
+            .towns()
             .iter()
             .find(|t| {
                 sim.pace
@@ -1907,7 +1914,7 @@ mod tests {
             .calm_towns
             .as_ref()
             .is_some_and(|c| c.towns.contains(&town.id)));
-        sim.tribes.tribe_peril.insert(
+        sim.divine.perils_mut().insert(
             town.lineage.to_string(),
             Peril {
                 population: 4,
@@ -1971,7 +1978,7 @@ mod tests {
             o.hydration = 0.9;
             o.last_action = Some(1);
             o.water_ticks = 0;
-            o.mounted_vehicle = None;
+            o.travel.set_mounted_vehicle(None);
             if let Some(plan) = o.work.as_mut() {
                 plan.skill = crate::organism::skills::Skill::Woodcutting;
             }
@@ -2006,7 +2013,7 @@ mod tests {
         {
             let o = &mut sim.organisms[idx];
             o.journey = None;
-            o.mounted_vehicle = None;
+            o.travel.set_mounted_vehicle(None);
             o.water_ticks = 0;
             o.energy = 0.9;
             o.hydration = 0.9;
@@ -2090,7 +2097,7 @@ mod tests {
         for (wet, hydration) in [(true, 0.9), (false, 0.1)] {
             let mut s = Simulation::new(81);
             s.organisms.truncate(1);
-            s.settlements.buildings.clear();
+            s.settlements.buildings_mut().clear();
             for x in 55..=145 {
                 for y in 55..=145 {
                     s.grid.set(x, y, Tile::Grass);
@@ -2107,17 +2114,18 @@ mod tests {
             let o = &mut s.organisms[0];
             (o.x, o.y) = (if wet { 100. } else { 102. }, 100.);
             (o.energy, o.hydration, o.water_ticks) = (0.15, hydration, u32::from(wet) as _);
-            (o.inv_food, o.inv_water) = (0, 0);
-            o.tools.clear();
+            o.belongings.set_food(0);
+            o.belongings.set_water(0);
+            o.belongings.tools_mut().clear();
             o.knowledge.discoveries_mut().remove("fishing");
             let spatial = SpatialIndex::build(&s.organisms, 10);
             s.carry_walks(255, &spatial);
             let o = &s.organisms[0];
             assert!(o.hydration > 0.8, "wet {wet}");
             assert!(
-                o.energy + 0.3 * f32::from(o.inv_food) > 0.8,
+                o.energy + 0.3 * f32::from(o.belongings.food()) > 0.8,
                 "wet {wet}: {}",
-                o.inv_food
+                o.belongings.food()
             );
         }
     }
@@ -2128,7 +2136,7 @@ mod tests {
         for (steps, drinks) in [(15, false), (40, true)] {
             let mut s = Simulation::new(81);
             s.organisms.truncate(1);
-            s.settlements.buildings.clear();
+            s.settlements.buildings_mut().clear();
             for x in 50..=150 {
                 for y in 50..=150 {
                     s.grid.set(x, y, Tile::Grass);
@@ -2142,14 +2150,15 @@ mod tests {
             s.grid.depth[WorldGrid::idx(110, 100)] = 0.5;
             let o = &mut s.organisms[0];
             (o.x, o.y, o.energy, o.hydration, o.water_ticks) = (100., 100., 0.1, 0.2, 0);
-            (o.inv_food, o.inv_water) = (0, 0);
-            o.tools.clear();
+            o.belongings.set_food(0);
+            o.belongings.set_water(0);
+            o.belongings.tools_mut().clear();
             o.water_memory.clear();
             o.knowledge.discoveries_mut().remove("fishing");
             let spatial = SpatialIndex::build(&s.organisms, 10);
             s.carry_walks(steps, &spatial);
             let o = &s.organisms[0];
-            assert_eq!(o.inv_food, 2, "gathers both patches in {steps}");
+            assert_eq!(o.belongings.food(), 2, "gathers both patches in {steps}");
             assert_eq!(o.hydration > 0.5, drinks, "in {steps} ticks");
         }
     }
@@ -2174,7 +2183,8 @@ mod tests {
                 level: 0.8,
             }]);
             let o = &mut sim.organisms[0];
-            (o.x, o.y, o.energy, o.hydration, o.inv_water) = (100.0, 100.0, 0.9, 0.3, 0);
+            (o.x, o.y, o.energy, o.hydration) = (100.0, 100.0, 0.9, 0.3);
+            o.belongings.set_water(0);
             o.sickness.clear();
             (o.water_ticks, o.intent, o.journey) = (0, None, None);
             o.water_memory.clear();
@@ -2192,7 +2202,7 @@ mod tests {
         use crate::world::tiles::Tile;
         let mut s = Simulation::new(81);
         s.organisms.truncate(1);
-        s.settlements.buildings.clear();
+        s.settlements.buildings_mut().clear();
         s.wildlife.clear_animals();
         for x in 55..=145 {
             for y in 55..=145 {
@@ -2205,8 +2215,9 @@ mod tests {
         let o = &mut s.organisms[0];
         (o.x, o.y) = (102.0, 100.0);
         (o.energy, o.hydration, o.water_ticks) = (0.15, 0.9, 0);
-        (o.inv_food, o.inv_water) = (0, 0);
-        o.tools.clear();
+        o.belongings.set_food(0);
+        o.belongings.set_water(0);
+        o.belongings.tools_mut().clear();
         s
     }
 
@@ -2214,12 +2225,12 @@ mod tests {
     fn a_raced_fisher_wears_the_hook_once_for_every_fish() {
         let mut bare = by_the_water();
         bare.carried_catch(0, 12);
-        assert_eq!(bare.organisms[0].inv_food, 3);
+        assert_eq!(bare.organisms[0].belongings.food(), 3);
 
         let mut hooked = by_the_water();
         assert!(hooked.organisms[0].receive_gear(Gear::Hook, 0));
         hooked.carried_catch(0, 12);
-        assert_eq!(hooked.organisms[0].inv_food, 4, "the hook was no help");
+        assert_eq!(hooked.organisms[0].belongings.food(), 4, "the hook was no help");
         assert_eq!(hooked.organisms[0].gear_worn[Gear::Hook as usize], 4);
 
         let mut raced = by_the_water();
@@ -2227,7 +2238,7 @@ mod tests {
         assert!(raced.organisms[0].receive_gear(Gear::Hook, 0));
         let spatial = SpatialIndex::build(&raced.organisms, 10);
         raced.carry_walks(255, &spatial);
-        assert!(raced.organisms[0].inv_food >= Gear::Hook.uses());
+        assert!(raced.organisms[0].belongings.food() >= Gear::Hook.uses());
         assert!(
             !raced.organisms[0].holds(Gear::Hook),
             "a whole day's fishing cost one use"
@@ -2248,7 +2259,7 @@ mod tests {
                 assert!(s.organisms[0].receive_gear(Gear::Basket, 0));
             }
             assert_eq!(s.gather_around(0, 4), 4);
-            assert_eq!(s.organisms[0].inv_food, berries);
+            assert_eq!(s.organisms[0].belongings.food(), berries);
             assert_eq!(s.organisms[0].gear_worn[Gear::Basket as usize], worn);
         }
     }
@@ -2296,17 +2307,17 @@ mod tests {
                 assert!(!geared || s.organisms[0].receive_gear(gear, 0));
             }
             let held = s.organisms[0].carry_max() as u8 - room;
-            s.organisms[0].inv_food = held;
+            s.organisms[0].belongings.set_food(held);
             s.carried_catch(0, 12);
-            let fish = s.organisms[0].inv_food - held;
-            s.organisms[0].inv_food = held;
+            let fish = s.organisms[0].belongings.food() - held;
+            s.organisms[0].belongings.set_food(held);
             s.gather_around(0, 4);
             let worn = s.organisms[0].gear_worn;
             assert!(
                 !geared || worn[Gear::Hook as usize] == fish,
                 "wear for fish not landed"
             );
-            (fish, s.organisms[0].inv_food - held)
+            (fish, s.organisms[0].belongings.food() - held)
         };
         assert_eq!((day(false, 3), day(true, 3)), ((3, 4), (3, 5)));
         assert_eq!((day(false, 8), day(true, 8)), ((3, 4), (4, 8)));
@@ -2322,7 +2333,7 @@ mod tests {
             }
         }
         s.grid.set(40, 102, Tile::Water);
-        s.transport.waymarks.insert(
+        s.transport.place_mark(
             crate::sim::transport::waymarks::patch((100, 100)),
             crate::sim::transport::waymarks::Waymark {
                 x: 100,

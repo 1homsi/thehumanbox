@@ -1,5 +1,6 @@
 use super::*;
 use crate::sim::simulation::Simulation;
+use crate::sim::test_support::grass_patch;
 
 fn tribe(lineage: &str) -> Tribe {
     Tribe {
@@ -14,11 +15,7 @@ fn tribe(lineage: &str) -> Tribe {
 fn lakeside(shore_x: i32) -> Simulation {
     let mut sim = Simulation::new(9);
     sim.tick_count = DIG_STEP * 10;
-    for y in 10..90 {
-        for x in 10..90 {
-            sim.grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut sim.grid, 10..90, 10..90);
     for y in 30..70 {
         for x in shore_x + 1..shore_x + 4 {
             sim.grid.set(x, y, Tile::Water);

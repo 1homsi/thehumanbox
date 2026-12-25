@@ -25,13 +25,7 @@ mod tests {
     use crate::world::grid::{HEIGHT, WIDTH};
     use crate::world::tiles::Tile;
 
-    fn grass_world(sim: &mut Simulation) {
-        for x in 0..WIDTH as i32 {
-            for y in 0..HEIGHT as i32 {
-                sim.grid.set(x, y, Tile::Grass);
-            }
-        }
-    }
+    use crate::sim::command::tests::grass_world;
 
     fn water_pool(sim: &mut Simulation, x0: i32, y0: i32, size: i32) {
         for x in x0..x0 + size {
@@ -94,7 +88,7 @@ mod tests {
     #[test]
     fn shore_water_dries_to_sand_during_a_heat_wave_and_deep_water_stays() {
         let mut sim = Simulation::new(62);
-        grass_world(&mut sim);
+        grass_world(&mut sim, None);
         water_pool(&mut sim, 100, 100, 12);
         let before = water_count(&sim, 100, 100, 12);
         sim.nature.weather_mut().heat_until = 100_000;
@@ -130,7 +124,7 @@ mod tests {
     fn a_heat_wave_drains_thirst_faster_than_a_mild_day() {
         let thirst_after = |heat: bool| {
             let mut sim = Simulation::new(63);
-            grass_world(&mut sim);
+            grass_world(&mut sim, None);
             for o in sim.organisms.iter_mut() {
                 o.alive = false;
             }

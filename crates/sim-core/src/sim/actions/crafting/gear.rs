@@ -30,7 +30,7 @@ pub(super) fn make(ctx: &mut ActionCtx, gear: Gear, craft: &str, base: f32, thou
                     && (o.x - me.x).abs().max((o.y - me.y).abs()) <= 3.0
             })
             .min()
-            .or_else(|| (me.inv_wood >= gear.cost().0 + WOOD_TO_SPARE).then_some(ctx.idx))
+            .or_else(|| (me.belongings.wood() >= gear.cost().0 + WOOD_TO_SPARE).then_some(ctx.idx))
     };
     let made = wearer.is_some_and(|wearer| ctx.sim.make_gear(ctx.idx, wearer, gear));
     if made || !knew {
@@ -61,9 +61,9 @@ mod tests {
             o.y = 100.0;
             o.max_age = 6000;
             o.age = 2400;
-            o.tools.clear();
-            o.inv_wood = 0;
-            o.inv_stone = 0;
+            o.belongings.tools_mut().clear();
+            o.belongings.set_wood(0);
+            o.belongings.set_stone(0);
         }
         sim
     }
@@ -86,14 +86,14 @@ mod tests {
             (156, Gear::Axe),
         ] {
             let mut sim = workshop();
-            sim.organisms[0].inv_wood = 2;
-            sim.organisms[0].inv_stone = 1;
+            sim.organisms[0].belongings.set_wood(2);
+            sim.organisms[0].belongings.set_stone(1);
             assert!(craft(&mut sim, action) > 0.0);
             let (wood, stone) = gear.cost();
             let o = &sim.organisms[0];
             assert!(o.holds(gear) && o.knows_gear(gear), "{}", gear.name());
             assert_eq!(
-                (o.inv_wood, o.inv_stone),
+                (o.belongings.wood(), o.belongings.stone()),
                 (2 - wood, 1 - stone),
                 "{}",
                 gear.name()
@@ -115,13 +115,13 @@ mod tests {
         let mut sim = workshop();
         let parent = sim.organisms[0].id.to_string();
         sim.organisms[1].parent_id = parent;
-        sim.organisms[0].inv_wood = 12;
+        sim.organisms[0].belongings.set_wood(12);
         for _ in 0..256 {
             craft(&mut sim, 51);
         }
-        assert_eq!(sim.organisms[0].tools["spear"], 2);
-        assert_eq!(sim.organisms[1].tools["spear"], 1);
-        assert_eq!(sim.organisms[0].inv_wood, 9, "wood went into nothing");
-        assert_eq!(sim.people.gear_tally.given, 1);
+        assert_eq!(sim.organisms[0].belongings.tools()["spear"], 2);
+        assert_eq!(sim.organisms[1].belongings.tools()["spear"], 1);
+        assert_eq!(sim.organisms[0].belongings.wood(), 9, "wood went into nothing");
+        assert_eq!(sim.people.gear_tally().given, 1);
     }
 }

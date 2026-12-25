@@ -53,9 +53,7 @@ impl Simulation {
             self.launch_lineage_expedition(&lineage);
         }
         self.start_strategy_objective(&lineage, &strategy, expires_at);
-        self.tribes
-            .lineage_strategies
-            .insert(lineage, (strategy, expires_at));
+        self.tribes.plan(lineage, (strategy, expires_at));
         true
     }
 
@@ -88,7 +86,7 @@ impl Simulation {
         }
         let name = |lid: &str| {
             self.tribes
-                .lineage_names
+                .names()
                 .get(lid)
                 .cloned()
                 .unwrap_or_else(|| lid.to_string())
@@ -149,7 +147,7 @@ impl Simulation {
         }
         let Some((strategy, expires_at)) = self
             .tribes
-            .lineage_strategies
+            .strategies()
             .get(organism.lineage_id.as_str())
             .filter(|(_, expires_at)| *expires_at > self.tick_count)
             .cloned()

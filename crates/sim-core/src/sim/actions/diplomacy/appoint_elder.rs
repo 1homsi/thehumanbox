@@ -7,7 +7,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         return 0.0;
     };
     let o = &mut ctx.sim.organisms[ki];
-    o.is_elder = true;
+    o.office.serve_as_elder(true);
     o.comfort = (o.comfort + 0.08).min(1.0);
     ctx.think("naming an elder");
     ctx.discover("elders", "named the first elder");

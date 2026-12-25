@@ -1,3 +1,4 @@
+use crate::sim::test_support::grass_patch;
 use crate::world::grid::WorldGrid;
 
 use super::*;
@@ -5,11 +6,7 @@ use super::*;
 /// A strip of shallow water (dry land on its north side) and a deep patch of water well inside a lake.
 fn lake() -> WorldGrid {
     let mut grid = WorldGrid::new(42);
-    for x in 0..WIDTH as i32 {
-        for y in 0..HEIGHT as i32 {
-            grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut grid, 0..WIDTH as i32, 0..HEIGHT as i32);
     for x in 100..120 {
         grid.set(x, 50, Tile::Water);
         grid.set(x, 51, Tile::Water);

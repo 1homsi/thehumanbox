@@ -32,7 +32,7 @@ fn main() {
         let now = sim.tick_count;
         for o in sim.organisms.iter().filter(|o| !o.alive) {
             if buried.insert(o.id.to_string()) {
-                buried_wood += u64::from(o.inv_wood);
+                buried_wood += u64::from(o.belongings.wood());
             }
         }
         if now - last_look >= 16 {
@@ -67,15 +67,17 @@ fn main() {
             row("tick", now as f64);
             row("alive", alive as f64);
             let packs = sim.organisms.iter().filter(|o| o.alive);
-            row("pack_wood", packs.map(|o| f64::from(o.inv_wood)).sum());
+            row("pack_wood", packs.map(|o| f64::from(o.belongings.wood())).sum());
             let packs = || sim.organisms.iter().filter(|o| o.alive);
-            row("pack_food", packs().map(|o| f64::from(o.inv_food)).sum());
+            row("pack_food", packs().map(|o| f64::from(o.belongings.food())).sum());
             row(
                 "over_capacity",
-                packs().filter(|o| u32::from(o.inv_food) > o.carry_max()).count() as f64,
+                packs()
+                    .filter(|o| u32::from(o.belongings.food()) > o.carry_max())
+                    .count() as f64,
             );
             row("buried_wood", buried_wood as f64);
-            row("buildings", sim.settlements.buildings.len() as f64);
+            row("buildings", sim.settlements.buildings().len() as f64);
             row("extinct", f64::from(u8::from(alive == 0)));
             for (name, n) in [
                 ("births", h.births),
@@ -142,7 +144,7 @@ fn main() {
 
 /// What gear and cairns came to.
 fn gear_rows(sim: &Simulation, row: &mut impl FnMut(&str, f64)) {
-    let tally = &sim.people.gear_tally;
+    let tally = sim.people.gear_tally();
     let count = |r: usize, w: usize| {
         let c = if r == 4 {
             tally.passing[w]
@@ -159,7 +161,7 @@ fn gear_rows(sim: &Simulation, row: &mut impl FnMut(&str, f64)) {
             row(&format!("{name}_{tag}_units"), units as f64);
         }
     }
-    let w = &sim.transport.waymark_tally;
+    let w = &sim.transport.tally();
     for (name, n) in [
         ("cairn_stones", w.raised),
         ("cairns_read", w.read),
@@ -171,7 +173,7 @@ fn gear_rows(sim: &Simulation, row: &mut impl FnMut(&str, f64)) {
     ] {
         row(name, n as f64);
     }
-    row("cairns_standing", sim.transport.waymarks.len() as f64);
+    row("cairns_standing", sim.transport.waymarks().len() as f64);
     let adults: Vec<_> = sim
         .organisms
         .iter()

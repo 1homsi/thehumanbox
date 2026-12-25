@@ -161,7 +161,7 @@ impl<'a> ActionCtx<'a> {
         self.sim.grid.set(x, y, Tile::Grass);
         self.sim.grid.reduce_fertility(x, y, 0.02);
         let o = &mut self.sim.organisms[self.idx];
-        o.inv_food += 1;
+        o.belongings.add_food(1);
         true
     }
 
@@ -216,7 +216,7 @@ impl<'a> ActionCtx<'a> {
             crate::world::tiles::Biome::Tundra | crate::world::tiles::Biome::Taiga
         );
         let o = &mut self.sim.organisms[self.idx];
-        o.inv_food += food;
+        o.belongings.add_food(food);
         if cold {
             // The hide of a kill in the cold is a good: furs are traded south.
             o.add_land_good("fur", 1);
@@ -226,10 +226,10 @@ impl<'a> ActionCtx<'a> {
 
     pub fn consume_material(&mut self) {
         let o = &mut self.sim.organisms[self.idx];
-        if o.inv_stone > 0 {
-            o.inv_stone -= 1;
-        } else if o.inv_wood > 0 {
-            o.inv_wood -= 1;
+        if o.belongings.stone() > 0 {
+            o.belongings.take_stone(1);
+        } else if o.belongings.wood() > 0 {
+            o.belongings.take_wood(1);
         }
     }
 
@@ -255,7 +255,7 @@ impl<'a> ActionCtx<'a> {
     pub fn lineage_era_at_least(&self, era: crate::sim::tribes::eras::Era) -> bool {
         self.sim
             .tribes
-            .lineage_eras
+            .eras()
             .get(self.lid.as_str())
             .is_some_and(|&lineage_era| lineage_era >= era)
     }
@@ -308,13 +308,13 @@ impl<'a> ActionCtx<'a> {
     }
 
     pub fn good(&self, key: &str) -> u8 {
-        self.org().tools.get(key).copied().unwrap_or(0)
+        self.org().belongings.tools().get(key).copied().unwrap_or(0)
     }
 
     pub fn add_good(&mut self, key: &str, n: u8) {
         let cur = self.good(key);
         let next = (cur as u32 + n as u32).min(8) as u8;
-        self.org_mut().tools.insert(key.into(), next);
+        self.org_mut().belongings.tools_mut().insert(key.into(), next);
     }
 
     pub fn take_good(&mut self, key: &str, n: u8) -> bool {
@@ -324,9 +324,9 @@ impl<'a> ActionCtx<'a> {
         }
         let next = cur - n;
         if next == 0 {
-            self.org_mut().tools.remove(key);
+            self.org_mut().belongings.tools_mut().remove(key);
         } else {
-            self.org_mut().tools.insert(key.into(), next);
+            self.org_mut().belongings.tools_mut().insert(key.into(), next);
         }
         true
     }
@@ -381,7 +381,7 @@ impl<'a> ActionCtx<'a> {
 
     pub fn add_wealth(&mut self, n: u32) {
         let o = self.org_mut();
-        o.wealth = o.wealth.saturating_add(n);
+        o.belongings.earn(n);
     }
 }
 
@@ -430,25 +430,25 @@ impl<'a> ActionCtx<'a> {
         if spec.need_water_near && !self.water_near {
             return 0.0;
         }
-        if spec.need_stone && self.sim.organisms[self.idx].inv_stone == 0 {
+        if spec.need_stone && self.sim.organisms[self.idx].belongings.stone() == 0 {
             return 0.0;
         }
-        if spec.need_wood && self.sim.organisms[self.idx].inv_wood == 0 {
+        if spec.need_wood && self.sim.organisms[self.idx].belongings.wood() == 0 {
             return 0.0;
         }
         if spec.need_either_material
-            && self.sim.organisms[self.idx].inv_stone == 0
-            && self.sim.organisms[self.idx].inv_wood == 0
+            && self.sim.organisms[self.idx].belongings.stone() == 0
+            && self.sim.organisms[self.idx].belongings.wood() == 0
         {
             return 0.0;
         }
         // Consume resources up-front so a guard failure later doesn't
         // half-pay.
         if spec.need_stone {
-            self.sim.organisms[self.idx].inv_stone -= 1;
+            self.sim.organisms[self.idx].belongings.take_stone(1);
         }
         if spec.need_wood {
-            self.sim.organisms[self.idx].inv_wood -= 1;
+            self.sim.organisms[self.idx].belongings.take_wood(1);
         }
         if spec.need_either_material {
             self.consume_material();
@@ -458,7 +458,7 @@ impl<'a> ActionCtx<'a> {
             self.sim.grid.add_structure(ix, iy, spec.structure_add);
         }
         if spec.mark_active {
-            self.sim.settlements.active_structure_tiles.insert((ix, iy));
+            self.sim.settlements.active_structure_tiles_mut().insert((ix, iy));
         }
         if let Some((kind, strength)) = spec.trail {
             self.sim.grid.leave_trail(ix, iy, kind, strength);
@@ -492,7 +492,7 @@ mod food_tests {
         o.alive = true;
         o.x = 100.0;
         o.y = 100.0;
-        o.inv_food = 0;
+        o.belongings.set_food(0);
         sim
     }
 
@@ -507,21 +507,22 @@ mod food_tests {
         assert!(!ctx(&mut sim).take_wild_food(2), "food from bare grass");
         sim.grid.set(101, 100, Tile::Food);
         assert!(ctx(&mut sim).take_wild_food(2));
-        assert_eq!(sim.organisms[0].inv_food, 1);
+        assert_eq!(sim.organisms[0].belongings.food(), 1);
         assert_eq!(sim.grid.get(101, 100), Tile::Grass, "the patch was not used up");
     }
 
     #[test]
     fn a_full_pack_leaves_food_and_game_for_others() {
         let mut sim = world();
-        sim.organisms[0].inv_food = sim.organisms[0].carry_max() as u8;
+        let full = sim.organisms[0].carry_max() as u8;
+        sim.organisms[0].belongings.set_food(full);
         sim.grid.set(101, 100, Tile::Food);
         sim.wildlife.release(Animal::new(1, 101., 100., AnimalKind::Deer));
         assert!(!ctx(&mut sim).take_wild_food(3));
         assert_eq!(sim.grid.get(101, 100), Tile::Food);
         assert_eq!(ctx(&mut sim).catch_small_prey(4.), 0);
         assert_eq!(sim.game_wariness(101., 100.), 0.);
-        sim.organisms[0].inv_food -= 1;
+        sim.organisms[0].belongings.take_food(1);
         sim.wildlife
             .release(Animal::new(2, 103., 100., AnimalKind::Rabbit));
         assert_eq!(ctx(&mut sim).catch_small_prey(4.), 1);
@@ -544,7 +545,7 @@ mod food_tests {
         assert!(sim.wildlife.animals().iter().all(|a| a.alive));
         sim.wildlife.animals_mut()[1].born_tick = 0;
         assert_eq!(ctx(&mut sim).catch_small_prey(5.), 3);
-        assert_eq!(sim.organisms[0].inv_food, 3);
+        assert_eq!(sim.organisms[0].belongings.food(), 3);
         assert!(sim.wildlife.animals()[0].alive);
     }
 
@@ -556,7 +557,7 @@ mod food_tests {
             .release(Animal::new(1, 102.0, 100.0, AnimalKind::Rabbit));
         assert_eq!(ctx(&mut sim).catch_small_prey(5.0), 1);
         assert!(!sim.wildlife.animals()[0].alive);
-        assert_eq!(sim.organisms[0].inv_food, 1);
+        assert_eq!(sim.organisms[0].belongings.food(), 1);
         // A tame animal is not game.
         let mut pet = Animal::new(2, 101.0, 100.0, AnimalKind::Chicken);
         pet.bonded_org = Some("someone".into());

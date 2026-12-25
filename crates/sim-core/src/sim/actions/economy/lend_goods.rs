@@ -1,7 +1,7 @@
 use super::super::ctx::ActionCtx;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if ctx.sim.organisms[ctx.idx].inv_wood == 0 {
+    if ctx.sim.organisms[ctx.idx].belongings.wood() == 0 {
         ctx.think("no wood to lend");
         return 0.0;
     }
@@ -15,8 +15,8 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         ctx.think("no one to lend to");
         return 0.0;
     };
-    ctx.sim.organisms[ctx.idx].inv_wood -= 1;
-    ctx.sim.organisms[ki].inv_wood = ctx.sim.organisms[ki].inv_wood.saturating_add(1);
+    ctx.sim.organisms[ctx.idx].belongings.take_wood(1);
+    ctx.sim.organisms[ki].belongings.add_wood(1);
     let their = ctx.sim.organisms[ki].lineage_id;
     ctx.sim.organisms[ctx.idx].update_attitude(&their, 0.1);
     ctx.think("lending wood in good faith");

@@ -87,11 +87,11 @@ impl EligibilityContext {
                 tile,
                 Tile::Grass | Tile::Food | Tile::Sand | Tile::Snow | Tile::Ash
             ),
-            has_food: org.inv_food > 0 || matches!(tile, Tile::Food),
-            has_carried_food: org.inv_food > 0,
-            has_materials: org.inv_wood > 0 || org.inv_stone > 0,
-            has_wood: org.inv_wood > 0,
-            has_stone: org.inv_stone > 0,
+            has_food: org.belongings.food() > 0 || matches!(tile, Tile::Food),
+            has_carried_food: org.belongings.food() > 0,
+            has_materials: org.belongings.wood() > 0 || org.belongings.stone() > 0,
+            has_wood: org.belongings.wood() > 0,
+            has_stone: org.belongings.stone() > 0,
         }
     }
 }
@@ -139,9 +139,9 @@ pub(super) fn qualifies(org: &crate::organism::organism::Organism, requirement: 
 
     if requirement.any_specialty || !requirement.specialties.is_empty() || requirement.leader {
         active_gates += 1;
-        let has_specialty = org.specialty.as_deref().is_some_and(|specialty| {
+        let has_specialty = org.belongings.specialty().is_some_and(|specialty| {
             requirement.any_specialty || requirement.specialties.contains(&specialty)
-        }) || (requirement.leader && org.is_leader);
+        }) || (requirement.leader && org.office.is_leader());
         passed_gates += usize::from(has_specialty);
     }
 
@@ -232,7 +232,7 @@ pub(super) fn near_complete_workspace(
     iy: i32,
     workspace: Workspace,
 ) -> bool {
-    sim.settlements.buildings.iter().any(|building| {
+    sim.settlements.buildings().iter().any(|building| {
         if !building.is_operational()
             || !workspace_matches(building.kind, workspace)
             || building
@@ -252,7 +252,7 @@ pub(super) fn near_complete_workspace(
 #[cfg(test)]
 pub(super) fn near_hut(sim: &Simulation, lineage: &str, ix: i32, iy: i32) -> bool {
     (-1..=1).any(|dx| (-1..=1).any(|dy| matches!(sim.grid.get(ix + dx, iy + dy), Tile::Hut)))
-        || sim.settlements.buildings.iter().any(|building| {
+        || sim.settlements.buildings().iter().any(|building| {
             if !building.is_operational()
                 || building.kind != BuildingKind::Hut
                 || building
@@ -281,7 +281,7 @@ pub(super) fn local_place_snapshot(sim: &Simulation, lineage: &str, ix: i32, iy:
     };
     // Only buildings within 8 tiles count, so only those near the index cells
     // around here are looked at.
-    sim.settlements.buildings.any_near(ix, iy, 8, |building| {
+    sim.settlements.buildings().any_near(ix, iy, 8, |building| {
         if !building.is_operational() {
             return false;
         }
@@ -322,7 +322,7 @@ pub(super) fn local_place_snapshot_reference(
         workspaces: 0,
         building_hut: false,
     };
-    for building in &sim.settlements.buildings {
+    for building in sim.settlements.buildings() {
         if !building.is_operational() {
             continue;
         }
@@ -466,14 +466,17 @@ pub(super) fn ctx_bits(sim: &Simulation, idx: usize, ix: i32, iy: i32, context: 
     set(context.has_carried_food, HAS_CARRIED_FOOD);
     set(context.has_materials, HAS_MATERIALS);
     set(
-        context.has_carried_food || context.has_materials || org.wealth > 0,
+        context.has_carried_food || context.has_materials || org.belongings.wealth() > 0,
         HAS_TRADE_GOODS,
     );
-    set(org.wealth > 0, HAS_WEALTH);
+    set(org.belongings.wealth() > 0, HAS_WEALTH);
     set(context.has_wood, HAS_WOOD);
     set(context.has_wood && context.has_stone, HAS_WOOD_AND_STONE);
     set(context.has_stone, HAS_STONE);
-    set(context.has_stone && org.wealth > 0, HAS_METALWORKING_INPUTS);
+    set(
+        context.has_stone && org.belongings.wealth() > 0,
+        HAS_METALWORKING_INPUTS,
+    );
     set(
         matches!(tile, Tile::Grass | Tile::Sand | Tile::Snow),
         TILE_BUILDABLE,

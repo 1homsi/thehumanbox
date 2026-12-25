@@ -4,44 +4,6 @@ use serde::{Deserialize, Serialize};
 use crate::hashing::{FxHashMap, FxHashSet};
 use crate::sim::cosmos::DAY_LENGTH;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum MigrationCause {
-    #[default]
-    Famine,
-    War,
-    Settlement,
-    Work,
-}
-
-impl MigrationCause {
-    pub fn name(self) -> &'static str {
-        match self {
-            MigrationCause::Famine => "famine",
-            MigrationCause::War => "war",
-            MigrationCause::Settlement => "settlement",
-            MigrationCause::Work => "work",
-        }
-    }
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Migration {
-    pub id: u32,
-    pub lineage: String,
-    pub cause: MigrationCause,
-    pub members: Vec<String>,
-    pub from_town: u32,
-    pub to_town: u32,
-    pub host: String,
-    pub from: [i32; 2],
-    pub to: [i32; 2],
-    pub path: Vec<[i32; 2]>,
-    pub departed: u64,
-    pub tries: u8,
-}
-
 use crate::world::tiles::Tile;
 
 pub const LAND_STEP: u64 = DAY_LENGTH;
@@ -104,61 +66,20 @@ pub struct LandStats {
     pub towns_abandoned: u32,
     pub ruins_resettled: u32,
     pub ruins_overgrown: u32,
-    pub migrations: [u32; 2],
-    pub refugees: u32,
-    pub welcomed: u32,
-    pub turned_away: u32,
-    pub settled: u32,
-    pub people_welcomed: u32,
 }
 
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
-#[serde(default)]
+#[derive(Clone, Debug, Default)]
 pub struct LandMemory {
-    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub cleared: Vec<ClearedForest>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub ruins: Vec<TownRuin>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub migrations: Vec<Migration>,
-    pub next_migration: u32,
     /// Slow global response to industrial smoke, in hundredths of a degree.
     pub warming: u16,
-    #[serde(skip)]
     pub stats: LandStats,
 }
 
 impl PartialEq for LandMemory {
     fn eq(&self, other: &Self) -> bool {
-        self.cleared == other.cleared
-            && self.ruins == other.ruins
-            && self.migrations == other.migrations
-            && self.next_migration == other.next_migration
-            && self.warming == other.warming
-    }
-}
-
-impl LandMemory {
-    pub fn is_empty(&self) -> bool {
-        self.cleared.is_empty()
-            && self.ruins.is_empty()
-            && self.migrations.is_empty()
-            && self.next_migration == 0
-            && self.warming == 0
-    }
-
-    pub fn shift(&mut self, dx: i32, dy: i32) {
-        let move_by = |p: &mut [i32; 2]| {
-            p[0] += dx;
-            p[1] += dy;
-        };
-        self.cleared.iter_mut().for_each(|c| move_by(&mut c.at));
-        self.ruins.iter_mut().for_each(|r| move_by(&mut r.center));
-        for m in &mut self.migrations {
-            move_by(&mut m.from);
-            move_by(&mut m.to);
-            m.path.iter_mut().for_each(move_by);
-        }
+        self.cleared == other.cleared && self.ruins == other.ruins && self.warming == other.warming
     }
 }
 

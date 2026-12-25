@@ -187,7 +187,7 @@ fn compute_summary(
         .max_by_key(|(_, c)| *c)
         .map(|(k, v)| (Some(k.clone()), *v))
         .unwrap_or((None, 0));
-    let top_lineage_name = top_lid.and_then(|id| sim.tribes.lineage_names.get(&id).cloned());
+    let top_lineage_name = top_lid.and_then(|id| sim.tribes.names().get(&id).cloned());
     (
         top_era,
         lineage_count,

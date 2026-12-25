@@ -45,7 +45,7 @@ mod tests {
             organism.x = 100.0 + index as f32;
             organism.y = 100.0;
         }
-        sim.organisms[0].is_leader = true;
+        sim.organisms[0].office.lead(true);
         sim.war.mobilize(vec![Battle {
             id: "battle-river-hill".into(),
             attackers: vec!["river".into()],

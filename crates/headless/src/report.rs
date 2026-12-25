@@ -99,7 +99,7 @@ pub(super) fn print_economy(sim: &Simulation) {
     let mut goods_totals: HashMap<String, u64> = HashMap::new();
     let mut goods_holders: HashMap<String, u64> = HashMap::new();
     for o in sim.organisms.iter().filter(|o| o.alive) {
-        for (k, n) in &o.tools {
+        for (k, n) in o.belongings.tools() {
             if *n == 0 {
                 continue;
             }
@@ -154,7 +154,7 @@ pub(super) fn print_coverage(sim: &Simulation) {
         }
     }
     let mut era_counts: HashMap<String, usize> = HashMap::new();
-    for era in sim.tribes.lineage_eras.values() {
+    for era in sim.tribes.eras().values() {
         *era_counts.entry(era.name().to_string()).or_insert(0) += 1;
     }
     let mut era_pairs: Vec<(String, usize)> = era_counts.into_iter().collect();
@@ -164,7 +164,7 @@ pub(super) fn print_coverage(sim: &Simulation) {
         print!(" {}={}", e, c)
     }
     println!();
-    if !sim.tribes.lineage_eras.is_empty() {
+    if !sim.tribes.eras().is_empty() {
         let mut lineage_discoveries: HashMap<String, HashSet<String>> = HashMap::new();
         let mut lineage_pop: HashMap<String, usize> = HashMap::new();
         for org in sim.organisms.iter().filter(|o| o.alive) {
@@ -176,7 +176,7 @@ pub(super) fn print_coverage(sim: &Simulation) {
         }
         let mut blockers: Vec<(String, String, usize, usize, Vec<&str>)> = sim
             .tribes
-            .lineage_eras
+            .eras()
             .iter()
             .filter_map(|(lid, era)| {
                 let next = era.advance()?;
@@ -207,7 +207,7 @@ pub(super) fn print_coverage(sim: &Simulation) {
             for (lid, next, pop, required_pop, missing) in blockers.into_iter().take(8) {
                 let name = sim
                     .tribes
-                    .lineage_names
+                    .names()
                     .get(&lid)
                     .cloned()
                     .unwrap_or_else(|| lid.chars().take(8).collect());
@@ -431,14 +431,14 @@ pub(super) fn print_institutions(sim: &Simulation) {
         }
     }
 
-    let total_treasury: u64 = sim.tribes.governments.values().map(|g| g.treasury).sum();
+    let total_treasury: u64 = sim.tribes.governments().values().map(|g| g.treasury).sum();
     let mut gov_kinds: HashMap<String, usize> = HashMap::new();
-    for g in sim.tribes.governments.values() {
+    for g in sim.tribes.governments().values() {
         *gov_kinds.entry(g.kind.name().to_string()).or_insert(0) += 1;
     }
     println!(
         "Governments: {}   total_treasury={}",
-        sim.tribes.governments.len(),
+        sim.tribes.governments().len(),
         total_treasury
     );
     if !gov_kinds.is_empty() {
@@ -450,16 +450,20 @@ pub(super) fn print_institutions(sim: &Simulation) {
         }
         println!();
     }
-    let leader_count = sim.organisms.iter().filter(|o| o.alive && o.is_leader).count();
+    let leader_count = sim
+        .organisms
+        .iter()
+        .filter(|o| o.alive && o.office.is_leader())
+        .count();
     println!("  leaders alive: {}", leader_count);
 }
 
 pub(super) fn print_society(sim: &Simulation) {
     let mut bldg_by_kind: HashMap<String, usize> = HashMap::new();
-    for b in &sim.settlements.buildings {
+    for b in sim.settlements.buildings() {
         *bldg_by_kind.entry(b.kind.name().to_string()).or_insert(0) += 1;
     }
-    println!("Buildings: {} total", sim.settlements.buildings.len());
+    println!("Buildings: {} total", sim.settlements.buildings().len());
     let mut bbk: Vec<(String, usize)> = bldg_by_kind.into_iter().collect();
     bbk.sort_by_key(|e| std::cmp::Reverse(e.1));
     for (k, n) in bbk.iter().take(12) {
@@ -492,8 +496,8 @@ pub(super) fn print_society(sim: &Simulation) {
             }
             continue;
         }
-        if let Some(s) = &o.specialty {
-            *spec_counts.entry(s.clone()).or_insert(0) += 1;
+        if let Some(s) = o.belongings.specialty() {
+            *spec_counts.entry(s.to_owned()).or_insert(0) += 1;
         }
         if o.partner_id.is_some() {
             partnered += 1;
@@ -529,15 +533,9 @@ pub(super) fn print_society(sim: &Simulation) {
 }
 
 pub(super) fn print_progress(sim: &Simulation) {
-    let n_lineages = sim.tribes.lineage_eras.len().max(1);
-    let era_idx_sum: u64 = sim.tribes.lineage_eras.values().map(|e| *e as u64).sum();
-    let era_idx_max: u64 = sim
-        .tribes
-        .lineage_eras
-        .values()
-        .map(|e| *e as u64)
-        .max()
-        .unwrap_or(0);
+    let n_lineages = sim.tribes.eras().len().max(1);
+    let era_idx_sum: u64 = sim.tribes.eras().values().map(|e| *e as u64).sum();
+    let era_idx_max: u64 = sim.tribes.eras().values().map(|e| *e as u64).max().unwrap_or(0);
     let era_idx_avg = era_idx_sum as f64 / n_lineages as f64;
     println!(
         "Civ progression: era_avg={:.2} era_max={} headlines={}",
@@ -560,7 +558,7 @@ pub(super) fn print_progress(sim: &Simulation) {
         use sim::transport::transportation::TransportKind;
         let boats: Vec<_> = sim
             .transport
-            .vehicles
+            .vehicles()
             .iter()
             .filter(|v| matches!(v.kind, TransportKind::Boat | TransportKind::Ship))
             .collect();
@@ -585,13 +583,13 @@ pub(super) fn print_progress(sim: &Simulation) {
         );
         let ferries = sim
             .transport
-            .vehicles
+            .vehicles()
             .iter()
             .filter(|v| v.ferry.is_some())
             .count();
         let ferry_riders: usize = sim
             .transport
-            .vehicles
+            .vehicles()
             .iter()
             .filter(|v| v.ferry.is_some())
             .map(|v| v.occupants.len())
@@ -600,7 +598,7 @@ pub(super) fn print_progress(sim: &Simulation) {
         println!("Steamships at end: {steamships}");
         let working = |kind: sim::settlements::buildings::BuildingKind| {
             sim.settlements
-                .buildings
+                .buildings()
                 .iter()
                 .filter(|b| b.kind == kind && b.is_operational())
                 .count()
@@ -613,7 +611,7 @@ pub(super) fn print_progress(sim: &Simulation) {
         harbours.dedup();
         let piers: u32 = harbours
             .iter()
-            .map(|(h, owner)| sim::transport::ports::piers_at(sim, *h, owner))
+            .map(|(h, owner)| sim::transport::harbours::piers_at(sim, *h, owner))
             .sum();
         println!(
             "Harbour works at end: shipyards {}, warehouses {}, piers {} on {} harbours",
@@ -626,7 +624,7 @@ pub(super) fn print_progress(sim: &Simulation) {
     {
         let trains: Vec<&sim::transport::transportation::Vehicle> = sim
             .transport
-            .vehicles
+            .vehicles()
             .iter()
             .filter(|v| v.kind == sim::transport::transportation::TransportKind::Train)
             .collect();
@@ -641,7 +639,7 @@ pub(super) fn print_progress(sim: &Simulation) {
         let waiting: u32 = sim.farming.waiting_grain().iter().map(|w| w.grain).sum();
         let cart_list = || {
             sim.transport
-                .vehicles
+                .vehicles()
                 .iter()
                 .filter(|v| v.kind == sim::transport::transportation::TransportKind::Cart)
         };
@@ -654,7 +652,7 @@ pub(super) fn print_progress(sim: &Simulation) {
         );
         let stations = sim
             .settlements
-            .buildings
+            .buildings()
             .iter()
             .filter(|b| {
                 b.kind == sim::settlements::buildings::BuildingKind::TrainStation && b.is_operational()
@@ -662,14 +660,14 @@ pub(super) fn print_progress(sim: &Simulation) {
             .count();
         println!(
             "Railways at end: lines {}, trains {}, riders aboard {}, grain on trains {}, track cells {}, stations {}",
-            sim.transport.rail_lines.len(),
+            sim.transport.lines().len(),
             trains.len(),
             riders,
             carrying,
             rail_cells,
             stations
         );
-        let towns = sim::settlements::town::town_counts(sim);
+        let towns = sim.town_counts();
         println!(
             "Towns at end: towns {}, planned {}, tribes with several {}, buildings {}, decorative {}, without a town {}, of living tribes {}, functional of living tribes {}, outside their zone {}",
             towns.towns,
@@ -682,12 +680,14 @@ pub(super) fn print_progress(sim: &Simulation) {
             towns.without_town_functional,
             towns.outside_zone
         );
-        let centres: Vec<String> = sim::settlements::town::town_centres(sim)
+        let centres: Vec<String> = sim
+            .town_centres()
             .into_iter()
             .map(|(id, [x, y])| format!("{id}@{x},{y}"))
             .collect();
         println!("Town centres: {}", centres.join(" "));
-        let anchors: Vec<String> = sim::settlements::town::lineage_centres(sim)
+        let anchors: Vec<String> = sim
+            .lineage_centres()
             .into_iter()
             .map(|(l, [x, y])| format!("{l}@{x},{y}"))
             .collect();
@@ -717,7 +717,7 @@ pub(super) fn print_progress(sim: &Simulation) {
             net.upgraded_rail_cells,
             net.rail_on_roads
         );
-        let stats = sim.transport.road_net.stats;
+        let stats = sim.transport.roads().stats;
         println!(
             "Caravan ways at end: on roads {}, off roads {}, path length {:.0}, straight {:.0}",
             stats.caravans_on_roads, stats.caravans_off_roads, stats.caravan_path, stats.caravan_straight
@@ -760,7 +760,7 @@ pub(super) fn print_progress(sim: &Simulation) {
             d.losses.len()
         );
         let mut roles: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
-        for town in &sim.settlements.towns {
+        for town in sim.settlements.towns() {
             *roles.entry(town.role.name()).or_insert(0) += 1;
         }
         let mask = |pick: fn(&sim_core::sim::settlements::town::Town) -> u8| {
@@ -771,7 +771,7 @@ pub(super) fn print_progress(sim: &Simulation) {
                     format!(
                         "{g}={}",
                         sim.settlements
-                            .towns
+                            .towns()
                             .iter()
                             .filter(|t| pick(t) & (1 << i) != 0)
                             .count()
@@ -783,7 +783,7 @@ pub(super) fn print_progress(sim: &Simulation) {
         let mut grades = [0usize; 3];
         for edge in sim
             .transport
-            .road_net
+            .roads()
             .edges
             .iter()
             .filter(|e| e.kind == sim_core::sim::transport::road_net::NetKind::Road)
@@ -792,7 +792,7 @@ pub(super) fn print_progress(sim: &Simulation) {
         }
         println!(
             "Towns at end: towns {}, roles [{}], short [{}], spare [{}], role changes {}, role buildings {}, supply sent {} (food {} wood {} stone {}), on roads {}, delivered {}, within a tribe {}, between tribes {}, road grades track {} cobbled {} paved {}",
-            sim.settlements.towns.len(),
+            sim.settlements.towns().len(),
             roles.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join(" "),
             mask(|t| t.short),
             mask(|t| t.spare),
@@ -813,8 +813,8 @@ pub(super) fn print_progress(sim: &Simulation) {
         let mut traits: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
         for s in sim
             .tribes
-            .crowns
-            .nations
+            .crowns()
+            .nations()
             .iter()
             .filter_map(|n| n.sovereign.as_ref())
         {
@@ -824,9 +824,9 @@ pub(super) fn print_progress(sim: &Simulation) {
         }
         println!(
             "Rulers at end: nations with a ruler {}, traits [{}], longest house {} generations, successions {}, new houses {}, royal marriages {}, claims {} (pressed {}), succession wars {}, faith converts {}, shared festivals {}",
-            sim.tribes.crowns.nations.iter().filter(|n| n.sovereign.is_some()).count(),
+            sim.tribes.crowns().nations().iter().filter(|n| n.sovereign.is_some()).count(),
             traits.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join(" "),
-            sim.tribes.crowns.nations
+            sim.tribes.crowns().nations()
                 .iter()
                 .filter_map(|n| n.sovereign.as_ref().map(|s| s.generation))
                 .max()
@@ -834,13 +834,14 @@ pub(super) fn print_progress(sim: &Simulation) {
             d.stats.successions,
             d.stats.new_dynasties,
             d.stats.royal_marriages,
-            sim.tribes.crowns.claims.len(),
+            sim.tribes.crowns().claims().len(),
             d.stats.claims_pressed,
             d.stats.succession_wars,
             d.stats.faith_converts,
             d.stats.shared_festivals
         );
         let land = &sim.farming.land().stats;
+        let moves = sim.settlements.migration_stats();
         let mut stages = [0usize; 4];
         for ruin in &sim.farming.land().ruins {
             stages[usize::from(ruin.stage(sim.tick_count)).min(3)] += 1;
@@ -860,14 +861,14 @@ pub(super) fn print_progress(sim: &Simulation) {
         );
         println!(
             "Migration at end: groups famine {} war {}, refugees {}, welcomed {} ({} people), turned away {}, made camp {}, on the road {}",
-            land.migrations[0],
-            land.migrations[1],
-            land.refugees,
-            land.welcomed,
-            land.people_welcomed,
-            land.turned_away,
-            land.settled,
-            sim.farming.land().migrations.len()
+            moves.migrations[0],
+            moves.migrations[1],
+            moves.refugees,
+            moves.welcomed,
+            moves.people_welcomed,
+            moves.turned_away,
+            moves.settled,
+            sim.settlements.migrations().len()
         );
         let living: std::collections::BTreeSet<&str> = sim
             .organisms
@@ -877,12 +878,12 @@ pub(super) fn print_progress(sim: &Simulation) {
             .collect();
         let in_nations = living
             .iter()
-            .filter(|l| sim.tribes.crowns.nation_of.contains_key(**l))
+            .filter(|l| sim.tribes.crowns().membership().contains_key(**l))
             .count();
         let sizes: Vec<usize> = sim
             .tribes
-            .crowns
-            .nations
+            .crowns()
+            .nations()
             .iter()
             .map(|n| n.members.len())
             .collect();
@@ -893,10 +894,10 @@ pub(super) fn print_progress(sim: &Simulation) {
         };
         println!(
             "Nations at end: nations {}, tribes in nations {}, independent tribes {}, political units {}, mean size {:.2}, largest {}, formed {}, dissolved {}, unions {}, protected {}, annexed {}, secessions {}, civil wars {}",
-            sim.tribes.crowns.nations.len(),
+            sim.tribes.crowns().nations().len(),
             in_nations,
             living.len() - in_nations,
-            sim.tribes.crowns.nations.len() + living.len() - in_nations,
+            sim.tribes.crowns().nations().len() + living.len() - in_nations,
             mean,
             sizes.iter().max().copied().unwrap_or(0),
             d.stats.nations_formed,

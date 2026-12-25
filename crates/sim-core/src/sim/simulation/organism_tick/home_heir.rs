@@ -58,20 +58,9 @@ impl Simulation {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::organism::traits::Traits;
 
     fn person(id: &str, age: u32, home: (f32, f32)) -> Organism {
-        let mut o = Organism::new(
-            id,
-            id.into(),
-            0.0,
-            0.0,
-            0,
-            String::new(),
-            "lin",
-            9000,
-            Traits::default(),
-        );
+        let mut o = crate::sim::test_support::person(id, id, "lin", (0.0, 0.0), 0, 9000);
         o.alive = true;
         o.age = age;
         o.home_x = home.0;

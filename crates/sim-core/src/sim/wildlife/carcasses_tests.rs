@@ -1,8 +1,8 @@
 use crate::sim::simulation::Simulation;
+use crate::sim::test_support::grass_patch;
 
 use super::*;
 use crate::organism::animal::Animal;
-use crate::world::tiles::Tile;
 
 fn lone_bird(sim: &mut Simulation, x: f32, y: f32) -> usize {
     sim.wildlife.animals.clear();
@@ -60,11 +60,7 @@ fn a_bird_on_open_ground_flies_to_a_carcass_and_feeds() {
     let mut sim = Simulation::new(42);
     sim.organisms.clear();
     sim.wildlife.animals.clear();
-    for y in 40..=60 {
-        for x in 40..=70 {
-            sim.grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut sim.grid, 40..=70, 40..=60);
     sim.wildlife
         .animals
         .push(Animal::new(0, 50.0, 50.0, AnimalKind::Bird));

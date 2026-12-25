@@ -1,17 +1,11 @@
 use super::*;
-use crate::sim::settlements::town::Town;
+use crate::organism::organism::Sex;
+use crate::sim::simulation::Simulation;
+use crate::sim::test_support::town;
 use crate::sim::tribes::government::{Government, GovernmentKind};
 use crate::sim::tribes::nations::Nation;
+use crate::sim::war::warfare::TreatyKind;
 use crate::sim::war::warfare::{CasusBelli, TribeFacts, WarMinds};
-
-fn town(id: u32, lineage: &str, center: [i32; 2]) -> Town {
-    Town {
-        id,
-        lineage: lineage.into(),
-        center,
-        ..Default::default()
-    }
-}
 
 fn world(tribes: &[(&str, usize, [i32; 2])]) -> Simulation {
     let mut sim = Simulation::new(61);
@@ -36,22 +30,20 @@ fn world(tribes: &[(&str, usize, [i32; 2])]) -> Simulation {
             o.traits = Default::default();
             i += 1;
         }
-        sim.tribes
-            .lineage_names
-            .insert(lineage.into(), format!("{lineage}folk"));
+        sim.tribes.name_tribe(lineage.into(), format!("{lineage}folk"));
     }
-    sim.settlements.towns.clear();
+    sim.settlements.towns_mut().clear();
     sim.war.clear_treaties();
     sim.war.clear_battles();
-    sim.tribes.governments.clear();
-    sim.transport.road_net = Default::default();
+    sim.tribes.seed_governments().clear();
+    sim.transport.reset_roads();
     *sim.war.scenario() = Default::default();
-    sim.tribes.crowns = Default::default();
+    sim.tribes.set_crowns(Default::default());
     sim
 }
 
 fn nation(sim: &mut Simulation, id: u32, name: &str, members: &[&str], capital: u32) {
-    sim.tribes.crowns.nations.push(Nation {
+    sim.tribes.seed_crowns().found(Nation {
         id,
         name: name.into(),
         capital,
@@ -68,7 +60,7 @@ fn nation(sim: &mut Simulation, id: u32, name: &str, members: &[&str], capital: 
 fn crown(sim: &mut Simulation, lineage: &str, person: usize) {
     let mut g = Government::new(lineage.into(), GovernmentKind::Monarchy, 0);
     g.leader_id = Some(sim.organisms[person].id.to_string());
-    sim.tribes.governments.insert(lineage.into(), g);
+    sim.tribes.establish(lineage.into(), g);
 }
 
 fn pass(sim: &mut Simulation, n: u64) {
@@ -79,13 +71,16 @@ fn pass(sim: &mut Simulation, n: u64) {
 #[test]
 fn a_ruler_takes_the_throne_with_their_character_and_their_child_carries_the_house_on() {
     let mut sim = world(&[("crown", 6, [100, 100])]);
-    sim.settlements.towns = vec![town(1, "crown", [100, 100])];
+    *sim.settlements.towns_mut() = vec![town(1, "crown", [100, 100])];
     nation(&mut sim, 1, "Ovarra", &["crown"], 1);
     sim.organisms[0].traits.aggression = 0.9;
     sim.organisms[0].traits.curiosity = 0.7;
     crown(&mut sim, "crown", 0);
     pass(&mut sim, 1);
-    let s = sim.tribes.crowns.nations[0].sovereign.clone().expect("a ruler");
+    let s = sim.tribes.crowns().nations()[0]
+        .sovereign
+        .clone()
+        .expect("a ruler");
     assert_eq!(s.person, sim.organisms[0].id);
     assert_eq!(s.traits, vec![RulerTrait::Warlike, RulerTrait::Builder]);
     assert_eq!(s.generation, 1);
@@ -98,14 +93,14 @@ fn a_ruler_takes_the_throne_with_their_character_and_their_child_carries_the_hou
     sim.organisms[2].traits.aggression = 0.2;
     crown(&mut sim, "crown", 2);
     pass(&mut sim, 2);
-    let heir = sim.tribes.crowns.nations[0].sovereign.clone().unwrap();
+    let heir = sim.tribes.crowns().nations()[0].sovereign.clone().unwrap();
     assert_eq!((heir.house.as_str(), heir.generation), (s.house.as_str(), 2));
     assert_eq!(heir.traits, vec![RulerTrait::Peaceful]);
     assert_eq!(sim.war.diplomacy().stats.new_dynasties, 0);
 
     crown(&mut sim, "crown", 4);
     pass(&mut sim, 3);
-    let usurper = sim.tribes.crowns.nations[0].sovereign.clone().unwrap();
+    let usurper = sim.tribes.crowns().nations()[0].sovereign.clone().unwrap();
     assert_eq!(usurper.generation, 1);
     assert_eq!(usurper.predecessors.len(), 2);
     assert_eq!(usurper.predecessors[0].name, heir.name);
@@ -122,7 +117,7 @@ fn a_ruler_takes_the_throne_with_their_character_and_their_child_carries_the_hou
 #[test]
 fn two_crowns_on_good_terms_are_wed_into_an_alliance_and_a_claim_that_a_new_house_presses() {
     let mut sim = world(&[("east", 6, [100, 100]), ("west", 6, [140, 100])]);
-    sim.settlements.towns = vec![town(1, "east", [100, 100]), town(2, "west", [140, 100])];
+    *sim.settlements.towns_mut() = vec![town(1, "east", [100, 100]), town(2, "west", [140, 100])];
     nation(&mut sim, 1, "Ovarra", &["east"], 1);
     nation(&mut sim, 2, "Rize", &["west"], 2);
     for i in [0, 6] {
@@ -139,7 +134,7 @@ fn two_crowns_on_good_terms_are_wed_into_an_alliance_and_a_claim_that_a_new_hous
         }
     }
     assert!(wed, "diplomat rulers arrange a match within a few years");
-    let m = sim.tribes.crowns.marriages[0].clone();
+    let m = sim.tribes.crowns().marriages[0].clone();
     assert_eq!((m.a, m.b), (1, 2));
     let spouses: Vec<&crate::organism::organism::Organism> =
         sim.organisms.iter().filter(|o| o.partner_id.is_some()).collect();
@@ -150,14 +145,14 @@ fn two_crowns_on_good_terms_are_wed_into_an_alliance_and_a_claim_that_a_new_hous
         .iter()
         .any(|t| t.kind == TreatyKind::Alliance && t.lineage_a == "east" && t.lineage_b == "west"));
     assert!(sim.war.diplomacy().relations.standing("west", "east") > 0.2);
-    assert_eq!(sim.tribes.crowns.claims.len(), 1);
-    assert!(!sim.tribes.crowns.claims[0].pressed);
+    assert_eq!(sim.tribes.crowns().claims().len(), 1);
+    assert!(!sim.tribes.crowns().claims()[0].pressed);
     assert!(sim.pressed_claims().is_empty());
 
     crown(&mut sim, "west", 9);
     sim.tick_count += NATION_STEP;
     sim.tick_rulers();
-    assert!(sim.tribes.crowns.claims[0].pressed);
+    assert!(sim.tribes.crowns().claims()[0].pressed);
     let pressed = sim.pressed_claims();
     assert!(pressed.contains(&("east".to_string(), "west".to_string())));
     let facts = sim.tribe_facts();
@@ -204,7 +199,7 @@ fn faith_travels_the_road_to_a_neighbour_and_tribes_of_one_faith_feel_close() {
         ("west", 6, [130, 100]),
         ("north", 4, [100, 70]),
     ]);
-    sim.settlements.towns = vec![
+    *sim.settlements.towns_mut() = vec![
         town(1, "east", [100, 100]),
         town(2, "west", [130, 100]),
         town(3, "north", [100, 70]),
@@ -212,20 +207,17 @@ fn faith_travels_the_road_to_a_neighbour_and_tribes_of_one_faith_feel_close() {
     for o in sim.organisms.iter_mut().filter(|o| o.lineage_id != "west") {
         o.heritage.follow(Some("sun".into()));
     }
-    sim.transport
-        .road_net
-        .edges
-        .push(crate::sim::transport::road_net::NetEdge {
-            id: 1,
-            owner: "east".into(),
-            from_town: 1,
-            to_town: Some(2),
-            from: [100, 100],
-            to: [130, 100],
-            path: vec![[100, 100], [130, 100]],
-            built: 2,
-            ..Default::default()
-        });
+    sim.transport.add_edge(crate::sim::transport::road_net::NetEdge {
+        id: 1,
+        owner: "east".into(),
+        from_town: 1,
+        to_town: Some(2),
+        from: [100, 100],
+        to: [130, 100],
+        path: vec![[100, 100], [130, 100]],
+        built: 2,
+        ..Default::default()
+    });
     pass(&mut sim, 1);
     let converts = sim
         .organisms
@@ -241,11 +233,11 @@ fn faith_travels_the_road_to_a_neighbour_and_tribes_of_one_faith_feel_close() {
 #[test]
 fn a_nation_holds_its_festival_at_its_capital_and_its_tribes_come_together() {
     let mut sim = world(&[("crown", 9, [100, 100]), ("vassal", 9, [120, 100])]);
-    sim.settlements.towns = vec![town(1, "crown", [104, 102]), town(2, "vassal", [120, 100])];
+    *sim.settlements.towns_mut() = vec![town(1, "crown", [104, 102]), town(2, "vassal", [120, 100])];
     nation(&mut sim, 1, "Ovarra", &["crown", "vassal"], 1);
     sim.culture.reset_festivals();
-    sim.tribes.lineage_homes.insert("crown".into(), [100, 100, 0]);
-    sim.tribes.lineage_homes.insert("vassal".into(), [120, 100, 0]);
+    sim.tribes.settle("crown".into(), [100, 100, 0]);
+    sim.tribes.settle("vassal".into(), [120, 100, 0]);
     sim.tick_count = crate::sim::config::SEASON_LENGTH * 4 + 120;
     sim.tick_festivals();
     let held = sim
@@ -265,7 +257,7 @@ fn freedom_of_worship_leaves_the_devout_to_their_own_faith() {
     use crate::sim::tribes::government::{Government, GovernmentKind, Law, LawKind};
     let converts = |free: bool, piety: f32| {
         let mut sim = world(&[("east", 6, [100, 100]), ("west", 6, [130, 100])]);
-        sim.settlements.towns = vec![town(1, "east", [100, 100]), town(2, "west", [130, 100])];
+        *sim.settlements.towns_mut() = vec![town(1, "east", [100, 100]), town(2, "west", [130, 100])];
         for (i, o) in sim.organisms.iter_mut().enumerate() {
             // The west has no main faith of its own to send back along the road.
             let faith = if o.lineage_id == "east" {
@@ -283,21 +275,18 @@ fn freedom_of_worship_leaves_the_devout_to_their_own_faith() {
                 enacted_tick: 0,
             });
         }
-        sim.tribes.governments.insert("west".into(), government);
-        sim.transport
-            .road_net
-            .edges
-            .push(crate::sim::transport::road_net::NetEdge {
-                id: 1,
-                owner: "east".into(),
-                from_town: 1,
-                to_town: Some(2),
-                from: [100, 100],
-                to: [130, 100],
-                path: vec![[100, 100], [130, 100]],
-                built: 2,
-                ..Default::default()
-            });
+        sim.tribes.establish("west".into(), government);
+        sim.transport.add_edge(crate::sim::transport::road_net::NetEdge {
+            id: 1,
+            owner: "east".into(),
+            from_town: 1,
+            to_town: Some(2),
+            from: [100, 100],
+            to: [130, 100],
+            path: vec![[100, 100], [130, 100]],
+            built: 2,
+            ..Default::default()
+        });
         pass(&mut sim, 1);
         sim.war.diplomacy().stats.faith_converts
     };

@@ -1,21 +1,8 @@
 use super::*;
 use crate::sim::economy::trade_routes::CaravanKind;
-use crate::sim::settlements::town::Town;
 use crate::sim::simulation::Simulation;
+use crate::sim::test_support::town;
 use crate::sim::war::relations::MemoryKind;
-
-fn town(id: u32, lineage: &str, center: [i32; 2]) -> Town {
-    Town {
-        id,
-        lineage: lineage.into(),
-        center,
-        streets: Vec::new(),
-        founded_tick: 0,
-        planned: false,
-        growth: 0,
-        ..Default::default()
-    }
-}
 
 pub(crate) fn world(tribes: &[(&str, usize, (f32, f32))]) -> Simulation {
     let mut sim = Simulation::new(93);
@@ -35,13 +22,13 @@ pub(crate) fn world(tribes: &[(&str, usize, (f32, f32))]) -> Simulation {
             o.home_y = o.y;
             o.energy = 1.0;
             o.health = 1.0;
-            o.inv_food = 4;
+            o.belongings.set_food(4);
             i += 1;
         }
     }
-    sim.settlements.towns.clear();
-    sim.settlements.territory.clear();
-    sim.settlements.tile_owner.clear();
+    sim.settlements.towns_mut().clear();
+    sim.settlements.territory_mut().clear();
+    sim.settlements.tile_owner_mut().clear();
     sim.war.clear_treaties();
     sim.war.clear_battles();
     sim
@@ -51,11 +38,11 @@ pub(crate) fn claim(sim: &mut Simulation, lineage: &str, centre: (i32, i32), rad
     for y in centre.1 - radius..=centre.1 + radius {
         for x in centre.0 - radius..=centre.0 + radius {
             sim.settlements
-                .territory
+                .territory_mut()
                 .entry(lineage.into())
                 .or_default()
                 .insert((x, y));
-            sim.settlements.tile_owner.insert((x, y), lineage.into());
+            sim.settlements.tile_owner_mut().insert((x, y), lineage.into());
         }
     }
 }
@@ -113,9 +100,9 @@ fn a_war_over_land_ends_with_villages_and_land_ceded_and_says_why() {
         ("hill", 10, (70.0, 50.0)),
         ("hill", 10, (110.0, 50.0)),
     ]);
-    sim.tribes.lineage_names.insert("river".into(), "Wagepu".into());
-    sim.tribes.lineage_names.insert("hill".into(), "Kezeziv".into());
-    sim.settlements.towns = vec![
+    sim.tribes.name_tribe("river".into(), "Wagepu".into());
+    sim.tribes.name_tribe("hill".into(), "Kezeziv".into());
+    *sim.settlements.towns_mut() = vec![
         town(1, "river", [30, 50]),
         town(2, "hill", [70, 50]),
         town(3, "hill", [110, 50]),
@@ -147,7 +134,7 @@ fn a_war_over_land_ends_with_villages_and_land_ceded_and_says_why() {
     assert_eq!(war.towns_ceded, 1);
     assert_eq!(
         sim.settlements
-            .towns
+            .towns()
             .iter()
             .find(|t| t.id == 2)
             .map(|t| t.lineage.as_str()),
@@ -155,14 +142,14 @@ fn a_war_over_land_ends_with_villages_and_land_ceded_and_says_why() {
     );
     assert_eq!(
         sim.settlements
-            .towns
+            .towns()
             .iter()
             .find(|t| t.id == 3)
             .map(|t| t.lineage.as_str()),
         Some("hill")
     );
-    assert!(sim.settlements.territory["river"].contains(&(70, 50)));
-    assert!(!sim.settlements.territory["hill"].contains(&(70, 50)));
+    assert!(sim.settlements.territory()["river"].contains(&(70, 50)));
+    assert!(!sim.settlements.territory()["hill"].contains(&(70, 50)));
     assert_eq!(
         sim.organisms.iter().filter(|o| o.lineage_id == "hill").count(),
         10
@@ -234,7 +221,7 @@ fn an_ally_marches_to_a_defender_and_is_remembered_for_it() {
         ("hill", 20, (70.0, 50.0)),
         ("ford", 12, (90.0, 50.0)),
     ]);
-    sim.tribes.lineage_names.insert("ford".into(), "Ostaro".into());
+    sim.tribes.name_tribe("ford".into(), "Ostaro".into());
     sim.war.record_treaty(Treaty {
         lineage_a: "hill".into(),
         lineage_b: "ford".into(),
@@ -305,13 +292,13 @@ fn a_raid_is_remembered_and_three_raids_are_a_reason_for_war() {
 #[test]
 fn an_ally_sends_grain_to_a_starving_town_along_the_road_and_is_thanked() {
     let mut sim = world(&[("hill", 8, (70.0, 50.0)), ("ford", 10, (90.0, 50.0))]);
-    sim.settlements.towns = vec![town(1, "hill", [70, 50]), town(2, "ford", [90, 50])];
+    *sim.settlements.towns_mut() = vec![town(1, "hill", [70, 50]), town(2, "ford", [90, 50])];
     for o in sim.organisms.iter_mut().filter(|o| o.lineage_id == "hill") {
-        o.inv_food = 0;
+        o.belongings.set_food(0);
         o.energy = 0.3;
     }
     for o in sim.organisms.iter_mut().filter(|o| o.lineage_id == "ford") {
-        o.inv_food = 9;
+        o.belongings.set_food(9);
     }
     sim.war.record_treaty(Treaty {
         lineage_a: "hill".into(),
@@ -340,7 +327,7 @@ fn an_ally_sends_grain_to_a_starving_town_along_the_road_and_is_thanked() {
         .organisms
         .iter()
         .filter(|o| o.lineage_id == "ford")
-        .map(|o| 9 - u32::from(o.inv_food))
+        .map(|o| 9 - u32::from(o.belongings.food()))
         .sum();
     assert_eq!(sent, caravan.amount);
     assert_eq!(sent, 16, "a two-meal buffer for eight hungry people");
@@ -368,7 +355,7 @@ fn an_ally_sends_grain_to_a_starving_town_along_the_road_and_is_thanked() {
         .organisms
         .iter()
         .filter(|o| o.lineage_id == "hill")
-        .all(|o| o.inv_food == 2));
+        .all(|o| o.belongings.food() == 2));
     assert!(
         sim.war
             .diplomacy()
@@ -381,9 +368,9 @@ fn an_ally_sends_grain_to_a_starving_town_along_the_road_and_is_thanked() {
 #[test]
 fn a_vassal_sends_tribute_and_resents_it() {
     let mut sim = world(&[("hill", 10, (70.0, 50.0)), ("river", 10, (30.0, 50.0))]);
-    sim.settlements.towns = vec![town(1, "hill", [70, 50]), town(2, "river", [30, 50])];
+    *sim.settlements.towns_mut() = vec![town(1, "hill", [70, 50]), town(2, "river", [30, 50])];
     for o in sim.organisms.iter_mut().filter(|o| o.lineage_id == "hill") {
-        o.inv_food = 8;
+        o.belongings.set_food(8);
     }
     sim.war.record_treaty(Treaty {
         lineage_a: "hill".into(),
@@ -531,8 +518,8 @@ fn a_treaty_signed_during_the_last_battle_leaves_no_winner() {
     let fought = |signed: bool| {
         let mut sim = world(&[("river", 20, (30.0, 50.0)), ("hill", 20, (70.0, 50.0))]);
         *sim.war.scenario() = Default::default();
-        sim.tribes.crowns = Default::default();
-        sim.settlements.towns = vec![town(1, "river", [30, 50]), town(2, "hill", [70, 50])];
+        sim.tribes.set_crowns(Default::default());
+        *sim.settlements.towns_mut() = vec![town(1, "river", [30, 50]), town(2, "hill", [70, 50])];
         claim(&mut sim, "hill", (70, 50), 12);
         sim.tick_count = 1_000;
         let battle = border_battle("river", "hill", (55, 50), &sim);

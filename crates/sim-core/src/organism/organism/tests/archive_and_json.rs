@@ -105,14 +105,14 @@ fn direct_org_value_matches_the_serde_conversion() {
                     org.attributes.insert("kind".into());
                     org.attributes.insert("brave".into());
                     org.anchor_events.push((12, "first fire".into(), 0.63));
-                    org.tools.insert("axe".into(), 2);
-                    org.tools.insert("net".into(), 1);
+                    org.belongings.tools_mut().insert("axe".into(), 2);
+                    org.belongings.tools_mut().insert("net".into(), 1);
                     org.home_furniture = vec!["bed".into(), "hearth".into()];
                     org.home_style_seed = 4;
                     org.zodiac = "owl".into();
                     org.birth_tick = 31;
                     org.custom_name = Some("Mira".into());
-                    org.is_leader = true;
+                    org.office.lead(true);
                     org.heritage.follow(Some("rel1".into()));
                     org.heritage.devotion(0.456);
                     org.knowledge.set_literacy(0.123);

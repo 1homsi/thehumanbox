@@ -1,44 +1,23 @@
 use super::Simulation;
-use serde::{Deserialize, Serialize};
 
 pub const WORLD_MODS_VERSION: u32 = 1;
 pub const MAX_WORLD_MODS: usize = 12;
 pub const MAX_WORLD_MOD_BYTES: usize = 100_000;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct WorldMod {
-    pub raw: String,
-    #[serde(default)]
-    pub enabled: bool,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct WorldMods {
-    #[serde(default)]
-    pub version: u32,
-    #[serde(default)]
-    pub mods: Vec<WorldMod>,
-}
-
-impl WorldMods {
-    pub fn is_empty(&self) -> bool {
-        self.mods.is_empty()
-    }
-}
-
+pub use crate::sim::divine::{WorldMod, WorldMods};
 impl Simulation {
     pub(super) fn cmd_set_world_mods(&mut self, mods: Vec<WorldMod>) -> bool {
         if mods.len() > MAX_WORLD_MODS || mods.iter().any(|m| m.raw.len() > MAX_WORLD_MOD_BYTES) {
             return false;
         }
-        self.divine.world_mods = if mods.is_empty() {
+        self.divine.set_mods(if mods.is_empty() {
             WorldMods::default()
         } else {
             WorldMods {
                 version: WORLD_MODS_VERSION,
                 mods,
             }
-        };
+        });
         true
     }
 }
@@ -74,13 +53,13 @@ mod tests {
         let mut sim = Simulation::new(41);
         let set = json!({"cmd": "set_world_mods", "mods": [{"raw": manifest(), "enabled": true}]});
         assert!(sim.apply_command_json(&set.to_string()));
-        assert_eq!(sim.divine.world_mods.version, WORLD_MODS_VERSION);
+        assert_eq!(sim.divine.mods().version, WORLD_MODS_VERSION);
         for state in [
             crate::sim::persistence::SaveState::from_bytes(&sim.to_save_state().to_bytes()).unwrap(),
             serde_json::from_slice(&serde_json::to_vec(&sim.to_save_state()).unwrap()).unwrap(),
         ] {
             let reloaded = Simulation::from_save(41, state);
-            assert_eq!(reloaded.divine.world_mods, sim.divine.world_mods);
+            assert_eq!(reloaded.divine.mods(), sim.divine.mods());
         }
     }
 
@@ -90,12 +69,12 @@ mod tests {
         sim.tick_n(30);
         let before = sim.to_save_state().to_bytes();
         assert!(sim.apply_command_json(r#"{"cmd":"set_world_mods","mods":[]}"#));
-        assert!(sim.divine.world_mods.is_empty());
+        assert!(sim.divine.mods().is_empty());
         assert_eq!(sim.to_save_state().to_bytes(), before);
         let json = serde_json::to_value(sim.to_save_state()).unwrap();
         assert!(json.get("world_mods").is_none());
         let reloaded = Simulation::from_save(42, serde_json::from_value(json).unwrap());
-        assert!(reloaded.divine.world_mods.is_empty());
+        assert!(reloaded.divine.mods().is_empty());
     }
 
     #[test]
@@ -110,7 +89,7 @@ mod tests {
         assert!(!sim.apply_command_json(&cmd.to_string()));
         let huge = json!({"cmd": "set_world_mods", "mods": [{"raw": "x".repeat(100_001), "enabled": true}]});
         assert!(!sim.apply_command_json(&huge.to_string()));
-        assert!(sim.divine.world_mods.is_empty());
+        assert!(sim.divine.mods().is_empty());
         let nested = json!({"cmd": "composite", "steps": [{"cmd": "set_world_mods", "mods": []}]});
         assert!(!sim.apply_command_json(&nested.to_string()));
     }
@@ -142,7 +121,7 @@ mod tests {
             )
         };
         let (mut a, mut b) = (reload(), reload());
-        assert_eq!(a.divine.world_mods, sim.divine.world_mods);
+        assert_eq!(a.divine.mods(), sim.divine.mods());
         assert_eq!(a.tick_count, sim.tick_count);
         assert_eq!(fingerprint(&a), fingerprint(&b));
         a.tick_n(50);

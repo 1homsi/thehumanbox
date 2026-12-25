@@ -170,8 +170,8 @@ fn a_sociable_villager_takes_up_trade_at_the_village_centre() {
 
     let mut sim = Simulation::new(0x7AD3);
     sim.organisms.clear();
-    sim.settlements.buildings.clear();
-    sim.settlements.buildings.push(Building::new(
+    sim.settlements.buildings_mut().clear();
+    sim.settlements.buildings_mut().push(Building::new(
         1,
         BuildingKind::Hut,
         100,
@@ -179,7 +179,7 @@ fn a_sociable_villager_takes_up_trade_at_the_village_centre() {
         Some("village".into()),
         1,
     ));
-    sim.settlements.buildings[0].condition = 1.0;
+    sim.settlements.buildings_mut()[0].condition = 1.0;
     for i in 0..6 {
         let mut villager = test_org(
             &format!("v{i}"),
@@ -191,13 +191,13 @@ fn a_sociable_villager_takes_up_trade_at_the_village_centre() {
         // Adult: a little under three quarters of the lifespan.
         villager.age = 8000;
         villager.traits.social_tendency = 0.9;
-        villager.specialty = Some("priest".into());
+        villager.belongings.set_specialty(Some("priest".into()));
         sim.organisms.push(villager);
     }
     let mut far = test_org("far", "Far", "village", 160.0, 100.0);
     far.age = 8000;
     far.traits.social_tendency = 0.9;
-    far.specialty = Some("priest".into());
+    far.belongings.set_specialty(Some("priest".into()));
     sim.organisms.push(far);
     assert!(
         settlements::snapshots(&sim)
@@ -212,11 +212,11 @@ fn a_sociable_villager_takes_up_trade_at_the_village_centre() {
 
     let merchants = sim.organisms[..6]
         .iter()
-        .filter(|org| org.specialty.as_deref() == Some("merchant"))
+        .filter(|org| org.belongings.specialty() == Some("merchant"))
         .count();
     assert!(merchants > 0, "people at the village centre take up trade");
     assert_eq!(
-        sim.organisms[6].specialty.as_deref(),
+        sim.organisms[6].belongings.specialty(),
         Some("priest"),
         "someone beyond the village's reach keeps their work"
     );

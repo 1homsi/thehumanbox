@@ -1,7 +1,7 @@
 use super::super::ctx::ActionCtx;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    let has_resource = ctx.sim.organisms[ctx.idx].inv_food > 0 || ctx.fire_near;
+    let has_resource = ctx.sim.organisms[ctx.idx].belongings.food() > 0 || ctx.fire_near;
     if !has_resource {
         ctx.think("need food or fire to tend wounds");
         return 0.0;
@@ -15,8 +15,8 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         ctx.think("no wounded kin nearby");
         return 0.0;
     };
-    if ctx.sim.organisms[ctx.idx].inv_food > 0 {
-        ctx.sim.organisms[ctx.idx].inv_food -= 1;
+    if ctx.sim.organisms[ctx.idx].belongings.food() > 0 {
+        ctx.sim.organisms[ctx.idx].belongings.take_food(1);
     }
     ctx.sim.organisms[ki].health = (ctx.sim.organisms[ki].health + 0.05).min(1.0);
     ctx.think("tending a wound");

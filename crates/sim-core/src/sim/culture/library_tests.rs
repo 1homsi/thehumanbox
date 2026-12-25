@@ -20,8 +20,8 @@ fn town() -> Simulation {
         (o.home_x, o.home_y) = (100.0, 100.0);
         o.knowledge.discoveries_mut().clear();
     }
-    sim.tribes.lineage_eras.insert("clan".into(), Era::Classical);
-    sim.settlements.buildings.clear();
+    sim.tribes.enter_era("clan".into(), Era::Classical);
+    sim.settlements.buildings_mut().clear();
     put(&mut sim, 1, BuildingKind::Library, 102, "clan");
     sim
 }
@@ -29,7 +29,7 @@ fn town() -> Simulation {
 fn put(sim: &mut Simulation, id: u32, kind: BuildingKind, x: i32, owner: &str) {
     let mut b = Building::new(id, kind, x, 100, Some(owner.to_string()), 1);
     b.condition = 1.0;
-    sim.settlements.buildings.push(b);
+    sim.settlements.buildings_mut().push(b);
 }
 
 fn passes(sim: &mut Simulation, n: usize) {
@@ -110,7 +110,7 @@ fn a_scribe_learns_to_write_at_work_and_a_farmer_does_not() {
     for (trade, writes) in [("scribe", true), ("farmer", false)] {
         let mut sim = town();
         let o = &mut sim.organisms[0];
-        o.specialty = Some(trade.into());
+        o.belongings.set_specialty(Some(trade.into()));
         o.knowledge.set_literacy(0.18);
         o.discover("writing");
         for _ in 0..8 {
@@ -140,7 +140,7 @@ fn a_ruined_library_takes_its_books_with_it() {
     let mut sim = town();
     sim.organisms[0].discover("herding");
     sim.write_books(&[0]);
-    sim.settlements.buildings[0].ruined_at_tick = Some(1);
+    sim.settlements.buildings_mut()[0].ruined_at_tick = Some(1);
     passes(&mut sim, 1);
     assert!(sim.culture.books.is_empty());
 }
@@ -148,7 +148,7 @@ fn a_ruined_library_takes_its_books_with_it() {
 #[test]
 fn a_book_written_far_from_home_or_before_any_house_still_finds_a_shelf() {
     let mut sim = town();
-    sim.settlements.buildings.clear();
+    sim.settlements.buildings_mut().clear();
     sim.organisms[0].discover("herding");
     sim.write_books(&[0]);
     assert_eq!(sim.culture.books[0].shelf, None);
@@ -162,7 +162,7 @@ fn a_book_written_far_from_home_or_before_any_house_still_finds_a_shelf() {
 #[test]
 fn books_kept_at_home_move_to_a_new_library() {
     let mut sim = town();
-    sim.settlements.buildings.clear();
+    sim.settlements.buildings_mut().clear();
     put(&mut sim, 2, BuildingKind::Hut, 100, "clan");
     sim.organisms[0].discover("herding");
     sim.write_books(&[0]);
@@ -276,7 +276,7 @@ fn a_full_shelf_gives_up_a_duplicate_before_the_only_record() {
     sim.organisms[0].discover("weaving");
     sim.write_books(&[0]);
     sim.write_books(&[0]);
-    drop_spare_books(&mut sim.culture.books, &sim.settlements.buildings, 2);
+    drop_spare_books(&mut sim.culture.books, sim.settlements.buildings(), 2);
     assert_eq!(sim.culture.books[0].records, ["herding"]);
     assert_eq!(sim.culture.books[1].records, ["weaving"]);
 }
@@ -289,12 +289,17 @@ fn a_captured_book_counts_for_those_who_took_it() {
     let home = sim.culture.books[0].shelf.unwrap();
     let author = sim.organisms[0].lineage_id;
     let count = |sim: &Simulation, who: Sym| {
-        recorded(&sim.culture.books, &sim.settlements.buildings)
+        recorded(&sim.culture.books, sim.settlements.buildings())
             .get(&(who, "herding"))
             .copied()
     };
     assert_eq!(count(&sim, author), Some(1));
-    for b in sim.settlements.buildings.iter_mut().filter(|b| b.id == home) {
+    for b in sim
+        .settlements
+        .buildings_mut()
+        .iter_mut()
+        .filter(|b| b.id == home)
+    {
         b.owner_lineage = Some("takers".into());
     }
     assert_eq!(count(&sim, author), None);

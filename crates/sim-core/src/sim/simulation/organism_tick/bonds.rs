@@ -49,8 +49,8 @@ impl Simulation {
         }
 
         if self.organisms[idx].sickness.infection() < 0.10 && self.organisms[idx].health > 0.4 {
-            let healer_bonus = if self.organisms[idx].specialty.as_deref() == Some("healer")
-                || self.organisms[idx].specialty.as_deref() == Some("doctor")
+            let healer_bonus = if self.organisms[idx].belongings.specialty() == Some("healer")
+                || self.organisms[idx].belongings.specialty() == Some("doctor")
                 || self.organisms[idx].aspiration == "healer"
             {
                 3.0
@@ -138,7 +138,7 @@ impl Simulation {
         // mid-tick has no snapshot yet, so use its live members once.
         let (kin_sum, kin_count) = self
             .tribes
-            .lineage_aggregates
+            .census()
             .get(lineage.as_str())
             .map(|stats| (stats.energy_sum, stats.population))
             .unwrap_or_else(|| {
@@ -170,7 +170,7 @@ impl Simulation {
 
         let aligned_strategy = self
             .tribes
-            .lineage_strategies
+            .strategies()
             .get(lineage.as_str())
             .filter(|(strategy, expiry)| {
                 action_succeeded

@@ -2,11 +2,8 @@
 //! is killing it, so its god has time to act. Before this the world only
 //! spoke up once a dynasty had already died out.
 
+use super::ports::*;
 use crate::hashing::FxHashMap;
-use crate::organism::organism::Sex;
-use crate::sim::nature::world_events::push_event;
-use crate::sim::people::age_stage::AgeStage;
-use crate::sim::simulation::Simulation;
 
 /// Ticks of a tribe's deaths that its peril looks back over.
 pub(crate) const DEATH_WINDOW: u64 = 3_000;
@@ -86,7 +83,7 @@ pub(crate) fn recovered(population: u32, peak: u32) -> bool {
 }
 
 #[derive(Default)]
-struct Census {
+pub(crate) struct Census {
     population: u32,
     sick: u32,
     hungry: u32,
@@ -117,11 +114,11 @@ impl Census {
     }
 }
 
-impl Simulation {
+pub(crate) trait PerilRules: World {
     /// Remember a death in its tribe's recent history.
-    pub(crate) fn note_death(&mut self, lineage: &str, cause: &'static str) {
-        let now = self.tick_count;
-        let deaths = self.tribes.recent_deaths.entry(lineage.to_string()).or_default();
+    fn note_death(&mut self, lineage: &str, cause: &'static str) {
+        let now = self.now();
+        let deaths = self.deaths_mut().entry(lineage.to_string()).or_default();
         deaths.push_back((now, cause));
         while deaths.len() > 64
             || deaths
@@ -134,8 +131,8 @@ impl Simulation {
 
     /// A violent cause behind at least half a tribe's recent deaths.
     fn violent_cause(&self, lineage: &str) -> Option<PerilCause> {
-        let now = self.tick_count;
-        let deaths = self.tribes.recent_deaths.get(lineage)?;
+        let now = self.now();
+        let deaths = self.deaths().get(lineage)?;
         let recent: Vec<&str> = deaths
             .iter()
             .filter(|&&(t, _)| now.saturating_sub(t) <= DEATH_WINDOW)
@@ -162,18 +159,19 @@ impl Simulation {
 
     fn census(&self) -> FxHashMap<String, Census> {
         let mut census: FxHashMap<String, Census> = FxHashMap::default();
-        for o in self.organisms.iter().filter(|o| o.alive) {
-            let c = census.entry(o.lineage_id.to_string()).or_default();
+        for o in self.people().iter().filter(|o| o.alive()) {
+            let c = census.entry(o.lineage_id().to_string()).or_default();
             c.population += 1;
-            c.sick += u32::from(o.sickness.infection() > 0.3 || o.sickness.has_disease());
-            c.hungry += u32::from(o.energy < 0.45);
-            c.thirsty += u32::from(o.hydration < 0.35);
-            let stage = AgeStage::from_age(o.age, o.max_age);
-            c.elders += u32::from(stage == AgeStage::Elder);
-            if stage.can_reproduce() {
-                match o.sex {
-                    Sex::Female => c.fertile_women += 1,
-                    Sex::Male => c.fertile_men += 1,
+            c.sick += u32::from(o.infection() > 0.3 || o.diseased());
+            c.hungry += u32::from(o.energy() < 0.45);
+            c.thirsty += u32::from(o.hydration() < 0.35);
+
+            c.elders += u32::from(o.elder());
+            if o.fertile() {
+                if o.female() {
+                    c.fertile_women += 1;
+                } else {
+                    c.fertile_men += 1;
                 }
             }
         }
@@ -181,29 +179,18 @@ impl Simulation {
     }
 
     /// Warn when a tribe falls to the brink, and again when it recovers.
-    pub(crate) fn tick_tribe_peril(&mut self) {
-        let now = self.tick_count;
+    fn tick_tribe_peril(&mut self) {
+        let now = self.now();
         let census = self.census();
         let mut lineages: Vec<&String> = census.keys().collect();
         lineages.sort();
         let mut news: Vec<(&'static str, String, String, String)> = Vec::new();
         for lineage in lineages {
             let c = &census[lineage];
-            let peak = self
-                .tribes
-                .lineage_peak_pop
-                .get(lineage)
-                .copied()
-                .unwrap_or(0)
-                .max(c.population);
-            let name = self
-                .tribes
-                .lineage_names
-                .get(lineage)
-                .cloned()
-                .unwrap_or_else(|| "a tribe".to_string());
+            let peak = self.peak(lineage).max(c.population);
+            let name = self.name_of(lineage).unwrap_or_else(|| "a tribe".to_string());
             let violent = self.violent_cause(lineage);
-            match self.tribes.tribe_peril.get_mut(lineage) {
+            match self.perils().get_mut(lineage) {
                 Some(_) if recovered(c.population, peak) => {
                     news.push((
                         "milestone",
@@ -214,7 +201,7 @@ impl Simulation {
                             c.population
                         ),
                     ));
-                    self.tribes.tribe_peril.swap_remove(lineage);
+                    self.perils().swap_remove(lineage);
                 }
                 Some(peril) => {
                     peril.population = c.population;
@@ -237,7 +224,7 @@ impl Simulation {
                             cause.phrase()
                         ),
                     ));
-                    self.tribes.tribe_peril.insert(
+                    self.perils().insert(
                         lineage.clone(),
                         Peril {
                             population: c.population,
@@ -247,226 +234,26 @@ impl Simulation {
                         },
                     );
                     if cause == PerilCause::Hunger {
-                        let home = self.chronicle_home(lineage);
-                        self.chronicle(lineage, "famine", None, None, home);
+                        self.famine(lineage);
                     }
                 }
                 None => {}
             }
         }
         // Tribes that are gone are mourned by the dynasty watch instead.
-        self.tribes
-            .tribe_peril
-            .retain(|lineage, _| census.contains_key(lineage));
-        self.tribes
-            .recent_deaths
+        self.perils().retain(|lineage, _| census.contains_key(lineage));
+        self.deaths_mut()
             .retain(|lineage, _| census.contains_key(lineage));
         for (kind, actor, detail, headline) in news {
-            push_event(&mut self.events, now, kind, &actor, &detail);
-            self.add_headline((now, headline));
+            self.event(kind, &actor, &detail);
+            self.headline((now, headline));
         }
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::organism::organism::Organism;
-
-    fn person(id: usize, lineage: &str, sex: Sex) -> Organism {
-        let mut o = Organism::new(
-            format!("p{id}"),
-            format!("p{id}"),
-            50.0,
-            50.0,
-            0,
-            String::new(),
-            lineage.to_string(),
-            20_000,
-            Default::default(),
-        );
-        o.alive = true;
-        o.max_age = 20_000;
-        o.age = 10_000;
-        o.energy = 0.9;
-        o.hydration = 0.9;
-        o.sex = sex;
-        o
-    }
-
-    fn world(people: Vec<Organism>, peak: u32) -> Simulation {
-        let mut sim = Simulation::new(91);
-        sim.organisms = people;
-        sim.tribes.lineage_names.insert("clan".into(), "Ashfolk".into());
-        sim.tribes.lineage_peak_pop.insert("clan".into(), peak);
-        sim.events.clear();
-        sim.headlines.clear();
-        sim
-    }
-
-    #[test]
-    fn a_dwindling_tribe_is_named_with_what_is_killing_it_and_its_recovery_too() {
-        let mut people: Vec<Organism> = (0..3).map(|i| person(i, "clan", Sex::Female)).collect();
-        people[0].sex = Sex::Male;
-        for p in &mut people[..2] {
-            p.sickness.set_infection(0.8);
-        }
-        let mut sim = world(people, 20);
-        sim.tick_tribe_peril();
-        let peril = &sim.tribes.tribe_peril["clan"];
-        assert_eq!(peril.cause, PerilCause::Sickness);
-        assert_eq!(peril.population, 3);
-        assert!(sim.events.iter().any(|e| e.etype == "danger"
-            && e.actor == "Ashfolk"
-            && e.detail == "are dwindling: only 3 remain, and sickness is taking them"));
-        assert!(sim
-            .headlines
-            .iter()
-            .any(|(_, h)| h.contains("The Ashfolk are dwindling")));
-
-        // Warned once, not every check.
-        sim.tick_tribe_peril();
-        assert_eq!(sim.events.iter().filter(|e| e.etype == "danger").count(), 1);
-
-        for i in 3..10 {
-            sim.organisms.push(person(i, "clan", Sex::Female));
-        }
-        sim.tick_tribe_peril();
-        assert!(!sim.tribes.tribe_peril.contains_key("clan"));
-        assert!(sim
-            .events
-            .iter()
-            .any(|e| e.detail == "are recovering, 10 strong again"));
-    }
-
-    #[test]
-    fn a_tribe_without_mothers_is_told_it_has_no_one_to_raise_children() {
-        let people: Vec<Organism> = (0..3).map(|i| person(i, "clan", Sex::Male)).collect();
-        let mut sim = world(people, 12);
-        sim.tick_tribe_peril();
-        assert_eq!(sim.tribes.tribe_peril["clan"].cause, PerilCause::NoChildren);
-
-        let mut elders: Vec<Organism> = (0..3).map(|i| person(i, "clan", Sex::Male)).collect();
-        for e in &mut elders {
-            e.age = 18_000;
-        }
-        let mut sim = world(elders, 12);
-        sim.tick_tribe_peril();
-        assert_eq!(sim.tribes.tribe_peril["clan"].cause, PerilCause::OldAge);
-    }
-
-    #[test]
-    fn small_tribes_and_healthy_ones_are_not_news() {
-        assert!(!in_peril(3, 6), "a tribe that never grew is not dwindling");
-        assert!(!in_peril(8, 20));
-        assert!(in_peril(5, 20));
-        assert!(in_peril(3, 8));
-        assert!(!in_peril(0, 20), "the dead are mourned, not warned");
-        let people: Vec<Organism> = (0..12).map(|i| person(i, "clan", Sex::Female)).collect();
-        let mut sim = world(people, 14);
-        sim.tick_tribe_peril();
-        assert!(sim.tribes.tribe_peril.is_empty());
-    }
-}
-
+#[path = "cause_tests.rs"]
+mod cause_tests;
 #[cfg(test)]
-mod cause_tests {
-    use super::*;
-    use crate::organism::organism::{Harm, Organism};
-    use crate::world::tiles::Tile;
-
-    fn victim(sim: &mut Simulation, harm: Harm) -> usize {
-        for x in 95..=105 {
-            for y in 95..=105 {
-                sim.grid.set(x, y, Tile::Grass);
-            }
-        }
-        let mut o = Organism::new(
-            "v",
-            "v".into(),
-            100.0,
-            100.0,
-            0,
-            String::new(),
-            "clan",
-            20_000,
-            Default::default(),
-        );
-        o.alive = true;
-        o.age = 9_000;
-        // Below zero hands the death to the person's own tick.
-        o.health = -1.0;
-        o.mark_harm(harm, sim.tick_count);
-        sim.organisms.push(o);
-        sim.organisms.len() - 1
-    }
-
-    #[test]
-    fn a_death_is_counted_by_what_dealt_it() {
-        for (harm, column) in [
-            (Harm::Beast, "beasts"),
-            (Harm::Drowning, "drowning"),
-            (Harm::Fire, "fire"),
-            (Harm::Disaster, "disaster"),
-            (Harm::War, "combat"),
-        ] {
-            let mut sim = Simulation::new(31);
-            sim.organisms.clear();
-            let idx = victim(&mut sim, harm);
-            let before = sim.history.clone();
-            sim.tick();
-            assert!(!sim.organisms[idx].alive);
-            let h = &sim.history;
-            let grew = |a: u64, b: u64| a == b + 1;
-            let counted = match column {
-                "beasts" => grew(h.deaths_beasts, before.deaths_beasts),
-                "drowning" => grew(h.deaths_drowning, before.deaths_drowning),
-                "fire" => grew(h.deaths_fire, before.deaths_fire),
-                "disaster" => grew(h.deaths_disaster, before.deaths_disaster),
-                _ => grew(h.deaths_combat, before.deaths_combat),
-            };
-            assert!(counted, "{harm:?} was not counted as {column}");
-            if column != "combat" {
-                assert_eq!(
-                    h.deaths_combat, before.deaths_combat,
-                    "{harm:?} still counted as combat"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn an_old_wound_does_not_decide_a_later_death() {
-        let mut sim = Simulation::new(32);
-        sim.organisms.clear();
-        let idx = victim(&mut sim, Harm::Beast);
-        sim.organisms[idx].last_harm = Some((Harm::Beast, 0));
-        sim.tick_count = crate::organism::organism::HARM_MEMORY * 3;
-        let beasts = sim.history.deaths_beasts;
-        for _ in 0..20 {
-            if !sim.organisms[idx].alive {
-                break;
-            }
-            sim.organisms[idx].health = -1.0;
-            sim.tick();
-        }
-        assert!(!sim.organisms[idx].alive);
-        assert_eq!(
-            sim.history.deaths_beasts, beasts,
-            "a wound from long ago decided the death"
-        );
-    }
-
-    #[test]
-    fn the_player_can_see_what_a_tribe_has_lost_lately() {
-        let mut sim = Simulation::new(34);
-        sim.tick_count = 5_000;
-        sim.note_death("clan", "war");
-        sim.note_death("clan", "war");
-        sim.note_death("clan", "old_age");
-        let payload = sim.state_json();
-        let losses = &payload["tribe_losses"]["clan"];
-        assert_eq!(losses["war"], 2);
-        assert_eq!(losses["old_age"], 1);
-    }
-}
+#[path = "peril_tests.rs"]
+mod tests;

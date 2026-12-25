@@ -1,16 +1,16 @@
 use super::*;
 use crate::math::DetMath;
 
-pub(crate) fn apply_damage(sim: &mut Simulation) -> HashSet<usize> {
-    let fire_stations: Vec<(Option<&str>, i32, i32)> = sim
-        .settlements
+pub(crate) fn apply_damage(world: &mut impl World) -> HashSet<usize> {
+    let fire_stations: Vec<(Option<&str>, i32, i32)> = world
+        .settlements()
         .buildings
         .iter()
         .filter(|building| building.is_operational() && building.kind == BuildingKind::FireStation)
         .map(|building| (building.owner_lineage.as_deref(), building.x, building.y))
         .collect();
-    let exposures: Vec<(usize, Exposure)> = sim
-        .settlements
+    let exposures: Vec<(usize, Exposure)> = world
+        .settlements()
         .buildings
         .iter()
         .enumerate()
@@ -18,21 +18,22 @@ pub(crate) fn apply_damage(sim: &mut Simulation) -> HashSet<usize> {
             building.is_complete() && !building.decorative && supports_damage(building.kind)
         })
         .filter_map(|(index, building)| {
-            exposure_for(sim, building, &fire_stations).map(|exposure| (index, exposure))
+            exposure_for(world, building, &fire_stations).map(|exposure| (index, exposure))
         })
         .collect();
 
     let mut exposed = HashSet::default();
     let mut ruined_events = Vec::new();
+    let now = world.now();
     for (index, exposure) in exposures {
         exposed.insert(index);
-        let building = &mut sim.settlements.buildings[index];
+        let building = &mut world.settlements_mut().buildings[index];
         let was_ruined = building.is_ruined();
-        let shown_before = building.display(sim.tick_count);
+        let shown_before = building.display(now);
         building.damage = (building.damage_fraction() + exposure.amount).min(1.0);
-        building.last_damage_tick = Some(sim.tick_count);
+        building.last_damage_tick = Some(now);
         if !was_ruined && building.damage_fraction() >= 1.0 {
-            building.ruined_at_tick = Some(sim.tick_count);
+            building.ruined_at_tick = Some(now);
             ruined_events.push((
                 building.owner_lineage.unwrap_or_else(|| "world".into()),
                 building.kind,
@@ -46,24 +47,22 @@ pub(crate) fn apply_damage(sim: &mut Simulation) -> HashSet<usize> {
         // the renderer's step, or the ruined/repairing flags. Bumping the
         // revision for every sub-step chip re-sent the whole buildings
         // section (most of a delta) on almost every frame.
-        if sim.settlements.buildings[index].display(sim.tick_count) != shown_before {
-            sim.settlements.building_state_revision = sim.settlements.building_state_revision.wrapping_add(1);
+        if world.settlements().buildings[index].display(world.now()) != shown_before {
+            world.settlements_mut().buildings_changed();
         }
     }
 
-    announce_ruins(sim, ruined_events);
+    announce_ruins(world, ruined_events);
     exposed
 }
 
 pub(crate) fn announce_ruins(
-    sim: &mut Simulation,
+    world: &mut impl World,
     ruins: Vec<(crate::intern::Sym, BuildingKind, i32, i32, DamageCause)>,
 ) {
     let mut groups: Vec<(String, DamageCause, BuildingKind, usize, bool)> = Vec::new();
     for (lineage, kind, x, y, cause) in ruins {
-        push_event(
-            &mut sim.events,
-            sim.tick_count,
+        world.event(
             "building_ruined",
             &lineage,
             &format!("{} at ({},{}) was ruined by {}", kind.name(), x, y, cause.label()),
@@ -78,23 +77,21 @@ pub(crate) fn announce_ruins(
         }
     }
     for (lineage, cause, kind, count, homes) in groups {
-        let line = ruin_headline(sim, &lineage, cause, kind, count, homes);
-        sim.add_headline((sim.tick_count, line));
+        let line = ruin_headline(world, &lineage, cause, kind, count, homes);
+        world.headline(line);
     }
 }
 
 fn ruin_headline(
-    sim: &Simulation,
+    world: &impl World,
     lineage: &str,
     cause: DamageCause,
     kind: BuildingKind,
     count: usize,
     homes: bool,
 ) -> String {
-    let owner = sim
-        .tribes
-        .lineage_names
-        .get(lineage)
+    let owner = world
+        .known_name(lineage)
         .filter(|name| !name.is_empty() && lineage != "world");
     let what = if homes { "homes" } else { "buildings" };
     let told = match (owner, count) {
@@ -110,7 +107,7 @@ fn ruin_headline(
 /// of its footprint within `radius` of (x, y) takes `core` damage at the
 /// centre, falling to `edge` at the rim. Returns how many were hit.
 pub(crate) fn strike_buildings(
-    sim: &mut Simulation,
+    world: &mut impl World,
     x: i32,
     y: i32,
     radius: f32,
@@ -118,11 +115,11 @@ pub(crate) fn strike_buildings(
     edge: f32,
     cause: DamageCause,
 ) -> usize {
-    let tick = sim.tick_count;
+    let tick = world.now();
     let r = radius.max(0.5);
     let mut hit = 0;
     let mut ruined = Vec::new();
-    for building in sim.settlements.buildings.iter_mut() {
+    for building in world.settlements_mut().buildings.iter_mut() {
         if !building.is_complete() || building.decorative || !supports_damage(building.kind) {
             continue;
         }
@@ -148,59 +145,58 @@ pub(crate) fn strike_buildings(
         hit += 1;
     }
     if hit > 0 {
-        sim.settlements.building_state_revision = sim.settlements.building_state_revision.wrapping_add(1);
+        world.settlements_mut().buildings_changed();
     }
     let mut ruins = Vec::new();
     for (lineage, kind, (bx, by, fw, fh), occupants) in ruined {
         // Whoever was inside is hurt; the household loses its home.
-        for o in sim.organisms.iter_mut().filter(|o| o.alive) {
-            let (ox, oy) = (o.x as i32, o.y as i32);
+        for o in world.people_mut().iter_mut().filter(|o| o.alive()) {
+            let (ox, oy) = (o.x() as i32, o.y() as i32);
             let inside = ox >= bx && ox < bx + fw && oy >= by && oy < by + fh;
             if inside {
-                o.health = (o.health - 0.35).max(0.05);
-                o.mark_harm(crate::organism::organism::Harm::Disaster, sim.tick_count);
-                o.fear_level = (o.fear_level + 0.4).min(1.0);
+                o.set_health((o.health() - 0.35).max(0.05));
+                o.hurt_in_disaster(tick);
+                o.set_fear_level((o.fear_level() + 0.4).min(1.0));
             }
-            if inside || occupants.iter().any(|id| o.id == *id) {
-                o.hope = (o.hope - 0.15).max(0.0);
+            if inside || occupants.iter().any(|id| o.id() == *id) {
+                o.set_hope((o.hope() - 0.15).max(0.0));
                 o.think("our home was destroyed", tick);
             }
         }
         ruins.push((lineage, kind, bx, by, cause));
     }
-    announce_ruins(sim, ruins);
+    announce_ruins(world, ruins);
     hit
 }
 
 /// Earthquake god tool: shakes buildings near (x, y), worst at the centre.
-pub(crate) fn quake_damage(sim: &mut Simulation, x: i32, y: i32, radius: i32) -> usize {
-    strike_buildings(sim, x, y, radius as f32, 0.8, 0.35, DamageCause::Quake)
+pub(crate) fn quake_damage(world: &mut impl World, x: i32, y: i32, radius: i32) -> usize {
+    strike_buildings(world, x, y, radius as f32, 0.8, 0.35, DamageCause::Quake)
 }
 
-pub(crate) fn tick_building_damage(sim: &mut Simulation) {
-    if sim.tick_count == 0 || !crate::sim::beat::falls(sim.tick_count, DAMAGE_TICK_INTERVAL) {
+pub(crate) fn tick_building_damage(world: &mut impl World) {
+    if world.now() == 0 || !crate::sim::beat::falls(world.now(), DAMAGE_TICK_INTERVAL) {
         return;
     }
     // Repairing is a short activity animation derived from timestamps rather
     // than a persisted toggle. Publish the exact cadence where it expires so
     // hot/incremental clients do not retain a stale rebuilding state until the
     // next periodic full snapshot.
-    let repair_activity_expired = sim.settlements.buildings.iter().any(|building| {
+    let repair_activity_expired = world.settlements().buildings.iter().any(|building| {
         building.is_complete()
             && !building.decorative
             && building.is_damaged()
             && building.last_repair_tick.is_some_and(|repair_tick| {
                 repair_tick >= building.last_damage_tick.unwrap_or(0)
-                    && sim.tick_count.saturating_sub(repair_tick) > REPAIR_ACTIVITY_TICKS
-                    && sim.tick_count.saturating_sub(repair_tick)
-                        <= REPAIR_ACTIVITY_TICKS + DAMAGE_TICK_INTERVAL
+                    && world.now().saturating_sub(repair_tick) > REPAIR_ACTIVITY_TICKS
+                    && world.now().saturating_sub(repair_tick) <= REPAIR_ACTIVITY_TICKS + DAMAGE_TICK_INTERVAL
             })
     });
     if repair_activity_expired {
-        sim.settlements.building_state_revision = sim.settlements.building_state_revision.wrapping_add(1);
+        world.settlements_mut().buildings_changed();
     }
-    let exposed = apply_damage(sim);
-    if crate::sim::beat::lands(sim.tick_count, REPAIR_TICK_INTERVAL, REPAIR_TICK_OFFSET) {
-        apply_repairs(sim, &exposed);
+    let exposed = apply_damage(world);
+    if crate::sim::beat::lands(world.now(), REPAIR_TICK_INTERVAL, REPAIR_TICK_OFFSET) {
+        apply_repairs(world, &exposed);
     }
 }

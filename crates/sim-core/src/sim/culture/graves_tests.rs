@@ -1,24 +1,20 @@
 use crate::sim::settlements::buildings::{Building, BuildingKind};
 use crate::sim::simulation::Simulation;
+use crate::sim::test_support::{grass_patch, person};
 
 use super::*;
-use crate::world::tiles::Tile;
 
 fn world() -> Simulation {
     let mut sim = Simulation::new(33);
-    sim.settlements.buildings.clear();
-    for y in 40..160 {
-        for x in 40..160 {
-            sim.grid.set(x, y, Tile::Grass);
-        }
-    }
-    sim.tribes.lineage_homes.insert("clan".into(), [100, 100, 0]);
+    sim.settlements.buildings_mut().clear();
+    grass_patch(&mut sim.grid, 40..160, 40..160);
+    sim.tribes.settle("clan".into(), [100, 100, 0]);
     sim
 }
 
 fn graves(sim: &Simulation) -> Vec<(i32, i32)> {
     sim.settlements
-        .buildings
+        .buildings()
         .iter()
         .filter(|b| b.kind == BuildingKind::GraveStone)
         .map(|b| (b.x, b.y))
@@ -47,10 +43,10 @@ fn a_funeral_requires_arrival_and_a_real_grave() {
         o.x = at.0 as f32;
         o.y = at.1 as f32;
     }
-    s.validate_or_assign_wander_target(0, None, None);
+    s.pick_a_walk(0);
     assert_eq!(s.organisms[0].grief_ticks, 64);
     assert!(s.organisms[0].org_trust[s.organisms[1].id.as_str()] > 0.);
-    s.settlements.buildings.clear();
+    s.settlements.buildings_mut().clear();
     s.pay_respects(1);
     assert_eq!(s.organisms[1].grief_ticks, 100);
 }
@@ -71,7 +67,7 @@ fn a_mourner_who_arrived_since_their_last_turn_still_pays_respects() {
             let trip = s.organisms[0].journey.clone().unwrap();
             (s.organisms[0].x, s.organisms[0].y) = (trip.target.0 as f32, trip.target.1 as f32);
             s.tick_count = trip.expires_at + s.turn_every() - 2 + u64::from(late);
-            s.validate_or_assign_wander_target(0, None, None);
+            s.pick_a_walk(0);
             assert_eq!(s.organisms[0].grief_ticks, grief, "stride {stride}, late {late}");
         }
     }
@@ -117,7 +113,7 @@ fn the_dead_lie_together_in_one_cemetery_with_a_shrine_apart_from_the_houses() {
     assert_eq!(stones.len(), 4, "four graves per pass");
     let shrines: Vec<&Building> = sim
         .settlements
-        .buildings
+        .buildings()
         .iter()
         .filter(|b| b.kind == BuildingKind::Shrine)
         .collect();
@@ -141,7 +137,7 @@ fn the_dead_lie_together_in_one_cemetery_with_a_shrine_apart_from_the_houses() {
     assert!(sim.culture.grave_queue.is_empty());
     assert_eq!(
         sim.settlements
-            .buildings
+            .buildings()
             .iter()
             .filter(|b| b.kind == BuildingKind::Shrine)
             .count(),
@@ -159,7 +155,7 @@ fn a_full_cemetery_lets_its_oldest_stone_weather_away() {
     }
     let stones: Vec<&Building> = sim
         .settlements
-        .buildings
+        .buildings()
         .iter()
         .filter(|b| b.kind == BuildingKind::GraveStone)
         .collect();
@@ -173,21 +169,10 @@ fn a_full_cemetery_lets_its_oldest_stone_weather_away() {
 
 #[test]
 fn a_grown_person_who_dies_is_buried_and_a_child_is_not() {
-    use crate::organism::organism::Organism;
     let mut sim = world();
     sim.organisms.clear();
     for (id, age) in [("adult", 9_000u32), ("child", 1_000)] {
-        let mut o = Organism::new(
-            id,
-            id.into(),
-            100.0,
-            100.0,
-            0,
-            String::new(),
-            "clan",
-            20_000,
-            Default::default(),
-        );
+        let mut o = person(id, id, "clan", (100.0, 100.0), 0, 20_000);
         o.alive = true;
         o.age = age;
         o.health = -1.0;
@@ -210,5 +195,5 @@ fn far_from_home_or_without_a_home_nobody_is_buried() {
     sim.culture.grave_queue.push(("clan".into(), 45.0, 45.0));
     sim.culture.grave_queue.push(("nomads".into(), 101.0, 100.0));
     sim.tick_graves();
-    assert!(sim.settlements.buildings.is_empty());
+    assert!(sim.settlements.buildings().is_empty());
 }

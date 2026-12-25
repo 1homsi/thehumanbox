@@ -4,14 +4,16 @@ use crate::organism::organism::Organism;
 /// One food measure yields two planting portions. Leave room for both,
 /// and keep two meals ready to eat through the lean season.
 pub(super) fn can_save(o: &Organism) -> bool {
-    o.inv_food > 2 && o.energy >= 0.45 && o.tools.get("seeds").copied().unwrap_or(0) <= 6
+    o.belongings.food() > 2
+        && o.energy >= 0.45
+        && o.belongings.tools().get("seeds").copied().unwrap_or(0) <= 6
 }
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     if !can_save(ctx.org()) {
         return 0.0;
     }
-    ctx.org_mut().inv_food -= 1;
+    ctx.org_mut().belongings.take_food(1);
     ctx.add_good("seeds", 2);
     ctx.think("planning ahead by saving seeds");
     ctx.discover("seed_saving", "learned to save seeds for next season");

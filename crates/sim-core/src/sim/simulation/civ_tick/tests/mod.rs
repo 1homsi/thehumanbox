@@ -3,20 +3,10 @@
 
 use super::*;
 use crate::organism::organism::Organism;
-use crate::organism::traits::Traits;
+use crate::sim::test_support::person;
 
 pub(crate) fn test_org(id: &str, name: &str, lineage: &str, x: f32, y: f32) -> Organism {
-    let mut org = Organism::new(
-        id.to_string(),
-        name.to_string(),
-        x,
-        y,
-        0,
-        String::new(),
-        lineage.to_string(),
-        20_000,
-        Traits::default(),
-    );
+    let mut org = person(id, name, lineage, (x, y), 0, 20_000);
     org.alive = true;
     org.age = 1500;
     org.energy = 0.8;

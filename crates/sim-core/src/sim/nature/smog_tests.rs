@@ -2,6 +2,7 @@ use super::*;
 use crate::sim::settlements::buildings::Building;
 use crate::sim::settlements::buildings::BuildingKind;
 use crate::sim::simulation::Simulation;
+use crate::sim::test_support::grass_patch;
 use crate::sim::tribes::eras::Era;
 use crate::sim::tribes::government::LawKind;
 use crate::world::grid::WorldGrid;
@@ -9,7 +10,7 @@ use crate::world::tiles::Biome;
 
 fn factory_world(trees: bool) -> Simulation {
     let mut sim = Simulation::new(71);
-    sim.settlements.buildings.clear();
+    sim.settlements.buildings_mut().clear();
     for y in 80..120 {
         for x in 80..120 {
             let i = WorldGrid::idx(x, y);
@@ -23,7 +24,7 @@ fn factory_world(trees: bool) -> Simulation {
     }
     let mut f = Building::new(1, BuildingKind::Factory, 100, 100, None, 0);
     f.condition = 1.0;
-    sim.settlements.buildings.push(f);
+    sim.settlements.buildings_mut().push(f);
     sim
 }
 
@@ -31,11 +32,7 @@ fn factory_world(trees: bool) -> Simulation {
 fn fish_follow_cleaner_water_and_stop_retreating_after_shutdown() {
     use crate::organism::animal::{Animal, AnimalKind};
     let mut sim = factory_world(false);
-    for y in 95..=105 {
-        for x in 95..=118 {
-            sim.grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut sim.grid, 95..=118, 95..=105);
     for x in 102..=116 {
         sim.grid.set(x, 101, Tile::Water);
     }
@@ -47,7 +44,7 @@ fn fish_follow_cleaner_water_and_stop_retreating_after_shutdown() {
         (sim.wildlife.animals()[0].x, sim.wildlife.animals()[0].y),
         (106., 101.)
     );
-    sim.settlements.buildings.clear();
+    sim.settlements.buildings_mut().clear();
     sim.tick_count += DAY_LENGTH;
     sim.tick_smog();
     assert_eq!(sim.wildlife.animals()[0].x, 106.);
@@ -56,11 +53,7 @@ fn fish_follow_cleaner_water_and_stop_retreating_after_shutdown() {
 #[test]
 fn runoff_does_not_cross_dry_land() {
     let mut sim = factory_world(false);
-    for y in 95..=105 {
-        for x in 95..=118 {
-            sim.grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut sim.grid, 95..=118, 95..=105);
     for x in [100, 101, 102, 104] {
         sim.grid.set(x, 101, Tile::Water);
     }
@@ -90,11 +83,7 @@ fn a_factory_fouls_the_air_and_sours_the_soil() {
 fn millstream() -> Simulation {
     let mut sim = factory_world(false);
     (sim.nature.weather.wind_x, sim.nature.weather.wind_y) = (0.0, 0.0);
-    for y in 95..=105 {
-        for x in 95..=140 {
-            sim.grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut sim.grid, 95..=140, 95..=105);
     for x in 95..=135 {
         sim.grid.set(x, 103, Tile::Water);
         sim.grid.elevation[WorldGrid::idx(x, 103)] = 0.6 - 0.002 * x as f32;
@@ -138,7 +127,7 @@ fn drinking_below_the_works_sickens_and_drinking_above_does_not() {
 fn the_water_clears_after_the_works_close() {
     let mut sim = millstream();
     assert!(sim.nature.waters.foulness(108, 103) > LOOKS_FOUL);
-    sim.settlements.buildings.clear();
+    sim.settlements.buildings_mut().clear();
     sim.tick_count += DAY_LENGTH;
     sim.tick_smog();
     assert!(
@@ -184,7 +173,7 @@ fn a_tribe_that_protects_the_land_gives_off_less_smoke() {
     use crate::sim::tribes::government::{Government, GovernmentKind, Law};
     let smoke = |protected: bool| {
         let mut sim = factory_world(false);
-        sim.settlements.buildings[0].owner_lineage = Some("mill".into());
+        sim.settlements.buildings_mut()[0].owner_lineage = Some("mill".into());
         let mut government = Government::new("mill".into(), GovernmentKind::Federation, 0);
         if protected {
             government.laws.push(Law {
@@ -192,8 +181,8 @@ fn a_tribe_that_protects_the_land_gives_off_less_smoke() {
                 enacted_tick: 0,
             });
         }
-        sim.tribes.lineage_eras.insert("mill".into(), Era::Information);
-        sim.tribes.governments.insert("mill".into(), government);
+        sim.tribes.enter_era("mill".into(), Era::Information);
+        sim.tribes.establish("mill".into(), government);
         sim.smog_sources().iter().map(|s| s.strength).sum::<f32>()
     };
     let (open, protected) = (smoke(false), smoke(true));

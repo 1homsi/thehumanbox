@@ -183,6 +183,7 @@ impl Simulation {
         );
 
         let (diplomacy, crowns) = state.diplomacy.restore();
+        let (land, migrations, next_migration) = state.land.split();
         let mut sim = Simulation {
             grid,
             physics,
@@ -282,8 +283,8 @@ impl Simulation {
                     .map(|entry| ((entry.x, entry.y), entry.count))
                     .collect(),
             ),
-            farming: Farming::from_saved(state.plantings, farms, next_farm_id, state.land, state.cart_grain),
-            settlements: Settlements {
+            farming: Farming::from_saved(state.plantings, farms, next_farm_id, land, state.cart_grain),
+            settlements: Settlements::from_saved(crate::sim::settlements::Saved {
                 active_structure_tiles,
                 settlement_tiers: state.settlement_tiers,
                 territory: state
@@ -291,30 +292,28 @@ impl Simulation {
                     .into_iter()
                     .map(|(lid, tiles)| (lid, tiles.into_iter().map(|[x, y]| (x, y)).collect()))
                     .collect(),
-                tile_owner: crate::hashing::FxHashMap::default(),
-                building_state_revision: 1,
                 buildings: buildings.into(),
                 next_building_id,
                 towns: state.towns,
                 next_town_id: state.next_town_id,
-                ..Default::default()
-            },
-            transport: Transport {
-                waymarks: state
+                migrations,
+                next_migration,
+            }),
+            transport: Transport::from_saved(
+                state
                     .waymarks
                     .into_iter()
                     .filter(|mark| crate::world::grid::WorldGrid::in_bounds(mark.x, mark.y))
                     .take(crate::sim::transport::waymarks::MOST)
                     .map(|mark| (crate::sim::transport::waymarks::patch((mark.x, mark.y)), mark))
                     .collect(),
-                vehicles: state.vehicles,
+                state.vehicles,
                 next_vehicle_id,
-                village_roads: state.village_roads,
-                rail_lines: state.rail_lines,
-                rail_remnants: state.rail_remnants,
-                road_net: state.road_net,
-                ..Default::default()
-            },
+                state.village_roads,
+                state.rail_lines,
+                state.rail_remnants,
+                state.road_net,
+            ),
             economy: Economy::from_saved(Saved {
                 labor: state.labor,
                 trades: state.trades.into_iter().collect(),
@@ -334,7 +333,7 @@ impl Simulation {
                 treaties,
                 diplomacy,
             ),
-            tribes: Tribes {
+            tribes: Tribes::restore(crate::sim::tribes::SavedTribes {
                 crowns,
                 lineage_strategies: state.lineage_strategies,
                 lineage_strategy_objectives: state.lineage_strategy_objectives,
@@ -377,27 +376,16 @@ impl Simulation {
                 lineage_names: state.lineage_names,
                 governments: state.governments,
                 lineage_peak_pop: state.lineage_peak_pop,
-                ..Default::default()
-            },
+            }),
             culture: Culture::from_saved(
                 (religions, next_religion_id),
                 (state.artworks, next_artwork_id),
                 (state.festivals, next_festival_id),
                 (state.books, next_book_id),
             ),
-            divine: Divine {
-                wards: state.wards,
-                prayers: state.prayers,
-                goals: state.goals,
-                world_mods: state.world_mods,
-                ..Default::default()
-            },
+            divine: Divine::from_saved(state.wards, state.prayers, state.goals, state.world_mods),
             health: Health::from_saved(state.outbreaks),
-            people: People {
-                last_witness_tick: state.last_witness_tick,
-                fallen: state.fallen,
-                ..Default::default()
-            },
+            people: People::from_saved(state.fallen, state.last_witness_tick),
             pace: Pace {
                 focus_points: state.focus_points,
                 ..Default::default()
@@ -411,12 +399,12 @@ impl Simulation {
         // call refreshes it deterministically).
         {
             let mut owner = crate::hashing::FxHashMap::default();
-            for (lid, tiles) in sim.settlements.territory.iter() {
+            for (lid, tiles) in sim.settlements.territory().iter() {
                 for &p in tiles {
                     owner.insert(p, *lid);
                 }
             }
-            sim.settlements.tile_owner = owner;
+            *sim.settlements.tile_owner_mut() = owner;
         }
         if !gear_is_real {
             sim.outfit_everyone();
@@ -436,47 +424,9 @@ impl Simulation {
             .map(|organism| organism.lineage_id.to_string())
             .collect();
         let loaded_tick = sim.tick_count;
-        sim.tribes
-            .lineage_strategies
-            .retain(|lineage_id, (strategy, expires_tick)| {
-                matches!(
-                    strategy.as_str(),
-                    "hunt" | "explore" | "settle" | "trade" | "defend"
-                ) && *expires_tick > loaded_tick
-                    && living_lineages.contains(lineage_id)
-            });
-        let legacy_objectives: Vec<(String, String, u64)> = sim
-            .tribes
-            .lineage_strategies
-            .iter()
-            .filter(|(lineage_id, (strategy, _))| {
-                sim.tribes
-                    .lineage_strategy_objectives
-                    .get(*lineage_id)
-                    .is_none_or(|objective| objective.strategy != strategy.as_str() || objective.target == 0)
-            })
-            .map(|(lineage_id, (strategy, expires_tick))| {
-                (lineage_id.clone(), strategy.clone(), *expires_tick)
-            })
-            .collect();
-        for (lineage_id, objective) in sim.tribes.lineage_strategy_objectives.iter_mut() {
-            objective.target = objective.target.max(1);
-            objective.progress = objective.progress.min(objective.target);
-            if objective.completed_tick.is_some() && objective.failed_tick.is_some() {
-                if objective.completed_tick <= objective.failed_tick {
-                    objective.failed_tick = None;
-                } else {
-                    objective.completed_tick = None;
-                }
-            }
-            if let Some((strategy, expires_tick)) = sim.tribes.lineage_strategies.get(lineage_id) {
-                if objective.strategy == *strategy && objective.target > 0 {
-                    objective.expires_tick = *expires_tick;
-                }
-            }
-        }
+        let legacy_objectives = sim.tribes.repair_plans(loaded_tick, &living_lineages);
         for (lineage_id, strategy, expires_tick) in legacy_objectives {
-            sim.tribes.lineage_strategy_objectives.swap_remove(&lineage_id);
+            sim.tribes.abandon_objective(&lineage_id);
             sim.start_strategy_objective(&lineage_id, &strategy, expires_tick);
         }
         sim.resolve_strategy_objective_expirations();

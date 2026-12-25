@@ -20,11 +20,11 @@ mod scouting_tests {
         o.hydration = 0.8;
         o.health = 1.;
         o.fear_level = 0.;
-        o.inv_food = 0;
+        o.belongings.set_food(0);
         o.food_memory.clear();
         o.danger_memory.clear();
         o.wander_target = None;
-        o.tools.clear();
+        o.belongings.tools_mut().clear();
         s
     }
     #[test]
@@ -38,7 +38,7 @@ mod scouting_tests {
             s.organisms[0].wander_target.take()
         };
         assert_eq!(pick(&mut s), Some((97, 100)));
-        s.organisms[0].inv_food = 1;
+        s.organisms[0].belongings.set_food(1);
         assert_eq!(pick(&mut s), Some((114, 100)));
         for tile in [Tile::Ice, Tile::Water, Tile::Fire] {
             s.grid.set(107, 100, tile);
@@ -49,16 +49,16 @@ mod scouting_tests {
         assert_eq!(pick(&mut s), Some((97, 100)));
         s.organisms[0].route.borrow_mut().mark_blocked((97, 100));
         assert_eq!(pick(&mut s), None);
-        assert_eq!(s.organisms[0].inv_food, 1);
+        assert_eq!(s.organisms[0].belongings.food(), 1);
     }
     #[test]
     fn stocked_or_busy_households_do_not_leave_for_a_food_scout() {
         let mut s = camp();
         s.grid.set(103, 100, Tile::Grass);
-        s.organisms[0].inv_food = 2;
+        s.organisms[0].belongings.set_food(2);
         s.scout_for_food(0);
         assert_eq!(s.organisms[0].wander_target, None);
-        s.organisms[0].inv_food = 0;
+        s.organisms[0].belongings.set_food(0);
         s.organisms[0].wander_target = Some((94, 100));
         s.scout_for_food(0);
         assert_eq!(s.organisms[0].wander_target.take(), Some((94, 100)));
@@ -86,8 +86,8 @@ impl Simulation {
             || o.health < 0.55
             || o.fear_level >= 0.4
             || o.water_ticks > 0
-            || o.mounted_vehicle.is_some()
-            || o.inv_food >= 2
+            || o.travel.mounted_vehicle().is_some()
+            || o.belongings.food() >= 2
             || o.has_tool("winter_provisions")
             || o.intent.is_some()
             || o.work.is_some()
@@ -100,7 +100,7 @@ impl Simulation {
             return;
         }
         let (x, y) = (o.x as i32, o.y as i32);
-        let reach = if o.inv_food == 0 { 10 } else { 18 };
+        let reach = if o.belongings.food() == 0 { 10 } else { 18 };
         let accessible = |target: (i32, i32)| {
             let (tx, ty) = target;
             let n = x.abs_diff(tx).max(y.abs_diff(ty));
@@ -156,10 +156,10 @@ impl Simulation {
         let child = &self.organisms[idx];
         if child.age_stage() != crate::sim::people::age_stage::AgeStage::Child
             || !child.alive
-            || child.inv_food != 0
+            || child.belongings.food() != 0
             || child.has_tool("winter_provisions")
             || child.water_ticks > 0
-            || child.mounted_vehicle.is_some()
+            || child.travel.mounted_vehicle().is_some()
             || child.room_for(crate::organism::organism::Carried::Food) == 0
         {
             return;
@@ -173,24 +173,24 @@ impl Simulation {
                 let p = &self.organisms[i];
                 p.alive
                     && p.age_stage().can_teach()
-                    && p.inv_food >= 3
+                    && p.belongings.food() >= 3
                     && p.energy >= 0.55
                     && p.hydration >= 0.4
                     && p.water_ticks == 0
-                    && p.mounted_vehicle.is_none()
+                    && p.travel.mounted_vehicle().is_none()
                     && self.tick_count.saturating_sub(p.last_fed_kin) >= 180
                     && (p.x - child.x).abs().max((p.y - child.y).abs()) <= 1.
             })
-            .max_by_key(|&i| (self.organisms[i].inv_food, std::cmp::Reverse(i)));
+            .max_by_key(|&i| (self.organisms[i].belongings.food(), std::cmp::Reverse(i)));
         let Some(i) = parent else {
             return;
         };
         let p = &mut self.organisms[i];
-        p.inv_food -= 1;
+        p.belongings.take_food(1);
         p.last_fed_kin = self.tick_count;
         p.think("packing lunch for my child", self.tick_count);
         let child = &mut self.organisms[idx];
-        child.inv_food = 1;
+        child.belongings.set_food(1);
         child.think("taking lunch with me", self.tick_count);
         self.history.gifts_total += 1;
     }
@@ -221,7 +221,7 @@ impl Simulation {
         // Any organism with knowledge can teach nearby kin - not just elders.
         // Stagger by idx so not all organisms try to teach on the same tick.
         let can_teach =
-            !self.organisms[idx].knowledge.discoveries().is_empty() || self.organisms[idx].is_elder;
+            !self.organisms[idx].knowledge.discoveries().is_empty() || self.organisms[idx].office.is_elder();
         if can_teach && crate::sim::pace::town_lod::due(self.tick_count, f.dt, 120, idx as u64) {
             social::teach(
                 idx,
@@ -364,34 +364,37 @@ mod tests {
             o.y = 100.;
             o.energy = 0.8;
             o.hydration = 0.8;
-            o.inv_food = if i == 0 { 0 } else { 3 };
-            o.tools.clear();
+            o.belongings.set_food(if i == 0 { 0 } else { 3 });
+            o.belongings.tools_mut().clear();
             o.last_fed_kin = 0;
         }
         sim.organisms[0].parent_id = sim.organisms[1].id.to_string();
         sim.organisms[0].father_id = Some(sim.organisms[2].id.to_string());
         sim.organisms[1].x = 102.;
-        sim.organisms[2].inv_food = 2;
+        sim.organisms[2].belongings.set_food(2);
         sim.pack_child_lunch(0, &ids);
-        assert_eq!(sim.organisms[0].inv_food, 0);
-        sim.organisms[2].inv_food = 3;
-        sim.organisms[0].tools.insert("winter_provisions".into(), 1);
+        assert_eq!(sim.organisms[0].belongings.food(), 0);
+        sim.organisms[2].belongings.set_food(3);
+        sim.organisms[0]
+            .belongings
+            .tools_mut()
+            .insert("winter_provisions".into(), 1);
         sim.pack_child_lunch(0, &ids);
-        assert_eq!(sim.organisms[2].inv_food, 3);
-        sim.organisms[0].tools.clear();
+        assert_eq!(sim.organisms[2].belongings.food(), 3);
+        sim.organisms[0].belongings.tools_mut().clear();
         let gifts = sim.history.gifts_total;
         sim.pack_child_lunch(0, &ids);
         sim.pack_child_lunch(0, &ids);
         assert_eq!(sim.history.gifts_total, gifts + 1);
-        assert_eq!(sim.organisms[2].inv_food, 2);
+        assert_eq!(sim.organisms[2].belongings.food(), 2);
         assert_eq!(sim.organisms[2].last_fed_kin, 660);
-        assert_eq!(sim.organisms[1].inv_food, 3);
+        assert_eq!(sim.organisms[1].belongings.food(), 3);
         let child = &mut sim.organisms[0];
-        assert_eq!(child.inv_food, 1);
+        assert_eq!(child.belongings.food(), 1);
         assert_eq!(child.energy, 0.8);
         child.energy = 0.2;
         assert!(use_needed_reserves(child, 900).0);
-        assert_eq!(child.inv_food, 0);
+        assert_eq!(child.belongings.food(), 0);
         assert_eq!(child.energy, 0.5);
     }
 }

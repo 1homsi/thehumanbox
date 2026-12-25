@@ -6,17 +6,16 @@ use crate::{
     },
     sim::{
         actions::agriculture::farm_ops,
-        economy::village_carts,
         farming::{agriculture::CropKind, plantings::PlantKind, ports::*, village_fields::Tribe, Farming},
         nature::world_events::push_event,
-        settlements::village_stores,
+        settlements::{self, village_stores},
         settlements::{
             buildings::{Building, BuildingKind as Structure},
             town::{self, Town},
             town_roles::TownRole as Role,
         },
         simulation::Simulation,
-        transport::village_roads::plan_road_avoiding,
+        transport::{carts, village_roads::plan_road_avoiding},
         tribes::eras::Era as Age,
     },
     world::{
@@ -184,16 +183,16 @@ impl Farmer for Organism {
         &self.name
     }
     fn specialty(&self) -> Option<&str> {
-        self.specialty.as_deref()
+        self.belongings.specialty()
     }
     fn inv_food(&self) -> u8 {
-        self.inv_food
+        self.belongings.food()
     }
     fn carry(&mut self, food: u8) {
-        self.inv_food = food;
+        self.belongings.set_food(food);
     }
     fn stock(&self, name: &str) -> u8 {
-        self.tools.get(name).copied().unwrap_or(0)
+        self.belongings.tools().get(name).copied().unwrap_or(0)
     }
     fn knows(&self, name: &str) -> bool {
         self.knowledge.discoveries().contains(name)
@@ -376,20 +375,20 @@ impl Villages for Simulation {
         &mut self.organisms
     }
     fn towns(&self) -> &[Self::Town] {
-        &self.settlements.towns
+        self.settlements.towns()
     }
     fn residents(&self) -> crate::hashing::FxHashMap<u32, usize> {
         town::town_residents(self)
     }
     fn buildings(&self) -> &[Self::Building] {
-        &self.settlements.buildings
+        self.settlements.buildings()
     }
     fn buildings_mut(&mut self) -> &mut [Self::Building] {
-        &mut self.settlements.buildings
+        self.settlements.buildings_mut()
     }
     fn retain_buildings(&mut self, mut keep: impl FnMut() -> bool) {
-        self.settlements.buildings.retain(|_| keep());
-        self.settlements.building_state_revision = self.settlements.building_state_revision.wrapping_add(1);
+        self.settlements.buildings_mut().retain(|_| keep());
+        self.settlements.buildings_changed();
     }
     fn animals(&self) -> &[Self::Animal] {
         self.wildlife.animals()
@@ -398,7 +397,7 @@ impl Villages for Simulation {
         self.wildlife.animals_mut()
     }
     fn pens_and_stock(&mut self) -> (&mut [Self::Building], &[Self::Animal]) {
-        (&mut self.settlements.buildings, self.wildlife.animals())
+        (self.settlements.buildings_mut(), self.wildlife.animals())
     }
     fn newborn(&mut self, parent: usize, lineage: String, pen: (i32, i32), now: u64) {
         let id = self.wildlife.allocate_id();
@@ -417,11 +416,11 @@ impl Villages for Simulation {
         self.tribe_name(lineage)
     }
     fn lineage_name(&self, lineage: &str) -> Option<String> {
-        self.tribes.lineage_names.get(lineage).cloned()
+        self.tribes.names().get(lineage).cloned()
     }
     fn choosing(&self, lineage: &str) -> Option<(usize, usize)> {
         self.tribes
-            .choosing_tribes
+            .farm_census()
             .as_ref()
             .and_then(|t| t.get(lineage).copied())
     }
@@ -430,6 +429,14 @@ impl Villages for Simulation {
     }
     fn event(&mut self, kind: &str, name: &str, detail: &str) {
         push_event(&mut self.events, self.tick_count, kind, name, detail);
+    }
+}
+/// A farming tribe as the village stores know it.
+fn keeper(tribe: &Tribe) -> settlements::ports::Tribe {
+    settlements::ports::Tribe {
+        lineage: tribe.lineage.clone(),
+        members: tribe.members.clone(),
+        dwellings: tribe.dwellings.clone(),
     }
 }
 impl Stores for Simulation {
@@ -442,16 +449,16 @@ impl Stores for Simulation {
         village_stores::OccupiedMap::of(self)
     }
     fn bake(&mut self, t: &Tribe) {
-        village_stores::bake(self, t);
+        village_stores::bake(self, &keeper(t));
     }
     fn ration(&mut self, t: &Tribe) {
-        village_stores::ration(self, t);
+        village_stores::ration(self, &keeper(t));
     }
     fn build_stores(&mut self, t: &Tribe) {
-        village_stores::build_stores(self, t);
+        village_stores::build_stores(self, &keeper(t));
     }
     fn place_pen(&mut self, t: &Tribe) {
-        village_stores::place(self, t, Structure::Pen);
+        village_stores::place(self, &keeper(t), Structure::Pen);
     }
     fn has_barn(&self, l: &str) -> bool {
         village_stores::owns(self, l, Structure::Barn)
@@ -460,7 +467,7 @@ impl Stores for Simulation {
         village_stores::yield_factor(self, l)
     }
     fn haul(&mut self, l: &str, at: (i32, i32), n: u32) -> bool {
-        village_carts::haul_harvest(self, l, at, n)
+        carts::haul_harvest(self, l, at, n)
     }
     fn deposit(&mut self, l: &str, n: u32) -> u32 {
         village_stores::deposit(self, l, n)

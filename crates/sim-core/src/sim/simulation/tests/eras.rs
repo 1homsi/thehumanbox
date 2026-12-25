@@ -1,10 +1,11 @@
 //! Era advancement and the technological era boundary.
 
 use super::*;
+use crate::sim::test_support::person;
 
 // Isolate major-tier gate tests from the intermediate stays.
 fn finish_history(sim: &mut Simulation, id: crate::intern::Sym, era: crate::sim::tribes::eras::Era) {
-    let progress = sim.tribes.historical_eras.entry(id).or_default();
+    let progress = sim.tribes.seed_historical_eras().entry(id).or_default();
     for tick in [0, 1, 2].map(|i| (i + 1) * (era.minimum_stay().div_ceil(4) + 600)) {
         progress.advance(era, 0, tick, |_| true).unwrap();
     }
@@ -12,22 +13,11 @@ fn finish_history(sim: &mut Simulation, id: crate::intern::Sym, era: crate::sim:
 
 #[test]
 fn lineage_era_does_not_regress_when_population_dips() {
-    use crate::organism::organism::Organism;
     use crate::sim::tribes::eras::Era;
 
     let mut sim = Simulation::new(0xaea);
     sim.organisms.clear();
-    let mut survivor = Organism::new(
-        "survivor".to_string(),
-        "Survivor".to_string(),
-        50.0,
-        50.0,
-        0,
-        String::new(),
-        "lineage-a".to_string(),
-        20_000,
-        crate::organism::traits::Traits::default(),
-    );
+    let mut survivor = person("survivor", "Survivor", "lineage-a", (50.0, 50.0), 0, 20_000);
     survivor.alive = true;
     survivor.knowledge.discoveries_mut().insert("fire".to_string());
     survivor
@@ -37,13 +27,12 @@ fn lineage_era_does_not_regress_when_population_dips() {
     survivor.knowledge.discoveries_mut().insert("shelter".to_string());
     sim.organisms.push(survivor);
     sim.tribes
-        .lineage_eras
-        .insert("lineage-a".to_string().into(), Era::Classical);
+        .enter_era("lineage-a".to_string().into(), Era::Classical);
     sim.current_era = "classical".to_string();
 
     sim.update_lineage_eras();
 
-    assert_eq!(sim.tribes.lineage_eras.get("lineage-a"), Some(&Era::Classical));
+    assert_eq!(sim.tribes.eras().get("lineage-a"), Some(&Era::Classical));
     assert_eq!(sim.current_era, "classical");
 }
 
@@ -91,12 +80,11 @@ fn prepare_atomic_population_gate_world(
     }
     assert_eq!(living, desired_world_population);
 
-    sim.tribes.lineage_eras.clear();
+    sim.tribes.seed_eras().clear();
     sim.tribes
-        .lineage_eras
-        .insert(lineage_id.to_string().into(), Era::Information);
-    sim.tribes.lineage_era_since.clear();
-    sim.tribes.lineage_era_since.insert(lineage_id, 0);
+        .enter_era(lineage_id.to_string().into(), Era::Information);
+    sim.tribes.seed_era_starts().clear();
+    sim.tribes.date_era(lineage_id, 0);
     finish_history(sim, lineage_id, Era::Information);
     sim.tick_count = Era::Information.minimum_stay() + 3000;
     sim.current_era = Era::Information.name().to_string();
@@ -115,26 +103,23 @@ fn world_population_alone_cannot_replace_local_infrastructure() {
 
     assert!(lineage_population < atomic_gate);
     assert_eq!(
-        sim.tribes.lineage_eras.get(lineage_id.as_str()),
+        sim.tribes.eras().get(lineage_id.as_str()),
         Some(&Era::Information)
     );
     equip_town(&mut sim, lineage_id.as_str().into(), Era::Atomic);
     sim.update_lineage_eras();
-    let progress = sim.tribes.historical_eras[lineage_id.as_str()];
+    let progress = sim.tribes.historical_eras()[lineage_id.as_str()];
     assert_eq!(
         progress.current(Era::Information).unwrap().name,
         "Earth Observation"
     );
     sim.tick_count += progress.remaining(Era::Information, 0, sim.tick_count);
     sim.update_lineage_eras();
-    assert_eq!(
-        sim.tribes.lineage_eras.get(lineage_id.as_str()),
-        Some(&Era::Atomic)
-    );
+    assert_eq!(sim.tribes.eras().get(lineage_id.as_str()), Some(&Era::Atomic));
     assert_eq!(sim.current_era, Era::Atomic.name());
     assert!(sim
         .tribes
-        .lineage_eras
+        .eras()
         .iter()
         .filter(|(other_id, _)| *other_id != &lineage_id)
         .all(|(_, era)| *era < Era::Atomic));
@@ -155,7 +140,7 @@ fn small_lineage_cannot_advance_before_living_world_meets_population_gate() {
         below_atomic_gate
     );
     assert_eq!(
-        sim.tribes.lineage_eras.get(lineage_id.as_str()),
+        sim.tribes.eras().get(lineage_id.as_str()),
         Some(&Era::Information)
     );
     assert_eq!(sim.current_era, Era::Information.name());
@@ -172,11 +157,11 @@ fn prepare_technological_era_boundary(sim: &mut Simulation, era: crate::sim::tri
     // The tick before an era pass (see `ERAS_PHASE`).
     sim.tick_count = 4800 + crate::sim::simulation::ERAS_PHASE - 1;
     sim.current_era = era.name().to_string();
-    sim.tribes.lineage_eras.clear();
-    sim.tribes.lineage_era_since.clear();
+    sim.tribes.seed_eras().clear();
+    sim.tribes.seed_era_starts().clear();
     for lineage_id in alive_lineages {
-        sim.tribes.lineage_eras.insert(lineage_id.as_str().into(), era);
-        sim.tribes.lineage_era_since.insert(lineage_id.into(), 0);
+        sim.tribes.enter_era(lineage_id.as_str().into(), era);
+        sim.tribes.date_era(lineage_id.into(), 0);
     }
     sim.events.clear();
     sim.headlines.clear();
@@ -293,8 +278,8 @@ fn one_tribe_knowing_everything_up_to(
     }
     let living = sim.organisms.iter().filter(|org| org.alive).count();
     assert!(living >= top.population_gate(sim.population_limit()));
-    sim.tribes.lineage_eras.clear();
-    sim.tribes.lineage_era_since.clear();
+    sim.tribes.seed_eras().clear();
+    sim.tribes.seed_era_starts().clear();
     lineage_id
 }
 
@@ -305,15 +290,15 @@ fn a_tribe_that_knows_far_ahead_still_enters_one_era_at_a_time() {
     let mut sim = Simulation::new(0x1305);
     let lineage_id = one_tribe_knowing_everything_up_to(&mut sim, Era::Classical);
     equip_town(&mut sim, lineage_id, Era::Classical);
-    sim.tribes.lineage_eras.insert(lineage_id, Era::PreStone);
-    sim.tribes.lineage_era_since.insert(lineage_id, 0);
+    sim.tribes.enter_era(lineage_id, Era::PreStone);
+    sim.tribes.date_era(lineage_id, 0);
 
     let mut entered = Vec::new();
     for _ in 0..90 {
         sim.tick_count += 600;
-        let before = sim.tribes.lineage_eras[&lineage_id];
+        let before = sim.tribes.eras()[&lineage_id];
         sim.update_lineage_eras();
-        let after = sim.tribes.lineage_eras[&lineage_id];
+        let after = sim.tribes.eras()[&lineage_id];
         if after != before {
             assert_eq!(Some(after), before.advance());
             entered.push((after, sim.tick_count));
@@ -328,7 +313,7 @@ fn a_tribe_that_knows_far_ahead_still_enters_one_era_at_a_time() {
         entered.iter().map(|(_, tick)| *tick).collect::<Vec<_>>(),
         vec![3_000, 9_600, 16_200, 25_200]
     );
-    let lineage_name = sim.tribes.lineage_names[lineage_id.as_str()].clone();
+    let lineage_name = sim.tribes.names()[lineage_id.as_str()].clone();
     assert_eq!(
         sim.events
             .iter()
@@ -344,8 +329,8 @@ fn a_ready_tribe_waits_out_the_minimum_stay_and_advances_the_moment_it_ends() {
 
     let mut sim = Simulation::new(0x1306);
     let lineage_id = one_tribe_knowing_everything_up_to(&mut sim, Era::Iron);
-    sim.tribes.lineage_eras.insert(lineage_id, Era::Bronze);
-    sim.tribes.lineage_era_since.insert(lineage_id, 1_000);
+    sim.tribes.enter_era(lineage_id, Era::Bronze);
+    sim.tribes.date_era(lineage_id, 1_000);
     assert_eq!(Era::Bronze.minimum_stay(), 4_500);
 
     for tick in [2125, 3850, 5575] {
@@ -354,13 +339,13 @@ fn a_ready_tribe_waits_out_the_minimum_stay_and_advances_the_moment_it_ends() {
     }
     sim.tick_count = 6699;
     sim.update_lineage_eras();
-    assert_eq!(sim.tribes.lineage_eras[&lineage_id], Era::Bronze);
-    assert_eq!(sim.tribes.lineage_era_since[&lineage_id], 1_000);
+    assert_eq!(sim.tribes.eras()[&lineage_id], Era::Bronze);
+    assert_eq!(sim.tribes.era_starts()[&lineage_id], 1_000);
 
     sim.tick_count = 6700;
     sim.update_lineage_eras();
     assert_eq!(
-        sim.tribes.historical_eras[&lineage_id]
+        sim.tribes.historical_eras()[&lineage_id]
             .current(Era::Bronze)
             .unwrap()
             .name,
@@ -368,11 +353,11 @@ fn a_ready_tribe_waits_out_the_minimum_stay_and_advances_the_moment_it_ends() {
     );
     sim.tick_count = 7299;
     sim.update_lineage_eras();
-    assert_eq!(sim.tribes.lineage_eras[&lineage_id], Era::Bronze);
+    assert_eq!(sim.tribes.eras()[&lineage_id], Era::Bronze);
     sim.tick_count += 1;
     sim.update_lineage_eras();
-    assert_eq!(sim.tribes.lineage_eras[&lineage_id], Era::Iron);
-    assert_eq!(sim.tribes.lineage_era_since[&lineage_id], 7300);
+    assert_eq!(sim.tribes.eras()[&lineage_id], Era::Iron);
+    assert_eq!(sim.tribes.era_starts()[&lineage_id], 7300);
 }
 
 #[test]
@@ -390,14 +375,14 @@ fn a_tribe_past_its_stay_waits_for_the_next_eras_discoveries() {
             org.knowledge.discoveries_mut().insert((*discovery).to_string());
         }
     }
-    sim.tribes.lineage_eras.insert(lineage_id, Era::Bronze);
-    sim.tribes.lineage_era_since.insert(lineage_id, 0);
+    sim.tribes.enter_era(lineage_id, Era::Bronze);
+    sim.tribes.date_era(lineage_id, 0);
     sim.tick_count = 100_000;
 
     sim.update_lineage_eras();
 
-    assert_eq!(sim.tribes.lineage_eras[&lineage_id], Era::Bronze);
-    assert_eq!(sim.tribes.lineage_era_since[&lineage_id], 0);
+    assert_eq!(sim.tribes.eras()[&lineage_id], Era::Bronze);
+    assert_eq!(sim.tribes.era_starts()[&lineage_id], 0);
 }
 
 #[test]
@@ -406,12 +391,12 @@ fn a_tribe_with_no_recorded_entry_starts_its_stay_when_first_seen() {
 
     let mut sim = Simulation::new(0x1308);
     let lineage_id = one_tribe_knowing_everything_up_to(&mut sim, Era::Medieval);
-    sim.tribes.lineage_eras.insert(lineage_id, Era::Bronze);
+    sim.tribes.enter_era(lineage_id, Era::Bronze);
     sim.tick_count = 90_000;
 
     sim.update_lineage_eras();
-    assert_eq!(sim.tribes.lineage_eras[&lineage_id], Era::Bronze);
-    assert_eq!(sim.tribes.lineage_era_since[&lineage_id], 90_000);
+    assert_eq!(sim.tribes.eras()[&lineage_id], Era::Bronze);
+    assert_eq!(sim.tribes.era_starts()[&lineage_id], 90_000);
 
     for tick in [91125, 92850, 94575] {
         sim.tick_count = tick;
@@ -421,7 +406,7 @@ fn a_tribe_with_no_recorded_entry_starts_its_stay_when_first_seen() {
     sim.update_lineage_eras();
     sim.tick_count += 600;
     sim.update_lineage_eras();
-    assert_eq!(sim.tribes.lineage_eras[&lineage_id], Era::Iron);
+    assert_eq!(sim.tribes.eras()[&lineage_id], Era::Iron);
 }
 
 #[test]
@@ -429,21 +414,21 @@ fn a_tribe_that_dies_out_leaves_no_entry_tick_behind() {
     use crate::sim::tribes::eras::Era;
 
     let mut sim = Simulation::new(0x1309);
-    sim.tribes.lineage_eras.insert("gone".into(), Era::Iron);
-    sim.tribes.lineage_era_since.insert("gone".into(), 5);
+    sim.tribes.enter_era("gone".into(), Era::Iron);
+    sim.tribes.date_era("gone".into(), 5);
 
     sim.update_lineage_eras();
 
-    assert!(!sim.tribes.lineage_eras.contains_key("gone"));
-    assert!(!sim.tribes.lineage_era_since.contains_key("gone"));
+    assert!(!sim.tribes.eras().contains_key("gone"));
+    assert!(!sim.tribes.era_starts().contains_key("gone"));
 }
 
 fn equip_town(sim: &mut Simulation, owner: crate::intern::Sym, target: crate::sim::tribes::eras::Era) {
     use crate::sim::settlements::buildings::Building;
     use crate::sim::settlements::infrastructure::MILESTONES;
     use crate::sim::transport::road_net::NetEdge;
-    for (i, &(era, kind)) in MILESTONES.iter().enumerate() {
-        if era > target {
+    for (i, &(age, kind)) in MILESTONES.iter().enumerate() {
+        if age > target.into() {
             break;
         }
         let mut b = Building::new(
@@ -455,13 +440,13 @@ fn equip_town(sim: &mut Simulation, owner: crate::intern::Sym, target: crate::si
             0,
         );
         b.condition = 1.0;
-        sim.settlements.buildings.push(b);
+        sim.settlements.buildings_mut().push(b);
     }
     let path = vec![[10, 10], [11, 10], [12, 10], [13, 10], [14, 10]];
     for &[x, y] in &path {
         sim.grid.road[crate::world::grid::WorldGrid::idx(x, y)] = crate::world::grid::ROAD_TRACK;
     }
-    sim.transport.road_net.edges.push(NetEdge {
+    sim.transport.add_edge(NetEdge {
         owner: owner.to_string(),
         path,
         built: 5,
@@ -476,30 +461,30 @@ fn space_needs_a_full_flight_from_an_operational_local_pad_and_a_continuous_road
     let mut sim = Simulation::new(706);
     sim.set_population_limit(120);
     let owner = one_tribe_knowing_everything_up_to(&mut sim, Era::Space);
-    sim.tribes.lineage_eras.insert(owner, Era::Atomic);
-    sim.tribes.lineage_era_since.insert(owner, 0);
+    sim.tribes.enter_era(owner, Era::Atomic);
+    sim.tribes.date_era(owner, 0);
     finish_history(&mut sim, owner, Era::Atomic);
     equip_town(&mut sim, owner, Era::Space);
-    let pad = sim.settlements.buildings.len() - 1;
-    let launch = 28800 - u64::from(sim.settlements.buildings[pad].id) * 7919 % 2400;
-    sim.settlements.buildings[pad].last_work_tick = Some(launch - 1);
+    let pad = sim.settlements.buildings().len() - 1;
+    let launch = 28800 - u64::from(sim.settlements.buildings()[pad].id) * 7919 % 2400;
+    sim.settlements.buildings_mut()[pad].last_work_tick = Some(launch - 1);
     sim.tick_count = launch + 259;
     sim.update_lineage_eras();
-    assert_eq!(sim.tribes.lineage_eras[&owner], Era::Atomic);
+    assert_eq!(sim.tribes.eras()[&owner], Era::Atomic);
     sim.tick_count += 1;
-    sim.settlements.buildings[pad].owner_lineage = Some("other".into());
+    sim.settlements.buildings_mut()[pad].owner_lineage = Some("other".into());
     assert!(sim.infrastructure_gaps(owner, Era::Space).contains(&"spaceport"));
-    sim.settlements.buildings[pad].owner_lineage = Some(owner);
+    sim.settlements.buildings_mut()[pad].owner_lineage = Some(owner);
     let mid = crate::world::grid::WorldGrid::idx(11, 10);
     sim.grid.road[mid] = 0;
     assert_eq!(sim.infrastructure_gaps(owner, Era::Space), ["paved_road"]);
     sim.grid.road[mid] = crate::world::grid::ROAD_TRACK;
     sim.update_lineage_eras();
-    let progress = sim.tribes.historical_eras[&owner];
+    let progress = sim.tribes.historical_eras()[&owner];
     assert_eq!(progress.current(Era::Atomic).unwrap().name, "Mission Control");
     sim.tick_count += progress.remaining(Era::Atomic, 0, sim.tick_count);
     sim.update_lineage_eras();
-    assert_eq!(sim.tribes.lineage_eras[&owner], Era::Space);
+    assert_eq!(sim.tribes.eras()[&owner], Era::Space);
 }
 
 #[test]
@@ -509,21 +494,21 @@ fn repairs_reset_the_year_before_decline() {
     let mut s = Simulation::new(706);
     let owner = one_tribe_knowing_everything_up_to(&mut s, Era::Modern);
     equip_town(&mut s, owner, Era::Modern);
-    s.tribes.lineage_eras.insert(owner, Era::Modern);
-    let idx = s.settlements.buildings.len() - 1;
-    s.settlements.buildings[idx].damage = 1.;
+    s.tribes.enter_era(owner, Era::Modern);
+    let idx = s.settlements.buildings().len() - 1;
+    s.settlements.buildings_mut()[idx].damage = 1.;
     s.update_lineage_eras();
     s.tick_count = YEAR_LENGTH_TICKS - 1;
-    s.settlements.buildings[idx].damage = 0.;
+    s.settlements.buildings_mut()[idx].damage = 0.;
     s.update_lineage_eras();
-    assert_eq!(s.tribes.lineage_eras[&owner], Era::Modern);
-    s.settlements.buildings[idx].damage = 1.;
+    assert_eq!(s.tribes.eras()[&owner], Era::Modern);
+    s.settlements.buildings_mut()[idx].damage = 1.;
     s.tick_count += 1;
     s.update_lineage_eras();
-    assert_eq!(s.tribes.lineage_eras[&owner], Era::Modern);
+    assert_eq!(s.tribes.eras()[&owner], Era::Modern);
     s.tick_count += YEAR_LENGTH_TICKS;
     s.update_lineage_eras();
-    assert_eq!(s.tribes.lineage_eras[&owner], Era::Industrial);
+    assert_eq!(s.tribes.eras()[&owner], Era::Industrial);
 }
 
 #[test]
@@ -533,16 +518,16 @@ fn historical_world_reaches_space_in_order_with_all_evidence() {
     sim.set_population_limit(120);
     let owner = one_tribe_knowing_everything_up_to(&mut sim, Era::Space);
     equip_town(&mut sim, owner, Era::Space);
-    sim.tribes.lineage_eras.insert(owner, Era::PreStone);
-    sim.tribes.lineage_era_since.insert(owner, 0);
+    sim.tribes.enter_era(owner, Era::PreStone);
+    sim.tribes.date_era(owner, 0);
     let mut seen = Vec::new();
     for day in 1..=600 {
         sim.tick_count = day * 600;
         sim.update_lineage_eras();
-        let base = sim.tribes.lineage_eras[&owner];
+        let base = sim.tribes.eras()[&owner];
         let age = sim
             .tribes
-            .historical_eras
+            .historical_eras()
             .get(&owner)
             .and_then(|p| p.current(base))
             .map(|a| a.name)
@@ -575,12 +560,12 @@ fn breakaway_town_cannot_inherit_a_spaceport_or_roads() {
     use crate::sim::tribes::eras::Era;
     let mut sim = Simulation::new(42);
     sim.tick_count = 183_000;
-    sim.tribes.lineage_eras.insert("parent".into(), Era::Space);
-    sim.tribes.lineage_era_since.insert("parent".into(), 1);
+    sim.tribes.enter_era("parent".into(), Era::Space);
+    sim.tribes.date_era("parent".into(), 1);
     sim.inherit_era("parent", "colony");
     let colony = crate::intern::Sym::from("colony");
-    assert_eq!(sim.tribes.lineage_eras[&colony], Era::Iron);
-    assert_eq!(sim.tribes.lineage_era_since[&colony], sim.tick_count);
+    assert_eq!(sim.tribes.eras()[&colony], Era::Iron);
+    assert_eq!(sim.tribes.era_starts()[&colony], sim.tick_count);
     assert_eq!(sim.era("parent"), Era::Space);
 }
 
@@ -591,12 +576,12 @@ fn every_post_space_era_requires_two_live_towns_and_reaches_the_frame() {
     let mut sim = Simulation::new(706);
     sim.set_population_limit(120);
     let owner = one_tribe_knowing_everything_up_to(&mut sim, Era::Universal);
-    sim.settlements.buildings.clear();
-    sim.settlements.towns.clear();
+    sim.settlements.buildings_mut().clear();
+    sim.settlements.towns_mut().clear();
     equip_town(&mut sim, owner, Era::Space);
     for (i, x) in [10, 42].into_iter().enumerate() {
         let id = i as u32 + 1;
-        sim.settlements.towns.push(Town {
+        sim.settlements.towns_mut().push(Town {
             id,
             lineage: owner,
             center: [x, 12],
@@ -604,7 +589,7 @@ fn every_post_space_era_requires_two_live_towns_and_reaches_the_frame() {
             ..Default::default()
         });
         sim.settlements
-            .buildings
+            .buildings_mut()
             .iter_mut()
             .find(|b| b.x == x)
             .unwrap()
@@ -615,8 +600,8 @@ fn every_post_space_era_requires_two_live_towns_and_reaches_the_frame() {
             o.home_y = 12.;
         }
     }
-    sim.tribes.lineage_eras.insert(owner, Era::Space);
-    sim.tribes.lineage_era_since.insert(owner, 0);
+    sim.tribes.enter_era(owner, Era::Space);
+    sim.tribes.date_era(owner, 0);
     let mut prev = Era::Space;
     let mut count = 0;
     for target in LADDER.into_iter().filter(|e| *e > Era::Space) {
@@ -625,7 +610,7 @@ fn every_post_space_era_requires_two_live_towns_and_reaches_the_frame() {
             for (i, age) in ages.enumerate() {
                 let progress = sim
                     .tribes
-                    .historical_eras
+                    .historical_eras()
                     .get(&owner)
                     .copied()
                     .unwrap_or_default();
@@ -637,20 +622,20 @@ fn every_post_space_era_requires_two_live_towns_and_reaches_the_frame() {
                         org.knowledge.discoveries_mut().insert(age.discovery.to_string());
                     }
                     if i == 4 {
-                        sim.settlements.towns[1].planned = false;
+                        sim.settlements.towns_mut()[1].planned = false;
                         sim.update_lineage_eras();
-                        assert_eq!(sim.tribes.historical_eras[&owner].index, 4);
-                        sim.settlements.towns[1].planned = true;
+                        assert_eq!(sim.tribes.historical_eras()[&owner].index, 4);
+                        sim.settlements.towns_mut()[1].planned = true;
                     }
                 }
                 if prev == Era::Space && i == 1 {
-                    sim.settlements.towns[1].planned = false;
+                    sim.settlements.towns_mut()[1].planned = false;
                     sim.update_lineage_eras();
-                    assert_eq!(sim.tribes.historical_eras[&owner].index, 1);
-                    sim.settlements.towns[1].planned = true;
+                    assert_eq!(sim.tribes.historical_eras()[&owner].index, 1);
+                    sim.settlements.towns_mut()[1].planned = true;
                 }
                 sim.update_lineage_eras();
-                assert_eq!(sim.tribes.lineage_eras[&owner], prev);
+                assert_eq!(sim.tribes.eras()[&owner], prev);
                 let frame = sim.state_json();
                 let row = frame["lineage_era_progress"]
                     .as_array()
@@ -666,23 +651,23 @@ fn every_post_space_era_requires_two_live_towns_and_reaches_the_frame() {
         }
         let progress = sim
             .tribes
-            .historical_eras
+            .historical_eras()
             .get(&owner)
             .copied()
             .unwrap_or_default();
         sim.tick_count += progress.remaining(prev, entered, sim.tick_count) - 1;
         sim.update_lineage_eras();
-        assert_eq!(sim.tribes.lineage_eras[&owner], prev);
+        assert_eq!(sim.tribes.eras()[&owner], prev);
         sim.tick_count += 1;
-        sim.settlements.towns[1].planned = false;
+        sim.settlements.towns_mut()[1].planned = false;
         sim.update_lineage_eras();
-        assert_eq!(sim.tribes.lineage_eras[&owner], prev);
+        assert_eq!(sim.tribes.eras()[&owner], prev);
         assert!(sim
             .infrastructure_gaps(owner, target)
             .contains(&"two_inhabited_towns"));
-        sim.settlements.towns[1].planned = true;
+        sim.settlements.towns_mut()[1].planned = true;
         sim.update_lineage_eras();
-        assert_eq!(sim.tribes.lineage_eras[&owner], target);
+        assert_eq!(sim.tribes.eras()[&owner], target);
         let frame = sim.state_json();
         assert_eq!(frame["current_era"], target.name());
         let row = frame["lineage_era_progress"]
@@ -694,30 +679,30 @@ fn every_post_space_era_requires_two_live_towns_and_reaches_the_frame() {
         assert_eq!(row["supported_era"], target.name());
         if target == Era::Akashic {
             // Seed 706 lost its lead despite retaining its discoveries.
-            sim.settlements.towns[1].planned = false;
+            sim.settlements.towns_mut()[1].planned = false;
             sim.update_lineage_eras();
             sim.tick_count += crate::sim::cosmos::YEAR_LENGTH_TICKS;
             sim.update_lineage_eras();
-            assert_eq!(sim.tribes.lineage_eras[&owner], Era::Space);
-            assert_eq!(sim.tribes.recovery_ceiling[&owner], target);
+            assert_eq!(sim.tribes.eras()[&owner], Era::Space);
+            assert_eq!(sim.tribes.recovery_ceiling()[&owner], target);
             let season = crate::sim::config::SEASON_LENGTH;
             sim.tick_count += season;
             sim.update_lineage_eras();
-            assert_eq!(sim.tribes.lineage_eras[&owner], Era::Space);
-            sim.settlements.towns[1].planned = true;
+            assert_eq!(sim.tribes.eras()[&owner], Era::Space);
+            sim.settlements.towns_mut()[1].planned = true;
             let mut restored = Era::Space;
             while restored < target {
                 sim.update_lineage_eras();
                 restored = restored.advance().unwrap();
-                assert_eq!(sim.tribes.lineage_eras[&owner], restored);
+                assert_eq!(sim.tribes.eras()[&owner], restored);
                 if restored < target {
                     sim.tick_count += season - 1;
                     sim.update_lineage_eras();
-                    assert_eq!(sim.tribes.lineage_eras[&owner], restored);
+                    assert_eq!(sim.tribes.eras()[&owner], restored);
                     sim.tick_count += 1;
                 }
             }
-            assert!(!sim.tribes.recovery_ceiling.contains_key(&owner));
+            assert!(!sim.tribes.recovery_ceiling().contains_key(&owner));
         }
         eprintln!("{} tick={}", target.name(), sim.tick_count);
         count += 1;

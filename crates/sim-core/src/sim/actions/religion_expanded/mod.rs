@@ -49,7 +49,7 @@ pub(crate) fn action_is_possible(
     };
     match action {
         456 => {
-            actor.is_elder
+            actor.office.is_elder()
                 && nearby_indices
                     .iter()
                     .copied()
@@ -203,6 +203,7 @@ pub fn apply(action: usize, ctx: &mut ActionCtx) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sim::actions::tests::run_action;
     use crate::sim::spatial::SpatialIndex;
     use crate::world::tiles::Tile;
 
@@ -219,7 +220,7 @@ mod tests {
             organism.x = 100.0 + index as f32;
             organism.y = 100.0;
             organism.age = organism.max_age / 2;
-            organism.is_elder = false;
+            organism.office.serve_as_elder(false);
             organism.health = 1.0;
             organism.heritage.follow(None);
             organism.heritage.devotion(0.0);
@@ -236,12 +237,6 @@ mod tests {
             organism.lineage_id = FOREIGN_LINEAGE.into();
         }
         sim
-    }
-
-    fn run_action(sim: &mut Simulation, action: usize) -> f32 {
-        let spatial = SpatialIndex::build(&sim.organisms, 10);
-        let mut ctx = ActionCtx::new(sim, 0, 100, 100, &spatial);
-        apply(action, &mut ctx)
     }
 
     fn nearby_indices(sim: &Simulation) -> Vec<usize> {
@@ -279,8 +274,8 @@ mod tests {
     fn founding_creates_one_real_religion_without_reusing_an_existing_id() {
         let mut sim = prepare_lineage(0xFA_0001);
         sim.tick_count = 77;
-        sim.organisms[0].is_elder = true;
-        sim.tribes.lineage_eras.insert(LINEAGE.into(), Era::Bronze);
+        sim.organisms[0].office.serve_as_elder(true);
+        sim.tribes.enter_era(LINEAGE.into(), Era::Bronze);
         add_religion(
             &mut sim,
             "rel1",
@@ -291,7 +286,7 @@ mod tests {
         );
         sim.culture.seed_faith_id(1);
 
-        assert!(run_action(&mut sim, 456) > 0.0);
+        assert!(run_action(&mut sim, 456, apply) > 0.0);
 
         let founded = sim
             .culture
@@ -309,7 +304,7 @@ mod tests {
             .iter()
             .all(|organism| organism.heritage.faith() == Some("rel2")));
 
-        assert_eq!(run_action(&mut sim, 456), 0.0);
+        assert_eq!(run_action(&mut sim, 456, apply), 0.0);
         assert_eq!(
             sim.culture
                 .religions()
@@ -348,7 +343,7 @@ mod tests {
         }
         recount_religion_adherents(&mut sim);
 
-        assert!(run_action(&mut sim, 458) > 0.0);
+        assert!(run_action(&mut sim, 458, apply) > 0.0);
 
         assert_eq!(religion(&sim, "rel1").adherents, 4);
         assert_eq!(religion(&sim, "rel2").adherents, 1);
@@ -372,7 +367,7 @@ mod tests {
         }
         recount_religion_adherents(&mut sim);
 
-        assert!(run_action(&mut sim, 459) > 0.0);
+        assert!(run_action(&mut sim, 459, apply) > 0.0);
 
         assert_eq!(religion(&sim, "rel1").adherents, 4);
         assert_eq!(sim.organisms[0].heritage.faith(), Some("rel1"));
@@ -392,7 +387,7 @@ mod tests {
         let nearby = nearby_indices(&sim);
         assert!(!action_is_possible(&sim, 0, 456, &nearby, sim.tick_count));
 
-        sim.organisms[0].is_elder = true;
+        sim.organisms[0].office.serve_as_elder(true);
         for organism in sim.organisms.iter_mut().skip(2) {
             organism.x = 300.0;
             organism.y = 300.0;
@@ -441,14 +436,14 @@ mod tests {
 
         let nearby = nearby_indices(&sim);
         assert!(!action_is_possible(&sim, 0, 469, &nearby, sim.tick_count));
-        assert_eq!(run_action(&mut sim, 469), 0.0);
+        assert_eq!(run_action(&mut sim, 469, apply), 0.0);
         assert_eq!(sim.culture.religions().len(), 1);
 
         sim.organisms[3].heritage.follow(Some("rel1".into()));
         recount_religion_adherents(&mut sim);
         let nearby = nearby_indices(&sim);
         assert!(action_is_possible(&sim, 0, 469, &nearby, sim.tick_count));
-        assert!(run_action(&mut sim, 469) > 0.0);
+        assert!(run_action(&mut sim, 469, apply) > 0.0);
         assert_eq!(religion(&sim, "rel1").adherents, 1);
         assert_eq!(
             sim.culture
@@ -479,7 +474,7 @@ mod tests {
         }
         recount_religion_adherents(&mut sim);
 
-        assert!(run_action(&mut sim, 469) > 0.0);
+        assert!(run_action(&mut sim, 469, apply) > 0.0);
 
         assert_eq!(sim.culture.religions().len(), 2);
         let sect = sim
@@ -496,7 +491,7 @@ mod tests {
         assert_eq!(religion(&sim, "rel1").adherents, 2);
         assert_eq!(sim.organisms[0].heritage.faith(), Some(sect.id.as_str()));
 
-        assert_eq!(run_action(&mut sim, 469), 0.0);
+        assert_eq!(run_action(&mut sim, 469, apply), 0.0);
         assert_eq!(
             sim.culture.religions().len(),
             2,
@@ -508,8 +503,8 @@ mod tests {
     fn founded_religion_survives_save_and_load() {
         let mut sim = prepare_lineage(0xFA_0005);
         sim.tick_count = 99;
-        sim.organisms[0].is_elder = true;
-        assert!(run_action(&mut sim, 456) > 0.0);
+        sim.organisms[0].office.serve_as_elder(true);
+        assert!(run_action(&mut sim, 456, apply) > 0.0);
         let founded_id = sim.organisms[0]
             .heritage
             .faith()

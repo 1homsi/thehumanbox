@@ -1,32 +1,9 @@
 //! Berry bushes and mushrooms: how they are planted, ripen and regrow.
 
-use super::plantings::{PlantKind, PLANT_STEP_TICKS};
-use crate::sim::simulation::Simulation;
+use super::plantings::PlantKind;
+use crate::sim::test_support::{flat_sim, run_plantings};
 use crate::world::grid::WorldGrid;
 use crate::world::tiles::{Biome, Tile};
-
-fn flat_sim(biome: Biome) -> Simulation {
-    let mut sim = Simulation::new(7);
-    for y in 80..120 {
-        for x in 80..120 {
-            sim.grid.set(x, y, Tile::Grass);
-            let i = WorldGrid::idx(x, y);
-            sim.grid.biome[i] = biome as u8;
-            sim.grid.fertility[i] = 0.8;
-        }
-    }
-    sim.organisms.clear();
-    sim.farming.plantings.clear();
-    sim.nature.drought_mut().active = false;
-    sim
-}
-
-fn run(sim: &mut Simulation, steps: u64) {
-    for _ in 0..steps {
-        sim.tick_count += PLANT_STEP_TICKS;
-        sim.tick_plantings();
-    }
-}
 
 #[test]
 fn every_plant_kind_has_its_own_name_and_id() {
@@ -49,11 +26,11 @@ fn berry_bushes_fruit_then_fruit_again_after_being_picked() {
     let mut sim = flat_sim(Biome::Grassland);
     assert!(sim.apply_command_json(r#"{"cmd":"plant","x":100,"y":100,"kind":"berry","radius":0}"#));
     let i = WorldGrid::idx(100, 100) as u32;
-    run(&mut sim, 120);
+    run_plantings(&mut sim, 120);
     assert!(sim.farming.plantings[&i].ripe, "the bush fruits");
     assert_eq!(sim.grid.get(100, 100), Tile::Food);
     sim.grid.set(100, 100, Tile::Grass);
-    run(&mut sim, 1);
+    run_plantings(&mut sim, 1);
     let p = &sim.farming.plantings[&i];
     assert!(!p.ripe);
     assert_eq!(p.harvests, 1);
@@ -112,7 +89,7 @@ fn each_tree_matures_into_the_wood_of_its_own_kind() {
         )));
         let i = WorldGrid::idx(100, 100) as u32;
         assert_eq!(sim.farming.plantings[&i].kind, kind);
-        run(&mut sim, 200);
+        run_plantings(&mut sim, 200);
         assert!(!sim.farming.plantings.contains_key(&i), "{name} has matured");
         assert_eq!(sim.grid.biome_at(100, 100), expected, "{name} leaves its wood");
     }
@@ -128,7 +105,7 @@ fn mushrooms_ripen_quicker_than_berries() {
     let mushroom = WorldGrid::idx(100, 100) as u32;
     let berry = WorldGrid::idx(104, 100) as u32;
     // About eleven growth points a step: a mushroom needs 400, a berry bush 600.
-    run(&mut sim, 45);
+    run_plantings(&mut sim, 45);
     assert!(
         sim.farming.plantings[&mushroom].ripe,
         "a mushroom is ready in a few hundred ticks"

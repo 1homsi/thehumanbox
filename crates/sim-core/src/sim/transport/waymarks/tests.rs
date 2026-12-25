@@ -1,7 +1,9 @@
 use super::*;
 use crate::organism::animal::{Animal, AnimalKind};
 use crate::sim::actions::{ctx::ActionCtx, travel_explore, try_apply};
+use crate::sim::simulation::Simulation;
 use crate::sim::spatial::SpatialIndex;
+use crate::world::grid::WorldGrid;
 
 const STACK: usize = 216;
 const CAIRN: usize = 1486;
@@ -31,9 +33,9 @@ fn plain(people: usize) -> Simulation {
         o.max_age = 6000;
         o.age = 2400;
         o.lineage_id = lineage;
-        o.inv_stone = 0;
-        o.inv_food = 0;
-        o.inv_water = 0;
+        o.belongings.set_stone(0);
+        o.belongings.set_food(0);
+        o.belongings.set_water(0);
         o.journey = None;
         o.wander_target = None;
         o.food_memory.clear();
@@ -65,9 +67,9 @@ fn pass_by(sim: &mut Simulation) {
 #[test]
 fn a_stranger_at_a_cairn_learns_the_water_and_food_its_builder_knew() {
     let mut sim = plain(2);
-    sim.organisms[0].inv_stone = 3;
+    sim.organisms[0].belongings.set_stone(3);
     sim.organisms[0].water_memory.insert((110, 104), 0.9);
-    sim.organisms[0].food_seen = Some((92, 97, 0));
+    sim.organisms[0].travel.set_food_seen(Some((92, 97, 0)));
     sim.organisms[0].food_memory.insert((108, 97), 0.9);
     sim.organisms[1].lineage_id = "strangers".into();
     (sim.organisms[1].x, sim.organisms[1].y) = (150.0, 150.0);
@@ -75,7 +77,7 @@ fn a_stranger_at_a_cairn_learns_the_water_and_food_its_builder_knew() {
         act(&mut sim, 0, CAIRN);
     }
     assert_eq!(sim.transport.waymarks.len(), 1);
-    assert_eq!(sim.organisms[0].inv_stone, 2, "one cairn, one stone");
+    assert_eq!(sim.organisms[0].belongings.stone(), 2, "one cairn, one stone");
     pass_by(&mut sim);
     assert!(sim.organisms[1].water_memory.is_empty(), "read from afar");
     (sim.organisms[1].x, sim.organisms[1].y) = (102.0, 101.0);
@@ -86,8 +88,8 @@ fn a_stranger_at_a_cairn_learns_the_water_and_food_its_builder_knew() {
     assert_eq!(stranger.food_memory.len(), 1, "told of food not seen lately");
 
     let mut sim = plain(1);
-    sim.organisms[0].inv_stone = 1;
-    sim.organisms[0].food_seen = Some((179, 159, 0));
+    sim.organisms[0].belongings.set_stone(1);
+    sim.organisms[0].travel.set_food_seen(Some((179, 159, 0)));
     act(&mut sim, 0, CAIRN);
     assert_eq!(
         sim.transport.waymarks[&patch((100, 100))].food,
@@ -110,14 +112,18 @@ fn only_a_patch_walked_through_is_food_to_tell_of() {
     let mut sim = plain(1);
     grow(&mut sim, (100, 100), 0, Tile::Food);
     pass_by(&mut sim);
-    assert_eq!(sim.organisms[0].food_seen, None, "a last bush is no news");
+    assert_eq!(
+        sim.organisms[0].travel.food_seen(),
+        None,
+        "a last bush is no news"
+    );
     grow(&mut sim, (100, 100), 1, Tile::Food);
     pass_by(&mut sim);
-    let seen = sim.organisms[0].food_seen.expect("a patch underfoot");
+    let seen = sim.organisms[0].travel.food_seen().expect("a patch underfoot");
     assert_eq!((seen.0, seen.1), (100, 100));
     // They tell of it at the cairn they stack on the way, and later passers-by know how old the news is.
     sim.organisms[0].x = 120.0;
-    sim.organisms[0].inv_stone = 1;
+    sim.organisms[0].belongings.set_stone(1);
     sim.tick_count += 90;
     act(&mut sim, 0, CAIRN);
     let mark = &sim.transport.waymarks[&patch((120, 100))];
@@ -129,8 +135,8 @@ fn someone_who_finds_the_food_gone_stops_believing_that_cairn() {
     for gone in [false, true] {
         let mut sim = plain(2);
         grow(&mut sim, (80, 100), 2, Tile::Food);
-        sim.organisms[0].inv_stone = 1;
-        sim.organisms[0].food_seen = Some((80, 100, 0));
+        sim.organisms[0].belongings.set_stone(1);
+        sim.organisms[0].travel.set_food_seen(Some((80, 100, 0)));
         act(&mut sim, 0, CAIRN);
         sim.organisms[0].alive = false;
         sim.organisms[1].lineage_id = "strangers".into();
@@ -143,8 +149,8 @@ fn someone_who_finds_the_food_gone_stops_believing_that_cairn() {
         pass_by(&mut sim);
         let o = &sim.organisms[1];
         assert_eq!(o.food_memory.contains_key(&(80, 100)), !gone);
-        assert_eq!(o.cairn_false, gone.then_some((100, 100, 0)));
-        assert_eq!(o.cairn_food, None);
+        assert_eq!(o.travel.cairn_false(), gone.then_some((100, 100, 0)));
+        assert_eq!(o.travel.cairn_food(), None);
         // Back at the cairn a day later: they do not fall for it again, nor leave it for the next.
         sim.tick_count += DAY_LENGTH;
         sim.organisms[1].food_memory.clear();
@@ -158,9 +164,9 @@ fn someone_who_finds_the_food_gone_stops_believing_that_cairn() {
 #[test]
 fn word_of_food_goes_stale_but_word_of_water_stays() {
     let mut sim = plain(2);
-    sim.organisms[0].inv_stone = 1;
+    sim.organisms[0].belongings.set_stone(1);
     sim.organisms[0].water_memory.insert((110, 104), 0.9);
-    sim.organisms[0].food_seen = Some((92, 97, 0));
+    sim.organisms[0].travel.set_food_seen(Some((92, 97, 0)));
     act(&mut sim, 0, CAIRN);
     assert!(sim.transport.waymarks[&patch((100, 100))].food.is_some());
     sim.organisms[0].alive = false;
@@ -174,7 +180,7 @@ fn word_of_food_goes_stale_but_word_of_water_stays() {
 #[test]
 fn a_hungry_traveller_makes_for_the_cairn_and_then_the_home_it_points_to() {
     let mut sim = plain(2);
-    sim.organisms[0].inv_stone = 1;
+    sim.organisms[0].belongings.set_stone(1);
     act(&mut sim, 0, CAIRN);
     sim.organisms[0].alive = false;
     let lost = &mut sim.organisms[1];
@@ -201,7 +207,7 @@ fn a_hungry_traveller_makes_for_the_cairn_and_then_the_home_it_points_to() {
 #[test]
 fn someone_racing_past_still_reads_the_cairns_on_the_way() {
     let mut sim = plain(2);
-    sim.organisms[0].inv_stone = 1;
+    sim.organisms[0].belongings.set_stone(1);
     sim.organisms[0].water_memory.insert((110, 104), 0.9);
     act(&mut sim, 0, CAIRN);
     sim.organisms[0].alive = false;
@@ -219,7 +225,7 @@ fn no_cairn_near_home_or_near_another_or_without_a_stone() {
     let mut sim = plain(1);
     act(&mut sim, 0, CAIRN);
     assert!(sim.transport.waymarks.is_empty(), "a cairn of no stone");
-    sim.organisms[0].inv_stone = 9;
+    sim.organisms[0].belongings.set_stone(9);
     sim.organisms[0].x = 45.0;
     act(&mut sim, 0, CAIRN);
     assert!(sim.transport.waymarks.is_empty(), "a cairn at the doorstep");
@@ -234,7 +240,7 @@ fn no_cairn_near_home_or_near_another_or_without_a_stone() {
         stones.windows(2).all(|pair| pair[1] - pair[0] >= SPACING),
         "{stones:?}"
     );
-    assert_eq!(sim.organisms[0].inv_stone as usize, 9 - stones.len());
+    assert_eq!(sim.organisms[0].belongings.stone() as usize, 9 - stones.len());
 }
 
 #[test]
@@ -242,11 +248,11 @@ fn stacking_stones_uses_every_stone_and_raises_one_guiding_cairn() {
     let mut sim = plain(1);
     let at = WorldGrid::idx(100, 100);
     sim.grid.structure[at] = 0.0;
-    sim.organisms[0].inv_stone = 3;
+    sim.organisms[0].belongings.set_stone(3);
     for _ in 0..5 {
         act(&mut sim, 0, STACK);
     }
-    assert_eq!(sim.organisms[0].inv_stone, 0);
+    assert_eq!(sim.organisms[0].belongings.stone(), 0);
     assert!((sim.grid.structure[at] - 0.045).abs() < 1e-4);
     assert_eq!(
         (sim.transport.waymarks.len(), sim.transport.waymark_tally.raised),
@@ -255,9 +261,12 @@ fn stacking_stones_uses_every_stone_and_raises_one_guiding_cairn() {
     // Close to home they stack stones all the same, but no cairn.
     let mut sim = plain(1);
     sim.organisms[0].x = 45.0;
-    sim.organisms[0].inv_stone = 2;
+    sim.organisms[0].belongings.set_stone(2);
     act(&mut sim, 0, STACK);
-    assert_eq!((sim.organisms[0].inv_stone, sim.transport.waymarks.len()), (1, 0));
+    assert_eq!(
+        (sim.organisms[0].belongings.stone(), sim.transport.waymarks.len()),
+        (1, 0)
+    );
 }
 
 #[test]
@@ -276,7 +285,7 @@ fn cairns_are_capped_and_fall_when_nobody_passes() {
         };
         sim.transport.waymarks.insert((1000 + i, 0), mark);
     }
-    sim.organisms[0].inv_stone = 1;
+    sim.organisms[0].belongings.set_stone(1);
     sim.tick_count = 200;
     act(&mut sim, 0, CAIRN);
     assert_eq!(sim.transport.waymarks.len(), MOST);
@@ -293,30 +302,48 @@ fn cairns_are_capped_and_fall_when_nobody_passes() {
 #[test]
 fn cairns_and_what_travellers_carry_in_mind_survive_a_save() {
     let mut sim = plain(1);
-    sim.organisms[0].inv_stone = 1;
+    sim.organisms[0].belongings.set_stone(1);
     sim.organisms[0].water_memory.insert((110, 104), 0.9);
     act(&mut sim, 0, CAIRN);
-    sim.organisms[0].scouted = true;
-    sim.organisms[0].outlook = Some((100, 100, 7));
-    sim.organisms[0].cairn_way = Some((40, 100));
-    sim.organisms[0].food_seen = Some((92, 97, 3));
-    sim.organisms[0].cairn_false = Some((50, 60, 2));
-    sim.organisms[0].cairn_food = Some(FoodWord {
+    sim.organisms[0].travel.set_scouted(true);
+    sim.organisms[0].travel.set_outlook(Some((100, 100, 7)));
+    sim.organisms[0].travel.set_cairn_way(Some((40, 100)));
+    sim.organisms[0].travel.set_food_seen(Some((92, 97, 3)));
+    sim.organisms[0].travel.set_cairn_false(Some((50, 60, 2)));
+    sim.organisms[0].travel.set_cairn_food(Some(FoodWord {
         place: (70, 71),
         mark: (72, 73),
         told: 5,
-    });
+    }));
     let loaded = Simulation::from_save(77, sim.to_save_state());
     assert_eq!(loaded.transport.waymarks, sim.transport.waymarks);
     let (was, is) = (&sim.organisms[0], &loaded.organisms[0]);
     assert_eq!(
-        (is.last_mark, is.outlook, is.scouted, is.cairn_way),
-        (was.last_mark, was.outlook, was.scouted, was.cairn_way)
+        (
+            is.travel.last_mark(),
+            is.travel.outlook(),
+            is.travel.scouted(),
+            is.travel.cairn_way()
+        ),
+        (
+            was.travel.last_mark(),
+            was.travel.outlook(),
+            was.travel.scouted(),
+            was.travel.cairn_way()
+        )
     );
-    assert_eq!(is.last_mark, Some((100, 100)));
+    assert_eq!(is.travel.last_mark(), Some((100, 100)));
     assert_eq!(
-        (is.food_seen, is.cairn_food, is.cairn_false),
-        (was.food_seen, was.cairn_food, was.cairn_false)
+        (
+            is.travel.food_seen(),
+            is.travel.cairn_food(),
+            is.travel.cairn_false()
+        ),
+        (
+            was.travel.food_seen(),
+            was.travel.cairn_food(),
+            was.travel.cairn_false()
+        )
     );
 }
 
@@ -329,7 +356,7 @@ fn noting_a_landmark_says_nothing_of_food() {
     assert!(act(&mut sim, 0, LANDMARK) > 0.0);
     let o = &sim.organisms[0];
     assert!(o.food_memory.is_empty());
-    assert_eq!(o.last_mark, Some((100, 100)));
+    assert_eq!(o.travel.last_mark(), Some((100, 100)));
     assert_eq!(sim.grid.structure[WorldGrid::idx(100, 100)], 0.0);
     assert_eq!(act(&mut sim, 0, LANDMARK), 0.0, "noted twice");
 }
@@ -345,7 +372,7 @@ fn a_peak_shows_food_water_and_danger_further_than_flat_ground() {
     let o = &sim.organisms[0];
     assert!(o.food_memory.is_empty() && o.water_memory.is_empty() && o.danger_memory.is_empty());
 
-    sim.organisms[0].outlook = None;
+    sim.organisms[0].travel.set_outlook(None);
     sim.grid.elevation[WorldGrid::idx(100, 100)] = 1.0;
     assert!(act(&mut sim, 0, PEAK) > 0.0);
     let o = &sim.organisms[0];
@@ -360,8 +387,8 @@ fn a_scout_back_home_tells_the_family_what_they_saw() {
     let mut sim = plain(3);
     grow(&mut sim, (105, 100), 1, Tile::Food);
     sim.organisms[0].begin_journey((100, 100), "scouting new land", 0);
-    sim.validate_or_assign_wander_target(0, None, None);
-    assert!(sim.organisms[0].scouted);
+    sim.pick_a_walk(0);
+    assert!(sim.organisms[0].travel.scouted());
     for o in &mut sim.organisms {
         o.x = 41.0;
     }
@@ -369,17 +396,17 @@ fn a_scout_back_home_tells_the_family_what_they_saw() {
     pass_by(&mut sim);
     assert!(sim.organisms[1].food_memory.contains_key(&(104, 100)));
     assert!(sim.organisms[2].food_memory.is_empty());
-    assert!(!sim.organisms[0].scouted, "the same story twice");
+    assert!(!sim.organisms[0].travel.scouted(), "the same story twice");
 }
 
 #[test]
 fn retracing_steps_leads_home_by_the_last_mark() {
     let mut sim = plain(1);
-    sim.organisms[0].last_mark = Some((70, 100));
+    sim.organisms[0].travel.set_last_mark(Some((70, 100)));
     act(&mut sim, 0, RETRACE);
     assert_eq!(sim.organisms[0].wander_target, Some((70, 100)));
     sim.organisms[0].wander_target = None;
-    sim.organisms[0].last_mark = Some((160, 100));
+    sim.organisms[0].travel.set_last_mark(Some((160, 100)));
     act(&mut sim, 0, RETRACE);
     assert_eq!(
         sim.organisms[0].wander_target,
@@ -412,7 +439,7 @@ fn step(sim: &Simulation, idx: usize) -> (i32, i32) {
 /// A cairn at (100, 100) pointing to (40, 100), and someone in need ten tiles east of it, far from home.
 fn lost(hungry: bool) -> Simulation {
     let mut sim = plain(2);
-    sim.organisms[0].inv_stone = 1;
+    sim.organisms[0].belongings.set_stone(1);
     act(&mut sim, 0, CAIRN);
     sim.organisms[0].alive = false;
     let o = &mut sim.organisms[1];
@@ -474,7 +501,7 @@ fn a_lost_traveller_walks_by_the_cairn_to_the_home_it_points_to() {
     let mut read = false;
     for _ in 0..90 {
         pass_by(&mut sim);
-        read |= sim.organisms[1].cairn_read.is_some();
+        read |= sim.organisms[1].travel.cairn_read().is_some();
         if (sim.organisms[1].x - 40.0).abs() <= READ_WITHIN as f32 {
             break;
         }
@@ -484,17 +511,17 @@ fn a_lost_traveller_walks_by_the_cairn_to_the_home_it_points_to() {
     }
     assert!(read);
     assert!(sim.organisms[1].x <= 44.0, "strayed to {}", sim.organisms[1].x);
-    assert_eq!(sim.organisms[1].cairn_way, None, "there");
+    assert_eq!(sim.organisms[1].travel.cairn_way(), None, "there");
 }
 
 #[test]
 fn a_fed_traveller_forgets_the_way_the_cairn_showed() {
     let mut sim = lost(true);
     pass_by(&mut sim);
-    assert_eq!(sim.organisms[1].cairn_way, Some((100, 100)));
+    assert_eq!(sim.organisms[1].travel.cairn_way(), Some((100, 100)));
     sim.organisms[1].energy = 0.9;
     pass_by(&mut sim);
-    assert_eq!(sim.organisms[1].cairn_way, None);
+    assert_eq!(sim.organisms[1].travel.cairn_way(), None);
 }
 
 #[test]
@@ -532,8 +559,8 @@ fn a_scout_who_had_already_looked_around_still_brings_the_news_home() {
     sim.grid.set(104, 100, Tile::Food);
     assert!(sim.look_over(0));
     sim.organisms[0].begin_journey((100, 100), "scouting new land", 0);
-    sim.validate_or_assign_wander_target(0, None, None);
-    assert!(sim.organisms[0].scouted);
+    sim.pick_a_walk(0);
+    assert!(sim.organisms[0].travel.scouted());
 }
 
 #[test]
@@ -541,24 +568,24 @@ fn a_scout_keeps_the_news_until_someone_hears_it() {
     let mut sim = plain(3);
     sim.organisms[2].lineage_id = "strangers".into();
     let scout = &mut sim.organisms[0];
-    scout.food_seen = Some((104, 100, 0));
-    scout.scouted = true;
+    scout.travel.set_food_seen(Some((104, 100, 0)));
+    scout.travel.set_scouted(true);
     scout.x = 41.0;
     sim.organisms[2].x = 41.0;
     pass_by(&mut sim);
-    assert!(sim.organisms[0].scouted, "told to nobody");
+    assert!(sim.organisms[0].travel.scouted(), "told to nobody");
     assert_eq!(sim.transport.waymark_tally.reports, 0);
     sim.organisms[1].x = 43.0;
     pass_by(&mut sim);
     assert!(sim.organisms[1].food_memory.contains_key(&(104, 100)));
-    assert!(!sim.organisms[0].scouted);
+    assert!(!sim.organisms[0].travel.scouted());
     assert_eq!(sim.transport.waymark_tally.reports, 1);
 
     // With nothing to tell there is nothing to keep.
-    sim.organisms[0].food_seen = None;
-    sim.organisms[0].scouted = true;
+    sim.organisms[0].travel.set_food_seen(None);
+    sim.organisms[0].travel.set_scouted(true);
     pass_by(&mut sim);
-    assert!(!sim.organisms[0].scouted);
+    assert!(!sim.organisms[0].travel.scouted());
 }
 
 #[test]
@@ -570,8 +597,8 @@ fn a_scout_never_tells_of_food_remembered_from_long_ago() {
         let scout = &mut sim.organisms[0];
         scout.food_memory.insert((104, 100), 0.9);
         scout.water_memory.insert((110, 104), 0.9);
-        scout.food_seen = seen;
-        scout.scouted = true;
+        scout.travel.set_food_seen(seen);
+        scout.travel.set_scouted(true);
         for o in &mut sim.organisms {
             o.x = 41.0;
         }

@@ -1,13 +1,12 @@
+use super::eras::branches::{Branch, Trigger, LAND};
+use super::eras::Era;
+use super::government::GovernmentKind;
+use super::hard_winters::Winters;
+use super::ports::*;
+use super::tribe_chronicle::Chronicles;
 use crate::hashing::FxHashMap as HashMap;
 use crate::sim::cosmos::YEAR_LENGTH_TICKS;
-use crate::sim::nature::world_events::push_event;
-use crate::sim::simulation::*;
-use crate::sim::tribes::eras::branches::{Branch, Trigger, LAND};
-use crate::sim::tribes::eras::Era;
-use crate::sim::tribes::government::GovernmentKind;
-use crate::sim::war::warfare::BattleOutcome;
-use crate::world::grid::WorldGrid;
-use crate::world::tiles::Biome;
+
 use crate::world::tiles::Tile;
 use serde::{Deserialize, Serialize};
 
@@ -92,13 +91,13 @@ pub struct WarRecord {
     pub at_war: bool,
 }
 
-pub fn land_of(grid: &WorldGrid, x: i32, y: i32) -> Option<Trigger> {
-    let tile = grid.get(x, y);
-    let biome = grid.biome_at(x, y);
+fn land_of(grid: &impl Homelands, x: i32, y: i32) -> Option<Trigger> {
+    let tile = grid.tile(x, y);
+    let biome = grid.biome(x, y);
     if matches!(tile, Tile::Snow | Tile::Ice) || biome == Biome::Tundra {
         return Some(Trigger::Ice);
     }
-    let high = WorldGrid::in_bounds(x, y) && grid.elevation[WorldGrid::idx(x, y)] > 0.6;
+    let high = grid.elevation(x, y).is_some_and(|h| h > 0.6);
     if high || biome == Biome::Volcanic {
         return Some(Trigger::Mountain);
     }
@@ -107,11 +106,11 @@ pub fn land_of(grid: &WorldGrid, x: i32, y: i32) -> Option<Trigger> {
     }
     let shore = [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]
         .iter()
-        .any(|&(dx, dy)| grid.get(x + dx, y + dy) == Tile::Water);
+        .any(|&(dx, dy)| grid.tile(x + dx, y + dy) == Tile::Water);
     if biome == Biome::Wetland || shore {
         return Some(Trigger::Water);
     }
-    if biome.wooded() {
+    if grid.wooded(x, y) {
         return Some(Trigger::Forest);
     }
     if biome == Biome::Savanna {
@@ -176,39 +175,31 @@ pub fn next_branch(
     (chosen.map(|b| b.name) != state.branch.map(|b| b.name)).then_some(chosen)
 }
 
-impl Simulation {
+pub(crate) trait Branches: World {
     fn branch_census(&self) -> HashMap<crate::intern::Sym, Census> {
-        let now = self.tick_count;
-        let fallout: Vec<&crate::sim::nature::world_events::Fallout> = self
-            .nature
-            .fallout()
-            .iter()
-            .filter(|f| f.strength(now) > 0.0)
-            .collect();
+        let now = self.now();
+        let fallout: Vec<_> = self.fallout(now).collect();
         let mut out: HashMap<crate::intern::Sym, Census> = HashMap::default();
         for o in self
-            .organisms
+            .people()
             .iter()
-            .filter(|o| o.alive && !o.lineage_id.is_empty())
+            .filter(|o| o.alive() && !o.lineage_id().is_empty())
         {
-            let c = out.entry(o.lineage_id).or_default();
-            let (x, y) = (o.x as i32, o.y as i32);
+            let c = out.entry(o.lineage_id()).or_default();
+            let (x, y) = (o.x() as i32, o.y() as i32);
             c.population += 1;
-            c.x_sum += o.x;
-            c.y_sum += o.y;
-            if let Some(land) = land_of(&self.grid, x, y) {
+            c.x_sum += o.x();
+            c.y_sum += o.y();
+            if let Some(land) = land_of(self, x, y) {
                 let i = LAND.iter().position(|t| *t == land).unwrap_or(0);
                 c.land[i] += 1;
             }
-            c.hungry += u32::from(o.energy < 0.45);
-            c.sick += u32::from(o.sickness.infection() > 0.3 && o.sickness.has_disease());
-            c.faithful += u32::from(o.heritage.faith().is_some() && o.heritage.piety() >= 0.5);
-            c.ashen += u32::from(matches!(
-                self.grid.get(x, y),
-                Tile::Ash | Tile::Scorched | Tile::Lava
-            ));
+            c.hungry += u32::from(o.energy() < 0.45);
+            c.sick += u32::from(o.infection() > 0.3 && o.diseased());
+            c.faithful += u32::from(o.faith().is_some() && o.piety() >= 0.5);
+            c.ashen += u32::from(matches!(self.tile(x, y), Tile::Ash | Tile::Scorched | Tile::Lava));
             c.fallout += u32::from(fallout.iter().any(|f| {
-                let (dx, dy) = (o.x - f.x, o.y - f.y);
+                let (dx, dy) = (o.x() - f.x, o.y() - f.y);
                 dx * dx + dy * dy <= f.radius * f.radius
             }));
         }
@@ -216,51 +207,24 @@ impl Simulation {
     }
 
     fn war_record(&self, lineage: &str) -> WarRecord {
-        let now = self.tick_count;
+        let now = self.now();
         let mut record = WarRecord::default();
-        for war in &self.war.diplomacy().wars {
-            if !war.fights(lineage) {
-                continue;
-            }
-            match war.ended_tick {
-                None => {
-                    record.at_war = true;
-                    record.fought_recently = true;
-                }
-                Some(ended) => {
-                    let ago = now.saturating_sub(ended);
-                    record.fought_recently |= ago <= PEACE_MEMORY;
-                    if ago <= WAR_MEMORY {
-                        match war.winner.as_deref() {
-                            Some(_) if war.won_by(lineage) => record.won += 2,
-                            Some(_) => record.lost += 2,
-                            None => {}
-                        }
-                    }
-                }
-            }
-        }
-        for battle in self.war.battles() {
-            let attacker = battle.attackers.iter().any(|l| l == lineage);
-            let defender = battle.defenders.iter().any(|l| l == lineage);
-            if !attacker && !defender {
-                continue;
-            }
-            let Some(ended) = battle.ended_tick else {
+        let wars = self.involvement(lineage).map(|w| (w, 2));
+        let battles = self.engagements(lineage).map(|b| (b, 1));
+        for (fight, weight) in wars.chain(battles) {
+            let Some(ended) = fight.ended_tick else {
+                record.at_war |= weight == 2;
                 record.fought_recently = true;
                 continue;
             };
             let ago = now.saturating_sub(ended);
             record.fought_recently |= ago <= PEACE_MEMORY;
-            if ago > WAR_MEMORY {
-                continue;
-            }
-            match (battle.outcome, attacker) {
-                (Some(BattleOutcome::AttackerVictory), true)
-                | (Some(BattleOutcome::DefenderVictory), false) => record.won += 1,
-                (Some(BattleOutcome::AttackerVictory), false)
-                | (Some(BattleOutcome::DefenderVictory), true) => record.lost += 1,
-                _ => {}
+            if ago <= WAR_MEMORY {
+                match fight.won {
+                    Some(true) => record.won += weight,
+                    Some(false) => record.lost += weight,
+                    None => {}
+                }
             }
         }
         record
@@ -272,10 +236,10 @@ impl Simulation {
         gini: f32,
         census: &HashMap<crate::intern::Sym, Census>,
     ) -> TribeSignals {
-        let now = self.tick_count;
-        let government = self.tribes.governments.get(lineage);
+        let now = self.now();
+        let government = self.tribes().governments.get(lineage);
         let stark = gini >= TYRANNY_GINI;
-        let unrest = self.tribes.lineage_unrest.get(lineage).copied().unwrap_or(0.0);
+        let unrest = self.tribes().lineage_unrest.get(lineage).copied().unwrap_or(0.0);
         let tyrant = government.is_some_and(|g| {
             let one_ruler = matches!(
                 g.kind,
@@ -286,9 +250,7 @@ impl Simulation {
         });
         let theocracy = government.is_some_and(|g| g.kind == GovernmentKind::Theocracy);
         let routes = self
-            .economy
-            .trade_routes()
-            .iter()
+            .routes()
             .filter(|r| {
                 (r.lineage_a == lineage || r.lineage_b == lineage)
                     && r.deliveries >= 2
@@ -297,9 +259,7 @@ impl Simulation {
             .count();
         let trading = routes >= BUSY_ROUTES;
         let treaty = self
-            .war
-            .treaties()
-            .iter()
+            .pacts()
             .any(|t| t.expires_tick > now && (t.lineage_a == lineage || t.lineage_b == lineage));
         let here = census.get(lineage).map(Census::center).unwrap_or_default();
         let neighbour = census.iter().any(|(other, c)| {
@@ -319,24 +279,25 @@ impl Simulation {
         }
     }
 
-    pub(crate) fn reset_lineage_branch(&mut self, lineage: crate::intern::Sym) {
-        self.tribes.lineage_branches.shift_remove(&lineage);
+    fn reset_lineage_branch(&mut self, lineage: crate::intern::Sym) {
+        self.tribes_mut().lineage_branches.shift_remove(&lineage);
     }
 
-    pub(crate) fn update_lineage_branches(&mut self) {
+    fn update_lineage_branches(&mut self) {
         let census = self.branch_census();
-        let gini: HashMap<String, f32> = crate::sim::adapters::economy::wealth_gaps(&self.organisms)
+        let gini: HashMap<String, f32> = self
+            .inequality()
             .into_iter()
             .map(|(lid, g, _)| (lid, g))
             .collect();
         let mut lineages: Vec<crate::intern::Sym> = census.keys().copied().collect();
         lineages.sort();
-        let now = self.tick_count;
+        let now = self.now();
         for lid in lineages {
             let c = census[&lid];
             let era = self.era(lid.as_str());
             let mut state = self
-                .tribes
+                .tribes()
                 .lineage_branches
                 .get(&lid)
                 .copied()
@@ -353,9 +314,9 @@ impl Simulation {
                 state.since = Some(now);
                 self.announce_branch(lid, era, before, next);
             }
-            self.tribes.lineage_branches.insert(lid, state);
+            self.tribes_mut().lineage_branches.insert(lid, state);
         }
-        self.tribes
+        self.tribes_mut()
             .lineage_branches
             .retain(|lid, _| census.contains_key(lid));
     }
@@ -368,7 +329,7 @@ impl Simulation {
         next: Option<&'static Branch>,
     ) {
         let lname = self
-            .tribes
+            .tribes()
             .lineage_names
             .get(lid.as_str())
             .cloned()
@@ -389,13 +350,14 @@ impl Simulation {
             ),
             (None, None) => return,
         };
-        push_event(&mut self.events, self.tick_count, "era_branch", &lname, &detail);
+        self.event(self.now(), "era_branch", Who::Named(&lname), &detail);
         let word = next.map_or(era.name(), |b| b.name);
         let home = self.chronicle_home(&lid);
         self.chronicle(&lid, "era", None, Some(word), home);
     }
 
-    pub fn lineage_branch(&self, lineage: &str) -> Option<&'static Branch> {
-        self.tribes.lineage_branches.get(lineage).and_then(|s| s.branch)
+    fn lineage_branch(&self, lineage: &str) -> Option<&'static Branch> {
+        self.tribes().lineage_branches.get(lineage).and_then(|s| s.branch)
     }
 }
+impl<T: World> Branches for T {}

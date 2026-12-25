@@ -1,7 +1,11 @@
 use super::super::ctx::ActionCtx;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    let pick = ctx.kin.iter().copied().find(|&k| ctx.sim.organisms[k].is_elder);
+    let pick = ctx
+        .kin
+        .iter()
+        .copied()
+        .find(|&k| ctx.sim.organisms[k].office.is_elder());
     let Some(ki) = pick else {
         ctx.think("no elder leader to impeach");
         return 0.0;

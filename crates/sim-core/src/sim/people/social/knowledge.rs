@@ -1,12 +1,13 @@
 use super::*;
+use crate::sim::people::ports::*;
 
-pub fn gift_knowledge(
+pub(crate) fn gift_knowledge(
     org_idx: usize,
     organisms: &mut [Organism],
-    spatial: &SpatialIndex,
+    spatial: &impl Nearby,
     tick: u64,
-    events: &mut std::collections::VecDeque<Event>,
-    history: &mut History,
+    events: &mut impl News,
+    history: &mut impl Records,
     rng: &mut impl Rng,
 ) -> f32 {
     let org_lineage = organisms[org_idx].lineage_id;
@@ -50,7 +51,7 @@ pub fn gift_knowledge(
     Organism::remember(&mut organisms[ti].food_memory, bx, by, 0.4, mem_trait);
 
     // A gift says most when the words that go with it are understood.
-    let clear = 0.6 + 0.4 * crate::sim::culture::tongues::between(&organisms[org_idx], &organisms[ti]);
+    let clear = 0.6 + 0.4 * organisms[org_idx].understands(&organisms[ti]);
     organisms[org_idx].update_attitude(&target_lid, 0.015 * clear);
     organisms[ti].update_attitude(&org_lineage, 0.030 * clear);
 
@@ -65,8 +66,7 @@ pub fn gift_knowledge(
 
     let new_att = organisms[org_idx].attitude_toward(&target_lid);
     if prev_att < 0.25 && new_att >= 0.25 {
-        push_event(
-            events,
+        events.event(
             tick,
             "treaty",
             &organisms[org_idx].name.clone(),
@@ -76,7 +76,7 @@ pub fn gift_knowledge(
                 crate::text::prefix_chars(&target_lid, 4)
             ),
         );
-        history.alliances_formed += 1;
+        history.alliance();
 
         use crate::organism::memory::{MemoryEntry, MemoryKind};
         let target_name_for_mem = target_name.clone();
@@ -116,13 +116,10 @@ pub fn gift_knowledge(
     if new_att >= 0.25 {
         // `absorb_from` reads only the word slots, so a copy of each side as
         // it stands (taken before either absorbs) is what it needs.
-        let their_vocabulary = organisms[ti].heritage.vocabulary().clone();
-        let my_vocabulary = organisms[org_idx].heritage.vocabulary().clone();
-        organisms[org_idx]
-            .heritage
-            .speech()
-            .absorb_from(&their_vocabulary, rng);
-        organisms[ti].heritage.speech().absorb_from(&my_vocabulary, rng);
+        let their_vocabulary = organisms[ti].vocabulary().clone();
+        let my_vocabulary = organisms[org_idx].vocabulary().clone();
+        organisms[org_idx].speech().absorb_from(&their_vocabulary, rng);
+        organisms[ti].speech().absorb_from(&my_vocabulary, rng);
     }
 
     let org_name = organisms[org_idx].name.clone();
@@ -130,8 +127,7 @@ pub fn gift_knowledge(
         &format!("gifting {}", crate::text::prefix_chars(&target_name, 4)),
         tick,
     );
-    push_event(
-        events,
+    events.event(
         tick,
         "gift",
         &org_name,
@@ -142,25 +138,22 @@ pub fn gift_knowledge(
             crate::text::prefix_chars(&target_lid, 4)
         ),
     );
-    history.gifts_total += 1;
-    history
-        .tribe_gifts
-        .push((org_lineage.to_string(), target_lid.to_string()));
+    history.gift(org_lineage.to_string(), target_lid.to_string());
     reward_add
 }
 
-pub fn teach(
+pub(crate) fn teach(
     org_idx: usize,
     organisms: &mut [Organism],
-    spatial: &SpatialIndex,
+    spatial: &impl Nearby,
     tick: u64,
-    events: &mut std::collections::VecDeque<Event>,
+    events: &mut impl News,
     rng: &mut impl Rng,
 ) -> f32 {
     // Any organism with knowledge can teach, not just elders.
     // Elders pass on richer memory alongside discoveries.
-    let is_elder = organisms[org_idx].is_elder;
-    let disc_count = organisms[org_idx].knowledge.discoveries().len();
+    let is_elder = organisms[org_idx].is_elder();
+    let disc_count = organisms[org_idx].discoveries().len();
     if disc_count < 1 && !is_elder {
         return 0.0;
     }
@@ -180,12 +173,12 @@ pub fn teach(
                 return false;
             }
             (o.x - ox).abs() + (o.y - oy).abs() <= 5.0
-                && (o.knowledge.discoveries().len() < disc_count || o.age < 400)
+                && (o.discoveries().len() < disc_count || o.age < 400)
                 && (o.lineage_id == org_lineage
                     || me.friends.contains_key(o.id.as_str())
                     || me.org_trust.get(o.id.as_str()).is_some_and(|&v| v >= 0.55))
         })
-        .min_by_key(|(_, o)| o.knowledge.discoveries().len())
+        .min_by_key(|(_, o)| o.discoveries().len())
         .map(|(i, _)| i);
 
     let Some(ti) = target_idx else {
@@ -238,33 +231,21 @@ pub fn teach(
         let (head, tail) = organisms.split_at_mut(org_idx);
         (&tail[0], &mut head[ti])
     };
-    student
-        .heritage
-        .speech()
-        .absorb_from(teacher.heritage.vocabulary(), rng);
+    student.speech().absorb_from(teacher.vocabulary(), rng);
 
     // Transfer discoveries - elders have higher transmission rate
     let transfer_chance = if is_elder { 0.06 } else { 0.025 };
     let mut learned = Vec::new();
-    if !student
-        .knowledge
-        .discoveries()
-        .knows_all_of(teacher.knowledge.discoveries())
-    {
-        for disc in teacher
-            .knowledge
-            .discoveries()
-            .unknown_to(student.knowledge.discoveries())
-        {
+    if !student.discoveries().knows_all_of(teacher.discoveries()) {
+        for disc in teacher.discoveries().unknown_to(student.discoveries()) {
             if rng.random::<f32>() < transfer_chance {
-                student.knowledge.discoveries_mut().insert(disc.to_string());
+                student.discoveries_mut().insert(disc.to_string());
                 learned.push(disc.to_string());
             }
         }
     }
     for disc in &learned {
         organisms[org_idx]
-            .knowledge
             .discoveries_mut()
             .touch(crate::organism::organism::discovery_id(disc));
         let teacher_short = organisms[org_idx].name.clone();
@@ -311,8 +292,7 @@ pub fn teach(
     organisms[ti].log_life(tick, "discovery", format!("mentored by {} {}", role, org_name));
 
     if !learned.is_empty() || organisms[ti].age < 200 {
-        push_event(
-            events,
+        events.event(
             tick,
             "teach",
             &org_name,
@@ -397,10 +377,10 @@ fn remember_hearsay(
     is_new
 }
 
-pub fn social_knowledge_share(
+pub(crate) fn social_knowledge_share(
     org_idx: usize,
     organisms: &mut [Organism],
-    spatial: &SpatialIndex,
+    spatial: &impl Nearby,
     tick: u64,
     rng: &mut impl Rng,
 ) {
@@ -461,7 +441,7 @@ pub fn social_knowledge_share(
         return;
     }
 
-    let my_vocab = organisms[org_idx].heritage.vocabulary().clone();
+    let my_vocab = organisms[org_idx].vocabulary().clone();
 
     let mut shared_any = false;
     for &(ki, relationship_strength) in &share_targets {
@@ -539,17 +519,15 @@ pub fn social_knowledge_share(
     // cost a ~400-number string per peer per conversation for nothing.
     let peer_snapshots: Vec<crate::hashing::FxHashMap<String, String>> = share_targets
         .iter()
-        .map(|&(ki, _)| organisms[ki].heritage.vocabulary().words())
+        .map(|&(ki, _)| organisms[ki].vocabulary().words())
         .collect();
     organisms[org_idx]
-        .heritage
         .speech()
         .converge_with(&peer_snapshots, rng, 0.40, tick);
     let mut all_snapshots = peer_snapshots.clone();
     all_snapshots.push(my_vocab.words());
     for &(ki, _) in &share_targets {
         organisms[ki]
-            .heritage
             .speech()
             .converge_with(&all_snapshots, rng, 0.40, tick);
     }

@@ -1,12 +1,12 @@
+use super::*;
+
 /// Service lives were tuned against an 84-day year before the calendar was
 /// unified with the four seasons (20 days). Wear keeps that pace, so ruins
 /// arrive when they always did; only the calendar's names changed.
 pub(crate) const BUILDING_WEAR_DAYS_PER_YEAR: u64 = 84;
 
-use super::*;
-
-pub(crate) fn battle_damage(scale: BattleScale) -> f32 {
-    // NOTE: this table is *not* monotonic in `BattleScale::min_participants`
+pub(crate) fn battle_damage(scale: Fight) -> f32 {
+    // NOTE: this table is *not* monotonic in `Fight::min_participants`
     // (Skirmish 2, Raid 6, Siege 10, Battle 20, War 40 -> 0.001, 0.002,
     // 0.0075, 0.0045, 0.006), so a 10-strong siege does more building damage
     // per interval than a 40-strong war. `exposure_for` max'es over nearby
@@ -19,16 +19,16 @@ pub(crate) fn battle_damage(scale: BattleScale) -> f32 {
     // `siege_damage_reaches_a_besieged_building` pins the current value.
     // Left as is on purpose rather than silently "fixed".
     match scale {
-        BattleScale::Skirmish => 0.001,
-        BattleScale::Raid => 0.002,
-        BattleScale::Siege => 0.0075,
-        BattleScale::Battle => 0.0045,
-        BattleScale::War => 0.006,
+        Fight::Skirmish => 0.001,
+        Fight::Raid => 0.002,
+        Fight::Siege => 0.0075,
+        Fight::Battle => 0.0045,
+        Fight::War => 0.006,
     }
 }
 
 pub(crate) fn exposure_for(
-    sim: &Simulation,
+    world: &impl World,
     building: &Building,
     fire_stations: &[(Option<&str>, i32, i32)],
 ) -> Option<Exposure> {
@@ -38,9 +38,9 @@ pub(crate) fn exposure_for(
     let footprint_area = u32::from(width) * u32::from(height);
     for tile_y in building.y..building.y + i32::from(height) {
         for tile_x in building.x..building.x + i32::from(width) {
-            match sim.grid.get(tile_x, tile_y) {
+            match world.tile(tile_x, tile_y) {
                 Tile::Fire => {
-                    strongest_fire = strongest_fire.max(sim.grid.fire_intensity(tile_x, tile_y).max(0.35));
+                    strongest_fire = strongest_fire.max(world.fire_intensity(tile_x, tile_y).max(0.35));
                 }
                 // A home standing in a lake is as flooded as one in a puddle.
                 Tile::Flooded | Tile::Water => flooded += 1,
@@ -72,15 +72,10 @@ pub(crate) fn exposure_for(
         building.x + i32::from(width) / 2,
         building.y + i32::from(height) / 2,
     );
-    if let Some(amount) = sim
-        .war
-        .battles()
-        .iter()
-        .filter(|battle| battle.ended_tick.is_none())
-        .filter_map(|battle| {
-            let distance = (center.0 - battle.location.0).abs() + (center.1 - battle.location.1).abs();
-            (distance <= 7).then_some(battle_damage(battle.scale))
-        })
+    if let Some(amount) = world
+        .battles_near(center, 7)
+        .into_iter()
+        .map(battle_damage)
         .max_by(|a, b| a.total_cmp(b))
     {
         return Some(Exposure {
@@ -91,21 +86,19 @@ pub(crate) fn exposure_for(
 
     // Storm exposure is sparse and deterministic, so a storm leaves a path of
     // damage instead of shaving health from every building in the world.
-    if sim.nature.weather().kind == 2
-        && sim.nature.weather().effective_intensity(sim.tick_count) > 0.55
-        && (u64::from(building.id).wrapping_mul(17) + sim.tick_count / DAMAGE_TICK_INTERVAL)
-            .is_multiple_of(11)
+    if world.storm() > 0.55
+        && (u64::from(building.id).wrapping_mul(17) + world.now() / DAMAGE_TICK_INTERVAL).is_multiple_of(11)
     {
         return Some(Exposure {
-            amount: 0.006 * sim.nature.weather().effective_intensity(sim.tick_count),
+            amount: 0.006 * world.storm(),
             cause: DamageCause::Storm,
         });
     }
 
     // Calendar-based wear is batched once a day, not once per organism or frame.
     // Repairs subtract wear, so a maintained building can outlive its nominal life.
-    if crate::sim::beat::falls(sim.tick_count, crate::sim::cosmos::DAY_LENGTH)
-        && sim.tick_count.saturating_sub(building.built_at_tick) >= crate::sim::cosmos::DAY_LENGTH
+    if crate::sim::beat::falls(world.now(), crate::sim::cosmos::DAY_LENGTH)
+        && world.now().saturating_sub(building.built_at_tick) >= crate::sim::cosmos::DAY_LENGTH
         && !building.is_ruined()
     {
         return Some(Exposure {

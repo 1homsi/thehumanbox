@@ -40,7 +40,7 @@ fn a_new_world_has_one_language_a_tribe_and_a_daughter_tribe_keeps_it() {
         assert_eq!(o.heritage.vocabulary().words(), words);
     }
     assert!(understanding(&sim, &tribe, &stranger) < 0.2);
-    sim.fork_new_tribe(0, 200, 150);
+    crate::sim::people::spawn::fork_new_tribe(&mut sim, 0, 200, 150);
     let daughter = sim.organisms[0].lineage_id;
     assert_ne!(daughter, tribe);
     assert_eq!(understanding(&sim, &tribe, &daughter), 1.0);

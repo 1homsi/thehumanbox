@@ -1,7 +1,11 @@
 use super::super::ctx::ActionCtx;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    let teacher = ctx.kin.iter().copied().find(|&k| ctx.sim.organisms[k].is_elder);
+    let teacher = ctx
+        .kin
+        .iter()
+        .copied()
+        .find(|&k| ctx.sim.organisms[k].office.is_elder());
     let Some(ki) = teacher else {
         ctx.think("seeking a teacher");
         return 0.0;

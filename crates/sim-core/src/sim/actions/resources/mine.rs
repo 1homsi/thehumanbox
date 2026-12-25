@@ -7,7 +7,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     if ctx.rock_near && ctx.org().room_for(crate::organism::organism::Carried::Stone) > 0 {
         let extra = ctx.practised(Skill::Quarrying, true);
         let o = ctx.org_mut();
-        o.inv_stone = o.inv_stone.saturating_add(1 + extra);
+        o.belongings.add_stone(1 + extra);
         ctx.think("mining stone");
         ctx.discover("mining", "learned to mine");
         if ctx.biome() == Biome::Badlands {

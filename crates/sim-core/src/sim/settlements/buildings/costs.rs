@@ -106,10 +106,7 @@ impl BuildingKind {
         if wood == 0 && stone == 0 {
             stone = area.div_ceil(4).max(1);
         }
-        let era_complexity = crate::sim::tribes::eras::LADDER
-            .iter()
-            .position(|era| *era == self.era_unlock())
-            .unwrap_or(0) as u16;
+        let era_complexity = self.unlocked_in() as u16;
 
         ConstructionCost {
             wood,

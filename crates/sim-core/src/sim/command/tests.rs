@@ -1,5 +1,18 @@
 use crate::math::DetMath;
 use crate::sim::simulation::Simulation;
+use crate::world::grid::{WorldGrid, HEIGHT, WIDTH};
+use crate::world::tiles::{Biome, Tile};
+
+pub(super) fn grass_world(sim: &mut Simulation, biome: Option<Biome>) {
+    for x in 0..WIDTH as i32 {
+        for y in 0..HEIGHT as i32 {
+            sim.grid.set(x, y, Tile::Grass);
+            if let Some(biome) = biome {
+                sim.grid.biome[WorldGrid::idx(x, y)] = biome as u8;
+            }
+        }
+    }
+}
 
 struct ZeroRng;
 
@@ -205,7 +218,7 @@ fn a_spawned_tribe_gets_a_name() {
     let lid = sim.organisms[before].lineage_id;
     assert!(sim
         .tribes
-        .lineage_names
+        .names()
         .get(lid.as_str())
         .is_some_and(|n| !n.is_empty()));
 }
@@ -397,14 +410,10 @@ fn guide_accepts_only_living_lineages_allowed_strategies_and_bounded_duration() 
     }
     assert!(sim.apply_command_json(&guide));
     assert_eq!(
-        sim.tribes.lineage_strategies.get(lineage.as_str()),
+        sim.tribes.strategies().get(lineage.as_str()),
         Some(&("explore".to_string(), 1100))
     );
-    let objective = sim
-        .tribes
-        .lineage_strategy_objectives
-        .get(lineage.as_str())
-        .unwrap();
+    let objective = sim.tribes.objectives().get(lineage.as_str()).unwrap();
     assert_eq!(objective.strategy, "explore");
     assert_eq!(objective.started_tick, 500);
     assert_eq!(objective.expires_tick, 1100);
@@ -422,20 +431,16 @@ fn guide_accepts_only_living_lineages_allowed_strategies_and_bounded_duration() 
         format!(r#"{{"cmd":"set_strategy","lineage":"{lineage}","strategy":"defend","duration":60}}"#);
     assert!(sim.apply_command_json(&alias));
     assert_eq!(
-        sim.tribes.lineage_strategies.get(lineage.as_str()),
+        sim.tribes.strategies().get(lineage.as_str()),
         Some(&("defend".to_string(), 560))
     );
-    let objective = sim
-        .tribes
-        .lineage_strategy_objectives
-        .get(lineage.as_str())
-        .unwrap();
+    let objective = sim.tribes.objectives().get(lineage.as_str()).unwrap();
     assert_eq!(objective.strategy, "defend");
     assert_eq!(objective.started_tick, 500);
     assert_eq!(objective.expires_tick, 560);
     assert_eq!(objective.target, 30);
-    assert_eq!(sim.tribes.lineage_strategy_history.len(), 1);
-    let redirected = sim.tribes.lineage_strategy_history.back().unwrap();
+    assert_eq!(sim.tribes.campaigns().len(), 1);
+    let redirected = sim.tribes.campaigns().back().unwrap();
     assert_eq!(redirected.lineage_id, lineage);
     assert_eq!(redirected.strategy, "explore");
     assert_eq!(redirected.outcome, "redirected");
@@ -501,9 +506,9 @@ fn helpful_powers_heal_feed_arm_and_protect() {
     assert!(sim.apply_command_json(r#"{"cmd":"arm","x":100.0,"y":100.0,"radius":1.0}"#));
     assert!(sim.organisms[target].knowledge.discoveries().contains("spear"));
 
-    sim.organisms[target].inv_food = 0;
+    sim.organisms[target].belongings.set_food(0);
     assert!(sim.apply_command_json(r#"{"cmd":"bounty","x":100.0,"y":100.0,"radius":1.0}"#));
-    assert!(sim.organisms[target].inv_food >= 5 && sim.organisms[target].inv_wood >= 5);
+    assert!(sim.organisms[target].belongings.food() >= 5 && sim.organisms[target].belongings.wood() >= 5);
 
     sim.grid.set(102, 100, Tile::Fire);
     assert!(sim.apply_command_json(r#"{"cmd":"douse","x":100,"y":100,"radius":4}"#));
@@ -533,10 +538,10 @@ fn harmful_powers_spoil_flood_freeze_and_hurt() {
     let (mut sim, target) = sim_with_person_at_100();
 
     sim.grid.set(101, 100, Tile::Food);
-    sim.organisms[target].inv_food = 6;
+    sim.organisms[target].belongings.set_food(6);
     assert!(sim.apply_command_json(r#"{"cmd":"blight","x":100,"y":100,"radius":3}"#));
     assert_ne!(sim.grid.get(101, 100), Tile::Food);
-    assert_eq!(sim.organisms[target].inv_food, 0);
+    assert_eq!(sim.organisms[target].belongings.food(), 0);
 
     assert!(sim.apply_command_json(r#"{"cmd":"frenzy","x":100.0,"y":100.0,"radius":1.0}"#));
     assert!(sim.organisms[target].health < 1.0);
@@ -775,10 +780,10 @@ fn far_off_command_points_do_not_overflow_or_alias_onto_nearby_things() {
     use crate::world::grid::WorldGrid;
 
     let mut sim = Simulation::new(3);
-    sim.settlements.buildings.clear();
+    sim.settlements.buildings_mut().clear();
     sim.farming.clear_plantings();
     let tick = sim.tick_count;
-    sim.settlements.buildings.push(Building::new(
+    sim.settlements.buildings_mut().push(Building::new(
         1,
         BuildingKind::Hut,
         100,
@@ -786,7 +791,7 @@ fn far_off_command_points_do_not_overflow_or_alias_onto_nearby_things() {
         Some("tribe".into()),
         tick,
     ));
-    sim.settlements.buildings[0].damage = 0.5;
+    sim.settlements.buildings_mut()[0].damage = 0.5;
     let key = WorldGrid::idx(100, 100) as u32;
     sim.farming.add_planting(key, Planting::new(PlantKind::Crop));
 
@@ -798,9 +803,9 @@ fn far_off_command_points_do_not_overflow_or_alias_onto_nearby_things() {
     ] {
         assert!(!sim.apply_command_json(cmd), "{cmd} reaches nothing");
     }
-    assert_eq!(sim.settlements.buildings.len(), 1, "the hut was not demolished");
+    assert_eq!(sim.settlements.buildings().len(), 1, "the hut was not demolished");
     assert!(
-        sim.settlements.buildings[0].is_damaged(),
+        sim.settlements.buildings()[0].is_damaged(),
         "the hut was not repaired"
     );
     assert!(

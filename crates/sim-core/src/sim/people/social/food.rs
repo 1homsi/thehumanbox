@@ -1,4 +1,5 @@
 use super::*;
+use crate::sim::people::ports::*;
 
 pub const FOOD_RECIPIENT_ENERGY: f32 = 0.30;
 
@@ -23,7 +24,7 @@ fn need(o: &Organism, me: &Organism, tick: u64) -> (bool, bool, bool, bool) {
     let orphan = o.orphaned_tick > 0
         && (o.orphaned_tick..o.orphaned_tick.saturating_add(600)).contains(&tick)
         && matches!(o.age_stage(), AgeStage::Infant | AgeStage::Child | AgeStage::Teen);
-    let stocked = o.inv_food > 0 || o.tools.get("winter_provisions").is_some_and(|&n| n > 0);
+    let stocked = o.food() > 0 || o.tools().get("winter_provisions").is_some_and(|&n| n > 0);
     (stocked, o.energy >= 0.12, !orphan, !close_family(me, o))
 }
 
@@ -42,10 +43,10 @@ pub(crate) fn food_recipient_order(
 /// The hungry neighbour `org_idx` would feed, if any: kin, named friends and
 /// strongly trusted people within reach, ties going to the lowest population index.
 /// `candidates` is scratch space for the spatial query.
-pub fn pick_food_recipient(
+pub(crate) fn pick_food_recipient(
     org_idx: usize,
     organisms: &[Organism],
-    spatial: &SpatialIndex,
+    spatial: &impl Nearby,
     tick: u64,
     candidates: &mut Vec<usize>,
 ) -> Option<usize> {
@@ -80,7 +81,7 @@ pub fn pick_food_recipient(
 pub(crate) fn pick_food_recipient_reference(
     org_idx: usize,
     organisms: &[Organism],
-    spatial: &SpatialIndex,
+    spatial: &impl Nearby,
     tick: u64,
 ) -> Option<usize> {
     let org_lineage = organisms[org_idx].lineage_id;
@@ -109,12 +110,12 @@ pub(crate) fn pick_food_recipient_reference(
         .map(|(i, _)| i)
 }
 
-pub fn share_food(
+pub(crate) fn share_food(
     org_idx: usize,
     organisms: &mut [Organism],
-    spatial: &SpatialIndex,
+    spatial: &impl Nearby,
     tick: u64,
-    events: &mut std::collections::VecDeque<Event>,
+    events: &mut impl News,
     candidates: &mut Vec<usize>,
 ) -> f32 {
     // Share with hungry kin OR hungry named friends / strong-trust orgs.
@@ -131,8 +132,8 @@ pub fn share_food(
     if !donor.alive || donor.energy < 0.55 {
         return 0.;
     }
-    let share = if donor.inv_food >= 2 {
-        donor.inv_food -= 1;
+    let share = if donor.food() >= 2 {
+        donor.take_food(1);
         0.3
     } else {
         let amount = 0.09f32.min(donor.energy - 0.5);
@@ -194,13 +195,7 @@ pub fn share_food(
     share_family_lesson(organisms, org_idx, ti, tick, events);
     organisms[ti].log_event(format!("fed by {}", crate::text::prefix_chars(&org_name, 4)));
 
-    push_event(
-        events,
-        tick,
-        "gift",
-        &org_name,
-        &format!("fed starving {}", target_name),
-    );
+    events.event(tick, "gift", &org_name, &format!("fed starving {}", target_name));
     0.025
 }
 
@@ -211,7 +206,7 @@ fn share_family_lesson(
     giver: usize,
     recipient: usize,
     tick: u64,
-    events: &mut std::collections::VecDeque<Event>,
+    events: &mut impl News,
 ) {
     use crate::organism::skills;
     use crate::sim::people::age_stage::AgeStage;

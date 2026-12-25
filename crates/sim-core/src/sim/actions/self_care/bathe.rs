@@ -9,15 +9,15 @@ pub(crate) fn wash(ctx: &mut ActionCtx, allow_canteen: bool) -> f32 {
     let tick = ctx.tick;
     if ctx.org().washed.is_some_and(|(_, end)| tick < end)
         || !ctx.tile.road_ground()
-        || ctx.org().mounted_vehicle.is_some()
+        || ctx.org().travel.mounted_vehicle().is_some()
         || ctx.sim.grid.hazard_at(ctx.ix, ctx.iy) >= 0.45
     {
         return 0.;
     }
     if let Some(source) = ctx.sim.grid.water_beside(ctx.ix, ctx.iy) {
         ctx.sim.nature.draw_water(source, 1);
-    } else if allow_canteen && ctx.org().inv_water > 1 && ctx.org().hydration >= 0.5 {
-        ctx.org_mut().inv_water -= 1;
+    } else if allow_canteen && ctx.org().belongings.water() > 1 && ctx.org().hydration >= 0.5 {
+        ctx.org_mut().belongings.take_water(1);
     } else {
         ctx.think("looking for clean water");
         return 0.0;
@@ -50,14 +50,14 @@ mod tests {
         let mut ctx = ActionCtx::new(&mut sim, 0, 100, 100, &spatial);
         ctx.org_mut().hydration = 0.9;
         ctx.org_mut().sickness.set_infection(0.6);
-        ctx.org_mut().inv_water = 3;
+        ctx.org_mut().belongings.set_water(3);
         ctx.add_good("fat", 2);
         assert_eq!(pour_soap::apply(&mut ctx), 0.);
         ctx.sim.grid.set(101, 100, Tile::Campfire);
         assert!(pour_soap::apply(&mut ctx) > 0.);
         assert_eq!(pour_soap::apply(&mut ctx), 0.);
         assert_eq!(
-            (ctx.good("fat"), ctx.good("soap"), ctx.org().inv_water),
+            (ctx.good("fat"), ctx.good("soap"), ctx.org().belongings.water()),
             (1, 2, 2)
         );
         ctx.sim.grid.set(102, 100, Tile::Water);
@@ -66,14 +66,14 @@ mod tests {
         for _ in 0..64 {
             assert_eq!(apply(&mut ctx), 0.);
         }
-        assert_eq!((ctx.org().inv_water, ctx.good("soap")), (1, 1));
+        assert_eq!((ctx.org().belongings.water(), ctx.good("soap")), (1, 1));
         assert_eq!(ctx.org().sickness.infection(), 0.6);
         ctx.tick += DAY_LENGTH / 4;
         assert_eq!(apply(&mut ctx), 0.);
         ctx.sim.grid.set(99, 100, Tile::Water);
         assert!(bathe_in_river::apply(&mut ctx) > 0.);
         assert_eq!(ctx.sim.nature.water_use()[&(99, 100)], 1);
-        assert_eq!(ctx.org().inv_water, 1);
+        assert_eq!(ctx.org().belongings.water(), 1);
         ctx.tick += DAY_LENGTH / 4;
         assert!(apply(&mut ctx) > 0.);
         assert_eq!(ctx.org().washed, Some((ctx.tick, ctx.tick + DAY_LENGTH / 8)));

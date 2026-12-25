@@ -1,14 +1,11 @@
 use crate::sim::simulation::Simulation;
+use crate::sim::test_support::grass_patch;
 
 use super::*;
 use crate::organism::animal::Animal;
 
 fn grassland(sim: &mut Simulation) {
-    for x in 30..=70 {
-        for y in 30..=70 {
-            sim.grid.set(x, y, Tile::Grass);
-        }
-    }
+    grass_patch(&mut sim.grid, 30..=70, 30..=70);
 }
 
 #[test]

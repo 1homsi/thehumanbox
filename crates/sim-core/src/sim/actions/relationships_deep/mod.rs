@@ -125,7 +125,7 @@ mod tests {
             person.age = 40_000;
             sim.organisms.push(person);
         }
-        sim.tribes.lineage_eras.insert("kin".into(), Era::Stone);
+        sim.tribes.enter_era("kin".into(), Era::Stone);
         let spatial = SpatialIndex::build(&sim.organisms, 10);
         (sim, spatial)
     }

@@ -1,11 +1,12 @@
 //! Roads, rails, vehicles and the waymarks between places.
 
-mod state;
-pub use state::Transport;
+include!("state.rs");
 
 pub mod boats;
+pub mod carts;
 pub mod ferry;
 pub mod fleet;
+pub mod harbours;
 pub mod networks;
 pub mod own_boats;
 pub mod ports;

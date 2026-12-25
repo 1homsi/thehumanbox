@@ -1,33 +1,26 @@
+use super::buildings::{Building, BuildingKind};
+use super::ports::*;
+use super::targets::*;
+pub(crate) use super::vacancy::is_home as is_home_kind;
 use crate::hashing::{FxHashMap as HashMap, FxHashSet as HashSet};
 use crate::math::DetMath;
 use crate::sim::config::natural_lineage_limit;
-use crate::sim::nature::world_events::push_event;
-use crate::sim::people::age_stage::AgeStage;
-use crate::sim::settlements::buildings::{Building, BuildingKind};
-use crate::sim::settlements::targets::*;
-pub(crate) use crate::sim::settlements::vacancy::is_home as is_home_kind;
-use crate::sim::simulation::civ_tick::lineage_center;
-use crate::sim::simulation::civ_tick::lineage_era;
-use crate::sim::simulation::civ_tick::lineage_pop;
-use crate::sim::simulation::Simulation;
-use crate::sim::tribes::eras::Era;
-use crate::sim::war::Exchange;
 
 pub(crate) const FUNCTIONAL_BUILDINGS_CAP: usize = 1600;
 
 // Larger worlds need room for civic services alongside housing. Keep the
 // hosted budget unchanged and never evict occupied homes after a population dip.
-fn building_capacity(sim: &Simulation) -> usize {
+fn building_capacity(world: &impl World) -> usize {
     use crate::sim::config::DEFAULT_MAX_POPULATION;
-    if sim.population_limit() <= DEFAULT_MAX_POPULATION || sim.organisms.len() <= DEFAULT_MAX_POPULATION {
+    if world.population_limit() <= DEFAULT_MAX_POPULATION || world.people().len() <= DEFAULT_MAX_POPULATION {
         return FUNCTIONAL_BUILDINGS_CAP;
     }
-    let living = sim
-        .organisms
+    let living = world
+        .people()
         .iter()
-        .filter(|o| o.alive)
+        .filter(|o| o.alive())
         .count()
-        .min(sim.population_limit());
+        .min(world.population_limit());
     FUNCTIONAL_BUILDINGS_CAP + living.saturating_sub(DEFAULT_MAX_POPULATION)
 }
 
@@ -48,7 +41,7 @@ pub(crate) fn construction_population_requirement(base: usize, population_limit:
     // Building thresholds were originally authored for a single lineage that
     // could grow to 450 people. A local world intentionally protects multiple
     // lineages, so scale that secondary gate to the largest sustainable
-    // lineage share. Era/discovery requirements remain unchanged.
+    // lineage share. Age/discovery requirements remain unchanged.
     let lineage_capacity =
         natural_lineage_limit(population_limit).clamp(1, BASELINE_MAX_BUILDING_REQUIREMENT);
     // Preserve authored pacing wherever it is achievable. Only gates above
@@ -57,8 +50,8 @@ pub(crate) fn construction_population_requirement(base: usize, population_limit:
     base.min(lineage_capacity)
 }
 
-pub(crate) fn construction_cost_available(sim: &Simulation, lineage: &str, kind: BuildingKind) -> bool {
-    lineage_can_afford_construction(sim, lineage, kind)
+pub(crate) fn construction_cost_available(world: &impl World, lineage: &str, kind: BuildingKind) -> bool {
+    lineage_can_afford_construction(world, lineage, kind)
 }
 
 /// Wood and stone an open-air market of stalls costs. A lineage that has not
@@ -71,13 +64,13 @@ pub(crate) const STALL_MARKET_LABOR: u16 = 16;
 /// What a project of `kind` costs the lineage now. Before the iron age a market
 /// is the cheap open-air kind; from the iron age it costs the full market hall.
 pub(crate) fn project_cost(
-    sim: &Simulation,
+    world: &impl World,
     lineage: &str,
     kind: BuildingKind,
-) -> crate::sim::settlements::buildings::ConstructionCost {
+) -> super::buildings::ConstructionCost {
     let cost = kind.construction_cost();
-    if kind == BuildingKind::Market && lineage_era(sim, lineage) < BuildingKind::Market.era_unlock() {
-        return crate::sim::settlements::buildings::ConstructionCost {
+    if kind == BuildingKind::Market && world.age(lineage) < BuildingKind::Market.unlocked_in() {
+        return super::buildings::ConstructionCost {
             wood: STALL_MARKET_WOOD,
             stone: STALL_MARKET_STONE,
             labor: STALL_MARKET_LABOR,
@@ -87,30 +80,30 @@ pub(crate) fn project_cost(
     cost
 }
 
-pub(crate) fn reserve_construction_cost(sim: &mut Simulation, lineage: &str, kind: BuildingKind) -> bool {
-    if !construction_cost_available(sim, lineage, kind) {
+pub(crate) fn reserve_construction_cost(world: &mut impl World, lineage: &str, kind: BuildingKind) -> bool {
+    if !construction_cost_available(world, lineage, kind) {
         return false;
     }
-    let cost = project_cost(sim, lineage, kind);
+    let cost = project_cost(world, lineage, kind);
 
     let mut wood_left = u32::from(cost.wood);
     let mut stone_left = u32::from(cost.stone);
     let mut wealth_left = cost.wealth;
-    for org in sim
-        .organisms
+    for org in world
+        .people_mut()
         .iter_mut()
-        .filter(|org| org.alive && org.lineage_id == lineage)
+        .filter(|org| org.alive() && org.lineage_id() == lineage)
     {
-        let wood = wood_left.min(u32::from(org.inv_wood));
-        org.inv_wood -= wood as u8;
+        let wood = wood_left.min(u32::from(org.inv_wood()));
+        org.take_wood(wood as u8);
         wood_left -= wood;
 
-        let stone = stone_left.min(u32::from(org.inv_stone));
-        org.inv_stone -= stone as u8;
+        let stone = stone_left.min(u32::from(org.inv_stone()));
+        org.take_stone(stone as u8);
         stone_left -= stone;
 
-        let wealth = wealth_left.min(org.wealth);
-        org.wealth -= wealth;
+        let wealth = wealth_left.min(org.wealth());
+        org.pay(wealth);
         wealth_left -= wealth;
         if wood_left == 0 && stone_left == 0 && wealth_left == 0 {
             break;
@@ -123,18 +116,18 @@ pub(crate) fn reserve_construction_cost(sim: &mut Simulation, lineage: &str, kin
 /// Uses the same pooled-lineage accounting as construction reservation, but
 /// without mutating inventory. Action selection can therefore avoid offering
 /// a project that its effect would immediately reject for missing inputs.
-pub(crate) fn lineage_can_afford_construction(sim: &Simulation, lineage: &str, kind: BuildingKind) -> bool {
-    let cost = project_cost(sim, lineage, kind);
+pub(crate) fn lineage_can_afford_construction(world: &impl World, lineage: &str, kind: BuildingKind) -> bool {
+    let cost = project_cost(world, lineage, kind);
     let tribe = crate::intern::Sym::existing(lineage);
-    let (wood, stone, wealth) = sim
+    let (wood, stone, wealth) = world
         .living()
         .map(|(_, org)| org)
-        .filter(|org| Some(org.lineage_id) == tribe)
+        .filter(|org| Some(org.lineage_id()) == tribe)
         .fold((0u32, 0u32, 0u64), |(wood, stone, wealth), org| {
             (
-                wood + u32::from(org.inv_wood),
-                stone + u32::from(org.inv_stone),
-                wealth + u64::from(org.wealth),
+                wood + u32::from(org.inv_wood()),
+                stone + u32::from(org.inv_stone()),
+                wealth + u64::from(org.wealth()),
             )
         });
     wood >= u32::from(cost.wood) && stone >= u32::from(cost.stone) && wealth >= u64::from(cost.wealth)
@@ -156,10 +149,10 @@ pub(crate) fn building_footprints_overlap(
         && a_y + i32::from(a_height) > b_y
 }
 
-pub(crate) fn construction_site_is_valid(sim: &Simulation, kind: BuildingKind, x: i32, y: i32) -> bool {
+pub(crate) fn construction_site_is_valid(world: &impl World, kind: BuildingKind, x: i32, y: i32) -> bool {
     let (width, height) = kind.footprint();
-    construction_terrain_is_valid(sim, kind, x, y)
-        && !sim.settlements.buildings.iter().any(|building| {
+    construction_terrain_is_valid(world, kind, x, y)
+        && !world.settlements().buildings.iter().any(|building| {
             !building.decorative
                 && building_footprints_overlap(
                     x,
@@ -176,8 +169,7 @@ pub(crate) fn construction_site_is_valid(sim: &Simulation, kind: BuildingKind, x
 
 /// The ground part of `construction_site_is_valid`: bounds and terrain, not the
 /// buildings already standing there.
-pub(crate) fn construction_terrain_is_valid(sim: &Simulation, kind: BuildingKind, x: i32, y: i32) -> bool {
-    use crate::world::grid::{HEIGHT, WIDTH};
+pub(crate) fn construction_terrain_is_valid(world: &impl World, kind: BuildingKind, x: i32, y: i32) -> bool {
     use crate::world::tiles::Tile;
 
     let (width, height) = kind.footprint();
@@ -197,14 +189,14 @@ pub(crate) fn construction_terrain_is_valid(sim: &Simulation, kind: BuildingKind
         };
         if height != 1
             || width < 3
-            || !valid_anchor(sim.grid.get(x, y))
-            || !valid_anchor(sim.grid.get(x + i32::from(width) - 1, y))
+            || !valid_anchor(world.tile(x, y))
+            || !valid_anchor(world.tile(x + i32::from(width) - 1, y))
         {
             return false;
         }
         let mut crosses_water = false;
         for tile_x in x + 1..x + i32::from(width) - 1 {
-            match sim.grid.get(tile_x, y) {
+            match world.tile(tile_x, y) {
                 Tile::Water => crosses_water = true,
                 tile if valid_anchor(tile) => {}
                 _ => return false,
@@ -220,32 +212,29 @@ pub(crate) fn construction_terrain_is_valid(sim: &Simulation, kind: BuildingKind
                     super::town::zone_of(kind),
                     super::town::Zone::Core | super::town::Zone::Civic
                 ) && matches!(
-                    sim.grid.get(tile_x, tile_y),
+                    world.tile(tile_x, tile_y),
                     Tile::Rock | Tile::Mineral | Tile::Lava
                 ) {
                     return false;
                 }
                 if matches!(
-                    sim.grid.get(tile_x, tile_y),
+                    world.tile(tile_x, tile_y),
                     Tile::Void | Tile::Water | Tile::Fire | Tile::Campfire | Tile::Hut | Tile::Flooded
                 ) {
                     return false;
                 }
             }
         }
-        if !kind.has_water_for(&sim.grid, x, y) {
+        if !kind.has_water_for(world.ground(), x, y) {
             return false;
         }
     }
     (y..y + i32::from(height)).all(|tile_y| {
-        (x..x + i32::from(width)).all(|tile_x| {
-            !crate::sim::transport::networks::way_blocks(kind, sim.grid.road_at(tile_x, tile_y))
-        })
+        (x..x + i32::from(width)).all(|tile_x| !world.way_blocks(kind, world.road_at(tile_x, tile_y)))
     })
 }
 
-pub(crate) fn apply_completed_building_effect(sim: &mut Simulation, kind: BuildingKind, x: i32, y: i32) {
-    use crate::world::grid::{TrailKind, WorldGrid};
+pub(crate) fn apply_completed_building_effect(world: &mut impl World, kind: BuildingKind, x: i32, y: i32) {
     use crate::world::tiles::Tile;
 
     match kind {
@@ -253,25 +242,25 @@ pub(crate) fn apply_completed_building_effect(sim: &mut Simulation, kind: Buildi
             // Groundwater is a completed well's effect, not a free side
             // effect of selecting the action that opened its project. A
             // fountain's basin holds the same water in the middle of its plaza.
-            sim.grid.set(x, y, Tile::Water);
-            sim.grid.depth[WorldGrid::idx(x, y)] = 0.0;
+            world.set(x, y, Tile::Water);
+            world.ground_mut().drain(x, y);
         }
         BuildingKind::Bridge => {
             let (width, height) = kind.footprint();
             for tile_y in y..y + i32::from(height) {
                 for tile_x in x..x + i32::from(width) {
-                    if matches!(sim.grid.get(tile_x, tile_y), Tile::Water | Tile::Flooded) {
+                    if matches!(world.tile(tile_x, tile_y), Tile::Water | Tile::Flooded) {
                         // Sand is walkable, nonflammable, and cannot regrow
                         // food. The Building entity supplies the bridge visual;
                         // the terrain conversion supplies actual traversal.
-                        sim.grid.set(tile_x, tile_y, Tile::Sand);
-                        sim.grid.fertility[WorldGrid::idx(tile_x, tile_y)] = 0.0;
+                        world.set(tile_x, tile_y, Tile::Sand);
+                        world.ground_mut().make_barren(tile_x, tile_y);
                     }
                     // Depth is mutable independently of the tile enum. Keep
                     // the complete footprint traversable after hydrology or
                     // loading an older save regenerated its depth layer.
-                    sim.grid.depth[WorldGrid::idx(tile_x, tile_y)] = 0.0;
-                    sim.grid.leave_trail(tile_x, tile_y, TrailKind::Path, 5.0);
+                    world.ground_mut().drain(tile_x, tile_y);
+                    world.ground_mut().wear_path(tile_x, tile_y, 5.0);
                 }
             }
         }
@@ -282,9 +271,9 @@ pub(crate) fn apply_completed_building_effect(sim: &mut Simulation, kind: Buildi
 /// Reasserts the terrain contract of completed infrastructure after mutable
 /// hydrology has run or a save has been imported. Collect first so applying an
 /// effect can mutably borrow the simulation without aliasing `buildings`.
-pub(crate) fn reconcile_operational_infrastructure(sim: &mut Simulation) {
-    let infrastructure: Vec<_> = sim
-        .settlements
+pub(crate) fn reconcile_operational_infrastructure(world: &mut impl World) {
+    let infrastructure: Vec<_> = world
+        .settlements()
         .buildings
         .iter()
         .filter(|building| {
@@ -297,24 +286,24 @@ pub(crate) fn reconcile_operational_infrastructure(sim: &mut Simulation) {
         .map(|building| (building.kind, building.x, building.y))
         .collect();
     for (kind, x, y) in infrastructure {
-        apply_completed_building_effect(sim, kind, x, y);
+        apply_completed_building_effect(world, kind, x, y);
     }
 }
 
-pub(crate) fn can_work_on_construction(org: &crate::organism::organism::Organism) -> bool {
-    org.alive && org.age_stage() == AgeStage::Adult && org.energy > 0.20 && org.health > 0.25
+pub(crate) fn can_work_on_construction(org: &impl Resident) -> bool {
+    org.alive() && org.grown() && org.energy() > 0.20 && org.health() > 0.25
 }
 
 pub(crate) fn construction_site_has_reachable_worker(
-    sim: &Simulation,
+    world: &impl World,
     lineage: &str,
     x: i32,
     y: i32,
 ) -> bool {
-    sim.organisms.iter().any(|org| {
-        org.lineage_id == lineage
+    world.people().iter().any(|org| {
+        org.lineage_id() == lineage
             && can_work_on_construction(org)
-            && (org.x - x as f32).abs() + (org.y - y as f32).abs() <= CONSTRUCTION_WORKER_REACH
+            && (org.x() - x as f32).abs() + (org.y() - y as f32).abs() <= CONSTRUCTION_WORKER_REACH
     })
 }
 
@@ -330,15 +319,16 @@ fn clearance_exempt(kind: BuildingKind) -> bool {
 
 /// Clearance for a citizen building at their feet. The planner applies the
 /// same rule through its occupancy window in `SiteSearch`.
-pub(crate) fn automatic_site_has_clearance(sim: &Simulation, kind: BuildingKind, x: i32, y: i32) -> bool {
+pub(crate) fn automatic_site_has_clearance(world: &impl World, kind: BuildingKind, x: i32, y: i32) -> bool {
     if clearance_exempt(kind) {
         return true;
     }
-    if sim.flood_ground(kind, x, y) {
+    if world.flood_ground(kind, x, y) {
         return false;
     }
     let (w, h) = kind.footprint();
-    !sim.settlements
+    !world
+        .settlements()
         .buildings
         .iter()
         .filter(|b| !b.decorative)
@@ -361,8 +351,8 @@ const SITE_WINDOW_MARGIN: i32 = 16;
 /// every building once for overlap and again for clearance. The tests are the
 /// same as `construction_site_is_valid`, `automatic_site_has_clearance` and
 /// `construction_site_has_reachable_worker`, so each tile gets the same answer.
-struct SiteSearch<'a> {
-    sim: &'a Simulation,
+struct SiteSearch<'a, W> {
+    world: &'a W,
     kind: BuildingKind,
     width: u8,
     height: u8,
@@ -376,19 +366,13 @@ struct SiteSearch<'a> {
     within_reach: Option<(f32, f32, f32, f32)>,
 }
 
-impl<'a> SiteSearch<'a> {
-    fn new(
-        sim: &'a Simulation,
-        lineage: &str,
-        kind: BuildingKind,
-        preferred_x: i32,
-        preferred_y: i32,
-    ) -> Self {
-        Self::around(sim, lineage, kind, preferred_x, preferred_y, SITE_WINDOW_MARGIN)
+impl<'a, W: World> SiteSearch<'a, W> {
+    fn new(world: &'a W, lineage: &str, kind: BuildingKind, preferred_x: i32, preferred_y: i32) -> Self {
+        Self::around(world, lineage, kind, preferred_x, preferred_y, SITE_WINDOW_MARGIN)
     }
 
     fn around(
-        sim: &'a Simulation,
+        world: &'a W,
         lineage: &str,
         kind: BuildingKind,
         preferred_x: i32,
@@ -400,7 +384,7 @@ impl<'a> SiteSearch<'a> {
         let window_y = preferred_y - margin;
         let window_width = 2 * margin + i32::from(width) + 4;
         let window_height = 2 * margin + i32::from(height) + 4;
-        let workers = hands_of(sim, lineage);
+        let workers = hands_of(world, lineage);
         let within_reach = workers.iter().fold(None, |bounds, &(x, y)| {
             let (left, top, right, bottom) = bounds.unwrap_or((x, y, x, y));
             Some((left.min(x), top.min(y), right.max(x), bottom.max(y)))
@@ -414,7 +398,7 @@ impl<'a> SiteSearch<'a> {
             )
         });
         Self {
-            sim,
+            world,
             kind,
             width,
             height,
@@ -434,8 +418,8 @@ impl<'a> SiteSearch<'a> {
             let (window_width, window_height) = (self.window_width, self.window_height);
             let mut occupied = vec![false; (window_width * window_height) as usize];
             for building in self
-                .sim
-                .settlements
+                .world
+                .settlements()
                 .buildings
                 .iter()
                 .filter(|building| !building.decorative)
@@ -452,7 +436,7 @@ impl<'a> SiteSearch<'a> {
                 }
             }
             let mut reserved = vec![false; occupied.len()];
-            for town in &self.sim.settlements.towns {
+            for town in &self.world.settlements().towns {
                 town.each_reserved_tile(|x, y| {
                     if (window_x..window_x + window_width).contains(&x)
                         && (window_y..window_y + window_height).contains(&y)
@@ -474,7 +458,7 @@ impl<'a> SiteSearch<'a> {
             && x + w <= self.window_x + self.window_width
             && y + h <= self.window_y + self.window_height;
         if !inside {
-            return self.sim.settlements.buildings.iter().any(|building| {
+            return self.world.settlements().buildings.iter().any(|building| {
                 !building.decorative && {
                     let (building_width, building_height) = building.footprint();
                     building_footprints_overlap(
@@ -506,7 +490,7 @@ impl<'a> SiteSearch<'a> {
                 if (0..self.window_width).contains(&wx) && (0..self.window_height).contains(&wy) {
                     reserved[(wy * self.window_width + wx) as usize]
                 } else {
-                    super::town::town_reserved(self.sim, cx, cy)
+                    super::town::town_reserved(self.world, cx, cy)
                 }
             })
         })
@@ -517,7 +501,7 @@ impl<'a> SiteSearch<'a> {
         let (fx, fy) = (x as f32, y as f32);
         self.within_reach
             .is_some_and(|(left, top, right, bottom)| fx >= left && fx <= right && fy >= top && fy <= bottom)
-            && construction_terrain_is_valid(self.sim, self.kind, x, y)
+            && construction_terrain_is_valid(self.world, self.kind, x, y)
             && !self.touches_building(x, y, self.width, self.height)
             && !self.touches_reserved(x, y, self.width, self.height)
             && (clearance_exempt(self.kind)
@@ -525,11 +509,11 @@ impl<'a> SiteSearch<'a> {
             && self.workers.iter().any(|&(worker_x, worker_y)| {
                 (worker_x - x as f32).abs() + (worker_y - y as f32).abs() <= CONSTRUCTION_WORKER_REACH
             })
-            && !self.sim.flood_ground(self.kind, x, y)
+            && !self.world.flood_ground(self.kind, x, y)
     }
 }
 
-fn hands_of(sim: &Simulation, lineage: &str) -> Vec<(f32, f32)> {
+fn hands_of(world: &impl World, lineage: &str) -> Vec<(f32, f32)> {
     let counted = HANDS.with_borrow(|hands| {
         hands.as_ref().map(|by_tribe| {
             crate::intern::Sym::existing(lineage)
@@ -538,22 +522,23 @@ fn hands_of(sim: &Simulation, lineage: &str) -> Vec<(f32, f32)> {
         })
     });
     counted.unwrap_or_else(|| {
-        sim.organisms
+        world
+            .people()
             .iter()
-            .filter(|org| org.lineage_id == lineage && can_work_on_construction(org))
-            .map(|org| (org.x, org.y))
+            .filter(|org| org.lineage_id() == lineage && can_work_on_construction(*org))
+            .map(|org| (org.x(), org.y()))
             .collect()
     })
 }
 
 pub(crate) fn find_construction_site(
-    sim: &Simulation,
+    world: &impl World,
     lineage: &str,
     kind: BuildingKind,
     preferred_x: i32,
     preferred_y: i32,
 ) -> Option<(i32, i32)> {
-    let search = SiteSearch::new(sim, lineage, kind, preferred_x, preferred_y);
+    let search = SiteSearch::new(world, lineage, kind, preferred_x, preferred_y);
     let (left, top, right, bottom) = search.within_reach?;
     if ((preferred_x + SITE_SEARCH_RADIUS) as f32) < left
         || ((preferred_x - SITE_SEARCH_RADIUS) as f32) > right
@@ -586,7 +571,7 @@ pub(crate) fn find_construction_site(
 }
 
 fn find_zone_site(
-    sim: &Simulation,
+    world: &impl World,
     lineage: &str,
     kind: BuildingKind,
     town: &super::town::Town,
@@ -595,10 +580,10 @@ fn find_zone_site(
     let (w, h) = kind.footprint();
     let (w, h) = (i32::from(w), i32::from(h));
     let [cx, cy] = town.center;
-    let search = SiteSearch::around(sim, lineage, kind, cx, cy, hi + 4);
+    let search = SiteSearch::around(world, lineage, kind, cx, cy, hi + 4);
     // Anchor compatible trades along a common approach. Rotate by town so
     // settlements do not all put their homes on the same side of the plaza.
-    use crate::sim::settlements::buildings::BuildingFunction::*;
+    use super::buildings::BuildingFunction::*;
     let side = match kind.function() {
         Housing | Healthcare | Education => 0,
         Trade | Recreation | Worship => 1,
@@ -643,37 +628,37 @@ fn find_zone_site(
 
 const ROLE_TRIES: usize = 2;
 
-fn jitter(sim: &Simulation) -> (i32, i32) {
+fn jitter(world: &impl World) -> (i32, i32) {
     (
-        (sim.settlements.next_building_id as i32 * 3) % 16 - 8,
-        (sim.settlements.next_building_id as i32 * 5) % 14 - 7,
+        (world.settlements().next_building_id as i32 * 3) % 16 - 8,
+        (world.settlements().next_building_id as i32 * 5) % 14 - 7,
     )
 }
 
 pub(crate) fn try_start_in_town(
-    sim: &mut Simulation,
+    world: &mut impl World,
     lineage: &str,
     kind: BuildingKind,
     failed: &mut FailedSites,
 ) -> bool {
-    let index = super::town::town_for(sim, lineage, kind);
-    try_start_in_town_at(sim, lineage, kind, index, failed)
+    let index = super::town::town_for(world, lineage, kind);
+    try_start_in_town_at(world, lineage, kind, index, failed)
 }
 
 // A dense capital may no longer fit a hospital or airport. Give one other
 // planned town a turn per building pass, retaining normal cost and worker checks.
 fn try_another_district(
-    sim: &mut Simulation,
+    world: &mut impl World,
     lineage: &str,
     kind: BuildingKind,
     failed: &mut FailedSites,
 ) -> bool {
-    if !construction_cost_available(sim, lineage, kind) {
+    if !construction_cost_available(world, lineage, kind) {
         return false;
     }
-    let preferred = super::town::town_for(sim, lineage, kind);
-    let mut alternatives = sim
-        .settlements
+    let preferred = super::town::town_for(world, lineage, kind);
+    let mut alternatives = world
+        .settlements()
         .towns
         .iter()
         .enumerate()
@@ -683,53 +668,53 @@ fn try_another_district(
     if count == 0 {
         return false;
     }
-    let index = alternatives.nth((sim.tick_count / BUILD_PASS_TICKS % count as u64) as usize);
-    try_start_in_town_at(sim, lineage, kind, index, failed)
+    let index = alternatives.nth((world.now() / BUILD_PASS_TICKS % count as u64) as usize);
+    try_start_in_town_at(world, lineage, kind, index, failed)
 }
 
 pub(crate) fn try_start_in_town_at(
-    sim: &mut Simulation,
+    world: &mut impl World,
     lineage: &str,
     kind: BuildingKind,
     index: Option<usize>,
     failed: &mut FailedSites,
 ) -> bool {
     let Some(index) = index else {
-        let (cx, cy) = lineage_center(sim, lineage);
+        let (cx, cy) = world.lineage_center(lineage);
         if (cx, cy) == (0, 0) {
             return false;
         }
-        let (ox, oy) = jitter(sim);
+        let (ox, oy) = jitter(world);
         let (x, y) = if kind.needs_shore() {
-            match super::town::shore_point(sim, kind, (cx, cy)) {
+            match super::town::shore_point(world, kind, (cx, cy)) {
                 Some(point) => point,
                 None => return false,
             }
         } else {
             (cx + ox, cy + oy)
         };
-        return try_start_building_with(sim, lineage, kind, x, y, failed);
+        return try_start_building_with(world, lineage, kind, x, y, failed);
     };
-    let town = sim.settlements.towns[index].clone();
+    let town = world.settlements().towns[index].clone();
     let [cx, cy] = town.center;
     let zone = super::town::zone_of(kind);
     let started = if kind.needs_shore() {
-        match super::town::shore_point(sim, kind, (cx, cy)) {
-            Some((x, y)) => try_start_building_with(sim, lineage, kind, x, y, failed),
+        match super::town::shore_point(world, kind, (cx, cy)) {
+            Some((x, y)) => try_start_building_with(world, lineage, kind, x, y, failed),
             None => false,
         }
     } else if zone == super::town::Zone::Free {
-        let (ox, oy) = jitter(sim);
-        try_start_building_with(sim, lineage, kind, cx + ox, cy + oy, failed)
+        let (ox, oy) = jitter(world);
+        try_start_building_with(world, lineage, kind, cx + ox, cy + oy, failed)
     } else if zone == super::town::Zone::Civic && town.planned {
-        super::town::civic_anchors_in(sim, lineage, kind, Some(index))
+        super::town::civic_anchors_in(world, lineage, kind, Some(index))
             .into_iter()
-            .any(|(x, y)| try_start_building_with(sim, lineage, kind, x, y, failed))
-    } else if !construction_cost_available(sim, lineage, kind) || failed.covers(kind, cx, cy) {
+            .any(|(x, y)| try_start_building_with(world, lineage, kind, x, y, failed))
+    } else if !construction_cost_available(world, lineage, kind) || failed.covers(kind, cx, cy) {
         false
     } else {
-        let started = find_zone_site(sim, lineage, kind, &town)
-            .is_some_and(|(x, y)| start_building_at_valid_site(sim, lineage, kind, x, y));
+        let started = find_zone_site(world, lineage, kind, &town)
+            .is_some_and(|(x, y)| start_building_at_valid_site(world, lineage, kind, x, y));
         if started {
             failed.0.clear();
         } else {
@@ -738,23 +723,29 @@ pub(crate) fn try_start_in_town_at(
         started
     };
     if started {
-        let id = sim.settlements.next_building_id.wrapping_sub(1);
-        if let Some(b) = sim.settlements.buildings.iter_mut().rev().find(|b| b.id == id) {
+        let id = world.settlements().next_building_id.wrapping_sub(1);
+        if let Some(b) = world
+            .settlements_mut()
+            .buildings
+            .iter_mut()
+            .rev()
+            .find(|b| b.id == id)
+        {
             b.town = Some(town.id);
         }
     }
     started
 }
 
-pub(crate) fn construction_capped(sim: &Simulation) -> bool {
-    let capacity = building_capacity(sim);
-    let functional_count = sim
-        .settlements
+pub(crate) fn construction_capped(world: &impl World) -> bool {
+    let capacity = building_capacity(world);
+    let functional_count = world
+        .settlements()
         .buildings
         .iter()
         .filter(|building| !building.decorative)
         .count();
-    functional_count >= capacity && fewer_abandoned_ruins_than(sim, functional_count - capacity + 1)
+    functional_count >= capacity && fewer_abandoned_ruins_than(world, functional_count - capacity + 1)
 }
 
 #[derive(Clone, Debug)]
@@ -768,9 +759,9 @@ pub(crate) struct WorkRequest {
 
 // Allocate one lead per project before committing pooled materials. The
 // ordinary town wishlist re-evaluates outstanding demand every 240 ticks.
-fn lead_available(sim: &Simulation, owner: crate::intern::Sym, x: i32, y: i32) -> bool {
-    let open = sim
-        .settlements
+fn lead_available(world: &impl World, owner: crate::intern::Sym, x: i32, y: i32) -> bool {
+    let open = world
+        .settlements()
         .buildings
         .iter()
         .filter(|b| {
@@ -783,14 +774,14 @@ fn lead_available(sim: &Simulation, owner: crate::intern::Sym, x: i32, y: i32) -
         .count();
     let mut count = 0;
     let mut near = false;
-    for o in sim
-        .organisms
+    for o in world
+        .people()
         .iter()
-        .filter(|o| o.lineage_id == owner && can_work_on_construction(o))
+        .filter(|o| o.lineage_id() == owner && can_work_on_construction(*o))
     {
         count += 1;
-        near |= !sim.settlements.construction_shift.contains_key(&o.id)
-            && (o.x - x as f32).abs() + (o.y - y as f32).abs() <= 3.0;
+        near |= !world.settlements().construction_shift.contains_key(&o.id())
+            && (o.x() - x as f32).abs() + (o.y() - y as f32).abs() <= 3.0;
         if near && count > open {
             return true;
         }
@@ -798,11 +789,11 @@ fn lead_available(sim: &Simulation, owner: crate::intern::Sym, x: i32, y: i32) -
     false
 }
 
-fn dispatch_waiting(sim: &mut Simulation) {
-    if sim.settlements.construction_queue.is_empty() {
+fn dispatch_waiting(world: &mut impl World) {
+    if world.settlements().construction_queue.is_empty() {
         return;
     }
-    let mut queue = std::mem::take(&mut sim.settlements.construction_queue);
+    let mut queue = std::mem::take(&mut world.settlements_mut().construction_queue);
     let mut dispatched = HashSet::default();
     queue.sort_by_key(|r| crew_rank(r.kind));
     for r in queue {
@@ -811,102 +802,108 @@ fn dispatch_waiting(sim: &mut Simulation) {
         let (w, h) = r.kind.footprint();
         let reserved = r.kind != BuildingKind::Fountain
             && (r.y..r.y + i32::from(h))
-                .any(|y| (r.x..r.x + i32::from(w)).any(|x| super::town::town_reserved(sim, x, y)));
+                .any(|y| (r.x..r.x + i32::from(w)).any(|x| super::town::town_reserved(world, x, y)));
         if reserved
-            || !automatic_site_has_clearance(sim, r.kind, r.x, r.y)
-            || !construction_site_is_valid(sim, r.kind, r.x, r.y)
-            || !construction_cost_available(sim, r.owner.as_str(), r.kind)
+            || !automatic_site_has_clearance(world, r.kind, r.x, r.y)
+            || !construction_site_is_valid(world, r.kind, r.x, r.y)
+            || !construction_cost_available(world, r.owner.as_str(), r.kind)
         {
             continue;
         }
-        if !dispatched.contains(&r.owner) && lead_available(sim, r.owner, r.x, r.y) {
-            if start_building_at_valid_site(sim, r.owner.as_str(), r.kind, r.x, r.y) {
+        if !dispatched.contains(&r.owner) && lead_available(world, r.owner, r.x, r.y) {
+            if start_building_at_valid_site(world, r.owner.as_str(), r.kind, r.x, r.y) {
                 dispatched.insert(r.owner);
                 if let Some(id) = r.role_town {
-                    sim.war.record(Exchange::RoleBuildings);
-                    if let Some(b) = sim.settlements.buildings.iter_mut().next_back() {
+                    world.count_role_building();
+                    if let Some(b) = world.settlements_mut().buildings.iter_mut().next_back() {
                         b.town = Some(id);
                     }
                 }
             }
             continue;
         }
-        sim.settlements.construction_queue.push(r);
+        world.settlements_mut().construction_queue.push(r);
     }
 }
 
 #[cfg(test)]
-pub(crate) fn arrive_at_planned_sites(sim: &mut Simulation) {
+pub(crate) fn arrive_at_planned_sites(world: &mut impl World) {
     // The isolated planner fixtures skip movement and labour between town passes.
     // Advance a different worker to each proposed lot before dispatch.
-    for (o, r) in sim
-        .organisms
-        .iter_mut()
-        .zip(sim.settlements.construction_queue.iter())
-    {
-        o.x = r.x as f32;
-        o.y = r.y as f32;
+    let lots: Vec<_> = world
+        .settlements()
+        .construction_queue
+        .iter()
+        .map(|r| (r.x as f32, r.y as f32))
+        .collect();
+    for (o, (x, y)) in world.people_mut().iter_mut().zip(lots) {
+        o.stand_at(x, y);
     }
-    for _ in 0..sim.settlements.construction_queue.len() {
-        dispatch_waiting(sim);
+    for _ in 0..world.settlements().construction_queue.len() {
+        dispatch_waiting(world);
     }
 }
 
-fn send_surveyors(sim: &mut Simulation) {
-    for r in &sim.settlements.construction_queue {
-        let Some(o) = sim
-            .organisms
-            .iter_mut()
-            .filter(|o| {
-                o.lineage_id == r.owner
-                    && can_work_on_construction(o)
-                    && !sim.settlements.construction_shift.contains_key(&o.id)
-                    && o.directive_until <= sim.tick_count
-                    && o.journey
-                        .as_ref()
-                        .is_none_or(|j| j.description.starts_with("going to build a "))
-                    && (o.x - r.x as f32).abs() + (o.y - r.y as f32).abs() <= CONSTRUCTION_WORKER_REACH
+fn send_surveyors(world: &mut impl World) {
+    let now = world.now();
+    for i in 0..world.settlements().construction_queue.len() {
+        let request = &world.settlements().construction_queue[i];
+        let (owner, x, y) = (request.owner, request.x, request.y);
+        let errand = format!("going to build a {}", request.kind.name());
+        let surveyor = world
+            .people()
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| {
+                o.lineage_id() == owner
+                    && can_work_on_construction(*o)
+                    && !world.settlements().construction_shift.contains_key(&o.id())
+                    && !o.under_orders(now)
+                    && o.errand()
+                        .is_none_or(|errand| errand.starts_with("going to build a "))
+                    && (o.x() - x as f32).abs() + (o.y() - y as f32).abs() <= CONSTRUCTION_WORKER_REACH
             })
-            .min_by_key(|o| (o.x as i32 - r.x).abs() + (o.y as i32 - r.y).abs())
-        else {
+            .min_by_key(|(_, o)| (o.x() as i32 - x).abs() + (o.y() as i32 - y).abs())
+            .map(|(who, _)| who);
+        let Some(who) = surveyor else {
             continue;
         };
-        let target = (r.x, r.y);
-        if !sim.grid.get(r.x, r.y).walkable() {
+        if !world.tile(x, y).walkable() {
             continue;
         }
-        if o.journey.as_ref().is_none_or(|j| j.target != target) {
-            o.begin_journey(
-                target,
-                &format!("going to build a {}", r.kind.name()),
-                sim.tick_count,
-            );
+        let o = &mut world.people_mut()[who];
+        if o.destination() != Some((x, y)) {
+            o.begin_journey((x, y), &errand, now);
         }
+        let id = o.id();
         // The pending survey has no building id. It expires next shift.
-        sim.settlements.construction_shift.insert(o.id, (None, target));
+        world
+            .settlements_mut()
+            .construction_shift
+            .insert(id, (None, (x, y)));
     }
 }
 
 // Population can contract below the built footprint. At capacity a recovering
 // town can recycle one of its own disused sites without growing the world.
-fn redevelopment(sim: &Simulation, lineage: &str, kind: BuildingKind) -> Option<usize> {
+fn redevelopment(world: &impl World, lineage: &str, kind: BuildingKind) -> Option<usize> {
     let owner = crate::intern::Sym::existing(lineage)?;
-    let peak = *sim.tribes.recovery_ceiling.get(&owner)?;
-    if !crate::sim::settlements::infrastructure::MILESTONES
+    let peak = world.recovery_goal(owner)?;
+    if !super::infrastructure::MILESTONES
         .iter()
         .any(|&(target, service)| target <= peak && service == kind)
-        || sim
-            .settlements
+        || world
+            .settlements()
             .buildings
             .iter()
             .any(|b| b.owner_lineage == Some(owner) && !b.decorative && b.kind == kind && !b.is_ruined())
     {
         return None;
     }
-    old_ruins(sim)
+    old_ruins(world)
         .into_iter()
         .filter(|&(_, _, index, held)| {
-            let b = &sim.settlements.buildings[index];
+            let b = &world.settlements().buildings[index];
             held == Some(owner)
                 && !b.decorative
                 && b.occupants.is_empty()
@@ -918,24 +915,24 @@ fn redevelopment(sim: &Simulation, lineage: &str, kind: BuildingKind) -> Option<
 }
 
 pub(crate) fn start_building_at_valid_site(
-    sim: &mut Simulation,
+    world: &mut impl World,
     lineage: &str,
     kind: BuildingKind,
     site_x: i32,
     site_y: i32,
 ) -> bool {
-    let capacity = building_capacity(sim);
-    let replace = if construction_capped(sim) {
-        let Some(index) = redevelopment(sim, lineage, kind) else {
+    let capacity = building_capacity(world);
+    let replace = if construction_capped(world) {
+        let Some(index) = redevelopment(world, lineage, kind) else {
             return false;
         };
         Some(index)
     } else {
         None
     };
-    if !construction_site_is_valid(sim, kind, site_x, site_y)
-        || !construction_site_has_reachable_worker(sim, lineage, site_x, site_y)
-        || !construction_cost_available(sim, lineage, kind)
+    if !construction_site_is_valid(world, kind, site_x, site_y)
+        || !construction_site_has_reachable_worker(world, lineage, site_x, site_y)
+        || !construction_cost_available(world, lineage, kind)
     {
         return false;
     }
@@ -943,14 +940,14 @@ pub(crate) fn start_building_at_valid_site(
         let Some(owner) = crate::intern::Sym::existing(lineage) else {
             return false;
         };
-        if !lead_available(sim, owner, site_x, site_y) {
-            if !sim
-                .settlements
+        if !lead_available(world, owner, site_x, site_y) {
+            if !world
+                .settlements()
                 .construction_queue
                 .iter()
                 .any(|r| r.owner == owner && r.kind == kind)
             {
-                sim.settlements.construction_queue.push(WorkRequest {
+                world.settlements_mut().construction_queue.push(WorkRequest {
                     role_town: None,
                     owner,
                     kind,
@@ -962,22 +959,22 @@ pub(crate) fn start_building_at_valid_site(
         }
     }
     if let Some(index) = replace {
-        if !reserve_construction_cost(sim, lineage, kind) {
+        if !reserve_construction_cost(world, lineage, kind) {
             return false;
         }
-        sim.settlements.buildings.remove(index);
+        world.settlements_mut().buildings.remove(index);
     } else {
-        let functional_count = sim
-            .settlements
+        let functional_count = world
+            .settlements()
             .buildings
             .iter()
             .filter(|building| !building.decorative)
             .count();
         if functional_count >= capacity {
-            prune_abandoned_ruins(sim, functional_count - capacity + 1);
+            prune_abandoned_ruins(world, functional_count - capacity + 1);
         }
-        if sim
-            .settlements
+        if world
+            .settlements()
             .buildings
             .iter()
             .filter(|building| !building.decorative)
@@ -986,12 +983,12 @@ pub(crate) fn start_building_at_valid_site(
         {
             return false;
         }
-        if !reserve_construction_cost(sim, lineage, kind) {
+        if !reserve_construction_cost(world, lineage, kind) {
             return false;
         }
     }
     let (site_width, site_height) = kind.footprint();
-    sim.settlements.buildings.retain(|building| {
+    world.settlements_mut().buildings.retain(|building| {
         !building.decorative
             || !building_footprints_overlap(
                 site_x,
@@ -1004,24 +1001,15 @@ pub(crate) fn start_building_at_valid_site(
                 building.footprint().1,
             )
     });
-    let id = sim.settlements.next_building_id;
-    sim.settlements.next_building_id += 1;
-    let mut building = Building::new(
-        id,
-        kind,
-        site_x,
-        site_y,
-        Some(lineage.to_string()),
-        sim.tick_count,
-    );
-    building.town = super::town::parent_for(sim, lineage, site_x, site_y);
-    sim.settlements.buildings.push(building);
-    super::town::connect_frontage(sim, kind, site_x, site_y, lineage);
-    sim.settlements.building_state_revision = sim.settlements.building_state_revision.wrapping_add(1);
-    let cost = project_cost(sim, lineage, kind);
-    push_event(
-        &mut sim.events,
-        sim.tick_count,
+    let id = world.settlements().next_building_id;
+    world.settlements_mut().next_building_id += 1;
+    let mut building = Building::new(id, kind, site_x, site_y, Some(lineage.to_string()), world.now());
+    building.town = super::town::parent_for(world, lineage, site_x, site_y);
+    world.settlements_mut().buildings.push(building);
+    super::town::connect_frontage(world, kind, site_x, site_y, lineage);
+    world.settlements_mut().buildings_changed();
+    let cost = project_cost(world, lineage, kind);
+    world.event(
         "construction_started",
         lineage,
         &format!(
@@ -1041,7 +1029,7 @@ pub(crate) fn start_building_at_valid_site(
 /// materials for a blocked footprint. Validation and worker availability are
 /// therefore checked before the lineage's pooled cost is reserved.
 pub(crate) fn try_start_building_at(
-    sim: &mut Simulation,
+    world: &mut impl World,
     lineage: &str,
     kind: BuildingKind,
     x: i32,
@@ -1051,13 +1039,13 @@ pub(crate) fn try_start_building_at(
         let Some(owner) = crate::intern::Sym::existing(lineage) else {
             return false;
         };
-        let workers = sim
-            .organisms
+        let workers = world
+            .people()
             .iter()
-            .filter(|o| o.lineage_id == owner && can_work_on_construction(o))
+            .filter(|o| o.lineage_id() == owner && can_work_on_construction(*o))
             .count();
-        let pending = sim
-            .settlements
+        let pending = world
+            .settlements()
             .buildings
             .iter()
             .filter(|b| {
@@ -1067,13 +1055,14 @@ pub(crate) fn try_start_building_at(
                     && !is_palisade_piece(b.kind)
             })
             .count();
-        if pending >= workers.div_ceil(6).clamp(1, 3) || !automatic_site_has_clearance(sim, kind, x, y) {
+        if pending >= workers.div_ceil(6).clamp(1, 3) || !automatic_site_has_clearance(world, kind, x, y) {
             return false;
         }
         let (w, h) = kind.footprint();
         if (y..y + i32::from(h)).any(|ty| {
             (x..x + i32::from(w)).any(|tx| {
-                sim.settlements
+                world
+                    .settlements()
                     .towns
                     .iter()
                     .any(|t| t.planned && t.reserves(tx, ty))
@@ -1082,17 +1071,17 @@ pub(crate) fn try_start_building_at(
             return false;
         }
     }
-    start_building_at_valid_site(sim, lineage, kind, x, y)
+    start_building_at_valid_site(world, lineage, kind, x, y)
 }
 
 pub(crate) fn try_start_building(
-    sim: &mut Simulation,
+    world: &mut impl World,
     lineage: &str,
     kind: BuildingKind,
     x: i32,
     y: i32,
 ) -> bool {
-    try_start_building_with(sim, lineage, kind, x, y, &mut FailedSites::default())
+    try_start_building_with(world, lineage, kind, x, y, &mut FailedSites::default())
 }
 
 /// Site searches that came up empty during one lineage's construction pass.
@@ -1128,7 +1117,7 @@ impl FailedSites {
 }
 
 pub(crate) fn try_start_building_with(
-    sim: &mut Simulation,
+    world: &mut impl World,
     lineage: &str,
     kind: BuildingKind,
     x: i32,
@@ -1138,14 +1127,14 @@ pub(crate) fn try_start_building_with(
     // Starting rejects a project the lineage cannot pay for, and the search
     // does not mutate, so checking cost first is the same decision without
     // the scan.
-    if !construction_cost_available(sim, lineage, kind) || failed.covers(kind, x, y) {
+    if !construction_cost_available(world, lineage, kind) || failed.covers(kind, x, y) {
         return false;
     }
-    let Some((site_x, site_y)) = find_construction_site(sim, lineage, kind, x, y) else {
+    let Some((site_x, site_y)) = find_construction_site(world, lineage, kind, x, y) else {
         failed.0.extend(FailedSites::key(kind, x, y));
         return false;
     };
-    let started = start_building_at_valid_site(sim, lineage, kind, site_x, site_y);
+    let started = start_building_at_valid_site(world, lineage, kind, site_x, site_y);
     if started {
         // Starting can prune abandoned ruins and free land.
         failed.0.clear();
@@ -1164,29 +1153,29 @@ pub(crate) const PEOPLE_PER_MANOR: usize = 24;
 /// True when a tribe is rich enough, and large enough, to raise a manor
 /// (the home of its richest families) rather than the houses and huts of
 /// the rest. Poorer tribes keep to the cheaper homes.
-pub(crate) fn wants_manor(sim: &Simulation, lineage: &str, era: Era, population: usize) -> bool {
-    if era < BuildingKind::Manor.era_unlock() || population < PEOPLE_PER_MANOR {
+pub(crate) fn wants_manor(world: &impl World, lineage: &str, era: Age, population: usize) -> bool {
+    if era < BuildingKind::Manor.unlocked_in() || population < PEOPLE_PER_MANOR {
         return false;
     }
-    let (wealth, people) = sim
-        .organisms
+    let (wealth, people) = world
+        .people()
         .iter()
-        .filter(|o| o.alive && o.lineage_id == lineage)
+        .filter(|o| o.alive() && o.lineage_id() == lineage)
         .fold((0u64, 0u64), |(wealth, people), o| {
-            (wealth + u64::from(o.wealth), people + 1)
+            (wealth + u64::from(o.wealth()), people + 1)
         });
     if people == 0 || wealth < people * u64::from(MANOR_WEALTH_PER_PERSON) {
         return false;
     }
     // Manors standing or under way, so projects in progress count toward the limit.
-    let manors = sim
-        .settlements
+    let manors = world
+        .settlements()
         .buildings
         .iter()
         .filter(|b| !b.decorative && !b.is_ruined() && b.kind == BuildingKind::Manor)
         .filter(|b| b.owner_lineage.as_deref() == Some(lineage))
         .count();
-    manors * PEOPLE_PER_MANOR < population && construction_cost_available(sim, lineage, BuildingKind::Manor)
+    manors * PEOPLE_PER_MANOR < population && construction_cost_available(world, lineage, BuildingKind::Manor)
 }
 
 /// A clan too big for one roof: a tribe of the Iron age or later that is at least this many
@@ -1195,24 +1184,21 @@ pub(crate) const LONGHOUSE_SHORTFALL: usize = 4;
 
 /// True when a tribe is short of beds for a whole family and can pay for a longhouse, which
 /// seats eight under one roof (see `BuildingKind::capacity`).
-pub(crate) fn wants_longhouse(sim: &Simulation, lineage: &str, era: Era, population: usize) -> bool {
-    era >= BuildingKind::Longhouse.era_unlock()
-        && population
-            >= crate::sim::settlements::vacancy::housing_capacity(sim, lineage) + LONGHOUSE_SHORTFALL
-        && construction_cost_available(sim, lineage, BuildingKind::Longhouse)
+pub(crate) fn wants_longhouse(world: &impl World, lineage: &str, era: Age, population: usize) -> bool {
+    era >= BuildingKind::Longhouse.unlocked_in()
+        && population >= super::vacancy::housing_capacity(world, lineage) + LONGHOUSE_SHORTFALL
+        && construction_cost_available(world, lineage, BuildingKind::Longhouse)
 }
 
 pub(crate) fn housing_target(
-    sim: &Simulation,
+    world: &impl World,
     lineage: &str,
-    era: Era,
+    era: Age,
     population: usize,
 ) -> Option<BuildingKind> {
     use BuildingKind::*;
     let tribe = crate::intern::Sym::existing(lineage);
-    let capacity: usize = sim
-        .settlements
-        .buildings
+    let capacity: usize = world.settlements().buildings
         .iter()
         .filter(|b| tribe.is_some() && b.owner_lineage == tribe && !b.decorative && !b.is_ruined())
         .filter(|b| {
@@ -1227,28 +1213,28 @@ pub(crate) fn housing_target(
     if capacity >= population {
         return None;
     }
-    if wants_manor(sim, lineage, era, population) {
+    if wants_manor(world, lineage, era, population) {
         return Some(Manor);
     }
-    if wants_longhouse(sim, lineage, era, population) {
+    if wants_longhouse(world, lineage, era, population) {
         return Some(Longhouse);
     }
     [Apartment, TownHouse, House, Hut]
         .into_iter()
-        .find(|kind| era >= kind.era_unlock() && construction_cost_available(sim, lineage, *kind))
+        .find(|kind| era >= kind.unlocked_in() && construction_cost_available(world, lineage, *kind))
 }
 
 /// True when a tribe whose era has houses cannot yet pay for one, so the next
 /// home it raises is a hut (two people) rather than a house (four). The stone
 /// fetch then starts, so the house comes sooner.
-pub(crate) fn home_waits_for_house(sim: &Simulation, lineage: &str, era: Era) -> bool {
+pub(crate) fn home_waits_for_house(world: &impl World, lineage: &str, era: Age) -> bool {
     use BuildingKind::*;
-    if era < House.era_unlock() {
+    if era < House.unlocked_in() {
         return false;
     }
     let other_home_affordable = [Apartment, TownHouse, House]
         .into_iter()
-        .any(|kind| era >= kind.era_unlock() && construction_cost_available(sim, lineage, kind));
+        .any(|kind| era >= kind.unlocked_in() && construction_cost_available(world, lineage, kind));
     !other_home_affordable
 }
 
@@ -1280,10 +1266,11 @@ pub(crate) fn palisade_ring(cx: i32, cy: i32, radius: f32) -> Vec<(i32, i32)> {
 /// The radius a tribe's palisade stands on. A tribe with fences keeps the ring
 /// it has; one without takes the reach of its homes plus a tile, so the wall
 /// stands round the town rather than through it.
-pub(crate) fn palisade_radius(sim: &Simulation, lineage: &str, cx: i32, cy: i32) -> f32 {
+pub(crate) fn palisade_radius(world: &impl World, lineage: &str, cx: i32, cy: i32) -> f32 {
     let dist = |b: &Building| (((b.x - cx).pow(2) + (b.y - cy).pow(2)) as f32).sqrt();
     let owned = || {
-        sim.settlements
+        world
+            .settlements()
             .buildings
             .iter()
             .filter(|b| !b.decorative && b.owner_lineage.as_deref() == Some(lineage))
@@ -1315,15 +1302,15 @@ const PALISADE_TOWERS: usize = 4;
 /// happens to be free. A tribe in the bronze age with stone raises stone walls,
 /// a gate on each road that crosses the ring and a few towers, and upgrades the
 /// fences it already has to walls.
-pub(crate) fn raise_palisade(sim: &mut Simulation, lineage: &str) -> usize {
-    let (cx, cy) = super::town::main_town(sim, lineage)
+pub(crate) fn raise_palisade(world: &mut impl World, lineage: &str) -> usize {
+    let (cx, cy) = super::town::main_town(world, lineage)
         .map(|t| (t.center[0], t.center[1]))
-        .unwrap_or_else(|| lineage_center(sim, lineage));
+        .unwrap_or_else(|| world.lineage_center(lineage));
     if (cx, cy) == (0, 0) {
         return 0;
     }
-    let unfinished = sim
-        .settlements
+    let unfinished = world
+        .settlements()
         .buildings
         .iter()
         .filter(|b| {
@@ -1336,13 +1323,13 @@ pub(crate) fn raise_palisade(sim: &mut Simulation, lineage: &str) -> usize {
         .count();
     // Each settlement used to open six sections even if it had only one
     // builder. Budget against free hands, including ongoing work in the cap.
-    let available = sim
-        .organisms
+    let available = world
+        .people()
         .iter()
         .filter(|o| {
-            o.lineage_id == lineage
-                && can_work_on_construction(o)
-                && !sim.settlements.construction_shift.contains_key(&o.id)
+            o.lineage_id() == lineage
+                && can_work_on_construction(*o)
+                && !world.settlements().construction_shift.contains_key(&o.id())
         })
         .count();
     let budget = available
@@ -1352,17 +1339,17 @@ pub(crate) fn raise_palisade(sim: &mut Simulation, lineage: &str) -> usize {
     if budget == 0 {
         return 0;
     }
-    let radius = palisade_radius(sim, lineage, cx, cy);
+    let radius = palisade_radius(world, lineage, cx, cy);
     let ring = palisade_ring(cx, cy, radius);
-    let stone_walls = lineage_era(sim, lineage) >= BuildingKind::Wall.era_unlock();
+    let stone_walls = world.age(lineage) >= BuildingKind::Wall.unlocked_in();
     let mut started = 0;
     if stone_walls {
-        started += raise_towers(sim, lineage, &ring, budget);
+        started += raise_towers(world, lineage, &ring, budget);
     }
     // Tiles a building covers, looked up once, so a tile a home already holds
     // costs a set lookup rather than a scan of every building.
     let mut covered: HashSet<(i32, i32)> = HashSet::default();
-    for building in sim.settlements.buildings.iter().filter(|b| !b.decorative) {
+    for building in world.settlements().buildings.iter().filter(|b| !b.decorative) {
         let (width, height) = building.footprint();
         for dy in 0..i32::from(height) {
             for dx in 0..i32::from(width) {
@@ -1374,7 +1361,7 @@ pub(crate) fn raise_palisade(sim: &mut Simulation, lineage: &str) -> usize {
         if started >= budget {
             break;
         }
-        let on_road = stone_walls && sim.grid.road_at(x, y) != crate::world::grid::ROAD_NONE;
+        let on_road = stone_walls && world.road_at(x, y) != ROAD_NONE;
         let desired = if on_road {
             BuildingKind::Gate
         } else if stone_walls {
@@ -1383,7 +1370,7 @@ pub(crate) fn raise_palisade(sim: &mut Simulation, lineage: &str) -> usize {
             BuildingKind::Fence
         };
         // Only a finished fence is upgraded: an unfinished one keeps its labour until it stands.
-        let fence = sim.settlements.buildings.iter().position(|b| {
+        let fence = world.settlements().buildings.iter().position(|b| {
             b.kind == BuildingKind::Fence
                 && b.x == x
                 && b.y == y
@@ -1393,19 +1380,19 @@ pub(crate) fn raise_palisade(sim: &mut Simulation, lineage: &str) -> usize {
         if let Some(index) = fence {
             // An old fence becomes stone, once the tribe can pay for the piece.
             if desired != BuildingKind::Fence
-                && construction_cost_available(sim, lineage, desired)
-                && construction_site_has_reachable_worker(sim, lineage, x, y)
+                && construction_cost_available(world, lineage, desired)
+                && construction_site_has_reachable_worker(world, lineage, x, y)
             {
-                sim.settlements.buildings.remove(index);
-                if start_building_at_valid_site(sim, lineage, desired, x, y) {
+                world.settlements_mut().buildings.remove(index);
+                if start_building_at_valid_site(world, lineage, desired, x, y) {
                     started += 1;
                 }
             }
             continue;
         }
         if !covered.contains(&(x, y))
-            && construction_site_is_valid(sim, desired, x, y)
-            && start_building_at_valid_site(sim, lineage, desired, x, y)
+            && construction_site_is_valid(world, desired, x, y)
+            && start_building_at_valid_site(world, lineage, desired, x, y)
         {
             started += 1;
         }
@@ -1415,23 +1402,23 @@ pub(crate) fn raise_palisade(sim: &mut Simulation, lineage: &str) -> usize {
 
 /// Gives a palisade piece's wood and stone back to the tribe's living members, for a piece
 /// abandoned before it stood. Labour was never paid for, so only the materials return.
-fn refund_palisade_piece(sim: &mut Simulation, lineage: &str, kind: BuildingKind) {
-    let cost = project_cost(sim, lineage, kind);
+fn refund_palisade_piece(world: &mut impl World, lineage: &str, kind: BuildingKind) {
+    let cost = project_cost(world, lineage, kind);
     let mut wood_back = u32::from(cost.wood);
     let mut stone_back = u32::from(cost.stone);
-    for org in sim
-        .organisms
+    for org in world
+        .people_mut()
         .iter_mut()
-        .filter(|org| org.alive && org.lineage_id == lineage)
+        .filter(|org| org.alive() && org.lineage_id() == lineage)
     {
         if wood_back == 0 && stone_back == 0 {
             break;
         }
-        let wood = wood_back.min(u32::from(u8::MAX - org.inv_wood));
-        org.inv_wood += wood as u8;
+        let wood = wood_back.min(u32::from(u8::MAX - org.inv_wood()));
+        org.add_wood(wood as u8);
         wood_back -= wood;
-        let stone = stone_back.min(u32::from(u8::MAX - org.inv_stone));
-        org.inv_stone += stone as u8;
+        let stone = stone_back.min(u32::from(u8::MAX - org.inv_stone()));
+        org.add_stone(stone as u8);
         stone_back -= stone;
     }
 }
@@ -1439,10 +1426,10 @@ fn refund_palisade_piece(sim: &mut Simulation, lineage: &str, kind: BuildingKind
 /// Abandons palisade pieces, of every tribe, that stood unfinished for `PALISADE_STALL_TICKS`,
 /// refunding their materials. A piece no builder reached would otherwise hold one of its tribe's
 /// few palisade slots for ever.
-fn abandon_stalled_palisade(sim: &mut Simulation) {
-    let now = sim.tick_count;
-    let stalled: Vec<(usize, String, BuildingKind)> = sim
-        .settlements
+fn abandon_stalled_palisade(world: &mut impl World) {
+    let now = world.now();
+    let stalled: Vec<(usize, String, BuildingKind)> = world
+        .settlements()
         .buildings
         .iter()
         .enumerate()
@@ -1456,11 +1443,11 @@ fn abandon_stalled_palisade(sim: &mut Simulation) {
         .filter_map(|(index, b)| Some((index, b.owner_lineage.map(String::from)?, b.kind)))
         .collect();
     for (index, lineage, kind) in stalled.iter().rev() {
-        refund_palisade_piece(sim, lineage, *kind);
-        sim.settlements.buildings.remove(*index);
+        refund_palisade_piece(world, lineage, *kind);
+        world.settlements_mut().buildings.remove(*index);
     }
     if !stalled.is_empty() {
-        sim.settlements.building_state_revision = sim.settlements.building_state_revision.wrapping_add(1);
+        world.settlements_mut().buildings_changed();
     }
 }
 
@@ -1468,9 +1455,9 @@ fn abandon_stalled_palisade(sim: &mut Simulation) {
 /// no tower near it, and returns how many it started. A tower is two tiles
 /// square, so the fences, walls and gates its footprint holds give way to it
 /// once the tribe can pay for the tower.
-fn raise_towers(sim: &mut Simulation, lineage: &str, ring: &[(i32, i32)], budget: usize) -> usize {
-    let standing = sim
-        .settlements
+fn raise_towers(world: &mut impl World, lineage: &str, ring: &[(i32, i32)], budget: usize) -> usize {
+    let standing = world
+        .settlements()
         .buildings
         .iter()
         .filter(|b| {
@@ -1492,27 +1479,25 @@ fn raise_towers(sim: &mut Simulation, lineage: &str, ring: &[(i32, i32)], budget
         let (x, y) = (0..ring.len())
             .map(|k| ring[(base + k) % ring.len()])
             .find(|&(x, y)| {
-                (0..i32::from(tower_h)).all(|dy| {
-                    (0..i32::from(tower_w))
-                        .all(|dx| sim.grid.road_at(x + dx, y + dy) == crate::world::grid::ROAD_NONE)
-                })
+                (0..i32::from(tower_h))
+                    .all(|dy| (0..i32::from(tower_w)).all(|dx| world.road_at(x + dx, y + dy) == ROAD_NONE))
             })
             .unwrap_or(ring[base]);
-        let towered = sim.settlements.buildings.iter().any(|b| {
+        let towered = world.settlements().buildings.iter().any(|b| {
             b.kind == BuildingKind::Tower
                 && b.owner_lineage.as_deref() == Some(lineage)
                 && (b.x - x).abs() <= 3
                 && (b.y - y).abs() <= 3
         });
         if towered
-            || !construction_cost_available(sim, lineage, BuildingKind::Tower)
-            || !construction_site_has_reachable_worker(sim, lineage, x, y)
+            || !construction_cost_available(world, lineage, BuildingKind::Tower)
+            || !construction_site_has_reachable_worker(world, lineage, x, y)
         {
             continue;
         }
         let (width, height) = BuildingKind::Tower.footprint();
-        let blockers: Vec<usize> = sim
-            .settlements
+        let blockers: Vec<usize> = world
+            .settlements()
             .buildings
             .iter()
             .enumerate()
@@ -1526,18 +1511,19 @@ fn raise_towers(sim: &mut Simulation, lineage: &str, ring: &[(i32, i32)], budget
             .collect();
         // A piece already under way keeps its labour: the tower waits for a point it can take.
         if blockers.iter().any(|&i| {
-            sim.settlements.buildings[i].condition > 0.0 && !sim.settlements.buildings[i].is_complete()
+            world.settlements().buildings[i].condition > 0.0
+                && !world.settlements().buildings[i].is_complete()
         }) {
             continue;
         }
         for &index in blockers.iter().rev() {
-            let piece = sim.settlements.buildings[index].kind;
-            if !sim.settlements.buildings[index].is_complete() {
-                refund_palisade_piece(sim, lineage, piece);
+            let piece = world.settlements().buildings[index].kind;
+            if !world.settlements().buildings[index].is_complete() {
+                refund_palisade_piece(world, lineage, piece);
             }
-            sim.settlements.buildings.remove(index);
+            world.settlements_mut().buildings.remove(index);
         }
-        if start_building_at_valid_site(sim, lineage, BuildingKind::Tower, x, y) {
+        if start_building_at_valid_site(world, lineage, BuildingKind::Tower, x, y) {
             started += 1;
         }
     }
@@ -1547,18 +1533,18 @@ fn raise_towers(sim: &mut Simulation, lineage: &str, ring: &[(i32, i32)], budget
 /// Starts the craft or civic building a tribe lacks most, outside the project limit, when the
 /// limit is full of other sites. Only when no craft or civic project of the tribe is already
 /// waiting (see `civic_project_first`), so the slot is not stacked. Returns true if one started.
-fn start_lacking_craft_outside_limit(sim: &mut Simulation, lineage: &str, era: Era, pop: usize) -> bool {
-    if civic_project_first(sim, lineage) {
+fn start_lacking_craft_outside_limit(world: &mut impl World, lineage: &str, era: Age, pop: usize) -> bool {
+    if civic_project_first(world, lineage) {
         return false;
     }
     let tribe = crate::intern::Sym::existing(lineage);
-    let agriculture = sim
-        .organisms
+    let agriculture = world
+        .people()
         .iter()
-        .any(|o| o.alive && Some(o.lineage_id) == tribe && o.knowledge.discoveries().contains("agriculture"));
+        .any(|o| o.alive() && Some(o.lineage_id()) == tribe && o.knows("agriculture"));
     let mut craft_held: HashMap<BuildingKind, usize> = HashMap::default();
-    for b in sim
-        .settlements
+    for b in world
+        .settlements()
         .buildings
         .iter()
         .filter(|b| tribe.is_some() && b.owner_lineage == tribe && !b.decorative && !b.is_ruined())
@@ -1569,13 +1555,13 @@ fn start_lacking_craft_outside_limit(sim: &mut Simulation, lineage: &str, era: E
     while let Some(kind) = most_lacking_craft(era, pop, agriculture, &craft_held, &considered) {
         considered.insert(kind);
         // Markets keep their own path (the town's market on its plaza), so they are not taken here.
-        if kind == BuildingKind::Market || !construction_cost_available(sim, lineage, kind) {
+        if kind == BuildingKind::Market || !construction_cost_available(world, lineage, kind) {
             continue;
         }
         // On the town's plaza corners only: a craft raised at the tribe's centre pulls its people
         // into one knot, and a town without a plaza has no corner to give it.
-        for (cx, cy) in super::town::civic_anchors(sim, lineage, kind) {
-            if try_start_building_with(sim, lineage, kind, cx, cy, &mut FailedSites::default()) {
+        for (cx, cy) in super::town::civic_anchors(world, lineage, kind) {
+            if try_start_building_with(world, lineage, kind, cx, cy, &mut FailedSites::default()) {
                 return true;
             }
         }
@@ -1589,13 +1575,8 @@ pub(crate) const WAR_MEMORY_TICKS: u64 = 600;
 
 /// True while a battle a tribe takes part in is being fought, or ended within
 /// `WAR_MEMORY_TICKS`.
-pub(crate) fn at_war(sim: &Simulation, lineage: &str) -> bool {
-    sim.war.battles().iter().any(|battle| {
-        let last_fought = battle.ended_tick.unwrap_or(sim.tick_count);
-        last_fought + WAR_MEMORY_TICKS >= sim.tick_count
-            && (battle.attackers.iter().any(|l| l == lineage)
-                || battle.defenders.iter().any(|l| l == lineage))
-    })
+pub(crate) fn at_war(world: &impl World, lineage: &str) -> bool {
+    world.fought_within(lineage, WAR_MEMORY_TICKS)
 }
 
 type Hands = HashMap<crate::intern::Sym, Vec<(f32, f32)>>;
@@ -1607,10 +1588,10 @@ thread_local! {
 /// A stalled job returns unused materials after three planning passes. A
 /// market may have been commissioned before the owner's era changed, so
 /// never refund more than the cheaper stall. Wages already paid stay spent.
-fn clear_abandoned_sites(sim: &mut Simulation) {
-    let now = sim.tick_count;
+fn clear_abandoned_sites(world: &mut impl World) {
+    let now = world.now();
     let mut refunds = Vec::new();
-    sim.settlements.buildings.retain(|b| {
+    world.settlements_mut().buildings.retain(|b| {
         if b.decorative
             || b.is_complete()
             || b.is_ruined()
@@ -1634,21 +1615,22 @@ fn clear_abandoned_sites(sim: &mut Simulation) {
         false
     });
     if !refunds.is_empty() {
-        sim.settlements.building_state_revision = sim.settlements.building_state_revision.wrapping_add(1);
+        world.settlements_mut().buildings_changed();
     }
     for (owner, id, mut wood, mut stone) in refunds {
-        sim.settlements
+        world
+            .settlements_mut()
             .construction_shift
             .retain(|_, (site, _)| *site != Some(id));
-        for o in sim
-            .organisms
+        for o in world
+            .people_mut()
             .iter_mut()
-            .filter(|o| o.alive && o.lineage_id == owner)
+            .filter(|o| o.alive() && o.lineage_id() == owner)
         {
-            let w = wood.min(u32::from(u8::MAX - o.inv_wood));
-            let s = stone.min(u32::from(u8::MAX - o.inv_stone));
-            o.inv_wood += w as u8;
-            o.inv_stone += s as u8;
+            let w = wood.min(u32::from(u8::MAX - o.inv_wood()));
+            let s = stone.min(u32::from(u8::MAX - o.inv_stone()));
+            o.add_wood(w as u8);
+            o.add_stone(s as u8);
             wood -= w;
             stone -= s;
             if wood + stone == 0 {
@@ -1658,24 +1640,27 @@ fn clear_abandoned_sites(sim: &mut Simulation) {
     }
 }
 
-pub(crate) fn tick_buildings_construct(sim: &mut Simulation) {
-    sim.settlements.construction_queue.clear();
-    clear_abandoned_sites(sim);
+pub(crate) fn tick_buildings_construct(world: &mut impl World) {
+    world.settlements_mut().construction_queue.clear();
+    clear_abandoned_sites(world);
     let mut hands = Hands::default();
-    for org in sim.organisms.iter().filter(|org| can_work_on_construction(org)) {
-        hands.entry(org.lineage_id).or_default().push((org.x, org.y));
+    for org in world.people().iter().filter(|org| can_work_on_construction(*org)) {
+        hands
+            .entry(org.lineage_id())
+            .or_default()
+            .push((org.x(), org.y()));
     }
     HANDS.set(Some(hands));
-    crate::sim::settlements::vacancy::with_one_census(sim, construct_buildings);
+    super::vacancy::with_one_census(world, construct_buildings);
     HANDS.set(None);
 }
 
-fn construct_buildings(sim: &mut Simulation) {
-    let capacity = building_capacity(sim);
-    super::town::tick_towns(sim);
-    abandon_stalled_palisade(sim);
-    let functional_count = sim
-        .settlements
+fn construct_buildings(world: &mut impl World) {
+    let capacity = building_capacity(world);
+    super::town::tick_towns(world);
+    abandon_stalled_palisade(world);
+    let functional_count = world
+        .settlements()
         .buildings
         .iter()
         .filter(|building| !building.decorative)
@@ -1683,7 +1668,7 @@ fn construct_buildings(sim: &mut Simulation) {
     let mut functional_slots = capacity.saturating_sub(functional_count);
     if functional_slots == 0 {
         let needed = functional_count - capacity + 1;
-        if !fewer_abandoned_ruins_than(sim, needed) {
+        if !fewer_abandoned_ruins_than(world, needed) {
             // Reserve one logical slot. The selected project will perform the
             // actual eviction only after its site, worker, and pooled cost all
             // pass non-mutating validation.
@@ -1692,24 +1677,24 @@ fn construct_buildings(sim: &mut Simulation) {
     }
     if functional_slots == 0 {
         // No general building budget. Only attempt a one-for-one replacement.
-        let mut owners: Vec<_> = sim.tribes.recovery_ceiling.keys().copied().collect();
+        let mut owners = world.recovering();
         owners.sort_by(|a, b| a.as_str().cmp(b.as_str()));
         for owner in owners {
             let lid = owner.as_str();
-            let era = lineage_era(sim, lid);
-            if lineage_pop(sim, lid) < 3 {
+            let era = world.age(lid);
+            if world.population(lid) < 3 {
                 continue;
             }
-            for &(target, kind) in crate::sim::settlements::infrastructure::MILESTONES {
-                if target > era.advance().unwrap_or(era) {
+            for &(target, kind) in super::infrastructure::MILESTONES {
+                if target > era.next() {
                     break;
                 }
-                if era < kind.era_unlock() || redevelopment(sim, lid, kind).is_none() {
+                if era < kind.unlocked_in() || redevelopment(world, lid, kind).is_none() {
                     continue;
                 }
                 let mut failed = FailedSites::default();
-                if try_start_in_town(sim, lid, kind, &mut failed)
-                    || try_another_district(sim, lid, kind, &mut failed)
+                if try_start_in_town(world, lid, kind, &mut failed)
+                    || try_another_district(world, lid, kind, &mut failed)
                 {
                     return;
                 }
@@ -1722,11 +1707,11 @@ fn construct_buildings(sim: &mut Simulation) {
     // `HashSet` order decided *which* lineage got the hospital. `std`
     // HashSet is randomly seeded per process, which broke seed
     // reproducibility.
-    let mut alive_lineages: Vec<String> = sim
-        .organisms
+    let mut alive_lineages: Vec<String> = world
+        .people()
         .iter()
-        .filter(|o| o.alive)
-        .map(|o| o.lineage_id.to_string())
+        .filter(|o| o.alive())
+        .map(|o| o.lineage_id().to_string())
         .collect();
     alive_lineages.sort();
     alive_lineages.dedup();
@@ -1737,15 +1722,15 @@ fn construct_buildings(sim: &mut Simulation) {
         let Some(tribe) = crate::intern::Sym::existing(&lid) else {
             continue;
         };
-        let era = lineage_era(sim, &lid);
-        let pop = lineage_pop(sim, &lid);
+        let era = world.age(&lid);
+        let pop = world.population(&lid);
         if pop < 3 {
             continue;
         }
         // A tribe at war raises its palisade before anything else, outside the
         // project limit: fences are cheap and a battle's defence bonus counts them.
-        if functional_slots > 0 && at_war(sim, &lid) {
-            functional_slots = functional_slots.saturating_sub(raise_palisade(sim, &lid));
+        if functional_slots > 0 && at_war(world, &lid) {
+            functional_slots = functional_slots.saturating_sub(raise_palisade(world, &lid));
         }
         // Finish a manageable number of projects before reserving more land
         // and materials. Children and exhausted residents are not a workforce.
@@ -1756,11 +1741,11 @@ fn construct_buildings(sim: &mut Simulation) {
                 .unwrap_or(0)
         });
         let project_limit = workers.div_ceil(6).clamp(1, 3);
-        relocate_stalled_projects(sim, &lid);
+        relocate_stalled_projects(world, &lid);
         // Palisade pieces have their own small batch (PALISADE_ACTIVE_PIECES), so an unfinished
         // wall does not use up a project slot and stop the tribe's homes and workshops.
-        let pending = sim
-            .settlements
+        let pending = world
+            .settlements()
             .buildings
             .iter()
             .filter(|b| {
@@ -1775,39 +1760,38 @@ fn construct_buildings(sim: &mut Simulation) {
         // not keep a tribe from the schools its sciences depend on, so the next
         // research building is started even when the town is busy.
         if workers > 0 && functional_slots > 0 {
-            let owned: HashSet<BuildingKind> = sim
-                .settlements
+            let owned: HashSet<BuildingKind> = world
+                .settlements()
                 .buildings
                 .iter()
                 .filter(|b| !b.decorative && !b.is_ruined() && b.owner_lineage == Some(tribe))
                 .map(|b| b.kind)
                 .collect();
-            let milestone = crate::sim::settlements::infrastructure::MILESTONES
+            let milestone = super::infrastructure::MILESTONES
                 .iter()
                 .find(|&&(target, kind)| {
-                    target <= era.advance().unwrap_or(era)
-                        && era >= kind.era_unlock()
-                        && !owned.contains(&kind)
+                    target <= era.next() && era >= kind.unlocked_in() && !owned.contains(&kind)
                 })
                 .map(|&(_, kind)| kind);
             if let Some(kind) = milestone {
-                if lineage_stone(sim, &lid) < u32::from(project_cost(sim, &lid, kind).stone) {
-                    for o in sim
-                        .organisms
+                if lineage_stone(world, &lid) < u32::from(project_cost(world, &lid, kind).stone) {
+                    let until = world.now() + BUILD_PASS_TICKS;
+                    for o in world
+                        .people_mut()
                         .iter_mut()
-                        .filter(|o| o.alive && o.lineage_id == tribe)
+                        .filter(|o| o.alive() && o.lineage_id() == tribe)
                     {
-                        o.fetch_stone_until = sim.tick_count + BUILD_PASS_TICKS;
+                        o.fetch_stone_until(until);
                     }
                 }
             }
             if let Some(kind) =
-                milestone.or_else(|| research_target(era, pop, sim.population_limit(), &owned))
+                milestone.or_else(|| research_target(era, pop, world.population_limit(), &owned))
             {
                 let mut failed_sites = FailedSites::default();
-                if crate::sim::settlements::vacancy::take_over_empty(sim, &lid, kind)
-                    || try_start_in_town(sim, &lid, kind, &mut failed_sites)
-                    || (milestone.is_some() && try_another_district(sim, &lid, kind, &mut failed_sites))
+                if super::vacancy::take_over_empty(world, &lid, kind)
+                    || try_start_in_town(world, &lid, kind, &mut failed_sites)
+                    || (milestone.is_some() && try_another_district(world, &lid, kind, &mut failed_sites))
                 {
                     functional_slots -= 1;
                     continue;
@@ -1816,12 +1800,12 @@ fn construct_buildings(sim: &mut Simulation) {
         }
         // A town's market goes ahead of the project queue, so a town busy with homes
         // still raises the market on its plaza. Its people fetch the stone while they wait.
-        if super::town::town_market_wanted(sim, &lid, era, pop) {
-            if workers > 0 && functional_slots > 0 && super::town::town_market_due(sim, &lid, era, pop) {
-                let anchors = super::town::civic_anchors(sim, &lid, BuildingKind::Market);
+        if super::town::town_market_wanted(world, &lid, era, pop) {
+            if workers > 0 && functional_slots > 0 && super::town::town_market_due(world, &lid, era, pop) {
+                let anchors = super::town::civic_anchors(world, &lid, BuildingKind::Market);
                 for (cx, cy) in anchors {
                     if try_start_building_with(
-                        sim,
+                        world,
                         &lid,
                         BuildingKind::Market,
                         cx,
@@ -1833,14 +1817,14 @@ fn construct_buildings(sim: &mut Simulation) {
                     }
                 }
             }
-            if lineage_stone(sim, &lid) < u32::from(project_cost(sim, &lid, BuildingKind::Market).stone) {
-                let until = sim.tick_count + BUILD_PASS_TICKS;
-                for org in sim
-                    .organisms
+            if lineage_stone(world, &lid) < u32::from(project_cost(world, &lid, BuildingKind::Market).stone) {
+                let until = world.now() + BUILD_PASS_TICKS;
+                for org in world
+                    .people_mut()
                     .iter_mut()
-                    .filter(|org| org.alive && org.lineage_id == tribe)
+                    .filter(|org| org.alive() && org.lineage_id() == tribe)
                 {
-                    org.fetch_stone_until = until;
+                    org.fetch_stone_until(until);
                 }
             }
         }
@@ -1849,15 +1833,15 @@ fn construct_buildings(sim: &mut Simulation) {
         if workers > 0
             && functional_slots > 0
             && available_projects == 0
-            && start_lacking_craft_outside_limit(sim, &lid, era, pop)
+            && start_lacking_craft_outside_limit(world, &lid, era, pop)
         {
             functional_slots -= 1;
         }
         // A town's fountain goes in the middle of its plaza from the classical age. It is cheap
         // (one stone), so it does not take a project slot.
         if workers > 0 && functional_slots > 0 {
-            if let Some((fx, fy)) = super::town::town_fountain_site(sim, &lid, era) {
-                if start_building_at_valid_site(sim, &lid, BuildingKind::Fountain, fx, fy) {
+            if let Some((fx, fy)) = super::town::town_fountain_site(world, &lid, era) {
+                if start_building_at_valid_site(world, &lid, BuildingKind::Fountain, fx, fy) {
                     functional_slots -= 1;
                 }
             }
@@ -1873,8 +1857,8 @@ fn construct_buildings(sim: &mut Simulation) {
             1
         };
         let mut failed_sites = FailedSites::default();
-        let mut existing: HashSet<BuildingKind> = sim
-            .settlements
+        let mut existing: HashSet<BuildingKind> = world
+            .settlements()
             .buildings
             .iter()
             .filter(|b| !b.decorative && b.owner_lineage == Some(tribe))
@@ -1883,29 +1867,29 @@ fn construct_buildings(sim: &mut Simulation) {
         // Held and reserved craft or civic buildings, standing or not: a
         // project under way already counts toward what the tribe has.
         let mut craft_held: HashMap<BuildingKind, usize> = HashMap::default();
-        for b in sim
-            .settlements
+        for b in world
+            .settlements()
             .buildings
             .iter()
             .filter(|b| !b.decorative && !b.is_ruined() && b.owner_lineage == Some(tribe))
         {
             *craft_held.entry(b.kind).or_insert(0) += 1;
         }
-        let agriculture = sim
-            .organisms
+        let agriculture = world
+            .people()
             .iter()
-            .any(|o| o.alive && o.lineage_id == tribe && o.knowledge.discoveries().contains("agriculture"));
-        let needs = Needs::of(sim, &lid, agriculture);
+            .any(|o| o.alive() && o.lineage_id() == tribe && o.knows("agriculture"));
+        let needs = Needs::of(world, &lid, agriculture);
         // Set when a craft or civic project the tribe wants waits on stone it
         // does not hold. The lineage's people then fetch stone for the next pass.
         // A tribe waiting on stone for its next house fetches it too.
-        let mut stone_short = home_waits_for_house(sim, &lid, era)
-            && lineage_stone(sim, &lid) < u32::from(BuildingKind::House.construction_cost().stone);
+        let mut stone_short = home_waits_for_house(world, &lid, era)
+            && lineage_stone(world, &lid) < u32::from(BuildingKind::House.construction_cost().stone);
         // A growing tribe is always a few homes short, so housing would take
         // every pass. After a home, the next pass goes to the craft or civic
         // building the tribe lacks, whenever it can pay for one.
-        let newest_is_home = sim
-            .settlements
+        let newest_is_home = world
+            .settlements()
             .buildings
             .iter()
             .filter(|b| !b.decorative && b.owner_lineage == Some(tribe))
@@ -1928,24 +1912,24 @@ fn construct_buildings(sim: &mut Simulation) {
             let mut started = None;
             // A started market, temple or other craft and civic project is finished before
             // a new home is begun (see `civic_project_first`).
-            let civic_first = civic_project_first(sim, &lid);
+            let civic_first = civic_project_first(world, &lid);
             if project_index == 0 {
                 // A tribe of six raises its workshop before its next home: craft
                 // work needs one, and housing would otherwise always come first.
                 if let Some(kind) = first_workshop_target(era, pop, &existing) {
-                    if try_start_in_town(sim, &lid, kind, &mut failed_sites) {
+                    if try_start_in_town(world, &lid, kind, &mut failed_sites) {
                         started = Some(kind);
                     }
                 }
                 let craft_turn = newest_is_home
                     && most_lacking_craft(era, pop, agriculture, &craft_held, &considered)
-                        .is_some_and(|kind| construction_cost_available(sim, &lid, kind));
-                if let Some(kind) = housing_target(sim, &lid, era, pop)
+                        .is_some_and(|kind| construction_cost_available(world, &lid, kind));
+                if let Some(kind) = housing_target(world, &lid, era, pop)
                     .filter(|_| started.is_none() && !craft_turn && !civic_first)
                 {
                     // Move into a home a vanished tribe left before raising one.
-                    if !crate::sim::settlements::vacancy::move_into_empty_home(sim, &lid)
-                        && try_start_in_town(sim, &lid, kind, &mut failed_sites)
+                    if !super::vacancy::move_into_empty_home(world, &lid)
+                        && try_start_in_town(world, &lid, kind, &mut failed_sites)
                     {
                         started = Some(kind);
                     }
@@ -1953,31 +1937,32 @@ fn construct_buildings(sim: &mut Simulation) {
             }
             // A devout tribe honours the gods who answered it before anything else.
             if started.is_none() {
-                if let Some(kind) = devout_target(sim, &lid, era, pop, &considered) {
+                if let Some(kind) = devout_target(world, &lid, era, pop, &considered) {
                     considered.insert(kind);
-                    if crate::sim::settlements::vacancy::take_over_empty(sim, &lid, kind)
-                        || try_start_in_town(sim, &lid, kind, &mut failed_sites)
+                    if super::vacancy::take_over_empty(world, &lid, kind)
+                        || try_start_in_town(world, &lid, kind, &mut failed_sites)
                     {
                         started = Some(kind);
                     }
                 }
             }
             if started.is_none() && project_index == 0 {
-                for (index, kind) in super::town::role_targets(sim, &lid, era, agriculture)
+                for (index, kind) in super::town::role_targets(world, &lid, era, agriculture)
                     .into_iter()
                     .take(ROLE_TRIES)
                 {
-                    if try_start_in_town_at(sim, &lid, kind, Some(index), &mut failed_sites) {
-                        sim.war.record(Exchange::RoleBuildings);
+                    let town = world.settlements().towns[index].id;
+                    if try_start_in_town_at(world, &lid, kind, Some(index), &mut failed_sites) {
+                        world.count_role_building();
                         started = Some(kind);
                         break;
-                    } else if let Some(r) = sim
-                        .settlements
+                    } else if let Some(r) = world
+                        .settlements_mut()
                         .construction_queue
                         .iter_mut()
                         .find(|r| r.owner == tribe && r.kind == kind)
                     {
-                        r.role_town = Some(sim.settlements.towns[index].id);
+                        r.role_town = Some(town);
                         break;
                     }
                 }
@@ -1987,9 +1972,9 @@ fn construct_buildings(sim: &mut Simulation) {
                 // the rest of the wishlist; a project it cannot pay for yet
                 // leaves the stone it needs on the lineage's wants.
                 let craft = most_lacking_craft(era, pop, agriculture, &craft_held, &considered);
-                let Some(kind) = craft
-                    .or_else(|| next_needed_building(era, pop, sim.population_limit(), &considered, &needs))
-                else {
+                let Some(kind) = craft.or_else(|| {
+                    next_needed_building(era, pop, world.population_limit(), &considered, &needs)
+                }) else {
                     break;
                 };
                 if civic_first && is_home_kind(kind) {
@@ -1997,22 +1982,22 @@ fn construct_buildings(sim: &mut Simulation) {
                     continue;
                 }
                 if craft == Some(kind)
-                    && !construction_cost_available(sim, &lid, kind)
-                    && u32::from(project_cost(sim, &lid, kind).stone) > lineage_stone(sim, &lid)
+                    && !construction_cost_available(world, &lid, kind)
+                    && u32::from(project_cost(world, &lid, kind).stone) > lineage_stone(world, &lid)
                 {
                     stone_short = true;
                 }
                 // Existing civic projects retain their era and population gates.
                 considered.insert(kind);
                 // A vanished tribe's empty hall nearby serves as well as a new one.
-                if crate::sim::settlements::vacancy::take_over_empty(sim, &lid, kind) {
+                if super::vacancy::take_over_empty(world, &lid, kind) {
                     started = Some(kind);
                     break;
                 }
-                if lineage_center(sim, &lid) == (0, 0) {
+                if world.lineage_center(&lid) == (0, 0) {
                     break;
                 }
-                if try_start_in_town(sim, &lid, kind, &mut failed_sites) {
+                if try_start_in_town(world, &lid, kind, &mut failed_sites) {
                     started = Some(kind);
                     break;
                 }
@@ -2025,25 +2010,26 @@ fn construct_buildings(sim: &mut Simulation) {
             functional_slots -= 1;
         }
         if stone_short {
-            let until = sim.tick_count + BUILD_PASS_TICKS;
-            for org in sim
-                .organisms
+            let until = world.now() + BUILD_PASS_TICKS;
+            for org in world
+                .people_mut()
                 .iter_mut()
-                .filter(|org| org.alive && org.lineage_id == tribe)
+                .filter(|org| org.alive() && org.lineage_id() == tribe)
             {
-                org.fetch_stone_until = until;
+                org.fetch_stone_until(until);
             }
         }
     }
-    cap_buildings(sim);
+    cap_buildings(world);
 }
 
 /// Stone held across a lineage's living members, the pool construction draws on.
-pub(crate) fn lineage_stone(sim: &Simulation, lineage: &str) -> u32 {
-    sim.organisms
+pub(crate) fn lineage_stone(world: &impl World, lineage: &str) -> u32 {
+    world
+        .people()
         .iter()
-        .filter(|org| org.alive && org.lineage_id == lineage)
-        .map(|org| u32::from(org.inv_stone))
+        .filter(|org| org.alive() && org.lineage_id() == lineage)
+        .map(|org| u32::from(org.inv_stone()))
         .sum()
 }
 
@@ -2057,9 +2043,10 @@ pub(crate) fn is_wonder(kind: BuildingKind) -> bool {
 
 type OldRuin = (u64, u32, usize, Option<crate::intern::Sym>);
 
-fn old_ruins(sim: &Simulation) -> Vec<OldRuin> {
-    let now = sim.tick_count;
-    sim.settlements
+fn old_ruins(world: &impl World) -> Vec<OldRuin> {
+    let now = world.now();
+    world
+        .settlements()
         .buildings
         .iter()
         .enumerate()
@@ -2085,8 +2072,8 @@ fn old_ruins(sim: &Simulation) -> Vec<OldRuin> {
         .collect()
 }
 
-pub(crate) fn fewer_abandoned_ruins_than(sim: &Simulation, need: usize) -> bool {
-    let old_ruins = old_ruins(sim);
+pub(crate) fn fewer_abandoned_ruins_than(world: &impl World, need: usize) -> bool {
+    let old_ruins = old_ruins(world);
     if old_ruins.len() < need {
         return true;
     }
@@ -2108,14 +2095,17 @@ pub(crate) fn fewer_abandoned_ruins_than(sim: &Simulation, need: usize) -> bool 
     let mut pending = owners
         .iter()
         .fold(0u64, |bits, (owner, _)| bits | owner.bloom_bit());
-    for organism in sim.organisms.iter().filter(|organism| organism.alive) {
+    for organism in world.people().iter().filter(|organism| organism.alive()) {
         if owners.is_empty() {
             break;
         }
-        if pending & organism.lineage_id.bloom_bit() == 0 {
+        if pending & organism.lineage_id().bloom_bit() == 0 {
             continue;
         }
-        if let Some(at) = owners.iter().position(|(owner, _)| *owner == organism.lineage_id) {
+        if let Some(at) = owners
+            .iter()
+            .position(|(owner, _)| *owner == organism.lineage_id())
+        {
             left -= owners.swap_remove(at).1;
             if left < need {
                 return true;
@@ -2128,8 +2118,8 @@ pub(crate) fn fewer_abandoned_ruins_than(sim: &Simulation, need: usize) -> bool 
     left < need
 }
 
-pub(crate) fn abandoned_ruin_candidates(sim: &Simulation) -> Vec<(u64, u32, usize)> {
-    let old_ruins = old_ruins(sim);
+pub(crate) fn abandoned_ruin_candidates(world: &impl World) -> Vec<(u64, u32, usize)> {
+    let old_ruins = old_ruins(world);
     if old_ruins.is_empty() {
         return Vec::new();
     }
@@ -2149,16 +2139,16 @@ pub(crate) fn abandoned_ruin_candidates(sim: &Simulation) -> Vec<(u64, u32, usiz
             .fold(0u64, |bits, (owner, _)| bits | owner.bloom_bit())
     };
     let mut pending = unseen_bits(&owners);
-    for organism in sim.organisms.iter().filter(|organism| organism.alive) {
+    for organism in world.people().iter().filter(|organism| organism.alive()) {
         if unseen == 0 {
             break;
         }
-        if pending & organism.lineage_id.bloom_bit() == 0 {
+        if pending & organism.lineage_id().bloom_bit() == 0 {
             continue;
         }
         if let Some(entry) = owners
             .iter_mut()
-            .find(|(owner, seen)| !*seen && *owner == organism.lineage_id)
+            .find(|(owner, seen)| !*seen && *owner == organism.lineage_id())
         {
             entry.1 = true;
             unseen -= 1;
@@ -2176,41 +2166,45 @@ pub(crate) fn abandoned_ruin_candidates(sim: &Simulation) -> Vec<(u64, u32, usiz
     candidates
 }
 
-pub(crate) fn prune_abandoned_ruins(sim: &mut Simulation, limit: usize) -> usize {
+pub(crate) fn prune_abandoned_ruins(world: &mut impl World, limit: usize) -> usize {
     if limit == 0 {
         return 0;
     }
-    let remove_indices: HashSet<usize> = abandoned_ruin_candidates(sim)
+    let remove_indices: HashSet<usize> = abandoned_ruin_candidates(world)
         .into_iter()
         .take(limit)
         .map(|(_, _, index)| index)
         .collect();
-    let initial_len = sim.settlements.buildings.len();
+    let initial_len = world.settlements().buildings.len();
     let mut index = 0usize;
-    sim.settlements.buildings.retain(|_| {
+    world.settlements_mut().buildings.retain(|_| {
         let keep = !remove_indices.contains(&index);
         index += 1;
         keep
     });
-    let removed = initial_len.saturating_sub(sim.settlements.buildings.len());
+    let removed = initial_len.saturating_sub(world.settlements().buildings.len());
     if removed > 0 {
-        sim.settlements.building_state_revision = sim.settlements.building_state_revision.wrapping_add(1);
+        world.settlements_mut().buildings_changed();
     }
     removed
 }
 
-pub(crate) fn cap_buildings(sim: &mut Simulation) {
-    let capacity = building_capacity(sim);
-    let mut excess = sim.settlements.buildings.len().saturating_sub(BUILDINGS_SOFT_CAP);
+pub(crate) fn cap_buildings(world: &mut impl World) {
+    let capacity = building_capacity(world);
+    let mut excess = world
+        .settlements()
+        .buildings
+        .len()
+        .saturating_sub(BUILDINGS_SOFT_CAP);
     if excess == 0 {
         return;
     }
-    let initial_len = sim.settlements.buildings.len();
+    let initial_len = world.settlements().buildings.len();
 
     // Ambient props are disposable rendering detail. Functional buildings
     // and wonders represent civilization progress, so a busy old world must
     // never silently erase them just because newer scenery was scattered.
-    sim.settlements.buildings.retain(|building| {
+    world.settlements_mut().buildings.retain(|building| {
         if excess > 0 && building.decorative {
             excess -= 1;
             false
@@ -2218,36 +2212,39 @@ pub(crate) fn cap_buildings(sim: &mut Simulation) {
             true
         }
     });
-    let scenery_removed = initial_len.saturating_sub(sim.settlements.buildings.len());
+    let scenery_removed = initial_len.saturating_sub(world.settlements().buildings.len());
     if scenery_removed > 0 {
-        sim.settlements.building_state_revision = sim.settlements.building_state_revision.wrapping_add(1);
+        world.settlements_mut().buildings_changed();
     }
     // Scenery yields first. Do not evict historic ruins to meet a lower scenery budget.
-    excess = sim
-        .settlements
+    excess = world
+        .settlements()
         .buildings
         .len()
         .saturating_sub(BUILDINGS_SOFT_CAP.max(capacity));
     if excess > 0 {
-        prune_abandoned_ruins(sim, excess);
+        prune_abandoned_ruins(world, excess);
     }
 }
 
-pub(crate) fn tick_building_progress(sim: &mut Simulation) {
-    sim.settlements
+pub(crate) fn tick_building_progress(world: &mut impl World) {
+    world
+        .settlements_mut()
         .construction_shift
         .retain(|_, (site, _)| site.is_some());
-    dispatch_waiting(sim);
-    let previous = std::mem::take(&mut sim.settlements.construction_shift);
-    let mut order: Vec<usize> = (0..sim.settlements.buildings.len())
-        .filter(|&i| !sim.settlements.buildings[i].is_complete() && !sim.settlements.buildings[i].decorative)
+    dispatch_waiting(world);
+    let previous = std::mem::take(&mut world.settlements_mut().construction_shift);
+    let mut order: Vec<usize> = (0..world.settlements().buildings.len())
+        .filter(|&i| {
+            !world.settlements().buildings[i].is_complete() && !world.settlements().buildings[i].decorative
+        })
         .collect();
     if order.is_empty() {
-        send_surveyors(sim);
+        send_surveyors(world);
         return;
     }
     order.sort_by_key(|&i| {
-        let b = &sim.settlements.buildings[i];
+        let b = &world.settlements().buildings[i];
         (crew_rank(b.kind), b.occupants.is_empty(), i)
     });
     #[derive(Clone, Copy)]
@@ -2262,31 +2259,31 @@ pub(crate) fn tick_building_progress(sim: &mut Simulation) {
     let mut approaches = Vec::new();
     let mut working = Vec::new();
     let building_changed = {
-        let organisms = &sim.organisms;
+        let organisms = world.people();
         let mut by_lineage: HashMap<&str, Vec<Worker>> = HashMap::default();
         for (index, org) in organisms.iter().enumerate() {
             if !can_work_on_construction(org) {
                 continue;
             }
-            let skill = match org.specialty.as_deref() {
+            let skill = match org.specialty() {
                 Some("builder" | "carpenter" | "mason" | "engineer") => 1.75,
                 Some("smith" | "miner") => 1.30,
                 _ => 1.0,
             };
             by_lineage
-                .entry(org.lineage_id.as_str())
+                .entry(org.lineage_id().as_str())
                 .or_default()
                 .push(Worker {
                     index,
-                    x: org.x,
-                    y: org.y,
-                    effort: skill * (0.5 + org.energy.clamp(0.0, 1.0) * 0.5),
+                    x: org.x(),
+                    y: org.y(),
+                    effort: skill * (0.5 + org.energy().clamp(0.0, 1.0) * 0.5),
                 });
         }
 
         let mut remaining = HashMap::default();
         for &i in &order {
-            if let Some(owner) = sim.settlements.buildings[i].owner_lineage {
+            if let Some(owner) = world.settlements().buildings[i].owner_lineage {
                 *remaining.entry(owner).or_insert(0usize) += 1;
             }
         }
@@ -2298,8 +2295,13 @@ pub(crate) fn tick_building_progress(sim: &mut Simulation) {
         // never learns anything past the Industrial age. Craft and civic
         // projects come next, so a market or temple is finished before the
         // walls and houses started after it take the workers.
+        let now = world.now();
         for building_index in order {
-            let building = &mut sim.settlements.buildings[building_index];
+            let stall_age = world.settlements().buildings[building_index]
+                .owner_lineage
+                .map(|owner| world.age(owner.as_str()));
+            let (settlements, organisms, ground) = world.split();
+            let building = &mut settlements.buildings[building_index];
             if building.is_complete() || building.decorative {
                 continue;
             }
@@ -2327,13 +2329,13 @@ pub(crate) fn tick_building_progress(sim: &mut Simulation) {
                     // so a fallback site cannot create a permanently stalled
                     // project beyond every worker's travel range.
                     // Keep medical staff available when other hands can take the job.
-                    let priority = match organisms[worker.index].specialty.as_deref() {
+                    let priority = match organisms[worker.index].specialty() {
                         Some("doctor" | "healer") => 30.0,
                         Some("builder" | "mason" | "carpenter" | "engineer") => -1.0,
                         _ => 0.0,
                     };
                     let retained = previous
-                        .get(&organisms[worker.index].id)
+                        .get(&organisms[worker.index].id())
                         .is_some_and(|(id, _)| *id == Some(building.id));
                     (distance <= CONSTRUCTION_WORKER_REACH).then_some((
                         distance / worker.effort + priority
@@ -2378,16 +2380,14 @@ pub(crate) fn tick_building_progress(sim: &mut Simulation) {
                         (building.x, building.y + i32::from(height)),
                     ]
                     .into_iter()
-                    .filter(|&(x, y)| {
-                        sim.grid.get(x, y).walkable() && !sim.grid.is_wet(sim.grid.get(x, y), x, y)
-                    })
+                    .filter(|&(x, y)| ground.tile(x, y).walkable() && !ground.is_wet(x, y))
                     .min_by_key(|&(x, y)| (worker.x as i32 - x).abs() + (worker.y as i32 - y).abs());
                     if let Some(target) = target {
                         if effort == 0.0 {
                             assigned.insert(worker.index);
-                            sim.settlements
+                            settlements
                                 .construction_shift
-                                .insert(organisms[worker.index].id, (Some(building.id), target));
+                                .insert(organisms[worker.index].id(), (Some(building.id), target));
                             approaches.push((worker.index, target, building.kind));
                             break;
                         }
@@ -2395,8 +2395,8 @@ pub(crate) fn tick_building_progress(sim: &mut Simulation) {
                     continue;
                 }
                 assigned.insert(worker.index);
-                sim.settlements.construction_shift.insert(
-                    organisms[worker.index].id,
+                settlements.construction_shift.insert(
+                    organisms[worker.index].id(),
                     (
                         Some(building.id),
                         (worker.x.round() as i32, worker.y.round() as i32),
@@ -2404,33 +2404,27 @@ pub(crate) fn tick_building_progress(sim: &mut Simulation) {
                 );
                 effort += worker.effort;
                 working.push((worker.index, building.kind, building_index));
-                building.occupants.push(organisms[worker.index].id.to_string());
+                building.occupants.push(organisms[worker.index].id().to_string());
             }
             if effort == 0.0 {
                 continue;
             }
             // A stall market a lineage raised before the iron age takes the stall's labour.
             let stall = building.kind == BuildingKind::Market
-                && sim
-                    .tribes
-                    .lineage_eras
-                    .get(owner)
-                    .copied()
-                    .unwrap_or(Era::PreStone)
-                    < BuildingKind::Market.era_unlock();
+                && stall_age.is_some_and(|age| age < BuildingKind::Market.unlocked_in());
             let labor = if stall {
                 f32::from(STALL_MARKET_LABOR)
             } else {
                 f32::from(building.kind.construction_cost().labor)
             };
             building.condition = (building.condition + effort / labor).min(1.0);
-            building.last_work_tick = Some(sim.tick_count);
+            building.last_work_tick = Some(now);
             building_changed = true;
             if building.is_complete() {
-                sim.settlements
+                settlements
                     .construction_shift
                     .retain(|_, (site, _)| *site != Some(building.id));
-                building.built_at_tick = sim.tick_count;
+                building.built_at_tick = now;
                 building.occupants.clear();
                 completed.push((owner.to_string(), building.kind, building.x, building.y));
             }
@@ -2439,22 +2433,19 @@ pub(crate) fn tick_building_progress(sim: &mut Simulation) {
     };
 
     if building_changed {
-        sim.settlements.building_state_revision = sim.settlements.building_state_revision.wrapping_add(1);
+        world.settlements_mut().buildings_changed();
     }
+    let now = world.now();
     for (worker_index, target, kind) in approaches {
-        let worker = &mut sim.organisms[worker_index];
-        if worker.journey.as_ref().is_none_or(|j| j.target != target) {
-            worker.begin_journey(
-                target,
-                &format!("going to build a {}", kind.name()),
-                sim.tick_count,
-            );
+        let worker = &mut world.people_mut()[worker_index];
+        if worker.destination() != Some(target) {
+            worker.begin_journey(target, &format!("going to build a {}", kind.name()), now);
         }
     }
     for &(worker_index, kind, _) in &working {
-        let worker = &mut sim.organisms[worker_index];
-        worker.energy = (worker.energy - 0.006).max(0.0);
-        worker.thought = format!("building a {}", kind.name());
+        let worker = &mut world.people_mut()[worker_index];
+        worker.set_energy((worker.energy() - 0.006).max(0.0));
+        worker.set_thought(format!("building a {}", kind.name()));
     }
     // Building is learned on the site: each pass of work is practice, and the
     // crew watch one another, so a raw hand on a master's crew learns fast.
@@ -2464,46 +2455,32 @@ pub(crate) fn tick_building_progress(sim: &mut Simulation) {
             .filter(|&&(other, _, other_site)| other_site == site && other != worker_index)
             .map(|&(other, _, _)| other)
             .collect();
-        sim.practise_skill(
-            worker_index,
-            crate::organism::skills::Skill::Building,
-            true,
-            &crew,
-        );
+        world.practise_building(worker_index, &crew);
     }
-    send_surveyors(sim);
+    send_surveyors(world);
     for (lineage, kind, x, y) in completed {
         // Construction knowledge is earned only when the project becomes
         // operational. Share the canonical building discovery across the
         // owning lineage so an unfinished action cannot unlock technology and
         // the knowledge does not disappear with a single builder.
-        for org in sim
-            .organisms
+        for org in world
+            .people_mut()
             .iter_mut()
-            .filter(|org| org.alive && org.lineage_id == lineage)
+            .filter(|org| org.alive() && org.lineage_id() == lineage)
         {
             org.discover(kind.name());
             for alias in kind.completion_discovery_aliases() {
                 org.discover(alias);
             }
         }
-        apply_completed_building_effect(sim, kind, x, y);
-        push_event(
-            &mut sim.events,
-            sim.tick_count,
-            "built",
-            &lineage,
-            &format!("completed a {}", kind.name()),
-        );
+        apply_completed_building_effect(world, kind, x, y);
+        world.event("built", &lineage, &format!("completed a {}", kind.name()));
         if is_wonder(kind) {
-            let lineage_name = sim.tribes.lineage_names.get(&lineage).cloned().unwrap_or(lineage);
-            sim.add_headline((
-                sim.tick_count,
-                format!(
-                    "\u{1F3DB}\u{FE0F} The {} completed a {} — a wonder of their age.",
-                    lineage_name,
-                    kind.name()
-                ),
+            let lineage_name = world.tribe_name(&lineage, &lineage);
+            world.headline(format!(
+                "\u{1F3DB}\u{FE0F} The {} completed a {} — a wonder of their age.",
+                lineage_name,
+                kind.name()
             ));
         }
     }
@@ -2514,19 +2491,19 @@ pub(crate) fn tick_building_progress(sim: &mut Simulation) {
 /// Before this, a site its builders had walked away from kept counting against
 /// the lineage's project limit, so a tribe whose projects were all stranded
 /// could never start another one.
-pub(crate) fn relocate_stalled_projects(sim: &mut Simulation, lineage: &str) {
-    let (cx, cy) = super::town::main_town(sim, lineage)
+pub(crate) fn relocate_stalled_projects(world: &mut impl World, lineage: &str) {
+    let (cx, cy) = super::town::main_town(world, lineage)
         .map(|t| (t.center[0], t.center[1]))
-        .unwrap_or_else(|| lineage_center(sim, lineage));
+        .unwrap_or_else(|| world.lineage_center(lineage));
     if (cx, cy) == (0, 0) {
         return;
     }
     let Some(tribe) = crate::intern::Sym::existing(lineage) else {
         return;
     };
-    let workers = hands_of(sim, lineage);
-    let stalled: Vec<usize> = sim
-        .settlements
+    let workers = hands_of(world, lineage);
+    let stalled: Vec<usize> = world
+        .settlements()
         .buildings
         .iter()
         .enumerate()
@@ -2542,14 +2519,14 @@ pub(crate) fn relocate_stalled_projects(sim: &mut Simulation, lineage: &str) {
         .map(|(index, _)| index)
         .collect();
     for index in stalled {
-        let kind = sim.settlements.buildings[index].kind;
-        let Some((x, y)) = find_construction_site(sim, lineage, kind, cx, cy) else {
+        let kind = world.settlements().buildings[index].kind;
+        let Some((x, y)) = find_construction_site(world, lineage, kind, cx, cy) else {
             continue;
         };
-        let building = &mut sim.settlements.buildings[index];
+        let building = &mut world.settlements_mut().buildings[index];
         building.x = x;
         building.y = y;
-        sim.settlements.building_state_revision = sim.settlements.building_state_revision.wrapping_add(1);
+        world.settlements_mut().buildings_changed();
     }
 }
 
@@ -2574,17 +2551,17 @@ pub(crate) const CIVIC_FIRST_TICKS: u64 = 3 * BUILD_PASS_TICKS;
 /// True while a craft or civic project the lineage started is unfinished and no older than
 /// `CIVIC_FIRST_TICKS`. Its builders come before the other sites, and the tribe starts no new home
 /// meanwhile, so a market or temple is finished instead of waiting behind a row of houses.
-pub(crate) fn civic_project_first(sim: &Simulation, lineage: &str) -> bool {
+pub(crate) fn civic_project_first(world: &impl World, lineage: &str) -> bool {
     let Some(tribe) = crate::intern::Sym::existing(lineage) else {
         return false;
     };
-    sim.settlements.buildings.iter().any(|b| {
+    world.settlements().buildings.iter().any(|b| {
         b.owner_lineage == Some(tribe)
             && !b.decorative
             && !b.is_ruined()
             && !b.is_complete()
             && is_civic_project(b.kind)
-            && sim.tick_count.saturating_sub(b.built_at_tick) <= CIVIC_FIRST_TICKS
+            && world.now().saturating_sub(b.built_at_tick) <= CIVIC_FIRST_TICKS
     })
 }
 
@@ -2608,411 +2585,13 @@ pub(crate) fn crew_rank(kind: BuildingKind) -> u8 {
 }
 
 #[cfg(test)]
-mod palisade_tests {
-    use super::*;
-    use crate::sim::war::warfare::{Battle, BattleScale};
-
-    fn battle(attackers: &[&str], defenders: &[&str], ended: Option<u64>) -> Battle {
-        Battle {
-            id: "b".into(),
-            attackers: attackers.iter().map(|s| s.to_string()).collect(),
-            defenders: defenders.iter().map(|s| s.to_string()).collect(),
-            attacker_orgs: Vec::new(),
-            defender_orgs: Vec::new(),
-            scale: BattleScale::Skirmish,
-            location: (0, 0),
-            started_tick: 1,
-            ended_tick: ended,
-            casualties_a: 0,
-            casualties_d: 0,
-            outcome: None,
-            initial_a: 1,
-            initial_d: 1,
-        }
-    }
-
-    fn sim_with_battles(battles: Vec<Battle>) -> Simulation {
-        let mut sim = Simulation::new(1);
-        sim.war.clear_battles();
-        sim.war.mobilize(battles);
-        sim
-    }
-
-    #[test]
-    fn the_palisade_ring_is_a_closed_wall_of_touching_tiles() {
-        let ring = palisade_ring(100, 100, 7.0);
-        assert!(
-            (40..=48).contains(&ring.len()),
-            "{} tiles on the ring",
-            ring.len()
-        );
-        for &(x, y) in &ring {
-            let d = (((x - 100).pow(2) + (y - 100).pow(2)) as f32).sqrt();
-            assert!((d - 7.0).abs() < 0.5, "tile at distance {d}");
-        }
-        // Taken in angle order, every tile touches the next, the last touching the first.
-        for i in 0..ring.len() {
-            let (a, b) = (ring[i], ring[(i + 1) % ring.len()]);
-            assert!(
-                (a.0 - b.0).abs() <= 1 && (a.1 - b.1).abs() <= 1,
-                "gap between {a:?} and {b:?}"
-            );
-        }
-    }
-
-    fn clansman(id: usize, x: f32, y: f32) -> crate::organism::organism::Organism {
-        use crate::organism::{organism::Organism, traits::Traits};
-        let mut org = Organism::new(
-            format!("clan-{id}"),
-            "Clansman".into(),
-            x,
-            y,
-            0,
-            String::new(),
-            "clan",
-            20_000,
-            Traits::default(),
-        );
-        org.alive = true;
-        org.age = 10_000;
-        org.energy = 0.8;
-        org.loneliness = 0.85;
-        org.inv_wood = 20;
-        org.inv_stone = 20;
-        org
-    }
-
-    /// A bronze-age clan at war with stone, a road running east and west through its ring.
-    fn stone_clan_sim() -> Simulation {
-        use crate::world::grid::ROAD_TRACK;
-        use crate::world::tiles::Tile;
-        let mut sim = Simulation::new(0x57_0E);
-        sim.organisms.clear();
-        sim.settlements.buildings.clear();
-        for y in 30..=70 {
-            for x in 30..=70 {
-                sim.grid.set(x, y, Tile::Grass);
-            }
-        }
-        for x in 30..=70 {
-            sim.grid.road[crate::world::grid::WorldGrid::idx(x, 49)] = ROAD_TRACK;
-        }
-        for i in 0..12 {
-            sim.organisms
-                .push(clansman(i, 48.0 + (i % 4) as f32, 48.0 + (i / 4) as f32));
-        }
-        for org in sim.organisms.iter_mut() {
-            org.inv_wood = 40;
-        }
-        sim.war.mobilize(vec![battle(&["clan"], &["raiders"], None)]);
-        sim.tribes.lineage_eras.insert("clan".into(), Era::Stone);
-        sim
-    }
-
-    fn palisade_count(sim: &Simulation, kind: BuildingKind) -> usize {
-        sim.settlements
-            .buildings
-            .iter()
-            .filter(|b| b.kind == kind && b.owner_lineage.as_deref() == Some("clan"))
-            .count()
-    }
-
-    #[test]
-    fn a_bronze_tribe_at_war_builds_stone_walls_with_gates_and_towers() {
-        let mut sim = stone_clan_sim();
-        // Stone age first: the ring is fences.
-        for _ in 0..8 {
-            tick_buildings_construct(&mut sim);
-            for b in sim.settlements.buildings.iter_mut() {
-                b.condition = 1.0;
-            }
-        }
-        assert!(
-            palisade_count(&sim, BuildingKind::Fence) > 0,
-            "the stone-age ring is fences"
-        );
-        assert_eq!(palisade_count(&sim, BuildingKind::Wall), 0);
-        // Bronze age: the fences become walls, the road crossings gates, and towers stand at the points.
-        sim.tribes.lineage_eras.insert("clan".into(), Era::Bronze);
-        for _ in 0..60 {
-            tick_buildings_construct(&mut sim);
-            for b in sim.settlements.buildings.iter_mut() {
-                b.condition = 1.0;
-            }
-        }
-        assert!(
-            palisade_count(&sim, BuildingKind::Wall) >= 10,
-            "walls stand on the ring"
-        );
-        assert!(
-            palisade_count(&sim, BuildingKind::Gate) >= 2,
-            "the road through the ring has gates"
-        );
-        assert_eq!(
-            palisade_count(&sim, BuildingKind::Tower),
-            PALISADE_TOWERS,
-            "four towers"
-        );
-        assert!(
-            palisade_count(&sim, BuildingKind::Fence) < 4,
-            "old fences were upgraded to walls, {} fences left",
-            palisade_count(&sim, BuildingKind::Fence)
-        );
-    }
-
-    #[test]
-    fn a_tribe_at_war_fences_a_ring_round_its_homes() {
-        use crate::world::tiles::Tile;
-        let mut sim = Simulation::new(0x9A11);
-        sim.organisms.clear();
-        sim.settlements.buildings.clear();
-        for y in 30..=70 {
-            for x in 30..=70 {
-                sim.grid.set(x, y, Tile::Grass);
-            }
-        }
-        // Homes stand on and about the ring a palisade would take, as they do in a grown town.
-        let homes = [
-            (46, 46),
-            (54, 46),
-            (46, 54),
-            (54, 54),
-            (50, 42),
-            (50, 58),
-            (49, 44),
-            (55, 49),
-            (45, 50),
-            (53, 56),
-            (44, 46),
-            (56, 53),
-        ];
-        for (id, (x, y)) in homes.into_iter().enumerate() {
-            let hut = Building::new(id as u32 + 1, BuildingKind::Hut, x, y, Some("clan".into()), 0);
-            sim.settlements.buildings.push(hut);
-        }
-        for i in 0..12 {
-            sim.organisms
-                .push(clansman(i, 48.0 + (i % 4) as f32, 48.0 + (i / 4) as f32));
-        }
-        sim.war.mobilize(vec![battle(&["clan"], &["raiders"], None)]);
-        // A small batch goes up per pass, and builders finish it before the next pass.
-        for _ in 0..40 {
-            tick_buildings_construct(&mut sim);
-            for b in sim.settlements.buildings.iter_mut() {
-                b.condition = 1.0;
-            }
-        }
-        let fences: Vec<(i32, i32)> = sim
-            .settlements
-            .buildings
-            .iter()
-            .filter(|b| b.kind == BuildingKind::Fence)
-            .map(|b| (b.x, b.y))
-            .collect();
-        // A ring round a town of this size is about 2 pi r tiles long.
-        assert!(fences.len() >= 40, "only {} fences stand", fences.len());
-        // Fences surround the centre: no direction is left open by more than 45 degrees.
-        let mut angles: Vec<f32> = fences
-            .iter()
-            .map(|&(x, y)| ((y - 49) as f32).atan2((x - 49) as f32))
-            .collect();
-        angles.sort_by(|a, b| a.total_cmp(b));
-        let mut widest = angles[0] + std::f32::consts::TAU - angles[angles.len() - 1];
-        for pair in angles.windows(2) {
-            widest = widest.max(pair[1] - pair[0]);
-        }
-        assert!(
-            widest < std::f32::consts::FRAC_PI_4,
-            "the widest gap is {widest} radians"
-        );
-    }
-
-    #[test]
-    fn a_single_available_worker_opens_at_most_one_section() {
-        let mut sim = stone_clan_sim();
-        for worker in sim.organisms.iter_mut().skip(1) {
-            worker.energy = 0.0;
-        }
-        assert_eq!(raise_palisade(&mut sim, "clan"), 1);
-        assert_eq!(raise_palisade(&mut sim, "clan"), 0);
-    }
-
-    #[test]
-    fn a_tribe_at_war_keeps_a_small_batch_and_drops_pieces_nobody_builds() {
-        let mut sim = stone_clan_sim();
-        sim.tribes.lineage_eras.insert("clan".into(), Era::Bronze);
-        // Nobody works on the pieces here, so each one waits until it is abandoned.
-        let mut peak = 0;
-        for _ in 0..30 {
-            sim.tick_count += BUILD_PASS_TICKS;
-            tick_buildings_construct(&mut sim);
-            let unfinished = sim
-                .settlements
-                .buildings
-                .iter()
-                .filter(|b| is_palisade_piece(b.kind) && !b.is_complete())
-                .count();
-            peak = peak.max(unfinished);
-        }
-        assert!(peak >= 1, "the tribe started no palisade piece");
-        assert!(
-            peak <= PALISADE_ACTIVE_PIECES,
-            "{peak} palisade pieces wait for builders at once"
-        );
-    }
-
-    fn clan_stone(sim: &Simulation) -> u32 {
-        sim.organisms
-            .iter()
-            .filter(|o| o.alive && o.lineage_id == "clan")
-            .map(|o| u32::from(o.inv_stone))
-            .sum()
-    }
-
-    #[test]
-    fn a_dropped_palisade_piece_returns_its_stone_to_the_tribe() {
-        let mut sim = stone_clan_sim();
-        sim.organisms[0].inv_stone = 0;
-        let before = clan_stone(&sim);
-        refund_palisade_piece(&mut sim, "clan", BuildingKind::Wall);
-        assert_eq!(clan_stone(&sim), before + 2, "a wall costs two stone");
-    }
-
-    #[test]
-    fn a_tribe_is_at_war_while_it_fights_and_for_a_while_after() {
-        let battles = vec![
-            battle(&["river"], &["hill"], None),
-            battle(&["sea"], &["lake"], Some(950)),
-            battle(&["old"], &["ruin"], Some(100)),
-        ];
-        let mut sim = sim_with_battles(battles);
-        sim.tick_count = 1000;
-        assert!(at_war(&sim, "river"));
-        assert!(at_war(&sim, "hill"));
-        // A battle that ended recently keeps its tribes at war a while; an old one does not.
-        assert!(at_war(&sim, "sea"));
-        assert!(!at_war(&sim, "old"));
-        assert!(!at_war(&sim, "forest"));
-    }
-}
+#[path = "construction_palisade_tests.rs"]
+mod palisade_tests;
 
 #[cfg(test)]
-mod shift_tests {
-    use super::*;
-
-    fn crew(n: usize) -> Simulation {
-        let mut sim = Simulation::new(706);
-        sim.settlements.buildings.clear();
-        sim.organisms.clear();
-        for x in 30..60 {
-            for y in 30..60 {
-                sim.grid.set(x, y, crate::world::tiles::Tile::Grass);
-            }
-        }
-        for i in 0..n {
-            let mut o = crate::sim::simulation::civ_tick::tests::test_org(
-                &format!("hand-{i}"),
-                "Hand",
-                "crew",
-                40.0,
-                40.0,
-            );
-            o.age = 10000;
-            o.inv_wood = 60;
-            o.inv_stone = 60;
-            o.wealth = 500;
-            sim.organisms.push(o);
-        }
-        sim
-    }
-
-    #[test]
-    fn a_waiting_request_neither_occupies_land_nor_spends_materials() {
-        let mut sim = crew(1);
-        sim.settlements.buildings.push(Building::new(
-            12,
-            BuildingKind::House,
-            40,
-            40,
-            Some("crew".into()),
-            0,
-        ));
-        tick_building_progress(&mut sim);
-        let wood = sim.organisms[0].inv_wood;
-        HANDS.set(Some(Hands::default()));
-        let started = start_building_at_valid_site(&mut sim, "crew", BuildingKind::Hut, 46, 40);
-        HANDS.set(None);
-        assert!(!started);
-        assert_eq!(sim.settlements.construction_queue.len(), 1);
-        assert_eq!(sim.settlements.buildings.len(), 1);
-        assert_eq!(sim.organisms[0].inv_wood, wood);
-        sim.settlements.buildings[0].condition = 0.999;
-        tick_building_progress(&mut sim);
-        assert!(sim.settlements.buildings[0].is_complete());
-        tick_building_progress(&mut sim);
-        assert_eq!(sim.settlements.buildings.len(), 1);
-        assert_eq!(sim.organisms[0].inv_wood, wood);
-        sim.organisms[0].x = 46.0;
-        tick_building_progress(&mut sim);
-        assert!(sim.settlements.construction_queue.is_empty());
-        assert_eq!(sim.settlements.buildings.len(), 2);
-        assert!(sim.organisms[0].inv_wood < wood);
-    }
-
-    #[test]
-    fn two_sites_get_a_worker_each_and_stale_sites_return_materials_once() {
-        let mut sim = crew(2);
-        for (id, x) in [(1, 39), (2, 42)] {
-            sim.settlements.buildings.push(Building::new(
-                id,
-                BuildingKind::House,
-                x,
-                40,
-                Some("crew".into()),
-                0,
-            ));
-        }
-        tick_building_progress(&mut sim);
-        assert!(sim.settlements.buildings.iter().all(|b| b.occupants.len() == 1));
-        assert_ne!(
-            sim.settlements.buildings[0].occupants,
-            sim.settlements.buildings[1].occupants
-        );
-        let wood = sim.organisms[0].inv_wood;
-        sim.tick_count = 3 * BUILD_PASS_TICKS;
-        sim.settlements.buildings[1].last_work_tick = Some(sim.tick_count);
-        clear_abandoned_sites(&mut sim);
-        assert_eq!(sim.settlements.buildings.len(), 1);
-        assert_eq!(sim.settlements.buildings[0].id, 2);
-        let returned = sim.organisms[0].inv_wood - wood;
-        assert_eq!(returned, 1);
-        assert_eq!(sim.organisms[0].inv_stone, 60);
-        clear_abandoned_sites(&mut sim);
-        assert_eq!(sim.organisms[0].inv_wood, wood + returned);
-    }
-}
+#[path = "construction_shift_tests.rs"]
+mod shift_tests;
 
 #[cfg(test)]
-#[test]
-fn only_a_lost_service_can_replace_a_disused_owned_industrial_ruin() {
-    let mut sim = Simulation::new(42);
-    sim.tick_count = 10_000;
-    let owner = crate::intern::Sym::from("town");
-    let mut ruin = Building::new(1, BuildingKind::Shipyard, 12, 12, Some("town".into()), 1);
-    ruin.damage = 1.;
-    ruin.ruined_at_tick = Some(1);
-    sim.settlements.buildings.clear();
-    sim.settlements.buildings.push(ruin);
-    let pad = BuildingKind::Spaceport;
-    assert_eq!(redevelopment(&sim, "town", pad), None);
-    sim.tribes.recovery_ceiling.insert(owner, Era::Mythic);
-    assert_eq!(redevelopment(&sim, "town", pad), Some(0));
-    assert_eq!(redevelopment(&sim, "town", BuildingKind::Warehouse), None);
-    sim.settlements.buildings[0].stock = 4;
-    assert_eq!(redevelopment(&sim, "town", pad), None);
-    sim.settlements.buildings[0].stock = 0;
-    sim.settlements
-        .buildings
-        .push(Building::new(2, pad, 32, 32, Some("town".into()), 1));
-    assert_eq!(redevelopment(&sim, "town", pad), None);
-}
+#[path = "construction_more_tests.rs"]
+mod more_tests;

@@ -411,8 +411,8 @@ pub(super) fn reserve_inventory_feedback(
     prev_water: u8,
     org: &Organism,
 ) -> f32 {
-    let food_gain = org.inv_food.saturating_sub(prev_food) as f32;
-    let water_gain = org.inv_water.saturating_sub(prev_water) as f32;
+    let food_gain = org.belongings.food().saturating_sub(prev_food) as f32;
+    let water_gain = org.belongings.water().saturating_sub(prev_water) as f32;
     let mut feedback = 0.0f32;
 
     if food_gain > 0.0 && prev_food < 3 {
@@ -433,8 +433,8 @@ pub(super) fn reserve_inventory_feedback(
 pub(super) fn use_needed_reserves(org: &mut Organism, tick: u64) -> (bool, bool) {
     let urgent_water = org.hydration < 0.24;
     let periodic_water = org.hydration < 0.55 && crate::sim::beat::falls(tick, 8);
-    let used_water = if org.inv_water > 0 && (urgent_water || periodic_water) {
-        org.inv_water -= 1;
+    let used_water = if org.belongings.water() > 0 && (urgent_water || periodic_water) {
+        org.belongings.take_water(1);
         org.hydration = (org.hydration + 0.18).min(1.0);
         true
     } else {
@@ -448,19 +448,26 @@ pub(super) fn use_needed_reserves(org: &mut Organism, tick: u64) -> (bool, bool)
 }
 
 pub(super) fn eat_reserve(org: &mut Organism) -> bool {
-    if org.inv_food > 0 {
-        org.inv_food -= 1;
+    if org.belongings.food() > 0 {
+        org.belongings.take_food(1);
         org.energy = (org.energy + 0.30).min(1.0);
         true
     } else {
-        let stored = org.tools.get("winter_provisions").copied().unwrap_or(0);
+        let stored = org
+            .belongings
+            .tools()
+            .get("winter_provisions")
+            .copied()
+            .unwrap_or(0);
         if stored == 0 {
             false
         } else {
             if stored == 1 {
-                org.tools.remove("winter_provisions");
+                org.belongings.tools_mut().remove("winter_provisions");
             } else {
-                org.tools.insert("winter_provisions".into(), stored - 1);
+                org.belongings
+                    .tools_mut()
+                    .insert("winter_provisions".into(), stored - 1);
             }
             org.energy = (org.energy + 0.30).min(1.0);
             true
@@ -621,7 +628,6 @@ pub(super) fn scarcity_driven_migration_season(season: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::organism::traits::Traits;
 
     struct Lcg(u64);
     impl Lcg {
@@ -697,16 +703,13 @@ mod tests {
                 let lineage = ["lineage-a", "lineage-b"][(rng.next() % 2) as usize];
                 let x = 10.0 + (rng.next() % 300) as f32 / 10.0;
                 let y = 10.0 + (rng.next() % 300) as f32 / 10.0;
-                let mut o = Organism::new(
+                let mut o = crate::sim::test_support::person(
                     format!("id-{i}"),
-                    format!("Name{i}"),
-                    x,
-                    y,
+                    &format!("Name{i}"),
+                    lineage,
+                    (x, y),
                     0,
-                    String::new(),
-                    lineage.to_string(),
                     5000,
-                    Traits::default(),
                 );
                 o.energy = (rng.next() % 5) as f32 * 0.1;
                 o.alive = !rng.next().is_multiple_of(9);

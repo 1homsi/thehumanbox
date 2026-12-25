@@ -107,26 +107,28 @@ fn can_claim_plot(sim: &Simulation, owner: &str, lineage_id: &str) -> bool {
 
 fn consume_seed(sim: &mut Simulation, idx: usize) -> bool {
     let org = &mut sim.organisms[idx];
-    let saved_seeds = org.tools.get("seeds").copied().unwrap_or(0);
+    let saved_seeds = org.belongings.tools().get("seeds").copied().unwrap_or(0);
     if saved_seeds > 0 {
         if saved_seeds == 1 {
-            org.tools.remove("seeds");
+            org.belongings.tools_mut().remove("seeds");
         } else {
-            org.tools.insert("seeds".to_string(), saved_seeds - 1);
+            org.belongings
+                .tools_mut()
+                .insert("seeds".to_string(), saved_seeds - 1);
         }
         return true;
     }
-    if org.inv_food == 0 {
+    if org.belongings.food() == 0 {
         return false;
     }
-    org.inv_food -= 1;
+    org.belongings.take_food(1);
     true
 }
 
 fn has_seed(sim: &Simulation, idx: usize) -> bool {
-    sim.organisms
-        .get(idx)
-        .is_some_and(|org| org.inv_food > 0 || org.tools.get("seeds").copied().unwrap_or(0) > 0)
+    sim.organisms.get(idx).is_some_and(|org| {
+        org.belongings.food() > 0 || org.belongings.tools().get("seeds").copied().unwrap_or(0) > 0
+    })
 }
 
 pub(crate) fn can_prepare_plot(sim: &Simulation, idx: usize, x: i32, y: i32) -> bool {
@@ -376,7 +378,7 @@ pub(crate) fn harvest_crop(sim: &mut Simulation, idx: usize, x: i32, y: i32) -> 
     let farm = sim.farming.plot_mut(farm_idx);
     farm.harvested = true;
     farm.prepared = false;
-    sim.organisms[idx].inv_food = sim.organisms[idx].inv_food.saturating_add(result.yield_units);
+    sim.organisms[idx].belongings.add_food(result.yield_units);
     sim.grid.reduce_fertility(x, y, result.soil_depletion);
     if farm.crop == CropKind::Beans && fertility < sim.grid.biome_at(x, y).base_fertility() {
         sim.grid.restore_fertility(x, y, 0.04);
@@ -396,11 +398,9 @@ mod tests {
         let (x, y) = (120, 120);
         sim.organisms[idx].x = x as f32;
         sim.organisms[idx].y = y as f32;
-        sim.organisms[idx].inv_food = 2;
+        sim.organisms[idx].belongings.set_food(2);
         let lineage_id = sim.organisms[idx].lineage_id;
-        sim.tribes
-            .lineage_eras
-            .insert(lineage_id.to_string().into(), Era::Bronze);
+        sim.tribes.enter_era(lineage_id.to_string().into(), Era::Bronze);
         sim.grid.set(x, y, Tile::Grass);
         sim.grid.biome[WorldGrid::idx(x, y)] = Biome::Grassland as u8;
         sim.grid.fertility[WorldGrid::idx(x, y)] = 0.8;
@@ -415,7 +415,7 @@ mod tests {
         }
         s.nature.drought_mut().active = true;
         assert_eq!(crop_for_plot(&s, i, x, y, false), CropKind::Barley);
-        s.tribes.lineage_eras.insert(s.organisms[i].lineage_id, Era::Iron);
+        s.tribes.enter_era(s.organisms[i].lineage_id, Era::Iron);
         s.grid.fertility[WorldGrid::idx(x, y)] = 0.3;
         assert_eq!(crop_for_plot(&s, i, x, y, false), CropKind::Beans);
         plant_crop(&mut s, i, x, y, CropKind::Beans, false).unwrap();
@@ -431,13 +431,13 @@ mod tests {
         let (mut sim, idx, x, y) = farm_sim();
         let plot_id = prepare_plot(&mut sim, idx, x, y).expect("plow creates plot");
         assert_eq!(sim.farming.farms().len(), 1);
-        assert_eq!(sim.organisms[idx].inv_food, 2);
+        assert_eq!(sim.organisms[idx].belongings.food(), 2);
 
         assert_eq!(
             plant_crop(&mut sim, idx, x, y, CropKind::Wheat, true),
             Some(plot_id)
         );
-        assert_eq!(sim.organisms[idx].inv_food, 1, "one seed is consumed");
+        assert_eq!(sim.organisms[idx].belongings.food(), 1, "one seed is consumed");
         assert_eq!(sim.farming.farms().len(), 1);
         assert!(plant_crop(&mut sim, idx, x, y, CropKind::Wheat, false).is_none());
         assert_eq!(sim.farming.farms().len(), 1, "active plot cannot be duplicated");
@@ -445,24 +445,31 @@ mod tests {
         let ready_tick = sim.farming.farms()[0].ready_tick;
         sim.tick_count = ready_tick - 1;
         assert!(harvest_crop(&mut sim, idx, x, y).is_none());
-        assert_eq!(sim.organisms[idx].inv_food, 1);
+        assert_eq!(sim.organisms[idx].belongings.food(), 1);
 
         sim.tick_count = ready_tick;
         let result = harvest_crop(&mut sim, idx, x, y).expect("mature crop harvests");
         assert!(result.yield_units > 1);
-        let food_after = sim.organisms[idx].inv_food;
+        let food_after = sim.organisms[idx].belongings.food();
         assert!(harvest_crop(&mut sim, idx, x, y).is_none());
-        assert_eq!(sim.organisms[idx].inv_food, food_after, "harvest is single-use");
+        assert_eq!(
+            sim.organisms[idx].belongings.food(),
+            food_after,
+            "harvest is single-use"
+        );
 
         assert!(prepare_plot(&mut sim, idx, x, y).is_some());
         assert_eq!(sim.farming.farms().len(), 1);
-        sim.organisms[idx].tools.insert("seeds".to_string(), 1);
+        sim.organisms[idx]
+            .belongings
+            .tools_mut()
+            .insert("seeds".to_string(), 1);
         assert_eq!(
             plant_crop(&mut sim, idx, x, y, CropKind::Wheat, true),
             Some(plot_id)
         );
         assert_eq!(sim.farming.farms().len(), 1);
-        assert!(!sim.organisms[idx].tools.contains_key("seeds"));
+        assert!(!sim.organisms[idx].belongings.tools().contains_key("seeds"));
     }
 
     #[test]

@@ -1,7 +1,7 @@
 use super::super::ctx::ActionCtx;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
-    if !ctx.sim.organisms[ctx.idx].is_elder {
+    if !ctx.sim.organisms[ctx.idx].office.is_elder() {
         ctx.think("only elders carry the old stories");
         return 0.0;
     }

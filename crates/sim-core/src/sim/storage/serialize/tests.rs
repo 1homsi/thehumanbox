@@ -228,14 +228,14 @@ fn building_wire_contract_separates_construction_from_damage() {
     use crate::sim::settlements::buildings::{Building, BuildingKind};
 
     let mut sim = Simulation::new(420);
-    sim.settlements.buildings.clear();
+    sim.settlements.buildings_mut().clear();
     let mut building = Building::new(9, BuildingKind::House, 40, 41, Some("wire".into()), 12);
     building.condition = 1.0;
     building.damage = 0.40;
     building.ruined_at_tick = Some(55);
     building.last_damage_tick = Some(56);
     building.last_repair_tick = Some(57);
-    sim.settlements.buildings.push(building);
+    sim.settlements.buildings_mut().push(building);
     sim.tick_count = 58;
 
     let payload = sim.state_json();
@@ -257,14 +257,14 @@ fn the_wire_sends_the_decorative_flag_for_props() {
     use crate::sim::settlements::buildings::{Building, BuildingKind};
 
     let mut sim = Simulation::new(422);
-    sim.settlements.buildings.clear();
+    sim.settlements.buildings_mut().clear();
     let mut prop = Building::new(3, BuildingKind::Lamppost, 40, 41, Some("wire".into()), 1);
     prop.condition = 1.0;
     prop.decorative = true;
-    sim.settlements.buildings.push(prop);
+    sim.settlements.buildings_mut().push(prop);
     let mut house = Building::new(4, BuildingKind::House, 44, 41, Some("wire".into()), 1);
     house.condition = 1.0;
-    sim.settlements.buildings.push(house);
+    sim.settlements.buildings_mut().push(house);
 
     let payload = sim.state_json();
 
@@ -283,7 +283,7 @@ fn incremental_payload_only_resends_buildings_after_state_changes() {
         "unchanged building state should stay off the hot wire"
     );
 
-    sim.settlements.building_state_revision = sim.settlements.building_state_revision.wrapping_add(1);
+    sim.settlements.buildings_changed();
     let changed = sim.state_json_incremental();
     assert!(changed["buildings"].is_array());
 
@@ -319,8 +319,7 @@ fn full_payload_includes_lineage_era_progress() {
         }
     }
     sim.tribes
-        .lineage_eras
-        .insert(lid.to_string().into(), crate::sim::tribes::eras::Era::Stone);
+        .enter_era(lid.to_string().into(), crate::sim::tribes::eras::Era::Stone);
 
     let world_population = sim.organisms.iter().filter(|o| o.alive).count();
 
@@ -401,10 +400,8 @@ fn every_payload_exposes_only_active_player_guidance() {
         .lineage_id
         .to_string();
     sim.tick_count = 500;
-    sim.tribes
-        .lineage_strategies
-        .insert(lid.to_string(), ("trade".into(), 900));
-    sim.tribes.lineage_strategy_objectives.insert(
+    sim.tribes.plan(lid.to_string(), ("trade".into(), 900));
+    sim.tribes.set_objective(
         lid.to_string(),
         crate::sim::simulation::StrategyObjective {
             strategy: "trade".into(),
@@ -416,11 +413,9 @@ fn every_payload_exposes_only_active_player_guidance() {
             failed_tick: None,
         },
     );
+    sim.tribes.plan("expired".into(), ("hunt".into(), 400));
     sim.tribes
-        .lineage_strategies
-        .insert("expired".into(), ("hunt".into(), 400));
-    sim.tribes
-        .lineage_strategy_history
+        .seed_campaigns()
         .push_back(crate::sim::simulation::StrategyCampaignRecord {
             lineage_id: lid.to_string(),
             lineage_name: "Wayfinders".into(),
@@ -467,7 +462,7 @@ fn full_payload_exposes_farm_lifecycle_contract() {
         .lineage_id
         .to_string();
     sim.tick_count = 1_300;
-    sim.tribes.lineage_eras.insert(
+    sim.tribes.enter_era(
         lineage_id.to_string().into(),
         crate::sim::tribes::eras::Era::Bronze,
     );
@@ -521,10 +516,9 @@ fn full_payload_exposes_authoritative_settlement_contract() {
 
     let mut sim = Simulation::new(45);
     let lineage_id = "settlement-wire".to_string();
-    sim.tribes.lineage_names.clear();
+    sim.tribes.seed_names().clear();
     sim.tribes
-        .lineage_names
-        .insert(lineage_id.clone(), "Harbor Folk".to_string());
+        .name_tribe(lineage_id.clone(), "Harbor Folk".to_string());
     for (index, org) in sim.organisms.iter_mut().enumerate() {
         org.alive = index < 4;
         if org.alive {
@@ -533,11 +527,11 @@ fn full_payload_exposes_authoritative_settlement_contract() {
             org.y = 110.0;
         }
     }
-    sim.settlements.buildings.clear();
+    sim.settlements.buildings_mut().clear();
     for (id, kind, x) in [(1, BuildingKind::House, 100), (2, BuildingKind::Hut, 104)] {
         let mut building = Building::new(id, kind, x, 110, Some(lineage_id.clone()), 1);
         building.condition = 1.0;
-        sim.settlements.buildings.push(building);
+        sim.settlements.buildings_mut().push(building);
     }
 
     let payload = sim.state_json();
@@ -578,7 +572,7 @@ fn full_payload_exposes_authoritative_settlement_contract() {
 fn typed_buildings_match_the_value_reference() {
     use crate::sim::settlements::buildings::{Building, BuildingKind};
     let mut sim = Simulation::new(42);
-    sim.settlements.buildings.clear();
+    sim.settlements.buildings_mut().clear();
     sim.tick_count = 5_000;
     for (i, kind) in BuildingKind::all().iter().enumerate() {
         let owner = (i % 3 != 0).then(|| format!("lineage-{}", i % 5));
@@ -616,11 +610,11 @@ fn typed_buildings_match_the_value_reference() {
             }
             _ => {}
         }
-        sim.settlements.buildings.push(b);
+        sim.settlements.buildings_mut().push(b);
     }
     // Shipyards with a hull at each stage on the slip, and one with an empty slip.
     for (n, work) in [None, Some(300), Some(150), Some(0)].into_iter().enumerate() {
-        let id = sim.settlements.buildings.len() as u32 + 1;
+        let id = sim.settlements.buildings().len() as u32 + 1;
         let mut b = Building::new(
             id,
             BuildingKind::Shipyard,
@@ -631,11 +625,11 @@ fn typed_buildings_match_the_value_reference() {
         );
         b.condition = 1.0;
         b.hull_work = work;
-        sim.settlements.buildings.push(b);
+        sim.settlements.buildings_mut().push(b);
     }
-    assert!(sim.settlements.buildings.len() > 50);
+    assert!(sim.settlements.buildings().len() > 50);
     let reference = sim.buildings_value_reference();
-    let slips: Vec<_> = reference.as_array().unwrap()[sim.settlements.buildings.len() - 4..]
+    let slips: Vec<_> = reference.as_array().unwrap()[sim.settlements.buildings().len() - 4..]
         .iter()
         .map(|b| b.get("slip").cloned())
         .collect();
@@ -776,8 +770,8 @@ fn full_payload_carries_each_nation_with_its_towns_and_relations() {
         org.alive = index < 6;
         org.lineage_id = (["east", "west", "far"][index % 3].to_string()).into();
     }
-    sim.tribes.lineage_names.insert("far".into(), "Farfolk".into());
-    sim.settlements.towns = ["east", "west", "far"]
+    sim.tribes.name_tribe("far".into(), "Farfolk".into());
+    *sim.settlements.towns_mut() = ["east", "west", "far"]
         .iter()
         .enumerate()
         .map(|(i, l)| Town {
@@ -791,7 +785,7 @@ fn full_payload_carries_each_nation_with_its_towns_and_relations() {
             ..Default::default()
         })
         .collect();
-    sim.tribes.crowns.nations.push(Nation {
+    sim.tribes.seed_crowns().found(Nation {
         id: 2,
         name: "Ovarra".into(),
         capital: 1,
@@ -847,7 +841,7 @@ fn full_payload_carries_each_town_role_and_what_it_lacks_and_spares() {
     use crate::sim::settlements::town_roles::TownRole;
 
     let mut sim = Simulation::new(47);
-    sim.settlements.towns = vec![
+    *sim.settlements.towns_mut() = vec![
         Town {
             id: 1,
             lineage: "east".into(),
@@ -901,7 +895,7 @@ fn full_payload_carries_ruins_by_stage_and_refugees_on_the_road() {
         ..Default::default()
     });
     let walker = sim.organisms[0].id;
-    sim.farming.land_mut().migrations.push(Migration {
+    sim.settlements.migrations_mut().push(Migration {
         id: 1,
         lineage: "east".into(),
         cause: MigrationCause::War,
@@ -941,7 +935,7 @@ fn a_delta_reports_a_persons_facts_when_they_change_and_only_then() {
     let mut sim = Simulation::new(7);
     sim.tick_count = 5;
     for o in sim.organisms.iter_mut() {
-        o.is_leader = false;
+        o.office.lead(false);
         o.sickness.clear();
         o.heritage.follow(None);
         o.knowledge.restore_education(
@@ -959,7 +953,7 @@ fn a_delta_reports_a_persons_facts_when_they_change_and_only_then() {
     let i = person(&mut sim);
     let body = format!(r#"{{"cmd":"rename_person","id":"{id}","name":"Mira"}}"#);
     assert!(sim.apply_command_json(&body));
-    sim.organisms[i].is_leader = true;
+    sim.organisms[i].office.lead(true);
     sim.organisms[i].heritage.devotion(0.304);
     sim.organisms[i].sickness.inflict("plague", 3);
     // The deep full a joiner is handed is not on the stream: the delta still reports the change.
@@ -976,7 +970,7 @@ fn a_delta_reports_a_persons_facts_when_they_change_and_only_then() {
     );
     assert_eq!(delta_facts(&sim.state_json_incremental(), id.as_str()), None);
 
-    sim.organisms[i].is_leader = false;
+    sim.organisms[i].office.lead(false);
     sim.organisms[i].sickness.clear();
     let facts = delta_facts(&sim.state_json_incremental(), id.as_str()).expect("reported");
     assert_eq!(facts, serde_json::json!({ "custom_name": "Mira", "piety": 0.3 }));

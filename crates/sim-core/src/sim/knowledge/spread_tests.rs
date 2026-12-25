@@ -8,7 +8,7 @@ fn scholar_of_many_things() -> Simulation {
     sim.organisms.truncate(1);
     let o = &mut sim.organisms[0];
     o.alive = true;
-    o.specialty = None;
+    o.belongings.set_specialty(None);
     o.skills = Default::default();
     o.knowledge.discoveries_mut().clear();
     o.discover("agriculture");
@@ -31,7 +31,7 @@ fn learning_one_more_thing_never_costs_a_farmer_farming() {
 #[test]
 fn unused_knowledge_fades_and_the_trade_stays() {
     let mut sim = scholar_of_many_things();
-    sim.organisms[0].specialty = Some("farmer".into());
+    sim.organisms[0].belongings.set_specialty(Some("farmer".into()));
     sim.organisms[0].discover("medicine");
     for _ in 0..FRESH_DAYS - 1 {
         tick_forgetting(&mut sim);
@@ -62,7 +62,7 @@ fn what_a_tribe_widely_knows_is_not_forgotten() {
         for (i, o) in sim.organisms.iter_mut().enumerate() {
             o.alive = true;
             o.lineage_id = "clan".into();
-            o.specialty = None;
+            o.belongings.set_specialty(None);
             o.skills = Default::default();
             o.knowledge.discoveries_mut().clear();
             if i <= knowing {

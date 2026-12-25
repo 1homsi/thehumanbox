@@ -199,7 +199,7 @@ pub(crate) fn deliver_caravan(
     let completed = delivered >= caravan.amount;
     let mut first_arrival = false;
     if completed {
-        super::super::relief::remember_shipment(
+        crate::sim::economy::relief::remember_shipment(
             world,
             caravan.kind,
             &caravan.sender_lineage,

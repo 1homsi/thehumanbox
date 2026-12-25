@@ -348,8 +348,8 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         org_trust: o.org_trust.clone(),
         traits: o.traits.clone(),
         infection: o.sickness.infection(),
-        carrying: o.carrying,
-        carrying_type: o.carrying_type,
+        carrying: o.belongings.load(),
+        carrying_type: o.belongings.load_type(),
         vocabulary: if slim && !o.heritage.remember_speech() {
             Default::default()
         } else {
@@ -394,7 +394,7 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         surname: o.surname.clone(),
         custom_name: o.custom_name.clone(),
         attributes: o.attributes.iter().cloned().collect(),
-        is_elder: o.is_elder,
+        is_elder: o.office.is_elder(),
         loneliness: o.loneliness,
         boredom: o.boredom,
         fear_level: o.fear_level,
@@ -414,10 +414,10 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         last_fed_kin: o.last_fed_kin,
         last_received_care: o.last_received_care,
         last_ancestral_thought: o.last_ancestral_thought,
-        inv_water: o.inv_water,
-        inv_food: o.inv_food,
-        inv_wood: o.inv_wood,
-        inv_stone: o.inv_stone,
+        inv_water: o.belongings.water(),
+        inv_food: o.belongings.food(),
+        inv_wood: o.belongings.wood(),
+        inv_stone: o.belongings.stone(),
         friends: o.friends.clone(),
         anchor_events: o.anchor_events.clone(),
         memories: if slim {
@@ -441,12 +441,12 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         wander_target: o.wander_target.map(|(x, y)| [x, y]),
         nursing_until: o.nursing_until,
         fetch_stone_until: o.fetch_stone_until,
-        wealth: o.wealth,
+        wealth: o.belongings.wealth(),
         literacy: o.knowledge.literacy(),
         schooling_ticks: o.knowledge.schooling_ticks(),
         university_ticks: o.knowledge.university_ticks(),
         piety: o.heritage.piety(),
-        specialty: o.specialty.clone(),
+        specialty: o.belongings.specialty().map(str::to_owned),
         practice: o.practice.clone(),
         skills: o.skills.to_map(),
         work_feelings: o.skills.feelings_map(),
@@ -454,22 +454,22 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
         lessons: o.knowledge.lessons().to_map(),
         religion_id: o.heritage.faith().map(str::to_owned),
         degrees: o.knowledge.degrees().to_vec(),
-        tools: o.tools.clone(),
+        tools: o.belongings.tools().clone(),
         gear_worn: o.gear_worn,
-        last_mark: o.last_mark.filter(|_| !slim),
-        outlook: o.outlook.filter(|_| !slim),
-        cairn_read: o.cairn_read.filter(|_| !slim),
-        cairn_way: o.cairn_way.filter(|_| !slim),
-        food_seen: o.food_seen.filter(|_| !slim),
-        cairn_food: o.cairn_food.filter(|_| !slim),
-        cairn_false: o.cairn_false.filter(|_| !slim),
-        scouted: o.scouted && !slim,
+        last_mark: o.travel.last_mark().filter(|_| !slim),
+        outlook: o.travel.outlook().filter(|_| !slim),
+        cairn_read: o.travel.cairn_read().filter(|_| !slim),
+        cairn_way: o.travel.cairn_way().filter(|_| !slim),
+        food_seen: o.travel.food_seen().filter(|_| !slim),
+        cairn_food: o.travel.cairn_food().filter(|_| !slim),
+        cairn_false: o.travel.cairn_false().filter(|_| !slim),
+        scouted: o.travel.scouted() && !slim,
         snare: o.hunting.snare(),
-        goods: o.goods.clone(),
+        goods: o.belongings.goods().clone(),
         diseases: o.sickness.diseases().to_vec(),
         disease_immunity: o.sickness.immunity().clone(),
-        mounted_vehicle: o.mounted_vehicle,
-        is_leader: o.is_leader,
+        mounted_vehicle: o.travel.mounted_vehicle(),
+        is_leader: o.office.is_leader(),
         death_cause: o.death_cause.clone(),
     }
 }
@@ -514,8 +514,8 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
     o.water_ticks = s.water_ticks;
     o.org_trust = s.org_trust;
     o.sickness.set_infection(s.infection);
-    o.carrying = s.carrying;
-    o.carrying_type = s.carrying_type;
+    o.belongings.set_load(s.carrying);
+    o.belongings.set_load_type(s.carrying_type);
     o.last_story_tick = s.last_story_tick;
     o.bedtime_day = s.bedtime_day;
     // Prefer the structured LifeEvent log; fall back to legacy string
@@ -571,7 +571,7 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
     o.surname = s.surname;
     o.custom_name = s.custom_name;
     o.attributes = s.attributes.into_iter().collect();
-    o.is_elder = s.is_elder;
+    o.office.serve_as_elder(s.is_elder);
     o.loneliness = s.loneliness;
     o.boredom = s.boredom;
     o.fear_level = s.fear_level;
@@ -592,10 +592,10 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
     o.last_fed_kin = s.last_fed_kin;
     o.last_received_care = s.last_received_care;
     o.last_ancestral_thought = s.last_ancestral_thought;
-    o.inv_water = s.inv_water;
-    o.inv_food = s.inv_food;
-    o.inv_wood = s.inv_wood;
-    o.inv_stone = s.inv_stone;
+    o.belongings.set_water(s.inv_water);
+    o.belongings.set_food(s.inv_food);
+    o.belongings.set_wood(s.inv_wood);
+    o.belongings.set_stone(s.inv_stone);
     o.friends = s.friends;
     o.anchor_events = s.anchor_events;
     if !s.memories.entries.is_empty() {
@@ -622,31 +622,31 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
         o.wander_target = s.wander_target.map(|[x, y]| (x, y));
         o.nursing_until = s.nursing_until;
         o.fetch_stone_until = s.fetch_stone_until;
-        o.wealth = s.wealth;
+        o.belongings.set_wealth(s.wealth);
         o.knowledge
             .restore_education(s.literacy, s.schooling_ticks, s.university_ticks, s.degrees);
         o.heritage.devotion(s.piety);
-        o.specialty = s.specialty;
+        o.belongings.set_specialty(s.specialty);
         o.practice = s.practice;
         o.skills = crate::organism::skills::Skills::from_map(&s.skills);
         o.skills.set_feelings_from_map(&s.work_feelings);
         o.skills.set_spots_from_map(&s.work_spots);
         *o.knowledge.lessons_mut() = crate::organism::lessons::Lessons::from_map(&s.lessons);
         o.heritage.follow(s.religion_id);
-        o.tools = s.tools;
+        *o.belongings.tools_mut() = s.tools;
         o.gear_worn = s.gear_worn;
-        o.last_mark = s.last_mark;
-        o.outlook = s.outlook;
-        o.cairn_read = s.cairn_read;
-        o.cairn_way = s.cairn_way;
-        o.food_seen = s.food_seen;
-        o.cairn_food = s.cairn_food;
-        o.cairn_false = s.cairn_false;
-        o.scouted = s.scouted;
-        o.goods = s.goods;
+        o.travel.set_last_mark(s.last_mark);
+        o.travel.set_outlook(s.outlook);
+        o.travel.set_cairn_read(s.cairn_read);
+        o.travel.set_cairn_way(s.cairn_way);
+        o.travel.set_food_seen(s.food_seen);
+        o.travel.set_cairn_food(s.cairn_food);
+        o.travel.set_cairn_false(s.cairn_false);
+        o.travel.set_scouted(s.scouted);
+        *o.belongings.goods_mut() = s.goods;
         o.sickness = crate::sim::health::Sickness::from_saved(s.infection, s.diseases, s.disease_immunity);
-        o.mounted_vehicle = s.mounted_vehicle;
-        o.is_leader = s.is_leader;
+        o.travel.set_mounted_vehicle(s.mounted_vehicle);
+        o.office.lead(s.is_leader);
     }
     if needs_vocab {
         let mut voc_rng = rand_chacha::ChaCha8Rng::seed_from_u64(vocab_seed);

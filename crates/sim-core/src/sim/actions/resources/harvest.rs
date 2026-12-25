@@ -7,7 +7,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     if farm_ops::has_farm_at(ctx.sim, ctx.ix, ctx.iy) {
         // `harvest_crop` puts the yield in hand, where a full load caps it;
         // the crop is routed below, so the worker keeps exactly what they had.
-        let carried = ctx.org().inv_food;
+        let carried = ctx.org().belongings.food();
         let Some(harvest) = farm_ops::harvest_crop(ctx.sim, ctx.idx, ctx.ix, ctx.iy) else {
             return 0.0;
         };
@@ -20,12 +20,12 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         let grain = (units as f32 * crate::sim::settlements::village_stores::yield_factor(ctx.sim, &lineage))
             .round() as u32;
         let o = ctx.org_mut();
-        o.inv_food = carried;
+        o.belongings.set_food(carried);
         let at = (ctx.ix, ctx.iy);
-        if !crate::sim::economy::village_carts::haul_harvest(ctx.sim, &lineage, at, grain) {
+        if !crate::sim::transport::carts::haul_harvest(ctx.sim, &lineage, at, grain) {
             let left = crate::sim::settlements::village_stores::deposit(ctx.sim, &lineage, grain);
             let o = ctx.org_mut();
-            o.inv_food = o.inv_food.saturating_add(left.min(255) as u8);
+            o.belongings.add_food(left.min(255) as u8);
         }
         ctx.think(&format!("harvesting {} measures of crops", harvest.yield_units));
         ctx.discover("harvest", "brought in a harvest");
@@ -35,7 +35,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
         return 0.0;
     }
     let o = ctx.org_mut();
-    o.inv_food = o.inv_food.saturating_add(2);
+    o.belongings.add_food(2);
     let (ix, iy) = (ctx.ix, ctx.iy);
     ctx.sim.grid.set(ix, iy, Tile::Grass);
     ctx.think("harvesting");
@@ -54,12 +54,12 @@ mod tests {
     #[test]
     fn bringing_a_field_into_the_granary_leaves_the_worker_their_own_food() {
         let mut sim = Simulation::new(5_001);
-        sim.settlements.buildings.clear();
+        sim.settlements.buildings_mut().clear();
         let lineage = sim.organisms[0].lineage_id;
         let (x, y) = (sim.organisms[0].x as i32, sim.organisms[0].y as i32);
         let mut granary = Building::new(1, BuildingKind::Granary, x + 3, y, Some(lineage.to_string()), 0);
         granary.condition = 1.0;
-        sim.settlements.buildings.push(granary);
+        sim.settlements.buildings_mut().push(granary);
         sim.farming.open_plot(Farm {
             id: 1,
             x,
@@ -75,7 +75,7 @@ mod tests {
         });
         sim.tick_count = 10;
         // Nearly a full load: the yield would have been capped in hand.
-        sim.organisms[0].inv_food = 250;
+        sim.organisms[0].belongings.set_food(250);
         let spatial = SpatialIndex::build(&sim.organisms, 10);
         let reward = {
             let mut ctx = ActionCtx::new(&mut sim, 0, x, y, &spatial);
@@ -83,9 +83,9 @@ mod tests {
         };
         assert!(reward > 0.0);
         assert!(
-            sim.settlements.buildings[0].stock > 0,
+            sim.settlements.buildings()[0].stock > 0,
             "the crop reached the granary"
         );
-        assert_eq!(sim.organisms[0].inv_food, 250);
+        assert_eq!(sim.organisms[0].belongings.food(), 250);
     }
 }

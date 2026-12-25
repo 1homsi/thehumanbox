@@ -6,9 +6,8 @@
 //! is left alive. Difficulty sets how hard the world is: a calm world has
 //! fewer disasters and gentler hunger, a harsh one has more of both.
 
+use super::ports::*;
 use crate::sim::cosmos::{DAY_LENGTH, YEAR_LENGTH_TICKS};
-use crate::sim::simulation::Simulation;
-use crate::sim::tribes::eras::Era;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -113,95 +112,52 @@ impl GoalBook {
     }
 }
 
-impl Simulation {
+pub(crate) trait GoalsRules: World {
     /// Checks the goals: the lost state each day, the tribes and eras each year.
-    pub(crate) fn tick_goals(&mut self) {
-        let tick = self.tick_count;
+    fn tick_goals(&mut self) {
+        let tick = self.now();
         if tick == 0 {
             return;
         }
         if crate::sim::beat::falls(tick, DAY_LENGTH)
-            && self.divine.goals.lost_tick.is_none()
-            && !self.organisms.iter().any(|o| o.alive)
+            && self.divine().goals.lost_tick.is_none()
+            && !self.people().iter().any(|o| o.alive())
         {
-            self.divine.goals.lost_tick = Some(tick);
+            self.divine_mut().goals.lost_tick = Some(tick);
         }
         if !crate::sim::beat::falls(tick, YEAR_LENGTH_TICKS) {
             return;
         }
         let mut people: BTreeMap<&str, usize> = BTreeMap::new();
-        for o in self.organisms.iter().filter(|o| o.alive) {
-            *people.entry(o.lineage_id.as_str()).or_insert(0) += 1;
+        for o in self.people().iter().filter(|o| o.alive()) {
+            *people.entry(o.lineage_id().as_str()).or_insert(0) += 1;
         }
         let tribes = people.values().filter(|&&n| n >= MIN_TRIBE).count();
         if tribes >= TRIBES_NEEDED {
-            self.divine.goals.tribe_years += 1;
+            self.divine_mut().goals.tribe_years += 1;
         } else {
-            self.divine.goals.tribe_years = 0;
+            self.divine_mut().goals.tribe_years = 0;
         }
-        if self.divine.goals.tribe_years >= SURVIVAL_YEARS && self.divine.goals.survival_done_tick.is_none() {
-            self.divine.goals.survival_done_tick = Some(tick);
-        }
-        if self.divine.goals.iron_done_tick.is_none()
-            && self.tribes.lineage_eras.values().any(|&e| e >= Era::Iron)
+        if self.divine().goals.tribe_years >= SURVIVAL_YEARS
+            && self.divine().goals.survival_done_tick.is_none()
         {
-            self.divine.goals.iron_done_tick = Some(tick);
+            self.divine_mut().goals.survival_done_tick = Some(tick);
+        }
+        if self.divine().goals.iron_done_tick.is_none() && self.reached_iron() {
+            self.divine_mut().goals.iron_done_tick = Some(tick);
         }
     }
 
     #[cfg(test)]
-    pub(crate) fn difficulty(&self) -> Difficulty {
-        self.divine.goals.difficulty
+    fn difficulty(&self) -> Difficulty {
+        self.divine().goals.difficulty
     }
 
-    pub fn set_difficulty(&mut self, level: Difficulty) {
-        self.divine.goals.difficulty = level;
+    fn set_difficulty(&mut self, level: Difficulty) {
+        self.divine_mut().goals.difficulty = level;
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn three_tribes_for_five_years_completes_the_survival_goal() {
-        let mut sim = Simulation::new(101);
-        // Three tribes of eight living people each; everyone else is dead.
-        for (i, o) in sim.organisms.iter_mut().enumerate() {
-            o.alive = i < 3 * MIN_TRIBE;
-            o.lineage_id = format!("tribe-{}", i / MIN_TRIBE).into();
-        }
-        for year in 1..=SURVIVAL_YEARS as u64 {
-            sim.tick_count = year * YEAR_LENGTH_TICKS;
-            sim.tick_goals();
-        }
-        assert_eq!(sim.divine.goals.tribe_years, SURVIVAL_YEARS);
-        assert!(sim.divine.goals.survival_done_tick.is_some());
-        assert!(sim.divine.goals.statuses()[0].done);
-    }
-
-    #[test]
-    fn losing_everyone_records_the_day_the_world_was_lost() {
-        let mut sim = Simulation::new(103);
-        for o in sim.organisms.iter_mut() {
-            o.alive = false;
-        }
-        sim.tick_count = 4 * DAY_LENGTH;
-        sim.tick_goals();
-        assert_eq!(sim.divine.goals.lost_tick, Some(4 * DAY_LENGTH));
-    }
-
-    #[test]
-    fn the_difficulty_command_sets_the_level_and_unknown_names_are_refused() {
-        use crate::sim::command::Command;
-        let mut sim = Simulation::new(105);
-        assert!(sim.apply_command(Command::SetDifficulty {
-            level: "harsh".into(),
-        }));
-        assert_eq!(sim.difficulty(), Difficulty::Harsh);
-        assert!(!sim.apply_command(Command::SetDifficulty {
-            level: "nightmare".into(),
-        }));
-        assert_eq!(sim.difficulty(), Difficulty::Harsh);
-    }
-}
+#[path = "goals_tests.rs"]
+mod tests;

@@ -2,11 +2,11 @@ use super::super::ctx::ActionCtx;
 use crate::organism::organism::Organism;
 
 pub(crate) fn can_host(o: &Organism, tick: u64) -> bool {
-    o.inv_food >= 2
+    o.belongings.food() >= 2
         && o.energy >= 0.5
         && o.hydration >= 0.35
         && o.water_ticks == 0
-        && o.mounted_vehicle.is_none()
+        && o.travel.mounted_vehicle().is_none()
         && tick.saturating_sub(o.last_fed_kin) >= 180
 }
 
@@ -15,7 +15,7 @@ pub(crate) fn guest(host: &Organism, other: &Organism) -> bool {
         && other.id != host.id
         && other.lineage_id == host.lineage_id
         && other.water_ticks == 0
-        && other.mounted_vehicle.is_none()
+        && other.travel.mounted_vehicle().is_none()
         && other.energy <= 0.7
         && (host.x - other.x).abs().max((host.y - other.y).abs()) <= 1.
 }
@@ -49,7 +49,7 @@ pub(crate) fn serve(ctx: &mut ActionCtx, family: bool) -> f32 {
     let portion = 0.30 / diners.len() as f32;
     let tick = ctx.tick;
     let host = ctx.org_mut();
-    host.inv_food -= 1;
+    host.belongings.take_food(1);
     host.last_fed_kin = tick;
     if !joins {
         host.comfort = (host.comfort + 0.03).min(1.);
