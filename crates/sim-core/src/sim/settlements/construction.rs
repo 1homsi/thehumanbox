@@ -208,18 +208,18 @@ pub(crate) fn construction_terrain_is_valid(world: &impl World, kind: BuildingKi
     } else {
         for tile_y in y..y + i32::from(height) {
             for tile_x in x..x + i32::from(width) {
-                if matches!(
-                    super::town::zone_of(kind),
-                    super::town::Zone::Core | super::town::Zone::Civic
-                ) && matches!(
-                    world.tile(tile_x, tile_y),
-                    Tile::Rock | Tile::Mineral | Tile::Lava
-                ) {
-                    return false;
-                }
+                // Nothing is built on a mountain, not even with one corner: a mine or a castle stands at its foot.
                 if matches!(
                     world.tile(tile_x, tile_y),
-                    Tile::Void | Tile::Water | Tile::Fire | Tile::Campfire | Tile::Hut | Tile::Flooded
+                    Tile::Void
+                        | Tile::Water
+                        | Tile::Fire
+                        | Tile::Campfire
+                        | Tile::Hut
+                        | Tile::Flooded
+                        | Tile::Rock
+                        | Tile::Mineral
+                        | Tile::Lava
                 ) {
                     return false;
                 }
