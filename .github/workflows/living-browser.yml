@@ -10,10 +10,6 @@ on:
         description: Successful pipeline run with client and WASM artifacts
         required: true
         type: string
-  pull_request:
-    paths:
-      - '.github/workflows/living-browser.yml'
-      - 'apps/web/bench/capture-feature.mjs'
 permissions:
   contents: read
   actions: read

@@ -16,9 +16,8 @@ MAX_RSS_MB=${MAX_RSS_MB:-256}
 # Unset gives the three seeds; set empty, no short runs.
 SEEDS=${SEEDS-"42 1337 2026"}
 # One long run of a single seed reaches the mature world, where a tick costs
-# about 5x the early game and the worst ticks are 100+ ms. CI runs the short
-# seeds and the long run on separate runners: SEEDS="" skips the short runs,
-# LONG_TICKS=0 the long one.
+# about 5x the early game and the worst ticks are 100+ ms. SEEDS="" skips the
+# short runs, LONG_TICKS=0 the long one.
 LONG_SEED=${LONG_SEED:-42}
 LONG_TICKS=${LONG_TICKS:-25000}
 MAX_LONG_TICK_MS=${MAX_LONG_TICK_MS:-300}

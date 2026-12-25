@@ -1,4 +1,4 @@
-# cargo-nextest settings for the simulation tests (CI runs them as four hash shards plus one for the
+# cargo-nextest settings for the simulation tests (CI runs them as two hash shards plus one for the
 # dispersal test alone; see pipeline.yml).
 #
 # A shard cannot finish before its longest test, and nextest starts tests in name order, so a

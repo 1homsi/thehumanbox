@@ -37,10 +37,15 @@ cut.
 
 | Area | Commands |
 |---|---|
-| Rust | `cargo nextest run --release --locked --workspace` (CI splits it into three shards) and `cargo test --release --locked --workspace --doc`; plain `cargo test` works too, only slower |
+| Rust | `cargo nextest run --release --locked --workspace` (CI splits it over three runners) and `cargo test --release --locked --workspace --doc`; plain `cargo test` works too, only slower |
 | Web (`apps/web`) | `pnpm exec tsc -b --noEmit`, `pnpm exec vitest run`, `pnpm run build` |
 | Desktop (`apps/desktop`) | `pnpm exec tsc -p tsconfig.json --noEmit` and `pnpm run test:main` |
 | Performance budget | `make perf-gate` (`scripts/perf-gate.sh`): three seeds at 8,000 ticks and one 25,000-tick run; max, p99 and mean time per tick, and memory |
+
+The long simulations do not run on a pull request. `living-world.yml` compares `main` with `main` a day
+earlier every night; `world-probes.yml`, `organic-history.yml` and `living-browser.yml` run when you start
+them from the Actions tab. Start `living-world.yml` on your branch when a change should shift how worlds
+turn out.
 
 Run prettier and `cargo fmt` last, after every edit.
 

@@ -1,13 +1,8 @@
 name: Living world census
 on:
-  pull_request:
-    paths:
-      - 'crates/sim-core/src/**'
-      - 'crates/sim-core/examples/living_probe.rs'
-      - 'scripts/living_report.py'
-      - 'scripts/food_access.py'
-      - 'scripts/test_food_access.py'
-      - '.github/workflows/living-world.yml'
+  # Every night, main against main a day earlier.
+  schedule:
+    - cron: '17 1 * * *'
   workflow_dispatch:
     inputs:
       baseline_sha:
@@ -29,10 +24,10 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       base: ${{ steps.resolve.outputs.base }}
+      changed: ${{ steps.resolve.outputs.changed }}
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 2
           persist-credentials: false
       - run: python3 -m unittest discover -s scripts -p test_food_access.py
       - id: resolve
@@ -41,10 +36,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
-            # The event base can predate the actual synthetic merge.
-            git rev-parse --verify HEAD^2 >/dev/null
-            BASE=$(git rev-parse HEAD^1)
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            BASE=$(gh api "repos/$GITHUB_REPOSITORY/commits?sha=main&until=$(date -u -d '1 day ago' +%FT%TZ)&per_page=1" --jq '.[0].sha')
           elif [[ -z "$BASE" ]]; then
             BASE=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
           fi
@@ -53,8 +46,16 @@ jobs:
             exit 1
           fi
           echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          # Nothing to compare after a day without a change to the simulation.
+          changed=true
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            git fetch -q --depth=1 origin "$BASE"
+            if git diff --quiet "$BASE" HEAD -- crates/sim-core/src; then changed=false; fi
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
   compare:
     needs: revisions
+    if: ${{ needs.revisions.outputs.changed == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
