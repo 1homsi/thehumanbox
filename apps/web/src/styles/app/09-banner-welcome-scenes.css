@@ -408,6 +408,21 @@
 .return-hint-chronicles {
   flex: none;
 }
+.return-hint-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 11px;
+}
+@media (pointer: coarse) {
+  .return-hint-close {
+    width: 36px;
+    height: 36px;
+  }
+}
 @keyframes opening-line-in {
   from {
     opacity: 0;

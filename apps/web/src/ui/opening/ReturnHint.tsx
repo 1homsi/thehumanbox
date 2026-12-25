@@ -187,8 +187,13 @@ export function ReturnHint({
       >
         {t('dialogs.chronicles.title')}
       </button>
-      <button type="button" className="opening-skip" onClick={close}>
-        {t('dialogs.opening.done')}
+      <button
+        type="button"
+        className="close-btn return-hint-close"
+        aria-label={t('common.close')}
+        onClick={close}
+      >
+        ✕
       </button>
     </div>
   )
