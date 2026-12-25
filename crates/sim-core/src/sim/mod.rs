@@ -1,4 +1,5 @@
 pub mod actions;
+pub(crate) mod adapters;
 pub mod beat;
 pub mod calendar;
 pub mod command;

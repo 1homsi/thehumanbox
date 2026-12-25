@@ -90,7 +90,7 @@ impl Simulation {
                 || o.intent.is_some()
                 || o.shift.is_some()
                 || o.mounted_vehicle.is_some()
-                || o.infection >= 0.4
+                || o.sickness.infection() >= 0.4
                 || o.water_ticks > 0
                 || o.journey.is_some()
                 || o.wander_target.is_some()
@@ -158,7 +158,7 @@ impl Simulation {
     /// savings and changes hands only when the couple are there to receive it.
     pub(crate) fn arrive_at_wedding(&mut self, guest: usize, hosts: &[String; 2]) {
         let visitor = &self.organisms[guest];
-        if !visitor.alive || visitor.infection >= 0.4 || visitor.fear_level > 0.5 {
+        if !visitor.alive || visitor.sickness.infection() >= 0.4 || visitor.fear_level > 0.5 {
             return;
         }
         let at = (visitor.x as i32, visitor.y as i32);

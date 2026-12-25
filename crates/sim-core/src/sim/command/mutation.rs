@@ -58,7 +58,7 @@ impl Simulation {
         let person = &mut self.organisms[i];
         person.health -= CURSE_HEALTH;
         person.fear_level = (person.fear_level + CURSE_FEAR).min(1.0);
-        person.infection = person.infection.max(CURSE_INFECTION);
+        person.sickness.worsen_to(CURSE_INFECTION);
         let name = person.name.clone();
         let now = self.tick_count;
         push_event(
@@ -105,7 +105,7 @@ mod tests {
         sim.organisms[0].x = x;
         sim.organisms[0].y = y;
         sim.organisms[0].health = 1.0;
-        sim.organisms[0].infection = 0.0;
+        sim.organisms[0].sickness.set_infection(0.0);
         sim.organisms[0].fear_level = 0.0;
     }
 
@@ -140,7 +140,7 @@ mod tests {
         assert!(sim.apply_command_json(r#"{"cmd":"curse","x":80.0,"y":80.0}"#));
         assert!(sim.organisms[0].health < 1.0);
         assert!(sim.organisms[0].fear_level > 0.4);
-        assert!(sim.organisms[0].infection >= 0.5);
+        assert!(sim.organisms[0].sickness.infection() >= 0.5);
     }
 
     #[test]

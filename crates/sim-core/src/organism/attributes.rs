@@ -485,9 +485,9 @@ pub fn check_earned_attributes(org: &mut Organism) -> bool {
         attrs.insert("bloodied".into());
     }
     // Disease
-    if org.infection > 0.4 {
+    if org.sickness.infection() > 0.4 {
         attrs.insert("plague-stricken".into());
-    } else if org.infection < 0.05 && attrs.contains("plague-stricken") {
+    } else if org.sickness.infection() < 0.05 && attrs.contains("plague-stricken") {
         attrs.remove("plague-stricken");
         attrs.insert("plague-survivor".into());
     }

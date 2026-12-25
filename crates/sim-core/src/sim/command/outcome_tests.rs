@@ -11,7 +11,7 @@ fn people_at(sim: &mut Simulation, who: &[(f32, f32, f32)]) {
         o.x = x;
         o.y = y;
         o.health = health;
-        o.infection = 0.0;
+        o.sickness.set_infection(0.0);
     }
 }
 

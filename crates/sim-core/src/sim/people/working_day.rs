@@ -174,11 +174,13 @@ impl Simulation {
                 return;
             }
             let lineage = self.organisms[idx].lineage_id;
-            if matches!(trade.as_str(), "doctor" | "healer") && self.organisms[idx].infection < 0.10 {
+            if matches!(trade.as_str(), "doctor" | "healer")
+                && self.organisms[idx].sickness.infection() < 0.10
+            {
                 let patient = self
                     .organisms
                     .iter()
-                    .filter(|p| p.alive && p.lineage_id == lineage && p.infection > 0.2)
+                    .filter(|p| p.alive && p.lineage_id == lineage && p.sickness.infection() > 0.2)
                     .map(|p| (p.x as i32, p.y as i32))
                     .filter(|&pos| chebyshev(here, pos) <= WORK_REACH)
                     .min_by_key(|&pos| chebyshev(here, pos));
@@ -331,7 +333,7 @@ mod tests {
     fn doctor_walks_to_a_sick_neighbor() {
         let mut sim = smith_town();
         sim.organisms[0].specialty = Some("doctor".into());
-        sim.organisms[1].infection = 0.6;
+        sim.organisms[1].sickness.set_infection(0.6);
         sim.organisms[1].x = 110.0;
         sim.tick_count = morning_tick(0);
         sim.assign_working_day(0);

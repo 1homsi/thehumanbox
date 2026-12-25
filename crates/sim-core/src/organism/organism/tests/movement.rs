@@ -473,7 +473,7 @@ fn indexed_local_decisions_match_population_scan() {
             o.energy = 0.15 + (i % 8) as f32 * 0.1;
             o.hydration = 0.15 + (i % 7) as f32 * 0.1;
             o.fear_level = if i % 5 == 0 { 0.7 } else { 0.0 };
-            o.infection = if i % 9 == 0 { 0.4 } else { 0.0 };
+            o.sickness.set_infection(if i % 9 == 0 { 0.4 } else { 0.0 });
             o.is_elder = i % 11 == 0;
             o.loneliness = if i % 4 == 0 { 0.9 } else { 0.1 };
             o.alive = i % 13 != 7;

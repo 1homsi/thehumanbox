@@ -45,7 +45,7 @@ impl Organism {
         } else {
             0
         };
-        let hunger = if self.infection > 0.5 {
+        let hunger = if self.sickness.infection() > 0.5 {
             hunger_raw.max(1)
         } else {
             hunger_raw
@@ -220,7 +220,7 @@ impl Organism {
             }
         };
 
-        let inf_level = health_infection_key(self.health, self.infection);
+        let inf_level = health_infection_key(self.health, self.sickness.infection());
 
         let danger_near = self
             .danger_memory

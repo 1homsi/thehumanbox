@@ -52,7 +52,7 @@ pub(super) fn body_ageing(o: &mut Organism, on_fire: bool, tick: u64) {
         u32::MAX
     };
     let well_nourished = o.energy > 0.6 && o.hydration > 0.6;
-    if well_nourished && !on_fire && o.infection < 0.3 {
+    if well_nourished && !on_fire && o.sickness.infection() < 0.3 {
         let regen = if o.age < senescence_start { 0.001 } else { 0.0003 };
         o.health = (o.health + regen).min(1.0);
     }

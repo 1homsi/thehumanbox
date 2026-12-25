@@ -220,7 +220,7 @@ pub(crate) fn tick_building_auras(sim: &mut Simulation) {
                     org.literacy = (org.literacy + 0.002).min(1.0);
                 }
                 BK::Hospital | BK::Hospital2 | BK::Clinic | BK::Pharmacy | BK::Apothecary => {
-                    org.infection = (org.infection - 0.01).max(0.0);
+                    org.sickness.ease(0.01);
                     org.health = (org.health + 0.004).min(1.0);
                 }
                 BK::Temple | BK::Cathedral | BK::Shrine | BK::Mosque | BK::Synagogue | BK::Pagoda => {
@@ -244,7 +244,7 @@ pub(crate) fn tick_building_auras(sim: &mut Simulation) {
                 }
                 BK::Bathhouse | BK::Spa => {
                     org.comfort = (org.comfort + 0.005).min(1.0);
-                    org.infection = (org.infection - 0.003).max(0.0);
+                    org.sickness.ease(0.003);
                 }
                 BK::Stadium | BK::PlayGround => {
                     org.comfort = (org.comfort + 0.003).min(1.0);

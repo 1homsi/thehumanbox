@@ -1,22 +1,16 @@
-use crate::sim::nature::world_events::push_event;
-use crate::sim::simulation::Simulation;
+use super::ports::{News, Patients};
 
-pub(crate) fn tick_plague_watch(sim: &mut Simulation) {
+/// Tells the world when a large share of it is gravely ill.
+pub(crate) fn watch_for_plague(world: &mut (impl Patients + News)) {
     let mut alive = 0u32;
     let mut sick = 0u32;
-    for o in sim.organisms.iter().filter(|o| o.alive) {
+    for who in (0..world.count()).filter(|&who| world.alive(who)) {
         alive += 1;
-        if o.infection > 0.3 {
-            sick += 1;
-        }
+        sick += u32::from(world.sickness(who).infection() > 0.3);
     }
     if alive >= 20 && (sick as f32) / (alive as f32) > 0.15 {
-        let tick = sim.tick_count;
-        let line = format!(
-            "\u{1F912} A plague spreads — {} of {} are gravely ill.",
-            sick, alive
-        );
-        push_event(&mut sim.events, tick, "outbreak", "world", &line);
-        sim.add_headline((tick, line));
+        let line = format!("\u{1F912} A plague spreads — {sick} of {alive} are gravely ill.");
+        world.event("outbreak", "world", &line);
+        world.headline(line);
     }
 }

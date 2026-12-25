@@ -142,7 +142,7 @@ impl Simulation {
             for i in 0..self.organisms.len() {
                 let o = &self.organisms[i];
                 if !o.alive
-                    || o.infection > 0.35
+                    || o.sickness.infection() > 0.35
                     || o.health < 0.4
                     || o.water_ticks > 0
                     || (o.lineage_id != lineage && !(shared && self.same_side(&o.lineage_id, &lineage)))
@@ -336,7 +336,7 @@ mod tests {
         let mut s = world(10);
         s.settlements.buildings.last_mut().unwrap().stock = 5;
         s.organisms[0].energy = 0.2;
-        s.organisms[1].infection = 0.7;
+        s.organisms[1].sickness.set_infection(0.7);
         s.tick_count = 2 * SEASON_LENGTH + 60;
         s.tick_festivals();
         s.tick_count += FESTIVAL_STEP;

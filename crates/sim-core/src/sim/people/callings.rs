@@ -251,7 +251,11 @@ fn staff_projects(sim: &mut Simulation) {
             needs.entry(owner).or_default().1 = true;
         }
     }
-    for o in sim.organisms.iter().filter(|o| o.alive && o.infection > 0.2) {
+    for o in sim
+        .organisms
+        .iter()
+        .filter(|o| o.alive && o.sickness.infection() > 0.2)
+    {
         needs.entry(o.lineage_id).or_default().1 = true;
     }
     for o in sim
@@ -299,7 +303,7 @@ fn staff_projects(sim: &mut Simulation) {
                 continue;
             }
             let willing = |skill| !o.skills.dreads(skill) && (!retrain || o.skills.level(skill) >= HANDY);
-            let job = if *care && willing(Skill::Healing) && o.infection < 0.1 && o.health > 0.4 {
+            let job = if *care && willing(Skill::Healing) && o.sickness.infection() < 0.1 && o.health > 0.4 {
                 *care = false;
                 if era >= Specialty::Doctor.era_unlock() {
                     Specialty::Doctor
@@ -550,7 +554,7 @@ fn can_study(o: &crate::organism::organism::Organism) -> bool {
         && o.energy >= 0.35
         && o.hydration >= 0.3
         && o.fear_level < 0.5
-        && o.infection < 0.5
+        && o.sickness.infection() < 0.5
         && o.journey.is_none()
 }
 
@@ -919,7 +923,7 @@ pub(crate) fn tick_education(sim: &mut Simulation) {
             let staffed = sim.organisms.iter().any(|o| {
                 o.alive
                     && o.lineage_id == owner
-                    && o.infection < 0.4
+                    && o.sickness.infection() < 0.4
                     && o.age_stage().can_teach()
                     && matches!(o.specialty.as_deref(), Some("teacher" | "scholar" | "professor"))
                     && (o.x as i32 - x).abs() <= 5
@@ -942,7 +946,7 @@ pub(crate) fn tick_education(sim: &mut Simulation) {
                 && o.age_stage().can_teach()
                 && can_study(o)
                 && o.water_ticks == 0
-                && o.infection < 0.4
+                && o.sickness.infection() < 0.4
                 && campuses
                     .get(&o.lineage_id)
                     .is_some_and(|sites| sites.iter().any(|s| s.2 == BuildingKind::School))
@@ -960,7 +964,7 @@ pub(crate) fn tick_education(sim: &mut Simulation) {
         }
         let mut school = None;
         let mut university = None;
-        if org.infection < 0.4
+        if org.sickness.infection() < 0.4
             && org.energy >= 0.35
             && org.hydration >= 0.35
             && org.journey.is_none()
@@ -996,7 +1000,7 @@ pub(crate) fn tick_education(sim: &mut Simulation) {
             && org.literacy < 0.5
             && org.age_stage() != AgeStage::Infant
             && can_study(org)
-            && org.infection < 0.4
+            && org.sickness.infection() < 0.4
             && org.water_ticks == 0
             && readers
                 .take_lesson(org.lineage_id, (org.x, org.y), org.literacy)
@@ -1287,7 +1291,7 @@ mod apprentice_tests {
         let mut worker = person("neighbor", 6000, 10.0, 10.0);
         worker.specialty = Some("baker".into());
         let mut patient = person("patient", 6000, 11.0, 10.0);
-        patient.infection = 0.45;
+        patient.sickness.set_infection(0.45);
         patient.aspiration = "wanderer".into();
         sim.organisms = vec![worker, patient];
         staff_projects(&mut sim);
@@ -1332,7 +1336,7 @@ mod apprentice_tests {
             .map(|i| person(&format!("p{i}"), 6000, 10.0, 10.0))
             .collect();
         sim.tribes.lineage_eras.insert("lin".into(), Era::Renaissance);
-        sim.organisms[3].infection = 0.4;
+        sim.organisms[3].sickness.set_infection(0.4);
         sim.settlements.buildings.push(Building::new(
             1,
             BuildingKind::House,
@@ -1473,10 +1477,10 @@ mod apprentice_tests {
         tick_apprenticeships(&mut sim);
         assert!(sim.organisms[1].specialty.is_none());
         sim.organisms[1].org_trust.insert("neighbor".into(), 0.6);
-        sim.organisms[2].infection = 0.8;
+        sim.organisms[2].sickness.set_infection(0.8);
         tick_apprenticeships(&mut sim);
         assert!(sim.organisms[1].specialty.is_none());
-        sim.organisms[2].infection = 0.;
+        sim.organisms[2].sickness.set_infection(0.);
         tick_apprenticeships(&mut sim);
         assert_eq!(sim.organisms[1].specialty.as_deref(), Some("doctor"));
         assert!(sim.organisms[1].skills.level(Skill::Healing) > 0.);

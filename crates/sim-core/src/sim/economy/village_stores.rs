@@ -220,7 +220,7 @@ fn ration_line(sim: &Simulation, tribe: &Tribe) -> Vec<usize> {
     let priority = |i: usize| {
         let o = &sim.organisms[i];
         let vulnerable = o.health < 0.5
-            || o.infection > 0.3
+            || o.sickness.infection() > 0.3
             || !matches!(o.age_stage(), crate::sim::people::age_stage::AgeStage::Adult);
         // Keep the existing queue order for ordinary restocking.
         if o.energy < 0.45 {

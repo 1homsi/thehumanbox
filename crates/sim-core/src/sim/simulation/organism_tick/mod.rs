@@ -301,7 +301,7 @@ impl Simulation {
                     || o.energy < 0.35
                     || o.hydration < 0.35
                     || o.health < 0.6
-                    || o.infection > 0.3
+                    || o.sickness.infection() > 0.3
                     || (o.water_ticks > 0 && !fording(o, &self.grid))
                     || o.mounted_vehicle.is_some()
                     || riders.contains(o.id.as_str())
@@ -670,7 +670,7 @@ impl Simulation {
         let neighbours: Vec<(f32, f32, f32, bool)> = self
             .organisms
             .iter()
-            .map(|o| (o.x, o.y, o.infection, o.alive))
+            .map(|o| (o.x, o.y, o.sickness.infection(), o.alive))
             .collect();
         let contagious = spatial.subset(|j| neighbours[j].3 && neighbours[j].2 >= 0.15);
         let climate = self.climate(self.is_night());
@@ -698,7 +698,7 @@ impl Simulation {
                     o.water_ticks = 0;
                 }
                 let mut fell_sick = false;
-                if o.infection < 0.8 || dt > 1 {
+                if o.sickness.infection() < 0.8 || dt > 1 {
                     contagious.query_into(cx, cy, 2, spatial_buf);
                 }
                 let water_near = vitals::water_near(grid, cx, cy);
@@ -707,7 +707,8 @@ impl Simulation {
                 let spread = if spatial_buf.is_empty() {
                     0.0
                 } else {
-                    vitals::caught_infection(o, i, tick, spatial_buf, |j| neighbours[j]) - o.infection
+                    vitals::caught_infection(o, i, tick, spatial_buf, |j| neighbours[j])
+                        - o.sickness.infection()
                 };
                 let closed = spread == 0.0
                     && vitals::integrate_closed(
@@ -745,7 +746,7 @@ impl Simulation {
                         );
                         if !spatial_buf.is_empty() {
                             for back in (0..ticks).rev() {
-                                if o.infection >= 0.8 {
+                                if o.sickness.infection() >= 0.8 {
                                     break;
                                 }
                                 let caught =
@@ -764,7 +765,7 @@ impl Simulation {
                         if ritual {
                             vitals::ritual_warmth(o, fire_near);
                         }
-                        if o.infection < 0.8 {
+                        if o.sickness.infection() < 0.8 {
                             let caught = vitals::caught_infection(o, i, at, spatial_buf, |j| neighbours[j]);
                             fell_sick |= vitals::set_infection(o, caught);
                         }
@@ -1243,7 +1244,8 @@ impl Simulation {
                 if let Some(water) = source {
                     *self.nature.water_use.entry(water).or_insert(0) += spared as u32;
                     let o = &mut self.organisms[f.idx];
-                    o.infection = infection_after_drinks(o.infection, spared);
+                    o.sickness
+                        .set_infection(infection_after_drinks(o.sickness.infection(), spared));
                 }
             }
         } else if let Some(thought) = choice.thought.as_deref() {
@@ -1422,12 +1424,12 @@ mod mind_tests {
     fn washing_only_reduces_new_exposure_during_the_wash_window() {
         let mut sim = Simulation::new(42);
         let o = &mut sim.organisms[0];
-        o.infection = 0.3;
+        o.sickness.set_infection(0.3);
         o.washed = Some((100, 175));
         let exposed = |at| vitals::caught_infection(o, 0, at, &[1], |_| (o.x, o.y, 0.8, true));
-        let baseline = exposed(99) - o.infection;
+        let baseline = exposed(99) - o.sickness.infection();
         assert!(baseline > 0.);
-        assert!((exposed(100) - o.infection - baseline * 0.75).abs() < 1e-6);
+        assert!((exposed(100) - o.sickness.infection() - baseline * 0.75).abs() < 1e-6);
         assert_eq!(exposed(174), exposed(100));
         assert_eq!(exposed(175), exposed(99));
     }
@@ -1566,7 +1568,7 @@ mod mind_tests {
         sim.grid.set(106, 100, Tile::Water);
         sim.grid.depth[WorldGrid::idx(106, 100)] = 0.1;
         sim.organisms[idx].age = sim.organisms[idx].max_age / 2;
-        sim.organisms[idx].infection = 0.;
+        sim.organisms[idx].sickness.set_infection(0.);
         sim.organisms[idx].journey = None;
         perform(&mut sim, idx, SWIM_ACROSS, 1, 0.9, 1);
         let after_swim = sim.organisms[idx].energy;
@@ -1768,7 +1770,8 @@ mod mind_tests {
             level: 0.8,
         }]);
         let o = &mut sim.organisms[idx];
-        (o.x, o.y, o.water_ticks, o.infection, o.inv_water) = (105.0, 100.0, 0, 0.0, 0);
+        (o.x, o.y, o.water_ticks, o.inv_water) = (105.0, 100.0, 0, 0);
+        o.sickness.set_infection(0.0);
         (o.routine, o.journey, o.work) = (None, None, None);
         o.water_memory.clear();
         o.danger_memory.clear();
@@ -1808,10 +1811,10 @@ mod mind_tests {
             let (mut sim, idx) = by_foul_water(tile, false);
             perform(&mut sim, idx, DRINK, 64, 0.9, 1);
             assert_eq!(sim.nature.waters.stats.foul_drinks, 1, "{tile:?}");
-            assert!(sim.organisms[idx].infection > 0.1, "{tile:?}");
+            assert!(sim.organisms[idx].sickness.infection() > 0.1, "{tile:?}");
             assert!(sim.organisms[idx].hydration > 0.9, "{tile:?}");
             // Clean water beside it is the one they drink.
-            sim.organisms[idx].infection = 0.0;
+            sim.organisms[idx].sickness.set_infection(0.0);
             sim.grid.set(105, 101, Tile::Water);
             perform(&mut sim, idx, DRINK, 64, 0.9, 1);
             assert_eq!(sim.nature.waters.stats.foul_drinks, 1, "{tile:?}");

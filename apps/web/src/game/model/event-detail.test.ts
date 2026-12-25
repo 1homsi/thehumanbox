@@ -63,7 +63,9 @@ describe('event details fixed by their type', () => {
 
   it('knows only types the simulation logs with exactly that one detail', () => {
     const details = new Map<string, Set<string>>()
-    const call = /push_event\(\s*[^,]+,\s*[^,]+,\s*"([a-z_]+)",\s*[^,]+,\s*("(?:[^"\\]|\\.)*"|[^)]*\))/g
+    // `push_event(&mut events, tick, "type", who, detail)`, or a domain's `world.event("type", who, detail)`.
+    const call =
+      /(?:push_event\(\s*[^,]+,\s*[^,]+,|\.event(?:_at)?\((?:\s*[\w.()]+,)?)\s*"([a-z_]+)",\s*[^,]+,\s*("(?:[^"\\]|\\.)*"|[^)]*\))/g
     for (const file of rustFiles(SIM)) {
       if (file.endsWith('tests.rs')) continue
       for (const m of readFileSync(file, 'utf8').matchAll(call)) {

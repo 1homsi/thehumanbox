@@ -49,7 +49,7 @@ mod tests {
         let spatial = SpatialIndex::build(&sim.organisms, 10);
         let mut ctx = ActionCtx::new(&mut sim, 0, 100, 100, &spatial);
         ctx.org_mut().hydration = 0.9;
-        ctx.org_mut().infection = 0.6;
+        ctx.org_mut().sickness.set_infection(0.6);
         ctx.org_mut().inv_water = 3;
         ctx.add_good("fat", 2);
         assert_eq!(pour_soap::apply(&mut ctx), 0.);
@@ -67,7 +67,7 @@ mod tests {
             assert_eq!(apply(&mut ctx), 0.);
         }
         assert_eq!((ctx.org().inv_water, ctx.good("soap")), (1, 1));
-        assert_eq!(ctx.org().infection, 0.6);
+        assert_eq!(ctx.org().sickness.infection(), 0.6);
         ctx.tick += DAY_LENGTH / 4;
         assert_eq!(apply(&mut ctx), 0.);
         ctx.sim.grid.set(99, 100, Tile::Water);

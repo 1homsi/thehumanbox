@@ -485,7 +485,7 @@ mod tests {
         let id = s.organisms[0].lineage_id.to_string();
         s.organisms[0].wealth = 0;
         s.organisms[0].aspiration.clear();
-        s.organisms[0].infection = 0.;
+        s.organisms[0].sickness.set_infection(0.);
         let mut g = Government::new(id.clone(), GovernmentKind::Republic, 1);
         g.laws.push(Law {
             kind: LawKind::Education,

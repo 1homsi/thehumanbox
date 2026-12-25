@@ -426,7 +426,7 @@ fn fund_public_services(sim: &mut Simulation, policies: &HashMap<String, FiscalP
         }
         if funded_healthcare.contains(org.lineage_id.as_str()) {
             org.health = (org.health + 0.015).min(1.0);
-            org.infection = (org.infection - 0.012).max(0.0);
+            org.sickness.ease(0.012);
         }
     }
 

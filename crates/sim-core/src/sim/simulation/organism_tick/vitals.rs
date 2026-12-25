@@ -110,7 +110,8 @@ impl Simulation {
             self.organisms[idx].think("heat dangerous", self.tick_count);
             self.broadcast_discovery(idx, cx, cy, "danger", 12, spatial);
             if self.rng.random::<f32>() < 0.15 * (1.0 - self.organisms[idx].traits.resilience) {
-                self.organisms[idx].infection = (self.organisms[idx].infection + 0.02).min(1.0);
+                let sickness = &mut self.organisms[idx].sickness;
+                sickness.set_infection((sickness.infection() + 0.02).min(1.0));
             }
         }
 
@@ -430,20 +431,21 @@ impl Simulation {
                 Biome::Volcanic => 0.00020,
                 _ => 0.00012,
             };
-            if self.organisms[idx].infection < 0.05
+            if self.organisms[idx].sickness.infection() < 0.05
                 && self.rng.random::<f32>() < crate::sim::pace::town_lod::chance(pathogen_rate, f.dt)
             {
-                self.organisms[idx].infection = 0.35 * (1.0 - self.organisms[idx].traits.resilience * 0.4);
+                let o = &mut self.organisms[idx];
+                o.sickness.set_infection(0.35 * (1.0 - o.traits.resilience * 0.4));
             }
         }
 
-        if !dormant && self.organisms[idx].infection < 0.8 {
+        if !dormant && self.organisms[idx].sickness.infection() < 0.8 {
             let (sx, sy) = (self.organisms[idx].x, self.organisms[idx].y);
             spatial.query_into(sx as i32, sy as i32, 2, spatial_buf);
             let organisms = &self.organisms;
             let caught = caught_infection(&organisms[idx], idx, self.tick_count, spatial_buf, |i| {
                 let o = &organisms[i];
-                (o.x, o.y, o.infection, o.alive)
+                (o.x, o.y, o.sickness.infection(), o.alive)
             });
             if set_infection(&mut self.organisms[idx], caught) {
                 self.history.sickness_events += 1;
@@ -520,9 +522,9 @@ pub(super) fn shelter_comfort(o: &mut Organism, shelter: f32, roll: impl FnOnce(
     }
     o.energy = (o.energy + (0.0008 + shelter * 0.0022)).min(1.0);
     o.health = (o.health + (0.0006 + shelter * 0.0010)).min(1.0);
-    if o.infection > 0.01 {
+    if o.sickness.infection() > 0.01 {
         let inf_mult = 0.992 - shelter * 0.006;
-        o.infection = (o.infection * inf_mult.max(0.980)).max(0.0);
+        o.sickness.fade(inf_mult.max(0.980));
     }
     if o.fear_level > 0.0 {
         o.fear_level = (o.fear_level - shelter * 0.008).max(0.0);
@@ -594,7 +596,7 @@ pub(super) fn weather_and_sickness(
             o.hydration = (o.hydration - drain * 0.5).max(0.0);
         }
     }
-    let inf = o.infection;
+    let inf = o.sickness.infection();
     if inf > 0.01 {
         o.energy = (o.energy - 0.001 * inf).max(0.0);
         if inf > 0.6 {
@@ -610,7 +612,7 @@ pub(super) fn weather_and_sickness(
             o.think("feeling weak", climate.tick);
         }
     }
-    if o.infection > 0.01 {
+    if o.sickness.infection() > 0.01 {
         let d = &o.discoveries;
         let med_mult = if d.has(Hot::Antibiotics) {
             0.970
@@ -623,7 +625,7 @@ pub(super) fn weather_and_sickness(
         } else {
             0.997
         };
-        o.infection = (o.infection * med_mult).max(0.0);
+        o.sickness.fade(med_mult);
     }
 }
 
@@ -674,7 +676,7 @@ pub(super) fn caught_infection(
     } else {
         1.0
     };
-    let mut infection = o.infection;
+    let mut infection = o.sickness.infection();
     for &i in candidates {
         if i == idx {
             continue;
@@ -689,8 +691,8 @@ pub(super) fn caught_infection(
 }
 
 pub(super) fn set_infection(o: &mut Organism, infection: f32) -> bool {
-    let fell_sick = o.infection < 0.15 && infection >= 0.15;
-    o.infection = infection;
+    let fell_sick = o.sickness.infection() < 0.15 && infection >= 0.15;
+    o.sickness.set_infection(infection);
     fell_sick
 }
 
@@ -772,7 +774,7 @@ pub(super) fn upkeep_chunk(
             o.hydration = (o.hydration - drain * 0.5).max(0.0);
         }
     }
-    let inf = o.infection;
+    let inf = o.sickness.infection();
     if inf > 0.01 {
         let d = &o.discoveries;
         let med_mult = if d.has(Hot::Antibiotics) {
@@ -813,7 +815,7 @@ pub(super) fn upkeep_chunk(
         {
             o.think("feeling weak", tick);
         }
-        o.infection = level.max(0.0);
+        o.sickness.set_infection(level.max(0.0));
     }
     if ritual_fire {
         o.comfort = (o.comfort + k * 0.003).min(1.0);
@@ -824,7 +826,7 @@ pub(super) fn upkeep_chunk(
     } else {
         u32::MAX
     };
-    if o.energy > 0.6 && o.hydration > 0.6 && !on_fire && o.infection < 0.3 {
+    if o.energy > 0.6 && o.hydration > 0.6 && !on_fire && o.sickness.infection() < 0.3 {
         let regen = if o.age < senescence_start { 0.001 } else { 0.0003 };
         o.health = (o.health + k * regen).min(1.0);
     }
@@ -871,7 +873,7 @@ pub(super) fn integrate_closed(
     cx: i32,
     cy: i32,
 ) -> bool {
-    if dt <= 1 || on_fire || o.infection > 0.01 {
+    if dt <= 1 || on_fire || o.sickness.infection() > 0.01 {
         return false;
     }
     if shelter > 0.0 && o.grief_ticks > 0 {
@@ -1238,7 +1240,7 @@ mod closed_form {
             o.hydration = 0.9;
             o.health = 0.8;
             o.age = 2_000;
-            o.infection = 0.65;
+            o.sickness.set_infection(0.65);
             o
         };
         let (mut fast, mut slow) = (body(), body());
@@ -1263,10 +1265,10 @@ mod closed_form {
             super::super::ageing::body_ageing(&mut slow, false, at);
         }
         assert!(
-            (fast.infection - slow.infection).abs() < 1e-4,
+            (fast.sickness.infection() - slow.sickness.infection()).abs() < 1e-4,
             "{} vs {}",
-            fast.infection,
-            slow.infection
+            fast.sickness.infection(),
+            slow.sickness.infection()
         );
         assert!(slow.health < 0.8 + 8.0 * 0.0016);
         assert!(
@@ -1295,7 +1297,7 @@ mod closed_form {
         fast.hydration = 0.97;
         fast.health = 0.9;
         fast.age = 2_000;
-        fast.infection = 0.0;
+        fast.sickness.set_infection(0.0);
         fast.grief_ticks = 0;
         fast.nursing_until = 0;
         let mut slow = Organism::new(
@@ -1313,7 +1315,7 @@ mod closed_form {
         slow.hydration = fast.hydration;
         slow.health = fast.health;
         slow.age = fast.age;
-        slow.infection = 0.0;
+        slow.sickness.set_infection(0.0);
         slow.grief_ticks = 0;
         slow.nursing_until = 0;
         let climate = Climate {
@@ -1378,7 +1380,7 @@ mod closed_form {
         body.hydration = 0.9;
         body.health = 0.9;
         body.age = 2_000;
-        body.infection = 0.0;
+        body.sickness.set_infection(0.0);
         let climate = Climate {
             night: false,
             heat_thirst: 1.0,

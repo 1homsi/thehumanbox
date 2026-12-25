@@ -227,12 +227,7 @@ impl Simulation {
             mix(x as u64);
             mix(y as u64);
         }
-        for outbreak in self
-            .health
-            .outbreaks
-            .iter()
-            .filter(|o| o.ongoing(self.tick_count))
-        {
+        for outbreak in self.health.ongoing(self.tick_count) {
             mix(outbreak.epicenter[0] as u64);
             mix(outbreak.epicenter[1] as u64);
             mix(outbreak.affected_count as u64);
@@ -360,9 +355,7 @@ impl Simulation {
         hot.extend(self.nature.flood_tiles.iter().map(|&(x, y, _)| (x, y)));
         hot.extend(
             self.health
-                .outbreaks
-                .iter()
-                .filter(|o| o.ongoing(self.tick_count))
+                .ongoing(self.tick_count)
                 .map(|o| (o.epicenter[0], o.epicenter[1])),
         );
         let mut fires: Vec<(i32, i32)> = self
@@ -1875,7 +1868,7 @@ mod tests {
     #[test]
     fn a_plague_and_a_famine_keep_a_town_awake() {
         use crate::sim::divine::peril::{Peril, PerilCause};
-        use crate::sim::health::medicine::{DiseaseKind, Outbreak};
+        use crate::sim::health::{DiseaseKind, Outbreak};
         let mut sim = Simulation::new(42);
         sim.tick_n(1300);
         sim.pace.calm_towns = None;
@@ -1892,7 +1885,7 @@ mod tests {
             })
             .cloned()
             .expect("a calm town");
-        sim.health.outbreaks.push(Outbreak {
+        sim.health.record(Outbreak {
             kind: DiseaseKind::Plague,
             epicenter: [town.center[0], town.center[1]],
             started_tick: sim.tick_count,
@@ -2182,14 +2175,15 @@ mod tests {
             }]);
             let o = &mut sim.organisms[0];
             (o.x, o.y, o.energy, o.hydration, o.inv_water) = (100.0, 100.0, 0.9, 0.3, 0);
-            (o.infection, o.water_ticks, o.intent, o.journey) = (0.0, 0, None, None);
+            o.sickness.clear();
+            (o.water_ticks, o.intent, o.journey) = (0, None, None);
             o.water_memory.clear();
             let spatial = SpatialIndex::build(&sim.organisms, 10);
             sim.carry_walks(256, &spatial);
             let o = &sim.organisms[0];
             assert!(o.hydration > 0.9, "they went thirsty");
             assert_eq!(sim.nature.waters.stats.foul_drinks, drinks_foul);
-            assert_eq!(o.infection > 0.1, drinks_foul > 0);
+            assert_eq!(o.sickness.infection() > 0.1, drinks_foul > 0);
         }
     }
 

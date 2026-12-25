@@ -16,7 +16,7 @@ impl Need {
         match self {
             Self::Infant => person.age_stage() == AgeStage::Infant,
             Self::Elder => person.age_stage() == AgeStage::Elder,
-            Self::Ill => person.infection >= 0.15,
+            Self::Ill => person.sickness.infection() >= 0.15,
             Self::Frail => person.health < 0.45,
             Self::Grieving => person.grief_ticks > 0,
         }

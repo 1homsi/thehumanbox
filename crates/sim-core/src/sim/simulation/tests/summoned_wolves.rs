@@ -26,7 +26,7 @@ fn only_people(sim: &mut Simulation, at: &[(f32, f32)]) {
         o.x = x;
         o.y = y;
         o.health = 1.0;
-        o.infection = 0.0;
+        o.sickness.set_infection(0.0);
         o.energy = 1.0;
         o.home_x = x;
         o.home_y = y;

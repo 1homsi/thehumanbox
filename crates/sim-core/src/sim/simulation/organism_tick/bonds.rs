@@ -48,7 +48,7 @@ impl Simulation {
             reward -= 0.006 * excess * excess;
         }
 
-        if self.organisms[idx].infection < 0.10 && self.organisms[idx].health > 0.4 {
+        if self.organisms[idx].sickness.infection() < 0.10 && self.organisms[idx].health > 0.4 {
             let healer_bonus = if self.organisms[idx].specialty.as_deref() == Some("healer")
                 || self.organisms[idx].specialty.as_deref() == Some("doctor")
                 || self.organisms[idx].aspiration == "healer"
@@ -70,14 +70,13 @@ impl Simulation {
                         (o.x - ox).abs() + (o.y - oy).abs() <= 2.5
                             && o.alive
                             && o.lineage_id == lineage
-                            && o.infection > 0.20
+                            && o.sickness.infection() > 0.20
                     })
                     .collect();
                 if !sick_kin.is_empty() {
                     let care_strength = 0.004 * healer_bonus * (0.5 + resilience);
                     for &ki in &sick_kin {
-                        self.organisms[ki].infection =
-                            (self.organisms[ki].infection - care_strength).max(0.0);
+                        self.organisms[ki].sickness.ease(care_strength);
                         self.organisms[ki].comfort = (self.organisms[ki].comfort + 0.002).min(1.0);
                     }
                     reward += 0.012 * healer_bonus;

@@ -32,7 +32,7 @@ fn desert_clan(seed: u64) -> Simulation {
         );
         org.alive = true;
         org.energy = 1.0;
-        org.infection = 0.0;
+        org.sickness.set_infection(0.0);
         sim.organisms.push(org);
     }
     sim.tribes.lineage_eras.clear();

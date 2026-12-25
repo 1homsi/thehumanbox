@@ -191,7 +191,7 @@ impl Simulation {
                     self.history.deaths_combat += 1;
                     "executed"
                 }
-                None if org.health <= 0.0 && org.infection > 0.3 => {
+                None if org.health <= 0.0 && org.sickness.infection() > 0.3 => {
                     self.history.deaths_sickness += 1;
                     "sickness"
                 }

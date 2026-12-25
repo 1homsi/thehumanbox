@@ -241,7 +241,7 @@ fn groom_cares_for_trusted_cross_lineage_friend() {
     organisms[0].add_friend("friend", "Friend", 1);
     organisms[0].org_trust.insert("friend".into(), 0.60);
     organisms[0].lineage_attitudes.insert("lineage-b".into(), 0.10);
-    organisms[1].infection = 0.40;
+    organisms[1].sickness.set_infection(0.40);
     organisms[1].grief_ticks = 20;
 
     let mut events = std::collections::VecDeque::new();
@@ -249,7 +249,7 @@ fn groom_cares_for_trusted_cross_lineage_friend() {
     let reward = groom(0, &mut organisms, &spatial, 120, &mut events);
 
     assert_eq!(reward, 0.018);
-    assert!(organisms[1].infection < 0.40);
+    assert!(organisms[1].sickness.infection() < 0.40);
     assert_eq!(organisms[1].grief_ticks, 12);
     assert!(organisms[1].org_trust.get("caregiver").copied().unwrap_or(0.0) >= 0.06);
     assert!(organisms[0].attitude_toward("lineage-b") > 0.10);
@@ -266,14 +266,14 @@ fn groom_ignores_hostile_stranger_without_bond() {
         test_org("stranger", "Stranger", "lineage-b", 11.0, 10.0),
     ];
     organisms[0].lineage_attitudes.insert("lineage-b".into(), -0.50);
-    organisms[1].infection = 0.40;
+    organisms[1].sickness.set_infection(0.40);
 
     let mut events = std::collections::VecDeque::new();
     let spatial = SpatialIndex::build(&organisms, 10);
     let reward = groom(0, &mut organisms, &spatial, 120, &mut events);
 
     assert_eq!(reward, 0.0);
-    assert_eq!(organisms[1].infection, 0.40);
+    assert_eq!(organisms[1].sickness.infection(), 0.40);
     assert!(events.is_empty());
     assert_eq!(organisms[0].thought, "grooming (alone)");
 }

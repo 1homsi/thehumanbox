@@ -84,7 +84,8 @@ pub struct Organism {
     pub org_trust: BTreeMap<String, f32>,
 
     pub traits: Traits,
-    pub infection: f32,
+    /// How ill this person is; `sim::health` keeps it.
+    pub sickness: crate::sim::health::Sickness,
     pub carrying: u32,
     pub carrying_type: u8,
 
@@ -241,8 +242,6 @@ pub struct Organism {
     /// held up to `LAND_GOOD_CAP`. They ride caravans between tribes; see
     /// `sim::economy::goods::LAND_GOODS`.
     pub goods: BTreeMap<String, u8>,
-    pub diseases: Vec<(String, u64)>,
-    pub disease_immunity: BTreeMap<String, u64>,
     pub mounted_vehicle: Option<u32>,
     pub is_leader: bool,
     /// What killed this person ("starvation", "combat", "old age", ...). Empty while alive.
@@ -316,7 +315,7 @@ impl Organism {
             lineage_attitudes: BTreeMap::new(),
             org_trust: BTreeMap::new(),
             traits,
-            infection: 0.0,
+            sickness: Default::default(),
             carrying: 0,
             carrying_type: 0,
             vocabulary: Vocabulary::from_hashmap(&crate::hashing::FxHashMap::default()),
@@ -420,8 +419,6 @@ impl Organism {
             cairn_false: None,
             scouted: false,
             goods: BTreeMap::new(),
-            diseases: Vec::new(),
-            disease_immunity: BTreeMap::new(),
             mounted_vehicle: None,
             is_leader: false,
             death_cause: String::new(),

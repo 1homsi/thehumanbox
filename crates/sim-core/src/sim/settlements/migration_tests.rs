@@ -296,7 +296,7 @@ fn a_poor_applicant_gets_the_first_vacancy_in_a_slump() {
     for o in &mut s.organisms {
         o.age = o.max_age / 2;
         o.health = 1.;
-        o.infection = 0.;
+        o.sickness.set_infection(0.);
         o.specialty = None;
         o.aspiration.clear();
         o.is_leader = false;

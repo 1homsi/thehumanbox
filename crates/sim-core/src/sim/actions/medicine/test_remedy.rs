@@ -8,7 +8,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     ctx.sim.organisms[ctx.idx].inv_food -= 1;
     ctx.think("testing a remedy");
     if ctx.chance(0.35) {
-        ctx.sim.organisms[ctx.idx].infection = (ctx.sim.organisms[ctx.idx].infection - 0.08).max(0.0);
+        ctx.sim.organisms[ctx.idx].sickness.ease(0.08);
         ctx.discover("antidote", "discovered an antidote through experimentation");
         0.020
     } else {

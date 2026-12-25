@@ -262,12 +262,10 @@ impl Simulation {
             if hit >= n {
                 break;
             }
-            if o.alive && o.infection < 0.2 {
+            if o.alive && o.sickness.infection() < 0.2 {
                 // A god's curse is the real thing: plague, whatever the age.
-                o.infection = 0.85;
-                if !o.diseases.iter().any(|(d, _)| d == "plague") {
-                    o.diseases.push(("plague".to_string(), self.tick_count));
-                }
+                o.sickness.set_infection(0.85);
+                o.sickness.inflict("plague", self.tick_count);
                 hit += 1;
             }
         }
@@ -283,7 +281,7 @@ impl Simulation {
         let mut poisoned = 0;
         for o in self.organisms.iter_mut() {
             if o.alive && (o.x - x).det_hypot(o.y - y) <= r {
-                o.infection = o.infection.max(0.85);
+                o.sickness.worsen_to(0.85);
                 poisoned += 1;
             }
         }

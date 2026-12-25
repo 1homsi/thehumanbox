@@ -98,7 +98,7 @@ impl Simulation {
             && o.hydration >= 0.55
             && o.health >= 0.6
             && o.fear_level < 0.4
-            && o.infection < 0.2
+            && o.sickness.infection() < 0.2
     }
 
     /// Reserve adjacent places so two moving friends do not chase each other's old position.
@@ -204,7 +204,7 @@ impl Simulation {
                 && o.hydration >= 0.38
                 && o.fear_level < 0.5
                 && o.health >= 0.5
-                && o.infection < 0.2
+                && o.sickness.infection() < 0.2
                 && o.mounted_vehicle.is_none()
                 && o.journey.is_none()
                 && !self.is_night()
@@ -527,7 +527,7 @@ mod tests {
             o.health = 1.;
             o.fear_level = 0.;
             o.sleep_debt = 0.;
-            o.infection = 0.;
+            o.sickness.set_infection(0.);
             o.lineage_id = owner;
             o.partner_id = None;
             o.specialty = None;

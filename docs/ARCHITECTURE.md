@@ -66,8 +66,19 @@ of `Simulation`: `sim.war.battles`, `sim.economy.trades`.
 What every domain needs stays directly on `Simulation`: the grid, physics, people, tick count, random
 numbers, events, history and headlines.
 
-Reading another domain's state is fine. Changing it belongs in a method of the domain that owns it.
-`crates/sim-core/tests/domains.rs` counts the direct changes made from outside and fails when a count grows.
+Domains are moving to ports and adapters one at a time. `health/` is the first; `ON_PORTS` in
+`crates/sim-core/tests/domains.rs` lists those that are done. A domain on ports:
+
+- keeps its state private, including what it knows about each person (`health::Sickness`);
+- names nothing outside its own folder;
+- lists what it needs as traits in its `ports.rs`, in its own words (`Patients`, `Healing`, `Chance`, `News`);
+- takes its own state and those traits, never the whole `Simulation`.
+
+`sim/adapters/` answers the traits, one file per domain. It is the only place that sees both sides. Ports are
+resolved at compile time, so they cost nothing at run time.
+
+For the domains still to move, changing another domain's state belongs in a method of the domain that owns
+it. The same test counts the direct changes made from outside and fails when a count grows.
 
 ## One tick
 

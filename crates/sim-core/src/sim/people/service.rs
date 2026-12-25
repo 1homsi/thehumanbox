@@ -56,7 +56,7 @@ impl Simulation {
             || o.hydration < 0.35
             || o.fear_level > 0.5
             || o.health < 0.45
-            || o.infection > 0.4
+            || o.sickness.infection() > 0.4
             || o.water_ticks > 0
             || matches!(o.age_stage(), AgeStage::Infant | AgeStage::Child)
         {
@@ -274,14 +274,14 @@ mod tests {
         sim.tick_count = 120;
         sim.organisms[0].specialty = Some("healer".into());
         sim.organisms[0].skills.set(Skill::Healing, 0.);
-        sim.organisms[1].infection = 0.3;
-        sim.organisms[2].infection = 0.7;
-        sim.organisms[3].infection = 0.9;
+        sim.organisms[1].sickness.set_infection(0.3);
+        sim.organisms[2].sickness.set_infection(0.7);
+        sim.organisms[3].sickness.set_infection(0.9);
         sim.organisms[3].lineage_id = "other".into();
         sim.respond_locally(0, &SpatialIndex::build(&sim.organisms, 10));
-        assert_eq!(sim.organisms[1].infection, 0.3);
-        assert!(sim.organisms[2].infection < 0.7);
-        assert_eq!(sim.organisms[3].infection, 0.9);
+        assert_eq!(sim.organisms[1].sickness.infection(), 0.3);
+        assert!(sim.organisms[2].sickness.infection() < 0.7);
+        assert_eq!(sim.organisms[3].sickness.infection(), 0.9);
         assert!(sim.organisms[0].skills.level(Skill::Healing) > 0.);
         assert!(sim.organisms[2]
             .org_trust
@@ -294,7 +294,7 @@ mod tests {
         sim.tick_count = 120;
         sim.organisms[0].specialty = Some("doctor".into());
         sim.organisms[1].x = 112.;
-        sim.organisms[1].infection = 0.8;
+        sim.organisms[1].sickness.set_infection(0.8);
         let spatial = SpatialIndex::build(&sim.organisms, 10);
         let mut clinic = Building::new(902, BuildingKind::Clinic, 98, 100, Some("clan".into()), 0);
         clinic.condition = 1.;
@@ -310,12 +310,12 @@ mod tests {
         sim.settlements.buildings.last_mut().unwrap().damage = 0.;
         sim.respond_locally(0, &spatial);
         let (x, y) = sim.organisms[0].wander_target.unwrap();
-        assert_eq!(sim.organisms[1].infection, 0.8);
+        assert_eq!(sim.organisms[1].sickness.infection(), 0.8);
         sim.organisms[0].x = x as f32;
         sim.organisms[0].y = y as f32;
         sim.tick_count += 20;
         sim.respond_locally(0, &SpatialIndex::build(&sim.organisms, 10));
-        assert!(sim.organisms[1].infection < 0.8);
+        assert!(sim.organisms[1].sickness.infection() < 0.8);
     }
 
     #[test]
@@ -323,11 +323,11 @@ mod tests {
         let mut sim = temple_town();
         sim.tick_count = 120;
         sim.organisms[0].specialty = Some("doctor".into());
-        sim.organisms[0].infection = 0.;
-        sim.organisms[1].infection = 0.7;
+        sim.organisms[0].sickness.set_infection(0.);
+        sim.organisms[1].sickness.set_infection(0.7);
         let spatial = SpatialIndex::build(&sim.organisms, 10);
         sim.respond_locally(0, &spatial);
-        assert!(sim.organisms[1].infection < 0.7);
+        assert!(sim.organisms[1].sickness.infection() < 0.7);
         sim.organisms[0].specialty = Some("soldier".into());
         sim.organisms[1].fear_level = 0.7;
         let mut station = Building::new(903, BuildingKind::PoliceStation, 100, 101, Some("clan".into()), 0);
@@ -413,10 +413,10 @@ mod tests {
         sim.organisms[1].x = 110.;
         sim.organisms[1].grief_ticks = 50;
         let spatial = SpatialIndex::build(&sim.organisms, 10);
-        sim.organisms[1].infection = 0.8;
+        sim.organisms[1].sickness.set_infection(0.8);
         sim.assign_service(0, &spatial);
         assert!(!sim.events.iter().any(|e| e.etype == "service"));
-        sim.organisms[1].infection = 0.;
+        sim.organisms[1].sickness.set_infection(0.);
         sim.assign_service(0, &spatial);
         assert_eq!(sim.events.iter().filter(|e| e.etype == "service").count(), 1);
     }

@@ -229,11 +229,12 @@ pub fn tick_outbreak(
 
     let mut names: Vec<String> = Vec::new();
     for org in organisms.iter_mut() {
-        if !org.alive || org.infection > 0.1 {
+        if !org.alive || org.sickness.infection() > 0.1 {
             continue;
         }
         if (org.x - cx).abs() + (org.y - cy).abs() <= radius {
-            org.infection = 0.3 * (1.0 - org.traits.resilience * 0.5);
+            org.sickness
+                .set_infection(0.3 * (1.0 - org.traits.resilience * 0.5));
             names.push(org.name.clone());
         }
     }

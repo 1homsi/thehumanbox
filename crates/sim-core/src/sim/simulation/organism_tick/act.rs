@@ -36,8 +36,8 @@ impl Simulation {
         self.organisms[idx].log_event(format!("found and ate food at ({},{})", cx, cy));
         self.grid.leave_trail(cx, cy, TrailKind::Food, 2.0);
         self.broadcast_discovery(idx, cx, cy, "food", 8, spatial);
-        if self.organisms[idx].infection > 0.01 {
-            self.organisms[idx].infection *= 0.88;
+        if self.organisms[idx].sickness.infection() > 0.01 {
+            self.organisms[idx].sickness.fade(0.88);
         }
         true
     }
@@ -180,8 +180,8 @@ impl Simulation {
                     self.organisms[idx].log_event(format!("drank from water at ({},{})", cx, cy));
                     self.grid.leave_trail(cx, cy, TrailKind::Water, 2.0);
                     self.broadcast_discovery(idx, cx, cy, "water", 8, spatial);
-                    if self.organisms[idx].infection > 0.01 {
-                        self.organisms[idx].infection *= 0.94;
+                    if self.organisms[idx].sickness.infection() > 0.01 {
+                        self.organisms[idx].sickness.fade(0.94);
                     }
                 }
             } else {

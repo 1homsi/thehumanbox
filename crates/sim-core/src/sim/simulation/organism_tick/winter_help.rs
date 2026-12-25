@@ -83,7 +83,7 @@ impl Simulation {
                         || o.energy < 0.70
                         || o.hydration < 0.65
                         || o.health < 0.65
-                        || o.infection > 0.1
+                        || o.sickness.infection() > 0.1
                         || o.fear_level >= 0.5
                         || o.nursing_until > self.tick_count)
                 {
@@ -181,7 +181,7 @@ mod tests {
             o.x += 12.;
             o.hydration = 0.9;
             o.fear_level = 0.;
-            o.infection = 0.;
+            o.sickness.set_infection(0.);
         }
         let spatial = SpatialIndex::build(&s.organisms, 8);
         s.ask_for_winter_meal(0, &spatial, &mut vec![]);

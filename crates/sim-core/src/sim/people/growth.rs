@@ -210,7 +210,7 @@ pub fn try_reproduce(
     if tick - org.last_reproduced < cooldown {
         return;
     }
-    if !critical && org.infection > 0.30 {
+    if !critical && org.sickness.infection() > 0.30 {
         return;
     }
 
@@ -511,8 +511,10 @@ pub fn try_reproduce(
     child.home_x = organisms[org_idx].home_x;
     child.home_y = organisms[org_idx].home_y;
 
-    if organisms[org_idx].infection > 0.1 {
-        child.infection = organisms[org_idx].infection * 0.15;
+    if organisms[org_idx].sickness.infection() > 0.1 {
+        child
+            .sickness
+            .set_infection(organisms[org_idx].sickness.infection() * 0.15);
     }
 
     organisms[org_idx].energy -= 0.15;

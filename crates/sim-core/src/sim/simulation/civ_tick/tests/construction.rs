@@ -623,7 +623,7 @@ fn incomplete_buildings_grant_no_aura() {
     sim.organisms.clear();
     sim.settlements.buildings.clear();
     let mut patient = test_org("patient", "Patient", "lineage-a", 10.0, 10.0);
-    patient.infection = 0.8;
+    patient.sickness.set_infection(0.8);
     patient.health = 0.5;
     sim.organisms.push(patient);
     let mut hospital = Building::new(1, BuildingKind::Hospital, 10, 10, Some("lineage-a".into()), 0);
@@ -631,19 +631,19 @@ fn incomplete_buildings_grant_no_aura() {
     sim.settlements.buildings.push(hospital);
 
     tick_building_auras(&mut sim);
-    assert_eq!(sim.organisms[0].infection, 0.8);
+    assert_eq!(sim.organisms[0].sickness.infection(), 0.8);
     assert_eq!(sim.organisms[0].health, 0.5);
 
     sim.settlements.buildings[0].condition = 1.0;
     tick_building_auras(&mut sim);
-    assert!(sim.organisms[0].infection < 0.8);
+    assert!(sim.organisms[0].sickness.infection() < 0.8);
     assert!(sim.organisms[0].health > 0.5);
 
-    sim.organisms[0].infection = 0.8;
+    sim.organisms[0].sickness.set_infection(0.8);
     sim.organisms[0].health = 0.5;
     sim.settlements.buildings[0].decorative = true;
     tick_building_auras(&mut sim);
-    assert_eq!(sim.organisms[0].infection, 0.8);
+    assert_eq!(sim.organisms[0].sickness.infection(), 0.8);
     assert_eq!(sim.organisms[0].health, 0.5);
 }
 

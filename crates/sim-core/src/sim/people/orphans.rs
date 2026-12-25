@@ -84,7 +84,7 @@ impl Simulation {
                         || kid.org_trust.get(a.id.as_str()).is_some_and(|&t| t <= -0.2)
                         || (!established
                             && (a.health < 0.45
-                                || a.infection > 0.5
+                                || a.sickness.infection() > 0.5
                                 || a.fear_level > 0.6
                                 || a.journey.is_some()))
                     {

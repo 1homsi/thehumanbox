@@ -467,7 +467,7 @@ impl Simulation {
         let mut tables = BTreeMap::new();
         for (i, o) in self.organisms.iter().enumerate() {
             if !o.alive
-                || o.infection >= 0.4
+                || o.sickness.infection() >= 0.4
                 || o.fear_level > 0.55
                 || o.water_ticks > 0
                 || o.shift.is_some()
@@ -717,7 +717,7 @@ impl Simulation {
             if !fit || !free || !grown || chebyshev(here, center) > CALL_REACH {
                 continue;
             }
-            if o.intent.is_some() || o.infection >= 0.4 || o.fear_level > 0.55 {
+            if o.intent.is_some() || o.sickness.infection() >= 0.4 || o.fear_level > 0.55 {
                 continue;
             }
             if scarce && o.inv_food == 0 && !o.tools.get("winter_provisions").is_some_and(|&n| n > 0) {
@@ -801,7 +801,7 @@ mod tests {
             o.traits.social_tendency = 1.;
             o.loneliness = 1.;
             o.intent = None;
-            o.infection = 0.;
+            o.sickness.set_infection(0.);
             o.fear_level = 0.;
         }
         s.organisms[1].inv_food = 1;
@@ -936,7 +936,7 @@ mod tests {
             sim.organisms[i].traits.social_tendency = 1.;
             sim.organisms[i].loneliness = 1.;
         }
-        sim.organisms[1].infection = 0.6;
+        sim.organisms[1].sickness.set_infection(0.6);
         sim.tick_count = dusk_tick();
         sim.tick_evening_gatherings();
         let walking = sim.organisms.iter().filter(|o| o.wander_target.is_some()).count();
@@ -1161,7 +1161,7 @@ mod tests {
                 o.specialty = None;
                 o.inv_food = 3;
                 o.fear_level = 0.;
-                o.infection = 0.;
+                o.sickness.set_infection(0.);
                 o.aspiration.clear();
             }
             s.organisms[2].aspiration = "provider".into();
@@ -1191,7 +1191,7 @@ mod tests {
         let o = &mut s.organisms[0];
         o.specialty = None;
         o.aspiration.clear();
-        o.infection = 0.;
+        o.sickness.set_infection(0.);
         o.fear_level = 0.;
         s.organisms[1].energy = 0.5;
         s.organisms[1].wealth = 1;
@@ -1208,7 +1208,7 @@ mod tests {
         for local in [false, true] {
             let mut s = cafe();
             s.organisms[0].aspiration.clear();
-            s.organisms[0].infection = 0.;
+            s.organisms[0].sickness.set_infection(0.);
             s.organisms[0].fear_level = 0.;
             if !local {
                 s.settlements.buildings[1].x = 130;
@@ -1235,7 +1235,7 @@ mod tests {
         o.specialty = None;
         o.x = 91.;
         o.aspiration.clear();
-        o.infection = 0.;
+        o.sickness.set_infection(0.);
         o.fear_level = 0.;
         o.intent = None;
         s.tick_evening_gatherings();
@@ -1257,7 +1257,7 @@ mod tests {
             o.specialty = None;
             o.partner_id = None;
             o.aspiration.clear();
-            o.infection = 0.;
+            o.sickness.set_infection(0.);
             o.fear_level = 0.;
             o.shift = None;
             o.work = None;

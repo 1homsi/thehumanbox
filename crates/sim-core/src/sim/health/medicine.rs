@@ -1,4 +1,4 @@
-use crate::sim::tribes::eras::Era;
+use super::ports::Age;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -30,15 +30,15 @@ impl DiseaseKind {
             DiseaseKind::Scurvy => "scurvy",
         }
     }
-    pub fn era_appearance(self) -> Era {
+    pub(crate) fn first_age(self) -> Age {
         match self {
-            DiseaseKind::Cold | DiseaseKind::Fever | DiseaseKind::Scurvy => Era::PreStone,
-            DiseaseKind::Flu | DiseaseKind::Pox => Era::Bronze,
-            DiseaseKind::Plague => Era::Iron,
-            DiseaseKind::Malaria => Era::Classical,
-            DiseaseKind::Cholera => Era::Renaissance,
-            DiseaseKind::Tuberculosis => Era::Industrial,
-            DiseaseKind::Influenza => Era::Modern,
+            DiseaseKind::Cold | DiseaseKind::Fever | DiseaseKind::Scurvy => Age::Early,
+            DiseaseKind::Flu | DiseaseKind::Pox => Age::Bronze,
+            DiseaseKind::Plague => Age::Iron,
+            DiseaseKind::Malaria => Age::Classical,
+            DiseaseKind::Cholera => Age::Renaissance,
+            DiseaseKind::Tuberculosis => Age::Industrial,
+            DiseaseKind::Influenza => Age::Modern,
         }
     }
     pub fn contagion(self) -> f32 {
@@ -97,13 +97,13 @@ pub enum TreatmentKind {
 }
 
 impl TreatmentKind {
-    pub fn era_unlock(self) -> Era {
+    pub(crate) fn first_age(self) -> Age {
         match self {
-            TreatmentKind::Herbal => Era::PreStone,
-            TreatmentKind::Bloodletting => Era::Classical,
-            TreatmentKind::Quinine => Era::Renaissance,
-            TreatmentKind::Antibiotics | TreatmentKind::Vaccine | TreatmentKind::Surgery => Era::Industrial,
-            TreatmentKind::GeneTherapy => Era::Information,
+            TreatmentKind::Herbal => Age::Early,
+            TreatmentKind::Bloodletting => Age::Classical,
+            TreatmentKind::Quinine => Age::Renaissance,
+            TreatmentKind::Antibiotics | TreatmentKind::Vaccine | TreatmentKind::Surgery => Age::Industrial,
+            TreatmentKind::GeneTherapy => Age::Information,
         }
     }
     pub fn effectiveness(self, against: DiseaseKind) -> f32 {

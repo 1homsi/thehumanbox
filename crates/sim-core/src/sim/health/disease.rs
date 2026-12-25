@@ -1,22 +1,19 @@
-use crate::sim::health::medicine::DiseaseKind;
-use crate::sim::nature::world_events::push_event;
-use crate::sim::simulation::civ_tick::capitalize;
-use crate::sim::simulation::Simulation;
-use crate::sim::spatial::SpatialIndex;
-use crate::sim::tribes::eras::Era;
-use rand::RngExt;
+use super::medicine::{DiseaseKind, Outbreak, TreatmentKind};
+use super::ports::{Age, Chance, Healing, News, Patients};
+use super::Health;
+use std::collections::BTreeMap;
 
 /// Diseases progress and spread on this cadence.
 pub(crate) const DISEASE_STEP: u64 = 100;
 
 /// Health a disease takes per step, per point of lethality, untreated.
-pub(crate) const DISEASE_HARM: f32 = 4.0;
+const DISEASE_HARM: f32 = 4.0;
 
 /// Chance per step and contact, per point of contagion.
-pub(crate) const DISEASE_SPREAD: f32 = 0.25;
+const DISEASE_SPREAD: f32 = 0.25;
 
 /// How often each disease turns up: colds all the time, plague rarely.
-pub(crate) fn introduction_weight(kind: DiseaseKind) -> u32 {
+fn introduction_weight(kind: DiseaseKind) -> u32 {
     match kind {
         DiseaseKind::Cold => 10,
         DiseaseKind::Flu | DiseaseKind::Fever => 6,
@@ -27,7 +24,7 @@ pub(crate) fn introduction_weight(kind: DiseaseKind) -> u32 {
     }
 }
 
-pub(crate) fn disease_kind(name: &str) -> Option<DiseaseKind> {
+fn disease_kind(name: &str) -> Option<DiseaseKind> {
     Some(match name {
         "cold" => DiseaseKind::Cold,
         "flu" => DiseaseKind::Flu,
@@ -43,9 +40,9 @@ pub(crate) fn disease_kind(name: &str) -> Option<DiseaseKind> {
     })
 }
 
-/// The share of a disease's harm the best treatment of an era removes.
-pub(crate) fn treatment_relief(era: Era, kind: DiseaseKind) -> f32 {
-    use crate::sim::health::medicine::TreatmentKind::*;
+/// The share of a disease's harm the best treatment of an age removes.
+fn treatment_relief(age: Age, kind: DiseaseKind) -> f32 {
+    use TreatmentKind::*;
     [
         Herbal,
         Bloodletting,
@@ -56,23 +53,32 @@ pub(crate) fn treatment_relief(era: Era, kind: DiseaseKind) -> f32 {
         GeneTherapy,
     ]
     .into_iter()
-    .filter(|t| t.era_unlock() <= era)
+    .filter(|t| t.first_age() <= age)
     .map(|t| t.effectiveness(kind))
     .fold(0.0f32, f32::max)
     .clamp(0.0, 0.98)
 }
 
-pub(crate) fn tick_disease_introduce(sim: &mut Simulation) {
-    let era = sim
-        .tribes
-        .lineage_eras
-        .values()
-        .copied()
-        .max()
-        .unwrap_or(Era::PreStone);
-    // Half the time nothing new turns up; when something does, mild
-    // illnesses are far likelier than deadly ones.
-    if sim.rng.random::<f32>() < 0.5 {
+/// How near two people must be for one to catch what the other has, squared.
+const CONTACT_REACH_SQUARED: f32 = 6.0;
+
+/// How long someone who got over a disease cannot catch it again.
+const IMMUNITY_TICKS: u64 = 50000;
+
+/// Those who know medicine keep their distance and wash: they catch less and suffer less.
+fn own_care(world: &impl Healing, who: usize) -> f32 {
+    if world.knows_medicine(who) {
+        0.6
+    } else {
+        1.0
+    }
+}
+
+/// Half the time nothing new turns up; when something does, mild illnesses are far likelier than
+/// deadly ones.
+pub(crate) fn introduce_disease(world: &mut (impl Patients + Healing + Chance + News), tick: u64) {
+    let age = world.newest_age();
+    if world.roll() < 0.5 {
         return;
     }
     let candidates: Vec<DiseaseKind> = [
@@ -88,13 +94,13 @@ pub(crate) fn tick_disease_introduce(sim: &mut Simulation) {
         DiseaseKind::Scurvy,
     ]
     .into_iter()
-    .filter(|k| k.era_appearance() <= era)
+    .filter(|k| k.first_age() <= age)
     .collect();
     let total: u32 = candidates.iter().map(|&k| introduction_weight(k)).sum();
     if total == 0 {
         return;
     }
-    let mut roll = sim.rng.random_range(0..total);
+    let mut roll = world.weight(total);
     let Some(kind) = candidates.iter().copied().find(|&k| {
         let w = introduction_weight(k);
         if roll < w {
@@ -106,206 +112,132 @@ pub(crate) fn tick_disease_introduce(sim: &mut Simulation) {
     }) else {
         return;
     };
-    let alive: Vec<usize> = sim
-        .organisms
-        .iter()
-        .enumerate()
-        .filter_map(|(i, o)| if o.alive { Some(i) } else { None })
-        .collect();
+    let alive: Vec<usize> = (0..world.count()).filter(|&who| world.alive(who)).collect();
     if alive.is_empty() {
         return;
     }
-    let pick = alive[sim.rng.random_range(0..alive.len())];
-    // A warded place is spared the new sickness that comes out of nowhere.
-    if sim.warded(sim.organisms[pick].x, sim.organisms[pick].y) {
+    let who = alive[world.pick(alive.len())];
+    if world.protected(who) || !world.sickness_mut(who).catch(kind.name(), tick) {
         return;
     }
-    let name = kind.name().to_string();
-    let already = sim.organisms[pick].diseases.iter().any(|(d, _)| d == &name);
-    let immune = sim.organisms[pick]
-        .disease_immunity
-        .get(&name)
-        .copied()
-        .unwrap_or(0)
-        > sim.tick_count;
-    if already || immune {
-        return;
+    let name = world.name(who);
+    world.event("got_sick", &name, &format!("contracted {}", kind.name()));
+}
+
+/// One step of every disease: it passes to those nearby, wears the sick down and runs its course.
+pub(crate) fn spread_disease(
+    health: &mut Health,
+    world: &mut (impl Patients + Healing + Chance + News),
+    tick: u64,
+) {
+    pass_on(world, tick);
+    let mut deaths: Vec<String> = Vec::new();
+    for who in 0..world.count() {
+        if !world.alive(who) {
+            continue;
+        }
+        if world.sickness(who).has_disease() {
+            suffer(world, who, tick);
+        }
+        if deaths.len() < 5 && world.dying(who) {
+            deaths.push(world.name(who));
+        }
     }
-    sim.organisms[pick].diseases.push((name.clone(), sim.tick_count));
-    let org_name = sim.organisms[pick].name.clone();
-    push_event(
-        &mut sim.events,
-        sim.tick_count,
-        "got_sick",
-        &org_name,
-        &format!("contracted {}", kind.name()),
-    );
+    for name in &deaths {
+        world.event("disease_death", name, "succumbed to illness");
+    }
+    announce_outbreaks(health, world, tick);
 }
 
-#[cfg(test)]
-pub(crate) fn tick_disease_spread_for_test(sim: &mut Simulation) {
-    tick_disease_spread(sim);
-}
-
-pub(crate) fn tick_disease_spread(sim: &mut Simulation) {
-    // A contact only depends on current positions. Keep population order for
-    // contagion RNG while avoiding a full-population pass per infected person.
-    let spatial = SpatialIndex::build(&sim.organisms, 8);
-    let infected: Vec<(usize, Vec<String>)> = sim
-        .organisms
-        .iter()
-        .enumerate()
-        .filter(|(_, o)| o.alive && !o.diseases.is_empty())
-        .map(|(i, o)| (i, o.diseases.iter().map(|(k, _)| k.clone()).collect()))
+fn pass_on(world: &mut (impl Patients + Healing + Chance), tick: u64) {
+    let sick: Vec<usize> = (0..world.count())
+        .filter(|&who| world.alive(who) && world.sickness(who).has_disease())
         .collect();
-    let mut new_infections: Vec<(usize, String)> = Vec::new();
-    for (i, ds) in &infected {
-        let (x, y) = (sim.organisms[*i].x, sim.organisms[*i].y);
-        for (j, target) in spatial.ordered_nearby(&sim.organisms, x, y, 3) {
-            if *i == j || !target.alive {
+    let contacts = world.contacts(&sick, CONTACT_REACH_SQUARED);
+    let mut caught: Vec<(usize, DiseaseKind)> = Vec::new();
+    for (&from, near) in sick.iter().zip(&contacts) {
+        let carried: Vec<DiseaseKind> = world
+            .sickness(from)
+            .diseases()
+            .iter()
+            .filter_map(|(d, _)| disease_kind(d))
+            .collect();
+        for &to in near {
+            if world.protected(to) {
                 continue;
             }
-            let dx = x - target.x;
-            let dy = y - target.y;
-            if dx * dx + dy * dy > 6.0 {
-                continue;
-            }
-            // Under the gods' ward no one catches what a neighbour carries.
-            if sim.warded(target.x, target.y) {
-                continue;
-            }
-            for d in ds {
-                let Some(kind) = disease_kind(d) else { continue };
-                // Healers keep their distance and wash; they catch less.
-                let care = if target.discoveries.contains("medicine") {
-                    0.6
-                } else {
-                    1.0
-                };
-                if sim.rng.random::<f32>() < kind.contagion() * DISEASE_SPREAD * care {
-                    new_infections.push((j, d.clone()));
+            let care = own_care(world, to);
+            for &kind in &carried {
+                if world.roll() < kind.contagion() * DISEASE_SPREAD * care {
+                    caught.push((to, kind));
                 }
             }
         }
     }
-    for (idx, name) in new_infections {
-        let already = sim.organisms[idx].diseases.iter().any(|(d, _)| d == &name);
-        let immune = sim.organisms[idx]
-            .disease_immunity
-            .get(&name)
-            .copied()
-            .unwrap_or(0)
-            > sim.tick_count;
-        if already || immune {
-            continue;
-        }
-        sim.organisms[idx].diseases.push((name, sim.tick_count));
+    for (who, kind) in caught {
+        world.sickness_mut(who).catch(kind.name(), tick);
     }
+}
 
-    let tick = sim.tick_count;
-    let eras = sim.tribes.lineage_eras.clone();
-    let mut deaths: Vec<String> = Vec::new();
-    for o in sim.organisms.iter_mut() {
-        if !o.alive {
-            continue;
-        }
-        let era = eras.get(&o.lineage_id).copied().unwrap_or(Era::PreStone);
-        let healer = if o.discoveries.contains("medicine") {
-            0.6
-        } else {
-            1.0
-        };
-        let mut to_remove: Vec<usize> = Vec::new();
-        for (idx, (kind_name, started)) in o.diseases.iter().enumerate() {
-            let Some(kind) = disease_kind(kind_name) else {
-                continue;
-            };
-            // Untreated, a plague usually kills; a cold never does. Medicine
-            // and the treatments of later eras take most of the harm away.
-            let harm = kind.lethality() * DISEASE_HARM * healer * (1.0 - treatment_relief(era, kind));
-            o.health -= harm;
-            o.last_harm = Some((crate::organism::organism::Harm::Sickness, tick));
-            o.infection = o.infection.max((kind.lethality() * 8.0).min(0.7));
-            if o.health <= 0.0 {
-                // Below zero hands the death to the person's own tick, after
-                // this tick's rest and healing, and records it as sickness.
-                o.health = -1.0;
-                o.infection = o.infection.max(0.31);
-            }
-            if tick - started > kind.duration_ticks() as u64 {
-                to_remove.push(idx);
-                o.disease_immunity.insert(kind_name.clone(), tick + 50000);
-            }
-        }
-        for &i in to_remove.iter().rev() {
-            o.diseases.remove(i);
-        }
-        if o.health <= 0.0 && o.alive {
-            deaths.push(o.name.clone());
+/// Untreated, a plague usually kills; a cold never does. Medicine and the treatments of later ages take
+/// most of the harm away.
+fn suffer(world: &mut (impl Patients + Healing), who: usize, tick: u64) {
+    let age = world.age_of(who);
+    let care = own_care(world, who);
+    let carried: Vec<DiseaseKind> = world
+        .sickness(who)
+        .diseases()
+        .iter()
+        .filter_map(|(d, _)| disease_kind(d))
+        .collect();
+    for kind in carried {
+        let harm = kind.lethality() * DISEASE_HARM * care * (1.0 - treatment_relief(age, kind));
+        let dying = world.harm(who, harm);
+        let sickness = world.sickness_mut(who);
+        sickness.worsen_to((kind.lethality() * 8.0).min(0.7));
+        if dying {
+            sickness.worsen_to(0.31);
         }
     }
-    for n in deaths.iter().take(5) {
-        push_event(&mut sim.events, tick, "disease_death", n, "succumbed to illness");
-    }
-    announce_outbreaks(sim);
+    world
+        .sickness_mut(who)
+        .recover(tick + IMMUNITY_TICKS, |disease, started| {
+            disease_kind(disease).is_some_and(|kind| tick - started > u64::from(kind.duration_ticks()))
+        });
 }
 
 /// Once a disease takes hold of five people in a tribe, it is news.
-pub(crate) fn announce_outbreaks(sim: &mut Simulation) {
-    let tick = sim.tick_count;
-    let mut cases: std::collections::BTreeMap<(String, String), (u32, f32, f32)> = Default::default();
-    for o in sim.organisms.iter().filter(|o| o.alive) {
-        for (d, _) in &o.diseases {
-            let e = cases.entry((o.lineage_id.to_string(), d.clone())).or_default();
-            e.0 += 1;
-            e.1 += o.x;
-            e.2 += o.y;
+fn announce_outbreaks(health: &mut Health, world: &mut (impl Patients + News), tick: u64) {
+    let mut cases: BTreeMap<(String, String), (u32, f32, f32)> = BTreeMap::new();
+    for who in (0..world.count()).filter(|&who| world.alive(who)) {
+        for (disease, _) in world.sickness(who).diseases() {
+            let (x, y) = world.position(who);
+            let case = cases.entry((world.tribe(who), disease.clone())).or_default();
+            case.0 += 1;
+            case.1 += x;
+            case.2 += y;
         }
     }
-    for ((lineage, disease), (n, sx, sy)) in cases {
+    for ((tribe, disease), (n, sx, sy)) in cases {
         let Some(kind) = disease_kind(&disease) else {
             continue;
         };
-        if n < 5 || kind.lethality() < 0.01 {
+        if n < 5 || kind.lethality() < 0.01 || health.ongoing(tick).any(|o| o.kind == kind) {
             continue;
         }
-        let ongoing = sim
-            .health
-            .outbreaks
-            .iter()
-            .any(|ob| ob.kind == kind && ob.ongoing(tick));
-        if ongoing {
-            continue;
-        }
-        let at = [(sx / n as f32) as i32, (sy / n as f32) as i32];
-        sim.health.outbreaks.push(crate::sim::health::medicine::Outbreak {
+        health.record(Outbreak {
             kind,
-            epicenter: at,
+            epicenter: [(sx / n as f32) as i32, (sy / n as f32) as i32],
             started_tick: tick,
             affected_count: n,
             deaths: 0,
         });
-        if sim.health.outbreaks.len() > 40 {
-            sim.health.outbreaks.remove(0);
-        }
-        let tribe = sim
-            .tribes
-            .lineage_names
-            .get(&lineage)
-            .cloned()
-            .unwrap_or_else(|| "a tribe".into());
-        let line = format!(
-            "\u{1F912} {} spreads among the {}.",
-            capitalize(kind.name()),
-            tribe
-        );
-        push_event(
-            &mut sim.events,
-            tick,
-            "outbreak",
-            &tribe,
-            &format!("{} spreads", kind.name()),
-        );
-        sim.add_headline((tick, line));
+        let tribe = world.tribe_name(&tribe).unwrap_or_else(|| "a tribe".into());
+        world.event("outbreak", &tribe, &format!("{} spreads", kind.name()));
+        let (first, rest) = kind.name().split_at(1);
+        world.headline(format!(
+            "\u{1F912} {}{rest} spreads among the {tribe}.",
+            first.to_uppercase()
+        ));
     }
 }

@@ -31,8 +31,8 @@ impl Simulation {
         };
         let person = &mut self.organisms[i];
         person.health = 1.0;
-        person.infection = 0.0;
-        person.diseases.clear();
+        person.sickness.set_infection(0.0);
+        person.sickness.clear();
         let name = person.name.clone();
         self.report("healed", 1, Some(name.as_str()));
         true
@@ -53,8 +53,8 @@ mod tests {
         sim.organisms[0].x = 60.0;
         sim.organisms[0].y = 60.0;
         sim.organisms[0].health = 0.2;
-        sim.organisms[0].infection = 0.9;
-        sim.organisms[0].diseases.push(("fever".to_string(), 500));
+        sim.organisms[0].sickness.set_infection(0.9);
+        sim.organisms[0].sickness.inflict("fever", 500);
         sim.organisms[1].alive = true;
         sim.organisms[1].x = 200.0;
         sim.organisms[1].y = 200.0;
@@ -62,8 +62,8 @@ mod tests {
 
         assert!(sim.apply_command_json(r#"{"cmd":"heal_one","x":61.0,"y":61.0}"#));
         assert_eq!(sim.organisms[0].health, 1.0);
-        assert_eq!(sim.organisms[0].infection, 0.0);
-        assert!(sim.organisms[0].diseases.is_empty());
+        assert_eq!(sim.organisms[0].sickness.infection(), 0.0);
+        assert!(!sim.organisms[0].sickness.has_disease());
         assert_eq!(
             sim.organisms[1].health, 0.2,
             "the person out of reach is left alone"

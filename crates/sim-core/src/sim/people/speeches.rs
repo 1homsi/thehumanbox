@@ -21,7 +21,7 @@ impl Simulation {
             && o.energy >= 0.35
             && o.hydration >= 0.35
             && o.fear_level <= 0.5
-            && o.infection < 0.4
+            && o.sickness.infection() < 0.4
             && o.water_ticks == 0
             && o.mounted_vehicle.is_none()
             && !matches!(o.age_stage(), AgeStage::Infant | AgeStage::Child)

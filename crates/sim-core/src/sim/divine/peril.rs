@@ -165,7 +165,7 @@ impl Simulation {
         for o in self.organisms.iter().filter(|o| o.alive) {
             let c = census.entry(o.lineage_id.to_string()).or_default();
             c.population += 1;
-            c.sick += u32::from(o.infection > 0.3 || !o.diseases.is_empty());
+            c.sick += u32::from(o.sickness.infection() > 0.3 || o.sickness.has_disease());
             c.hungry += u32::from(o.energy < 0.45);
             c.thirsty += u32::from(o.hydration < 0.35);
             let stage = AgeStage::from_age(o.age, o.max_age);
@@ -309,7 +309,7 @@ mod tests {
         let mut people: Vec<Organism> = (0..3).map(|i| person(i, "clan", Sex::Female)).collect();
         people[0].sex = Sex::Male;
         for p in &mut people[..2] {
-            p.infection = 0.8;
+            p.sickness.set_infection(0.8);
         }
         let mut sim = world(people, 20);
         sim.tick_tribe_peril();
