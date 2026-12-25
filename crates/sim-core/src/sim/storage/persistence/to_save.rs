@@ -82,7 +82,7 @@ impl Simulation {
             events: self.events.iter().rev().take(200).rev().cloned().collect(),
             organisms: self.organisms.iter().map(org_to_save).collect(),
             animals: self.wildlife.animals().iter().map(animal_to_save).collect(),
-            focus_points: self.pace.focus_points.clone(),
+            focus_points: self.pace.focus_points().to_vec(),
             game_wariness: {
                 let mut patches: Vec<(i32, i32, f32)> = self
                     .wildlife

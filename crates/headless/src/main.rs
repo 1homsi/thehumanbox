@@ -117,7 +117,7 @@ fn main() {
         }),
         None => Simulation::new(seed),
     };
-    sim.pace.lod = !full;
+    sim.pace.set_lod(!full);
     let mut peak_pop = 0usize;
     let mut thought_freq: HashMap<String, u64> = HashMap::new();
     let mut trace_writer = trace_out.as_ref().map(|path| {
@@ -172,7 +172,7 @@ fn main() {
             }
         }
         if stride > 1 && sim.tick_count >= stride_at {
-            sim.pace.stride = stride;
+            sim.pace.set_stride(stride);
         }
         let ticks_before = sim.tick_count;
         sim.tick();

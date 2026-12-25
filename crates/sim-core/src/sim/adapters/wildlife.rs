@@ -94,7 +94,7 @@ impl Habitat for Simulation {
         self.is_night()
     }
     fn stride(&self) -> u64 {
-        self.pace.stride
+        self.pace.stride()
     }
     fn planted(&self, x: i32, y: i32) -> bool {
         self.farming

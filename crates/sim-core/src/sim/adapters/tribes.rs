@@ -498,7 +498,7 @@ impl Population for Simulation {
     fn living(&mut self) -> (&mut Tribes, impl Iterator<Item = &Self::Citizen>) {
         (
             &mut self.tribes,
-            self.pace.living.iter(&self.organisms).map(|(_, o)| o),
+            self.pace.living(&self.organisms).map(|(_, o)| o),
         )
     }
     fn population_limit(&self) -> usize {

@@ -513,8 +513,7 @@ impl Simulation {
     pub(crate) fn march_warbands(&mut self, battles: &[Battle]) {
         war::warfare::March::march_warbands(self, battles)
     }
-}
-impl Simulation {
+
     pub(crate) fn fight_battles(&mut self, in_war: &HashSet<String>) {
         self.war.resolve_battles(
             self.tick_count,

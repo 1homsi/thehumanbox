@@ -246,8 +246,8 @@ fn a_shift_requires_an_open_site_and_time_on_the_job() {
 fn a_raced_worker_finishes_the_shift_they_walked_to() {
     for stride in [1, 256] {
         let mut s = factory_world();
-        s.pace.stride = stride;
-        s.pace.turn_dt = s.turn_every();
+        s.pace.set_stride(stride);
+        s.pace.set_turn_ticks(s.turn_every());
         s.tick_count = 120;
         let spatial = SpatialIndex::build(&s.organisms, 8);
         s.practice_trade(0, &spatial);

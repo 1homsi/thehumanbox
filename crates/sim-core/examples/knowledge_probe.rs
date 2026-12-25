@@ -118,7 +118,7 @@ fn main() {
         "EVERY must be at least STRIDE, or marks would be skipped"
     );
     let mut sim = Simulation::new(seed);
-    sim.pace.stride = stride;
+    sim.pace.set_stride(stride);
     let chunk = (64 / stride).max(1);
     let mut known_by: BTreeMap<String, Vec<u64>> = BTreeMap::new();
     let mut ever: BTreeMap<String, BTreeSet<u32>> = BTreeMap::new();

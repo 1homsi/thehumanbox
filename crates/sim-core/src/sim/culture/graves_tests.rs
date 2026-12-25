@@ -56,7 +56,7 @@ fn a_mourner_who_arrived_since_their_last_turn_still_pays_respects() {
     for stride in [1, 256] {
         for (late, grief) in [(false, 88), (true, 100)] {
             let mut s = world();
-            s.pace.stride = stride;
+            s.pace.set_stride(stride);
             s.organisms.truncate(1);
             let o = &mut s.organisms[0];
             (o.lineage_id, o.x, o.y) = ("clan".into(), 100., 100.);

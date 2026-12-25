@@ -168,7 +168,7 @@ fn a_guest_who_arrived_since_their_last_turn_still_joins_the_wedding() {
     for stride in [1, 256] {
         for (late, joins) in [(false, true), (true, false)] {
             let mut s = village();
-            s.pace.stride = stride;
+            s.pace.set_stride(stride);
             s.organisms[0].partner_id = Some(s.organisms[1].id.to_string());
             s.organisms[1].partner_id = Some(s.organisms[0].id.to_string());
             s.gather_wedding(0, 1);

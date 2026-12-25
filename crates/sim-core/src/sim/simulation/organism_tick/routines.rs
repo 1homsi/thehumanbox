@@ -233,7 +233,7 @@ impl Simulation {
             );
         }
 
-        self.pace.turn_dt = f.dt;
+        self.pace.set_turn_ticks(f.dt);
         self.keep_routine(idx);
         if crate::sim::pace::town_lod::due(
             self.tick_count,
@@ -340,7 +340,7 @@ impl Simulation {
             && self.organisms[idx].age > 1000
             && self.organisms[idx].traits.social_tendency > 0.15;
 
-        self.pace.turn_dt = 1;
+        self.pace.set_turn_ticks(1);
         f.is_unpartnered_adult = is_unpartnered_adult;
         f.tc = tc;
     }

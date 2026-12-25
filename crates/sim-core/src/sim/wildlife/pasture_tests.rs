@@ -31,7 +31,7 @@ fn meadow(deer: usize) -> Simulation {
 
 fn graze_through_autumn(sim: &mut Simulation, stride: u64) {
     sim.tick_count = SEASON_LENGTH;
-    sim.pace.stride = stride;
+    sim.pace.set_stride(stride);
     beat::set_span(stride);
     for _ in 0..SEASON_LENGTH / stride {
         sim.tick_count += stride;

@@ -42,14 +42,14 @@ const FROM_OUTSIDE: &[(&str, usize)] = &[
     ("farming", 0),
     ("health", 0),
     ("nature", 0),
-    ("pace", 6),
+    ("pace", 0),
     ("people", 0),
     ("settlements", 0),
     ("transport", 0),
     ("tribes", 0),
     ("war", 0),
     ("wildlife", 0),
-    ("wire", 10),
+    ("wire", 0),
 ];
 
 /// What follows a path to some state when that state is being changed.

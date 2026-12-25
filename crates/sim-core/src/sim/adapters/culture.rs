@@ -538,7 +538,7 @@ impl Traditions for Simulation {
             .retain(|lid, _| living.contains(lid.as_str()));
         self.tribes.retain_homes(|lid| living.contains(lid));
         if self.settlements.territory().len() != before {
-            self.wire.slow_compute_tick = 0;
+            self.wire.invalidate_summary();
         }
     }
 }

@@ -386,10 +386,7 @@ impl Simulation {
             divine: Divine::from_saved(state.wards, state.prayers, state.goals, state.world_mods),
             health: Health::from_saved(state.outbreaks),
             people: People::from_saved(state.fallen, state.last_witness_tick),
-            pace: Pace {
-                focus_points: state.focus_points,
-                ..Default::default()
-            },
+            pace: Pace::from_saved(state.focus_points),
             wire: Default::default(),
         };
         // The save format only stores the forward map; rebuild the

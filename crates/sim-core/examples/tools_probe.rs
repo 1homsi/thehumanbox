@@ -18,7 +18,7 @@ fn main() {
         "at least four ticks, a stride of at least one"
     );
     let mut sim = Simulation::new(seed);
-    sim.pace.stride = stride;
+    sim.pace.set_stride(stride);
     let started = std::time::Instant::now();
     let mut next = ticks / 4;
     // People far from home in need: when it began, and how each spell ended.

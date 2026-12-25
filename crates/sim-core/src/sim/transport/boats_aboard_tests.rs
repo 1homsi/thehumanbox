@@ -59,7 +59,7 @@ fn a_boat_carries_its_passenger_away_from_a_built_up_shore() {
 #[test]
 fn a_racing_world_sails_a_boat_across_and_its_passenger_eats_on_landing() {
     let mut sim = aboard(false);
-    sim.pace.stride = 256;
+    sim.pace.set_stride(256);
     for x in 113..=118 {
         sim.grid.set(x, 100, Tile::Food);
     }
