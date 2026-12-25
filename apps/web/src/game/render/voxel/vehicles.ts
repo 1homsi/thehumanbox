@@ -14,8 +14,8 @@ type Block = [
   glow?: 0 | 1 | 2,
 ]
 
-/** Any CSS colour: tribes have theirs as `hsl(...)`. */
-const hex = (c: string) => new THREE.Color(c).getHex(THREE.LinearSRGBColorSpace)
+/** Any CSS colour: tribes have theirs as `hsl(h, s%, l%)`. */
+const hex = (c: string) => new THREE.Color(c).getHex()
 const shade = (c: number, k: number) => {
   const part = (s: number) => Math.min(255, Math.round(((c >> s) & 255) * k))
   return (part(16) << 16) | (part(8) << 8) | part(0)

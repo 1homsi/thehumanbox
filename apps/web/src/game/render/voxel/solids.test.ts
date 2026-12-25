@@ -50,7 +50,7 @@ describe('vehicles', () => {
   })
 
   it('take tribe colours, which are not hex', () => {
-    const col = buildRide(ride('truck', { paint: 'hsl(0 100% 50%)' }), false).geometry.getAttribute('aCol')
+    const col = buildRide(ride('truck', { paint: 'hsl(0, 100%, 50%)' }), false).geometry.getAttribute('aCol')
     let red = false
     for (let i = 0; i < col.count; i++) red ||= col.getX(i) > 0.99 && col.getY(i) === 0 && col.getZ(i) === 0
     expect(red).toBe(true)
