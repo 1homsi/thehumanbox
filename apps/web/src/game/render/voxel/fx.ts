@@ -5,7 +5,7 @@ import { TILE } from '../../model/palette'
 import { TILE_ID } from '../../model/terrain-ids'
 import { peopleLabelSource } from '../cf/picking'
 import { exposedLayer } from './bridge'
-import { uniforms } from './materials'
+import { COMMON, uniforms } from './materials'
 
 interface Source {
   name: string
@@ -13,20 +13,22 @@ interface Source {
   by: 'foot' | 'owner' | 'animal' | 'flat'
   /** Leave out what has no foot (screen furniture the 3D view draws itself). */
   footOnly?: boolean
+  /** What stands is built of solid blocks rather than shown as a picture facing the player. */
+  solid?: boolean
 }
 
 /** The map's effect layers, bottom to top. */
 const SOURCES: Source[] = [
   { name: 'fx-still', by: 'flat' },
-  { name: 'fx-ground', by: 'foot' },
-  { name: 'fx-lanes', by: 'foot' },
+  { name: 'fx-ground', by: 'foot', solid: true },
+  { name: 'fx-lanes', by: 'foot', solid: true },
   { name: 'people-soft', by: 'flat' },
-  { name: 'fx-traffic', by: 'foot' },
+  { name: 'fx-traffic', by: 'foot', solid: true },
   { name: 'fx-smoke', by: 'foot' },
   { name: 'people-emote', by: 'owner' },
   { name: 'animals-sleep', by: 'animal' },
   { name: 'fx-poses', by: 'foot', footOnly: true },
-  { name: 'fx-effects', by: 'foot' },
+  { name: 'fx-effects', by: 'foot', solid: true },
   { name: 'fx-effects-text', by: 'foot' },
   { name: 'fx-hud', by: 'foot', footOnly: true },
   { name: 'fx-hud-text', by: 'foot', footOnly: true },
@@ -38,18 +40,22 @@ attribute vec4 iBox;   // offset right and down, width, height
 attribute vec3 iTurn;  // rotation, 1 upright or 0 flat, textured
 attribute vec4 iUv;
 attribute vec4 iCol;
-uniform float uPop;
+uniform float uPop, uMorph;
 uniform vec3 uRight, uUp, uToCam;
 varying vec2 vUv; varying vec4 vC; varying float vTex;
 void main() {
   float c = cos(iTurn.x), s = sin(iTurn.x);
   vec2 q = position.xy * iBox.zw;
   q = vec2(c * q.x - s * q.y, s * q.x + c * q.y) + iBox.xy;
-  vec3 p = vec3(iAt.x, iAt.y * uPop + iAt.w * uPop, iAt.z + iAt.w * uPop);
+  float up = max(0., iAt.w) * uPop;
+  vec3 p = vec3(iAt.x, iAt.y * uPop + up, iAt.z + up);
   if (iTurn.y > .5) p += uRight * q.x - uUp * q.y + uToCam * 3.;
   else p += vec3(q.x, .45, q.y);
   vUv = iUv.xy + (position.xy + .5) * iUv.zw;
-  vC = iCol; vTex = iTurn.z;
+  vC = iCol;
+  // Only for the flat map: gone once the 3D view's own version has risen.
+  if (iAt.w < 0.) vC.a *= 1. - smoothstep(0., .6, uMorph);
+  vTex = iTurn.z;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }`
 const FRAG = /* glsl */ `
@@ -60,6 +66,38 @@ void main() {
   if (vTex > .5) c *= texture2D(uMap, vUv);
   if (c.a < .012) discard;
   gl_FragColor = c;
+}`
+
+/** The same rectangles as blocks. */
+const SOLID_VERT = /* glsl */ `
+attribute vec4 iAt;    // map x, ground height, map y, its place in the drawing's order
+attribute vec4 iBox;   // offset right and down, width, height
+attribute vec3 iTurn;  // x: 1 shines by itself, z: how deep it is
+attribute vec4 iUv;    // turn in its own plane, how far towards the player
+attribute vec4 iCol;
+uniform float uPopV;
+uniform vec3 uToCam, uRight;
+varying vec3 vCell, vCellN, vWorldP, vN; varying vec4 vC; varying float vShine;
+void main() {
+  float c = cos(iUv.x), s = sin(iUv.x), grow = iAt.w * .012;
+  vec3 right = uRight;
+  vec3 deep = normalize(vec3(uToCam.x, 0., uToCam.z));
+  vec2 q = vec2(position.x, -position.y) * (iBox.zw + grow);
+  q = vec2(c * q.x - s * q.y, s * q.x + c * q.y) + iBox.xy;
+  float z = position.z * (iTurn.z + grow) + iUv.y;
+  vec3 p = vec3(iAt.x, iAt.y * uPopV, iAt.z) + right * q.x + deep * z * uPopV - vec3(0., q.y, 0.);
+  vec2 n = vec2(c * normal.x + s * normal.y, s * normal.x - c * normal.y);
+  vN = right * n.x - vec3(0., n.y, 0.) + deep * normal.z;
+  vCell = vec3(q.x, -q.y, z); vCellN = normal; vWorldP = p; vC = iCol; vShine = iTurn.x;
+  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
+}`
+const SOLID_FRAG = /* glsl */ `
+varying vec3 vN; varying vec4 vC; varying float vShine;
+void main() {
+  if (vC.a < .98 && screenHash() >= vC.a) discard;
+  vec3 c = voxelise(vC.rgb, .6 * uPop);
+  vec3 lit = c * (.62 + .5 * max(0., dot(normalize(vN), vec3(-.53, .77, .36))));
+  gl_FragColor = vec4(finish(vC.rgb, lit, 0., vShine), 1.);
 }`
 
 const camera = {
@@ -87,6 +125,7 @@ interface Batch {
   n: number
 }
 
+const BLOCK = new THREE.BoxGeometry(1, 1, 1)
 const CORNERS = new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)
 
 /**
@@ -150,6 +189,7 @@ export class Effects {
     heightAt: (x: number, y: number) => number,
     inView: (x: number, y: number) => boolean,
   ) {
+    const last = { x: NaN, y: NaN, n: 0 }
     const herd = source.by === 'animal' ? exposedLayer('animals')?.layer : undefined
     for (let i = 0; i < layer.count; i++) {
       const f = layer.flags[i]
@@ -196,11 +236,18 @@ export class Effects {
       }
       if (!inView(x, y)) continue
       const plain = (f & SPRITE_UNTEXTURED) !== 0
+      if (plain && source.solid && (stands || up > 2)) {
+        if (x !== last.x || y !== last.y) Object.assign(last, { x, y, n: 0 })
+        // What hovers is drawn where its shadow would be: further up the picture is higher in the air.
+        const level = heightAt(x, y + up) + up
+        this.block(source.name, order, layer, i, x, level, y + up, offX, offY, last.n++)
+        continue
+      }
       const sheet = plain ? null : this.sheet(layer, layer.atlas[i], epoch)
       if (!plain && !sheet) continue
       const b = this.batch(`${source.name}#${plain ? 0 : layer.atlas[i]}`, order, layer, epoch)
       const n = b.n++
-      let level = heightAt(x, y + up)
+      let level = heightAt(x, y + Math.max(0, up))
       const half = Math.min(60, Math.max(layer.w[i], layer.h[i]) / 2)
       if (!stands && half > 5)
         for (const k of [-0.7, 0.7])
@@ -223,6 +270,38 @@ export class Effects {
       a[n * 4 + 2] = (rgba >>> 8) & 255
       a[n * 4 + 3] = rgba & 255
     }
+  }
+
+  /** One rectangle of something solid. */
+  private block(
+    name: string,
+    order: number,
+    layer: SpriteLayer,
+    i: number,
+    x: number,
+    level: number,
+    y: number,
+    offX: number,
+    offY: number,
+    place: number,
+  ) {
+    const b = this.batch(`${name}#solid`, order, layer, 0)
+    const n = b.n++
+    const w = layer.w[i]
+    const h = layer.h[i]
+    const deep = Math.max(1, Math.min(2.4, w, h))
+    // Painter's order: what is drawn later shows in front, however thin it is.
+    const front = (name === 'fx-effects' ? 3 : 0) + 1.2 + Math.min(40, place) * 0.06 - deep / 2
+    b.at.setXYZW(n, x, level, y, Math.min(40, place))
+    b.box.setXYZW(n, offX, offY, w, h)
+    b.turn.setXYZ(n, name === 'fx-ground' ? 1 : 0, 0, deep)
+    b.uv.setXYZW(n, layer.rotation[i], front, 0, 0)
+    const rgba = layer.color[i]
+    const a = b.col.array as Uint8Array
+    a[n * 4] = rgba >>> 24
+    a[n * 4 + 1] = (rgba >>> 16) & 255
+    a[n * 4 + 2] = (rgba >>> 8) & 255
+    a[n * 4 + 3] = rgba & 255
   }
 
   private sheet(layer: SpriteLayer, index: number, epoch: number): Sheet | null {
@@ -250,10 +329,10 @@ export class Effects {
 
   private batch(key: string, order: number, layer: SpriteLayer, epoch: number): Batch {
     const old = this.batches.get(key)
-    const index = Number(key.split('#')[1])
-    const map = this.sheet(layer, index, epoch)?.texture ?? null
+    const solid = key.endsWith('#solid')
+    const map = solid ? null : (this.sheet(layer, Number(key.split('#')[1]), epoch)?.texture ?? null)
     if (old && old.n < old.at.count) {
-      ;(old.mesh.material as THREE.ShaderMaterial).uniforms.uMap.value = map
+      if (!solid) (old.mesh.material as THREE.ShaderMaterial).uniforms.uMap.value = map
       return old
     }
     const cap = old ? old.at.count * 2 : 128
@@ -267,8 +346,14 @@ export class Effects {
       return a
     }
     const geometry = new THREE.InstancedBufferGeometry()
-    geometry.setAttribute('position', CORNERS)
-    geometry.setIndex([0, 1, 2, 0, 2, 3])
+    if (solid) {
+      geometry.setAttribute('position', BLOCK.getAttribute('position'))
+      geometry.setAttribute('normal', BLOCK.getAttribute('normal'))
+      geometry.setIndex(BLOCK.getIndex())
+    } else {
+      geometry.setAttribute('position', CORNERS)
+      geometry.setIndex([0, 1, 2, 0, 2, 3])
+    }
     const next: Batch = {
       geometry,
       at: make(4),
@@ -287,21 +372,37 @@ export class Effects {
     geometry.setAttribute('iTurn', next.turn)
     geometry.setAttribute('iUv', next.uv)
     geometry.setAttribute('iCol', next.col)
-    const material = new THREE.ShaderMaterial({
-      vertexShader: VERT,
-      fragmentShader: FRAG,
-      uniforms: { uMap: { value: map }, uPop: uniforms.uPop, ...camera },
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    })
+    const own = { ...uniforms, uPopV: uniforms.uPop, ...camera }
+    const material = solid
+      ? new THREE.ShaderMaterial({
+          vertexShader: SOLID_VERT,
+          fragmentShader: COMMON + SOLID_FRAG,
+          uniforms: own,
+        })
+      : new THREE.ShaderMaterial({
+          vertexShader: VERT,
+          fragmentShader: FRAG,
+          uniforms: { uMap: { value: map }, uPop: uniforms.uPop, uMorph: uniforms.uMorph, ...camera },
+          transparent: true,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        })
     next.mesh = new THREE.Mesh(geometry, material)
     next.mesh.frustumCulled = false
-    next.mesh.renderOrder = 10 + order
+    if (solid) {
+      next.mesh.castShadow = true
+      next.mesh.customDepthMaterial = new THREE.ShaderMaterial({
+        vertexShader: SOLID_VERT,
+        fragmentShader:
+          '#include <packing>\nvarying vec4 vC;\nvoid main() { if (vC.a < .98 && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) >= vC.a) discard; gl_FragColor = packDepthToRGBA(gl_FragCoord.z); }',
+        uniforms: own,
+      })
+    } else next.mesh.renderOrder = 10 + order
     if (old) {
       this.root.remove(old.mesh)
       old.geometry.dispose()
       ;(old.mesh.material as THREE.Material).dispose()
+      old.mesh.customDepthMaterial?.dispose()
     }
     this.root.add(next.mesh)
     this.batches.set(key, next)

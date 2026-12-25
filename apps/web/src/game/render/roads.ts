@@ -3,6 +3,7 @@
 // carts or trucks.
 
 import { emitMapCue } from '../audio/map-events'
+import { travel, unanchor } from './voxel/anchors'
 import { pointAlong, type PathPoint, type PlannedPath } from './trade-paths'
 
 type Ctx = CanvasRenderingContext2D
@@ -150,6 +151,16 @@ export function drawTraffic(
     const y = ((rear.y + nose.y + 1) * tile) / 2 + ux * lane
     emitMapCue({ traffic: 'car', x: x / tile, y: y / tile, direction: Math.sign(dx) })
     const color = CAR_COLORS[Math.floor(hash(seed + i * 13) * CAR_COLORS.length)]!
+    // A solid car is wider than the drawing, so it keeps further to its side of the road.
+    const wide = 1 + 1.1 * Math.min(1, margin / 4)
+    travel(ctx, {
+      kind: 'car',
+      x: x - uy * (wide - 1) * 1.5,
+      y: y + ux * (wide - 1) * 1.5,
+      dir: Math.atan2(uy, ux),
+      paint: color,
+      moving: true,
+    })
     const cx = Math.floor(x),
       cy = Math.floor(y)
     const diagonal = Math.min(Math.abs(ux), Math.abs(uy)) > 0.38
@@ -164,6 +175,7 @@ export function drawTraffic(
       ctx.fillRect(cx + (mirror ? 1 - left - width : left), cy + row, width, 1)
     }
   }
+  unanchor(ctx)
 }
 
 /** A caravan in pixels: an ox cart in early ages, a truck from industry on. */

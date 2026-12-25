@@ -1,4 +1,4 @@
-import { anchor, unanchor } from '../voxel/anchors'
+import { anchor, travel, unanchor } from '../voxel/anchors'
 import { drawLocalTraffic } from './local-traffic'
 import { emitMapCue } from '../../audio/map-events'
 import { lineageEraTiers } from '../draw-helpers'
@@ -249,19 +249,23 @@ export function drawTradeNetwork2D(
       y: y + 0.5,
       direction: Math.sign(Math.cos(angle)),
     })
+    const tier = tiers.get(caravan.sender_lineage) ?? 0
+    const paint = lineageColor(caravan.sender_lineage)
+    const load = cargoColorOf(caravan.cargo)
+    travel(ctx, {
+      kind: tier >= 5 ? 'truck' : 'wagon',
+      x: px,
+      y: (y + 0.5) * TILE,
+      dir: angle,
+      paint,
+      load,
+      moving: true,
+    })
+    drawCaravanSprite(ctx, px, py, angle, tier, paint, TILE, load)
     anchor(ctx, px, py + 3)
-    drawCaravanSprite(
-      ctx,
-      px,
-      py,
-      angle,
-      tiers.get(caravan.sender_lineage) ?? 0,
-      lineageColor(caravan.sender_lineage),
-      TILE,
-      cargoColorOf(caravan.cargo),
-    )
     if (caravan.kind && caravan.kind !== 'trade') drawCaravanPennant(ctx, px, py, caravan.kind, TILE)
   }
+  if (seen > 0) unanchor(ctx)
 }
 
 const TRAIL_EVERY = 3

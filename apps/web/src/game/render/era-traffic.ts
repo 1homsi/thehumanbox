@@ -144,6 +144,14 @@ export function drawPlane(ctx: Ctx, x: number, y: number, angle: number, scale: 
 /** Length of an engine or a car, in map pixels: the engine's front is at +CAR / 2 along the heading. */
 const CAR = 7
 
+/** Engine, carriages and trim by the owner's era tier. */
+export const trainStyle = (tier: number) =>
+  tier >= 7
+    ? { engine: '#e9f4f8', car: '#d6e6ee', trim: '#36d6ff' }
+    : tier >= 6
+      ? { engine: '#eef1f4', car: '#dfe3e6', trim: '#c8392b' }
+      : { engine: '#2f3236', car: '#7a4f34', trim: '#c9a043' }
+
 /**
  * A train at (x, y) in map pixels, its engine facing along `heading` (the step to the next track cell), or
  * east while it stands with nothing ahead. The engine and its cars are coloured by the owner's era tier;
@@ -158,12 +166,7 @@ export function drawTrain(
   moving: boolean,
   t: number,
 ) {
-  const style =
-    tier >= 7
-      ? { engine: '#e9f4f8', car: '#d6e6ee', trim: '#36d6ff' }
-      : tier >= 6
-        ? { engine: '#eef1f4', car: '#dfe3e6', trim: '#c8392b' }
-        : { engine: '#2f3236', car: '#7a4f34', trim: '#c9a043' }
+  const style = trainStyle(tier)
   const angle = heading ? Math.atan2(heading[1], heading[0]) : 0
   ctx.save()
   ctx.translate(Math.round(x), Math.round(y))

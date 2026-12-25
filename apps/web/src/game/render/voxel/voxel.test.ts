@@ -205,3 +205,19 @@ describe('QualityControl', () => {
     expect(q.level).toBeGreaterThanOrEqual(3)
   })
 })
+
+describe('a model laid on its back', () => {
+  it('shows its lower edge, which faces the player, and leaves out its back', () => {
+    const seen = new Set<string>()
+    const one = (x: number, y: number, z: number) => x === 0 && y === 0 && z === 0
+    meshVoxels(
+      [1, 1, 1],
+      one,
+      () => 1,
+      (axis, sign) => seen.add(`${axis}${sign}`),
+      'back',
+    )
+    expect(seen.has('1-1')).toBe(true)
+    expect(seen.has('2-1')).toBe(false)
+  })
+})

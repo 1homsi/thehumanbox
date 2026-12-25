@@ -4,6 +4,8 @@ export const uniforms = {
   uPop: { value: 0 },
   uNight: { value: 0 },
   uTime: { value: 0 },
+  /** The same clock for what is only decoration: it stands still for players who want less motion. */
+  uMotion: { value: 0 },
   /** Lightning lighting up the land. */
   uFlash: { value: 0 },
   /** Voxel seams and tones: off on weak devices. */
@@ -48,7 +50,10 @@ vec3 finish(vec3 flatC, vec3 lit, float ground, float glow) {
 
 type Shader = { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }
 
-function patchModelVertex(shader: Shader, varyings: boolean) {
+/** `where` the model's points are: round its own foot, or already on the map (many small things in one mesh). */
+type Placed = 'foot' | 'map'
+
+function patchModelVertex(shader: Shader, varyings: boolean, where: Placed) {
   shader.vertexShader =
     /* glsl */ `attribute float aGround; attribute vec4 aCol2;\nuniform float uPopV;\n` +
     (varyings
@@ -58,7 +63,7 @@ varying vec3 vCol, vFlat, vCell, vCellN, vWorldP; varying float vGlow;\n`
     shader.vertexShader.replace(
       '#include <begin_vertex>',
       /* glsl */ `#include <begin_vertex>
-      transformed.z *= uPopV;
+      transformed.${where === 'map' ? 'y' : 'z'} *= uPopV;
       transformed.y += (aGround + floor(aCol2.a * 255. + .5)) * uPopV;
       ${
         varyings
@@ -71,11 +76,11 @@ varying vec3 vCol, vFlat, vCell, vCellN, vWorldP; varying float vGlow;\n`
 }
 
 /** Everything that stands on the ground: instanced voxel models. */
-export function modelMaterial(people = false): THREE.MeshLambertMaterial {
+export function modelMaterial(people = false, where: Placed = 'foot'): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial()
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
-    patchModelVertex(shader, true)
+    patchModelVertex(shader, true, where)
     shader.fragmentShader =
       COMMON +
       'varying vec3 vCol, vFlat; varying float vGlow;\n' +
@@ -90,13 +95,14 @@ export function modelMaterial(people = false): THREE.MeshLambertMaterial {
           'outgoingLight = finish(vFlat, outgoingLight, 0., vGlow);\n#include <opaque_fragment>',
         )
   }
-  m.customProgramCacheKey = () => `voxel-model-${people}`
+  m.customProgramCacheKey = () => `voxel-model-${people}-${where}`
   return m
 }
 
-export function modelDepthMaterial(): THREE.MeshDepthMaterial {
+export function modelDepthMaterial(where: Placed = 'foot'): THREE.MeshDepthMaterial {
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })
-  m.onBeforeCompile = (shader) => patchModelVertex(shader, false)
+  m.onBeforeCompile = (shader) => patchModelVertex(shader, false, where)
+  m.customProgramCacheKey = () => `voxel-depth-${where}`
   return m
 }
 
@@ -126,7 +132,8 @@ export function groundMaterial(map: THREE.Texture): THREE.MeshLambertMaterial {
             float deep = vSide.x - vCell.y;
             vec3 cell = floor(vCell - vCellN * .5 + .001);
             float r = vhash(cell);
-            if (vSide.y > .5) diffuseColor.rgb *= .8 + .16 * r;
+            if (vSide.y > 2.5) diffuseColor.rgb *= .97;
+            else if (vSide.y > .5) diffuseColor.rgb *= .8 + .16 * r;
             else if (deep > 2. + floor(vhash(vec3(cell.xz, 3.)) * 2.)) {
               vec3 earth = mix(vec3(.47, .32, .22), vec3(.36, .24, .18), smoothstep(3., 9., deep));
               diffuseColor.rgb = earth * (.86 + .24 * r);
@@ -145,7 +152,7 @@ export function groundMaterial(map: THREE.Texture): THREE.MeshLambertMaterial {
         )
         .replace(
           '#include <opaque_fragment>',
-          'outgoingLight = finish(flatC, outgoingLight, 1., 0.);\n#include <opaque_fragment>',
+          'if (vSide.y > 2.5) outgoingLight = diffuseColor.rgb * mix(.92, .7, uNight);\noutgoingLight = finish(flatC, outgoingLight, 1., 0.);\n#include <opaque_fragment>',
         )
   }
   return m
@@ -155,8 +162,16 @@ export function groundMaterial(map: THREE.Texture): THREE.MeshLambertMaterial {
 export const pickUniforms = { uAt: { value: new THREE.Vector2() }, uPop: uniforms.uPop }
 const PICK_FRAG = 'varying vec4 vHit; void main() { gl_FragColor = vHit; }'
 
-/** Building: the sprite pixel it was made from. Anything else that stands: its foot. */
-export const modelPickMaterial = (building: boolean) =>
+/**
+ * Building: the sprite pixel it was made from. A mountainside: the very spot, on the flat map or in 3D.
+ * Anything else that stands: its foot.
+ */
+const HIT = {
+  building: 'vec4(w.x - uAt.x, foot.y - position.y, min(w.z - uAt.y, foot.y - 1.), -2.)',
+  slope: 'vec4(w.x - uAt.x, vec2(mix(foot.y - position.y, w.z - uAt.y, uPop)), -1.)',
+  foot: 'vec4(foot, foot.y, -1.)',
+}
+export const modelPickMaterial = (what: keyof typeof HIT) =>
   new THREE.ShaderMaterial({
     uniforms: pickUniforms,
     fragmentShader: PICK_FRAG,
@@ -169,7 +184,7 @@ export const modelPickMaterial = (building: boolean) =>
         p.y += (aGround + floor(aCol2.a * 255. + .5)) * uPop;
         vec4 w = instanceMatrix * vec4(p, 1.);
         vec2 foot = instanceMatrix[3].xz - uAt;
-        vHit = ${building ? 'vec4(w.x - uAt.x, foot.y - position.y, min(w.z - uAt.y, foot.y - 1.), -2.)' : 'vec4(foot, foot.y, -1.)'};
+        vHit = ${HIT[what]};
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
   })

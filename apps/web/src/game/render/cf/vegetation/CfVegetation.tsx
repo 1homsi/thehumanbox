@@ -36,7 +36,7 @@ export function CfVegetation({ registry }: { registry: CfRegistry }) {
   const sway = useSpriteLayer({ atlases: t.atlases, sortByKey: true, zIndex: SWAY_Z, sampling: 'nearest' })
   const dress = useSpriteLayer({ atlases: t.atlases, zIndex: DRESS_Z, sampling: 'nearest' })
 
-  exposeLayer('decor', decor)
+  exposeLayer('decor', decor, () => d.atlas.epoch)
   exposeLayer('mountains', mountains)
   exposeLayer('trees', trees, () => t.atlas.epoch)
   const driver = useMemo(
