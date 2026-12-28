@@ -284,9 +284,22 @@ impl<'a> ActionCtx<'a> {
     /// the attempt teaches the worker and any kin or friends watching. Returns
     /// whether it worked and the extra units a practised hand gets out of it.
     pub fn attempt(&mut self, skill: crate::organism::skills::Skill, base_p: f32) -> (bool, u8) {
-        let level = self.org().skills.level(skill);
-        let ok = self.chance(crate::organism::skills::success_chance(base_p, level));
+        let ok = self.try_work(skill, base_p);
         (ok, self.practised(skill, ok))
+    }
+
+    /// One throw at `skill` at base odds `base_p`, better with practice and by the ways of this world
+    /// (`knowledge::world_ways`). How it went teaches them about the hour, the weather and the season.
+    pub fn try_work(&mut self, skill: crate::organism::skills::Skill, base_p: f32) -> bool {
+        let expected = crate::organism::skills::success_chance(base_p, self.org().skills.level(skill));
+        let now = self.sim.work_circumstances();
+        let odds = crate::sim::knowledge::world_ways::odds(self.sim.world_seed, skill, &now, expected);
+        let ok = self.chance(odds);
+        let near = std::mem::take(&mut self.near);
+        self.sim
+            .learn_when_it_pays(self.idx, skill, &now, f32::from(u8::from(ok)) - expected, &near);
+        self.near = near;
+        ok
     }
 
     /// Record an attempt at `skill` whose outcome the action decided itself.

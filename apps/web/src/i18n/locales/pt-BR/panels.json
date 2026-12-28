@@ -211,7 +211,8 @@
     "sick": {
       "one": "{count} pessoa está doente. Espalha-se por contato próximo.",
       "other": "{count} pessoas estão doentes. Espalha-se por contato próximo."
-    }
+    },
+    "outbreak": "circulando: {kinds}"
   },
   "calendar": {
     "year": "A{year}",
@@ -257,7 +258,8 @@
       "day": "Dia",
       "dusk": "Entardecer",
       "night": "Noite"
-    }
+    },
+    "warming": "A indústria aqueceu o mundo em {degrees}°."
   },
   "lineages": {
     "title": "LINHAGENS ({count})",
@@ -441,6 +443,11 @@
         "building": "conhecidos por seus construtores",
         "crafting": "conhecidos por seu artesanato",
         "healing": "conhecidos por seus curandeiros"
+      },
+      "beliefs": {
+        "head": "o que acreditam sobre este mundo",
+        "title": "Cada mundo tem seus bons e maus momentos para o trabalho, e ninguém nele é avisado. Isto é o que o povo da tribo descobriu, certo ou errado.",
+        "line": "{belief} ({percent}% deles)"
       }
     },
     "history": {

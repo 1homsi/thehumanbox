@@ -211,7 +211,8 @@
     "sick": {
       "one": "{count} persona è malata. Si diffonde con il contatto stretto.",
       "other": "{count} persone sono malate. Si diffonde con il contatto stretto."
-    }
+    },
+    "outbreak": "in circolazione: {kinds}"
   },
   "calendar": {
     "year": "A{year}",
@@ -257,7 +258,8 @@
       "day": "Giorno",
       "dusk": "Tramonto",
       "night": "Notte"
-    }
+    },
+    "warming": "L'industria ha riscaldato il mondo di {degrees}°."
   },
   "lineages": {
     "title": "STIRPI ({count})",
@@ -441,6 +443,11 @@
         "building": "noti per i loro costruttori",
         "crafting": "noti per il loro artigianato",
         "healing": "noti per i loro guaritori"
+      },
+      "beliefs": {
+        "head": "cosa credono di questo mondo",
+        "title": "Ogni mondo ha i suoi momenti buoni e cattivi per lavorare, e nessuno lì lo sa in anticipo. Questo è ciò che la tribù ha scoperto, a torto o a ragione.",
+        "line": "{belief} ({percent}% di loro)"
       }
     },
     "history": {

@@ -529,7 +529,8 @@
       "skill": "skill",
       "specialty": "specialty",
       "trauma": "trauma",
-      "witnessed": "witnessed"
+      "witnessed": "witnessed",
+      "insight": "insight"
     }
   },
   "conversations": {

@@ -16,7 +16,13 @@ import { useSceneStore } from '../../state/scene'
 import { formatNumber, t } from '../../i18n'
 import { StatusChips, Vitals } from './org-detail/status'
 import { MentalState } from './org-detail/MentalState'
-import { LearningSection, TraitsSection, ZodiacSection } from './org-detail/character'
+import {
+  InsightsSection,
+  LearningSection,
+  MournsSection,
+  TraitsSection,
+  ZodiacSection,
+} from './org-detail/character'
 import { PersonalBondsSection, RelationsSection } from './org-detail/relations'
 import {
   DiseasesSection,
@@ -248,7 +254,9 @@ function OrgDetailBody({
         <PersonalitySection org={org} />
         <PeopleSection org={org} organisms={organisms} onSelectOrg={onSelectOrg} />
         <StorySection org={org} organisms={organisms} detail={detail ?? null} nerd={nerd} />
+        <MournsSection detail={detail ?? null} lineageNames={lineageNames} />
         <LearningSection detail={detail ?? null} />
+        <InsightsSection detail={detail ?? null} />
         <InnerLifeSection detail={detail ?? null} />
         {nerd && (
           <NerdSection

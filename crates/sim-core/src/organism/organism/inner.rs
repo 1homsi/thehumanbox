@@ -70,6 +70,15 @@ impl Organism {
             self.fear_level = (self.fear_level - 0.002).max(0.0);
         }
 
+        // A furnished home is a better place to be: up to a dozen pieces, each a little.
+        if near_shelter
+            && !self.home_furniture.is_empty()
+            && (self.x - self.home_x).abs().max((self.y - self.home_y).abs()) <= 2.0
+        {
+            let pieces = self.home_furniture.len().min(12) as f32;
+            self.comfort = (self.comfort + 0.0002 * pieces).min(1.0);
+        }
+
         match weather_kind {
             1 => {
                 if near_shelter {
@@ -353,9 +362,14 @@ impl Organism {
         if self.q_table.len() > Q_MAX {
             let mut entries: Vec<(String, QRow)> = self.q_table.drain(..).collect();
             entries.sort_by(|a, b| {
-                let va = a.1.max_q();
-                let vb = b.1.max_q();
-                vb.partial_cmp(&va).unwrap_or(std::cmp::Ordering::Equal)
+                // What went badly is worth remembering as much as what went well, and what holds for many
+                // situations more than what held for one.
+                let general = |key: &str| key.starts_with('~');
+                let strength = |row: &QRow| row.iter().map(|(_, v)| v.abs()).fold(0.0f32, f32::max);
+                general(&b.0)
+                    .cmp(&general(&a.0))
+                    .then(strength(&b.1).total_cmp(&strength(&a.1)))
+                    .then(a.0.cmp(&b.0))
             });
             entries.truncate(Q_TRIM);
             self.q_table.extend(entries);

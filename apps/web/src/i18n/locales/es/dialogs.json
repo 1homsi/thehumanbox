@@ -517,7 +517,8 @@
       "skill": "habilidad",
       "specialty": "especialidad",
       "trauma": "trauma",
-      "witnessed": "presenciado"
+      "witnessed": "presenciado",
+      "insight": "revelación"
     }
   },
   "conversations": {

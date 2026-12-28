@@ -90,7 +90,9 @@
     "angry": "wütend",
     "joyful": "fröhlich",
     "content": "zufrieden",
-    "calm": "ruhig"
+    "calm": "ruhig",
+    "downcast": "niedergeschlagen",
+    "lonely": "einsam"
   },
   "vitals": {
     "energy": "Energie",
@@ -414,6 +416,31 @@
       "tree": "Ihren Stammbaum öffnen",
       "talks": "Lesen, worüber sie gesprochen haben",
       "life": "Ihr ganzes Leben lesen"
+    }
+  },
+  "mourns": {
+    "title": "TRAUERT UM",
+    "tip": "Rache ist noch möglich. Das vergeht nach einem Jahr, durch einen Vertrag oder eine Zahlung.",
+    "byPerson": "{dead}, getötet von {killer} ({tribe})",
+    "byTribe": "{dead}, getötet durch {tribe}"
+  },
+  "insights": {
+    "title": "WAS SIE WISSEN",
+    "tip": "Herausgefunden durch Ausprobieren, durch Zusehen oder abends von der Familie gehört. Danach richtet sich die Arbeit, und was nicht mehr stimmt, wird aufgegeben.",
+    "goesWell": "{work}: läuft gut {when}",
+    "goesBadly": "{work}: läuft schlecht {when}",
+    "taught": "gehört von {name}",
+    "watched": "beim Zusehen bei {name}",
+    "slept": "darüber geschlafen",
+    "tried": "selbst herausgefunden",
+    "when": {
+      "morning": "am Morgen",
+      "afternoon": "am Nachmittag",
+      "rain": "bei Regen",
+      "abundance": "in der Zeit des Überflusses",
+      "decline": "in der Zeit des Niedergangs",
+      "scarcity": "in der Zeit der Knappheit",
+      "recovery": "in der Zeit der Erholung"
     }
   }
 }

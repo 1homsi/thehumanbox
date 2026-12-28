@@ -413,13 +413,26 @@ fn owned_research_profile(
     let literacy_avg = literacy / count;
     let curiosity_avg = curiosity / count;
     let specialist_ratio = (scholars + makers) as f32 / count;
+    // Computers without electricity are mostly furniture.
+    let powered = owned.iter().any(|building| building.makes_power());
+    let running = |kind: SiteKind| {
+        let computes = matches!(
+            kind,
+            SiteKind::Datacenter | SiteKind::NeuralHub | SiteKind::AiCore
+        );
+        if computes && !powered {
+            UNPOWERED
+        } else {
+            1.0
+        }
+    };
     let research_sites = owned
         .iter()
-        .map(|building| research_site_weight(building.kind()))
+        .map(|building| research_site_weight(building.kind()) * running(building.kind()))
         .sum::<f32>();
     let laboratory_capacity = owned
         .iter()
-        .map(|building| laboratory_weight(building.kind()))
+        .map(|building| laboratory_weight(building.kind()) * running(building.kind()))
         .sum::<f32>();
     let dwellings = owned
         .iter()
@@ -467,6 +480,9 @@ fn owned_research_profile(
         settled,
     }
 }
+
+/// How much a datacentre or computing lab still helps research in a tribe with no power.
+const UNPOWERED: f32 = 0.25;
 
 fn research_site_weight(kind: SiteKind) -> f32 {
     match kind {

@@ -90,7 +90,9 @@
     "angry": "öfkeli",
     "joyful": "neşeli",
     "content": "memnun",
-    "calm": "sakin"
+    "calm": "sakin",
+    "downcast": "keyifsiz",
+    "lonely": "yalnız"
   },
   "vitals": {
     "energy": "enerji",
@@ -413,6 +415,31 @@
       "tree": "Soy ağacını aç",
       "talks": "Neler konuştuğunu oku",
       "life": "Tüm hayatını oku"
+    }
+  },
+  "mourns": {
+    "title": "YASINI TUTUYOR",
+    "tip": "Hâlâ intikam arayabilir. Bir yılda, bir antlaşmayla ya da ödemeyle geçer.",
+    "byPerson": "{dead}, öldüren: {killer} ({tribe})",
+    "byTribe": "{dead}, öldüren: {tribe}"
+  },
+  "insights": {
+    "title": "BİLDİKLERİ",
+    "tip": "Deneyerek, başkalarını izleyerek ya da gün sonunda aileden duyarak öğrenildi. İşini buna göre planlar, artık doğru olmayanı bırakır.",
+    "goesWell": "{work}: {when} iyi gider",
+    "goesBadly": "{work}: {when} kötü gider",
+    "taught": "anlatan: {name}",
+    "watched": "izlenen: {name}",
+    "slept": "uykuda aklına geldi",
+    "tried": "kendi buldu",
+    "when": {
+      "morning": "sabahları",
+      "afternoon": "öğleden sonra",
+      "rain": "yağmurda",
+      "abundance": "bolluk mevsiminde",
+      "decline": "gerileme mevsiminde",
+      "scarcity": "kıtlık mevsiminde",
+      "recovery": "toparlanma mevsiminde"
     }
   }
 }

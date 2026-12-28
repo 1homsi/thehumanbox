@@ -1,5 +1,5 @@
 use super::super::ctx::ActionCtx;
-use crate::organism::skills::{success_chance, Skill};
+use crate::organism::skills::Skill;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let weapon = ctx.org().gear_for(Skill::Hunting);
@@ -17,8 +17,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     };
 
     // Game has to be there to be caught: the animal dies and feeds the hunter.
-    let level = ctx.org().skills.level(Skill::Hunting);
-    let food = if ctx.chance(success_chance(success_p, level)) {
+    let food = if ctx.try_work(Skill::Hunting, success_p) {
         ctx.catch_small_prey(5.0)
     } else {
         0

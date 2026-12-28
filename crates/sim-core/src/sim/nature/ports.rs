@@ -110,6 +110,8 @@ pub enum BuildingKind {
     Wall,
     Gate,
     Aqueduct,
+    /// A water tower or a reservoir.
+    Waterworks,
     Other,
 }
 pub trait Site {

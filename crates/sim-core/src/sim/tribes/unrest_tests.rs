@@ -91,3 +91,17 @@ fn an_even_tribe_never_rises() {
     assert!(!sim.events.iter().any(|e| e.etype == "rebellion"));
     assert!(sim.tribes.lineage_unrest.is_empty());
 }
+
+#[test]
+fn a_ban_on_slavery_slows_unrest() {
+    use crate::sim::tribes::government::{GovernmentKind, Law};
+    let mut sim = Simulation::new(4);
+    let before = daily_unrest(&sim, "free");
+    let mut government = Government::new("free".into(), GovernmentKind::Democracy, 0);
+    government.laws.push(Law {
+        kind: LawKind::NoSlavery,
+        enacted_tick: 0,
+    });
+    sim.tribes.governments.insert("free".into(), government);
+    assert!(daily_unrest(&sim, "free") < before);
+}

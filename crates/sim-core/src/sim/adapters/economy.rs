@@ -631,7 +631,7 @@ impl Stores for Simulation {
                     BuildingKind::Granary => StoreKind::Granary,
                     BuildingKind::Warehouse => StoreKind::Warehouse,
                     BuildingKind::Bakery => StoreKind::Bakery,
-                    BuildingKind::Windmill | BuildingKind::Watermill => StoreKind::Mill,
+                    BuildingKind::Mill | BuildingKind::Windmill | BuildingKind::Watermill => StoreKind::Mill,
                     _ => return None,
                 };
                 Some(Store {

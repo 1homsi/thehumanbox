@@ -211,7 +211,8 @@
     "sick": {
       "one": "{count} person is sick. It spreads through close contact.",
       "other": "{count} people are sick. It spreads through close contact."
-    }
+    },
+    "outbreak": "going round: {kinds}"
   },
   "calendar": {
     "year": "Y{year}",
@@ -257,7 +258,8 @@
       "day": "Daytime",
       "dusk": "Dusk",
       "night": "Nighttime"
-    }
+    },
+    "warming": "Industry has warmed the world by {degrees}°."
   },
   "lineages": {
     "title": "LINEAGES ({count})",
@@ -444,6 +446,11 @@
         "building": "known for their builders",
         "crafting": "known for their crafts",
         "healing": "known for their healers"
+      },
+      "beliefs": {
+        "head": "what they believe about this world",
+        "title": "Every world has its own good and bad times for work, and nobody in it is told. This is what the tribe's people have found out, right or wrong.",
+        "line": "{belief} ({percent}% of them)"
       }
     },
     "history": {

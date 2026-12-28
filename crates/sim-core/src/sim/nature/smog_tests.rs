@@ -212,3 +212,17 @@ fn later_ages_build_clean() {
     assert_eq!(emission(BuildingKind::Factory.into(), Era::Solar.into()), 0.0);
     assert_eq!(emission(BuildingKind::House.into(), Era::Industrial.into()), 0.0);
 }
+
+#[test]
+fn a_water_tower_keeps_its_people_from_foul_water() {
+    use crate::sim::settlements::buildings::{Building, BuildingKind};
+    let mut sim = millstream();
+    let tribe = sim.organisms[0].lineage_id.to_string();
+    (sim.organisms[0].x, sim.organisms[0].y) = (112.0, 102.0);
+    let mut tower = Building::new(990, BuildingKind::WaterTower, 118, 98, Some(tribe), 0);
+    tower.condition = 1.0;
+    sim.settlements.buildings_mut().push(tower);
+    sim.organisms[0].sickness.set_infection(0.0);
+    assert!(!sim.drink_foul_water(0, 112, 103));
+    assert_eq!(sim.organisms[0].sickness.infection(), 0.0);
+}

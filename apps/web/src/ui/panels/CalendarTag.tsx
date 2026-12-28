@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import type { WorldState } from '../../shared/types'
-import { t } from '../../i18n'
+import { formatNumber, t } from '../../i18n'
 import { Tooltip } from '../toolbar/Tooltip'
 import { ToolSprite } from '../toolbar/ToolSprite'
 import { moonPhaseWord } from '../sim-words'
@@ -31,6 +31,13 @@ export function CalendarTag({ world }: { world: WorldState }) {
       <span className="tip-how">
         {t('panels.calendar.throughDay', { phase: parts.phaseTitle, percent: parts.dayPercent })}
       </span>
+      {(world.warming ?? 0) >= 10 && (
+        <span className="tip-how">
+          {t('panels.calendar.warming', {
+            degrees: formatNumber((world.warming ?? 0) / 100, { maximumFractionDigits: 1 }),
+          })}
+        </span>
+      )}
       {world.cosmos && (
         <>
           <span className="tip-title">

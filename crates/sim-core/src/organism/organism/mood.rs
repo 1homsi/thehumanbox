@@ -4,6 +4,9 @@
 
 use super::Organism;
 
+/// The score below which someone's low spirits steer what they do.
+pub(crate) const LOW_SPIRITS: f32 = -0.35;
+
 impl Organism {
     /// The word for how this person feels right now.
     pub fn mood(&self) -> &'static str {
@@ -17,6 +20,11 @@ impl Organism {
             "thirsty"
         } else if self.anger > 0.5 {
             "angry"
+        } else if self.mood < LOW_SPIRITS {
+            // The same score that sends them off to be alone or to rest (see `tick_mood`).
+            "downcast"
+        } else if self.loneliness > 0.7 {
+            "lonely"
         } else if self.joy_ticks > 300 {
             "joyful"
         } else if self.energy > 0.7 && self.hydration > 0.7 {

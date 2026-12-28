@@ -539,7 +539,8 @@
       "skill": "umiejętność",
       "specialty": "specjalność",
       "trauma": "trauma",
-      "witnessed": "świadek"
+      "witnessed": "świadek",
+      "insight": "odkrycie"
     }
   },
   "conversations": {

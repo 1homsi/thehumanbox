@@ -14,6 +14,12 @@ pub struct People {
     pub(super) pending_learning: Vec<PendingLearn>,
     /// Times someone learned a skill by watching kin or a friend work. Runtime only, for reports.
     pub(super) lessons_watched: u64,
+    /// Times someone came to know something, and times someone learned from how it went for another. Runtime only.
+    insights: u64,
+    onlookers: u64,
+    /// Tries at work and how much the hour, weather and season favoured them, by those who know nothing of the
+    /// ways of that work and those who do. Runtime only, for reports.
+    timing: [(u64, f64); 2],
     pub(super) last_witness_tick: u64,
     /// Local campuses by owner during school hours. Rebuilt after loading.
     pub(super) school_places: std::collections::BTreeMap<crate::intern::Sym, Vec<(i32, i32)>>,
@@ -61,6 +67,27 @@ impl People {
     }
     pub fn lessons_watched(&self) -> u64 {
         self.lessons_watched
+    }
+    pub fn insights(&self) -> u64 {
+        self.insights
+    }
+    pub fn onlookers(&self) -> u64 {
+        self.onlookers
+    }
+    pub(crate) fn count_insight(&mut self) {
+        self.insights += 1;
+    }
+    /// How well people time their work, for the unknowing and the knowing: 0 is no better than chance.
+    pub fn timing(&self) -> [f64; 2] {
+        self.timing.map(|(n, sum)| sum / n.max(1) as f64)
+    }
+    pub(crate) fn count_timing(&mut self, informed: bool, favour: f32) {
+        let (n, sum) = &mut self.timing[usize::from(informed)];
+        *n += 1;
+        *sum += f64::from(favour);
+    }
+    pub(crate) fn count_onlooker(&mut self) {
+        self.onlookers += 1;
     }
     pub(crate) fn last_witness_tick(&self) -> u64 {
         self.last_witness_tick

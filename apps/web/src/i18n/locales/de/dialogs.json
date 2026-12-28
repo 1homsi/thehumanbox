@@ -517,7 +517,8 @@
       "skill": "Fertigkeit",
       "specialty": "Fachgebiet",
       "trauma": "Trauma",
-      "witnessed": "miterlebt"
+      "witnessed": "miterlebt",
+      "insight": "Erkenntnis"
     }
   },
   "conversations": {

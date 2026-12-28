@@ -13,6 +13,8 @@ use crate::hashing::FxHashMap as HashMap;
 const UNREST_PER_DAY: f32 = 0.2;
 /// Share of that unrest where the law gives everyone equal rights: the poor are heard, not only the rich.
 const EQUAL_RIGHTS_UNREST: f32 = 0.7;
+/// How much of that unrest is left where slavery is banned.
+const NO_SLAVERY_UNREST: f32 = 0.8;
 /// Unrest at which the poor rise up.
 pub const UNREST_THRESHOLD: f32 = 1.0;
 /// Unrest at which the poor petition their government.
@@ -26,11 +28,15 @@ const MIN_PEOPLE_FOR_UNREST: usize = 8;
 
 /// Unrest the tribe `lid` builds up in a day while it is stark and mostly poor.
 pub(crate) fn daily_unrest(sim: &impl World, lid: &str) -> f32 {
+    let mut unrest = UNREST_PER_DAY;
     if sim.has_law(lid, LawKind::EqualRights) {
-        UNREST_PER_DAY * EQUAL_RIGHTS_UNREST
-    } else {
-        UNREST_PER_DAY
+        unrest *= EQUAL_RIGHTS_UNREST;
     }
+    // The poor of a free people cannot be made slaves for what they owe, so they fear their lot less.
+    if sim.has_law(lid, LawKind::NoSlavery) {
+        unrest *= NO_SLAVERY_UNREST;
+    }
+    unrest
 }
 
 /// Once a day: builds or calms unrest in each tribe and rises up when it

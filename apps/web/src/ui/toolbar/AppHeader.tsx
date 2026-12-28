@@ -173,7 +173,7 @@ export function AppHeader({
             population={livePopulation}
             limit={world.population_limit}
             sick={sickOrgs}
-            showSick={!!world.active_outbreaks?.length}
+            outbreaks={world.active_outbreaks}
           />
         )}
         {world?.cosmos &&

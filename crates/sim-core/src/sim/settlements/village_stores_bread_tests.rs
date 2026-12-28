@@ -334,3 +334,15 @@ fn a_full_bakery_bakes_no_more() {
     assert_eq!(grain(&sim), 10);
     assert_eq!(loaves(&sim), BAKERY_CAP);
 }
+
+#[test]
+fn a_plain_mill_and_food_works_add_to_the_harvest() {
+    let (none, tribe) = village(77, 10, false, None);
+    let (mill, _) = village(77, 10, false, Some(BuildingKind::Mill));
+    let (wind, _) = village(77, 10, false, Some(BuildingKind::Windmill));
+    let (silo, _) = village(77, 10, false, Some(BuildingKind::Silo));
+    let factor = |sim: &Simulation| yield_factor(sim, &tribe.lineage);
+    assert!(factor(&mill) > factor(&none));
+    assert!(factor(&mill) < factor(&wind), "wind does more than a hand mill");
+    assert!(factor(&silo) > factor(&none) && factor(&silo) < factor(&mill));
+}

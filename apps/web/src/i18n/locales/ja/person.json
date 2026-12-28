@@ -90,7 +90,9 @@
     "angry": "怒り",
     "joyful": "喜び",
     "content": "満足",
-    "calm": "穏やか"
+    "calm": "穏やか",
+    "downcast": "落ち込んでいる",
+    "lonely": "孤独"
   },
   "vitals": {
     "energy": "エネルギー",
@@ -413,6 +415,31 @@
       "tree": "家系図を開く",
       "talks": "話した内容を読む",
       "life": "生涯をすべて読む"
+    }
+  },
+  "mourns": {
+    "title": "悼む相手",
+    "tip": "まだ復讐を望むかもしれません。一年経つか、条約や償いで収まります。",
+    "byPerson": "{dead}（{tribe}の{killer}に殺された）",
+    "byTribe": "{dead}（{tribe}に殺された）"
+  },
+  "insights": {
+    "title": "知っていること",
+    "tip": "自分で試したり、他人の様子を見たり、一日の終わりに家族から聞いたりして知ったこと。それをもとに仕事を選び、当てはまらなくなれば捨てます。",
+    "goesWell": "{work}は{when}うまくいく",
+    "goesBadly": "{work}は{when}うまくいかない",
+    "taught": "{name}から聞いた",
+    "watched": "{name}を見て知った",
+    "slept": "一晩寝て気づいた",
+    "tried": "自分で見つけた",
+    "when": {
+      "morning": "朝に",
+      "afternoon": "午後に",
+      "rain": "雨の日に",
+      "abundance": "豊穣の季節に",
+      "decline": "衰退の季節に",
+      "scarcity": "欠乏の季節に",
+      "recovery": "回復の季節に"
     }
   }
 }

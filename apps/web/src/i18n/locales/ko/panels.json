@@ -206,7 +206,8 @@
     "sickness": "질병",
     "sick": {
       "other": "{count}명이 아픕니다. 가까이 접촉하면 퍼집니다."
-    }
+    },
+    "outbreak": "유행 중: {kinds}"
   },
   "calendar": {
     "year": "{year}년",
@@ -252,7 +253,8 @@
       "day": "낮",
       "dusk": "황혼",
       "night": "밤"
-    }
+    },
+    "warming": "산업이 세계를 {degrees}° 데웠습니다."
   },
   "lineages": {
     "title": "계통 ({count})",
@@ -434,6 +436,11 @@
         "building": "건축으로 알려짐",
         "crafting": "공예로 알려짐",
         "healing": "치료사로 알려짐"
+      },
+      "beliefs": {
+        "head": "이 세계에 대해 믿는 것",
+        "title": "세계마다 일이 잘되는 때와 안되는 때가 있지만 아무도 미리 알지 못합니다. 이것은 부족 사람들이 알아낸 것으로, 맞을 수도 틀릴 수도 있습니다.",
+        "line": "{belief} (구성원의 {percent}%)"
       }
     },
     "history": {

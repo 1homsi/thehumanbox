@@ -240,6 +240,8 @@ export function mergeFrame(parsed: IncomingWorldFrame, caches: MergeCaches): Mer
     wards: parsed.wards ?? base?.wards,
     fallout: parsed.fallout ?? base?.fallout,
     smog: parsed.smog ?? base?.smog,
+    foul_water: parsed.foul_water ?? base?.foul_water,
+    warming: parsed.warming ?? base?.warming,
     volcanoes: parsed.volcanoes ?? base?.volcanoes,
     settlements: parsed.settlements ?? base?.settlements,
     towns: parsed.towns ?? base?.towns,

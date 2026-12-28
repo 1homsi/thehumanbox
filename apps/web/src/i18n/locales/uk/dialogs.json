@@ -539,7 +539,8 @@
       "skill": "навичка",
       "specialty": "фах",
       "trauma": "травма",
-      "witnessed": "побачене"
+      "witnessed": "побачене",
+      "insight": "осяяння"
     }
   },
   "conversations": {

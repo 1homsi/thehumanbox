@@ -206,7 +206,8 @@
     "sickness": "病気",
     "sick": {
       "other": "{count} 人が病気です。近くにいると広がります。"
-    }
+    },
+    "outbreak": "流行中: {kinds}"
   },
   "calendar": {
     "year": "{year}年",
@@ -252,7 +253,8 @@
       "day": "昼",
       "dusk": "夕暮れ",
       "night": "夜"
-    }
+    },
+    "warming": "産業により世界は{degrees}°暖かくなった。"
   },
   "lineages": {
     "title": "系統 ({count})",
@@ -434,6 +436,11 @@
         "building": "建築で知られる",
         "crafting": "工芸で知られる",
         "healing": "治療師で知られる"
+      },
+      "beliefs": {
+        "head": "この世界について信じていること",
+        "title": "どの世界にも仕事に向く時と向かない時がありますが、誰にも知らされていません。これは部族の人々が見つけたことで、正しいとは限りません。",
+        "line": "{belief}（{percent}%の人）"
       }
     },
     "history": {

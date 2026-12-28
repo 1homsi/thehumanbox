@@ -90,7 +90,9 @@
     "angry": "angry",
     "joyful": "joyful",
     "content": "content",
-    "calm": "calm"
+    "calm": "calm",
+    "downcast": "downcast",
+    "lonely": "lonely"
   },
   "vitals": {
     "energy": "energy",
@@ -423,6 +425,31 @@
       "tree": "Open their family tree",
       "talks": "Read what they talked about",
       "life": "Read their whole life"
+    }
+  },
+  "mourns": {
+    "title": "MOURNS",
+    "tip": "They may still seek revenge. It passes in a year, or with a treaty or a payment.",
+    "byPerson": "{dead}, killed by {killer} of {tribe}",
+    "byTribe": "{dead}, killed by {tribe}"
+  },
+  "insights": {
+    "title": "WHAT THEY KNOW",
+    "tip": "Worked out by trying, by watching how it went for others, or heard from family at the day's end. They plan their work by it, and give it up when it stops being true.",
+    "goesWell": "{work} goes well {when}",
+    "goesBadly": "{work} goes badly {when}",
+    "taught": "told by {name}",
+    "watched": "from watching {name}",
+    "slept": "slept on it",
+    "tried": "found out alone",
+    "when": {
+      "morning": "in the morning",
+      "afternoon": "in the afternoon",
+      "rain": "in the rain",
+      "abundance": "in the season of abundance",
+      "decline": "in the season of decline",
+      "scarcity": "in the season of scarcity",
+      "recovery": "in the season of recovery"
     }
   }
 }

@@ -129,6 +129,8 @@ export type IncomingWorldFrame = Pick<
   wards?: WorldState['wards']
   fallout?: WorldState['fallout']
   smog?: WorldState['smog']
+  foul_water?: WorldState['foul_water']
+  warming?: WorldState['warming']
   volcanoes?: WorldState['volcanoes']
   settlements?: WorldState['settlements']
   towns?: WorldState['towns']

@@ -56,7 +56,7 @@ pub(crate) fn tick_mood(world: &mut impl World) {
                     "withdrew beneath a weight of sorrow".to_string(),
                 );
             }
-        } else if mood < -0.35 && roll < 0.35 {
+        } else if mood < crate::organism::organism::LOW_SPIRITS && roll < 0.35 {
             if org.fear_level > 0.5 {
                 org.directive = "seek_help".to_string();
                 org.directive_until = tick + 240;

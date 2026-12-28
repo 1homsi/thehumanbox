@@ -4,6 +4,12 @@ use super::ports::*;
 use super::works::{ArtKind, Artwork};
 use rand::RngExt;
 
+/// How long finishing a work gladdens its maker, in ticks.
+const MAKER_JOY: u32 = 240;
+/// The comfort seeing a new work gives, and from how many tiles away.
+const ADMIRED: f32 = 0.06;
+const SEEN_FROM: f32 = 6.0;
+
 pub(crate) fn tick_artwork(sim: &mut impl World) {
     let mut new_artworks: Vec<Artwork> = Vec::new();
     for i in 0..sim.guests().len() {
@@ -45,9 +51,24 @@ pub(crate) fn tick_artwork(sim: &mut impl World) {
             &format!("created {} '{}'", a.kind.name(), a.title),
         );
     }
+    for a in &new_artworks {
+        admire(sim, a);
+    }
     sim.culture_mut().artworks.extend(new_artworks);
     while sim.culture().artworks.len() > 200 {
         sim.culture_mut().artworks.remove(0);
+    }
+}
+
+/// The maker is glad of a finished work, and whoever is near enough to see it is warmed by it.
+fn admire(sim: &mut impl World, work: &Artwork) {
+    let [x, y] = work.location;
+    for o in sim.guests_mut().iter_mut().filter(|o| o.alive()) {
+        if o.id() == work.creator_id.as_str() {
+            o.set_joy_ticks((o.joy_ticks() + MAKER_JOY).min(1_200));
+        } else if (o.x() - x as f32).abs().max((o.y() - y as f32).abs()) <= SEEN_FROM {
+            o.set_comfort((o.comfort() + ADMIRED).min(1.0));
+        }
     }
 }
 

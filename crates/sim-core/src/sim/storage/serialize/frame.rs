@@ -301,6 +301,30 @@ impl Simulation {
                 "hard_winter_ahead".to_string(),
                 serde_json::Value::Bool(self.nature.hard_winter_ahead()),
             );
+            // Sickness going round now, so the header can warn of it. Past outbreaks stay in the history.
+            obj.insert(
+                "active_outbreaks".to_string(),
+                serde_json::Value::Array(
+                    self.health
+                        .ongoing(self.tick_count)
+                        .map(|o| {
+                            json!({
+                                "kind": o.kind.name(),
+                                "started": o.started_tick,
+                                "x": o.epicenter[0],
+                                "y": o.epicenter[1],
+                                "affected": o.affected_count,
+                                "deaths": o.deaths,
+                            })
+                        })
+                        .collect(),
+                ),
+            );
+            // How much industry has warmed the world, in hundredths of a degree.
+            obj.insert(
+                "warming".to_string(),
+                serde_json::Value::from(self.farming.land().warming.min(250)),
+            );
             // Prayers are the player's to-do list; they must never lag.
             let now = self.tick_count;
             let prayers: Vec<serde_json::Value> = self
@@ -376,6 +400,19 @@ impl Simulation {
                         .iter()
                         .filter(|s| s.strength > 0.05)
                         .map(|s| json!({"x": s.x, "y": s.y, "s": (f64::from(s.strength) * 100.0).round() / 100.0}))
+                        .collect(),
+                ),
+            );
+            // Water industry has fouled badly enough to sicken who drinks it, as [x, y, percent].
+            obj.insert(
+                "foul_water".to_string(),
+                serde_json::Value::Array(
+                    self.nature
+                        .waters()
+                        .fouled
+                        .iter()
+                        .filter(|f| f.level > crate::sim::nature::smog::LOOKS_FOUL)
+                        .map(|f| json!([f.at[0], f.at[1], (f.level * 100.0).round() as u32]))
                         .collect(),
                 ),
             );
@@ -1242,7 +1279,54 @@ fn lineage_lore(sim: &Simulation) -> serde_json::Value {
             entry["ways"] = json!({ "readily": told(readily), "avoided": told(avoided) });
         }
     }
+    for (lineage, beliefs) in tribe_beliefs(sim) {
+        let entry = lore.entry(lineage).or_insert_with(|| json!({}));
+        entry["beliefs"] = serde_json::Value::Array(beliefs);
+    }
     serde_json::Value::Object(lore)
+}
+
+/// How many of its beliefs about work a tribe's card tells.
+const BELIEFS_TOLD: usize = 5;
+
+/// What each tribe's people believe about when work goes well, the most shared first, as
+/// `{when, do, good, share}`. A belief held by fewer than one in ten, or by one person alone, is not the tribe's.
+fn tribe_beliefs(sim: &Simulation) -> Vec<(String, Vec<serde_json::Value>)> {
+    use crate::organism::insight::{Doing, When};
+    use std::collections::BTreeMap;
+    type Held = BTreeMap<(When, Doing, bool), usize>;
+    let mut tribes: BTreeMap<&str, (usize, Held)> = BTreeMap::new();
+    for o in sim.organisms.iter().filter(|o| o.alive) {
+        if o.age_stage() == crate::sim::people::age_stage::AgeStage::Infant {
+            continue;
+        }
+        let (people, held) = tribes.entry(o.lineage_id.as_str()).or_default();
+        *people += 1;
+        for idea in o.insights.known() {
+            if idea.when.of_work() {
+                *held.entry((idea.when, idea.doing, idea.good())).or_default() += 1;
+            }
+        }
+    }
+    tribes
+        .into_iter()
+        .filter_map(|(lineage, (people, held))| {
+            let mut held: Vec<_> = held
+                .into_iter()
+                .filter(|&(_, n)| n >= 2 && n * 10 >= people)
+                .collect();
+            held.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+            held.truncate(BELIEFS_TOLD);
+            let told: Vec<_> = held
+                .into_iter()
+                .map(|((when, doing, good), n)| {
+                    let share = (n as f32 / people as f32 * 100.0).round() as u32;
+                    json!({ "when": when.tag(), "do": doing.tag(), "good": good, "share": share })
+                })
+                .collect();
+            (!told.is_empty()).then(|| (lineage.to_string(), told))
+        })
+        .collect()
 }
 
 fn goods_of(mask: u8) -> Vec<&'static str> {

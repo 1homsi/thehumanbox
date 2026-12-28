@@ -20,6 +20,7 @@ import { crimeLineOf } from '../../game/model/crime'
 import { generationLine, generationsOf } from '../../game/model/generations'
 import { familyLineText, familyLines } from '../../game/model/family-lines'
 import { eldestByLineage, eldestLine } from '../../game/model/tribe-eldest'
+import { insightLine } from '../../game/model/insights'
 import { customLines } from '../../game/model/tribe-customs'
 import { ToolSprite } from '../toolbar/ToolSprite'
 import { TribeHistory } from './TribeHistory'
@@ -517,6 +518,21 @@ export function TribeCard({ world, onAnswer, onTool, onRename, onTeach }: Props)
       {!favours && shuns && (
         <div className="tribe-card-relations" title={t('panels.tribe.lore.leaningTitle')}>
           {t('panels.tribe.lore.shuns', { craft: t(shuns) })}
+        </div>
+      )}
+      {!!lore?.beliefs?.length && (
+        <div className="tribe-card-ways" title={t('panels.tribe.lore.beliefs.title')}>
+          <div className="tribe-card-ways-head">{t('panels.tribe.lore.beliefs.head')}</div>
+          <ul>
+            {lore.beliefs.map((b) => (
+              <li key={`${b.when}-${b.do}-${b.good}`}>
+                {t('panels.tribe.lore.beliefs.line', {
+                  belief: insightLine(b),
+                  percent: formatNumber(b.share),
+                })}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       {ways && (

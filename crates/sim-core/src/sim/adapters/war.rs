@@ -440,6 +440,23 @@ impl Simulation {
             },
         )
     }
+    /// The killings this person has not let go of (see `war::vengeance`).
+    pub fn mourned_by(&self, mourner: Sym) -> Vec<crate::organism::organism::MournedJson> {
+        let losses = self.war.diplomacy().losses.iter();
+        losses
+            .filter(|l| l.mourner == mourner)
+            .map(|l| crate::organism::organism::MournedJson {
+                dead: l.dead.clone(),
+                lineage_id: l.by.to_string(),
+                killer: l
+                    .killer
+                    .and_then(|k| self.organisms.iter().find(|o| o.id == k))
+                    .map(|o| o.name.clone()),
+                tick: l.tick,
+            })
+            .collect()
+    }
+
     pub(crate) fn lay_to_rest_losses_to(&mut self, killer: Sym) {
         war::vengeance::Vengeance::lay_to_rest_losses_to(self, killer)
     }

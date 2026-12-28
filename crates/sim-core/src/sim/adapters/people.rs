@@ -568,6 +568,9 @@ impl Buildings for Simulation {
             .map(|s| ((s.center[0], s.center[1]), s.lineage_id))
             .collect()
     }
+    fn work_circumstances(&self) -> Vec<crate::organism::insight::When> {
+        self.work_circumstances()
+    }
     fn town_skill(&self, who: usize) -> Option<Skill> {
         self.home_town_role(who).skill()
     }

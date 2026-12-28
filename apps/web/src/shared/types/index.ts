@@ -263,8 +263,12 @@ interface ArtworkInfo {
 interface OutbreakInfo {
   kind: string
   started?: number
-  infected?: number
-  lineage_id?: string
+  /** Where it broke out, in tiles. */
+  x?: number
+  y?: number
+  /** People who have caught it, and died of it, so far. */
+  affected?: number
+  deaths?: number
 }
 
 export interface FarmInfo {
@@ -468,6 +472,10 @@ export interface OrgDetail extends OrganismState {
   lessons?: string[]
   /** Parents and grandparents, with their words for common things (see the sim's `family_words`). */
   family_words?: FamilyWords[]
+  /** Family of theirs who were killed, and by whom. They may still avenge them. */
+  /** What they have worked out, been shown or slept on, surest first. */
+  insights?: Insight[]
+  mourns?: { dead: string; lineage_id: string; killer?: string; tick: number }[]
 }
 
 /** A parent or grandparent of a person, and the words they knew for common things. */
@@ -813,6 +821,22 @@ export interface CustomWay {
   do: string
 }
 
+/** Something a person has come to know (sim `organism/insight.rs`). */
+export interface Insight {
+  /** A need (`hungry`), or the hour, weather or season of work (`morning`, `rain`, `scarcity`). */
+  when: string
+  /** The kind of thing done, or the skill of the work. */
+  do: string
+  good: boolean
+  how: 'tried' | 'watched' | 'taught' | 'slept'
+  /** Whoever they learned it from. */
+  from?: string
+  tick: number
+}
+
+/** A belief about work shared in a tribe, and the percentage of its people who hold it. */
+export type TribeBelief = Pick<Insight, 'when' | 'do' | 'good'> & { share: number }
+
 export interface CustomWays {
   readily: CustomWay[]
   avoided: CustomWay[]
@@ -888,6 +912,8 @@ export interface WorldState {
       shuns?: string
       /** A few of the ways the tribe meets the world most readily, and the ones it has learned to avoid. */
       ways?: CustomWays
+      /** When work goes well here, by what its people have found out, the most shared first. */
+      beliefs?: TribeBelief[]
     }
   >
   /** Each tribe's own history, oldest first, dead tribes included (sim `tribe_chronicle.rs`). Sent with the cold frames. */
@@ -937,6 +963,10 @@ export interface WorldState {
   fallout?: FalloutInfo[]
   /** Smoke from industry. */
   smog?: SmogInfo[]
+  /** Water that sickens who drinks it, as [x, y, percent] in tiles. */
+  foul_water?: [number, number, number][]
+  /** How much industry has warmed the world, in hundredths of a degree. */
+  warming?: number
   /** Volcano cones as [x, y, radius] in tiles: world generation's, then those raised with the god tool. */
   volcanoes?: [number, number, number][]
   /** Tribes on the brink, and what is killing them. */

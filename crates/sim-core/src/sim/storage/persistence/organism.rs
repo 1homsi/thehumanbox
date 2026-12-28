@@ -25,6 +25,8 @@ pub(crate) struct OrgSave {
     pub(super) q_table: FxHashMap<String, Vec<(u16, f32)>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) learning_trace: Vec<(String, u16)>,
+    #[serde(default, skip_serializing_if = "crate::organism::insight::Insights::is_empty")]
+    pub(super) insights: crate::organism::insight::Insights,
     pub(super) last_reproduced: u64,
     pub(super) last_challenged: u64,
     pub(super) water_ticks: u32,
@@ -341,6 +343,11 @@ pub(super) fn org_to_save(o: &Organism) -> OrgSave {
             o.q_table.clone()
         },
         learning_trace: o.learning_trace.clone(),
+        insights: if slim {
+            Default::default()
+        } else {
+            o.insights.clone()
+        },
         last_reproduced: o.last_reproduced,
         last_challenged: o.conflict.last_challenged(),
         water_ticks: o.water_ticks,
@@ -509,6 +516,7 @@ pub(super) fn org_from_save(s: OrgSave, save_version: u32) -> Organism {
     o.thought_history = s.thought_history.into_iter().collect();
     o.q_table = s.q_table;
     o.learning_trace = s.learning_trace;
+    o.insights = s.insights;
     o.last_reproduced = s.last_reproduced;
     o.conflict = crate::sim::war::Conflict::from_saved(s.last_challenged, s.lineage_attitudes);
     o.water_ticks = s.water_ticks;

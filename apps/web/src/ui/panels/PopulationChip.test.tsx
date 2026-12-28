@@ -23,7 +23,8 @@ afterEach(() => {
 })
 
 function render(population: number, sick: number) {
-  act(() => root.render(<PopulationChip population={population} sick={sick} />))
+  const outbreaks = sick > 0 ? [{ kind: 'plague', started: 0 }] : []
+  act(() => root.render(<PopulationChip population={population} sick={sick} outbreaks={outbreaks} />))
   return container.querySelector('.population-badge') as HTMLElement | null
 }
 
@@ -72,6 +73,7 @@ describe('PopulationChip', () => {
     expect(tip).toContain('156 alive.')
     expect(tip).toContain('next milestone 250')
     expect(tip).toContain('1 person is sick. It spreads through close contact.')
+    expect(tip).toContain('going round: ')
   })
 
   it('says people are sick when more than one is', () => {

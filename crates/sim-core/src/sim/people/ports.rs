@@ -764,6 +764,8 @@ pub(crate) trait Buildings {
     /// The centre of every village and larger place, with its tribe.
     fn villages(&self) -> Vec<(Place, String)>;
     /// The work a person's town is known for.
+    /// The hour, the weather and the season, as far as they bear on work.
+    fn work_circumstances(&self) -> Vec<crate::organism::insight::When>;
     fn town_skill(&self, who: usize) -> Option<crate::organism::skills::Skill>;
 }
 

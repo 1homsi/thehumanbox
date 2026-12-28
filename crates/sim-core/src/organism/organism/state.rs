@@ -276,6 +276,7 @@ impl Organism {
             "witnessed" => (MemoryKind::Episode, 0.55, 0),
             "danger" => (MemoryKind::Episode, 0.75, -2),
             "aspiration" => (MemoryKind::Fact, 0.85, 2),
+            "insight" => (MemoryKind::Fact, 0.65, 1),
             "specialty" => (MemoryKind::Fact, 0.75, 1),
             "skill" => (MemoryKind::Fact, 0.70, 1),
             "learned" => (MemoryKind::Bond, 0.70, 1),
@@ -383,6 +384,7 @@ impl Organism {
         self.thought_history.clear();
         self.q_table.clear();
         self.learning_trace.clear();
+        self.insights.forget_all();
         self.conflict.forget_all();
         self.org_trust.clear();
         self.life_log.clear();

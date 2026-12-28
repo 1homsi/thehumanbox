@@ -1,6 +1,6 @@
 use super::super::ctx::ActionCtx;
 use crate::organism::organism::Carried;
-use crate::organism::skills::{success_chance, Skill};
+use crate::organism::skills::Skill;
 use crate::sim::config::DAY_LENGTH;
 
 const INTERVAL: u64 = DAY_LENGTH / 4;
@@ -31,8 +31,7 @@ pub fn apply(ctx: &mut ActionCtx) -> f32 {
     }
     let trap = Some((site, placed, ctx.tick));
     ctx.org_mut().hunting.set_snare(trap);
-    let level = ctx.org().skills.level(Skill::Hunting);
-    let caught = ctx.chance(success_chance(0.35, level)) && ctx.check_snare(site) > 0;
+    let caught = ctx.try_work(Skill::Hunting, 0.35) && ctx.check_snare(site) > 0;
     ctx.practised(Skill::Hunting, caught);
     if caught {
         ctx.org_mut().hunting.set_snare(None);

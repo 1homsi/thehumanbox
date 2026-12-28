@@ -90,7 +90,9 @@
     "angry": "愤怒",
     "joyful": "快乐",
     "content": "满足",
-    "calm": "平静"
+    "calm": "平静",
+    "downcast": "情绪低落",
+    "lonely": "孤独"
   },
   "vitals": {
     "energy": "能量",
@@ -413,6 +415,31 @@
       "tree": "打开家谱",
       "talks": "看看他们聊了什么",
       "life": "阅读完整生平"
+    }
+  },
+  "mourns": {
+    "title": "哀悼",
+    "tip": "仍可能寻求复仇。一年后，或经条约、赔偿后便会放下。",
+    "byPerson": "{dead}，被{tribe}的{killer}所杀",
+    "byTribe": "{dead}，被{tribe}所杀"
+  },
+  "insights": {
+    "title": "所知之事",
+    "tip": "通过亲自尝试、观察他人，或在一天结束时听家人讲述而得知。他们据此安排劳作，不再属实时便会放弃。",
+    "goesWell": "{work}{when}顺利",
+    "goesBadly": "{work}{when}不顺",
+    "taught": "听{name}说的",
+    "watched": "看{name}学到的",
+    "slept": "睡一觉想通的",
+    "tried": "自己发现的",
+    "when": {
+      "morning": "在早晨",
+      "afternoon": "在下午",
+      "rain": "在雨中",
+      "abundance": "在丰盛之季",
+      "decline": "在衰退之季",
+      "scarcity": "在匮乏之季",
+      "recovery": "在复苏之季"
     }
   }
 }
