@@ -184,3 +184,13 @@ and across a replay of the same seed.
   people. Press ? for every key, and / to find any tool.
 - Your world saves in the browser (or on disk in the desktop app), and
   Settings exports it.
+
+## Star History
+
+<a href="https://www.star-history.com/?repos=1homsi%2Fthehumanbox&type=date&legend=top-left">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=1homsi/thehumanbox&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=1homsi/thehumanbox&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=1homsi/thehumanbox&type=date&legend=top-left" />
+ </picture>
+</a>
