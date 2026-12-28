@@ -61,7 +61,7 @@ fn an_idea_can_be_shown_and_the_pupil_has_someone_to_thank() {
 fn the_night_keeps_the_days_biggest_surprises() {
     let mut mind = Insights::default();
     for n in 0..10u16 {
-        mind.keep_moment(Moment {
+        mind.keep_moment(f32::from(n) * 0.1, || Moment {
             perception: "p".into(),
             action: n,
             outcome: 0.0,

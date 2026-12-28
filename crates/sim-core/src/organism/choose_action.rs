@@ -1668,7 +1668,7 @@ impl Organism {
         });
         // What they believe about work at this hour and in this weather, lightly: it is one choice, not a day's work.
         let now = crate::sim::knowledge::world_ways::circumstances(tick, matches!(weather_kind, 1 | 2), "");
-        let timing = Skill::ALL.map(|s| self.insights.work_pull(s, &now) * TIMING_LEAN);
+        let timing = self.insights.work_pulls(&now).map(|pull| pull * TIMING_LEAN);
         let timely = |a: usize| Skill::of_action(a).map_or(0.0, |s| timing[s as usize]);
         // Someone who knows what helps has less reason to try things at random.
         let sure = need.is_some_and(|n| self.insights.knows_what_helps(n));

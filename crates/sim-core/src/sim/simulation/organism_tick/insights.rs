@@ -30,7 +30,7 @@ impl Simulation {
         let tick = self.tick_count;
         let mind = &mut self.organisms[p.idx].insights;
         let advantage = mind.advantage(need, p.reward);
-        mind.keep_moment(Moment {
+        mind.keep_moment(surprise, || Moment {
             perception: p.perception.clone(),
             action: p.action as u16,
             outcome,

@@ -499,20 +499,30 @@ impl Insights {
             .clamp(-MOST_PULL, MOST_PULL)
     }
 
+    /// `work_pull` for every skill at once.
+    pub fn work_pulls(&self, now: &[When]) -> [f32; Skill::ALL.len()] {
+        let mut pulls = [0.0; Skill::ALL.len()];
+        let first = usize::from(Doing::work(Skill::ALL[0]).0);
+        for i in &self.ideas {
+            if i.since.is_some() && i.when.of_work() && now.contains(&i.when) {
+                pulls[usize::from(i.doing.0) - first] += i.strength() * WORK_PULL;
+            }
+        }
+        pulls.map(|p| p.clamp(-MOST_PULL, MOST_PULL))
+    }
+
     /// Keeps a moment for the night if it was among the day's most surprising.
-    pub fn keep_moment(&mut self, moment: Moment) {
+    pub fn keep_moment(&mut self, surprise: f32, moment: impl FnOnce() -> Moment) {
         if self.day.len() < MOST_MOMENTS {
-            self.day.push(moment);
+            self.day.push(moment());
             return;
         }
         let dullest = (0..self.day.len()).min_by(|&a, &b| {
             let by_surprise = self.day[a].surprise.abs().total_cmp(&self.day[b].surprise.abs());
             by_surprise.then(a.cmp(&b))
         });
-        if let Some(at) = dullest {
-            if self.day[at].surprise.abs() < moment.surprise.abs() {
-                self.day[at] = moment;
-            }
+        if let Some(at) = dullest.filter(|&at| self.day[at].surprise.abs() < surprise.abs()) {
+            self.day[at] = moment();
         }
     }
 

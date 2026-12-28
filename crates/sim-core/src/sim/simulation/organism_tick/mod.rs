@@ -810,18 +810,25 @@ impl Simulation {
                     let customs = sim.customs_of(org.lineage_id.as_str())?;
                     Some((customs.get(general.as_ref()?)?, 0.6))
                 };
-                own.or_else(like_it).or_else(told).map_or(0.0, |(row, trust)| {
-                    trust
-                        * crate::sim::actions::best_next_q(
-                            sim,
-                            p.idx,
-                            org.x as i32,
-                            org.y as i32,
-                            spatial,
-                            spatial_buf,
-                            row,
-                        )
-                })
+                // What only transfers counts when it promises something: an untried way is worth nothing yet.
+                let promising = |&(row, trust): &(&crate::organism::organism::QRow, f32)| {
+                    trust == 1.0 || row.iter().any(|&(_, v)| v > 0.0)
+                };
+                own.or_else(like_it)
+                    .or_else(told)
+                    .filter(promising)
+                    .map_or(0.0, |(row, trust)| {
+                        trust
+                            * crate::sim::actions::best_next_q(
+                                sim,
+                                p.idx,
+                                org.x as i32,
+                                org.y as i32,
+                                spatial,
+                                spatial_buf,
+                                row,
+                            )
+                    })
             },
         );
         for (p, best_next) in pending.into_iter().zip(best) {
