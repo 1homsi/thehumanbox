@@ -11,6 +11,10 @@ const WAR_DECIDED_AT: i32 = 2;
 const WAR_MAX_BATTLES: u32 = 3;
 const WAR_MAX_TICKS: u64 = 9_000;
 const WAR_WEARY: f32 = 0.35;
+/// Fewer living than this on either side and a war is over (see `tick_wars`).
+const WAR_MIN_PEOPLE: usize = 4;
+/// How long a peace made from outside holds, in ticks.
+const RECONCILED_FOR: u64 = 12_000;
 const FRONT_STEP: i32 = 5;
 const BORDER_REACH: i32 = 18;
 const ABSORB_REACH: i32 = 40;
@@ -433,6 +437,64 @@ pub(crate) trait Campaign: World {
         self.campaigns().diplomacy().wars.len() - 1
     }
 
+    /// Two peoples set at war from outside their own councils: their treaties are void and they hate each other.
+    /// The bigger one marches. Peoples too few to field a warband, or already at war, only do the hating.
+    /// Returns whether a war was declared.
+    fn stir_war(&mut self, a: &str, b: &str) -> bool {
+        let now = self.now();
+        declare_hostilities_from(self.negotiators(), a, b, now, 1.0);
+        let (na, nb) = (self.living_of(a).len(), self.living_of(b).len());
+        let busy = self.lineages_at_war();
+        if na.min(nb) < WAR_MIN_PEOPLE || busy.contains(a) || busy.contains(b) {
+            return false;
+        }
+        let (from, on) = if nb > na { (b, a) } else { (a, b) };
+        let reason = {
+            let facts = self.tribe_facts();
+            WarMinds {
+                relations: &self.campaigns().diplomacy().relations,
+                facts: &facts,
+                sides: self.sides(),
+                at_war: &busy,
+            }
+            .casus(from, on, false)
+            .unwrap_or(CasusBelli::Ambition)
+        };
+        let (x0, y0) = lineage_centroid(self.fighters(), from);
+        let (x1, y1) = lineage_centroid(self.fighters(), on);
+        self.declare_war(from, on, reason, [(x0 + x1) / 2, (y0 + y1) / 2]);
+        true
+    }
+
+    /// Two peoples reconciled from outside: their war and its battles stop with nothing taken, and they are bound by
+    /// a peace.
+    fn reconcile(&mut self, a: &str, b: &str) {
+        let now = self.now();
+        self.campaigns_mut().call_off_battles(a, b, now);
+        let war = self.campaigns().diplomacy().wars.iter();
+        if let Some(wi) = war.clone().position(|w| w.active() && w.between(a, b)) {
+            self.end_war(wi, None);
+        }
+        if !has_active_treaty(self.campaigns().treaties(), a, b, now) {
+            let ends = now + RECONCILED_FOR;
+            establish_treaty_from(self.negotiators(), a, b, TreatyKind::NonAggression, now, ends);
+        }
+    }
+
+    /// The people `lineage` is at war with, when it began or was the target of one.
+    fn enemy_of(&self, lineage: &str) -> Option<String> {
+        self.campaigns()
+            .diplomacy()
+            .wars
+            .iter()
+            .filter(|w| w.active())
+            .find_map(|w| match lineage {
+                l if l == w.attacker => Some(w.defender.clone()),
+                l if l == w.defender => Some(w.attacker.clone()),
+                _ => None,
+            })
+    }
+
     fn headline(&mut self, line: String) {
         let now = self.now();
         self.event(now, "milestone", "world", &line);
@@ -467,7 +529,7 @@ pub(crate) trait Campaign: World {
             let war = self.campaigns().diplomacy().wars[wi].clone();
             let a_members = self.living_of(&war.attacker);
             let d_members = self.living_of(&war.defender);
-            if a_members.len() < 4 || d_members.len() < 4 {
+            if a_members.len().min(d_members.len()) < WAR_MIN_PEOPLE {
                 let winner = if a_members.len() >= d_members.len() {
                     &war.attacker
                 } else {

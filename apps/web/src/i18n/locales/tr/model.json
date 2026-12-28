@@ -222,11 +222,11 @@
     },
     "goldenAge": {
       "title": "Altın çağ",
-      "detail": "Açık gökyüzü, bol yiyecek ve ortanın üzerinde sıcak güneş; iki aile iyi topraklarda kabilelerini kurar."
+      "detail": "İki aile, açık gökyüzü ve sıcak güneş altında iyi topraklarda kabilelerini kurar; çevrelerinde bol yiyecek vardır."
     },
     "tribalWar": {
       "title": "Kabile savaşı",
-      "detail": "İki aile arazinin iki yanında rakip kabileler kurar ve tanrılar onları savaşa sokar."
+      "detail": "İki rakip kabile arazinin iki yanına yerleşir ve tanrılar onları savaşa sokar."
     },
     "islandSurvival": {
       "title": "Ada sağkalımı",

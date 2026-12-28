@@ -307,6 +307,68 @@ fn war_and_peace_set_attitudes_between_the_nearest_tribes() {
     );
 }
 
+/// Two crowds of eight, side by side at (50, 50), with everyone else far away. Returns their tribes.
+fn two_tribes(sim: &mut Simulation) -> (String, String) {
+    for o in sim.organisms.iter_mut() {
+        o.alive = false;
+    }
+    for (lid, x) in [("oak", 48.0), ("ash", 54.0)] {
+        let spawn = format!(r#"{{"cmd":"spawn","x":{x},"y":50.0,"count":8,"lineage":"{lid}"}}"#);
+        assert!(sim.apply_command_json(&spawn));
+    }
+    ("oak".to_string(), "ash".to_string())
+}
+
+#[test]
+fn war_declares_one_and_peace_ends_it() {
+    let mut sim = Simulation::new(1);
+    let (a, b) = two_tribes(&mut sim);
+    let active = |sim: &Simulation| sim.war.diplomacy().wars.iter().filter(|w| w.active()).count();
+    assert!(sim.apply_command_json(r#"{"cmd":"war","x":48.0,"y":50.0}"#));
+    assert_eq!(active(&sim), 1);
+    // Asking again does not start a second one.
+    assert!(sim.apply_command_json(r#"{"cmd":"war","x":48.0,"y":50.0}"#));
+    assert_eq!(active(&sim), 1);
+    // A third tribe stands nearer to the first than its enemy does: the war is still the one that ends.
+    assert!(sim.apply_command_json(r#"{"cmd":"spawn","x":44.0,"y":50.0,"count":8,"lineage":"elm"}"#));
+    assert!(sim.apply_command_json(r#"{"cmd":"peace","x":48.0,"y":50.0}"#));
+    assert_eq!(active(&sim), 0);
+    let now = sim.tick_count;
+    assert!(crate::sim::war::warfare::has_active_treaty(
+        sim.war.treaties(),
+        &a,
+        &b,
+        now
+    ));
+}
+
+#[test]
+fn war_can_name_a_foe_that_is_not_the_nearest() {
+    let mut sim = Simulation::new(1);
+    two_tribes(&mut sim);
+    assert!(sim.apply_command_json(r#"{"cmd":"spawn","x":120.0,"y":50.0,"count":8,"lineage":"elm"}"#));
+    assert!(sim.apply_command_json(r#"{"cmd":"war","x":48.0,"y":50.0,"foe":[120.0,50.0]}"#));
+    let war = sim.war.diplomacy().wars.last().unwrap();
+    assert!(war.between("oak", "elm"));
+}
+
+#[test]
+fn blessing_and_healing_end_disease_for_good() {
+    for cmd in ["heal", "bless"] {
+        let mut sim = Simulation::new(1);
+        let (x, y) = (sim.organisms[0].x, sim.organisms[0].y);
+        sim.organisms[0].sickness.inflict("fever", 0);
+        assert!(sim.apply_command_json(&format!(r#"{{"cmd":"{cmd}","x":{x},"y":{y},"radius":2}}"#)));
+        assert!(!sim.organisms[0].sickness.has_disease(), "{cmd}");
+    }
+}
+
+#[test]
+fn polar_bears_hunt() {
+    use crate::organism::animal::AnimalKind;
+    assert!(AnimalKind::PolarBear.predator());
+}
+
 #[test]
 fn every_animal_kind_can_be_spawned_by_name() {
     use crate::organism::animal::AnimalKind;

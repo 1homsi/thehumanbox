@@ -10,6 +10,15 @@ pub(crate) const MAX_BRUSH_RADIUS: i32 = 64;
 
 pub(crate) const MAX_BRUSH_REACH: f32 = MAX_BRUSH_RADIUS as f32;
 
+/// How far these disasters reach at most. The brush preview shows the same (`reach` in the web client's
+/// `builtin-actions.json`), so nothing outside the ring the player saw is hit.
+pub(crate) const FLOOD_MAX_REACH: i32 = 20;
+pub(crate) const COLD_MAX_REACH: i32 = 24;
+pub(crate) const BLIGHT_MAX_REACH: i32 = 24;
+pub(crate) const FRENZY_MAX_REACH: f32 = 24.0;
+pub(crate) const POISON_MAX_REACH: f32 = 32.0;
+pub(crate) const STARFALL_MAX_REACH: f32 = 40.0;
+
 #[derive(Deserialize)]
 #[serde(tag = "cmd", rename_all = "snake_case")]
 pub enum Command {
@@ -379,6 +388,9 @@ pub enum Command {
     War {
         x: f32,
         y: f32,
+        /// A point near the tribe it should fight; without it, the next nearest one.
+        #[serde(default)]
+        foe: Option<[f32; 2]>,
     },
     /// Make the two tribes nearest the point friends.
     Peace {
@@ -735,11 +747,25 @@ type PrayerAnswer = (
     Option<(f32, f32)>,
 );
 
+/// Whether a placed building gives people a home.
+fn shelters(kind: &str) -> bool {
+    use crate::sim::settlements::buildings::BuildingFunction;
+    place::kind_named(kind).is_some_and(|k| k.function() == BuildingFunction::Housing)
+}
+
 fn prayer_answers(cmd: &Command) -> Option<PrayerAnswer> {
     use crate::sim::divine::prayers::PrayerKind::*;
     let at = |x: f32, y: f32| Some((x, y));
     Some(match cmd {
         Command::Spawn { x, y, .. } | Command::Love { x, y, .. } => (&[Children], at(*x, *y)),
+        // Healing one person answers the prayer of whoever stands there.
+        Command::HealOne { x, y, .. } | Command::CureTribe { x, y } => (&[Sickness], at(*x, *y)),
+        Command::Gift { x, y, what, .. } | Command::TribeGift { x, y, what, .. } if what == "food" => {
+            (&[Hunger], at(*x, *y))
+        }
+        Command::RainPatch { x, y, .. } => (&[Rain, Thirst, Fire], at(*x, *y)),
+        Command::TeachNearby { x, y, .. } => (&[Knowledge], at(*x, *y)),
+        Command::PlaceBuilding { x, y, kind } if shelters(kind) => (&[Shelter], at(*x as f32, *y as f32)),
         Command::Heal { x, y, .. } | Command::Bless { x, y, .. } => (&[Sickness, Hunger, Thirst], at(*x, *y)),
         Command::Cure { x, y, .. } => (&[Sickness], at(*x, *y)),
         Command::Inspire { x, y, .. } => (&[Knowledge], at(*x, *y)),
@@ -765,7 +791,9 @@ fn prayer_answers(cmd: &Command) -> Option<PrayerAnswer> {
         | Command::Banish { x, y, .. }
         | Command::Thunder { x, y, .. }
         | Command::Arm { x, y, .. } => (&[Danger], at(*x, *y)),
-        Command::Weather { kind } if kind == "rain" || kind == "storm" => (&[Rain, Thirst, Fire], None),
+        Command::Weather { kind } if matches!(kind.as_str(), "rain" | "storm" | "monsoon") => {
+            (&[Rain, Thirst, Fire], None)
+        }
         Command::Douse { x, y, .. } => (&[Fire], at(*x as f32, *y as f32)),
         Command::Drought { active: false } => (&[Rain], None),
         _ => return None,
