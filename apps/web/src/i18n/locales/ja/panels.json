@@ -573,8 +573,6 @@
     "insideCount": "{count}人が中",
     "emptyTavern": "無人の酒場",
     "noOneInPrayer": "祈っている人はいない",
-    "drinkingCount": "{count}人が飲んでいる",
-    "inPrayerCount": "{count}人が祈り中",
     "day": "昼",
     "night": "夜",
     "role": {
@@ -608,9 +606,7 @@
       "atHome": "家にいる",
       "idling": "ぶらぶらしている",
       "serving": "給仕中",
-      "drinking": "飲んでいる",
       "lookingIn": "中をのぞいている",
-      "praying": "祈っている",
       "reflecting": "思いにふけっている",
       "observing": "見守っている"
     },

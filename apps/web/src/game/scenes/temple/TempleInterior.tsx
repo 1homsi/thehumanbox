@@ -78,7 +78,7 @@ export function TempleInterior({ ctx, onExit, onFocusOrg }: Props) {
         <div className="scene-meta">
           {occupants.length === 0
             ? t('panels.scene.noOneInPrayer')
-            : t('panels.scene.inPrayerCount', { count: occupants.length })}
+            : t('panels.scene.insideCount', { count: occupants.length })}
           {' · '}
           {isDay ? `☀ ${t('panels.scene.day')}` : `☾ ${t('panels.scene.night')}`}
         </div>

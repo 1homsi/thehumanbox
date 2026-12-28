@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { loadLocale } from '../../i18n'
+import { loadLocale, t } from '../../i18n'
 import type { WorldState } from '../../shared/types'
 import { resolveTavernScene } from './tavern/resolve'
 import { resolveTempleScene } from './temple/resolve'
@@ -40,15 +40,15 @@ describe('scene activity lines in the active language', () => {
   it('words what the tavern drinkers are doing', async () => {
     const w = world({
       buildings: [{ id: 1, kind: 'Tavern', x: 10, y: 10, condition: 1, owner_lineage: 'L1' }],
-      organisms: [org({ id: 'a', tools: { spirit: 1 } }), org({ id: 'b', x: 11, discoveries: ['brewing'] })],
+      organisms: [org({ id: 'a', tools: { spirit: 1 } }), org({ id: 'b', x: 11, thought: '' })],
     })
     expect(
       resolveTavernScene(w, { kind: 'tavern', lineageId: 'L1' })?.occupants.map((o) => o.activity),
-    ).toEqual(['serving', 'drinking'])
+    ).toEqual(['serving', 'looking in'])
     await loadLocale('de')
     expect(
       resolveTavernScene(w, { kind: 'tavern', lineageId: 'L1' })?.occupants.map((o) => o.activity),
-    ).toEqual(['bedient', 'trinkt'])
+    ).toEqual(['bedient', t('panels.scene.activity.lookingIn')])
   })
 
   it('keeps a thought the simulation wrote, in any language', async () => {
@@ -74,6 +74,6 @@ describe('scene activity lines in the active language', () => {
     await loadLocale('de')
     expect(
       resolveTempleScene(w, { kind: 'temple', religionId: 'r1' })?.occupants.map((o) => o.activity),
-    ).toEqual(['betet', 'denkt nach'])
+    ).toEqual(['denkt nach', 'denkt nach'])
   })
 })

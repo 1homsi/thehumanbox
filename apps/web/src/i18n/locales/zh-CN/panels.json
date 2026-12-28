@@ -573,8 +573,6 @@
     "insideCount": "{count}人在里面",
     "emptyTavern": "空荡荡的酒馆",
     "noOneInPrayer": "无人祈祷",
-    "drinkingCount": "{count}人在喝酒",
-    "inPrayerCount": "{count}人在祈祷",
     "day": "白天",
     "night": "夜晚",
     "role": {
@@ -608,9 +606,7 @@
       "atHome": "在家",
       "idling": "闲着",
       "serving": "上酒中",
-      "drinking": "喝酒中",
       "lookingIn": "在门口张望",
-      "praying": "祈祷中",
       "reflecting": "沉思中",
       "observing": "旁观中"
     },

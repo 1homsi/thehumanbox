@@ -105,7 +105,7 @@ export class VillageScenes {
         (house.damage ?? 0) < 0.5 &&
         (house.construction_progress ?? house.condition ?? 1) >= 1
       ) {
-        if (evening && (house.kind === 'restaurant' || house.kind === 'cafe')) {
+        if (evening && !house.supper_closed && (house.kind === 'restaurant' || house.kind === 'cafe')) {
           dot(x - 6, y - 3, '#553029', 12, 4)
           dot(x - 6, y - 3, '#c08249', 12, 1)
           for (const dx of [-3, 3]) {

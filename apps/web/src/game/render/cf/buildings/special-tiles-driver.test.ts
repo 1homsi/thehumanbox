@@ -129,7 +129,7 @@ describe('special tiles driver', () => {
     expect(d.stats.updates).toBe(3)
   })
 
-  it('draws a crowded world of villages and their halls with bounded work every night frame', () => {
+  it('draws a crowded world of villages with bounded work every night frame', () => {
     const width = 800
     const height = 400
     const tiles = Array.from({ length: height }, () => Array<number>(width).fill(TILE_ID.GRASS))
@@ -163,16 +163,15 @@ describe('special tiles driver', () => {
         1,
       )
     expect(d.update(view(1000))).toBe(true)
-    expect(d.stats.townHalls).toBe(villages)
     expect(d.stats.huts).toBe(villages * 4)
     // Work per frame is counted, not timed, so a busy CI machine cannot fail it. The first frame
     // bakes the sprites; after that every night frame must reuse every baked cell and write only
-    // the view's huts (a glow and a sprite each at this zoom) and one hall each: a constant,
-    // view-sized amount that does not grow with the world.
+    // the view's huts (a glow and a sprite each at this zoom): a constant, view-sized
+    // amount that does not grow with the world.
     const baked = d.stats.bakes
-    const perFrame = d.stats.huts * 2 + d.stats.townHalls
+    const perFrame = d.stats.huts * 2
     expect(baked).toBeGreaterThan(0)
-    expect(perFrame).toBeGreaterThan(villages * 4)
+    expect(perFrame).toBe(villages * 8)
     expect(glow.count).toBe(0)
     for (let i = 1; i <= 3; i++) {
       expect(d.update(view(1000 + i * 17))).toBe(true)

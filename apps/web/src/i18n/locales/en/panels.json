@@ -586,8 +586,6 @@
     "insideCount": "{count} inside",
     "emptyTavern": "empty tavern",
     "noOneInPrayer": "no one in prayer",
-    "drinkingCount": "{count} drinking",
-    "inPrayerCount": "{count} in prayer",
     "day": "day",
     "night": "night",
     "role": {
@@ -621,9 +619,7 @@
       "atHome": "at home",
       "idling": "idling",
       "serving": "serving",
-      "drinking": "drinking",
       "lookingIn": "looking in",
-      "praying": "praying",
       "reflecting": "reflecting",
       "observing": "observing"
     },

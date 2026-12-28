@@ -573,8 +573,6 @@
     "insideCount": "안에 {count}명",
     "emptyTavern": "빈 주점",
     "noOneInPrayer": "기도하는 사람 없음",
-    "drinkingCount": "{count}명 마시는 중",
-    "inPrayerCount": "{count}명 기도 중",
     "day": "낮",
     "night": "밤",
     "role": {
@@ -608,9 +606,7 @@
       "atHome": "집에 있음",
       "idling": "한가하게 있음",
       "serving": "서빙 중",
-      "drinking": "마시는 중",
       "lookingIn": "안을 들여다보는 중",
-      "praying": "기도하는 중",
       "reflecting": "묵상하는 중",
       "observing": "지켜보는 중"
     },

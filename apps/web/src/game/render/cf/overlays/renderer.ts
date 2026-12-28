@@ -47,7 +47,6 @@ import { iceCover, paintGroundIce } from './ground-ice'
 import { paintPlagueHaze } from './plague-haze'
 import { ANIMAL_DUST, FootstepDust } from './footstep-dust'
 import { zoomDetailLevel } from '../../character-visuals'
-import { paintTornado, tornadoAt } from './tornado'
 import { vegetationSeason } from '../../landscape-style'
 import { terrainSeason } from '../../terrain-season'
 import { paintHud } from './paint-hud'
@@ -62,7 +61,7 @@ import {
   paintBolt,
   paintPuddles,
   paintSplashes,
-  strikeAt,
+  StrikeWatch,
   wetnessOf,
   type StrikeView,
 } from './weather-fx'
@@ -142,6 +141,7 @@ const ZERO_TIMES = (): SectionTimes => ({
  */
 export class CfOverlayRenderer {
   private readonly village = new VillageScenes()
+  private readonly strikes = new StrikeWatch()
   readonly shapes: ShapeAtlas
   readonly glyphs: GlyphSet
   private readonly heat: HeatGrid
@@ -651,15 +651,10 @@ export class CfOverlayRenderer {
     const view = this.viewOf(f)
     const intensity = Math.max(0, Math.min(1, world.weather?.intensity ?? 0))
     if (kind === 'storm') {
-      const strike = strikeAt(t, intensity, view)
+      const strike = this.strikes.at(world, t)
       if (strike) {
         anchor(ctx, strike.x, strike.y)
         paintBolt(ctx, strike, view.cy - view.hh)
-      }
-      const tornado = tornadoAt(t, intensity, view)
-      if (tornado) {
-        anchor(ctx, tornado.x, tornado.y)
-        paintTornado(ctx, tornado, t)
       }
       unanchor(ctx)
     }

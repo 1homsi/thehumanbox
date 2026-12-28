@@ -43,7 +43,7 @@ export function draw_buildings(f: DrawFrame) {
       ctx,
       {
         district:
-          b.function === 'Housing'
+          b.function === 'housing'
             ? districtAt(b.owner_lineage ?? b.lineage_id ?? '', b.x, b.y)
             : storefrontLook(b, districtAt),
         id: b.id,

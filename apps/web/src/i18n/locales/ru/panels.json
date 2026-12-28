@@ -611,18 +611,6 @@
     "insideCount": "внутри: {count}",
     "emptyTavern": "пустая таверна",
     "noOneInPrayer": "никто не молится",
-    "drinkingCount": {
-      "one": "{count} пьёт",
-      "few": "{count} пьют",
-      "many": "{count} пьют",
-      "other": "{count} пьют"
-    },
-    "inPrayerCount": {
-      "one": "молится: {count}",
-      "few": "молятся: {count}",
-      "many": "молятся: {count}",
-      "other": "молятся: {count}"
-    },
     "day": "день",
     "night": "ночь",
     "role": {
@@ -658,9 +646,7 @@
       "atHome": "дома",
       "idling": "без дела",
       "serving": "подаёт",
-      "drinking": "пьёт",
       "lookingIn": "заглядывает внутрь",
-      "praying": "молится",
       "reflecting": "размышляет",
       "observing": "наблюдает"
     },

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import type { WorldState } from '../../../../shared/types'
 import { TILE } from '../../../model/palette'
 import { TILE_ID } from '../../../model/terrain-ids'
 import {
   STRIKE_SLOT_MS,
+  StrikeWatch,
   boltPath,
   paintPuddles,
   paintSplashes,
@@ -134,5 +136,28 @@ describe('weather in whole pixels (#883)', () => {
         }
       }
     }
+  })
+})
+
+describe('StrikeWatch', () => {
+  const stormWith = (fires: [number, number][]) => {
+    const tiles = Array.from({ length: 12 }, () => Array<number>(12).fill(TILE_ID.GRASS))
+    for (const [x, y] of fires) tiles[y][x] = TILE_ID.FIRE
+    return { weather: { kind: 'storm', intensity: 1 }, grid: { tiles } } as unknown as WorldState
+  }
+
+  it('strikes only where a fire starts on its own', () => {
+    const watch = new StrikeWatch()
+    // A fire already burning when the player arrives was not struck just now.
+    expect(watch.at(stormWith([[2, 2]]), 0)).toBeNull()
+    // It creeping to the next tile is not lightning either.
+    expect(watch.at(stormWith([[3, 2]]), 100)).toBeNull()
+    const lit = stormWith([
+      [3, 2],
+      [9, 9],
+    ])
+    expect(watch.at(lit, 200)).toMatchObject({ age: 0, x: 9.5 * TILE, y: 9.5 * TILE })
+    expect(watch.at(lit, 300)?.age).toBe(100)
+    expect(watch.at(lit, 5000)).toBeNull()
   })
 })

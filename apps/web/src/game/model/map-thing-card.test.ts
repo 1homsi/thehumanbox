@@ -61,7 +61,7 @@ describe('ground cards', () => {
 })
 
 function person(id: string, name: string, alive = true): OrganismState {
-  return { id, name, alive, lineage_id: 'red' } as unknown as OrganismState
+  return { id, name, alive, lineage_id: 'red', home_x: -9, home_y: -9 } as unknown as OrganismState
 }
 
 function world(extra: Partial<WorldState> = {}): WorldState {
@@ -79,6 +79,13 @@ function world(extra: Partial<WorldState> = {}): WorldState {
     caravans: [],
     ...extra,
   } as unknown as WorldState
+}
+
+/** A world with one building at (0, 0) where the named people have their home. */
+function housed(ids: string[], home: Building): WorldState {
+  const w = world({ buildings: [home] })
+  for (const p of w.organisms) if (ids.includes(p.id)) Object.assign(p, { home_x: 1, home_y: 1 })
+  return w
 }
 
 function building(extra: Partial<Building>): Building {
@@ -120,10 +127,10 @@ describe('building cards', () => {
   })
 
   it('names a person by the name the player gave them', () => {
-    const named = { ...person('a', 'Ada'), custom_name: 'Mara' } as OrganismState
+    const named = { ...person('a', 'Ada'), custom_name: 'Mara', home_x: 1, home_y: 0 } as OrganismState
     const w = world({
       organisms: [named],
-      buildings: [building({ id: 7, kind: 'house', function: 'Housing', occupants: ['a'] })],
+      buildings: [building({ id: 7, kind: 'house', function: 'housing' })],
     })
     expect(mapThingCard(w, { kind: 'building', id: 7 })?.lines).toEqual([
       'in good repair',
@@ -131,25 +138,24 @@ describe('building cards', () => {
     ])
   })
 
-  it('names who lives in a house and who works in other buildings, the living only', () => {
-    const occupants = ['a', 'b', 'x']
+  it('names who lives in a house and who is building one, the living only', () => {
     const house = mapThingCard(
-      world({ buildings: [building({ id: 3, kind: 'house', function: 'Housing', occupants })] }),
+      housed(['a', 'b', 'x'], building({ id: 3, kind: 'house', function: 'housing' })),
       { kind: 'building', id: 3 },
     )
     expect(house?.lines).toEqual(['in good repair', 'lives here: Ada, Bo'])
 
-    const forge = mapThingCard(
-      world({ buildings: [building({ id: 4, kind: 'forge', function: 'Industry', occupants })] }),
+    // A home still going up names its builders, not people living in it.
+    const occupants = ['c', 'x']
+    const site = mapThingCard(
+      housed(['a'], building({ id: 4, kind: 'house', function: 'housing', condition: 0.4, occupants })),
       { kind: 'building', id: 4 },
     )
-    expect(forge?.lines).toEqual(['in good repair', 'works here: Ada, Bo'])
+    expect(site?.lines).toEqual(['being built, 40% done', 'works here: Cy'])
   })
 
   it('names three people and counts the rest', () => {
-    const w = world({
-      buildings: [building({ id: 5, kind: 'house', function: 'Housing', occupants: ['a', 'b', 'c', 'd'] })],
-    })
+    const w = housed(['a', 'b', 'c', 'd'], building({ id: 5, kind: 'house', function: 'housing' }))
     expect(mapThingCard(w, { kind: 'building', id: 5 })?.lines).toEqual([
       'in good repair',
       'lives here: Ada, Bo, Cy',
@@ -328,8 +334,7 @@ describe('field, planting and tree cards', () => {
   })
 })
 it('counts all known, living household balances exactly once', () => {
-  const home = building({ kind: 'house', function: 'Housing', occupants: ['a', 'b', 'x', 'b'] })
-  const w = world({ buildings: [home] })
+  const w = housed(['a', 'b', 'x'], building({ kind: 'house', function: 'housing' }))
   const lines = () => mapThingCard(w, { kind: 'building', id: 1 })?.lines
   expect(lines()).not.toContain('Household savings 0')
   w.organisms[0].wealth = 0
@@ -338,6 +343,7 @@ it('counts all known, living household balances exactly once', () => {
   expect(lines()).toContain('Household savings 0')
   w.organisms[1].wealth = 12
   expect(lines()).toContain('Household savings 12')
-  home.occupants?.push('unknown')
+  w.organisms[2].home_x = 0
+  w.organisms[2].home_y = 1
   expect(lines()).not.toContain('Household savings 12')
 })

@@ -182,11 +182,11 @@ describe('buildingSortKey', () => {
 })
 
 describe('nightBucketOf', () => {
-  it('is 0 by day and a bucket of 0..3 at night, as the canvas painter computes it', () => {
+  it('is 0 by day and a bucket of 0..3 at night, brightest in the evening and never dark', () => {
     expect(nightBucketOf({ is_day: true, day_progress: 0.3 })).toBe(0)
-    expect(nightBucketOf({ is_day: false, day_progress: 0.85 })).toBe(1)
-    expect(nightBucketOf({ is_day: false, day_progress: 0.55 })).toBe(3)
-    expect(nightBucketOf({ is_day: false, day_progress: 1 })).toBe(0)
+    expect(nightBucketOf({ is_day: false, day_progress: 0.72 })).toBe(3)
+    expect(nightBucketOf({ is_day: false, day_progress: 0.9 })).toBe(2)
+    expect(nightBucketOf({ is_day: false, day_progress: 0.99 })).toBe(1)
   })
 })
 

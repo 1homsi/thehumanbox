@@ -611,13 +611,6 @@
     "insideCount": "{count} w środku",
     "emptyTavern": "pusta karczma",
     "noOneInPrayer": "nikt się nie modli",
-    "drinkingCount": {
-      "one": "{count} pije",
-      "few": "{count} piją",
-      "many": "{count} pije",
-      "other": "{count} piją"
-    },
-    "inPrayerCount": "{count} w modlitwie",
     "day": "dzień",
     "night": "noc",
     "role": {
@@ -653,9 +646,7 @@
       "atHome": "w domu",
       "idling": "nic nie robi",
       "serving": "obsługuje",
-      "drinking": "pije",
       "lookingIn": "zagląda do środka",
-      "praying": "modli się",
       "reflecting": "rozmyśla",
       "observing": "obserwuje"
     },

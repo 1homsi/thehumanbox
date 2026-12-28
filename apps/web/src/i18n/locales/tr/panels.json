@@ -580,8 +580,6 @@
     "insideCount": "{count} içeride",
     "emptyTavern": "boş han",
     "noOneInPrayer": "kimse dua etmiyor",
-    "drinkingCount": "{count} içiyor",
-    "inPrayerCount": "{count} dua ediyor",
     "day": "gündüz",
     "night": "gece",
     "role": {
@@ -615,9 +613,7 @@
       "atHome": "evde",
       "idling": "boşta",
       "serving": "servis yapıyor",
-      "drinking": "içiyor",
       "lookingIn": "içeriye bakıyor",
-      "praying": "dua ediyor",
       "reflecting": "düşünüyor",
       "observing": "gözlemliyor"
     },

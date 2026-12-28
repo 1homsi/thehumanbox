@@ -1035,16 +1035,18 @@ interface LineageEraProgress {
   ready: boolean
 }
 
+/** What a building is for, in the lower-case names the simulation sends (`BuildingFunction::label`). */
 type BuildingFunction =
-  | 'Housing'
-  | 'Education'
-  | 'Industry'
-  | 'Healthcare'
-  | 'Worship'
-  | 'Military'
-  | 'Civic'
-  | 'Commerce'
-  | 'Infrastructure'
+  | 'housing'
+  | 'education'
+  | 'worship'
+  | 'trade'
+  | 'industry'
+  | 'healthcare'
+  | 'military'
+  | 'civic'
+  | 'infrastructure'
+  | 'recreation'
 
 export interface Building {
   supper_closed?: boolean

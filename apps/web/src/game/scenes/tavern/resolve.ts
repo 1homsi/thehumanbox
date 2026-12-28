@@ -53,24 +53,16 @@ export function resolveTavernScene(world: WorldState, scene: SceneId): SceneCont
     const d = Math.abs(o.x - anchor.x) + Math.abs(o.y - anchor.y)
     if (d > TAVERN_RADIUS) continue
     const drinkerThought = /drink|beer|brew|ale|spirit|toast|tavern/i.test(o.thought ?? '')
-    const knowsBrewing = (o.discoveries ?? []).includes('brewing')
     const hasSpirit = ((o.tools ?? {}).spirit ?? 0) > 0 || ((o.tools ?? {}).bottle ?? 0) > 0
-    const eligible = knowsBrewing || drinkerThought || hasSpirit || o.is_leader
-    if (!eligible) continue
-    const role: SceneOccupant['role'] = o.is_leader ? 'host' : hasSpirit ? 'brewer' : 'patron'
-    const activity = hasSpirit
-      ? t('panels.scene.activity.serving')
-      : drinkerThought
-        ? o.thought!
-        : knowsBrewing
-          ? t('panels.scene.activity.drinking')
-          : t('panels.scene.activity.lookingIn')
+    // Whoever is in the room is here; from further off, only those with drink on their mind or in hand.
+    if (d > 3 && !drinkerThought && !hasSpirit) continue
+    const role: SceneOccupant['role'] = hasSpirit ? 'brewer' : 'patron'
+    const activity =
+      o.thought || (hasSpirit ? t('panels.scene.activity.serving') : t('panels.scene.activity.lookingIn'))
     const entry: SceneOccupant = { org: o, role, activity }
     if (d <= 3) inside.push(entry)
     else away.push(entry)
   }
-
-  inside.sort((a, b) => (a.role === 'host' ? -1 : b.role === 'host' ? 1 : 0))
 
   const fixtures: SceneFixture[] = [
     { id: 'fireplace', kind: 'fireplace', x: 2, y: 6, label: 'fireplace' },
@@ -101,7 +93,7 @@ export function resolveTavernScene(world: WorldState, scene: SceneId): SceneCont
       ? t('panels.scene.tavern.time.rowdyEvening')
       : t('panels.scene.tavern.time.lateNight')
   const subtitle = [
-    t('panels.scene.drinkingCount', { count: formatNumber(inside.length) }),
+    t('panels.scene.insideCount', { count: formatNumber(inside.length) }),
     t('panels.scene.tavern.nearbyCount', { count: formatNumber(away.length) }),
     timeOfDay,
     brewerCount > 0 ? t('panels.scene.tavern.brewers', { count: formatNumber(brewerCount) }) : null,

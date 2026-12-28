@@ -2,7 +2,7 @@ import { ellipsePixels } from '../atlas-bake'
 import { SPRITE_UNTEXTURED, type SpriteLayer } from 'xipjs'
 import { TILE_ID } from '../../../model/terrain-ids'
 import { TILE } from '../../../model/palette'
-import { cachedHutClusters, hutTileList, ruinedBuildingTiles } from '../../base-parts/terrain-scans'
+import { ruinedBuildingTiles } from '../../base-parts/terrain-scans'
 import { PAD, PAD_TOP } from '../../building-painters/kit'
 import { getBuildingSprite } from '../../building-sprites'
 import { homeLandOfBiome } from '../../building-painters/land-homes'
@@ -29,12 +29,6 @@ const FIRE_GLOW_R = TILE * 3.2
 const CAMP_GLOW_R = TILE * 4.2
 const FIRE_STEPS = 24
 const FIRE_FRAMES = 6
-
-/** The meeting hall's footprint in tiles (a longhouse). */
-const HALL_W = 3
-/** Huts a cluster needs before it gets a hall: a real village, not every hamlet of a few families. */
-const HALL_MIN_HUTS = 10
-const HALL_H = 2
 
 /** The steps of a fire's light, outermost first: the share of its radius each covers, and its alpha. */
 const GLOW_STEPS: ReadonlyArray<readonly [number, number]> = [
@@ -63,7 +57,7 @@ function paintGlow(ctx: CanvasRenderingContext2D, size: number) {
  * holds sprites and untextured rects ordered by tile; the glow layer holds the lights.
  */
 export class SpecialTilesDriver implements CfDriver {
-  stats = { huts: 0, fires: 0, townHalls: 0, bakes: 0, resets: 0, ms: 0, updates: 0 }
+  stats = { huts: 0, fires: 0, bakes: 0, resets: 0, ms: 0, updates: 0 }
   private readonly props: SpriteLayer
   private readonly propAtlas: CellAtlas
   private readonly glow: SpriteLayer
@@ -165,29 +159,8 @@ export class SpecialTilesDriver implements CfDriver {
     let nf = 0
     let huts = 0
     let fires = 0
-    // A village of ten or more huts gets its meeting hall, standing on the huts at the cluster's middle.
-    const hutList = hutTileList(tiles)
-    const halls: Array<{ col: number; row: number }> = []
-    if (hutList.length >= 3) {
-      for (const { cx, cy, count } of cachedHutClusters(hutList)) {
-        if (count >= HALL_MIN_HUTS) halls.push({ col: Math.round(cx) - 1, row: Math.round(cy) - 1 })
-      }
-    }
-    const hallStride = width + 2 * HALL_W
-    const hallCells = new Set<number>()
-    for (const h of halls) {
-      for (let r = h.row; r < h.row + HALL_H; r++)
-        for (let c = h.col; c < h.col + HALL_W; c++) hallCells.add(r * hallStride + c + HALL_W)
-    }
-    const underHall = (col: number, row: number) =>
-      hallCells.size > 0 &&
-      col >= -HALL_W &&
-      col < width + HALL_W &&
-      hallCells.has(row * hallStride + col + HALL_W)
     const isHut = (col: number, row: number) =>
-      tiles[row]?.[col] === TILE_ID.HUT &&
-      !(ruined.size > 0 && ruined.has(`${col + ox},${row + oy}`)) &&
-      !underHall(col, row)
+      tiles[row]?.[col] === TILE_ID.HUT && !(ruined.size > 0 && ruined.has(`${col + ox},${row + oy}`))
     for (let i = start; i < cells.length; i += 2) {
       const row = cells[i]
       if (row >= r1) break
@@ -344,55 +317,12 @@ export class SpecialTilesDriver implements CfDriver {
         }
       }
     }
-    // The meeting hall of each village of ten or more huts: a longhouse painted and finished like every other
-    // building. It was a hand-drawn icon with a translucent yellow square round it, in a style of its own.
-    let hallCount = 0
-    for (const h of halls) {
-      if (h.col + HALL_W < c0 - 2 || h.col > c1 + 2 || h.row + HALL_H < r0 - 2 || h.row > r1 + 4) continue
-      const variant = ((h.col * 73856093) ^ (h.row * 19349663)) & 7
-      const land = homeLandOfBiome(paintedBiome(f.biomes, h.row, h.col))
-      const { w: cw, h: ch } = contentSize(HALL_W, HALL_H)
-      const cell = this.propAtlas.bake(`HALL|${variant}|${nightBucket}|${land}`, cw, ch, (ctx) => {
-        const sprite = getBuildingSprite(
-          'Longhouse',
-          HALL_W,
-          HALL_H,
-          TILE,
-          variant,
-          nightBucket,
-          1,
-          0,
-          '',
-          false,
-          land,
-        )
-        if (sprite) ctx.drawImage(sprite, 0, 0)
-      })
-      if (!cell) continue
-      if (np >= props.count) props.resize(np + 1)
-      writeSprite(
-        props,
-        np++,
-        h.col * TILE - PAD - CELL_GUTTER + cell.cw / 2,
-        h.row * TILE - PAD_TOP - CELL_GUTTER + cell.ch / 2,
-        cell.cw,
-        cell.ch,
-        cell.atlas,
-        cell.frame,
-        WHITE,
-        0,
-        ((h.row + HALL_H - 1) * width + h.col) * 4 + 1,
-        -1,
-      )
-      hallCount++
-    }
     props.resize(np)
     glow.resize(nf)
     props.touch()
     glow.touch()
     this.stats.huts = huts
     this.stats.fires = fires
-    this.stats.townHalls = hallCount
     this.stats.bakes = this.propAtlas.bakes + this.glowAtlas.bakes
     this.stats.resets = this.propAtlas.resets + this.glowAtlas.resets
     this.built = {

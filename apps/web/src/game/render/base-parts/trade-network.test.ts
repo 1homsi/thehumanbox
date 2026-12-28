@@ -296,10 +296,17 @@ describe('traffic and barriers on a planned road', () => {
         kind: 'road',
         grade: 2,
         owner: 'a',
+        from_town: 1,
         complete: true,
         path: Array.from(cells).flatMap((i) => [i % 20, Math.floor(i / 20)]),
       },
     ] as WorldState['net_edges']
+    snapshot.day_progress = 0.5
+    snapshot.organisms = [{ alive: true, home_x: 1, home_y: 1 }] as WorldState['organisms']
+    snapshot.buildings = [
+      { town: 1, kind: 'house', x: 1, y: 1 },
+      { town: 1, kind: 'market', x: 4, y: 1 },
+    ] as WorldState['buildings']
     const { ctx, calls } = recorder()
     drawTradeNetwork2D(ctx, snapshot, bounds, 5000, 'caravans', planner)
     // The shadow marks ground contact. The roof extends above the lane.

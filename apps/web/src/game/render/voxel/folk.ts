@@ -723,7 +723,7 @@ export class Folk {
         look.solid.setX(n, solid)
       }
       add(`${row}|${era}`, () => buildFigure(row, era))
-      const trade = org.is_leader ? 'chief' : (flags & 16) !== 0 ? 'construction' : org.specialty
+      const trade = src.chiefs?.has(id) ? 'chief' : (flags & 16) !== 0 ? 'construction' : org.specialty
       if (trade && stage !== 'infant') add(`hat|${trade}|${stage}`, () => buildHat(trade, stage))
       if (org.carrying > 0) {
         const stone = org.carrying_type === 2

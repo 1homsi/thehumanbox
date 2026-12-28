@@ -111,7 +111,9 @@ export interface RelationsStory {
   mood: 'war' | 'tense' | 'peace' | 'met' | 'alone'
 }
 
-export function relationsStory(world: Pick<WorldState, 'tribal_relations' | 'battles'>): RelationsStory {
+export function relationsStory(
+  world: Pick<WorldState, 'tribal_relations' | 'battles' | 'wars'>,
+): RelationsStory {
   let allies = 0
   let rivals = 0
   for (const r of world.tribal_relations ?? []) {
@@ -124,7 +126,8 @@ export function relationsStory(world: Pick<WorldState, 'tribal_relations' | 'bat
     const d = b.defenders[0]
     if (a && d) pairs.add([a, d].sort().join('|'))
   }
-  const wars = pairs.size
+  // A war goes on between its battles; battles alone only stand in for worlds too old to list their wars.
+  const wars = world.wars ? world.wars.filter((war) => war.ended_tick == null).length : pairs.size
   const known = (world.tribal_relations ?? []).length > 0
   const mood = wars > 0 ? 'war' : rivals > allies ? 'tense' : allies > 0 ? 'peace' : known ? 'met' : 'alone'
   return { allies, rivals, wars, mood }

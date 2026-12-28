@@ -54,9 +54,10 @@ export function commuteStops(world: WorldState): Stops {
 }
 
 export function commuterLoad(edge: NetEdgeInfo, stops: Stops, phase: number) {
-  if (edge.to_town == null || edge.to_town === edge.from_town || !(phase >= 0.1 && phase < 0.8)) return 0
+  if (!(phase >= 0.1 && phase < 0.8)) return 0
   const a = stops.get(edge.from_town),
-    b = stops.get(edge.to_town)
+    // A road that stays in one town carries its own people to its own jobs.
+    b = stops.get(edge.to_town ?? edge.from_town)
   if (!a || !b) return 0
   const demand = Math.min(a.homes, b.jobs * 4) + Math.min(b.homes, a.jobs * 4)
   if (!demand) return 0
@@ -64,7 +65,7 @@ export function commuterLoad(edge: NetEdgeInfo, stops: Stops, phase: number) {
   return peak && demand >= 4 ? 2 : 1
 }
 
-/** A town has local traffic even when there are no international trade deals. */
+/** Cars on a town's roads, while there are people with homes on them and somewhere to work: none at night. */
 export function drawLocalTraffic(
   ctx: CanvasRenderingContext2D,
   world: WorldState,
@@ -81,6 +82,8 @@ export function drawLocalTraffic(
     const tier = tiers.get(edge.owner) ?? 0
     if (tier < 6 || edge.kind !== 'road' || !edge.complete || edge.path.length < 10 || edge.grade < 2)
       continue
+    const demand = commuterLoad(edge, stops, world.day_progress)
+    if (demand === 0) continue
     let entry = paths.get(edge)
     if (entry?.key !== key) {
       const cells = new Int32Array(edge.path.length / 2)
@@ -116,6 +119,6 @@ export function drawLocalTraffic(
         break
       }
     }
-    if (intact) drawTraffic(ctx, p, tier, TILE, time, edge.id, commuterLoad(edge, stops, world.day_progress))
+    if (intact) drawTraffic(ctx, p, tier, TILE, time, edge.id, demand)
   }
 }

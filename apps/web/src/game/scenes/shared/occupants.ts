@@ -4,7 +4,6 @@ import { hasRuinedBuildingAtWorldTile } from '../../model/building-state'
 import type { OccupantRole, SceneOccupant } from '../core/types'
 
 const INSIDE_RADIUS = 1
-const HOUSEHOLD_RADIUS = 6
 const STRUCTURE_MIN = 0.35
 
 function structureAt(world: WorldState, x: number, y: number): number {
@@ -45,6 +44,10 @@ function roleFor(host: OrganismState, other: OrganismState): OccupantRole {
   return 'guest'
 }
 
+function sharesHome(a: OrganismState, b: OrganismState): boolean {
+  return Math.floor(a.home_x) === Math.floor(b.home_x) && Math.floor(a.home_y) === Math.floor(b.home_y)
+}
+
 export interface HouseholdResolved {
   inside: SceneOccupant[]
   away: SceneOccupant[]
@@ -65,11 +68,12 @@ export function householdAround(world: WorldState, host: OrganismState): Househo
 
   for (const o of world.organisms) {
     if (!o.alive || o.id === host.id) continue
-    const dx = o.x - host.home_x
-    const dy = o.y - host.home_y
-    const manhattan = Math.abs(dx) + Math.abs(dy)
-    if (manhattan > HOUSEHOLD_RADIUS) continue
     const role = roleFor(host, o)
+    // Neighbours and people walking past are not of this house, however near they are.
+    const household = role === 'partner' || role === 'child' || sharesHome(host, o)
+    const visiting =
+      Math.floor(o.x) === Math.floor(host.home_x) && Math.floor(o.y) === Math.floor(host.home_y)
+    if (!household && !visiting) continue
     const entry: SceneOccupant = { org: o, role, activity: o.thought || t('panels.scene.activity.idling') }
     if (isInsideHome({ ...o, home_x: host.home_x, home_y: host.home_y } as OrganismState, world)) {
       inside.push(entry)

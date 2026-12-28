@@ -583,8 +583,6 @@
     "insideCount": "{count} à l’intérieur",
     "emptyTavern": "taverne vide",
     "noOneInPrayer": "personne en prière",
-    "drinkingCount": "{count} à boire",
-    "inPrayerCount": "{count} en prière",
     "day": "jour",
     "night": "nuit",
     "role": {
@@ -618,9 +616,7 @@
       "atHome": "à la maison",
       "idling": "ne fait rien",
       "serving": "sert",
-      "drinking": "boit",
       "lookingIn": "regarde à l'intérieur",
-      "praying": "prie",
       "reflecting": "médite",
       "observing": "observe"
     },

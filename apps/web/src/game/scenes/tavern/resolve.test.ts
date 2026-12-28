@@ -39,6 +39,6 @@ describe('tavern scene text', () => {
   it('words the title and the subtitle in English', () => {
     const ctx = resolveTavernScene(world, scene)
     expect(ctx?.title).toBe('Ash tavern')
-    expect(ctx?.subtitle).toBe('2 drinking · 0 nearby · quiet daytime hours · 1 brewer · 1 on the shelf')
+    expect(ctx?.subtitle).toBe('2 inside · 0 nearby · quiet daytime hours · 1 brewer · 1 on the shelf')
   })
 })
