@@ -436,10 +436,10 @@
       "morning": "朝に",
       "afternoon": "午後に",
       "rain": "雨の日に",
-      "abundance": "豊穣の季節に",
-      "decline": "衰退の季節に",
-      "scarcity": "欠乏の季節に",
-      "recovery": "回復の季節に"
+      "abundance": "夏に",
+      "decline": "秋に",
+      "scarcity": "冬に",
+      "recovery": "春に"
     }
   }
 }

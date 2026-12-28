@@ -27,3 +27,16 @@ export function insightSource(insight: Insight): string {
   if (insight.how === 'slept') return t('person.insights.slept')
   return t('person.insights.tried')
 }
+
+/** The surest `count` of them, with at most two about the same need or time while there are others to tell. */
+export function insightMix(insights: Insight[], count: number): Insight[] {
+  const about = new Map<string, number>()
+  const first: Insight[] = []
+  const rest: Insight[] = []
+  for (const insight of insights) {
+    const told = about.get(insight.when) ?? 0
+    about.set(insight.when, told + 1)
+    ;(told < 2 ? first : rest).push(insight)
+  }
+  return [...first, ...rest].slice(0, count)
+}

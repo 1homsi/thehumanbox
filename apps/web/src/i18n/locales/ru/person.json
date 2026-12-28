@@ -439,10 +439,10 @@
       "morning": "утром",
       "afternoon": "днём",
       "rain": "в дождь",
-      "abundance": "в пору изобилия",
-      "decline": "в пору упадка",
-      "scarcity": "в пору нужды",
-      "recovery": "в пору восстановления"
+      "abundance": "летом",
+      "decline": "осенью",
+      "scarcity": "зимой",
+      "recovery": "весной"
     }
   }
 }

@@ -437,10 +437,10 @@
       "morning": "por la mañana",
       "afternoon": "por la tarde",
       "rain": "con lluvia",
-      "abundance": "en la temporada de abundancia",
-      "decline": "en la temporada de declive",
-      "scarcity": "en la temporada de escasez",
-      "recovery": "en la temporada de recuperación"
+      "abundance": "en verano",
+      "decline": "en otoño",
+      "scarcity": "en invierno",
+      "recovery": "en primavera"
     }
   }
 }

@@ -439,10 +439,10 @@
       "morning": "rano",
       "afternoon": "po południu",
       "rain": "w deszczu",
-      "abundance": "w porze obfitości",
-      "decline": "w porze schyłku",
-      "scarcity": "w porze niedostatku",
-      "recovery": "w porze odrodzenia"
+      "abundance": "latem",
+      "decline": "jesienią",
+      "scarcity": "zimą",
+      "recovery": "wiosną"
     }
   }
 }

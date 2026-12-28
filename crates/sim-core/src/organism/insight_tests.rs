@@ -140,3 +140,23 @@ fn a_bad_morning_is_not_blamed_on_the_season() {
     assert!(mind.work_pull(Skill::Fishing, &[When::Morning]) < -0.1);
     assert!(mind.work_pull(Skill::Fishing, &[When::Decline]).abs() < 0.12);
 }
+
+#[test]
+fn danger_is_not_blamed_on_whatever_they_were_doing() {
+    let mut mind = Insights::default();
+    let (dig, talk) = (Doing::of(20).unwrap(), Doing::of(FISH).unwrap());
+    for tick in 0..60 {
+        for doing in [dig, talk] {
+            let advantage = mind.advantage(When::Danger, -0.3);
+            mind.feel(When::Danger, doing, advantage, 1.0, tick, How::Tried, "");
+        }
+    }
+    assert!(mind.known().is_empty(), "it hurts the same either way");
+    for tick in 60..90 {
+        for (doing, hurt) in [(dig, -0.3), (talk, 0.1)] {
+            let advantage = mind.advantage(When::Danger, hurt);
+            mind.feel(When::Danger, doing, advantage, 1.0, tick, How::Tried, "");
+        }
+    }
+    assert!(mind.leanings(When::Danger).of(FISH) > 0.0, "this is what helps");
+}

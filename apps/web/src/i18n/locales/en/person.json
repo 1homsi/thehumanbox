@@ -446,10 +446,10 @@
       "morning": "in the morning",
       "afternoon": "in the afternoon",
       "rain": "in the rain",
-      "abundance": "in the season of abundance",
-      "decline": "in the season of decline",
-      "scarcity": "in the season of scarcity",
-      "recovery": "in the season of recovery"
+      "abundance": "in summer",
+      "decline": "in autumn",
+      "scarcity": "in winter",
+      "recovery": "in spring"
     }
   }
 }

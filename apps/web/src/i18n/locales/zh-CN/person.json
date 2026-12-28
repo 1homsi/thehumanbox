@@ -436,10 +436,10 @@
       "morning": "在早晨",
       "afternoon": "在下午",
       "rain": "在雨中",
-      "abundance": "在丰盛之季",
-      "decline": "在衰退之季",
-      "scarcity": "在匮乏之季",
-      "recovery": "在复苏之季"
+      "abundance": "在夏天",
+      "decline": "在秋天",
+      "scarcity": "在冬天",
+      "recovery": "在春天"
     }
   }
 }

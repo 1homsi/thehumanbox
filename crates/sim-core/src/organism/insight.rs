@@ -84,10 +84,10 @@ impl When {
             When::Morning => "in the morning",
             When::Afternoon => "in the afternoon",
             When::Rain => "in the rain",
-            When::Abundance => "in the season of abundance",
-            When::Decline => "in the season of decline",
-            When::Scarcity => "in the season of scarcity",
-            When::Recovery => "in the season of recovery",
+            When::Abundance => "in summer",
+            When::Decline => "in autumn",
+            When::Scarcity => "in winter",
+            When::Recovery => "in spring",
             other => other.tag(),
         }
     }
@@ -283,6 +283,8 @@ pub struct Moment {
 pub struct Insights {
     /// How things usually go for them under each need, to tell good from merely ordinary.
     usual: [f32; When::COUNT],
+    /// How many times they have been under each need, up to where that stops mattering.
+    times: [u8; When::COUNT],
     ideas: Vec<Idea>,
     day: Vec<Moment>,
 }
@@ -298,6 +300,8 @@ const ENOUGH: f32 = 3.0;
 /// More than this and old experience stops outweighing new: the world changes, and so can they.
 const LONG_AGO: f32 = 25.0;
 const LONG_AGO_AT_WORK: f32 = 150.0;
+/// Under a need this many times, they know how it usually goes.
+const USUAL_AFTER: u8 = 5;
 const MOST_IDEAS: usize = 40;
 const MOST_MOMENTS: usize = 4;
 /// The most an idea leans a choice either way.
@@ -313,9 +317,14 @@ impl Insights {
 
     /// How much better than usual `reward` is under `need`, moving what is usual a little towards it.
     pub fn advantage(&mut self, when: When, reward: f32) -> f32 {
-        let usual = &mut self.usual[when as usize];
+        let (usual, times) = (&mut self.usual[when as usize], &mut self.times[when as usize]);
         let advantage = reward - *usual;
-        *usual += 0.05 * advantage;
+        *times = times.saturating_add(1);
+        *usual += (1.0 / f32::from(*times)).max(0.05) * advantage;
+        // Danger hurts whatever they do about it. Until they know how it usually goes they cannot tell what helped.
+        if *times <= USUAL_AFTER {
+            return 0.0;
+        }
         // Work that pays later is dull, not bad: only what hurt counts against a thing.
         if reward >= 0.0 {
             advantage.max(0.0)

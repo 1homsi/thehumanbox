@@ -439,10 +439,10 @@
       "morning": "вранці",
       "afternoon": "вдень",
       "rain": "під дощем",
-      "abundance": "у пору достатку",
-      "decline": "у пору занепаду",
-      "scarcity": "у пору нестачі",
-      "recovery": "у пору відновлення"
+      "abundance": "влітку",
+      "decline": "восени",
+      "scarcity": "взимку",
+      "recovery": "навесні"
     }
   }
 }

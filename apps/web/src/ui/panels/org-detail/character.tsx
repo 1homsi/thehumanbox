@@ -4,7 +4,7 @@ import { MiniBar } from './bars'
 import { ZODIAC_GLYPH, ownEntry, zodiacFlavor, zodiacName } from './icons'
 import type { OrganismState, OrgDetail } from '../../../shared/types'
 import { t, type MessageKey } from '../../../i18n'
-import { insightLine, insightSource } from '../../../game/model/insights'
+import { insightLine, insightMix, insightSource } from '../../../game/model/insights'
 import { tribeName } from '../../../game/model/person-words'
 
 /** How a skill level reads: the same lines the simulation marks milestones at. */
@@ -97,7 +97,7 @@ const INSIGHTS_SHOWN = 8
 
 /** What they have come to know, and who from. They plan their work and choose what to try by it. */
 export function InsightsSection({ detail }: { detail: OrgDetail | null }) {
-  const insights = (detail?.insights ?? []).slice(0, INSIGHTS_SHOWN)
+  const insights = insightMix(detail?.insights ?? [], INSIGHTS_SHOWN)
   if (insights.length === 0) return null
   return (
     <>

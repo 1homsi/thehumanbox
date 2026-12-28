@@ -436,10 +436,10 @@
       "morning": "sabahları",
       "afternoon": "öğleden sonra",
       "rain": "yağmurda",
-      "abundance": "bolluk mevsiminde",
-      "decline": "gerileme mevsiminde",
-      "scarcity": "kıtlık mevsiminde",
-      "recovery": "toparlanma mevsiminde"
+      "abundance": "yazın",
+      "decline": "sonbaharda",
+      "scarcity": "kışın",
+      "recovery": "ilkbaharda"
     }
   }
 }

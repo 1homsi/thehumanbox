@@ -436,10 +436,10 @@
       "morning": "아침에",
       "afternoon": "오후에",
       "rain": "비 올 때",
-      "abundance": "풍요의 계절에",
-      "decline": "쇠퇴의 계절에",
-      "scarcity": "결핍의 계절에",
-      "recovery": "회복의 계절에"
+      "abundance": "여름에",
+      "decline": "가을에",
+      "scarcity": "겨울에",
+      "recovery": "봄에"
     }
   }
 }
