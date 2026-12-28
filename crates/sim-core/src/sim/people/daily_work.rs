@@ -250,6 +250,11 @@ fn work_score(
     now: &[When],
 ) -> f32 {
     let o = &world.people()[idx];
+    let mut timing = o.insights.work_pull(skill, now);
+    if food_short && matches!(skill, Skill::Fishing | Skill::Foraging | Skill::Hunting) {
+        // The hungry do not wait for a better season.
+        timing = timing.max(0.0);
+    }
     let need = match skill {
         Skill::Fishing | Skill::Foraging | Skill::Hunting if food_short => 0.3,
         Skill::Quarrying if o.fetch_stone_until > world.now() => 0.3,
@@ -281,7 +286,7 @@ fn work_score(
         + tradition
         + known_place
         // What they believe about this hour, this weather and this season.
-        + o.insights.work_pull(skill, now)
+        + timing
 }
 
 /// Whether `idx` is free and fit for a stint of work.
