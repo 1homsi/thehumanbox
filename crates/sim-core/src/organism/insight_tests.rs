@@ -28,13 +28,13 @@ fn one_lucky_try_is_a_hunch_and_several_are_an_insight() {
 #[test]
 fn what_goes_badly_is_avoided_and_what_changes_is_unlearned() {
     let mut mind = Insights::default();
-    for tick in 0..8 {
+    for tick in 0..12 {
         mind.feel(When::Sick, fishing(), -0.3, 1.0, tick, How::Tried, "");
     }
     assert!(mind.leanings(When::Sick).of(FISH) < 0.0);
     assert_eq!(mind.leanings(When::Calm).of(FISH), 0.0);
     assert_eq!(mind.leanings(When::Sick).of(3), 0.0, "a step is not an idea");
-    for tick in 8..30 {
+    for tick in 12..40 {
         mind.feel(When::Sick, fishing(), 0.3, 1.0, tick, How::Tried, "");
     }
     assert!(

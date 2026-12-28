@@ -229,7 +229,9 @@ impl Idea {
         if self.when.of_work() {
             self.seen >= 12.0 && self.worth.abs() * self.seen.sqrt() >= 1.0
         } else {
-            self.seen >= ENOUGH && self.strength().abs() >= KNOWN
+            // Writing something off takes more proof than taking to it: they stop trying it, and would not find out.
+            let proof = if self.good() { 1.0 } else { 3.0 };
+            self.seen >= ENOUGH * proof && self.strength().abs() >= KNOWN * proof
         }
     }
 
@@ -425,7 +427,7 @@ impl Insights {
             seen: if idea.when.of_work() {
                 idea.seen.min(40.0)
             } else {
-                idea.seen.clamp(ENOUGH, 6.0)
+                idea.seen.clamp(ENOUGH, 9.0)
             },
             since: Some(tick),
             how: How::Taught,
@@ -481,9 +483,16 @@ impl Insights {
             .any(|i| i.since.is_some() && i.when == when && i.good())
     }
 
-    /// The best thing they know that `other` does not.
+    /// The best thing they know that `other` does not. What works, and the ways of work, come before warnings.
     pub fn to_show(&self, other: &Insights) -> Option<&Idea> {
-        self.known().into_iter().find(|i| !other.knows(i.when, i.doing))
+        let new = |i: &&Idea| !other.knows(i.when, i.doing);
+        let known = self.known();
+        let useful = known
+            .iter()
+            .copied()
+            .filter(|i| i.good() || i.when.of_work())
+            .find(new);
+        useful.or_else(|| known.iter().copied().find(new))
     }
 
     /// How far each kind of thing leans their choice under `need`, for looking up action by action.
