@@ -320,7 +320,9 @@
     "religion": "宗教",
     "piety": "虔诚",
     "diseases": "疾病",
-    "sickSince": "自 t{tick} 起患有{kind}"
+    "sickSince": "自 t{tick} 起患有{kind}",
+    "immune": "暂时不会再得：{diseases}",
+    "immuneTip": "已经得过，一段时间内不会再次感染"
   },
   "format": {
     "days": {

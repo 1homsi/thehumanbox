@@ -4,6 +4,7 @@
 
 import { formatNumber, t } from '../../i18n'
 import { ageInYears } from './calendar'
+import type { WorldHistory } from '../../shared/types'
 
 interface LongestLife {
   name: string
@@ -29,8 +30,21 @@ interface DeadPerson {
   death_cause?: string
 }
 
-/** Old-age deaths in the world: how many, the longest life, and the average age at death. */
-export function longevityOf(organisms: ReadonlyArray<DeadPerson>): Longevity {
+/**
+ * Old-age deaths in the world: how many, the longest life, and the average age at death. The simulation keeps
+ * count of them all; a world saved before it did is judged by the dead it still remembers.
+ */
+export function longevityOf(
+  organisms: ReadonlyArray<DeadPerson>,
+  all?: WorldHistory['long_lives'],
+): Longevity {
+  if (all && all.deaths > 0) {
+    return {
+      deaths: all.deaths,
+      longest: { name: all.name, lineage_id: all.lineage_id, age: all.longest },
+      averageAge: all.total_age / all.deaths,
+    }
+  }
   let deaths = 0
   let total = 0
   let longest: LongestLife | null = null

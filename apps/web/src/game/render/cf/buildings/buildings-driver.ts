@@ -20,6 +20,7 @@ import {
   buildingSortKey,
   contentOrigin,
   describeBuilding,
+  emptyHomes,
   nightBucketOf,
   RUIN_AGE_STEPS,
   type BuildingFrameInfo,
@@ -162,6 +163,7 @@ export class BuildingsDriver implements CfDriver {
       winter,
       landAt: (x, y) => homeLandOfBiome(f.biomes?.[y - f.oy]?.[x - f.ox] ?? 0),
       cultures: this.cultures,
+      empty: nightBucket > 0 ? emptyHomes(buildings, world.organisms) : undefined,
     }
     const t0 = performance.now()
     // Every look this rebuild hands out stays valid until the next one (see CellAtlas.beginFrame).

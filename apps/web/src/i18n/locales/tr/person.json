@@ -320,7 +320,9 @@
     "religion": "DİN",
     "piety": "dindarlık",
     "diseases": "HASTALIKLAR",
-    "sickSince": "t{tick} tarihinden beri {kind} hastalığına yakalanmış"
+    "sickSince": "t{tick} tarihinden beri {kind} hastalığına yakalanmış",
+    "immune": "Şimdilik bağışık: {diseases}",
+    "immuneTip": "Bunu geçirdiler ve bir süre yeniden yakalanamazlar"
   },
   "format": {
     "days": {

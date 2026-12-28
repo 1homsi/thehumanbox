@@ -320,7 +320,9 @@
     "religion": "종교",
     "piety": "신심",
     "diseases": "질병",
-    "sickSince": "t{tick}부터 {kind}에 걸림"
+    "sickSince": "t{tick}부터 {kind}에 걸림",
+    "immune": "당분간 걸리지 않는 병: {diseases}",
+    "immuneTip": "이미 앓았기 때문에 한동안 다시 걸리지 않는다"
   },
   "format": {
     "days": {

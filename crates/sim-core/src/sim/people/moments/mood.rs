@@ -186,15 +186,16 @@ pub(crate) fn tick_curiosity_exploration(world: &mut impl World) {
 }
 
 pub(crate) fn tick_hopeful_aspiration(world: &mut impl World) {
-    let aspirations = [
-        "to build a great hall",
-        "to remember every name",
-        "to never be hungry again",
-        "to keep my kin safe",
-        "to see the far shore",
-        "to write our story down",
-        "to learn the night sky",
-        "to be remembered well",
+    // What they say they want, and the calling it makes of them: the calling is what shapes how they live.
+    let wishes = [
+        ("to build a great hall", "builder"),
+        ("to remember every name", "connector"),
+        ("to never be hungry again", "provider"),
+        ("to keep my kin safe", "warrior"),
+        ("to see the far shore", "wanderer"),
+        ("to write our story down", "sage"),
+        ("to learn the night sky", "seeker"),
+        ("to be remembered well", "artist"),
     ];
     let mut decided = Vec::new();
     let (_, people, rng) = world.settling();
@@ -212,12 +213,12 @@ pub(crate) fn tick_hopeful_aspiration(world: &mut impl World) {
         if r > 0.001 {
             continue;
         }
-        let pick = aspirations[rng.random_range(0..aspirations.len())];
-        o.aspiration = pick.to_string();
-        decided.push((o.name.clone(), pick));
+        let (wish, calling) = wishes[rng.random_range(0..wishes.len())];
+        o.aspiration = calling.to_string();
+        decided.push((o.name.clone(), wish));
     }
-    for (name, pick) in decided {
-        world.event("aspiration", &name, &format!("decided: {}", pick));
+    for (name, wish) in decided {
+        world.event("aspiration", &name, &format!("decided: {}", wish));
     }
 }
 

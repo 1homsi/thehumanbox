@@ -320,7 +320,9 @@
     "religion": "RELIGIONE",
     "piety": "pietà",
     "diseases": "MALATTIE",
-    "sickSince": "Malato di {kind} dal t{tick}"
+    "sickSince": "Malato di {kind} dal t{tick}",
+    "immune": "Per ora al sicuro da: {diseases}",
+    "immuneTip": "L'hanno già avuta e per un po' non possono riprenderla"
   },
   "format": {
     "days": {

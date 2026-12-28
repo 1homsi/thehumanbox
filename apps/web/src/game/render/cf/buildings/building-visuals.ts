@@ -1,4 +1,4 @@
-import type { Building, WorldState } from '../../../../shared/types'
+import type { Building, OrganismState, WorldState } from '../../../../shared/types'
 import { getBuildingState } from '../../../model/building-state'
 import { TILE } from '../../../model/palette'
 import { lookTier } from '../../../model/era-branches'
@@ -26,6 +26,8 @@ export interface BuildingFrameInfo {
   /** The local home style at a world tile ('' for none; see homeLandOfBiome). */
   landAt?: (x: number, y: number) => string
   cultures?: ReadonlyMap<string, number>
+  /** Homes nobody lives in: no light in their windows. */
+  empty?: ReadonlySet<number>
 }
 
 /** Construction progress and ruin age are quantised so a site does not bake a cell per tick. */
@@ -34,6 +36,25 @@ export const RUIN_AGE_STEPS = 12
 const DAMAGE_STEPS = 32
 
 const q = (v: number, steps: number) => Math.round(Math.max(0, Math.min(1, v)) * steps)
+
+/** The homes no living person calls theirs. */
+export function emptyHomes(
+  buildings: ReadonlyArray<Building>,
+  people: ReadonlyArray<Pick<OrganismState, 'alive' | 'home_x' | 'home_y'>>,
+): Set<number> {
+  const homes = new Set<number>()
+  const cell = (x: number, y: number) => y * 65536 + x
+  for (const p of people) if (p.alive) homes.add(cell(Math.floor(p.home_x), Math.floor(p.home_y)))
+  const empty = new Set<number>()
+  for (const b of buildings) {
+    if (b.function !== 'housing') continue
+    let lived = false
+    for (let y = 0; y < (b.fh ?? 2) && !lived; y++)
+      for (let x = 0; x < (b.fw ?? 2) && !lived; x++) lived = homes.has(cell(b.x + x, b.y + y))
+    if (!lived) empty.add(b.id)
+  }
+  return empty
+}
 
 /** What a building bakes into the atlas: a stable key plus the record to paint. */
 export interface BuildingVisual {
@@ -140,7 +161,7 @@ export function describeBuilding(b: Building, info: BuildingFrameInfo): Building
   const variant = ((((b.id ?? 0) * 2654435761) ^ (b.x * 73856093) ^ (b.y * 19349663)) >>> 0) & 7
   const sprite = hasBuildingSprite(k)
   const damaged = structural.isDamaged
-  const night = sprite ? info.nightBucket : 0
+  const night = sprite && !info.empty?.has(b.id) ? info.nightBucket : 0
   const cond = structural.integrity < 0.45 ? 0 : 1
   // Snow changes the sprite (only on sprites that paint a roof), so it joins every sprite key.
   const snowKey = sprite ? `|w${snow ? 1 : 0}` : ''

@@ -320,7 +320,9 @@
     "religion": "RELIGIÓN",
     "piety": "devoción",
     "diseases": "ENFERMEDADES",
-    "sickSince": "Enfermo de {kind} desde t{tick}"
+    "sickSince": "Enfermo de {kind} desde t{tick}",
+    "immune": "A salvo por ahora de: {diseases}",
+    "immuneTip": "Ya lo pasaron y no pueden volver a contagiarse por un tiempo"
   },
   "format": {
     "days": {

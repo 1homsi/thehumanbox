@@ -320,7 +320,9 @@
     "religion": "РЕЛИГИЯ",
     "piety": "набожность",
     "diseases": "БОЛЕЗНИ",
-    "sickSince": "Болен: {kind} с т{tick}"
+    "sickSince": "Болен: {kind} с т{tick}",
+    "immune": "Пока не заразится: {diseases}",
+    "immuneTip": "Уже болели и какое-то время не могут заразиться снова"
   },
   "format": {
     "days": {

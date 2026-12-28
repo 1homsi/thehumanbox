@@ -96,9 +96,32 @@ pub struct History {
     /// Zero in a year with no tribe big enough to measure.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub wealth_gap_by_year: Vec<f32>,
+    /// Everyone who ever died of old age, long after the world has forgotten most of them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub long_lives: Option<LongLives>,
+}
+
+/// How long people live who die of old age, in ticks.
+#[derive(Default, Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LongLives {
+    pub deaths: u64,
+    pub total_age: u64,
+    /// The longest life of all, and whose it was.
+    pub longest: u32,
+    pub name: String,
+    pub lineage_id: String,
 }
 
 impl History {
+    pub fn record_long_life(&mut self, name: &str, lineage: &str, age: u32) {
+        let lives = self.long_lives.get_or_insert_default();
+        lives.deaths += 1;
+        lives.total_age += u64::from(age);
+        if age > lives.longest {
+            (lives.longest, lives.name, lives.lineage_id) = (age, name.to_string(), lineage.to_string());
+        }
+    }
+
     /// Counts a birth in the year `tick` falls in.
     pub fn record_birth(&mut self, tick: u64) {
         bump_year(&mut self.births_by_year, tick);
@@ -138,6 +161,19 @@ pub struct EraEntry {
 mod history_year_tests {
     use super::*;
     use crate::sim::cosmos::YEAR_LENGTH_TICKS;
+
+    #[test]
+    fn the_longest_life_is_remembered() {
+        let mut h = History::default();
+        for (name, age) in [("Ara", 40), ("Bo", 90), ("Cy", 50)] {
+            h.record_long_life(name, "river", age);
+        }
+        let lives = h.long_lives.unwrap();
+        assert_eq!(
+            (lives.deaths, lives.total_age, lives.longest, lives.name.as_str()),
+            (3, 180, 90, "Bo")
+        );
+    }
 
     #[test]
     fn births_and_deaths_are_counted_in_the_year_they_happen() {

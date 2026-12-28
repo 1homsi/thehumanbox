@@ -178,7 +178,7 @@ function NerdSection({
       <WealthSection org={org} trades={trades} />
       <InventorySection org={org} />
       <ReligionSection org={org} religions={religions} />
-      <DiseasesSection org={org} />
+      <DiseasesSection org={org} detail={detail} />
       <MemoryCountsSection org={org} />
       <RecentLifeSection detail={detail ?? null} />
       <WitnessedSection detail={detail ?? null} />

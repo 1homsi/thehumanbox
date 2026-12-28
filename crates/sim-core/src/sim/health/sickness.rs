@@ -60,6 +60,12 @@ impl Sickness {
         &self.immunity
     }
 
+    /// What they cannot catch at `tick`.
+    pub fn immune_now(&self, tick: u64) -> Vec<String> {
+        let now = self.immunity.iter().filter(|(_, &until)| until > tick);
+        now.map(|(disease, _)| disease.clone()).collect()
+    }
+
     #[inline]
     pub(crate) fn has_disease(&self) -> bool {
         !self.diseases.is_empty()

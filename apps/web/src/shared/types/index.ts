@@ -475,6 +475,8 @@ export interface OrgDetail extends OrganismState {
   /** Family of theirs who were killed, and by whom. They may still avenge them. */
   /** What they have worked out, been shown or slept on, surest first. */
   insights?: Insight[]
+  /** Diseases they have had and cannot catch again for now. */
+  immune_to?: string[]
   mourns?: { dead: string; lineage_id: string; killer?: string; tick: number }[]
 }
 
@@ -723,6 +725,8 @@ export interface WorldHistory {
   deaths_by_year?: number[]
   /** The average tribe wealth gap (Gini) sampled at the start of each year. */
   wealth_gap_by_year?: number[]
+  /** Everyone who ever died of old age, also those no longer sent. Ages in ticks. */
+  long_lives?: { deaths: number; total_age: number; longest: number; name: string; lineage_id: string }
   deaths_old_age: number
   deaths_starvation: number
   deaths_dehydration: number

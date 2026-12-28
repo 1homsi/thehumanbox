@@ -329,7 +329,9 @@
     "religion": "RELIGION",
     "piety": "piety",
     "diseases": "DISEASES",
-    "sickSince": "Sick with {kind} since t{tick}"
+    "sickSince": "Sick with {kind} since t{tick}",
+    "immune": "Safe for now from: {diseases}",
+    "immuneTip": "They have had it, and cannot catch it again for a while"
   },
   "format": {
     "days": {

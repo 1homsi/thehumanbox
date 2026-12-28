@@ -1,7 +1,7 @@
 import { Tooltip } from '../../toolbar/Tooltip'
 import { Bar } from './bars'
 import { TOOL_ICON, ownEntry } from './icons'
-import type { OrganismState, ReligionInfo } from '../../../shared/types'
+import type { OrgDetail, OrganismState, ReligionInfo } from '../../../shared/types'
 import { formatNumber, t } from '../../../i18n'
 import { degreeWord, diseaseWord, itemWord } from '../../sim-words'
 
@@ -112,7 +112,8 @@ export function ReligionSection({ org, religions }: { org: OrganismState; religi
   )
 }
 
-export function DiseasesSection({ org }: { org: OrganismState }) {
+export function DiseasesSection({ org, detail }: { org: OrganismState; detail?: OrgDetail | null }) {
+  const immune = detail?.immune_to ?? []
   return (
     <>
       {(org.diseases ?? []).length > 0 && (
@@ -134,6 +135,11 @@ export function DiseasesSection({ org }: { org: OrganismState }) {
             ))}
           </div>
         </>
+      )}
+      {immune.length > 0 && (
+        <div className="trait-full-row" style={{ fontSize: 11 }} title={t('person.background.immuneTip')}>
+          {t('person.background.immune', { diseases: immune.map(diseaseWord).join(', ') })}
+        </div>
       )}
     </>
   )

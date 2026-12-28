@@ -703,6 +703,8 @@ impl Organism {
             family_words: Vec::new(),
             // Filled in by whoever can see the tribes' feuds.
             mourns: Vec::new(),
+            // Filled in by whoever knows what time it is.
+            immune_to: Vec::new(),
             insights: self
                 .insights
                 .known()
@@ -1210,6 +1212,8 @@ pub struct OrgDetailJson {
     pub mourns: Vec<MournedJson>,
     /// What they have come to know about living and working, surest first.
     pub insights: Vec<InsightJson>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub immune_to: Vec<String>,
 }
 
 #[derive(Serialize)]

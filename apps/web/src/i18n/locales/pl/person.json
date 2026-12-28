@@ -320,7 +320,9 @@
     "religion": "RELIGIA",
     "piety": "pobożność",
     "diseases": "CHOROBY",
-    "sickSince": "Chory na {kind} od t{tick}"
+    "sickSince": "Chory na {kind} od t{tick}",
+    "immune": "Na razie odporność na: {diseases}",
+    "immuneTip": "Już to przeszli i przez jakiś czas nie zachorują ponownie"
   },
   "format": {
     "days": {

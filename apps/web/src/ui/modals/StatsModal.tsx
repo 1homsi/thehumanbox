@@ -78,7 +78,7 @@ export function StatsModal({ world: liveWorld, onClose, onGuide }: Props) {
   const causes = deathCauses(history as unknown as Record<string, unknown>)
   const legends = legendsOf(world.events ?? [])
   const milestones = discoveryMilestones(world.events ?? [])
-  const longevity = longevityOf(world.organisms)
+  const longevity = longevityOf(world.organisms, world.history?.long_lives)
   const eras = history.era_history ?? []
   const totalDeaths = causes.reduce((n, c) => n + c.count, 0)
 

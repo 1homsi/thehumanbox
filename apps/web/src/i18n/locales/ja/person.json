@@ -320,7 +320,9 @@
     "religion": "宗教",
     "piety": "信心",
     "diseases": "病気",
-    "sickSince": "t{tick}から{kind}にかかっている"
+    "sickSince": "t{tick}から{kind}にかかっている",
+    "immune": "今はかからない病気: {diseases}",
+    "immuneTip": "一度かかったので、しばらくは再びかからない"
   },
   "format": {
     "days": {

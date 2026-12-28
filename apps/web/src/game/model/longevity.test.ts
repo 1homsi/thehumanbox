@@ -24,6 +24,22 @@ describe('longevityOf', () => {
     expect(l.averageAge).toBe(4 * YEAR_TICKS)
   })
 
+  it('goes by the count of all of them when the simulation keeps one', () => {
+    const all = {
+      deaths: 4,
+      total_age: 20 * YEAR_TICKS,
+      longest: 9 * YEAR_TICKS,
+      name: 'Old Bo',
+      lineage_id: 'a',
+    }
+    const l = longevityOf([dead('Ara', 3 * YEAR_TICKS)], all)
+    expect(l).toEqual({
+      deaths: 4,
+      longest: { name: 'Old Bo', lineage_id: 'a', age: 9 * YEAR_TICKS },
+      averageAge: 5 * YEAR_TICKS,
+    })
+  })
+
   it('is empty while nobody has died of old age', () => {
     const l = longevityOf([{ alive: true, age: 10, name: 'x' }, dead('y', 4, 'starvation')])
     expect(l).toEqual({ deaths: 0, longest: null, averageAge: null })

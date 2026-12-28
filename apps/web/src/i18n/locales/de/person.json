@@ -320,7 +320,9 @@
     "religion": "RELIGION",
     "piety": "Frömmigkeit",
     "diseases": "KRANKHEITEN",
-    "sickSince": "Krank mit {kind} seit t{tick}"
+    "sickSince": "Krank mit {kind} seit t{tick}",
+    "immune": "Vorerst geschützt vor: {diseases}",
+    "immuneTip": "Sie hatten es schon und können es eine Weile nicht wieder bekommen"
   },
   "format": {
     "days": {
