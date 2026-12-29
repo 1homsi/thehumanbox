@@ -194,6 +194,9 @@ impl Organism {
             else {
                 continue;
             };
+            if !doing.bears_on(need) {
+                continue;
+            }
             let idea = self
                 .insights
                 .feel(need, doing, m.advantage, 1.0, tick, How::Slept, "");

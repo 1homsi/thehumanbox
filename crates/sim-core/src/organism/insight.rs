@@ -132,6 +132,73 @@ impl Doing {
         doings().by_action.get(action).map(|&d| Doing(d))
     }
 
+    /// Whether doing this could have anything to do with `need`. Chopping wood pays as it always does while someone is
+    /// sick, and that is no cure.
+    pub fn bears_on(self, need: When) -> bool {
+        let kind = self.tag();
+        match need {
+            When::Hungry => matches!(
+                kind,
+                "call_to_food"
+                    | "gather"
+                    | "dig"
+                    | "forage"
+                    | "store_food"
+                    | "scout"
+                    | "explore"
+                    | "fish"
+                    | "cook"
+                    | "dig_roots"
+                    | "pick_berries"
+                    | "harvest"
+                    | "plant_crops"
+                    | "farm"
+                    | "trade"
+                    | "family"
+            ),
+            When::Thirsty => matches!(
+                kind,
+                "collect_water"
+                    | "irrigate"
+                    | "dig"
+                    | "scout"
+                    | "explore"
+                    | "pick_berries"
+                    | "gather"
+                    | "trade"
+                    | "family"
+            ),
+            When::Sick => matches!(
+                kind,
+                "care"
+                    | "rites"
+                    | "home"
+                    | "family"
+                    | "social"
+                    | "tend_fire"
+                    | "reflect"
+                    | "collect_water"
+                    | "explore"
+            ),
+            When::Danger => matches!(
+                kind,
+                "raise_alarm"
+                    | "challenge"
+                    | "scout"
+                    | "explore"
+                    | "fight"
+                    | "home"
+                    | "family"
+                    | "social"
+                    | "build"
+                    | "tend_fire"
+                    | "mark_territory"
+                    | "gather"
+            ),
+            _ => true,
+        }
+    }
+
     /// The work that practises `skill`.
     pub fn work(skill: Skill) -> Doing {
         let first = doings().names.len() - Skill::ALL.len();

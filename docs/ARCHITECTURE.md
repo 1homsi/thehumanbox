@@ -268,7 +268,10 @@ less harm per tick.
    are saved with the world.
    **Insights** (`organism/insight.rs`) are what a person has worked out, in a
    form that can be told: under this need, that kind of thing helps; at this
-   hour, in this weather or season, that work goes well. Each idea counts its
+   hour, in this weather or season, that work goes well. An idea about a
+   need is kept only for things that could bear on it (`Doing::bears_on`), and
+   judged against how that need usually goes for them, so danger is not blamed
+   on whatever they were doing. Each idea counts its
    evidence and becomes *known* only once there is enough of it, and is given
    up when experience turns against it. A known idea leans choices, narrows
    random trying and weighs heavily in choosing the day's work

@@ -160,3 +160,22 @@ fn danger_is_not_blamed_on_whatever_they_were_doing() {
     }
     assert!(mind.leanings(When::Danger).of(FISH) > 0.0, "this is what helps");
 }
+
+#[test]
+fn only_what_could_matter_to_a_need_is_put_down_to_it() {
+    assert!(fishing().bears_on(When::Hungry) && fishing().bears_on(When::Calm));
+    assert!(!fishing().bears_on(When::Sick) && !fishing().bears_on(When::Danger));
+    // Every kind named for a need is one people really do.
+    for (need, least) in [
+        (When::Hungry, 12),
+        (When::Thirsty, 8),
+        (When::Sick, 7),
+        (When::Danger, 9),
+    ] {
+        let names = &doings().names;
+        let n = (0..names.len())
+            .filter(|&i| Doing(i as u8).bears_on(need))
+            .count();
+        assert!(n >= least, "{need:?} {n}");
+    }
+}

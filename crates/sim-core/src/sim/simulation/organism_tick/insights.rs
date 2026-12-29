@@ -37,7 +37,10 @@ impl Simulation {
             advantage,
             surprise,
         });
-        let learned = mind.feel(need, doing, advantage, 1.0, tick, How::Tried, "");
+        let telling = doing.bears_on(need);
+        let learned = telling
+            .then(|| mind.feel(need, doing, advantage, 1.0, tick, How::Tried, ""))
+            .flatten();
         if let Some(told) = learned.map(|i| i.told()) {
             self.tell_insight(p.idx, need, doing, told);
         }
@@ -62,6 +65,9 @@ impl Simulation {
             let actor = self.organisms[p.idx].name.clone();
             let o = &mut self.organisms[i];
             o.learn_by_watching(&p.perception, p.action, outcome);
+            if !telling {
+                continue;
+            }
             let learned = o
                 .insights
                 .feel(need, doing, advantage, SEEING, tick, How::Watched, &actor);
