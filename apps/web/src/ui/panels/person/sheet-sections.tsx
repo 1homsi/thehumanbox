@@ -117,7 +117,8 @@ export function NeedsSection({ org, nerd }: { org: OrganismState; nerd: boolean 
 export function PersonalitySection({ org }: { org: OrganismState }) {
   const traits = standoutTraits(org.traits, 4)
   const born = [...(org.personality ?? []), ...(org.attributes ?? [])]
-  const all = [...new Set(born)]
+  // Milestones are kept as tags too ("milestone:adult"); the story tells those.
+  const all = [...new Set(born)].filter((word) => !word.includes(':'))
   if (traits.length === 0 && !org.aspiration && all.length === 0) return null
   return (
     <SheetSection title={t('person.sheet.personality')}>
