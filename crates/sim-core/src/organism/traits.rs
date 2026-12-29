@@ -30,6 +30,27 @@ impl Default for Traits {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Trait {
+    Curiosity,
+    Aggression,
+    Fear,
+    Memory,
+    Sociability,
+    Resilience,
+}
+
+impl Trait {
+    pub const ALL: [Trait; 6] = [
+        Trait::Curiosity,
+        Trait::Aggression,
+        Trait::Fear,
+        Trait::Memory,
+        Trait::Sociability,
+        Trait::Resilience,
+    ];
+}
+
 fn clamp_trait(v: f32) -> f32 {
     v.clamp(0.1, 0.9)
 }
@@ -45,6 +66,19 @@ fn gauss(rng: &mut impl Rng, sigma: f32) -> f32 {
 }
 
 impl Traits {
+    /// Moves one trait by `by`, within what people can be.
+    pub fn lean(&mut self, which: Trait, by: f32) {
+        let value = match which {
+            Trait::Curiosity => &mut self.curiosity,
+            Trait::Aggression => &mut self.aggression,
+            Trait::Fear => &mut self.fear,
+            Trait::Memory => &mut self.memory_strength,
+            Trait::Sociability => &mut self.social_tendency,
+            Trait::Resilience => &mut self.resilience,
+        };
+        *value = clamp_trait(*value + by);
+    }
+
     pub fn random(rng: &mut impl Rng) -> Self {
         let std = 0.2f32;
         Traits {

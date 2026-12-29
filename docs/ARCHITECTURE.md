@@ -280,7 +280,7 @@ less harm per tick.
    being shown, and from parents and partners at the day's end, which is how a
    discovery outlives whoever made it (`organism_tick/insights.rs`).
    What there is to find out about work is set per world by its seed
-   (`knowledge/world_ways.rs`): the hour or the rain, and the season, shift the
+   (`world_ways.rs`): the hour or the rain, and the season, shift the
    odds of a try up and down by equal amounts, so ignorance costs nothing and
    knowledge pays. Credit is shared Rescorla-Wagner style: each circumstance
    learns only from what the others present do not already explain. The headless

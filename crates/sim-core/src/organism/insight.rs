@@ -22,7 +22,7 @@ pub enum When {
     Thirsty,
     Sick,
     Danger,
-    // The rest are circumstances of work rather than needs (see `sim::knowledge::world_ways`).
+    // The rest are circumstances of work rather than needs (see `sim::world_ways`).
     Morning,
     Afternoon,
     Rain,

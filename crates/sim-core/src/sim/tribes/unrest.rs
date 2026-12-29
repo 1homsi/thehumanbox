@@ -202,8 +202,9 @@ fn reform_after_rising<W: World>(sim: &mut W, lid: &str, deposed_id: &str, poor:
     if government.leader_id.as_deref() != Some(deposed_id) {
         return None;
     }
-    let suited =
-        |o: &W::Citizen| o.social_tendency() + o.memory_strength() + o.curiosity() + o.literacy() * 0.5;
+    let suited = |o: &W::Citizen| {
+        o.social_tendency() + o.memory_strength() + o.curiosity() + o.literacy() * 0.5 + o.statecraft()
+    };
     let next = poor
         .iter()
         .copied()

@@ -29,7 +29,7 @@ impl Organism {
     ) -> String {
         let (ix, iy) = (self.x as i32, self.y as i32);
         let scan: i32 = if night {
-            if self.traits.curiosity > 0.7 {
+            if self.traits.curiosity > 0.7 || self.attributes.contains("night-walker") {
                 8
             } else {
                 6

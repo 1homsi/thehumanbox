@@ -1,4 +1,7 @@
 use super::organism::Organism;
+use super::skills::{success_chance, Skill};
+use super::traits::Trait;
+use crate::sim::cosmos::ZodiacSign;
 use rand::{Rng, RngExt};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -278,6 +281,110 @@ pub fn inherit_attributes_from_parents(
         if prob > 0.0 && rng.random::<f32>() < prob {
             child.attributes.insert(attr.to_string());
         }
+    }
+}
+
+/// How far a sign of birth and a born nature each lean a trait.
+const BY_SIGN: f32 = 0.08;
+const BY_NATURE: f32 = 0.05;
+
+/// What a word said of someone's nature means for who they are. The words that come from a trait in the first place
+/// (curious, brave, shy) are not here. Weighed by how common they are, the leanings nearly cancel.
+const NATURES: &[(&str, Trait, f32)] = &[
+    ("cheerful", Trait::Sociability, 1.0),
+    ("open-hearted", Trait::Sociability, 1.0),
+    ("warm-hearted", Trait::Sociability, 1.0),
+    ("brooding", Trait::Sociability, -1.0),
+    ("secretive", Trait::Sociability, -1.0),
+    ("suspicious", Trait::Sociability, -1.0),
+    ("cold-hearted", Trait::Sociability, -1.0),
+    ("headstrong", Trait::Aggression, 1.0),
+    ("fiery", Trait::Aggression, 1.0),
+    ("tender", Trait::Aggression, -1.0),
+    ("even-tempered", Trait::Aggression, -1.0),
+    ("dreamful", Trait::Curiosity, 1.0),
+    ("methodical", Trait::Curiosity, -1.0),
+    ("stubborn", Trait::Resilience, 1.0),
+    ("mercurial", Trait::Resilience, -1.0),
+    ("brooding", Trait::Resilience, -1.0),
+    ("watchful", Trait::Fear, 1.0),
+    ("suspicious", Trait::Fear, 1.0),
+    ("cheerful", Trait::Fear, -1.0),
+    ("open-hearted", Trait::Fear, -1.0),
+    ("intuitive", Trait::Memory, 1.0),
+    ("dreamful", Trait::Memory, -1.0),
+];
+
+/// The sign someone was born under and the nature they were born with shape their traits, once, at birth.
+pub fn shape_by_birth(org: &mut Organism) {
+    let sign = ZodiacSign::ALL.into_iter().find(|s| s.label() == org.zodiac);
+    for &(which, by) in sign.into_iter().flat_map(ZodiacSign::leanings) {
+        org.traits.lean(which, by * BY_SIGN);
+    }
+    for &(nature, which, by) in NATURES {
+        if org.attributes.contains(nature) {
+            org.traits.lean(which, by * BY_NATURE);
+        }
+    }
+}
+
+/// What a body is good for, and what it makes harder: added to, or taken from, what is left to chance in a try.
+/// The client words these on the card (`game/model/knacks.ts`).
+const KNACKS: &[(&str, &[Skill], f32)] = &[
+    ("strong", &[Skill::Quarrying, Skill::Woodcutting], 0.08),
+    ("broad-shouldered", &[Skill::Quarrying, Skill::Building], 0.06),
+    ("sturdy", &[Skill::Building, Skill::Farming], 0.06),
+    ("stocky", &[Skill::Quarrying], 0.05),
+    ("tall", &[Skill::Building], 0.04),
+    ("long-limbed", &[Skill::Fishing], 0.05),
+    ("keen-eyed", &[Skill::Hunting, Skill::Foraging], 0.08),
+    ("sharp-eared", &[Skill::Hunting], 0.08),
+    ("keen-nosed", &[Skill::Foraging], 0.08),
+    ("swift", &[Skill::Hunting], 0.08),
+    ("wiry", &[Skill::Woodcutting], 0.05),
+    ("nimble", &[Skill::Crafting, Skill::Fishing], 0.06),
+    ("graceful", &[Skill::Crafting], 0.05),
+    ("methodical", &[Skill::Crafting, Skill::Farming], 0.06),
+    ("patient", &[Skill::Fishing, Skill::Healing], 0.06),
+    ("tender", &[Skill::Healing], 0.08),
+    ("heavy-set", &[Skill::Hunting], -0.08),
+    ("short-statured", &[Skill::Building], -0.05),
+    ("restless", &[Skill::Fishing], -0.08),
+    ("delicate", &[Skill::Quarrying, Skill::Woodcutting], -0.10),
+];
+
+const DEGREE_CRAFTS: &[(&str, Skill)] = &[
+    ("medicine", Skill::Healing),
+    ("architecture", Skill::Building),
+    ("engineering", Skill::Building),
+    ("arts", Skill::Crafting),
+    ("science", Skill::Farming),
+];
+const BY_DEGREE: f32 = 0.12;
+const MOST_KNACK: f32 = 0.2;
+
+impl Organism {
+    /// What their body and their studies add to their practice at `skill`.
+    pub fn knack(&self, skill: Skill) -> f32 {
+        let body = KNACKS
+            .iter()
+            .filter(|(word, skills, _)| skills.contains(&skill) && self.attributes.contains(*word))
+            .map(|&(_, _, by)| by);
+        let studied = (self.knowledge.degrees().iter())
+            .filter(|d| DEGREE_CRAFTS.contains(&(d.as_str(), skill)))
+            .map(|_| BY_DEGREE);
+        body.chain(studied).sum::<f32>().clamp(-MOST_KNACK, MOST_KNACK)
+    }
+
+    /// The chance a try at `skill` works for them when it would work for a novice at `base_p`.
+    pub fn chance_at(&self, skill: Skill, base_p: f32) -> f32 {
+        let p = success_chance(base_p, self.skills.level(skill));
+        // A sure thing stays sure and a lost cause lost.
+        p + self.knack(skill) * p.min(1.0 - p)
+    }
+
+    pub fn good_looking(&self) -> bool {
+        self.attributes.contains("handsome") || self.attributes.contains("beautiful")
     }
 }
 
@@ -689,5 +796,60 @@ mod earned_tests {
         org.knowledge.discoveries_mut().remove("bow");
         check_earned_attributes(&mut org);
         assert!(!org.attributes.contains("archer"));
+    }
+}
+
+#[cfg(test)]
+mod birth_tests {
+    use super::*;
+    use crate::sim::test_support::person;
+
+    #[test]
+    fn natures_nearly_cancel_over_a_people() {
+        for of in Trait::ALL {
+            let sum: f32 = (NATURES.iter().filter(|n| n.1 == of))
+                .map(|&(word, _, by)| by * BIRTH_ATTRS_COMMON.iter().find(|a| a.0 == word).unwrap().1)
+                .sum();
+            assert!((sum * BY_NATURE).abs() < 0.004, "{of:?} drifts by {sum}");
+        }
+    }
+
+    #[test]
+    fn sign_and_nature_shape_who_someone_becomes() {
+        let mut o = person("a", "A", "clan", (0.0, 0.0), 0, 9_000);
+        let before = o.traits.clone();
+        o.zodiac = "wolf".into();
+        o.attributes.insert("stubborn".into());
+        shape_by_birth(&mut o);
+        assert!(o.traits.aggression > before.aggression && o.traits.fear < before.fear);
+        assert!(o.traits.resilience > before.resilience);
+        assert_eq!(o.traits.curiosity, before.curiosity);
+    }
+
+    #[test]
+    fn a_strong_body_and_a_degree_help_at_the_work_they_suit() {
+        let mut o = person("a", "A", "clan", (0.0, 0.0), 0, 9_000);
+        o.attributes.clear();
+        let plain = o.chance_at(Skill::Quarrying, 0.5);
+        o.attributes.insert("strong".into());
+        assert!(o.chance_at(Skill::Quarrying, 0.5) > plain);
+        assert_eq!(o.chance_at(Skill::Fishing, 0.5), plain);
+        assert_eq!(o.chance_at(Skill::Quarrying, 1.0), 1.0);
+        o.add_degree("medicine");
+        assert!(o.chance_at(Skill::Healing, 0.5) > plain);
+        o.attributes.extend(["delicate".to_string()]);
+        o.attributes.remove("strong");
+        assert!(o.chance_at(Skill::Quarrying, 0.5) < plain);
+    }
+
+    #[test]
+    fn every_word_with_an_effect_is_one_people_are_born_with() {
+        let gated = ["patient", "restless", "delicate"];
+        for (word, ..) in KNACKS {
+            assert!(
+                gated.contains(word) || BIRTH_ATTRS_COMMON.iter().any(|a| a.0 == *word),
+                "{word}"
+            );
+        }
     }
 }

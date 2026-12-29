@@ -169,6 +169,8 @@ pub(crate) trait Kin: Sized {
     fn y(&self) -> f32;
     fn hydration(&self) -> f32;
     fn literacy(&self) -> f32;
+    /// What their studies taught them of leading people.
+    fn statecraft(&self) -> f32;
     fn energy(&self) -> f32;
     fn last_ancestral_thought(&self) -> u64;
     fn name(&self) -> &str;

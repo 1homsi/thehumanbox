@@ -108,12 +108,15 @@ pub(crate) fn owns(world: &impl World, lineage: &str, kind: BuildingKind) -> boo
         .any(|b| b.kind == kind && b.is_operational() && b.owner_lineage.as_deref() == Some(lineage))
 }
 
-/// Buildings that add a little food of their own: grain kept from spoiling, fish ponds, mushrooms and pigeons.
-const FOOD_WORKS: [BuildingKind; 4] = [
+/// Buildings that add a little food of their own: grain kept from spoiling, fish ponds, mushrooms, pigeons, beds
+/// under glass and the better seed a biolab breeds.
+const FOOD_WORKS: [BuildingKind; 6] = [
     BuildingKind::Silo,
     BuildingKind::Aquaculture,
     BuildingKind::MushroomFarm,
     BuildingKind::Dovecote,
+    BuildingKind::Greenhouse,
+    BuildingKind::Greenhouse2,
 ];
 
 /// The factor a tribe's harvest is multiplied by: a granary adds a quarter, a barn a fifth

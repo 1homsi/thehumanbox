@@ -92,6 +92,7 @@ pub(crate) fn spawn_organism_as(
     org.adopt_words(Vocabulary::generate(rng));
     org.discoveries_mut().insert("foraging".to_string());
     assign_birth_attributes(&mut org, rng);
+    crate::organism::attributes::shape_by_birth(&mut org);
     check_earned_attributes(&mut org);
 
     let ix = x as i32;
@@ -535,6 +536,7 @@ pub(crate) fn try_reproduce(
 
     assign_birth_attributes(&mut child, rng);
     inherit_attributes_from_parents(&mut child, &mother_attrs, &father_attrs, rng);
+    crate::organism::attributes::shape_by_birth(&mut child);
     check_earned_attributes(&mut child);
 
     let parent_name = organisms[org_idx].name.clone();

@@ -79,7 +79,7 @@ impl Simulation {
 
     pub(crate) fn work_circumstances(&self) -> Vec<When> {
         let raining = matches!(self.nature.weather().kind, 1 | 2);
-        crate::sim::knowledge::world_ways::circumstances(self.tick_count, raining, self.season())
+        crate::sim::world_ways::circumstances(self.tick_count, raining, self.season())
     }
 
     /// A try at some work went better or worse than a hand like theirs should expect. They, and whoever works beside
@@ -92,13 +92,13 @@ impl Simulation {
         advantage: f32,
         near: &[usize],
     ) {
-        if !crate::sim::knowledge::world_ways::WORK.contains(&skill) {
+        if !crate::sim::world_ways::WORK.contains(&skill) {
             return;
         }
         let tick = self.tick_count;
         let favour: f32 = now
             .iter()
-            .map(|&w| crate::sim::knowledge::world_ways::way_of(self.world_seed, skill, w))
+            .map(|&w| crate::sim::world_ways::way_of(self.world_seed, skill, w))
             .sum();
         let informed = self.organisms[idx].insights.knows_the_ways_of(skill);
         self.people.count_timing(informed, favour);

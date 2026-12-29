@@ -470,6 +470,13 @@ impl Surroundings for Simulation {
     fn land(&self) -> &WorldGrid {
         &self.grid
     }
+    fn dry_way(&self, from: (i32, i32), to: (i32, i32)) -> Option<Vec<(i32, i32)>> {
+        let way = crate::organism::plan_route(&self.grid, from, to)?;
+        let &(x, y) = way.last()?;
+        let there = x.abs_diff(to.0).max(y.abs_diff(to.1)) <= 2;
+        let dry = |&(x, y): &(i32, i32)| !self.grid.is_wet(self.grid.get(x, y), x, y);
+        (there && way.iter().all(dry)).then_some(way)
+    }
     fn scorch(&mut self, x: i32, y: i32) {
         self.grid.set(x, y, Tile::Ash);
         *self.grid.fire_intensity_mut(x, y) = 0.0;

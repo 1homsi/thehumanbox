@@ -1,6 +1,7 @@
 import { Tooltip } from '../../toolbar/Tooltip'
 import { cbColor } from '../../../shared/constants'
 import { MiniBar } from './bars'
+import { signEffect } from '../../../game/model/knacks'
 import { ZODIAC_GLYPH, ownEntry, zodiacFlavor, zodiacName } from './icons'
 import type { OrganismState, OrgDetail } from '../../../shared/types'
 import { t, type MessageKey } from '../../../i18n'
@@ -168,6 +169,7 @@ export function ZodiacSection({ org }: { org: OrganismState }) {
             <span style={{ color: 'var(--px-muted)', fontSize: 11, marginLeft: 6, fontStyle: 'italic' }}>
               {zodiacFlavor(org.zodiac)}
             </span>
+            <div style={{ color: 'var(--px-muted)', fontSize: 11 }}>{signEffect(org.zodiac)}</div>
           </div>
         </>
       )}

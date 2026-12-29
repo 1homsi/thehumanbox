@@ -1,3 +1,4 @@
+import { degreeEffect } from '../../../game/model/knacks'
 import { Tooltip } from '../../toolbar/Tooltip'
 import { Bar } from './bars'
 import { TOOL_ICON, ownEntry } from './icons'
@@ -21,6 +22,7 @@ export function EducationSection({ org }: { org: OrganismState }) {
                   key={d}
                   className="relation-tag"
                   style={{ background: '#1a0a2a', color: '#d8b8ff', cursor: 'default' }}
+                  title={degreeEffect(d)}
                 >
                   🎓 {degreeWord(d)}
                 </span>

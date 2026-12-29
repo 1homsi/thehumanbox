@@ -211,7 +211,9 @@ impl Simulation {
                 for k in 0..count {
                     if dist[k] < 120.0 {
                         let i = courted[n + k];
-                        if candidate.is_none_or(|best| i < best) {
+                        // A fair face is noticed first.
+                        let key = |i: usize| (!self.organisms[i].good_looking(), i);
+                        if candidate.is_none_or(|best| key(i) < key(best)) {
                             candidate = Some(i);
                         }
                     }

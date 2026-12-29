@@ -443,5 +443,13 @@
       "scarcity": "在冬天",
       "recovery": "在春天"
     }
+  },
+  "knack": {
+    "cold": "更耐寒",
+    "night": "夜里看得更远",
+    "looks": "更容易被寻找伴侣的人注意到",
+    "discovery": "新发现",
+    "standing": "领袖威望",
+    "pay": "收入"
   }
 }

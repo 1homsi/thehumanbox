@@ -188,9 +188,8 @@ fn print_insights(alive: &[&crate::organism::organism::Organism], seed: u64) {
                 .entry(format!("{}{sign}{}", idea.when.tag(), idea.doing.tag()))
                 .or_default() += 1;
             if idea.when.of_work() {
-                let truth = crate::organism::skills::Skill::from_name(idea.doing.tag()).map_or(0.0, |s| {
-                    crate::sim::knowledge::world_ways::way_of(seed, s, idea.when)
-                });
+                let truth = crate::organism::skills::Skill::from_name(idea.doing.tag())
+                    .map_or(0.0, |s| crate::sim::world_ways::way_of(seed, s, idea.when));
                 let entry = truths.entry(o.generation).or_default();
                 entry.0 += usize::from(truth != 0.0 && (truth > 0.0) == idea.good());
                 entry.1 += 1;

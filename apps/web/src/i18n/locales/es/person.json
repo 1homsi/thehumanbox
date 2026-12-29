@@ -444,5 +444,13 @@
       "scarcity": "en invierno",
       "recovery": "en primavera"
     }
+  },
+  "knack": {
+    "cold": "siente menos el frío",
+    "night": "ve más lejos de noche",
+    "looks": "llama la atención de quienes buscan pareja",
+    "discovery": "nuevos descubrimientos",
+    "standing": "prestigio como líder",
+    "pay": "paga"
   }
 }

@@ -730,6 +730,9 @@ pub(crate) trait Surroundings {
     fn tile(&self, x: i32, y: i32) -> Tile {
         self.land().get(x, y)
     }
+    /// The steps of a walk from one place to another, when there is a way without wading: people settled down turn
+    /// back at the water's edge.
+    fn dry_way(&self, from: (i32, i32), to: (i32, i32)) -> Option<Vec<(i32, i32)>>;
     /// Burns the ground bare.
     fn scorch(&mut self, x: i32, y: i32);
     /// The land to read, the people to change and the dice to roll, together.

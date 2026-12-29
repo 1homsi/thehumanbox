@@ -200,6 +200,8 @@ pub(crate) struct Earner {
     pub stage: Stage,
     pub trade: Option<String>,
     pub at: (f32, f32),
+    /// They studied economics, and know what to ask for their work.
+    pub economist: bool,
 }
 
 /// A working shop. One without a tribe serves everybody.

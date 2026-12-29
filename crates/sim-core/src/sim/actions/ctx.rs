@@ -289,11 +289,11 @@ impl<'a> ActionCtx<'a> {
     }
 
     /// One throw at `skill` at base odds `base_p`, better with practice and by the ways of this world
-    /// (`knowledge::world_ways`). How it went teaches them about the hour, the weather and the season.
+    /// (`world_ways`). How it went teaches them about the hour, the weather and the season.
     pub fn try_work(&mut self, skill: crate::organism::skills::Skill, base_p: f32) -> bool {
-        let expected = crate::organism::skills::success_chance(base_p, self.org().skills.level(skill));
+        let expected = self.org().chance_at(skill, base_p);
         let now = self.sim.work_circumstances();
-        let odds = crate::sim::knowledge::world_ways::odds(self.sim.world_seed, skill, &now, expected);
+        let odds = crate::sim::world_ways::odds(self.sim.world_seed, skill, &now, expected);
         let ok = self.chance(odds);
         let near = std::mem::take(&mut self.near);
         self.sim

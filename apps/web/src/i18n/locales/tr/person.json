@@ -443,5 +443,13 @@
       "scarcity": "kışın",
       "recovery": "ilkbaharda"
     }
+  },
+  "knack": {
+    "cold": "soğuğu daha az hisseder",
+    "night": "geceleri daha uzağı görür",
+    "looks": "eş arayanların gözüne çarpar",
+    "discovery": "yeni keşifler",
+    "standing": "lider olarak itibar",
+    "pay": "kazanç"
   }
 }

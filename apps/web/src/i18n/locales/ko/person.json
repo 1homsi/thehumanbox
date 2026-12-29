@@ -443,5 +443,13 @@
       "scarcity": "겨울에",
       "recovery": "봄에"
     }
+  },
+  "knack": {
+    "cold": "추위를 덜 탄다",
+    "night": "밤에 더 멀리 본다",
+    "looks": "짝을 찾는 이의 눈에 잘 띈다",
+    "discovery": "새로운 발견",
+    "standing": "지도자로서의 신망",
+    "pay": "벌이"
   }
 }

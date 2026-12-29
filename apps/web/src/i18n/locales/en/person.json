@@ -453,5 +453,13 @@
       "scarcity": "in winter",
       "recovery": "in spring"
     }
+  },
+  "knack": {
+    "cold": "feels the cold less",
+    "night": "sees further at night",
+    "looks": "catches the eye of those looking for a partner",
+    "discovery": "new discoveries",
+    "standing": "standing as a leader",
+    "pay": "pay"
   }
 }

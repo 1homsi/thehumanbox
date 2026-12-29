@@ -515,6 +515,7 @@ impl Payroll for Simulation {
             stage: stage(o),
             trade: o.belongings.specialty().map(str::to_owned),
             at: (o.x, o.y),
+            economist: o.knowledge.degrees().iter().any(|d| d == "economics"),
         })
     }
 

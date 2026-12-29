@@ -446,5 +446,13 @@
       "scarcity": "zimą",
       "recovery": "wiosną"
     }
+  },
+  "knack": {
+    "cold": "słabiej odczuwa zimno",
+    "night": "widzi dalej w nocy",
+    "looks": "przyciąga wzrok szukających pary",
+    "discovery": "nowe odkrycia",
+    "standing": "autorytet przywódcy",
+    "pay": "zarobki"
   }
 }

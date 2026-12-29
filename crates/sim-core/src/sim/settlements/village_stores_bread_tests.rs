@@ -346,3 +346,13 @@ fn a_plain_mill_and_food_works_add_to_the_harvest() {
     assert!(factor(&mill) < factor(&wind), "wind does more than a hand mill");
     assert!(factor(&silo) > factor(&none) && factor(&silo) < factor(&mill));
 }
+
+#[test]
+fn a_greenhouse_and_a_biolab_each_add_to_the_harvest() {
+    let bare = village(7, 0, false, None);
+    let lineage = bare.1.lineage;
+    let glass = |kind| yield_factor(&village(7, 0, false, Some(kind)).0, &lineage);
+    let without = yield_factor(&bare.0, &lineage);
+    assert!(glass(BuildingKind::Greenhouse) > without);
+    assert!(glass(BuildingKind::Greenhouse2) > without);
+}

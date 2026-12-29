@@ -1667,7 +1667,7 @@ impl Organism {
             self.insights.leanings(n)
         });
         // What they believe about work at this hour and in this weather, lightly: it is one choice, not a day's work.
-        let now = crate::sim::knowledge::world_ways::circumstances(tick, matches!(weather_kind, 1 | 2), "");
+        let now = crate::sim::world_ways::circumstances(tick, matches!(weather_kind, 1 | 2), "");
         let timing = self.insights.work_pulls(&now).map(|pull| pull * TIMING_LEAN);
         let timely = |a: usize| Skill::of_action(a).map_or(0.0, |s| timing[s as usize]);
         // Someone who knows what helps has less reason to try things at random.

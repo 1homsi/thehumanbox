@@ -137,7 +137,6 @@ impl Needs {
         match kind {
             Port | Marina | Drydock | Dock | Lighthouse | Fishmonger | Aquaculture | Shipyard => self.shore,
             Lighthouse2 => self.shore && !existing.contains(&Lighthouse),
-            Greenhouse2 => !existing.contains(&Greenhouse),
             Fountain2 => !existing.contains(&Fountain),
             Hospital2 => !existing.contains(&Hospital),
             Quarry | Mine => self.rock,

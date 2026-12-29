@@ -9,6 +9,8 @@ use crate::hashing::FxHashMap;
 use crate::sim::config::{lineage_overcrowding_threshold, DEFAULT_MAX_POPULATION};
 use crate::world::tiles::Tile;
 
+pub(crate) const EXPLORING: &str = "exploring distant land";
+
 /// Stretches an explorer's period while racing, so as many set out as at normal speed.
 const RACING_EXPLORERS: u64 = 32;
 
@@ -185,6 +187,10 @@ pub(crate) fn validate_or_assign_wander_target(
                 org.curiosity_drive *= 0.5;
                 org.log_life(now, "life", format!("arrived after {}", journey.description));
                 org.think("looking around a new place", now);
+                if journey.description == EXPLORING {
+                    // What they went out for.
+                    org.joy_ticks = (org.joy_ticks + 120).min(1200);
+                }
                 if let Some(hosts) = journey.wedding.filter(|_| !late && !invalid) {
                     arrive_at_wedding(world, idx, &hosts);
                 }
@@ -375,7 +381,7 @@ pub(crate) fn validate_or_assign_wander_target(
 
 /// Only discretionary exploration can wait. Relocation and emergency
 /// travel still use their own departure rules.
-fn set_out_to_explore(world: &mut impl World, idx: usize, target: (i32, i32)) {
+pub(crate) fn set_out_to_explore(world: &mut impl World, idx: usize, target: (i32, i32)) {
     use crate::organism::organism::Carried;
     let o = &world.people()[idx];
     if o.route.borrow().recently_blocked(target) {
@@ -417,7 +423,7 @@ fn set_out_to_explore(world: &mut impl World, idx: usize, target: (i32, i32)) {
         }
     }
     let now = world.now();
-    world.people_mut()[idx].begin_journey(target, "exploring distant land", now);
+    world.people_mut()[idx].begin_journey(target, EXPLORING, now);
 }
 
 pub(crate) fn find_distant_land_target(

@@ -566,7 +566,13 @@ pub(super) fn drain_and_eat(o: &mut Organism, water_near: bool, climate: &Climat
 /// neither calories nor protection against heat or dehydration.
 fn thermal_stress(o: &Organism, temp: f32) -> f32 {
     if temp < 10.0 {
-        let cold = (10.0 - temp) / 40.0;
+        // The frost-born feel it less.
+        let hardy = if o.attributes.contains("frost-born") {
+            0.7
+        } else {
+            1.0
+        };
+        let cold = (10.0 - temp) / 40.0 * hardy;
         if o.water_ticks == 0 && o.has_tool(crate::sim::actions::crafting::clothing::COAT) {
             cold * 0.65
         } else {

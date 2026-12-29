@@ -231,6 +231,9 @@ impl Kin for Organism {
     fn literacy(&self) -> f32 {
         self.knowledge.literacy()
     }
+    fn statecraft(&self) -> f32 {
+        self.knowledge.statecraft()
+    }
     fn energy(&self) -> f32 {
         self.energy
     }
