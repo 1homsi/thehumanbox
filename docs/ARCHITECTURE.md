@@ -286,6 +286,10 @@ less harm per tick.
    learns only from what the others present do not already explain. The headless
    report's LEARNING section prints how many beliefs are true by generation and
    how well people time their work (0 is chance).
+   Who someone is weighs in too: their sign and born nature lean their traits
+   once, at birth, and their body and degrees shift the odds of a try
+   (`organism/attributes.rs`). The card says what each word does
+   (`apps/web/src/game/model/knacks.ts`, tested against the simulation's tables).
    Perception also distinguishes injured from healthy people, while healthy
    infection codes retain the old key format. Health lost during the person's
    own turn contributes a negative learning signal; modest recovery has a

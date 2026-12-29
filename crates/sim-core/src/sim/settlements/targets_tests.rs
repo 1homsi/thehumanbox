@@ -105,3 +105,10 @@ fn a_tribe_with_a_workshop_does_not_raise_another_one_in_the_stone_age() {
     let built: HashSet<BuildingKind> = [Hut, Workshop].into_iter().collect();
     assert_eq!(first_workshop_target(Age::Stone, 40, &built), None);
 }
+
+#[test]
+fn a_biolab_is_wanted_beside_a_greenhouse() {
+    let mut existing = HashSet::default();
+    existing.insert(Greenhouse);
+    assert!(Needs::any().allows(Greenhouse2, &existing));
+}
