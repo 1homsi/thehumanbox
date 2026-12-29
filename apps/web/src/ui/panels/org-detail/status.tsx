@@ -12,6 +12,8 @@ const MOOD_ICON: Record<string, string> = {
   hungry: '◌',
   thirsty: '◌',
   angry: '✶',
+  downcast: '☁',
+  lonely: '◦',
   joyful: '♪',
   content: '☺',
 }

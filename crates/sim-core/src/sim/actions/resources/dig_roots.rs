@@ -1,11 +1,10 @@
 use super::super::ctx::ActionCtx;
-use crate::organism::skills::{success_chance, Skill};
+use crate::organism::skills::Skill;
 use crate::world::tiles::Tile;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     let on_grass = matches!(ctx.tile, Tile::Grass);
-    let level = ctx.org().skills.level(Skill::Foraging);
-    let found = on_grass && ctx.chance(success_chance(0.25, level));
+    let found = on_grass && ctx.try_work(Skill::Foraging, 0.25);
     let extra = if on_grass {
         ctx.practised(Skill::Foraging, found)
     } else {

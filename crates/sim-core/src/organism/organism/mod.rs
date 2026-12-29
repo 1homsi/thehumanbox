@@ -31,6 +31,7 @@ mod tests;
 pub use basics::*;
 use helpers::*;
 pub use json::*;
+pub(crate) use mood::LOW_SPIRITS;
 pub use records::*;
 
 pub struct Organism {
@@ -76,6 +77,8 @@ pub struct Organism {
     pub q_table: FxHashMap<String, QRow>,
     /// Recent state/action pairs for short-horizon temporal credit assignment.
     pub learning_trace: Vec<(String, u16)>,
+    /// What they have worked out, been shown or slept on (see `organism::insight`).
+    pub insights: crate::organism::insight::Insights,
 
     pub last_reproduced: u64,
     pub conflict: crate::sim::war::Conflict,
@@ -256,6 +259,7 @@ impl Organism {
             thought_history: VecDeque::new(),
             q_table: FxHashMap::default(),
             learning_trace: Vec::new(),
+            insights: Default::default(),
             last_reproduced: 0,
             conflict: Default::default(),
             org_trust: BTreeMap::new(),

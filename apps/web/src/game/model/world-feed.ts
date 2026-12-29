@@ -40,6 +40,7 @@ const EVENT_TONE: Record<string, FeedTone> = {
   era_branch: 'news',
   milestone: 'good',
   trade_route: 'good',
+  insight: 'good',
 }
 
 export const EVENT_SPRITE: Record<string, string> = {
@@ -51,6 +52,7 @@ export const EVENT_SPRITE: Record<string, string> = {
   building_ruined: '🔨',
   meteor: '☄️',
   era: '💡',
+  insight: '💡',
   era_advance: '💡',
   era_branch: '🧭',
   smite: '⚡',

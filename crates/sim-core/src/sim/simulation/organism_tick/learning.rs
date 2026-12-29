@@ -52,6 +52,11 @@ impl Simulation {
                     (o.x - ox).abs() + (o.y - oy).abs() <= 3.0 && o.alive && o.lineage_id != lineage
                 })
                 .count();
+            if nearby_kin >= 1
+                && crate::sim::beat::lands_in_turn(self.tick_count, insights::SHOWS_EVERY, idx as u64)
+            {
+                self.show_what_they_know(idx, spatial, spatial_buf);
+            }
             // Read the current thought once: each branch below changes it.
             let thought = self.organisms[idx].thought.as_str();
             let settled = matches!(thought, "exploring" | "observing" | "satisfied");

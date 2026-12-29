@@ -317,7 +317,8 @@ pub(crate) fn pick_leaders(sim: &mut impl World, lineages: &[String]) {
         if stage != AgeStage::Adult && stage != AgeStage::Elder {
             continue;
         }
-        let score = o.social_tendency() + o.memory_strength() + o.curiosity() + (o.literacy() * 0.5);
+        let score =
+            o.social_tendency() + o.memory_strength() + o.curiosity() + (o.literacy() * 0.5) + o.statecraft();
         candidates_by_lineage
             .entry(o.lineage_id().to_string())
             .or_default()

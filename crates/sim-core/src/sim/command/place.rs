@@ -4,7 +4,7 @@ use crate::world::grid::WorldGrid;
 use crate::world::tiles::Tile;
 
 /// The kind a name refers to (the names the sim uses: "hut", "house", "school", ...), if any.
-fn kind_named(name: &str) -> Option<BuildingKind> {
+pub(super) fn kind_named(name: &str) -> Option<BuildingKind> {
     BuildingKind::all()
         .iter()
         .copied()

@@ -539,7 +539,8 @@
       "skill": "навык",
       "specialty": "специальность",
       "trauma": "травма",
-      "witnessed": "увидено"
+      "witnessed": "увидено",
+      "insight": "озарение"
     }
   },
   "conversations": {

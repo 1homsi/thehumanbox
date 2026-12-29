@@ -72,6 +72,57 @@ export function strikeAt(
 }
 
 /**
+ * Finds where lightning really hit: a tile that catches fire in a storm with nothing burning beside it a frame
+ * earlier. The other flashes of a storm (`strikeAt`) light the sky and touch nothing, so they get no bolt.
+ */
+export class StrikeWatch {
+  private tiles: ArrayLike<number>[] | null = null
+  private burning = new Set<number>()
+  private strike: { slot: number; at: number; x: number; y: number } | null = null
+
+  /** The bolt to draw at wall-clock `t`, if one landed a moment ago. */
+  at(world: WorldState, t: number): Strike | null {
+    const tiles = world.grid.tiles
+    if (tiles && tiles !== this.tiles) this.look(world, tiles, t)
+    const hit = this.strike
+    if (!hit || world.weather?.kind !== 'storm') return null
+    const age = t - hit.at
+    return age >= 0 && age < STRIKE_MS ? { slot: hit.slot, age, x: hit.x, y: hit.y } : null
+  }
+
+  private look(world: WorldState, tiles: ArrayLike<number>[], t: number): void {
+    const first = this.tiles === null
+    const cells = cellsWhere(tiles, 'fire-tiles', (row, col) => tiles[row][col] === TILE_ID.FIRE)
+    const ox = world.grid.origin_x ?? 0
+    const oy = world.grid.origin_y ?? 0
+    const burning = new Set<number>()
+    for (let i = 0; i < cells.length; i += 2) {
+      const x = cells[i + 1] + ox
+      const y = cells[i] + oy
+      burning.add(tileKey(x, y))
+      if (first || this.wasBurningNear(x, y)) continue
+      this.strike = {
+        slot: tileKey(x, y),
+        at: t,
+        x: (cells[i + 1] + 0.5) * TILE,
+        y: (cells[i] + 0.5) * TILE,
+      }
+    }
+    this.tiles = tiles
+    this.burning = burning
+  }
+
+  /** Fire creeps to the next tile by itself, so only a fire on its own came from the sky. */
+  private wasBurningNear(x: number, y: number): boolean {
+    for (let dy = -2; dy <= 2; dy++)
+      for (let dx = -2; dx <= 2; dx++) if (this.burning.has(tileKey(x + dx, y + dy))) return true
+    return false
+  }
+}
+
+const tileKey = (x: number, y: number) => y * 65536 + x
+
+/**
  * The jagged polyline of a bolt from `top` down to the strike point: midpoint displacement with
  * a seed, so the shape is the same every frame of its life. Returns flat [x0, y0, x1, y1, ...].
  */

@@ -213,6 +213,7 @@ impl From<Structure> for BuildingKind {
             Structure::Wall => Self::Wall,
             Structure::Gate => Self::Gate,
             Structure::Aqueduct => Self::Aqueduct,
+            Structure::WaterTower | Structure::Reservoir => Self::Waterworks,
             _ => Self::Other,
         }
     }

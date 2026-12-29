@@ -23,6 +23,8 @@ const NIGHT_HOME_REACH: f32 = 16.0;
 /// strip takes a few steps; someone still in it this long is going nowhere and
 /// must get out before the cold and panic set in (from 12 ticks).
 const CROSSING_PATIENCE: u32 = 8;
+/// How much of what draws someone to a day's work also leans a single choice.
+const TIMING_LEAN: f32 = 0.1;
 
 const HUNGER_PER_TICK: f32 = 0.0022;
 pub(crate) const THIRST_PER_TICK: f32 = 0.0014;
@@ -1660,7 +1662,18 @@ impl Organism {
         let directive = Directive::parse(active_directive);
 
         let age_decay = 1.0 / (1.0 + self.age as f32 / 2000.0);
-        let eff_eps = (epsilon * (0.5 + self.traits.curiosity) * age_decay).clamp(0.02, 0.80);
+        let need = crate::organism::insight::When::of(cached_perception);
+        let insight = need.map_or_else(crate::organism::insight::Leanings::none, |n| {
+            self.insights.leanings(n)
+        });
+        // What they believe about work at this hour and in this weather, lightly: it is one choice, not a day's work.
+        let now = crate::sim::world_ways::circumstances(tick, matches!(weather_kind, 1 | 2), "");
+        let timing = self.insights.work_pulls(&now).map(|pull| pull * TIMING_LEAN);
+        let timely = |a: usize| Skill::of_action(a).map_or(0.0, |s| timing[s as usize]);
+        // Someone who knows what helps has less reason to try things at random.
+        let sure = need.is_some_and(|n| self.insights.knows_what_helps(n));
+        let eff_eps = (epsilon * (0.5 + self.traits.curiosity) * age_decay * if sure { 0.6 } else { 1.0 })
+            .clamp(0.02, 0.80);
         if rng.random::<f32>() < eff_eps {
             if rng.random::<f32>() < 0.10 {
                 if let Some(p) = self.find_trail_target(grid, TrailKind::Path, 5) {
@@ -1734,7 +1747,12 @@ impl Organism {
                     15 => self.belongings.load() > 0 && self.belongings.load_type() != 2,
                     14 => self.belongings.load() == 0,
                     // Trying things out never means going back to work that hurt them.
-                    _ => workable(a) && !Skill::of_action(a).is_some_and(|s| self.skills.dreads(s)),
+                    _ => {
+                        workable(a)
+                            && insight.of(a) >= 0.0
+                            && timely(a) >= 0.0
+                            && !Skill::of_action(a).is_some_and(|s| self.skills.dreads(s))
+                    }
                 })
                 .collect();
             // Nothing in the pool can be done here: they walk on instead of
@@ -1864,7 +1882,12 @@ impl Organism {
                 if !workable(a) {
                     return f32::NEG_INFINITY;
                 }
-                learned + directed + preferred_action_boost(active_wander_action, a) + self.skills.pull(a)
+                learned
+                    + directed
+                    + preferred_action_boost(active_wander_action, a)
+                    + self.skills.pull(a)
+                    + insight.of(a)
+                    + timely(a)
             };
             let mut best_avail: Option<usize> = None;
             let mut best_score = f32::NEG_INFINITY;

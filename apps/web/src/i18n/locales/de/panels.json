@@ -211,7 +211,8 @@
     "sick": {
       "one": "{count} Person ist krank. Die Krankheit breitet sich durch engen Kontakt aus.",
       "other": "{count} Personen sind krank. Die Krankheit breitet sich durch engen Kontakt aus."
-    }
+    },
+    "outbreak": "geht um: {kinds}"
   },
   "calendar": {
     "year": "J{year}",
@@ -257,7 +258,8 @@
       "day": "Tageslicht",
       "dusk": "Abenddämmerung",
       "night": "Nachtzeit"
-    }
+    },
+    "warming": "Die Industrie hat die Welt um {degrees}° erwärmt."
   },
   "lineages": {
     "title": "LINIEN ({count})",
@@ -441,6 +443,11 @@
         "building": "bekannt für ihre Baumeister",
         "crafting": "bekannt für ihr Handwerk",
         "healing": "bekannt für ihre Heiler"
+      },
+      "beliefs": {
+        "head": "was sie über diese Welt glauben",
+        "title": "Jede Welt hat eigene gute und schlechte Zeiten für die Arbeit, und niemand darin erfährt sie. Das hat der Stamm herausgefunden, ob richtig oder falsch.",
+        "line": "{belief} ({percent} % von ihnen)"
       }
     },
     "history": {
@@ -583,11 +590,6 @@
     "insideCount": "{count} drinnen",
     "emptyTavern": "leere Taverne",
     "noOneInPrayer": "niemand betet",
-    "drinkingCount": {
-      "one": "{count} trinkt",
-      "other": "{count} trinken"
-    },
-    "inPrayerCount": "{count} im Gebet",
     "day": "Tag",
     "night": "Nacht",
     "role": {
@@ -621,9 +623,7 @@
       "atHome": "zu Hause",
       "idling": "untätig",
       "serving": "bedient",
-      "drinking": "trinkt",
       "lookingIn": "schaut herein",
-      "praying": "betet",
       "reflecting": "denkt nach",
       "observing": "beobachtet"
     },

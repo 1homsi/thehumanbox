@@ -211,7 +211,8 @@
     "sick": {
       "one": "{count} personne est malade. La maladie se propage par contact étroit.",
       "other": "{count} personnes sont malades. La maladie se propage par contact étroit."
-    }
+    },
+    "outbreak": "se propage : {kinds}"
   },
   "calendar": {
     "year": "A{year}",
@@ -257,7 +258,8 @@
       "day": "Jour",
       "dusk": "Crépuscule",
       "night": "Nuit"
-    }
+    },
+    "warming": "L'industrie a réchauffé le monde de {degrees}°."
   },
   "lineages": {
     "title": "LIGNÉES ({count})",
@@ -441,6 +443,11 @@
         "building": "connus pour leurs bâtisseurs",
         "crafting": "connus pour leur artisanat",
         "healing": "connus pour leurs guérisseurs"
+      },
+      "beliefs": {
+        "head": "ce qu'ils croient de ce monde",
+        "title": "Chaque monde a ses bons et mauvais moments pour travailler, et personne n'y est prévenu. Voici ce que la tribu a découvert, à tort ou à raison.",
+        "line": "{belief} ({percent} % d'entre eux)"
       }
     },
     "history": {
@@ -583,8 +590,6 @@
     "insideCount": "{count} à l’intérieur",
     "emptyTavern": "taverne vide",
     "noOneInPrayer": "personne en prière",
-    "drinkingCount": "{count} à boire",
-    "inPrayerCount": "{count} en prière",
     "day": "jour",
     "night": "nuit",
     "role": {
@@ -618,9 +623,7 @@
       "atHome": "à la maison",
       "idling": "ne fait rien",
       "serving": "sert",
-      "drinking": "boit",
       "lookingIn": "regarde à l'intérieur",
-      "praying": "prie",
       "reflecting": "médite",
       "observing": "observe"
     },

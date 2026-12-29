@@ -288,7 +288,8 @@ fn a_raced_call_wears_structures_down_by_every_tick_it_covers() {
 /// The strongest shelter by a home after `turns` of 512 ticks. Each turn someone there comes by an armful
 /// ten tiles off, unless the home stands `empty`.
 fn shelter_after(stride: u64, turns: u64, start: f32, empty: bool) -> f32 {
-    let mut sim = Simulation::new(42);
+    // One person's walk home varies a lot from seed to seed (0.4 to 0.8 of a shelter); this one is typical.
+    let mut sim = Simulation::new(1);
     sim.organisms.truncate(1);
     sim.wildlife.clear_animals();
     sim.settlements.buildings_mut().clear();

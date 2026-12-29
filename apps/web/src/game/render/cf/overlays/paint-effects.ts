@@ -74,6 +74,18 @@ export function paintEffects(ctx: Ctx, f: CfFrame): void {
     }
   }
 
+  // Fouled water: a murky film in whole pixels, denser the worse it is.
+  for (const [x, y, percent] of world.foul_water ?? []) {
+    const fx = (x - ox) * TILE
+    const fy = (y - oy) * TILE
+    if (!seen(fx, fy)) continue
+    anchor(ctx, fx, fy)
+    ctx.fillStyle = `rgba(92, 84, 30, ${(0.18 + Math.min(1, percent / 100) * 0.4).toFixed(2)})`
+    ctx.fillRect(fx, fy, TILE, TILE)
+    ctx.fillStyle = 'rgba(150, 160, 60, 0.5)'
+    ctx.fillRect(fx + 1 + ((x * 5 + y * 3) % (TILE - 3)), fy + 1 + ((x * 3 + y * 7) % (TILE - 2)), 2, 1)
+  }
+  unanchor(ctx)
   for (const source of world.smog ?? []) {
     const sx = (source.x - ox) * TILE
     const sy = (source.y - oy) * TILE

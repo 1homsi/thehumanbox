@@ -3,6 +3,7 @@ import type {
   Building,
   CaravanInfo,
   FarmInfo,
+  OrganismState,
   VehicleInfo,
   WorldState,
 } from '../../shared/types'
@@ -123,26 +124,19 @@ function buildingCard(world: WorldState, building: Building): ThingCard {
   if (tribe) lines.push(t('model.thing.building.tribe', { tribe }))
   lines.push(buildingStateLine(state))
   if (building.supper_closed) lines.push(t('model.thing.building.supperClosed'))
-  if (building.function === 'Housing' && building.occupants?.length) {
-    const ids = new Set(building.occupants)
-    let total = 0,
-      live = 0
-    for (const person of world.organisms) {
-      if (!ids.has(person.id)) continue
-      if (person.alive && person.wealth == null) break
-      ids.delete(person.id)
-      if (person.alive) {
-        total += person.wealth ?? 0
-        live++
-      }
-    }
-    if (!ids.size && live) lines.push(t('model.territory.houseSavings') + ' ' + formatNumber(total))
+  // A finished home lists the people whose home it is. Anything still going up lists its builders, the only
+  // people the simulation keeps in `occupants`.
+  const lived = building.function === 'housing' && state.isComplete && !state.isRuined
+  const people = lived ? residentsOf(world, building) : buildersOf(world, building)
+  if (lived && people.length > 0 && people.every((person) => person.wealth != null)) {
+    const total = people.reduce((sum, person) => sum + (person.wealth ?? 0), 0)
+    lines.push(t('model.territory.houseSavings') + ' ' + formatNumber(total))
   }
-  const people = peopleIn(world, building)
-  if (people.names) {
-    const key = building.function === 'Housing' ? 'model.thing.building.lives' : 'model.thing.building.works'
-    lines.push(t(key, { names: people.names }))
-    if (people.more > 0) lines.push(t('model.thing.building.more', { count: people.more }))
+  if (people.length > 0) {
+    const names = people.slice(0, NAMES_SHOWN).map(personName).join(', ')
+    lines.push(t(lived ? 'model.thing.building.lives' : 'model.thing.building.works', { names }))
+    const more = people.length - NAMES_SHOWN
+    if (more > 0) lines.push(t('model.thing.building.more', { count: more }))
   }
   return { title: capitalise(buildingKindWord(building.kind)), lines }
 }
@@ -161,17 +155,22 @@ function buildingStateLine(state: BuildingState): string {
   return t('model.thing.building.intact')
 }
 
-/** The living people a building holds, as the first few names and how many more there are. */
-function peopleIn(world: WorldState, building: Building): { names: string; more: number } {
-  const living: string[] = []
-  for (const id of building.occupants ?? []) {
-    const person = world.organisms.find((org) => org.id === id && org.alive)
-    if (person) living.push(personName(person))
-  }
-  return {
-    names: living.slice(0, NAMES_SHOWN).join(', '),
-    more: Math.max(0, living.length - NAMES_SHOWN),
-  }
+/** The living people whose home stands on the building's ground. */
+function residentsOf(world: WorldState, building: Building): OrganismState[] {
+  const width = building.fw ?? 2
+  const height = building.fh ?? 2
+  return world.organisms.filter((person) => {
+    const dx = Math.floor(person.home_x) - building.x
+    const dy = Math.floor(person.home_y) - building.y
+    return person.alive && dx >= 0 && dx < width && dy >= 0 && dy < height
+  })
+}
+
+/** The living people at work on a building that is still going up. */
+function buildersOf(world: WorldState, building: Building): OrganismState[] {
+  if (!building.occupants?.length) return []
+  const ids = new Set(building.occupants)
+  return world.organisms.filter((person) => person.alive && ids.has(person.id))
 }
 
 function vehicleCard(world: WorldState, vehicle: VehicleInfo): ThingCard {

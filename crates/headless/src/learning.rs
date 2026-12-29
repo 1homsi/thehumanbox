@@ -12,6 +12,14 @@ pub(super) fn print_learning(sim: &Simulation) {
         "Lessons learned by watching kin or friends work: {}",
         sim.people.lessons_watched()
     );
+    println!(
+        "Insights: {} gained, {} lessons from how it went for others",
+        sim.people.insights(),
+        sim.people.onlookers()
+    );
+    let [unknowing, knowing] = sim.people.timing();
+    println!("  Work done when it goes well: {unknowing:+.3} by those who know nothing of it, {knowing:+.3} by those who do");
+    print_insights(&alive, sim.world_seed);
     let remembering: Vec<String> = sim
         .tribes
         .winters()
@@ -161,4 +169,45 @@ pub(super) fn print_learning(sim: &Simulation) {
             masters
         );
     }
+}
+
+/// What the living know, how they came to know it, and whether later generations know more.
+fn print_insights(alive: &[&crate::organism::organism::Organism], seed: u64) {
+    let mut by_generation: BTreeMap<u32, (usize, usize)> = BTreeMap::new();
+    let mut ideas: BTreeMap<String, usize> = BTreeMap::new();
+    let mut ways: BTreeMap<String, usize> = BTreeMap::new();
+    let mut truths: BTreeMap<u32, (usize, usize)> = BTreeMap::new();
+    for o in alive {
+        let known = o.insights.known();
+        let entry = by_generation.entry(o.generation).or_default();
+        entry.0 += known.len();
+        entry.1 += 1;
+        for idea in known {
+            let sign = if idea.good() { "+" } else { "-" };
+            *ideas
+                .entry(format!("{}{sign}{}", idea.when.tag(), idea.doing.tag()))
+                .or_default() += 1;
+            if idea.when.of_work() {
+                let truth = crate::organism::skills::Skill::from_name(idea.doing.tag())
+                    .map_or(0.0, |s| crate::sim::world_ways::way_of(seed, s, idea.when));
+                let entry = truths.entry(o.generation).or_default();
+                entry.0 += usize::from(truth != 0.0 && (truth > 0.0) == idea.good());
+                entry.1 += 1;
+            }
+            *ways.entry(format!("{:?}", idea.how)).or_default() += 1;
+        }
+    }
+    print!("  Known per person by generation:");
+    for (generation, (known, n)) in &by_generation {
+        print!("  g{generation}={:.1}", *known as f32 / *n as f32);
+    }
+    print!("\n  Beliefs about work that are true, by generation:");
+    for (generation, (right, n)) in &truths {
+        print!("  g{generation}={right}/{n}");
+    }
+    println!("\n  How they know it: {ways:?}");
+    let mut held: Vec<(String, usize)> = ideas.into_iter().collect();
+    held.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+    held.truncate(24);
+    println!("  Most held: {held:?}");
 }

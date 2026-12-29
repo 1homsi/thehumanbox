@@ -49,3 +49,57 @@ fn exploration_targets_reach_the_south_east_of_the_map() {
     }
     assert!(south_east > 0, "no target ever landed past the old 600x300 edge");
 }
+
+#[test]
+fn a_settled_curious_person_takes_a_day_out_and_comes_home() {
+    let mut sim = Simulation::new(7);
+    let i = (0..sim.organisms.len())
+        .find(|&i| {
+            let o = &sim.organisms[i];
+            crate::sim::people::wander::is_good_land_target(&sim, o.x as i32, o.y as i32)
+        })
+        .unwrap();
+    sim.tick_n(1);
+    let fit = |sim: &mut Simulation, curiosity: f32| {
+        let o = &mut sim.organisms[i];
+        (o.energy, o.hydration, o.health, o.fear_level) = (1.0, 1.0, 1.0, 0.0);
+        (o.age, o.max_age, o.grief_ticks, o.pregnant) = (3_000, 12_000, 0, false);
+        (o.journey, o.intent, o.wander_target, o.settled_until) = (None, None, None, 0);
+        (o.traits.curiosity, o.curiosity_drive) = (curiosity, 1.0);
+        let here = (o.x as i32, o.y as i32);
+        o.routine = Some(crate::sim::people::routine::Routine {
+            day: 0,
+            group: crate::sim::people::routine::Group::Child,
+            season: 0,
+            home: here,
+            play: here,
+            workshop: None,
+            work_spot: None,
+            gather: None,
+            school: None,
+            festival: None,
+            centre: None,
+            water: None,
+        });
+        assert!(o.is_rooted());
+    };
+    let set_out = |sim: &Simulation| sim.organisms[i].journey.as_ref().map(|j| j.target);
+    // Winter trips need food packed first; this one is in summer.
+    fit(&mut sim, 0.8);
+    sim.tick_count = 600 + 200;
+    tick_curiosity_exploration(&mut sim);
+    let to = set_out(&sim).expect("curious, free and well");
+    let o = &sim.organisms[i];
+    assert!((to.0 - o.x as i32).abs() + (to.1 - o.y as i32).abs() > crate::organism::mind::ERRAND_REACH);
+    assert!(o.curiosity_drive < 0.5);
+    for (curiosity, at) in [(0.3, 200), (0.8, 400)] {
+        fit(&mut sim, curiosity);
+        sim.tick_count = 600 + at;
+        tick_curiosity_exploration(&mut sim);
+        assert_eq!(
+            set_out(&sim),
+            None,
+            "not the incurious, and not so late in the day"
+        );
+    }
+}

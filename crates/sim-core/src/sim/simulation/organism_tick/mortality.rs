@@ -253,6 +253,9 @@ impl Simulation {
             org.alive = false;
             org.think("died of old age", self.tick_count);
             self.history.deaths_old_age += 1;
+            let known_as = org.custom_name.as_deref().unwrap_or(&org.name);
+            self.history
+                .record_long_life(known_as, org.lineage_id.as_str(), org.age);
             noted = Some((org.lineage_id.to_string(), "old_age"));
             org.death_cause = "old age".to_string();
             org.log_life(

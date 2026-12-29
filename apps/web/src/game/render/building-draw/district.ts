@@ -24,7 +24,7 @@ export function districtLook(people: WorldState['organisms']) {
 export function storefrontLook(b: Building, at?: ReturnType<typeof districtLook>) {
   if (b.decorative || b.ruined || (b.condition ?? b.construction_progress ?? 1) < 1) return
   if (b.supper_closed) return 'patched'
-  if (b.function !== 'Commerce' && !['cafe', 'restaurant', 'market', 'market_stall'].includes(b.kind)) return
+  if (b.function !== 'trade' && !['cafe', 'restaurant', 'market', 'market_stall'].includes(b.kind)) return
   return at?.(b.owner_lineage ?? b.lineage_id ?? '', b.x, b.y)
 }
 

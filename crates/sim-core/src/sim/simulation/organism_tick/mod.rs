@@ -12,6 +12,7 @@ pub(super) use decide::Choice;
 use observe::SenseLook;
 
 mod home_heir;
+mod insights;
 mod learning;
 mod mortality;
 mod pairing;
@@ -800,17 +801,34 @@ impl Simulation {
                     None,
                     p.idx,
                 );
-                org.q_table.get(&next).map_or(0.0, |row| {
-                    crate::sim::actions::best_next_q(
-                        sim,
-                        p.idx,
-                        org.x as i32,
-                        org.y as i32,
-                        spatial,
-                        spatial_buf,
-                        row,
-                    )
-                })
+                // What comes next is judged by the best they have to go on: this very situation, ones like it,
+                // or what their tribe says of them.
+                let general = crate::organism::organism::generalization_key(&next);
+                let own = org.q_table.get(&next).map(|row| (row, 1.0));
+                let like_it = || Some((org.q_table.get(general.as_ref()?)?, 0.8));
+                let told = || {
+                    let customs = sim.customs_of(org.lineage_id.as_str())?;
+                    Some((customs.get(general.as_ref()?)?, 0.6))
+                };
+                // What only transfers counts when it promises something: an untried way is worth nothing yet.
+                let promising = |&(row, trust): &(&crate::organism::organism::QRow, f32)| {
+                    trust == 1.0 || row.iter().any(|&(_, v)| v > 0.0)
+                };
+                own.or_else(like_it)
+                    .or_else(told)
+                    .filter(promising)
+                    .map_or(0.0, |(row, trust)| {
+                        trust
+                            * crate::sim::actions::best_next_q(
+                                sim,
+                                p.idx,
+                                org.x as i32,
+                                org.y as i32,
+                                spatial,
+                                spatial_buf,
+                                row,
+                            )
+                    })
             },
         );
         for (p, best_next) in pending.into_iter().zip(best) {
@@ -823,13 +841,19 @@ impl Simulation {
                 best_next,
                 p.terminal,
             );
-            self.organisms[p.idx].learn_from_best_next(
+            let surprise = self.organisms[p.idx].learn_from_best_next(
                 &p.perception,
                 p.action,
                 p.reward,
                 best_next,
                 Some(p.succeeded),
                 p.terminal,
+            );
+            self.take_the_lesson(
+                &p,
+                p.reward + if p.terminal { 0.0 } else { 0.88 * best_next },
+                surprise,
+                spatial,
             );
         }
     }

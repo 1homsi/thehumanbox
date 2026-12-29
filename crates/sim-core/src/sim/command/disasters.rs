@@ -275,7 +275,7 @@ impl Simulation {
         let r = if radius <= 0.0 {
             3.0
         } else {
-            radius.min(MAX_BRUSH_REACH)
+            radius.min(POISON_MAX_REACH)
         };
         let mut poisoned = 0;
         for o in self.organisms.iter_mut() {
@@ -457,7 +457,7 @@ impl Simulation {
         let r = if radius <= 0 {
             5
         } else {
-            radius.min(MAX_BRUSH_RADIUS)
+            radius.min(BLIGHT_MAX_REACH)
         };
         let mut withered = 0;
         for dx in -r..=r {
@@ -501,7 +501,7 @@ impl Simulation {
         let r = if radius <= 0.0 {
             4.0
         } else {
-            radius.min(MAX_BRUSH_REACH)
+            radius.min(FRENZY_MAX_REACH)
         };
         let mut maddened = 0;
         for o in self.organisms.iter_mut() {
@@ -700,7 +700,7 @@ impl Simulation {
         let r = if radius <= 0 {
             4
         } else {
-            radius.min(MAX_BRUSH_RADIUS)
+            radius.min(FLOOD_MAX_REACH)
         };
         let ruined = village_failure::ruin(self, &[(x, y)], r, Blow::Flood);
         let mut flooded = 0;
@@ -770,7 +770,7 @@ impl Simulation {
         let r = if radius <= 0 {
             6
         } else {
-            radius.min(MAX_BRUSH_RADIUS)
+            radius.min(COLD_MAX_REACH)
         };
         let mut frozen = 0;
         for dx in -r..=r {
@@ -992,7 +992,7 @@ impl Simulation {
         let r = if radius <= 0.0 {
             10.0
         } else {
-            radius.min(MAX_BRUSH_REACH)
+            radius.min(STARFALL_MAX_REACH)
         };
         let mut hit = false;
         for _ in 0..5 {

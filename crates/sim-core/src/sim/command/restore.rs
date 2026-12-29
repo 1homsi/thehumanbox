@@ -3,7 +3,7 @@ use crate::world::tiles::Biome;
 
 impl Simulation {
     /// The eraser: ground inside the radius goes back to what its biome would
-    /// hold. Water drains, fire and ash cool to ground, and sand or snow that
+    /// hold. Water and ice drain, fire, lava and ash cool to ground, and sand or snow that
     /// the biome does not hold turns to grass. Rock, buildings and food stay.
     pub(super) fn cmd_restore(&mut self, x: i32, y: i32, radius: i32) -> bool {
         let (x, y) = (clamp_cmd_coord(x), clamp_cmd_coord(y));
@@ -21,7 +21,15 @@ impl Simulation {
                 let tile = self.grid.get(nx, ny);
                 if !matches!(
                     tile,
-                    Tile::Water | Tile::Fire | Tile::Ash | Tile::Sand | Tile::Snow
+                    Tile::Water
+                        | Tile::Flooded
+                        | Tile::Ice
+                        | Tile::Fire
+                        | Tile::Lava
+                        | Tile::Ash
+                        | Tile::Scorched
+                        | Tile::Sand
+                        | Tile::Snow
                 ) {
                     continue;
                 }

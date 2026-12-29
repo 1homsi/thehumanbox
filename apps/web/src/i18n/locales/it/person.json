@@ -90,7 +90,9 @@
     "angry": "rabbia",
     "joyful": "gioia",
     "content": "appagamento",
-    "calm": "calma"
+    "calm": "calma",
+    "downcast": "giù di morale",
+    "lonely": "soffre di solitudine"
   },
   "vitals": {
     "energy": "energia",
@@ -318,7 +320,9 @@
     "religion": "RELIGIONE",
     "piety": "pietà",
     "diseases": "MALATTIE",
-    "sickSince": "Malato di {kind} dal t{tick}"
+    "sickSince": "Malato di {kind} dal t{tick}",
+    "immune": "Per ora al sicuro da: {diseases}",
+    "immuneTip": "L'hanno già avuta e per un po' non possono riprenderla"
   },
   "format": {
     "days": {
@@ -415,5 +419,38 @@
       "talks": "Leggi di cosa ha parlato",
       "life": "Leggi tutta la sua vita"
     }
+  },
+  "mourns": {
+    "title": "PIANGE",
+    "tip": "Può ancora cercare vendetta. Passa in un anno, o con un trattato o un pagamento.",
+    "byPerson": "{dead}, per mano di {killer} ({tribe})",
+    "byTribe": "{dead}, per mano di {tribe}"
+  },
+  "insights": {
+    "title": "COSA SA",
+    "tip": "Scoperto provando, guardando gli altri o sentito in famiglia a fine giornata. Organizza il lavoro di conseguenza e lo abbandona quando non è più vero.",
+    "goesWell": "{work}: va bene {when}",
+    "goesBadly": "{work}: va male {when}",
+    "taught": "sentito da {name}",
+    "watched": "guardando {name}",
+    "slept": "la notte ha portato consiglio",
+    "tried": "scoperto senza aiuto",
+    "when": {
+      "morning": "di mattina",
+      "afternoon": "di pomeriggio",
+      "rain": "sotto la pioggia",
+      "abundance": "in estate",
+      "decline": "in autunno",
+      "scarcity": "in inverno",
+      "recovery": "in primavera"
+    }
+  },
+  "knack": {
+    "cold": "sente meno il freddo",
+    "night": "vede più lontano di notte",
+    "looks": "attira lo sguardo di chi cerca l'amore",
+    "discovery": "nuove scoperte",
+    "standing": "prestigio da capo",
+    "pay": "paga"
   }
 }

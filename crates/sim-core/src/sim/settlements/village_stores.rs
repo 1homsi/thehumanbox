@@ -108,8 +108,20 @@ pub(crate) fn owns(world: &impl World, lineage: &str, kind: BuildingKind) -> boo
         .any(|b| b.kind == kind && b.is_operational() && b.owner_lineage.as_deref() == Some(lineage))
 }
 
+/// Buildings that add a little food of their own: grain kept from spoiling, fish ponds, mushrooms, pigeons, beds
+/// under glass and the better seed a biolab breeds.
+const FOOD_WORKS: [BuildingKind; 6] = [
+    BuildingKind::Silo,
+    BuildingKind::Aquaculture,
+    BuildingKind::MushroomFarm,
+    BuildingKind::Dovecote,
+    BuildingKind::Greenhouse,
+    BuildingKind::Greenhouse2,
+];
+
 /// The factor a tribe's harvest is multiplied by: a granary adds a quarter, a barn a fifth
-/// (fodder and tools), and each mill half again: a watermill and a windmill grind separately.
+/// (fodder and tools), and each mill half again: a watermill and a windmill grind separately. A plain mill, worked
+/// by hand or beast, does half as much as those. Each kind of food works beside them adds a twentieth.
 pub(crate) fn yield_factor(world: &impl World, lineage: &str) -> f32 {
     let mut factor = 1.0;
     if owns(world, lineage, BuildingKind::Granary) {
@@ -123,6 +135,14 @@ pub(crate) fn yield_factor(world: &impl World, lineage: &str) -> f32 {
     }
     if owns(world, lineage, BuildingKind::Watermill) {
         factor += 0.5;
+    }
+    if owns(world, lineage, BuildingKind::Mill) {
+        factor += 0.25;
+    }
+    for kind in FOOD_WORKS {
+        if owns(world, lineage, kind) {
+            factor += 0.05;
+        }
     }
     factor
 }
@@ -394,11 +414,12 @@ pub(crate) fn take_loaf(world: &mut impl World, lineage: &str) -> bool {
     false
 }
 
-/// A bakery bakes the tribe's grain into loaves, once it has a mill to grind for it (a windmill or
-/// a watermill). Two measures of grain become two loaves, kept by the bakery up to its cap.
+/// A bakery bakes the tribe's grain into loaves, once it has a mill of any kind to grind for
+/// it. Two measures of grain become two loaves, kept by the bakery up to its cap.
 pub(crate) fn bake(world: &mut impl World, tribe: &Tribe) {
     let milled = owns(world, &tribe.lineage, BuildingKind::Windmill)
-        || owns(world, &tribe.lineage, BuildingKind::Watermill);
+        || owns(world, &tribe.lineage, BuildingKind::Watermill)
+        || owns(world, &tribe.lineage, BuildingKind::Mill);
     if !milled
         || !owns(world, &tribe.lineage, BuildingKind::Bakery)
         || stock_of(world, &tribe.lineage) < BAKE_GRAIN

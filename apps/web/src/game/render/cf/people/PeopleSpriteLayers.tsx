@@ -199,6 +199,7 @@ export function PeopleSpriteLayers({
         vehicles: w.vehicles ?? [],
         buildings: w.buildings,
         lineageEras: lineageDress(w),
+        governments: w.governments,
         ruinedTiles: ruinedBuildingTiles(w.buildings),
         ox,
         oy,

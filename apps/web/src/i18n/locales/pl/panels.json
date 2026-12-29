@@ -228,7 +228,8 @@
       "few": "{count} osoby są chore. Choroba rozprzestrzenia się przy bliskim kontakcie.",
       "many": "{count} osób jest chorych. Choroba rozprzestrzenia się przy bliskim kontakcie.",
       "other": "{count} osób jest chorych. Choroba rozprzestrzenia się przy bliskim kontakcie."
-    }
+    },
+    "outbreak": "krąży: {kinds}"
   },
   "calendar": {
     "year": "R{year}",
@@ -274,7 +275,8 @@
       "day": "Dzień",
       "dusk": "Zmierzch",
       "night": "Noc"
-    }
+    },
+    "warming": "Przemysł ogrzał świat o {degrees}°."
   },
   "lineages": {
     "title": "LINIE ({count})",
@@ -467,6 +469,11 @@
         "building": "słyną z budowniczych",
         "crafting": "słyną z rzemiosła",
         "healing": "słyną z uzdrowicieli"
+      },
+      "beliefs": {
+        "head": "w co wierzą o tym świecie",
+        "title": "Każdy świat ma swoje dobre i złe pory na pracę i nikt w nim ich nie zna. Oto, co odkryli ludzie plemienia, słusznie lub nie.",
+        "line": "{belief} ({percent}% z nich)"
       }
     },
     "history": {
@@ -611,13 +618,6 @@
     "insideCount": "{count} w środku",
     "emptyTavern": "pusta karczma",
     "noOneInPrayer": "nikt się nie modli",
-    "drinkingCount": {
-      "one": "{count} pije",
-      "few": "{count} piją",
-      "many": "{count} pije",
-      "other": "{count} piją"
-    },
-    "inPrayerCount": "{count} w modlitwie",
     "day": "dzień",
     "night": "noc",
     "role": {
@@ -653,9 +653,7 @@
       "atHome": "w domu",
       "idling": "nic nie robi",
       "serving": "obsługuje",
-      "drinking": "pije",
       "lookingIn": "zagląda do środka",
-      "praying": "modli się",
       "reflecting": "rozmyśla",
       "observing": "obserwuje"
     },

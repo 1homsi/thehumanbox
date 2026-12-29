@@ -1,4 +1,4 @@
-use super::{clamp_cmd_coord, Simulation, MAX_BRUSH_RADIUS};
+use super::{clamp_cmd_coord, Simulation, COLD_MAX_REACH};
 use crate::sim::nature::world_events::push_event;
 use crate::world::grid::WorldGrid;
 use crate::world::tiles::Tile;
@@ -11,7 +11,7 @@ impl Simulation {
         let r = if radius <= 0 {
             4
         } else {
-            radius.min(MAX_BRUSH_RADIUS)
+            radius.min(COLD_MAX_REACH)
         };
         let mut frozen = 0;
         for dx in -r..=r {

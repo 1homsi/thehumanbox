@@ -1,9 +1,12 @@
 import { Tooltip } from '../../toolbar/Tooltip'
 import { cbColor } from '../../../shared/constants'
 import { MiniBar } from './bars'
+import { signEffect } from '../../../game/model/knacks'
 import { ZODIAC_GLYPH, ownEntry, zodiacFlavor, zodiacName } from './icons'
 import type { OrganismState, OrgDetail } from '../../../shared/types'
 import { t, type MessageKey } from '../../../i18n'
+import { insightLine, insightMix, insightSource } from '../../../game/model/insights'
+import { tribeName } from '../../../game/model/person-words'
 
 /** How a skill level reads: the same lines the simulation marks milestones at. */
 function skillRank(level: number): string {
@@ -90,6 +93,65 @@ export function LearningSection({ detail }: { detail: OrgDetail | null }) {
   )
 }
 
+/** At most this many insights are listed; the surest come first. */
+const INSIGHTS_SHOWN = 8
+
+/** What they have come to know, and who from. They plan their work and choose what to try by it. */
+export function InsightsSection({ detail }: { detail: OrgDetail | null }) {
+  const insights = insightMix(detail?.insights ?? [], INSIGHTS_SHOWN)
+  if (insights.length === 0) return null
+  return (
+    <>
+      <div className="org-detail-section">{t('person.insights.title')}</div>
+      <div title={t('person.insights.tip')}>
+        {insights.map((i) => (
+          <div
+            key={`${i.when}-${i.do}`}
+            className="trait-full-row"
+            style={{ color: i.good ? '#ffe08a' : '#e8a070', fontSize: 11 }}
+          >
+            {i.good ? '✓' : '✗'} {insightLine(i)}
+            <span style={{ opacity: 0.6 }}> · {insightSource(i)}</span>
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
+
+/** Family of theirs who were killed. It explains a sudden attack on the killer or a grudge against a tribe. */
+export function MournsSection({
+  detail,
+  lineageNames,
+}: {
+  detail: OrgDetail | null
+  lineageNames?: Record<string, string>
+}) {
+  const mourns = detail?.mourns ?? []
+  if (mourns.length === 0) return null
+  return (
+    <>
+      <div className="org-detail-section">{t('person.mourns.title')}</div>
+      {mourns.map((m) => (
+        <div
+          key={`${m.dead}-${m.tick}`}
+          className="trait-full-row"
+          style={{ color: '#e8a0a0', fontSize: 11 }}
+          title={t('person.mourns.tip')}
+        >
+          {m.killer
+            ? t('person.mourns.byPerson', {
+                dead: m.dead,
+                killer: m.killer,
+                tribe: tribeName(m.lineage_id, lineageNames),
+              })
+            : t('person.mourns.byTribe', { dead: m.dead, tribe: tribeName(m.lineage_id, lineageNames) })}
+        </div>
+      ))}
+    </>
+  )
+}
+
 export function ZodiacSection({ org }: { org: OrganismState }) {
   return (
     <>
@@ -107,6 +169,7 @@ export function ZodiacSection({ org }: { org: OrganismState }) {
             <span style={{ color: 'var(--px-muted)', fontSize: 11, marginLeft: 6, fontStyle: 'italic' }}>
               {zodiacFlavor(org.zodiac)}
             </span>
+            <div style={{ color: 'var(--px-muted)', fontSize: 11 }}>{signEffect(org.zodiac)}</div>
           </div>
         </>
       )}

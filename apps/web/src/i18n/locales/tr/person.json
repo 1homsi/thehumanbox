@@ -90,7 +90,9 @@
     "angry": "öfkeli",
     "joyful": "neşeli",
     "content": "memnun",
-    "calm": "sakin"
+    "calm": "sakin",
+    "downcast": "keyifsiz",
+    "lonely": "yalnız"
   },
   "vitals": {
     "energy": "enerji",
@@ -318,7 +320,9 @@
     "religion": "DİN",
     "piety": "dindarlık",
     "diseases": "HASTALIKLAR",
-    "sickSince": "t{tick} tarihinden beri {kind} hastalığına yakalanmış"
+    "sickSince": "t{tick} tarihinden beri {kind} hastalığına yakalanmış",
+    "immune": "Şimdilik bağışık: {diseases}",
+    "immuneTip": "Bunu geçirdiler ve bir süre yeniden yakalanamazlar"
   },
   "format": {
     "days": {
@@ -414,5 +418,38 @@
       "talks": "Neler konuştuğunu oku",
       "life": "Tüm hayatını oku"
     }
+  },
+  "mourns": {
+    "title": "YASINI TUTUYOR",
+    "tip": "Hâlâ intikam arayabilir. Bir yılda, bir antlaşmayla ya da ödemeyle geçer.",
+    "byPerson": "{dead}, öldüren: {killer} ({tribe})",
+    "byTribe": "{dead}, öldüren: {tribe}"
+  },
+  "insights": {
+    "title": "BİLDİKLERİ",
+    "tip": "Deneyerek, başkalarını izleyerek ya da gün sonunda aileden duyarak öğrenildi. İşini buna göre planlar, artık doğru olmayanı bırakır.",
+    "goesWell": "{work}: {when} iyi gider",
+    "goesBadly": "{work}: {when} kötü gider",
+    "taught": "anlatan: {name}",
+    "watched": "izlenen: {name}",
+    "slept": "uykuda aklına geldi",
+    "tried": "kendi buldu",
+    "when": {
+      "morning": "sabahları",
+      "afternoon": "öğleden sonra",
+      "rain": "yağmurda",
+      "abundance": "yazın",
+      "decline": "sonbaharda",
+      "scarcity": "kışın",
+      "recovery": "ilkbaharda"
+    }
+  },
+  "knack": {
+    "cold": "soğuğu daha az hisseder",
+    "night": "geceleri daha uzağı görür",
+    "looks": "eş arayanların gözüne çarpar",
+    "discovery": "yeni keşifler",
+    "standing": "lider olarak itibar",
+    "pay": "kazanç"
   }
 }

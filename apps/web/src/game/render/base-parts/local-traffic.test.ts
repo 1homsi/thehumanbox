@@ -11,10 +11,21 @@ it('moves cars on completed local asphalt with no trade deal or lens, stopping a
     kind: 'road',
     grade: 2,
     owner: 'oak',
+    from_town: 1,
     complete: true,
     path: [10, 8, 11, 8, 12, 8, 13, 8, 14, 8, 15, 8],
   }
-  const world = { grid, net_edges: [edge], lineage_eras: { oak: 'modern' } } as unknown as WorldState
+  const world = {
+    grid,
+    net_edges: [edge],
+    lineage_eras: { oak: 'modern' },
+    day_progress: 0.5,
+    organisms: [{ alive: true, home_x: 4, home_y: 2 }],
+    buildings: [
+      { town: 1, kind: 'apartment', x: 3, y: 2 },
+      { town: 1, kind: 'factory' },
+    ],
+  } as unknown as WorldState
   const fillRect = vi.fn()
   const draw = (time: number) => {
     fillRect.mockClear()
@@ -30,6 +41,13 @@ it('moves cars on completed local asphalt with no trade deal or lens, stopping a
   const x = draw(0)
   expect(x).toBeDefined()
   expect(draw(500)).not.toEqual(x)
+  // Nobody drives at night, or to a town with no work.
+  world.day_progress = 0.95
+  expect(draw(500)).toBeUndefined()
+  world.day_progress = 0.5
+  world.buildings![1]!.ruined = true
+  expect(draw(500)).toBeUndefined()
+  world.buildings![1]!.ruined = false
   edge.complete = false
   expect(draw(500)).toBeUndefined()
   edge.complete = true

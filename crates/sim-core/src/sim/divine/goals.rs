@@ -96,7 +96,9 @@ impl GoalBook {
         vec![
             GoalStatus {
                 id: "keep_three_tribes",
-                title: format!("Keep {TRIBES_NEEDED} tribes alive for {SURVIVAL_YEARS} years"),
+                title: format!(
+                    "Keep {TRIBES_NEEDED} tribes of {MIN_TRIBE} or more alive for {SURVIVAL_YEARS} years in a row"
+                ),
                 progress: self.tribe_years.min(SURVIVAL_YEARS),
                 target: SURVIVAL_YEARS,
                 done: self.survival_done_tick.is_some(),

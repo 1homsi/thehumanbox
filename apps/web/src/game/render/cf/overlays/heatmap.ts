@@ -11,6 +11,8 @@ const MOOD_SCORE: Record<string, number> = {
   joyful: 1,
   content: 0.5,
   calm: 0.2,
+  lonely: -0.4,
+  downcast: -0.7,
   hungry: -0.5,
   thirsty: -0.5,
   afraid: -0.7,

@@ -85,7 +85,7 @@ registry! {
     "sunshine" => Sunshine { x, y, radius } => cmd_sunshine(x, y, radius);
     "inspire" => Inspire { x, y, radius } => cmd_inspire(x, y, radius);
     "earthquake" => Earthquake { x, y, radius } => cmd_earthquake(x, y, radius);
-    "war" => War { x, y } => cmd_war(x, y);
+    "war" => War { x, y, foe } => cmd_war(x, y, foe);
     "peace" => Peace { x, y } => cmd_peace(x, y);
     "meteor" => Meteor { x, y, radius } => cmd_meteor(x, y, radius);
     "harvest" => Harvest { x, y, radius } => cmd_harvest(x, y, radius);

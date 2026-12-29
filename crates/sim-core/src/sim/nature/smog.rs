@@ -39,6 +39,8 @@ const MAX_FOULED: usize = 6000;
 pub(crate) const LOOKS_FOUL: f32 = 0.2;
 /// The infection a drink of the foulest water leaves in someone with no resilience.
 const FOUL_DOSE: f32 = 0.7;
+/// Tiles from which people fetch clean water at their tribe's water tower or reservoir.
+const WATERWORKS_REACH: i32 = 30;
 /// Chance a day that a fish in the foulest water dies.
 const FISH_TOLL: f32 = 0.2;
 /// Chance a day that a kept animal watered at the foulest water dies.
@@ -248,11 +250,23 @@ pub(crate) trait Pollution: World {
         }
     }
 
+    /// Whether a water tower or reservoir of their own people's stands near enough to draw clean water from.
+    fn has_waterworks(&self, idx: usize) -> bool {
+        let o = &self.people()[idx];
+        let (tribe, x, y) = (o.lineage_id(), o.x() as i32, o.y() as i32);
+        self.buildings().iter().any(|b| {
+            b.kind() == BuildingKind::Waterworks
+                && b.operational()
+                && b.owner() == Some(tribe)
+                && (b.x() - x).abs().max((b.y() - y).abs()) <= WATERWORKS_REACH
+        })
+    }
+
     /// Someone drinks at (x, y). Foul water makes them ill; a second mouthful of it makes them no worse
     /// than the first. True when the water was foul.
     fn drink_foul_water(&mut self, idx: usize, x: i32, y: i32) -> bool {
         let foul = self.state().waters.foulness(x, y);
-        if foul <= LOOKS_FOUL {
+        if foul <= LOOKS_FOUL || self.has_waterworks(idx) {
             return false;
         }
         let now = self.now();

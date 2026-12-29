@@ -505,7 +505,8 @@
       "skill": "beceri",
       "specialty": "uzmanlık",
       "trauma": "travma",
-      "witnessed": "tanık olundu"
+      "witnessed": "tanık olundu",
+      "insight": "kavrayış"
     }
   },
   "conversations": {

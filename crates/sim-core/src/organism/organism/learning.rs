@@ -1,5 +1,12 @@
 use super::*;
 
+/// A surprise this large doubles how much is learned from it.
+const STARTLING: f32 = 0.3;
+/// How much of a lesson goes to the general row once it holds something about that action.
+const GENERAL_SHARE: f32 = 0.35;
+const WATCHING_RATE: f32 = 0.08;
+const REPLAY_RATE: f32 = 0.15;
+
 impl Organism {
     pub fn learn(&mut self, perception: &str, action: usize, reward: f32, next_perception: &str) {
         self.learn_with_available_actions(perception, action, reward, next_perception, None);
@@ -60,7 +67,7 @@ impl Organism {
         best_next: f32,
         action_succeeded: Option<bool>,
         terminal: bool,
-    ) {
+    ) -> f32 {
         let alpha = (0.08 + self.traits.memory_strength.clamp(0.0, 1.0) * 0.14).clamp(0.08, 0.22);
         let gamma = (0.82 + self.traits.curiosity.clamp(0.0, 1.0) * 0.12).clamp(0.82, 0.94);
         let action_u16 = action as u16;
@@ -99,11 +106,22 @@ impl Organism {
             observed_reward
         };
 
-        let old = self
-            .q_table
-            .get(perception)
-            .map_or(0.0, |row| row.get_q(action_u16));
+        // The first time something is done in just this situation, what they know of situations like it is the
+        // best guess to start from, not nothing at all.
+        let general_key = generalization_key(perception);
+        let general = general_key.as_ref().and_then(|key| self.q_table.get(key));
+        let expected = general.and_then(|row| {
+            row.iter()
+                .find(|&&(known, _)| known == action_u16)
+                .map(|&(_, value)| value)
+        });
+        let old = match self.q_table.get(perception) {
+            Some(row) if !first_attempt => row.get_q(action_u16),
+            _ => expected.unwrap_or(0.0),
+        };
         let td_error = effective_reward + gamma * best_next - old;
+        // What comes as a surprise is learned from the most.
+        let alpha = (alpha * (1.0 + (td_error.abs() / STARTLING).min(1.0))).min(0.45);
         if let Some(row) = self.q_table.get_mut(perception) {
             row.set_q(action_u16, old + alpha * td_error);
         } else {
@@ -115,11 +133,11 @@ impl Organism {
         // Share experience between similar perceptions. These coarse rows use
         // the existing sparse table and save format, and learn more slowly
         // than the exact row so contradictory situations can remain distinct.
-        if let Some(key) = generalization_key(perception) {
-            let row = self.q_table.entry(key).or_default();
-            let prior = row.get_q(action_u16);
+        // The first word on something weighs more: there is nothing yet to unlearn.
+        if let Some(key) = general_key {
             let target = effective_reward + gamma * best_next;
-            row.set_q(action_u16, prior + alpha * 0.25 * (target - prior));
+            let share = if expected.is_some() { GENERAL_SHARE } else { 1.0 };
+            self.nudge_general(key, action_u16, target, alpha * share);
         }
 
         // Replacing traces: each state/action receives the error only for its
@@ -146,5 +164,56 @@ impl Organism {
             }
             self.learning_trace.push((perception.to_string(), action_u16));
         }
+        td_error
+    }
+
+    /// Moves what they make of `action` in situations like `key` towards `target`.
+    fn nudge_general(&mut self, key: String, action: u16, target: f32, rate: f32) {
+        let row = self.q_table.entry(key).or_default();
+        let prior = row.get_q(action);
+        row.set_q(action, prior + rate * (target - prior));
+    }
+
+    /// Learns from how it went for someone else in a situation like one they may meet themselves.
+    pub fn learn_by_watching(&mut self, perception: &str, action: usize, outcome: f32) {
+        if let (Some(key), Ok(action)) = (generalization_key(perception), u16::try_from(action)) {
+            self.nudge_general(key, action, outcome, WATCHING_RATE);
+        }
+    }
+
+    /// Goes over the day's surprises again in the night, so each teaches more than it did in passing. Returns what
+    /// they wake up knowing that they did not know before.
+    pub fn sleep_on_it(&mut self, tick: u64) -> Option<String> {
+        use crate::organism::insight::{Doing, How, When};
+        let mut woke_knowing = None;
+        for m in self.insights.take_day() {
+            if let Some(key) = generalization_key(&m.perception) {
+                self.nudge_general(key, m.action, m.outcome, REPLAY_RATE);
+            }
+            let (Some(need), Some(doing)) = (When::of(&m.perception), Doing::of(usize::from(m.action)))
+            else {
+                continue;
+            };
+            if !doing.bears_on(need) {
+                continue;
+            }
+            let idea = self
+                .insights
+                .feel(need, doing, m.advantage, 1.0, tick, How::Slept, "");
+            if let Some(idea) = idea {
+                woke_knowing.get_or_insert(idea.told());
+            }
+        }
+        woke_knowing
+    }
+
+    /// A new insight shows on their face and in their thoughts, and in the story of their life when it is their first
+    /// or `new` to their people. The story is short, and the rest of what they know is on their card.
+    pub(crate) fn take_in(&mut self, told: &str, new: bool, tick: u64) {
+        self.joy_ticks = (self.joy_ticks + 60).min(1200);
+        if new || self.insights.known().len() == 1 {
+            self.log_life(tick, "insight", told.to_string());
+        }
+        self.think(&format!("now I know: {told}"), tick);
     }
 }

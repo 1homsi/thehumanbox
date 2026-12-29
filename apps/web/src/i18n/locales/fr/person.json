@@ -90,7 +90,9 @@
     "angry": "colère",
     "joyful": "joie",
     "content": "contentement",
-    "calm": "calme"
+    "calm": "calme",
+    "downcast": "le moral bas",
+    "lonely": "souffre de solitude"
   },
   "vitals": {
     "energy": "énergie",
@@ -318,7 +320,9 @@
     "religion": "RELIGION",
     "piety": "piété",
     "diseases": "MALADIES",
-    "sickSince": "Malade de {kind} depuis t{tick}"
+    "sickSince": "Malade de {kind} depuis t{tick}",
+    "immune": "À l'abri pour l'instant de : {diseases}",
+    "immuneTip": "Déjà eu, impossible de l'attraper à nouveau pendant un temps"
   },
   "format": {
     "days": {
@@ -415,5 +419,38 @@
       "talks": "Lire ses conversations",
       "life": "Lire toute sa vie"
     }
+  },
+  "mourns": {
+    "title": "PLEURE",
+    "tip": "Une vengeance reste possible. Cela passe en un an, ou avec un traité ou un paiement.",
+    "byPerson": "{dead}, mort de la main de {killer} ({tribe})",
+    "byTribe": "{dead}, mort de la main de {tribe}"
+  },
+  "insights": {
+    "title": "CE QU'ON SAIT",
+    "tip": "Découvert en essayant, en observant les autres ou entendu en famille le soir. Le travail s'organise d'après cela, et ce qui cesse d'être vrai est abandonné.",
+    "goesWell": "{work} : va bien {when}",
+    "goesBadly": "{work} : va mal {when}",
+    "taught": "appris de {name}",
+    "watched": "en observant {name}",
+    "slept": "la nuit a porté conseil",
+    "tried": "découvert sans aide",
+    "when": {
+      "morning": "le matin",
+      "afternoon": "l'après-midi",
+      "rain": "sous la pluie",
+      "abundance": "en été",
+      "decline": "en automne",
+      "scarcity": "en hiver",
+      "recovery": "au printemps"
+    }
+  },
+  "knack": {
+    "cold": "craint moins le froid",
+    "night": "voit plus loin la nuit",
+    "looks": "attire le regard de qui cherche l'amour",
+    "discovery": "nouvelles découvertes",
+    "standing": "prestige de chef",
+    "pay": "salaire"
   }
 }

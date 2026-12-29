@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import type { ReactNode } from 'react'
 import { kinLinks, type KinLink } from '../../../game/model/kin-links'
+import { tagEffect } from '../../../game/model/knacks'
 import { isChief } from '../../../game/model/leadership'
 import { lifeStory } from '../../../game/model/life-story'
 import { familySentence } from '../../../game/model/family-lines'
@@ -116,7 +117,8 @@ export function NeedsSection({ org, nerd }: { org: OrganismState; nerd: boolean 
 export function PersonalitySection({ org }: { org: OrganismState }) {
   const traits = standoutTraits(org.traits, 4)
   const born = [...(org.personality ?? []), ...(org.attributes ?? [])]
-  const all = [...new Set(born)]
+  // Milestones are kept as tags too ("milestone:adult"); the story tells those.
+  const all = [...new Set(born)].filter((word) => !word.includes(':'))
   if (traits.length === 0 && !org.aspiration && all.length === 0) return null
   return (
     <SheetSection title={t('person.sheet.personality')}>
@@ -138,11 +140,20 @@ export function PersonalitySection({ org }: { org: OrganismState }) {
         <details className="person-fold">
           <summary>{t('person.sheet.allTraits')}</summary>
           <div className="person-chips">
-            {all.map((word) => (
-              <span key={word} className="person-trait quiet">
-                {word}
-              </span>
-            ))}
+            {all.map((word) => {
+              const effect = tagEffect(word)
+              if (!effect)
+                return (
+                  <span key={word} className="person-trait quiet">
+                    {word}
+                  </span>
+                )
+              return (
+                <Tooltip key={word} tip={effect}>
+                  <span className="person-trait">{word}</span>
+                </Tooltip>
+              )
+            })}
           </div>
         </details>
       )}

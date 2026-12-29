@@ -90,7 +90,9 @@
     "angry": "wütend",
     "joyful": "fröhlich",
     "content": "zufrieden",
-    "calm": "ruhig"
+    "calm": "ruhig",
+    "downcast": "niedergeschlagen",
+    "lonely": "einsam"
   },
   "vitals": {
     "energy": "Energie",
@@ -318,7 +320,9 @@
     "religion": "RELIGION",
     "piety": "Frömmigkeit",
     "diseases": "KRANKHEITEN",
-    "sickSince": "Krank mit {kind} seit t{tick}"
+    "sickSince": "Krank mit {kind} seit t{tick}",
+    "immune": "Vorerst geschützt vor: {diseases}",
+    "immuneTip": "Sie hatten es schon und können es eine Weile nicht wieder bekommen"
   },
   "format": {
     "days": {
@@ -415,5 +419,38 @@
       "talks": "Lesen, worüber sie gesprochen haben",
       "life": "Ihr ganzes Leben lesen"
     }
+  },
+  "mourns": {
+    "title": "TRAUERT UM",
+    "tip": "Rache ist noch möglich. Das vergeht nach einem Jahr, durch einen Vertrag oder eine Zahlung.",
+    "byPerson": "{dead}, getötet von {killer} ({tribe})",
+    "byTribe": "{dead}, getötet durch {tribe}"
+  },
+  "insights": {
+    "title": "WAS SIE WISSEN",
+    "tip": "Herausgefunden durch Ausprobieren, durch Zusehen oder abends von der Familie gehört. Danach richtet sich die Arbeit, und was nicht mehr stimmt, wird aufgegeben.",
+    "goesWell": "{work}: läuft gut {when}",
+    "goesBadly": "{work}: läuft schlecht {when}",
+    "taught": "gehört von {name}",
+    "watched": "beim Zusehen bei {name}",
+    "slept": "darüber geschlafen",
+    "tried": "selbst herausgefunden",
+    "when": {
+      "morning": "am Morgen",
+      "afternoon": "am Nachmittag",
+      "rain": "bei Regen",
+      "abundance": "im Sommer",
+      "decline": "im Herbst",
+      "scarcity": "im Winter",
+      "recovery": "im Frühling"
+    }
+  },
+  "knack": {
+    "cold": "spürt die Kälte weniger",
+    "night": "sieht nachts weiter",
+    "looks": "fällt Partnersuchenden zuerst auf",
+    "discovery": "neue Entdeckungen",
+    "standing": "Ansehen als Anführer",
+    "pay": "Lohn"
   }
 }

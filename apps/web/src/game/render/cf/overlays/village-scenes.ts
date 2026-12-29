@@ -105,7 +105,7 @@ export class VillageScenes {
         (house.damage ?? 0) < 0.5 &&
         (house.construction_progress ?? house.condition ?? 1) >= 1
       ) {
-        if (evening && (house.kind === 'restaurant' || house.kind === 'cafe')) {
+        if (evening && !house.supper_closed && (house.kind === 'restaurant' || house.kind === 'cafe')) {
           dot(x - 6, y - 3, '#553029', 12, 4)
           dot(x - 6, y - 3, '#c08249', 12, 1)
           for (const dx of [-3, 3]) {
@@ -187,6 +187,21 @@ export class VillageScenes {
         dot(x, y - 11, '#ffe181', 1, 2)
         dot(x + 3, y - 3, '#48424c', 4, 4)
         dot(x + 3, y - 3, '#77c8e3', 4, 1)
+      } else if (thought.startsWith('now I know:')) {
+        // It has just dawned on them: a small light over the head, with rays that blink.
+        const h = y - 17
+        dot(x - 1, h, '#ffe27a', 3, 3)
+        dot(x, h, '#fff8d2', 1, 2)
+        dot(x - 1, h + 3, '#8a7350', 3, 1)
+        if (phase % 2) {
+          dot(x - 4, h + 1, '#ffd44f', 2, 1)
+          dot(x + 3, h + 1, '#ffd44f', 2, 1)
+          dot(x, h - 3, '#ffd44f', 1, 2)
+        }
+      } else if (thought.startsWith('showing ') && thought.endsWith(' what I know')) {
+        dot(x + 4, y - 9, '#f8ebcc', 7, 4)
+        dot(x + 4, y - 5, '#f8ebcc', 2, 1)
+        for (let i = 0; i <= phase % 3; i++) dot(x + 5 + i * 2, y - 7, '#8a6a3a', 1, 1)
       } else if (thought === 'answering a call for help' || thought === 'helping a frightened neighbor') {
         dot(x - 3, y - 10, '#203451', 7, 2)
         dot(x - 2, y - 12, '#42699b', 5, 2)

@@ -158,13 +158,26 @@ fn seeded_reproduction(slots_used: usize, limit: usize, family: usize) {
     // identical across platforms).
     // Covers both genetic inheritance and the father's innate attributes,
     // and guards against changing subsequent random decisions.
+    // The sign and nature they were born with then lean what they inherited.
+    let mut born = test_organism("born", Sex::Female, true, &mut StdRng::seed_from_u64(1));
+    born.zodiac = child.zodiac.clone();
+    born.attributes = child.attributes.clone();
+    born.traits = Traits {
+        curiosity: 0.5063064,
+        aggression: 0.5182168,
+        fear: 0.54495406,
+        memory_strength: 0.40637338,
+        social_tendency: 0.8231731,
+        resilience: 0.5024683,
+    };
+    crate::organism::attributes::shape_by_birth(&mut born);
     for (actual, expected) in [
-        (child.traits.curiosity, 0.5063064),
-        (child.traits.aggression, 0.5182168),
-        (child.traits.fear, 0.54495406),
-        (child.traits.memory_strength, 0.40637338),
-        (child.traits.social_tendency, 0.8231731),
-        (child.traits.resilience, 0.5024683),
+        (child.traits.curiosity, born.traits.curiosity),
+        (child.traits.aggression, born.traits.aggression),
+        (child.traits.fear, born.traits.fear),
+        (child.traits.memory_strength, born.traits.memory_strength),
+        (child.traits.social_tendency, born.traits.social_tendency),
+        (child.traits.resilience, born.traits.resilience),
     ] {
         assert!((actual - expected).abs() < 1e-6);
     }

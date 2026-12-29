@@ -46,6 +46,8 @@ export interface PeopleLabelSource {
    * the people themselves.
    */
   labelFlags?: ArrayLike<number>
+  /** The people wearing a crown (see `isChief`). */
+  chiefs?: ReadonlySet<string>
   /** `org.x` and `org.y` of each slot, in tiles (what the window test and the crowd thinning read). */
   tileX?: ArrayLike<number>
   tileY?: ArrayLike<number>

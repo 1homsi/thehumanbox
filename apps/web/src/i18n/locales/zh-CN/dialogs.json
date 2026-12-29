@@ -505,7 +505,8 @@
       "skill": "技能",
       "specialty": "专长",
       "trauma": "创伤",
-      "witnessed": "目睹"
+      "witnessed": "目睹",
+      "insight": "领悟"
     }
   },
   "conversations": {

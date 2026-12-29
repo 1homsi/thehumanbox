@@ -27,6 +27,7 @@ pub mod utils;
 pub mod war;
 pub mod wildlife;
 pub mod wire;
+pub mod world_ways;
 
 // Storage keeps its old paths (sim::persistence, sim::serialize).
 pub use storage::{persistence, serialize};

@@ -1,8 +1,15 @@
 import { SPRITE_HIDDEN, type SpriteLayer } from 'xipjs'
-import { isFloatingKind, type OrganismState, type Building, type VehicleInfo } from '../../../../shared/types'
+import {
+  isFloatingKind,
+  type OrganismState,
+  type Building,
+  type VehicleInfo,
+  type WorldState,
+} from '../../../../shared/types'
 import type { ViewFlags } from '../../../../state/store'
 import { lineageColor } from '../../../../shared/constants'
 import { THOUGHT_COLORS, TILE } from '../../../model/palette'
+import { isChief } from '../../../model/leadership'
 import { orgVariant } from '../../../model/org-variant'
 import { orgAnimPhase, pickToolEmoji } from '../../draw-helpers'
 import {
@@ -113,6 +120,8 @@ export interface PeopleFrameInput {
   buildings?: readonly Building[]
   vehicles: readonly VehicleInfo[]
   lineageEras: Record<string, string>
+  /** Who heads each tribe: a council shares the rule, but only its head wears the crown. */
+  governments?: WorldState['governments']
   ruinedTiles: ReadonlySet<string>
   ox: number
   oy: number
@@ -212,6 +221,8 @@ export class PeopleSprites {
   hidden = new Uint8Array(0)
   /** `LABEL_*` bits of each slot, worked out once per rebuild for the label painter. */
   labelFlags = new Uint8Array(0)
+  /** The people wearing a crown. */
+  readonly chiefs = new Set<string>()
   private motion = new MotionStore()
   private oldMotion = new MotionStore()
   private gait = new GaitStore()
@@ -400,6 +411,7 @@ export class PeopleSprites {
     const crowded = alive > 400
     const crew = crewPositions(input.buildings ?? [])
     this.platforms.clear()
+    this.chiefs.clear()
     const boats = new Map<string, VehicleInfo>()
     const seats = new Map<string, number>()
     for (const v of input.vehicles) {
@@ -650,7 +662,8 @@ export class PeopleSprites {
         }
       }
 
-      if (org.is_leader) {
+      if (isChief(org, input.governments)) {
+        this.chiefs.add(id)
         const top = headTop - 2
         for (const [dx, dy, w, h] of CROWN_RECTS)
           over.push(j, dx, top + dy, w, h, 0, 0, withAlpha(CROWN, fa), ATTACHED_UNTEXTURED | ATTACHED_SNAP)

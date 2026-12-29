@@ -236,6 +236,8 @@ mod wasm_facade {
                 .and_then(|org| {
                     let mut detail = org.to_detail_json();
                     detail.family_words = crate::organism::family_words::family_words(org, organisms);
+                    detail.mourns = self.inner.mourned_by(org.id);
+                    detail.immune_to = org.sickness.immune_now(self.inner.tick_count);
                     serde_json::to_string(&detail).ok()
                 })
                 .unwrap_or_default()

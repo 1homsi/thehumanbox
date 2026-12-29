@@ -90,7 +90,9 @@
     "angry": "怒り",
     "joyful": "喜び",
     "content": "満足",
-    "calm": "穏やか"
+    "calm": "穏やか",
+    "downcast": "落ち込んでいる",
+    "lonely": "孤独"
   },
   "vitals": {
     "energy": "エネルギー",
@@ -318,7 +320,9 @@
     "religion": "宗教",
     "piety": "信心",
     "diseases": "病気",
-    "sickSince": "t{tick}から{kind}にかかっている"
+    "sickSince": "t{tick}から{kind}にかかっている",
+    "immune": "今はかからない病気: {diseases}",
+    "immuneTip": "一度かかったので、しばらくは再びかからない"
   },
   "format": {
     "days": {
@@ -414,5 +418,38 @@
       "talks": "話した内容を読む",
       "life": "生涯をすべて読む"
     }
+  },
+  "mourns": {
+    "title": "悼む相手",
+    "tip": "まだ復讐を望むかもしれません。一年経つか、条約や償いで収まります。",
+    "byPerson": "{dead}（{tribe}の{killer}に殺された）",
+    "byTribe": "{dead}（{tribe}に殺された）"
+  },
+  "insights": {
+    "title": "知っていること",
+    "tip": "自分で試したり、他人の様子を見たり、一日の終わりに家族から聞いたりして知ったこと。それをもとに仕事を選び、当てはまらなくなれば捨てます。",
+    "goesWell": "{work}は{when}うまくいく",
+    "goesBadly": "{work}は{when}うまくいかない",
+    "taught": "{name}から聞いた",
+    "watched": "{name}を見て知った",
+    "slept": "一晩寝て気づいた",
+    "tried": "自分で見つけた",
+    "when": {
+      "morning": "朝に",
+      "afternoon": "午後に",
+      "rain": "雨の日に",
+      "abundance": "夏に",
+      "decline": "秋に",
+      "scarcity": "冬に",
+      "recovery": "春に"
+    }
+  },
+  "knack": {
+    "cold": "寒さを感じにくい",
+    "night": "夜でも遠くまで見える",
+    "looks": "相手を探す人の目に留まりやすい",
+    "discovery": "新しい発見",
+    "standing": "指導者としての信望",
+    "pay": "稼ぎ"
   }
 }

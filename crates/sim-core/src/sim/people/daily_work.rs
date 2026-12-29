@@ -15,6 +15,7 @@
 
 use super::age_stage::AgeStage;
 use crate::organism::gear::Gear;
+use crate::organism::insight::When;
 use crate::organism::skills::Skill;
 use crate::sim::cosmos::DAY_LENGTH;
 use crate::sim::people::family_outings::set_outing_target;
@@ -240,8 +241,20 @@ fn work_spot(world: &impl World, idx: usize, skill: Skill, from: (i32, i32)) -> 
 }
 
 /// How much `idx` wants to do `skill` today: skill, liking, and need.
-fn work_score(world: &impl World, idx: usize, skill: Skill, food_short: bool, role: Option<Skill>) -> f32 {
+fn work_score(
+    world: &impl World,
+    idx: usize,
+    skill: Skill,
+    food_short: bool,
+    role: Option<Skill>,
+    now: &[When],
+) -> f32 {
     let o = &world.people()[idx];
+    let mut timing = o.insights.work_pull(skill, now);
+    if food_short && matches!(skill, Skill::Fishing | Skill::Foraging | Skill::Hunting) {
+        // The hungry do not wait for a better season.
+        timing = timing.max(0.0);
+    }
     let need = match skill {
         Skill::Fishing | Skill::Foraging | Skill::Hunting if food_short => 0.3,
         Skill::Quarrying if o.fetch_stone_until > world.now() => 0.3,
@@ -272,6 +285,8 @@ fn work_score(world: &impl World, idx: usize, skill: Skill, food_short: bool, ro
         + need
         + tradition
         + known_place
+        // What they believe about this hour, this weather and this season.
+        + timing
 }
 
 /// Whether `idx` is free and fit for a stint of work.
@@ -347,9 +362,10 @@ pub(crate) fn assign_daily_work(world: &mut impl World, idx: usize) {
         || world.people()[idx].energy < 0.75
         || laying_by;
     let role = world.town_skill(idx);
+    let now = world.work_circumstances();
     let mut ranked: Vec<(Skill, f32)> = WORK
         .into_iter()
-        .map(|s| (s, work_score(world, idx, s, food_short, role)))
+        .map(|s| (s, work_score(world, idx, s, food_short, role, &now)))
         .collect();
     ranked.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
     for (skill, _) in ranked {

@@ -4,7 +4,10 @@
 //! A handler records its result with `Simulation::report`. Handlers that do not
 //! report get the generic `applied` or `failed` code.
 
-use super::{Command, Simulation, MAX_BRUSH_RADIUS, MAX_BRUSH_REACH};
+use super::{
+    Command, Simulation, BLIGHT_MAX_REACH, COLD_MAX_REACH, FLOOD_MAX_REACH, FRENZY_MAX_REACH,
+    POISON_MAX_REACH, STARFALL_MAX_REACH,
+};
 
 pub(crate) use crate::sim::divine::Report;
 /// The result of one command, as the client receives it.
@@ -89,13 +92,13 @@ fn disaster_area(cmd: &Command) -> Option<Option<(f32, f32, f32)>> {
     let at = |x: f32, y: f32, r: f32| Some(Some((x, y, r.max(1.0))));
     match *cmd {
         Command::Hail { x, y, radius } => at(x as f32, y as f32, radius.clamp(2, 24) as f32),
-        Command::Freeze { x, y, radius } => at(x as f32, y as f32, or(radius, 4, MAX_BRUSH_RADIUS)),
+        Command::Freeze { x, y, radius } => at(x as f32, y as f32, or(radius, 4, COLD_MAX_REACH)),
         Command::Ignite { x, y, radius } => at(x as f32, y as f32, radius.clamp(1, 21) as f32),
         Command::Earthquake { x, y, radius } => at(x as f32, y as f32, or(radius, 5, 16)),
         Command::Meteor { x, y, radius } => at(x as f32, y as f32, or(radius, 4, 12)),
-        Command::Blight { x, y, radius } => at(x as f32, y as f32, or(radius, 5, MAX_BRUSH_RADIUS)),
-        Command::Flood { x, y, radius } => at(x as f32, y as f32, or(radius, 4, MAX_BRUSH_RADIUS)),
-        Command::Blizzard { x, y, radius } => at(x as f32, y as f32, or(radius, 6, MAX_BRUSH_RADIUS)),
+        Command::Blight { x, y, radius } => at(x as f32, y as f32, or(radius, 5, BLIGHT_MAX_REACH)),
+        Command::Flood { x, y, radius } => at(x as f32, y as f32, or(radius, 4, FLOOD_MAX_REACH)),
+        Command::Blizzard { x, y, radius } => at(x as f32, y as f32, or(radius, 6, COLD_MAX_REACH)),
         Command::Volcano { x, y, radius } => at(x as f32, y as f32, or(radius, 6, 12)),
         Command::Tornado { x, y, radius } => at(x as f32, y as f32, radius.clamp(4, 24) as f32),
         // Placeholder: the wave rises at the nearest sea, which `disaster_before` finds on the map.
@@ -107,9 +110,9 @@ fn disaster_area(cmd: &Command) -> Option<Option<(f32, f32, f32)>> {
         Command::Locusts { x, y, radius } => at(x as f32, y as f32, radius.clamp(6, 30) as f32),
         Command::Wildfire { x, y, radius } => at(x as f32, y as f32, radius.clamp(4, 20) as f32),
         Command::Smite { x, y, radius } | Command::Thunder { x, y, radius } => at(x, y, radius),
-        Command::Poison { x, y, radius } => at(x, y, orf(radius, 3.0, MAX_BRUSH_REACH)),
-        Command::Frenzy { x, y, radius } => at(x, y, orf(radius, 4.0, MAX_BRUSH_REACH)),
-        Command::MeteorShower { x, y, radius } => at(x, y, orf(radius, 10.0, MAX_BRUSH_REACH)),
+        Command::Poison { x, y, radius } => at(x, y, orf(radius, 3.0, POISON_MAX_REACH)),
+        Command::Frenzy { x, y, radius } => at(x, y, orf(radius, 4.0, FRENZY_MAX_REACH)),
+        Command::MeteorShower { x, y, radius } => at(x, y, orf(radius, 10.0, STARFALL_MAX_REACH)),
         Command::Nuke { x, y, radius } => at(
             x as f32,
             y as f32,

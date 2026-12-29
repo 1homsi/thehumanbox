@@ -246,7 +246,11 @@ impl AnimalKind {
     pub fn predator(self) -> bool {
         matches!(
             self,
-            AnimalKind::Wolf | AnimalKind::Bear | AnimalKind::Crocodile | AnimalKind::Lion
+            AnimalKind::Wolf
+                | AnimalKind::Bear
+                | AnimalKind::PolarBear
+                | AnimalKind::Crocodile
+                | AnimalKind::Lion
         )
     }
     /// Summoned creatures that hunt people whether or not they are hungry.

@@ -50,6 +50,8 @@ export const MOODS = [
   'hungry',
   'thirsty',
   'angry',
+  'downcast',
+  'lonely',
   'joyful',
   'content',
   'calm',

@@ -49,6 +49,8 @@ pub(crate) enum SiteKind {
 pub(crate) trait Site {
     fn operational(&self) -> bool;
     fn kind(&self) -> SiteKind;
+    /// Whether it makes electricity.
+    fn makes_power(&self) -> bool;
     fn owner(&self) -> Option<&str>;
     fn position(&self) -> (i32, i32);
 }

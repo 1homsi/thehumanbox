@@ -86,6 +86,17 @@ impl War {
     pub(crate) fn remove_forts(&mut self, removed: impl Fn((i32, i32)) -> bool) {
         self.field_fortifications.retain(|f| !removed((f.x, f.y)));
     }
+    /// Stops every battle still being fought between the two, with nobody the winner.
+    pub(super) fn call_off_battles(&mut self, a: &str, b: &str, now: u64) {
+        let fights = |side: &[String], who: &str| side.iter().any(|l| l == who);
+        for battle in self.battles.iter_mut().filter(|x| x.ended_tick.is_none()) {
+            let (att, def) = (&battle.attackers, &battle.defenders);
+            if (fights(att, a) && fights(def, b)) || (fights(att, b) && fights(def, a)) {
+                battle.ended_tick = Some(now);
+                battle.outcome = Some(super::warfare::BattleOutcome::Stalemate);
+            }
+        }
+    }
     #[cfg(test)]
     pub(crate) fn replace_treaties(&mut self, treaties: Vec<Treaty>) {
         self.treaties = treaties;

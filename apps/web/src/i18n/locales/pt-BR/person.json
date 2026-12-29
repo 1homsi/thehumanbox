@@ -90,7 +90,9 @@
     "angry": "com raiva",
     "joyful": "alegre",
     "content": "bem",
-    "calm": "em paz"
+    "calm": "em paz",
+    "downcast": "com o ânimo baixo",
+    "lonely": "sente solidão"
   },
   "vitals": {
     "energy": "energia",
@@ -318,7 +320,9 @@
     "religion": "RELIGIÃO",
     "piety": "devoção",
     "diseases": "DOENÇAS",
-    "sickSince": "Doente de {kind} desde t{tick}"
+    "sickSince": "Doente de {kind} desde t{tick}",
+    "immune": "Por enquanto a salvo de: {diseases}",
+    "immuneTip": "Já tiveram e não podem pegar de novo por um tempo"
   },
   "format": {
     "days": {
@@ -415,5 +419,38 @@
       "talks": "Ler sobre o que conversou",
       "life": "Ler a vida inteira"
     }
+  },
+  "mourns": {
+    "title": "CHORA POR",
+    "tip": "Ainda pode buscar vingança. Passa em um ano, ou com um tratado ou pagamento.",
+    "byPerson": "{dead}, pelas mãos de {killer} ({tribe})",
+    "byTribe": "{dead}, pelas mãos de {tribe}"
+  },
+  "insights": {
+    "title": "O QUE SABE",
+    "tip": "Descoberto tentando, vendo como foi para os outros ou ouvido da família no fim do dia. Planeja o trabalho por isso e abandona o que deixa de ser verdade.",
+    "goesWell": "{work}: vai bem {when}",
+    "goesBadly": "{work}: vai mal {when}",
+    "taught": "ouviu de {name}",
+    "watched": "observando {name}",
+    "slept": "a noite trouxe a resposta",
+    "tried": "descobriu por conta própria",
+    "when": {
+      "morning": "de manhã",
+      "afternoon": "à tarde",
+      "rain": "na chuva",
+      "abundance": "no verão",
+      "decline": "no outono",
+      "scarcity": "no inverno",
+      "recovery": "na primavera"
+    }
+  },
+  "knack": {
+    "cold": "sente menos o frio",
+    "night": "enxerga mais longe à noite",
+    "looks": "chama a atenção de quem procura um par",
+    "discovery": "novas descobertas",
+    "standing": "prestígio como líder",
+    "pay": "pagamento"
   }
 }

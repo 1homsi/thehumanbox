@@ -23,7 +23,7 @@ impl Simulation {
                 o.health = 1.0;
                 o.energy = 1.0;
                 o.hydration = 1.0;
-                o.sickness.set_infection(0.0);
+                o.sickness.clear();
                 healed += 1;
             }
         }
@@ -173,7 +173,7 @@ impl Simulation {
                 o.health = 1.0;
                 o.energy = 1.0;
                 o.hydration = 1.0;
-                o.sickness.set_infection(0.0);
+                o.sickness.clear();
                 o.hope = (o.hope + 0.35).min(1.0);
                 o.comfort = (o.comfort + 0.25).min(1.0);
                 o.joy_ticks = o.joy_ticks.saturating_add(600).min(1_200);
@@ -435,11 +435,18 @@ impl Simulation {
             if self.organisms[i].sex != Sex::Female || self.organisms[i].partner_id.is_some() {
                 continue;
             }
-            let lineage = self.organisms[i].lineage_id;
-            let Some(&j) = in_range.iter().find(|&&j| {
+            let woman = &self.organisms[i];
+            let mut single = in_range.iter().filter(|&&j| {
                 let o = &self.organisms[j];
-                o.sex == Sex::Male && o.partner_id.is_none() && o.lineage_id == lineage
-            }) else {
+                o.sex == Sex::Male
+                    && o.partner_id.is_none()
+                    && !crate::sim::people::lessons::close_kin(woman, o)
+            });
+            // Their own people first; someone from another tribe rather than nobody.
+            let own = single
+                .clone()
+                .find(|&&j| self.organisms[j].lineage_id == woman.lineage_id);
+            let Some(&j) = own.or_else(|| single.next()) else {
                 continue;
             };
             let (a, b) = (self.organisms[i].id, self.organisms[j].id);

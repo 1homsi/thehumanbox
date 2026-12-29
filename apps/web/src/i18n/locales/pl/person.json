@@ -90,7 +90,9 @@
     "angry": "złość",
     "joyful": "radość",
     "content": "zadowolenie",
-    "calm": "spokój"
+    "calm": "spokój",
+    "downcast": "w złym nastroju",
+    "lonely": "czuje samotność"
   },
   "vitals": {
     "energy": "energia",
@@ -318,7 +320,9 @@
     "religion": "RELIGIA",
     "piety": "pobożność",
     "diseases": "CHOROBY",
-    "sickSince": "Chory na {kind} od t{tick}"
+    "sickSince": "Chory na {kind} od t{tick}",
+    "immune": "Na razie odporność na: {diseases}",
+    "immuneTip": "Już to przeszli i przez jakiś czas nie zachorują ponownie"
   },
   "format": {
     "days": {
@@ -417,5 +421,38 @@
       "talks": "Przeczytaj, o czym rozmawiali",
       "life": "Przeczytaj całe życie"
     }
+  },
+  "mourns": {
+    "title": "OPŁAKUJE",
+    "tip": "Zemsta wciąż jest możliwa. Mija po roku albo dzięki traktatowi lub zapłacie.",
+    "byPerson": "{dead}, sprawca: {killer} ({tribe})",
+    "byTribe": "{dead}, sprawcy: {tribe}"
+  },
+  "insights": {
+    "title": "CO WIE",
+    "tip": "Odkryte przez próbowanie, obserwowanie innych albo usłyszane od rodziny pod koniec dnia. Według tego planuje pracę, a co przestaje być prawdą, porzuca.",
+    "goesWell": "{work}: dobrze idzie {when}",
+    "goesBadly": "{work}: źle idzie {when}",
+    "taught": "wie od: {name}",
+    "watched": "z obserwacji: {name}",
+    "slept": "przyszło we śnie",
+    "tried": "własne odkrycie",
+    "when": {
+      "morning": "rano",
+      "afternoon": "po południu",
+      "rain": "w deszczu",
+      "abundance": "latem",
+      "decline": "jesienią",
+      "scarcity": "zimą",
+      "recovery": "wiosną"
+    }
+  },
+  "knack": {
+    "cold": "słabiej odczuwa zimno",
+    "night": "widzi dalej w nocy",
+    "looks": "przyciąga wzrok szukających pary",
+    "discovery": "nowe odkrycia",
+    "standing": "autorytet przywódcy",
+    "pay": "zarobki"
   }
 }

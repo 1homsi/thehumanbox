@@ -90,7 +90,9 @@
     "angry": "con ira",
     "joyful": "con alegría",
     "content": "a gusto",
-    "calm": "en calma"
+    "calm": "en calma",
+    "downcast": "con el ánimo bajo",
+    "lonely": "se siente en soledad"
   },
   "vitals": {
     "energy": "energía",
@@ -318,7 +320,9 @@
     "religion": "RELIGIÓN",
     "piety": "devoción",
     "diseases": "ENFERMEDADES",
-    "sickSince": "Enfermo de {kind} desde t{tick}"
+    "sickSince": "Enfermo de {kind} desde t{tick}",
+    "immune": "A salvo por ahora de: {diseases}",
+    "immuneTip": "Ya lo pasaron y no pueden volver a contagiarse por un tiempo"
   },
   "format": {
     "days": {
@@ -415,5 +419,38 @@
       "talks": "Leer de qué ha hablado",
       "life": "Leer toda su vida"
     }
+  },
+  "mourns": {
+    "title": "LLORA A",
+    "tip": "Aún puede buscar venganza. Se pasa en un año, o con un tratado o un pago.",
+    "byPerson": "{dead}, a manos de {killer} ({tribe})",
+    "byTribe": "{dead}, a manos de {tribe}"
+  },
+  "insights": {
+    "title": "LO QUE SABE",
+    "tip": "Averiguado probando, viendo cómo les va a otros u oído en familia al final del día. Organiza su trabajo según esto y lo abandona cuando deja de ser cierto.",
+    "goesWell": "{work}: va bien {when}",
+    "goesBadly": "{work}: va mal {when}",
+    "taught": "se lo contó {name}",
+    "watched": "viendo a {name}",
+    "slept": "tras consultarlo con la almohada",
+    "tried": "por su cuenta",
+    "when": {
+      "morning": "por la mañana",
+      "afternoon": "por la tarde",
+      "rain": "con lluvia",
+      "abundance": "en verano",
+      "decline": "en otoño",
+      "scarcity": "en invierno",
+      "recovery": "en primavera"
+    }
+  },
+  "knack": {
+    "cold": "siente menos el frío",
+    "night": "ve más lejos de noche",
+    "looks": "llama la atención de quienes buscan pareja",
+    "discovery": "nuevos descubrimientos",
+    "standing": "prestigio como líder",
+    "pay": "paga"
   }
 }

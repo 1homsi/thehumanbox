@@ -56,7 +56,7 @@ pub(crate) fn tick_mood(world: &mut impl World) {
                     "withdrew beneath a weight of sorrow".to_string(),
                 );
             }
-        } else if mood < -0.35 && roll < 0.35 {
+        } else if mood < crate::organism::organism::LOW_SPIRITS && roll < 0.35 {
             if org.fear_level > 0.5 {
                 org.directive = "seek_help".to_string();
                 org.directive_until = tick + 240;
@@ -167,6 +167,10 @@ pub(crate) fn tick_curiosity_exploration(world: &mut impl World) {
     }
     for i in 0..n {
         let o = &mut world.people_mut()[i];
+        if o.alive && o.is_rooted() {
+            take_a_day_out(world, i);
+            continue;
+        }
         if !o.alive || o.curiosity_drive < 0.6 || o.wander_target.is_some() {
             continue;
         }
@@ -185,16 +189,64 @@ pub(crate) fn tick_curiosity_exploration(world: &mut impl World) {
     }
 }
 
+/// How far a settled person's curiosity builds before they go: home and work keep it lower than a roamer's.
+const ITCHING_TO_GO: f32 = 0.15;
+/// How curious by nature someone settled is who takes a day out, and how many places they weigh up.
+const CURIOUS: f32 = 0.55;
+const PLACES_THOUGHT_OF: usize = 6;
+
+/// People with a home and work do not roam, but the curious among them now and then take a day to see what lies
+/// further off, and come home when they have.
+fn take_a_day_out(world: &mut impl World, i: usize) {
+    use crate::organism::mind::{Purpose, DAY};
+    use crate::sim::people::age_stage::AgeStage;
+    use crate::sim::people::wander::{find_distant_land_target, set_out_to_explore};
+    let now = world.now();
+    let o = &world.people()[i];
+    // They leave in the morning, to be back by dark. This is looked at every 200 ticks: the last of these is the one.
+    let morning = (60..=200).contains(&(now % DAY));
+    let free = o.journey.is_none()
+        && o.wander_target.is_none()
+        && o.intent
+            .is_none_or(|intent| intent.purpose.is_leisure() || intent.purpose == Purpose::Work)
+        && now >= o.settled_until
+        && !o.pregnant
+        && o.grief_ticks == 0
+        && matches!(o.age_stage(), AgeStage::Teen | AgeStage::Adult);
+    let fit = o.energy > 0.6 && o.hydration > 0.6 && o.health > 0.7 && o.fear_level < 0.3;
+    if !morning || !free || !fit || o.curiosity_drive < ITCHING_TO_GO || o.traits.curiosity < CURIOUS {
+        return;
+    }
+    let (x, y) = (o.x as i32, o.y as i32);
+    // They go where there is a fairly straight way, not to a far shore or round a mountain.
+    let Some((target, way)) = (0..PLACES_THOUGHT_OF).find_map(|_| {
+        let target = find_distant_land_target(world, x, y, 49, 70)?;
+        let straight = (target.0 - x).abs().max((target.1 - y).abs()) as usize;
+        let way = world.dry_way((x, y), target)?;
+        (way.len() <= straight + straight / 5).then_some((target, way))
+    }) else {
+        return;
+    };
+    set_out_to_explore(world, i, target);
+    let o = &mut world.people_mut()[i];
+    if o.journey.is_some() {
+        o.route.get_mut().remember(target, way);
+        o.intent = None;
+        o.curiosity_drive *= 0.4;
+    }
+}
+
 pub(crate) fn tick_hopeful_aspiration(world: &mut impl World) {
-    let aspirations = [
-        "to build a great hall",
-        "to remember every name",
-        "to never be hungry again",
-        "to keep my kin safe",
-        "to see the far shore",
-        "to write our story down",
-        "to learn the night sky",
-        "to be remembered well",
+    // What they say they want, and the calling it makes of them: the calling is what shapes how they live.
+    let wishes = [
+        ("to build a great hall", "builder"),
+        ("to remember every name", "connector"),
+        ("to never be hungry again", "provider"),
+        ("to keep my kin safe", "warrior"),
+        ("to see the far shore", "wanderer"),
+        ("to write our story down", "sage"),
+        ("to learn the night sky", "seeker"),
+        ("to be remembered well", "artist"),
     ];
     let mut decided = Vec::new();
     let (_, people, rng) = world.settling();
@@ -212,12 +264,12 @@ pub(crate) fn tick_hopeful_aspiration(world: &mut impl World) {
         if r > 0.001 {
             continue;
         }
-        let pick = aspirations[rng.random_range(0..aspirations.len())];
-        o.aspiration = pick.to_string();
-        decided.push((o.name.clone(), pick));
+        let (wish, calling) = wishes[rng.random_range(0..wishes.len())];
+        o.aspiration = calling.to_string();
+        decided.push((o.name.clone(), wish));
     }
-    for (name, pick) in decided {
-        world.event("aspiration", &name, &format!("decided: {}", pick));
+    for (name, wish) in decided {
+        world.event("aspiration", &name, &format!("decided: {}", wish));
     }
 }
 

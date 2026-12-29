@@ -90,7 +90,9 @@
     "angry": "분노",
     "joyful": "기쁨",
     "content": "만족",
-    "calm": "평온"
+    "calm": "평온",
+    "downcast": "침울함",
+    "lonely": "외로움"
   },
   "vitals": {
     "energy": "에너지",
@@ -318,7 +320,9 @@
     "religion": "종교",
     "piety": "신심",
     "diseases": "질병",
-    "sickSince": "t{tick}부터 {kind}에 걸림"
+    "sickSince": "t{tick}부터 {kind}에 걸림",
+    "immune": "당분간 걸리지 않는 병: {diseases}",
+    "immuneTip": "이미 앓았기 때문에 한동안 다시 걸리지 않는다"
   },
   "format": {
     "days": {
@@ -414,5 +418,38 @@
       "talks": "나눈 대화 읽기",
       "life": "일생 전체 읽기"
     }
+  },
+  "mourns": {
+    "title": "애도하는 이",
+    "tip": "아직 복수를 원할 수 있습니다. 1년이 지나거나 조약 또는 보상으로 가라앉습니다.",
+    "byPerson": "{dead}, {tribe}의 {killer}에게 살해됨",
+    "byTribe": "{dead}, {tribe}에게 살해됨"
+  },
+  "insights": {
+    "title": "알고 있는 것",
+    "tip": "직접 해 보거나, 남들이 하는 것을 보거나, 하루 끝에 가족에게 들어 알게 된 것입니다. 이를 바탕으로 일을 정하고, 더는 맞지 않으면 버립니다.",
+    "goesWell": "{work}: {when} 잘됨",
+    "goesBadly": "{work}: {when} 잘 안됨",
+    "taught": "{name}에게 들음",
+    "watched": "{name}을(를) 보고 앎",
+    "slept": "자고 나서 깨달음",
+    "tried": "스스로 알아냄",
+    "when": {
+      "morning": "아침에",
+      "afternoon": "오후에",
+      "rain": "비 올 때",
+      "abundance": "여름에",
+      "decline": "가을에",
+      "scarcity": "겨울에",
+      "recovery": "봄에"
+    }
+  },
+  "knack": {
+    "cold": "추위를 덜 탄다",
+    "night": "밤에 더 멀리 본다",
+    "looks": "짝을 찾는 이의 눈에 잘 띈다",
+    "discovery": "새로운 발견",
+    "standing": "지도자로서의 신망",
+    "pay": "벌이"
   }
 }

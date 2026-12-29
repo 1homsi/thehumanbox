@@ -77,7 +77,7 @@ export function TavernInterior({ ctx, onExit, onFocusOrg }: Props) {
         <div className="scene-meta">
           {occupants.length === 0
             ? t('panels.scene.emptyTavern')
-            : t('panels.scene.drinkingCount', { count: occupants.length })}
+            : t('panels.scene.insideCount', { count: occupants.length })}
           {' · '}
           {isDay ? `☀ ${t('panels.scene.day')}` : `☾ ${t('panels.scene.night')}`}
         </div>

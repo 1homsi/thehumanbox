@@ -167,7 +167,7 @@ fn claim_productive_income(
         world.tire(who, 0.012);
     }
     if sold.is_some() || at_work {
-        base + u32::from(at_work) * base
+        base + u32::from(at_work) * base + u32::from(earner.economist)
     } else {
         0
     }

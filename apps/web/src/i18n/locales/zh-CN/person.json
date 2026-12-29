@@ -90,7 +90,9 @@
     "angry": "愤怒",
     "joyful": "快乐",
     "content": "满足",
-    "calm": "平静"
+    "calm": "平静",
+    "downcast": "情绪低落",
+    "lonely": "孤独"
   },
   "vitals": {
     "energy": "能量",
@@ -318,7 +320,9 @@
     "religion": "宗教",
     "piety": "虔诚",
     "diseases": "疾病",
-    "sickSince": "自 t{tick} 起患有{kind}"
+    "sickSince": "自 t{tick} 起患有{kind}",
+    "immune": "暂时不会再得：{diseases}",
+    "immuneTip": "已经得过，一段时间内不会再次感染"
   },
   "format": {
     "days": {
@@ -414,5 +418,38 @@
       "talks": "看看他们聊了什么",
       "life": "阅读完整生平"
     }
+  },
+  "mourns": {
+    "title": "哀悼",
+    "tip": "仍可能寻求复仇。一年后，或经条约、赔偿后便会放下。",
+    "byPerson": "{dead}，被{tribe}的{killer}所杀",
+    "byTribe": "{dead}，被{tribe}所杀"
+  },
+  "insights": {
+    "title": "所知之事",
+    "tip": "通过亲自尝试、观察他人，或在一天结束时听家人讲述而得知。他们据此安排劳作，不再属实时便会放弃。",
+    "goesWell": "{work}{when}顺利",
+    "goesBadly": "{work}{when}不顺",
+    "taught": "听{name}说的",
+    "watched": "看{name}学到的",
+    "slept": "睡一觉想通的",
+    "tried": "自己发现的",
+    "when": {
+      "morning": "在早晨",
+      "afternoon": "在下午",
+      "rain": "在雨中",
+      "abundance": "在夏天",
+      "decline": "在秋天",
+      "scarcity": "在冬天",
+      "recovery": "在春天"
+    }
+  },
+  "knack": {
+    "cold": "更耐寒",
+    "night": "夜里看得更远",
+    "looks": "更容易被寻找伴侣的人注意到",
+    "discovery": "新发现",
+    "standing": "领袖威望",
+    "pay": "收入"
   }
 }

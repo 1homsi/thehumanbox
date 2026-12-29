@@ -1,13 +1,12 @@
 use super::super::ctx::ActionCtx;
 use crate::organism::gear::Gear;
 use crate::organism::organism::Carried;
-use crate::organism::skills::{success_chance, Skill};
+use crate::organism::skills::Skill;
 
 pub fn apply(ctx: &mut ActionCtx) -> f32 {
     // Berries grow on the wild food patches; picking one clears it.
     // A practised forager knows which bushes are ripe and finds more on each.
-    let level = ctx.org().skills.level(Skill::Foraging);
-    let picked = ctx.chance(success_chance(0.6, level)) && ctx.take_wild_food(2);
+    let picked = ctx.try_work(Skill::Foraging, 0.6) && ctx.take_wild_food(2);
     let extra = ctx.practised(Skill::Foraging, picked);
     // With a basket on their arm they clear a second patch beside the first, if they can carry it.
     let basket = ctx.org().gear_for(Skill::Foraging);

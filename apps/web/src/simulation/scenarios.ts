@@ -113,15 +113,17 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
     title: 'model.scenarios.goldenAge.title',
     detail: 'model.scenarios.goldenAge.detail',
     steps: (w, h) => {
-      const c = at(w, h, 0.5, 0.5)
       const west = at(w, h, 0.3, 0.5)
       const east = at(w, h, 0.7, 0.5)
       return [
         { cmd: 'weather', kind: 'clear' },
-        { cmd: 'bounty', x: c.x, y: c.y, radius: 10 },
-        { cmd: 'sunshine', x: c.x, y: c.y, radius: 10 },
         { cmd: 'family', x: west.x, y: west.y },
         { cmd: 'family', x: east.x, y: east.y },
+        // Once they are there: a gift to empty land reaches nobody.
+        { cmd: 'bounty', x: west.x, y: west.y, radius: 10 },
+        { cmd: 'bounty', x: east.x, y: east.y, radius: 10 },
+        { cmd: 'sunshine', x: west.x, y: west.y, radius: 10 },
+        { cmd: 'sunshine', x: east.x, y: east.y, radius: 10 },
       ]
     },
   },
@@ -130,13 +132,13 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
     title: 'model.scenarios.tribalWar.title',
     detail: 'model.scenarios.tribalWar.detail',
     steps: (w, h) => {
-      const c = at(w, h, 0.5, 0.5)
       const west = at(w, h, 0.3, 0.5)
       const east = at(w, h, 0.7, 0.5)
       return [
-        { cmd: 'family', x: west.x, y: west.y },
-        { cmd: 'family', x: east.x, y: east.y },
-        { cmd: 'war', x: c.x, y: c.y },
+        // Enough of them on each side to field a warband.
+        { cmd: 'spawn', x: west.x, y: west.y, count: 10 },
+        { cmd: 'spawn', x: east.x, y: east.y, count: 10 },
+        { cmd: 'war', x: west.x, y: west.y, foe: [east.x, east.y] },
       ]
     },
   },

@@ -3,7 +3,7 @@ use crate::{
     organism::{
         memory::{MemoryEntry, MemoryKind},
         organism::{Carried, Harm, Organism},
-        skills::{self, Skill},
+        skills::Skill,
     },
     sim::{
         nature::{seasons::food_season, world_events::push_event},
@@ -219,7 +219,7 @@ impl Hunter for Organism {
         &self.name
     }
     fn hunting_chance(&self, p: f32) -> f32 {
-        skills::success_chance(p, self.skills.level(Skill::Hunting))
+        self.chance_at(Skill::Hunting, p)
     }
 }
 impl Wellbeing for Organism {

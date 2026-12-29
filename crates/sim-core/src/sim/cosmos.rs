@@ -66,6 +66,8 @@ pub fn moon_phase_at(tick: u64) -> MoonPhase {
     }
 }
 
+use crate::organism::traits::Trait;
+
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum ZodiacSign {
     Ember,
@@ -115,6 +117,26 @@ impl ZodiacSign {
         }
     }
 
+    /// How being born under this sign leans someone, as it is told of them. Over a year the signs even out, so a
+    /// people as a whole is no bolder or shyer for them.
+    pub fn leanings(self) -> &'static [(Trait, f32)] {
+        use Trait::*;
+        match self {
+            ZodiacSign::Ember => &[(Aggression, 1.0), (Sociability, 1.0), (Memory, -1.0)],
+            ZodiacSign::Wave => &[(Memory, 1.0), (Aggression, -1.0)],
+            ZodiacSign::Stone => &[(Resilience, 1.0), (Aggression, -1.0), (Curiosity, -1.0)],
+            ZodiacSign::Root => &[(Sociability, 1.0), (Curiosity, -1.0)],
+            ZodiacSign::Bough => &[(Curiosity, 1.0), (Memory, -1.0)],
+            ZodiacSign::Crane => &[(Memory, 1.0), (Fear, 1.0), (Sociability, -1.0)],
+            ZodiacSign::Wolf => &[(Aggression, 1.0), (Fear, -1.0)],
+            ZodiacSign::Dawn => &[(Curiosity, 1.0), (Sociability, -1.0)],
+            ZodiacSign::Hearth => &[(Sociability, 1.0), (Aggression, -1.0), (Curiosity, -1.0)],
+            ZodiacSign::Veil => &[(Fear, 1.0), (Sociability, -1.0)],
+            ZodiacSign::Spear => &[(Aggression, 1.0), (Fear, -1.0)],
+            ZodiacSign::Seed => &[(Curiosity, 1.0), (Resilience, -1.0)],
+        }
+    }
+
     pub fn from_birth_tick(tick: u64) -> Self {
         let day_of_year = (tick / DAY_LENGTH) % YEAR_LENGTH_DAYS;
         let idx = (day_of_year * 12 / YEAR_LENGTH_DAYS) as usize;
@@ -147,6 +169,19 @@ mod tests {
     fn moon_phase_wraps() {
         assert_eq!(moon_phase_at(0), moon_phase_at(LUNAR_CYCLE_TICKS));
         assert_eq!(moon_phase_at(123), moon_phase_at(LUNAR_CYCLE_TICKS + 123));
+    }
+
+    #[test]
+    fn the_signs_even_out_over_a_year() {
+        for of in Trait::ALL {
+            let sum: f32 = (ZodiacSign::ALL.iter())
+                .flat_map(|s| s.leanings())
+                .filter(|(t, _)| *t == of)
+                .map(|(_, by)| by)
+                .sum();
+            assert_eq!(sum, 0.0, "{of:?}");
+        }
+        assert!(ZodiacSign::ALL.iter().all(|s| !s.leanings().is_empty()));
     }
 
     #[test]

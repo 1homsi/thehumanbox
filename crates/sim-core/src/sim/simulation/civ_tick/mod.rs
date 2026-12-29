@@ -144,6 +144,7 @@ pub fn tick_civ(sim: &mut Simulation, spatial: Option<&SpatialIndex>) {
         for _ in days {
             pass_day(sim);
         }
+        sim.sleep_on_the_day();
         crate::sim::settlements::vacancy::tick_vacancy(sim);
     }
     if tick > 0 && crate::sim::beat::falls(tick, crate::sim::cosmos::DAY_LENGTH * 6) {

@@ -14,6 +14,7 @@ import {
   compareCharacterDepth,
 } from '.././character-visuals'
 import { TILE } from '../../model/palette'
+import { isChief } from '../../model/leadership'
 import { orgVariant } from '../../model/org-variant'
 import { isFocused } from '../cf/people/people-sprites'
 import { beginPeoplePass } from '../pixel-art/people/atlas'
@@ -111,7 +112,7 @@ export function draw_people(f: DrawFrame) {
       ctx.fillRect(Math.round(px - bodyR * 0.7), Math.round(py + bodyR * 0.15), bodyR * 1.4, 2)
     }
     if (boat) drawBoat(ctx, px, py, t, !boat.building && t - motion.movedAt <= 120, boat.building)
-    if (org.is_leader) {
+    if (isChief(org, world.governments)) {
       ctx.fillStyle = '#f2c84b'
       ctx.fillRect(Math.round(px - 4), Math.round(spriteTop - 2), 8, 2)
     }

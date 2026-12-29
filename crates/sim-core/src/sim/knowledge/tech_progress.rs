@@ -385,6 +385,7 @@ fn owned_research_profile(
 ) -> ResearchProfile {
     let mut literacy = 0.0;
     let mut curiosity = 0.0;
+    let mut scholarship = 0.0;
     let mut wealth = 0u64;
     let mut scholars = 0usize;
     let mut makers = 0usize;
@@ -395,6 +396,7 @@ fn owned_research_profile(
         let org = &organisms[index];
         literacy += org.learning().literacy();
         curiosity += org.curiosity();
+        scholarship += org.learning().scholarship();
         wealth = wealth.saturating_add(u64::from(org.wealth()));
         match org.specialty() {
             Some("scholar" | "teacher" | "scribe") => scholars += 1,
@@ -413,13 +415,26 @@ fn owned_research_profile(
     let literacy_avg = literacy / count;
     let curiosity_avg = curiosity / count;
     let specialist_ratio = (scholars + makers) as f32 / count;
+    // Computers without electricity are mostly furniture.
+    let powered = owned.iter().any(|building| building.makes_power());
+    let running = |kind: SiteKind| {
+        let computes = matches!(
+            kind,
+            SiteKind::Datacenter | SiteKind::NeuralHub | SiteKind::AiCore
+        );
+        if computes && !powered {
+            UNPOWERED
+        } else {
+            1.0
+        }
+    };
     let research_sites = owned
         .iter()
-        .map(|building| research_site_weight(building.kind()))
+        .map(|building| research_site_weight(building.kind()) * running(building.kind()))
         .sum::<f32>();
     let laboratory_capacity = owned
         .iter()
-        .map(|building| laboratory_weight(building.kind()))
+        .map(|building| laboratory_weight(building.kind()) * running(building.kind()))
         .sum::<f32>();
     let dwellings = owned
         .iter()
@@ -447,6 +462,7 @@ fn owned_research_profile(
         + literacy_avg * 0.70
         + curiosity_avg * 0.35
         + specialist_ratio * 1.8
+        + (scholarship / count * 0.4).min(0.3)
         + research_sites.min(1.4)
         + laboratory_capacity.min(0.8)
         + experimentation_factor
@@ -467,6 +483,9 @@ fn owned_research_profile(
         settled,
     }
 }
+
+/// How much a datacentre or computing lab still helps research in a tribe with no power.
+const UNPOWERED: f32 = 0.25;
 
 fn research_site_weight(kind: SiteKind) -> f32 {
     match kind {
@@ -657,7 +676,8 @@ fn researcher_score_with(org: &impl Learner, skill: Option<Skill>) -> f32 {
     };
     // Whoever has done the related work longest is likeliest to see the next step.
     let hands_on = skill.map_or(0.0, |skill| org.level(skill) * 0.4);
-    org.learning().literacy() * 0.45 + org.curiosity() * 0.35 + specialty + hands_on
+    let studied = (org.learning().scholarship() * 0.15).min(0.3);
+    org.learning().literacy() * 0.45 + org.curiosity() * 0.35 + specialty + hands_on + studied
 }
 
 pub(crate) fn seed_baseline_discoveries(organisms: &mut [impl Learner], tick: u64) {

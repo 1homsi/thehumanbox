@@ -5,6 +5,7 @@ pub mod columns;
 pub mod decision_bias;
 pub mod family_words;
 pub mod gear;
+pub mod insight;
 pub use crate::sim::knowledge::lessons;
 pub mod memory;
 pub mod mind;

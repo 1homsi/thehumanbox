@@ -505,7 +505,8 @@
       "skill": "기술",
       "specialty": "전문",
       "trauma": "트라우마",
-      "witnessed": "목격"
+      "witnessed": "목격",
+      "insight": "깨달음"
     }
   },
   "conversations": {

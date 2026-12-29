@@ -2,7 +2,9 @@ import clsx from 'clsx'
 import { Tooltip } from '../toolbar/Tooltip'
 import { ToolSprite } from '../toolbar/ToolSprite'
 import { nextPopulationMilestone } from './population-milestone'
+import type { WorldState } from '../../shared/types'
 import { formatNumber, t } from '../../i18n'
+import { diseaseWord } from '../sim-words'
 
 interface Props {
   /** People alive. */
@@ -10,14 +12,17 @@ interface Props {
   limit?: number
   /** People who are sick right now. */
   sick: number
-  showSick?: boolean
+  /** Sickness going round; the count joins the chip only while there is some. */
+  outbreaks?: WorldState['active_outbreaks']
 }
 
 /**
  * People in one header chip: the living count, and the sick count beside it when anyone
  * is ill. The tooltip explains both. Renders nothing when there are no people.
  */
-export function PopulationChip({ population, limit, sick, showSick = true }: Props) {
+export function PopulationChip({ population, limit, sick, outbreaks }: Props) {
+  const kinds = [...new Set((outbreaks ?? []).map((o) => diseaseWord(o.kind)))]
+  const showSick = kinds.length > 0
   if (population <= 0 && sick <= 0) return null
   const milestone = nextPopulationMilestone(population)
   const tip = (
@@ -44,6 +49,9 @@ export function PopulationChip({ population, limit, sick, showSick = true }: Pro
         <span className="tip-part">
           <span className="tip-title">{t('panels.population.sickness')}</span>
           <span className="tip-body">{t('panels.population.sick', { count: formatNumber(sick) })}</span>
+          {showSick && (
+            <span className="tip-how">{t('panels.population.outbreak', { kinds: kinds.join(', ') })}</span>
+          )}
         </span>
       )}
     </span>

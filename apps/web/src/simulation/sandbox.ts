@@ -37,7 +37,7 @@ export type SandboxCommand =
   | { cmd: 'bless'; x: number; y: number; radius?: number }
   | { cmd: 'inspire'; x: number; y: number; radius?: number }
   | { cmd: 'earthquake'; x: number; y: number; radius?: number }
-  | { cmd: 'war'; x: number; y: number }
+  | { cmd: 'war'; x: number; y: number; foe?: [number, number] }
   | { cmd: 'peace'; x: number; y: number }
   | { cmd: 'harvest'; x: number; y: number; radius?: number }
   | { cmd: 'cure'; x: number; y: number; radius?: number }

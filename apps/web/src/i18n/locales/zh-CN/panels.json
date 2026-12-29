@@ -206,7 +206,8 @@
     "sickness": "疾病",
     "sick": {
       "other": "{count} 人患病，疾病会通过密切接触传播。"
-    }
+    },
+    "outbreak": "正在流行：{kinds}"
   },
   "calendar": {
     "year": "Y{year}",
@@ -252,7 +253,8 @@
       "day": "白天",
       "dusk": "黄昏",
       "night": "夜晚"
-    }
+    },
+    "warming": "工业已使世界升温{degrees}°。"
   },
   "lineages": {
     "title": "血脉 ({count})",
@@ -434,6 +436,11 @@
         "building": "以建造者闻名",
         "crafting": "以手艺闻名",
         "healing": "以医者闻名"
+      },
+      "beliefs": {
+        "head": "他们对这个世界的看法",
+        "title": "每个世界都有各自适合与不适合劳作的时候，没有人被告知。这是部落的人们自己发现的，未必正确。",
+        "line": "{belief}（{percent}%的人）"
       }
     },
     "history": {
@@ -573,8 +580,6 @@
     "insideCount": "{count}人在里面",
     "emptyTavern": "空荡荡的酒馆",
     "noOneInPrayer": "无人祈祷",
-    "drinkingCount": "{count}人在喝酒",
-    "inPrayerCount": "{count}人在祈祷",
     "day": "白天",
     "night": "夜晚",
     "role": {
@@ -608,9 +613,7 @@
       "atHome": "在家",
       "idling": "闲着",
       "serving": "上酒中",
-      "drinking": "喝酒中",
       "lookingIn": "在门口张望",
-      "praying": "祈祷中",
       "reflecting": "沉思中",
       "observing": "旁观中"
     },

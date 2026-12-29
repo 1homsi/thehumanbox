@@ -142,6 +142,9 @@ describe('ideas, ties, traits and deaths', () => {
       mood: 'war',
       wars: 1,
     })
+    // A war between battles is still a war, and one that ended is not.
+    const wars = [{ id: 1 }, { id: 2, ended_tick: 900 }] as unknown as WorldState['wars']
+    expect(relationsStory({ tribal_relations: [rel('ally')], wars })).toMatchObject({ mood: 'war', wars: 1 })
   })
 
   it('turns a trait into a word', () => {

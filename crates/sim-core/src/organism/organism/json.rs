@@ -701,6 +701,23 @@ impl Organism {
                 .collect(),
             // Filled in by whoever can see the parents (see `family_words`).
             family_words: Vec::new(),
+            // Filled in by whoever can see the tribes' feuds.
+            mourns: Vec::new(),
+            // Filled in by whoever knows what time it is.
+            immune_to: Vec::new(),
+            insights: self
+                .insights
+                .known()
+                .into_iter()
+                .map(|i| InsightJson {
+                    when: i.when.tag(),
+                    doing: i.doing.tag(),
+                    good: i.good(),
+                    how: i.how,
+                    from: (!i.from.is_empty()).then(|| i.from.clone()),
+                    tick: i.since.unwrap_or(0),
+                })
+                .collect(),
         }
     }
 
@@ -792,6 +809,18 @@ impl Organism {
             },
         }
     }
+}
+
+#[derive(Serialize)]
+pub struct MournedJson {
+    /// The name of the one who was killed.
+    pub dead: String,
+    /// The killer's people.
+    pub lineage_id: String,
+    /// The killer's name, when someone saw and they are still remembered.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub killer: Option<String>,
+    pub tick: u64,
 }
 
 #[derive(Serialize)]
@@ -1179,6 +1208,27 @@ pub struct OrgDetailJson {
     /// The words of this person's parents and grandparents (see `organism::family_words`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub family_words: Vec<crate::organism::family_words::FamilyWordsJson>,
+    /// Close family someone killed, whose death they may still avenge.
+    pub mourns: Vec<MournedJson>,
+    /// What they have come to know about living and working, surest first.
+    pub insights: Vec<InsightJson>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub immune_to: Vec<String>,
+}
+
+#[derive(Serialize)]
+pub struct InsightJson {
+    /// The need, hour, weather or season it is about.
+    pub when: &'static str,
+    /// The kind of thing they do, or the skill of the work.
+    #[serde(rename = "do")]
+    pub doing: &'static str,
+    /// Whether it helps or goes well, rather than badly.
+    pub good: bool,
+    pub how: crate::organism::insight::How,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub from: Option<String>,
+    pub tick: u64,
 }
 
 #[derive(Serialize)]
