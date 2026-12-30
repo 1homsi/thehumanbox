@@ -305,3 +305,26 @@ fn prayers_survive_save_and_load() {
     let loaded = Simulation::from_save(11, serde_json::from_str(&json).expect("load"));
     assert_eq!(loaded.divine.prayers, sim.divine.prayers);
 }
+
+#[test]
+fn a_few_answered_prayers_win_back_a_tribe_that_had_given_up_on_its_gods() {
+    let (mut sim, lineage) = tribe_sim();
+    sim.divine.set_faith(lineage.clone(), FAITH_RANGE.0);
+    let mut answered = 0u32;
+    while sim.faith_of(&lineage) < 3 {
+        sim.tick_count = 1_000 * u64::from(answered + 1);
+        let prayer = Prayer {
+            id: answered,
+            lineage: lineage.as_str().into(),
+            kind: PrayerKind::Hunger,
+            x: 80,
+            y: 80,
+            created: sim.tick_count,
+            expires: sim.tick_count + 100,
+        };
+        sim.divine.prayers.active = vec![prayer];
+        sim.answer_prayers(&[PrayerKind::Hunger], Some((80.0, 80.0)));
+        answered += 1;
+    }
+    assert_eq!(answered, 5);
+}

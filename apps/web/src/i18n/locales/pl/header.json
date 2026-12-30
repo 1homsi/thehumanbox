@@ -84,6 +84,8 @@
       "none_hurt": "nikt tutaj nie był ranny",
       "none_sick": "nikt tutaj nie choruje",
       "none_dead": "nie ma tu nikogo do wskrzeszenia",
+      "little_faith": "{tribe}: wiara {count}, a ten cud wymaga {faith}. Najpierw wysłuchaj ich modlitw.",
+      "faith_spent": "wydana wiara: {faith}",
       "revive_cooldown": "to plemię zostało niedawno wskrzeszone; bogowie muszą poczekać",
       "world_full": "nie ma miejsca na więcej ludzi",
       "animal_full": "nie ma miejsca na więcej zwierząt",

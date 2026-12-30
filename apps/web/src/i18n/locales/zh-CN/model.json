@@ -1465,6 +1465,7 @@
   },
   "pause": {
     "brink": "{names}濒临灭绝",
+    "omen": "灾难即将来临",
     "era": "{names}进入新纪元",
     "worldEra": "世界进入新纪元",
     "warBy": "{names}开战",

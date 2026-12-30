@@ -1465,6 +1465,7 @@
   },
   "pause": {
     "brink": "{names}が存亡の危機",
+    "omen": "災害が近づいています",
     "era": "{names}が新時代に入った",
     "worldEra": "世界で新時代が始まった",
     "warBy": "{names}が戦争を始めた",

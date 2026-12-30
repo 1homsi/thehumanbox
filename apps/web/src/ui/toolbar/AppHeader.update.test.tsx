@@ -26,7 +26,11 @@ function mount() {
   const container = document.createElement('div')
   document.body.append(container)
   const root = createRoot(container)
-  act(() => root.render(<AppHeader world={null} connected={false} sickOrgs={0} onAnswerPrayer={() => {}} />))
+  act(() =>
+    root.render(
+      <AppHeader world={null} connected={false} sickOrgs={0} onAnswerPrayer={() => {}} onOmen={() => {}} />,
+    ),
+  )
   return () => act(() => root.unmount())
 }
 

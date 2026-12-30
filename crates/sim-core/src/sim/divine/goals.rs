@@ -15,6 +15,8 @@ use std::collections::BTreeMap;
 pub const TRIBES_NEEDED: usize = 3;
 /// Years in a row the tribes must stay alive.
 pub const SURVIVAL_YEARS: u32 = 5;
+/// The Iron Age on the ladder of ages, the first age being 0.
+pub(crate) const IRON_AGE: u8 = 3;
 /// Living people a tribe needs to count as alive.
 const MIN_TRIBE: usize = 8;
 
@@ -72,6 +74,12 @@ pub struct GoalBook {
     /// Consecutive years so far with at least `TRIBES_NEEDED` tribes alive.
     #[serde(default)]
     pub tribe_years: u32,
+    /// The longest such run this world has seen, so a lost world can say how close it came.
+    #[serde(default)]
+    pub best_tribe_years: u32,
+    /// The furthest age any tribe has reached.
+    #[serde(default)]
+    pub best_age: u8,
     #[serde(default)]
     pub survival_done_tick: Option<u64>,
     #[serde(default)]
@@ -89,6 +97,9 @@ pub struct GoalStatus {
     pub progress: u32,
     pub target: u32,
     pub done: bool,
+    /// The closest the world ever came, and what would have been enough.
+    pub best: u32,
+    pub best_target: u32,
 }
 
 impl GoalBook {
@@ -102,6 +113,8 @@ impl GoalBook {
                 progress: self.tribe_years.min(SURVIVAL_YEARS),
                 target: SURVIVAL_YEARS,
                 done: self.survival_done_tick.is_some(),
+                best: self.best_tribe_years.max(self.tribe_years).min(SURVIVAL_YEARS),
+                best_target: SURVIVAL_YEARS,
             },
             GoalStatus {
                 id: "reach_iron_age",
@@ -109,6 +122,8 @@ impl GoalBook {
                 progress: u32::from(self.iron_done_tick.is_some()),
                 target: 1,
                 done: self.iron_done_tick.is_some(),
+                best: u32::from(self.best_age.min(IRON_AGE)),
+                best_target: u32::from(IRON_AGE),
             },
         ]
     }
@@ -120,6 +135,11 @@ pub(crate) trait GoalsRules: World {
         let tick = self.now();
         if tick == 0 {
             return;
+        }
+        if crate::sim::beat::falls(tick, DAY_LENGTH) {
+            let age = self.furthest_age();
+            let goals = &mut self.divine_mut().goals;
+            goals.best_age = goals.best_age.max(age);
         }
         if crate::sim::beat::falls(tick, DAY_LENGTH)
             && self.divine().goals.lost_tick.is_none()
@@ -136,7 +156,9 @@ pub(crate) trait GoalsRules: World {
         }
         let tribes = people.values().filter(|&&n| n >= MIN_TRIBE).count();
         if tribes >= TRIBES_NEEDED {
-            self.divine_mut().goals.tribe_years += 1;
+            let goals = &mut self.divine_mut().goals;
+            goals.tribe_years += 1;
+            goals.best_tribe_years = goals.best_tribe_years.max(goals.tribe_years);
         } else {
             self.divine_mut().goals.tribe_years = 0;
         }

@@ -851,6 +851,9 @@
     "body": "Diese stille Welt wird in Wiederherstellungsständen aufbewahrt.",
     "confirm": "neu starten"
   },
+  "sameLand": {
+    "title": "Dieses Land neu beginnen?"
+  },
   "worldNotice": {
     "crashedTitle": "Die Welt ist stehen geblieben",
     "crashedBody": "In der Simulation ist ein Fehler aufgetreten, sie kann nicht weiterlaufen. Lade neu, um beim letzten Spielstand weiterzumachen.",

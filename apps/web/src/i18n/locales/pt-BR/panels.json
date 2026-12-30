@@ -140,6 +140,8 @@
     "title": "O mundo ficou em silêncio",
     "body": "O último dos seus povos se foi. Nada se mexe nas aldeias que construíram.",
     "lasted": "durou",
+    "best": "seu mais longo antes deste",
+    "record": "um novo recorde",
     "years": {
       "one": "{count} ano",
       "other": "{count} anos"
@@ -151,6 +153,8 @@
     "unanswered": "{count} sem resposta",
     "keepWatching": "continuar observando",
     "newWorld": "novo mundo",
+    "retry": "tentar esta terra de novo",
+    "goals": "Quão perto eles chegaram",
     "seed": "semear novas pessoas"
   },
   "rename": {
@@ -315,7 +319,7 @@
     "families": "famílias: {list}",
     "familiesTitle": "As famílias das pessoas vivas desta tribo",
     "faith": "fé {faith}",
-    "faithTitle": "Orações atendidas menos as abandonadas",
+    "faithTitle": "Orações atendidas menos as abandonadas. Grandes milagres a gastam.",
     "faithLostTitle": "Desistiram dos deuses e raramente rezam. Ajude-os sem que peçam, para reconquistá-los.",
     "blessed": "abençoada",
     "lostFaith": "fé perdida",
@@ -772,6 +776,75 @@
       "title": "PARA NERDS",
       "tip": "Contadores brutos, cada linhagem e o registro completo de eventos. Aparece porque \"Estatísticas para nerds\" está ligado.",
       "hint": "Quer os números brutos? Ligue \"Estatísticas para nerds\" nas configurações."
+    }
+  },
+  "omen": {
+    "label": {
+      "one": "{count} presságio",
+      "other": "{count} presságios"
+    },
+    "drought": "O leito dos lagos racha: vem aí uma seca. Faça chover para impedi-la.",
+    "sickness": "Os ratos saem do mato: uma doença se forma aqui. Proteja a área.",
+    "earthquake": "Os pássaros levantaram voo: a terra vai tremer aqui. Proteja a área.",
+    "meteor": "Uma estrela vermelha cresce: ela vai cair aqui. Proteja a área."
+  },
+  "gift": {
+    "label": {
+      "one": "{count} dom para escolher",
+      "other": "{count} dons para escolher"
+    },
+    "row": "{tribe} entraram em uma nova era. Escolha o dom deles.",
+    "head": "Uma nova era: escolha um dom",
+    "note": "Os outros dois se perdem para sempre. Se você não escolher em um ano, os anciãos escolherão.",
+    "held": "Dons:",
+    "refused": "Esse dom não está mais disponível.",
+    "healers": {
+      "name": "curandeiros",
+      "text": "Os doentes se recuperam mais rápido e a cura funciona melhor, mas eles batem mais fraco em combate."
+    },
+    "big_families": {
+      "name": "famílias grandes",
+      "text": "Os filhos vêm mais cedo, mas eles precisam de mais comida."
+    },
+    "hardy": {
+      "name": "resistentes",
+      "text": "Precisam de menos comida, mas os filhos vêm mais tarde."
+    },
+    "lore_keepers": {
+      "name": "guardiões do saber",
+      "text": "Aprendem mais rápido, mas os filhos vêm mais tarde e eles coletam menos."
+    },
+    "seafarers": {
+      "name": "povo da água",
+      "text": "Preferem pescar e pegam mais, mas cultivam pior."
+    },
+    "farmers": {
+      "name": "povo dos campos",
+      "text": "Preferem cultivar e colhem mais, mas caçam pior."
+    },
+    "hunters": {
+      "name": "povo da caça",
+      "text": "Preferem caçar e batem mais forte, mas cultivam pior."
+    },
+    "builders": {
+      "name": "construtores",
+      "text": "Constroem, cortam madeira e extraem pedra melhor, mas pescam e caçam pior."
+    },
+    "feared": {
+      "name": "temidos",
+      "text": "Batem muito mais forte em combate, mas os vizinhos confiam menos neles a cada dia."
+    },
+    "peacemakers": {
+      "name": "pacificadores",
+      "text": "Os vizinhos confiam mais neles a cada dia, mas eles batem mais fraco em combate."
+    },
+    "traders": {
+      "name": "mercadores",
+      "text": "Fabricam melhor e trazem mais mercadorias, mas batem mais fraco em combate."
+    },
+    "devout": {
+      "name": "devotos",
+      "text": "Cada oração atendida rende o dobro de fé, e cada uma ignorada custa o dobro."
     }
   }
 }

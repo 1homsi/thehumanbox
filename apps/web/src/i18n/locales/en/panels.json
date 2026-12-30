@@ -140,6 +140,8 @@
     "title": "The world has fallen silent",
     "body": "The last of your people is gone. Nothing stirs in the villages they built.",
     "lasted": "lasted",
+    "best": "your longest before this",
+    "record": "a new record",
     "years": {
       "one": "{count} year",
       "other": "{count} years"
@@ -151,6 +153,8 @@
     "unanswered": "{count} unanswered",
     "keepWatching": "keep watching",
     "newWorld": "new world",
+    "retry": "try this land again",
+    "goals": "How close they came",
     "seed": "seed new people"
   },
   "rename": {
@@ -321,7 +325,7 @@
     "families": "families: {list}",
     "familiesTitle": "The families of this tribe's living people",
     "faith": "faith {faith}",
-    "faithTitle": "Answered prayers minus forsaken ones",
+    "faithTitle": "Answered prayers minus forsaken ones. Great miracles spend it.",
     "faithLostTitle": "They have given up on the gods and rarely pray. Help them unasked to win them back.",
     "blessed": "blessed",
     "lostFaith": "lost faith",
@@ -772,6 +776,75 @@
       "title": "FOR NERDS",
       "tip": "Raw counters, every tribe line and the full event log. Shown because Stats for nerds is on.",
       "hint": "Want the raw numbers? Turn on Stats for nerds in Settings."
+    }
+  },
+  "omen": {
+    "label": {
+      "one": "{count} omen",
+      "other": "{count} omens"
+    },
+    "drought": "Lake beds crack: a drought is coming. Make it rain to stop it.",
+    "sickness": "Rats leave the brush: sickness is gathering here. Protect the area.",
+    "earthquake": "The birds took flight: the ground will shake here. Protect the area.",
+    "meteor": "A red star grows: it will fall here. Protect the area."
+  },
+  "gift": {
+    "label": {
+      "one": "{count} gift to choose",
+      "other": "{count} gifts to choose"
+    },
+    "row": "{tribe} entered a new age. Choose their gift.",
+    "head": "A new age: choose one gift",
+    "note": "The other two are gone for good. If you do not choose within a year, the elders will.",
+    "held": "Gifts:",
+    "refused": "That gift is no longer on offer.",
+    "healers": {
+      "name": "healers",
+      "text": "The sick recover faster and healing works better, but they hit softer in a fight."
+    },
+    "big_families": {
+      "name": "big families",
+      "text": "Children come sooner, but they need more food."
+    },
+    "hardy": {
+      "name": "hardy",
+      "text": "They need less food, but children come later."
+    },
+    "lore_keepers": {
+      "name": "lore keepers",
+      "text": "They learn faster, but children come later and they gather less."
+    },
+    "seafarers": {
+      "name": "people of the water",
+      "text": "They take to fishing and catch more, but farm worse."
+    },
+    "farmers": {
+      "name": "people of the fields",
+      "text": "They take to farming and harvest more, but hunt worse."
+    },
+    "hunters": {
+      "name": "people of the hunt",
+      "text": "They take to hunting and hit harder, but farm worse."
+    },
+    "builders": {
+      "name": "builders",
+      "text": "They build, cut and quarry better, but fish and hunt worse."
+    },
+    "feared": {
+      "name": "feared",
+      "text": "They hit much harder in a fight, but their neighbours trust them less each day."
+    },
+    "peacemakers": {
+      "name": "makers of peace",
+      "text": "Their neighbours trust them more each day, but they hit softer in a fight."
+    },
+    "traders": {
+      "name": "traders",
+      "text": "They craft better and bring home more goods, but they hit softer in a fight."
+    },
+    "devout": {
+      "name": "devout",
+      "text": "Every prayer you answer wins twice the faith, and every one you ignore costs twice."
     }
   }
 }

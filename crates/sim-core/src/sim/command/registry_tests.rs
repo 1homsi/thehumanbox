@@ -9,6 +9,7 @@ const DOCK_COMMANDS: &str = include_str!("dock_commands.json");
 const SENT_OUTSIDE_THE_DOCK: &[(&str, &str)] = &[
     ("set_difficulty", "the goals dialog"),
     ("teach", "the tribe card"),
+    ("choose_gift", "the gift choice"),
     ("rename_tribe", "the tribe card"),
     ("rename_person", "the rename form"),
     ("follow", "the follow button on a person's card"),

@@ -140,6 +140,8 @@
     "title": "Die Welt ist verstummt",
     "body": "Der letzte deiner Menschen ist gestorben. In den Dörfern, die sie erbaut haben, regt sich nichts.",
     "lasted": "Dauer",
+    "best": "deine längste zuvor",
+    "record": "ein neuer Rekord",
     "years": {
       "one": "{count} Jahr",
       "other": "{count} Jahre"
@@ -151,6 +153,8 @@
     "unanswered": "{count} unerhört",
     "keepWatching": "weiter beobachten",
     "newWorld": "neue Welt",
+    "retry": "dieses Land noch einmal",
+    "goals": "So nah waren sie dran",
     "seed": "neue Menschen ansiedeln"
   },
   "rename": {
@@ -315,7 +319,7 @@
     "families": "Familien: {list}",
     "familiesTitle": "Die Familien der lebenden Menschen dieses Stammes",
     "faith": "Glaube {faith}",
-    "faithTitle": "Erhörte Gebete minus verlassene Gebete",
+    "faithTitle": "Erhörte Gebete minus verlassene Gebete. Große Wunder verbrauchen ihn.",
     "faithLostTitle": "Sie haben die Götter aufgegeben und beten selten. Hilf ihnen ungefragt, um ihren Glauben zurückzugewinnen.",
     "blessed": "gesegnet",
     "lostFaith": "Glaube verloren",
@@ -772,6 +776,75 @@
       "title": "FÜR NERDS",
       "tip": "Rohe Zähler, jede Stammeslinie und das volle Ereignisprotokoll. Sichtbar, weil „Statistiken für Nerds“ an ist.",
       "hint": "Lieber die rohen Zahlen? Schalte „Statistiken für Nerds“ in den Einstellungen ein."
+    }
+  },
+  "omen": {
+    "label": {
+      "one": "{count} Vorzeichen",
+      "other": "{count} Vorzeichen"
+    },
+    "drought": "Seeböden reißen: Eine Dürre naht. Lass es regnen, um sie aufzuhalten.",
+    "sickness": "Ratten verlassen das Gebüsch: Hier braut sich eine Krankheit zusammen. Schütze das Gebiet.",
+    "earthquake": "Die Vögel sind aufgeflogen: Hier wird die Erde beben. Schütze das Gebiet.",
+    "meteor": "Ein roter Stern wächst: Er wird hier niedergehen. Schütze das Gebiet."
+  },
+  "gift": {
+    "label": {
+      "one": "{count} Gabe zu wählen",
+      "other": "{count} Gaben zu wählen"
+    },
+    "row": "{tribe} sind in eine neue Epoche eingetreten. Wähle ihre Gabe.",
+    "head": "Eine neue Epoche: Wähle eine Gabe",
+    "note": "Die anderen beiden sind für immer verloren. Wählst du nicht binnen eines Jahres, wählen die Ältesten.",
+    "held": "Gaben:",
+    "refused": "Diese Gabe wird nicht mehr angeboten.",
+    "healers": {
+      "name": "Heiler",
+      "text": "Kranke genesen schneller und Heilen gelingt besser, aber sie schlagen im Kampf schwächer zu."
+    },
+    "big_families": {
+      "name": "große Familien",
+      "text": "Kinder kommen früher, aber sie brauchen mehr Nahrung."
+    },
+    "hardy": {
+      "name": "zäh",
+      "text": "Sie brauchen weniger Nahrung, aber Kinder kommen später."
+    },
+    "lore_keepers": {
+      "name": "Hüter des Wissens",
+      "text": "Sie lernen schneller, aber Kinder kommen später und sie sammeln weniger."
+    },
+    "seafarers": {
+      "name": "Volk des Wassers",
+      "text": "Sie fischen lieber und fangen mehr, aber sie bauen schlechter an."
+    },
+    "farmers": {
+      "name": "Volk der Felder",
+      "text": "Sie bauen lieber an und ernten mehr, aber sie jagen schlechter."
+    },
+    "hunters": {
+      "name": "Volk der Jagd",
+      "text": "Sie jagen lieber und schlagen härter zu, aber sie bauen schlechter an."
+    },
+    "builders": {
+      "name": "Baumeister",
+      "text": "Sie bauen, fällen und brechen Stein besser, aber sie fischen und jagen schlechter."
+    },
+    "feared": {
+      "name": "gefürchtet",
+      "text": "Sie schlagen im Kampf viel härter zu, aber die Nachbarn trauen ihnen jeden Tag weniger."
+    },
+    "peacemakers": {
+      "name": "Friedensstifter",
+      "text": "Die Nachbarn trauen ihnen jeden Tag mehr, aber sie schlagen im Kampf schwächer zu."
+    },
+    "traders": {
+      "name": "Händler",
+      "text": "Sie fertigen besser und bringen mehr Waren heim, aber sie schlagen im Kampf schwächer zu."
+    },
+    "devout": {
+      "name": "fromm",
+      "text": "Jedes erhörte Gebet bringt doppelten Glauben, jedes überhörte kostet doppelt."
     }
   }
 }

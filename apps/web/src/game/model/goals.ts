@@ -70,3 +70,16 @@ export function goalProgressText(goal: GoalStatus): string {
   if (goal.target === 1) return t('model.goals.notYet')
   return t('model.progressOf', { done: goal.progress, total: goal.target })
 }
+
+/** The closest the world ever came to a goal, from 0 to 1: a goal once almost met still counts as near. */
+export function goalNearness(goal: GoalStatus): number {
+  if (goal.done) return 1
+  const target = goal.best_target ?? goal.target
+  return target > 0 ? Math.min(1, Math.max(0, (goal.best ?? goal.progress) / target)) : 0
+}
+
+/** How close the world came, in words: "met", "4 of 5". */
+export function goalNearnessText(goal: GoalStatus): string {
+  if (goal.done) return t('model.goals.met')
+  return t('model.progressOf', { done: goal.best ?? goal.progress, total: goal.best_target ?? goal.target })
+}

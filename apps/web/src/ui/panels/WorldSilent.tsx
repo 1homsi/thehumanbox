@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { WorldState } from '../../shared/types'
 import { everLived, livingCount, worldEpitaph } from '../../game/model/world-end'
+import { recordWorld, type BestWorld } from '../../game/model/best-world'
+import { goalNearness, goalNearnessText } from '../../game/model/goals'
 import { Modal } from '../modals/LazyModal'
 import { formatNumber, t } from '../../i18n'
 
@@ -10,13 +12,17 @@ interface Props {
   onSeed: () => void
   /** Start over in a new world, or null when this world can't be reset here. */
   onNewWorld: (() => void) | null
+  /** Start the same land over, or null when this world can't be reset here. */
+  onSameWorld?: (() => void) | null
+  /** This browser's own world, whose endings are held against each other; null for a shared one. */
+  seed?: string | null
 }
 
 /**
  * When the last person dies the world falls silent. Nobody migrates into
  * an empty land, so this is the end unless the player seeds new people.
  */
-export function WorldSilent({ world, onSeed, onNewWorld }: Props) {
+export function WorldSilent({ world, onSeed, onNewWorld, onSameWorld = null, seed = null }: Props) {
   const silent = !!world && world.tick > 0 && livingCount(world) === 0 && everLived(world)
   const [dismissed, setDismissed] = useState(false)
 
@@ -25,8 +31,19 @@ export function WorldSilent({ world, onSeed, onNewWorld }: Props) {
     if (!silent) setDismissed(false)
   }, [silent])
 
+  const years = silent ? worldEpitaph(world).years : null
+  const [toBeat, setToBeat] = useState<BestWorld | null>(null)
+  const recorded = useRef(false)
+  useEffect(() => {
+    if (years === null) recorded.current = false
+    if (years === null || !seed || recorded.current) return
+    recorded.current = true
+    setToBeat(recordWorld({ years, seed }))
+  }, [years, seed])
+
   if (!silent || dismissed || !world) return null
   const e = worldEpitaph(world)
+  const goals = world.goals ?? []
   const close = () => setDismissed(true)
 
   return (
@@ -35,7 +52,16 @@ export function WorldSilent({ world, onSeed, onNewWorld }: Props) {
         <p>{t('panels.silent.body')}</p>
         <dl className="world-silent-stats">
           <dt>{t('panels.silent.lasted')}</dt>
-          <dd>{t('panels.silent.years', { count: formatNumber(e.years) })}</dd>
+          <dd>
+            {t('panels.silent.years', { count: formatNumber(e.years) })}
+            {toBeat && e.years > toBeat.years && ` · ${t('panels.silent.record')}`}
+          </dd>
+          {toBeat && (
+            <>
+              <dt>{t('panels.silent.best')}</dt>
+              <dd>{t('panels.silent.years', { count: formatNumber(toBeat.years) })}</dd>
+            </>
+          )}
           <dt>{t('panels.silent.mostAlive')}</dt>
           <dd>{formatNumber(e.peak)}</dd>
           <dt>{t('panels.silent.tribes')}</dt>
@@ -57,11 +83,40 @@ export function WorldSilent({ world, onSeed, onNewWorld }: Props) {
             )}
           </dd>
         </dl>
+        {goals.length > 0 && (
+          <>
+            <h4 className="world-silent-goals">{t('panels.silent.goals')}</h4>
+            <ul className="goal-list">
+              {goals.map((g) => (
+                <li key={g.id} className="goal-row" data-done={g.done}>
+                  <div className="goal-head">
+                    <span className="goal-title">{g.title}</span>
+                    <span className="tree-modal-sub">{goalNearnessText(g)}</span>
+                  </div>
+                  <div className="bar-track goal-bar" aria-hidden="true">
+                    <div className="bar-fill" style={{ width: `${Math.round(goalNearness(g) * 100)}%` }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
       <div className="confirm-actions">
         <button className="lang-btn" onClick={close}>
           {t('panels.silent.keepWatching')}
         </button>
+        {onSameWorld && (
+          <button
+            className="lang-btn"
+            onClick={() => {
+              close()
+              onSameWorld()
+            }}
+          >
+            {t('panels.silent.retry')}
+          </button>
+        )}
         {onNewWorld && (
           <button
             className="lang-btn"

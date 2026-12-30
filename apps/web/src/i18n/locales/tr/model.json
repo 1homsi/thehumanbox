@@ -1465,6 +1465,7 @@
   },
   "pause": {
     "brink": "{names} uçurumda",
+    "omen": "bir felaket yaklaşıyor",
     "era": "{names} yeni bir çağa girdi",
     "worldEra": "dünyada yeni bir çağ başladı",
     "warBy": "{names} savaşa girdi",

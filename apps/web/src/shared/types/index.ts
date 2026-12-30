@@ -633,7 +633,42 @@ export interface PrayerInfo {
   expires: number
 }
 
+/** A disaster on its way, where it will strike (radius 0: everywhere) and when. */
+export interface OmenInfo {
+  kind: 'drought' | 'sickness' | 'earthquake' | 'meteor'
+  x: number
+  y: number
+  radius: number
+  since: number
+  at: number
+}
+
+export type GiftName =
+  | 'healers'
+  | 'big_families'
+  | 'hardy'
+  | 'lore_keepers'
+  | 'seafarers'
+  | 'farmers'
+  | 'hunters'
+  | 'builders'
+  | 'feared'
+  | 'peacemakers'
+  | 'traders'
+  | 'devout'
+
+/** Three gifts a tribe that entered a new age may be given one of. */
+export interface GiftOffer {
+  lineage_id: string
+  age: string
+  options: GiftName[]
+  made: number
+  expires: number
+}
+
 export interface FaithInfo {
+  /** What each miracle costs the tribe it is worked on, by command. */
+  costs?: Record<string, number>
   encounters?: Record<string, [number, 'answered' | 'gift' | 'harm' | 'forsaken' | 'revived'][]>
 
   by_lineage: Record<string, number>
@@ -658,6 +693,8 @@ export interface SimEvent {
     | 'season'
     | 'drought'
     | 'outbreak'
+    | 'omen'
+    | 'earthquake'
     | 'build'
     | 'weather'
     | 'era'
@@ -855,6 +892,9 @@ export interface GoalStatus {
   progress: number
   target: number
   done: boolean
+  /** The closest the world ever came, and what would have been enough. */
+  best?: number
+  best_target?: number
 }
 
 export interface WorldState {
@@ -959,6 +999,10 @@ export interface WorldState {
   /** Autumn's forecast that the coming winter will be hard. */
   hard_winter_ahead?: boolean
   faith?: FaithInfo
+  /** Disasters that have shown their sign and not struck yet. */
+  omens?: OmenInfo[]
+  /** The gods' gifts: tribes waiting for a choice, and what each tribe holds. */
+  gifts?: { offers: GiftOffer[]; held: Record<string, GiftName[]> }
   /** Each tribe's dead of the last few seasons, by cause. */
   tribe_losses?: Record<string, Record<string, number>>
   /** The gods' wards over the land. */

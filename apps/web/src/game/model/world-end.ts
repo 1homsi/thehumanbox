@@ -1,5 +1,6 @@
 import type { WorldState } from '../../shared/types'
 import { eraWord } from '../../shared/era-words'
+import { calendarAt } from './calendar'
 import { eraTier } from './era-tier'
 
 export interface WorldEpitaph {
@@ -33,11 +34,22 @@ function highestEra(world: WorldState): string | null {
   return world.current_era && world.current_era !== 'genesis' ? world.current_era : null
 }
 
+/** The year the last person died in. The calendar runs on over an empty land, so it can't be asked. */
+function lastYear(world: WorldState): number {
+  const history = world.pop_history ?? []
+  // Seeding new people after an ending gives a world a second one, so the newest sign of life comes first.
+  for (let i = history.length - 1; i > 0; i--) {
+    if (history[i]![1] > 0) return calendarAt(history[Math.min(i + 1, history.length - 1)]![0]).year
+  }
+  if (world.lost_tick != null) return calendarAt(world.lost_tick).year
+  return (world.cosmos?.year ?? 0) + 1
+}
+
 /** What the world achieved before it fell silent. */
 export function worldEpitaph(world: WorldState): WorldEpitaph {
   const era = highestEra(world)
   return {
-    years: (world.cosmos?.year ?? 0) + 1,
+    years: lastYear(world),
     peak: Math.max(0, ...(world.pop_history ?? []).map(([, pop]) => pop)),
     tribes: Object.keys(world.lineage_names ?? {}).length,
     era: era ? eraWord(era) : null,

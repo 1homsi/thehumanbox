@@ -235,6 +235,8 @@ export function mergeFrame(parsed: IncomingWorldFrame, caches: MergeCaches): Mer
     hard_winter: parsed.hard_winter ?? base?.hard_winter,
     hard_winter_ahead: parsed.hard_winter_ahead ?? base?.hard_winter_ahead,
     faith: parsed.faith ?? base?.faith,
+    omens: parsed.omens ?? base?.omens,
+    gifts: parsed.gifts ?? base?.gifts,
     tribes_in_peril: parsed.tribes_in_peril ?? base?.tribes_in_peril,
     tribe_losses: parsed.tribe_losses ?? base?.tribe_losses,
     wards: parsed.wards ?? base?.wards,

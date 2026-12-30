@@ -370,7 +370,7 @@
     "tornado": "Scatena un tornado che squarcia il terreno lungo una direzione casuale a partire dal clic. Distrugge gli edifici, abbatte le persone e gli animali più vicini nel suo imbuto e sradica ogni coltivazione che incontra.",
     "tsunami": "Manda un'onda dal mare più vicino, risalendo la costa e verso l'interno. La terra che raggiunge viene allagata e si prosciuga più tardi; gli edifici vicino alla riva vengono distrutti, le persone vicino alla riva annegano, le altre travolte dall'onda restano ferite e gli animali terrestri annegano.",
     "locusts": "Manda uno sciame di cavallette che vola dal clic. Spoglia le coltivazioni e il cibo selvatico lungo il suo percorso e dimezza ciò che le persone trasportano; uccelli e galline fanno festa. Non uccide, ma lascia carestia.",
-    "long_life": "Concede a tutti nell'area del pennello più anni di vita. Ogni benedizione si aggiunge alla durata che gli dèi assegnano, fino a un limite che nessuna nascita naturale raggiunge.",
+    "long_life": "Concede alla gente della tribù più vicina nell'area del pennello più anni di vita. Ogni benedizione si aggiunge alla durata che gli dèi assegnano, fino a un limite che nessuna nascita naturale raggiunge.",
     "courage": "Toglie la paura a tutti nell'area del pennello, così smettono di scappare da ciò che li spaventava e tengono la loro posizione.",
     "wildfire": "Accende una linea di fuoco attraverso la terra nel punto del clic, spinta dal vento. Prende il terreno infiammabile sottovento e prosegue attraverso i boschi; anche gli edifici a portata bruciano.",
     "plant_oak": "Pianta querce giovani. Crescono per molto tempo fino a formare una foresta di latifoglie.",
@@ -455,6 +455,7 @@
     "howTo": "clicca sul mondo · {reach}- = pennello · esc per fermare",
     "reachTiles": "raggiunge {tiles} riquadri",
     "brings": "porta {count}",
+    "costsFaith": "costa {faith} di fede",
     "engaged": "qui è attivo uno strumento o un livello"
   },
   "held": "{name} · clicca sulla mappa",
@@ -604,6 +605,7 @@
     "pauseOnTip": "Fermare il tempo quando accade un cambiamento scelto, mentre il gioco va",
     "pause": {
       "brink": "in pericolo",
+      "omen": "presagio",
       "era": "nuova era",
       "war": "guerra",
       "famine": "carestia",
@@ -611,6 +613,7 @@
     },
     "pauseTip": {
       "brink": "Pausa quando una tribù cade sull'orlo",
+      "omen": "Pausa quando un segno annuncia un disastro",
       "era": "Pausa quando una tribù o il mondo entra in una nuova era",
       "war": "Pausa quando scoppia una guerra o inizia una battaglia",
       "famine": "Pausa quando una tribù soffre la fame",

@@ -238,74 +238,32 @@ fn rain_after_a_wet_spell_only_has_the_dry_ticks_to_start_in() {
 }
 
 #[test]
-fn droughts_and_sickness_come_as_often_in_a_raced_world() {
-    let mut history = crate::sim::simulation::History::default();
+fn droughts_and_sickness_brew_as_often_in_a_raced_world() {
+    use crate::sim::config::{DROUGHT_BASE_PROB, OUTBREAK_BASE_PROB};
+    use crate::sim::nature::omens::{drought_brews, sickness_brews};
     let mult = 40.0;
-    let mut grid = WorldGrid::new(42);
-    let mut drought = |stride: u64| {
-        share_begun(stride, |tick, rng| {
-            let mut drought = DroughtState::default();
-            tick_drought(
-                &mut drought,
-                &mut grid,
-                &[] as &[crate::organism::organism::Organism],
-                &WeatherState::default(),
-                tick,
-                "abundance",
-                mult,
-                &mut history,
-                &mut VecDeque::new(),
-                rng,
-            );
-            drought.active
-        })
-    };
-    let expected = 1.0 - (1.0 - DROUGHT_BASE_PROB * mult).powi(256);
     for stride in [1, 256] {
-        let share = drought(stride);
-        assert!(
-            (share - expected).abs() < 0.06,
-            "{share}, not {expected}, at {stride}"
-        );
-    }
-    let mut sim = crate::sim::simulation::Simulation::new(42);
-    sim.organisms.truncate(1);
-    let mut outbreak = |stride: u64| {
-        share_begun(stride, |tick, rng| {
-            let before = rng.clone();
-            sim.organisms[0].sickness.set_infection(0.0);
-            tick_outbreak(
-                &mut sim.organisms,
-                &mut sim.grid,
-                tick,
-                "abundance",
-                mult,
-                &mut history,
-                &mut VecDeque::new(),
-                rng,
+        for (share, base) in [
+            (
+                share_begun(stride, |_, rng| drought_brews("abundance", mult, rng)),
+                DROUGHT_BASE_PROB,
+            ),
+            (
+                share_begun(stride, |_, rng| sickness_brews("abundance", mult, rng)),
+                OUTBREAK_BASE_PROB,
+            ),
+        ] {
+            let expected = 1.0 - (1.0 - base * mult).powi(256);
+            assert!(
+                (share - expected).abs() < 0.06,
+                "{share}, not {expected}, at {stride}"
             );
-            // A wave draws its centre and reach after the roll that starts it.
-            let mut rolled = before;
-            let _ = rolled.random::<f32>();
-            rolled != *rng
-        })
-    };
-    let expected = 1.0 - (1.0 - OUTBREAK_BASE_PROB * mult).powi(256);
-    for stride in [1, 256] {
-        let share = outbreak(stride);
-        assert!(
-            (share - expected).abs() < 0.06,
-            "{share}, not {expected}, at {stride}"
-        );
+        }
     }
 }
 
 #[test]
 fn a_raced_rain_relieves_a_drought_by_every_tick_it_falls() {
-    use rand::SeedableRng;
-    let mut grid = WorldGrid::new(42);
-    let mut history = crate::sim::simulation::History::default();
-    let mut rng = rand::rngs::StdRng::seed_from_u64(7);
     let rain = WeatherState {
         kind: 1,
         duration: 600,
@@ -318,18 +276,7 @@ fn a_raced_rain_relieves_a_drought_by_every_tick_it_falls() {
         };
         crate::sim::beat::set_span(stride);
         for call in 1..=512 / stride {
-            tick_drought(
-                &mut drought,
-                &mut grid,
-                &[] as &[crate::organism::organism::Organism],
-                &rain,
-                call * stride,
-                "abundance",
-                1.0,
-                &mut history,
-                &mut VecDeque::new(),
-                &mut rng,
-            );
+            tick_drought(&mut drought, &rain, call * stride);
         }
         crate::sim::beat::set_span(1);
         assert_eq!(drought.rain_relief, 512, "at {stride}");
@@ -353,18 +300,7 @@ fn a_raced_rain_counts_only_while_it_falls() {
         ..Default::default()
     };
     crate::sim::beat::set_span(256);
-    tick_drought(
-        &mut drought,
-        &mut grid,
-        &[] as &[crate::organism::organism::Organism],
-        &rain,
-        768,
-        "abundance",
-        1.0,
-        &mut crate::sim::simulation::History::default(),
-        &mut VecDeque::new(),
-        &mut rng,
-    );
+    tick_drought(&mut drought, &rain, 768);
     tick_weather(
         &mut rain,
         &mut grid,

@@ -273,7 +273,7 @@ impl<'a> ActionCtx<'a> {
             (p * crate::sim::economy::trade_routes::SPECIALTY_BONUS).min(1.0)
         } else {
             p
-        };
+        } * self.org().boons.wares();
         if !self.chance(p) {
             return false;
         }
@@ -291,7 +291,7 @@ impl<'a> ActionCtx<'a> {
     /// One throw at `skill` at base odds `base_p`, better with practice and by the ways of this world
     /// (`world_ways`). How it went teaches them about the hour, the weather and the season.
     pub fn try_work(&mut self, skill: crate::organism::skills::Skill, base_p: f32) -> bool {
-        let expected = self.org().chance_at(skill, base_p);
+        let expected = (self.org().chance_at(skill, base_p) * self.org().boons.work(skill.name())).min(1.0);
         let now = self.sim.work_circumstances();
         let odds = crate::sim::world_ways::odds(self.sim.world_seed, skill, &now, expected);
         let ok = self.chance(odds);

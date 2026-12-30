@@ -884,6 +884,9 @@
     "body": "This silent world is kept in recovery saves.",
     "confirm": "start new"
   },
+  "sameLand": {
+    "title": "Start this land over?"
+  },
   "worldNotice": {
     "crashedTitle": "The world stopped",
     "crashedBody": "The simulation hit an error and cannot continue. Reload to pick up from the last save.",

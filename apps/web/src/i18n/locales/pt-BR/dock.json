@@ -370,7 +370,7 @@
     "tornado": "Envia um tornado rasgando o terreno em uma direção aleatória a partir do clique. Ele destrói construções, derruba as pessoas e os animais mais próximos em seu funil e arranca toda planta pela qual passa.",
     "tsunami": "Envia uma onda do mar mais próximo, costa acima e terra adentro. A terra que ela alcança fica inundada e depois seca; construções perto da praia são destruídas, as pessoas perto da praia se afogam, outras na onda se ferem e os animais terrestres se afogam.",
     "locusts": "Envia um enxame de gafanhotos voando a partir do clique. Ele devora as plantações e a comida selvagem em seu caminho e reduz pela metade o que as pessoas carregam; aves e galinhas se banqueteiam. Não mata, mas deixa fome.",
-    "long_life": "Dá a todos na área do pincel mais anos para viver. Cada bênção acrescenta ao tempo que os deuses concedem, até um teto que nenhum nascimento natural alcança.",
+    "long_life": "Dá às pessoas da tribo mais próxima na área do pincel mais anos para viver. Cada bênção acrescenta ao tempo que os deuses concedem, até um teto que nenhum nascimento natural alcança.",
     "courage": "Tira o medo de todos na área do pincel, para que parem de fugir do que os assustava e mantenham sua posição.",
     "wildfire": "Acende uma linha de fogo pela terra no clique, levada pelo vento. Ela alcança o terreno inflamável a favor do vento e segue pelos bosques; construções ao alcance também queimam.",
     "plant_oak": "Planta mudas de carvalho. Elas crescem por muito tempo até formar uma floresta de folhas largas.",
@@ -455,6 +455,7 @@
     "howTo": "clique no mundo · {reach}- = pincel · esc para parar",
     "reachTiles": "alcança {tiles} tiles",
     "brings": "traz {count}",
+    "costsFaith": "custa {faith} de fé",
     "engaged": "uma ferramenta ou camada aqui está ativada"
   },
   "held": "{name} · clique no mapa",
@@ -604,6 +605,7 @@
     "pauseOnTip": "Parar o relógio quando acontecer uma mudança escolhida, enquanto o jogo roda",
     "pause": {
       "brink": "em perigo",
+      "omen": "presságio",
       "era": "nova era",
       "war": "guerra",
       "famine": "fome",
@@ -611,6 +613,7 @@
     },
     "pauseTip": {
       "brink": "Pausar quando uma tribo cair à beira da extinção",
+      "omen": "Pausar quando um sinal avisar de um desastre",
       "era": "Pausar quando uma tribo ou o mundo entrar numa nova era",
       "war": "Pausar quando uma guerra começar ou uma batalha começar",
       "famine": "Pausar quando uma tribo estiver passando fome",

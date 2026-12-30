@@ -25,11 +25,12 @@ describe('world end', () => {
   it('sums up what the world achieved', () => {
     const e = worldEpitaph(
       world({
-        cosmos: { year: 6 } as never,
+        // The calendar has run on over the empty land; it does not count.
+        cosmos: { year: 9 } as never,
         pop_history: [
-          [100, 40],
-          [200, 212],
-          [300, 0],
+          [72_100, 40],
+          [72_200, 212],
+          [72_300, 0],
         ],
         lineage_names: { a: 'Ashari', b: 'Bel' },
         lineage_eras: [

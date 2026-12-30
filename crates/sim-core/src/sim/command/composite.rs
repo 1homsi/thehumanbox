@@ -27,6 +27,7 @@ impl Simulation {
             buildings: outcome.buildings,
             tribe: outcome.tribe,
             homes: outcome.homes,
+            faith: outcome.faith,
         });
         true
     }

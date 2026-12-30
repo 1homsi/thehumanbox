@@ -48,6 +48,7 @@ export type SandboxCommand =
   | { cmd: 'revive'; x: number; y: number }
   | { cmd: 'rename_tribe'; lineage: string; name: string }
   | { cmd: 'teach'; lineage: string }
+  | { cmd: 'choose_gift'; lineage: string; gift: string }
   | { cmd: 'ward'; x: number; y: number; radius?: number }
   | { cmd: 'blight'; x: number; y: number; radius?: number }
   | { cmd: 'frenzy'; x: number; y: number; radius?: number }

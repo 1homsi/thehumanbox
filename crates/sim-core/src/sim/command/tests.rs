@@ -3,7 +3,7 @@ use crate::sim::simulation::Simulation;
 use crate::world::grid::{WorldGrid, HEIGHT, WIDTH};
 use crate::world::tiles::{Biome, Tile};
 
-pub(super) fn grass_world(sim: &mut Simulation, biome: Option<Biome>) {
+pub(crate) fn grass_world(sim: &mut Simulation, biome: Option<Biome>) {
     for x in 0..WIDTH as i32 {
         for y in 0..HEIGHT as i32 {
             sim.grid.set(x, y, Tile::Grass);

@@ -37,6 +37,8 @@ pub fn is_news(etype: &str) -> bool {
             | "drought"
             | "milestone"
             | "eruption"
+            | "omen"
+            | "earthquake"
             | "danger"
             | "theft"
             | "murder"

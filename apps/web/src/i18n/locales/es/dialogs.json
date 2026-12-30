@@ -854,6 +854,9 @@
     "body": "Este mundo silencioso se guarda en las copias de recuperación.",
     "confirm": "empezar nuevo"
   },
+  "sameLand": {
+    "title": "¿Empezar de nuevo en esta tierra?"
+  },
   "worldNotice": {
     "crashedTitle": "El mundo se detuvo",
     "crashedBody": "La simulación tuvo un error y no puede continuar. Recarga para seguir desde el último guardado.",

@@ -140,6 +140,8 @@
     "title": "El mundo ha quedado en silencio",
     "body": "El último de tu pueblo ha desaparecido. Nada se mueve en las aldeas que construyeron.",
     "lasted": "duró",
+    "best": "tu mundo más largo hasta ahora",
+    "record": "un nuevo récord",
     "years": {
       "one": "{count} año",
       "other": "{count} años"
@@ -151,6 +153,8 @@
     "unanswered": "{count} sin atender",
     "keepWatching": "seguir mirando",
     "newWorld": "nuevo mundo",
+    "retry": "probar esta tierra otra vez",
+    "goals": "Qué cerca estuvieron",
     "seed": "sembrar nuevas personas"
   },
   "rename": {
@@ -315,7 +319,7 @@
     "families": "familias: {list}",
     "familiesTitle": "Las familias de las personas vivas de esta tribu",
     "faith": "fe {faith}",
-    "faithTitle": "Oraciones atendidas menos las abandonadas",
+    "faithTitle": "Oraciones atendidas menos las abandonadas. Los grandes milagros la gastan.",
     "faithLostTitle": "Han renunciado a los dioses y casi no rezan. Ayúdales sin que lo pidan para recuperarlos.",
     "blessed": "bendecida",
     "lostFaith": "fe perdida",
@@ -772,6 +776,75 @@
       "title": "PARA EXPERTOS",
       "tip": "Contadores en bruto, cada linaje y el registro completo de eventos. Se ve porque «Estadísticas para expertos» está activado.",
       "hint": "¿Quieres los números en bruto? Activa «Estadísticas para expertos» en Ajustes."
+    }
+  },
+  "omen": {
+    "label": {
+      "one": "{count} presagio",
+      "other": "{count} presagios"
+    },
+    "drought": "Los lechos de los lagos se agrietan: viene una sequía. Haz que llueva para evitarla.",
+    "sickness": "Las ratas salen de la maleza: aquí se gesta una enfermedad. Protege la zona.",
+    "earthquake": "Las aves alzaron el vuelo: la tierra temblará aquí. Protege la zona.",
+    "meteor": "Una estrella roja crece: caerá aquí. Protege la zona."
+  },
+  "gift": {
+    "label": {
+      "one": "{count} don por elegir",
+      "other": "{count} dones por elegir"
+    },
+    "row": "{tribe} entraron en una nueva era. Elige su don.",
+    "head": "Una nueva era: elige un don",
+    "note": "Los otros dos se pierden para siempre. Si no eliges en un año, lo harán los ancianos.",
+    "held": "Dones:",
+    "refused": "Ese don ya no se ofrece.",
+    "healers": {
+      "name": "sanadores",
+      "text": "Los enfermos se recuperan antes y curan mejor, pero golpean más flojo en combate."
+    },
+    "big_families": {
+      "name": "familias numerosas",
+      "text": "Los hijos llegan antes, pero necesitan más comida."
+    },
+    "hardy": {
+      "name": "resistentes",
+      "text": "Necesitan menos comida, pero los hijos llegan más tarde."
+    },
+    "lore_keepers": {
+      "name": "guardianes del saber",
+      "text": "Aprenden más rápido, pero los hijos llegan más tarde y recolectan menos."
+    },
+    "seafarers": {
+      "name": "pueblo del agua",
+      "text": "Prefieren pescar y capturan más, pero cultivan peor."
+    },
+    "farmers": {
+      "name": "pueblo de los campos",
+      "text": "Prefieren cultivar y cosechan más, pero cazan peor."
+    },
+    "hunters": {
+      "name": "pueblo de la caza",
+      "text": "Prefieren cazar y golpean más fuerte, pero cultivan peor."
+    },
+    "builders": {
+      "name": "constructores",
+      "text": "Construyen, talan y extraen piedra mejor, pero pescan y cazan peor."
+    },
+    "feared": {
+      "name": "temidos",
+      "text": "Golpean mucho más fuerte en combate, pero sus vecinos confían menos en ellos cada día."
+    },
+    "peacemakers": {
+      "name": "pacificadores",
+      "text": "Sus vecinos confían más en ellos cada día, pero golpean más flojo en combate."
+    },
+    "traders": {
+      "name": "mercaderes",
+      "text": "Fabrican mejor y traen más mercancías, pero golpean más flojo en combate."
+    },
+    "devout": {
+      "name": "devotos",
+      "text": "Cada oración atendida da el doble de fe, y cada una ignorada cuesta el doble."
     }
   }
 }

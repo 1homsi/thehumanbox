@@ -43,3 +43,26 @@ fn the_difficulty_command_sets_the_level_and_unknown_names_are_refused() {
     }));
     assert_eq!(sim.difficulty(), Difficulty::Harsh);
 }
+
+#[test]
+fn a_world_remembers_how_close_it_came_after_it_slips_back() {
+    use crate::sim::tribes::eras::Era;
+    assert_eq!(IRON_AGE, Era::Iron as u8);
+    let mut sim = Simulation::new(7);
+    let lineage = sim.organisms[0].lineage_id;
+    sim.tribes.enter_era(lineage, Era::Bronze);
+    sim.tick_count = DAY_LENGTH;
+    sim.tick_goals();
+    sim.tribes.enter_era(lineage, Era::Stone);
+    sim.tick_count += DAY_LENGTH;
+    sim.tick_goals();
+    let iron = &sim.divine.goals().statuses()[1];
+    assert_eq!((iron.best, iron.best_target, iron.done), (2, 3, false));
+
+    let book = GoalBook {
+        best_tribe_years: 4,
+        tribe_years: 0,
+        ..Default::default()
+    };
+    assert_eq!((book.statuses()[0].progress, book.statuses()[0].best), (0, 4));
+}

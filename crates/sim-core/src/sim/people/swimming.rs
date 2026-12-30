@@ -78,7 +78,8 @@ pub(crate) fn apply_water_fatigue(world: &mut impl World, idx: usize, x: i32, y:
     }
 
     let depth = world.land().depth_at(x, y);
-    let swim = world.people()[idx].swim * if water_is_cold(world, x, y) { 0.5 } else { 1.0 };
+    let o = &world.people()[idx];
+    let swim = o.swim.max(o.boons.swim()) * if water_is_cold(world, x, y) { 0.5 } else { 1.0 };
     let ticks = world.people()[idx].water_ticks.saturating_add(1);
     world.people_mut()[idx].water_ticks = ticks;
     swims_better(world, idx, IN_THE_WATER * world.turn_every().min(DIP) as f32);

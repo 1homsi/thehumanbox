@@ -16,6 +16,8 @@ pub struct Nature {
     hard_winter: bool,
     /// Autumn's forecast that the coming winter will be hard.
     hard_winter_ahead: bool,
+    /// Disasters on their way, each with its sign (see `omens`).
+    omens: Vec<omens::Omen>,
     waters: waters::Waters,
     water_use: HashMap<(i32, i32), u32>,
 }
@@ -50,6 +52,7 @@ impl Nature {
         flood_tiles: Vec<(i32, i32, u64)>,
         fallout: Vec<world_events::Fallout>,
         winter: (bool, bool),
+        omens: Vec<omens::Omen>,
         waters: waters::Waters,
         water_use: HashMap<(i32, i32), u32>,
     ) -> Self {
@@ -60,6 +63,7 @@ impl Nature {
             fallout,
             hard_winter: winter.0,
             hard_winter_ahead: winter.1,
+            omens,
             waters,
             water_use,
             ..Default::default()
@@ -102,6 +106,12 @@ impl Nature {
     #[cfg(test)]
     pub(crate) fn set_smoke(&mut self, sources: Vec<smog::SmogSource>) {
         self.smog = sources;
+    }
+    pub(crate) fn omens(&self) -> &[omens::Omen] {
+        &self.omens
+    }
+    pub(crate) fn omens_mut(&mut self) -> &mut Vec<omens::Omen> {
+        &mut self.omens
     }
     pub(crate) fn hard_winter(&self) -> bool {
         self.hard_winter

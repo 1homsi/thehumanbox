@@ -64,6 +64,7 @@ function card(w: WorldState) {
       onTool={() => {}}
       onRename={() => Promise.resolve(true)}
       onTeach={() => {}}
+      onGift={() => Promise.resolve(true)}
     />
   )
 }
@@ -151,6 +152,7 @@ describe('TribeCard', () => {
           onTool={() => {}}
           onRename={onRename}
           onTeach={() => {}}
+          onGift={() => Promise.resolve(true)}
         />,
       ),
     )
@@ -211,6 +213,7 @@ describe('TribeCard', () => {
           onTool={() => {}}
           onRename={onRename}
           onTeach={() => {}}
+          onGift={() => Promise.resolve(true)}
         />,
       ),
     )
@@ -266,6 +269,7 @@ describe('TribeCard', () => {
           onTool={() => {}}
           onRename={onRename}
           onTeach={() => {}}
+          onGift={() => Promise.resolve(true)}
         />,
       ),
     )
@@ -303,6 +307,7 @@ describe('TribeCard', () => {
           onTool={() => {}}
           onRename={onRename}
           onTeach={() => {}}
+          onGift={() => Promise.resolve(true)}
         />,
       ),
     )
@@ -527,6 +532,7 @@ describe('TribeCard', () => {
           onTool={onTool}
           onRename={() => Promise.resolve(true)}
           onTeach={() => {}}
+          onGift={() => Promise.resolve(true)}
         />,
       ),
     )
@@ -561,8 +567,8 @@ describe('TribeCard', () => {
       ],
     } as unknown as WorldState
     const onTool = vi.fn()
-    let taught = true
-    const onTeach = vi.fn(() => Promise.resolve(taught))
+    let said = t('header.sandbox.taughtSecret')
+    const onTeach = vi.fn(() => Promise.resolve(said))
     act(() => useUIStore.setState({ focus: 'lineage:a' }))
     act(() =>
       root.render(
@@ -572,6 +578,7 @@ describe('TribeCard', () => {
           onTool={onTool}
           onRename={() => Promise.resolve(true)}
           onTeach={onTeach}
+          onGift={() => Promise.resolve(true)}
         />,
       ),
     )
@@ -588,7 +595,7 @@ describe('TribeCard', () => {
     expect(onTeach).toHaveBeenCalledWith('a')
     expect(host.querySelector('.tribe-next-note')?.textContent).toBe(t('header.sandbox.taughtSecret'))
 
-    taught = false
+    said = t('header.sandbox.cannotTeach')
     await act(async () => button(t('panels.tribe.teach')).click())
     expect(host.querySelector('.tribe-next-note')?.textContent).toBe(t('header.sandbox.cannotTeach'))
   })

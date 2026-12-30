@@ -20,6 +20,7 @@ fn teaching_gives_the_whole_tribe_its_next_missing_secret_once_a_season() {
     let secret = sim
         .next_missing_discovery(&lineage)
         .expect("a new tribe lacks something");
+    sim.make_all_faithful();
     assert!(sim.apply_command_json(&format!(r#"{{"cmd":"teach","lineage":"{lineage}"}}"#)));
     for o in sim
         .organisms

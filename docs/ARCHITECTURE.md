@@ -59,9 +59,9 @@ of `Simulation`: `sim.war`, `sim.economy`.
 | `farming/` | fields, stores, livestock |
 | `transport/` | roads, bridges, rail, boats |
 | `war/` | battles, treaties, diplomacy |
-| `nature/` | seasons, weather, disasters, water, the event log |
+| `nature/` | seasons, weather, disasters and the signs before them (`omens.rs`), water, the event log |
 | `wildlife/` | animals and carcasses |
-| `divine/` | prayers, blessings, goals, perils |
+| `divine/` | prayers, blessings, goals, perils, what miracles cost (`favours.rs`), the gifts of a new age (`boons.rs`) |
 
 What every domain needs stays directly on `Simulation`: the grid, physics, people, tick count, random
 numbers, events, history and headlines.
@@ -377,8 +377,8 @@ the app publish `window.__thbBench` so the script can place the camera at an exa
 | add a building kind | `BuildingKind` in `sim/settlements/buildings/` (`kind.rs` lists it; `profile.rs` has footprint, function and era, `costs.rs` the material bill), then its sprite in `apps/web/src/game/render/building-sprites.ts` / `buildings2d.ts` |
 | add a tile | `Tile` in `world/tiles.rs` (`from_i8`, `walkable`), grid rules in `world/grid`, palette in the web renderer |
 | add a discovery or technology | `sim/knowledge/tech_tree/` (a node goes in the table module for its era span; table order feeds the discovery rolls), `tech_progress.rs`; era specs list the discoveries that open an era |
-| add a world event or disaster | `sim/nature/world_events/` (weather, disasters, evolution, the event log); player-triggered ones in `sim/command/` |
-| add a god power | `sim/command/` (`blessings`, `disasters`, `creation`, `tribes`), then the toolbar in `apps/web/src/ui/toolbar` |
+| add a world event or disaster | `sim/nature/world_events/` (weather, disasters, evolution, the event log); one that should be foretold is an `OmenKind` in `sim/nature/omens.rs`, struck or averted in `sim/omens.rs`; player-triggered ones in `sim/command/` |
+| add a god power | `sim/command/` (`blessings`, `disasters`, `creation`, `tribes`), a price in `sim/divine/favours.rs` if it should cost faith, then the toolbar in `apps/web/src/ui/toolbar` |
 | add a server route | `apps/server/src/routes.rs`, wired in `router.rs` |
 | add a UI panel or modal | `apps/web/src/ui/panels` or `ui/modals`; lazy-load rarely used ones |
 | draw something new on the map | a sprite layer or driver under `apps/web/src/game/render/cf/` (see [The world view](#the-world-view)), registered in `CfWorld`; the 2D fallback in `render/layers/` only draws the ground, buildings, animals and people |

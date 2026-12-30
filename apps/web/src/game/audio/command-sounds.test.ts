@@ -44,6 +44,7 @@ const commands = [
   'revive',
   'rename_tribe',
   'teach',
+  'choose_gift',
   'ward',
   'blight',
   'frenzy',

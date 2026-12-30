@@ -1489,6 +1489,7 @@
   },
   "pause": {
     "brink": "{names} am Abgrund",
+    "omen": "eine Katastrophe naht",
     "era": "{names} trat in eine neue Epoche ein",
     "worldEra": "in der Welt hat eine neue Epoche begonnen",
     "warBy": "{names} zog in den Krieg",

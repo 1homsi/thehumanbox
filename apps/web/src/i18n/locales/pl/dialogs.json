@@ -873,6 +873,9 @@
     "body": "Ten cichy świat zostanie zachowany w zapisach awaryjnych.",
     "confirm": "zacznij nowy"
   },
+  "sameLand": {
+    "title": "Zacząć tę krainę od nowa?"
+  },
   "worldNotice": {
     "crashedTitle": "Świat się zatrzymał",
     "crashedBody": "Symulacja napotkała błąd i nie może działać dalej. Wczytaj ponownie, aby wrócić do ostatniego zapisu.",

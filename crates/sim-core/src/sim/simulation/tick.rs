@@ -137,18 +137,7 @@ impl Simulation {
         let season_str: &str = season;
         let drought_was_active = self.nature.drought().active;
         let (drought, weather) = self.nature.drought_weather();
-        let drought_over = tick_drought(
-            drought,
-            &mut self.grid,
-            &self.organisms,
-            weather,
-            self.tick_count,
-            season_str,
-            self.divine.goals().difficulty.disaster_mult(),
-            &mut self.history,
-            &mut self.events,
-            &mut self.rng,
-        );
+        let drought_over = tick_drought(drought, weather, self.tick_count);
         if drought_over {
             let held = self.shore_held_cells();
             let (drought, waters) = self.nature.drought_waters();
@@ -161,22 +150,7 @@ impl Simulation {
                 &mut self.events,
             );
         }
-        if self.nature.drought().active && !drought_was_active {
-            self.add_headline((
-                self.tick_count,
-                "\u{1F325}\u{FE0F} A drought grips the land — water retreats and crops wither.".to_string(),
-            ));
-        }
-        tick_outbreak(
-            &mut self.organisms,
-            &mut self.grid,
-            self.tick_count,
-            season_str,
-            self.divine.goals().difficulty.disaster_mult(),
-            &mut self.history,
-            &mut self.events,
-            &mut self.rng,
-        );
+        self.tick_omens();
         let stormed = self.nature.weather().stormed(self.tick_count);
         tick_weather(
             self.nature.weather_mut(),
@@ -750,6 +724,7 @@ impl Simulation {
             self.tick_plantings();
         }
         self.tick_prayers();
+        self.tick_boons();
         self.tick_wards();
         self.tick_fallout();
         self.tick_smog();

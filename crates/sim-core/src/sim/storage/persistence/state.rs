@@ -261,6 +261,10 @@ pub struct SaveState {
     #[serde(default)]
     pub(super) prayers: crate::sim::divine::prayers::PrayerState,
     #[serde(default)]
+    pub(super) boons: crate::sim::divine::boons::BoonBook,
+    #[serde(default)]
+    pub(super) omens: Vec<crate::sim::nature::omens::Omen>,
+    #[serde(default)]
     pub(super) hard_winter: bool,
     #[serde(default)]
     pub(super) hard_winter_ahead: bool,

@@ -13,6 +13,7 @@ fn one_person_at_100(sim: &mut Simulation) {
     o.alive = true;
     o.x = 100.0;
     o.y = 100.0;
+    sim.make_all_faithful();
 }
 
 #[test]

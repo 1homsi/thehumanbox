@@ -53,7 +53,6 @@ pub trait Ground {
 
     fn tick_forest_spread(&mut self, rng: &mut impl Rng);
     fn tick_forest_dieback(&mut self, drought: bool, rng: &mut impl Rng);
-    fn tick_earthquake(&mut self, rng: &mut impl Rng);
     fn tiles_mut(&mut self) -> &mut [i8];
     fn tiles(&self) -> &[i8];
     fn temperature(&self) -> &[f32];

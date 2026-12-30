@@ -370,7 +370,7 @@
     "tornado": "Wysyła tornado pędzące losowym kierunkiem od miejsca kliknięcia. Niszczy budynki, zwala z nóg najbliższych ludzi i zwierzęta w swoim leju i wyrywa z korzeniami każdą roślinę, obok której przejdzie.",
     "tsunami": "Wysyła falę z najbliższego morza wzdłuż wybrzeża i w głąb lądu. Ziemia, do której dotrze, zostaje zalana, a później osusza się; budynki przy brzegu są zniszczone, ludzie przy brzegu toną, inni w fali odnoszą obrażenia, a zwierzęta lądowe toną.",
     "locusts": "Wysyła rój szarańczy lecący od miejsca kliknięcia. Ogołaca uprawy i dziką roślinność na swojej drodze i zmniejsza o połowę to, co ludzie noszą; ptaki i kury się obżerają. Nie zabija, ale zostawia głód.",
-    "long_life": "Daje każdemu w obszarze pędzla więcej lat życia. Każde błogosławieństwo dodaje do okresu, który bogowie przydzielają, aż do pułapu, którego nie osiągnie żadne naturalne narodziny.",
+    "long_life": "Daje ludziom najbliższego plemienia w obszarze pędzla więcej lat życia. Każde błogosławieństwo dodaje do okresu, który bogowie przydzielają, aż do pułapu, którego nie osiągnie żadne naturalne narodziny.",
     "courage": "Odbiera strach wszystkim w obszarze pędzla, tak że przestają uciekać przed tym, co ich przerażało, i trzymają swoją pozycję.",
     "wildfire": "Zapala linię ognia przez ziemię w miejscu kliknięcia, pchaną przez wiatr. Łapie palny teren z wiatrem i przenosi się dalej przez lasy; budynki w zasięgu również płoną.",
     "plant_oak": "Sadzi dębowe sadzonki. Rosną przez długi czas, tworząc las liściasty.",
@@ -455,6 +455,7 @@
     "howTo": "kliknij świat · {reach}- = pędzel · esc, aby zatrzymać",
     "reachTiles": "zasięg {tiles} pól",
     "brings": "sprowadza {count}",
+    "costsFaith": "kosztuje {faith} wiary",
     "engaged": "narzędzie lub warstwa tutaj jest włączona"
   },
   "held": "{name} · kliknij mapę",
@@ -604,6 +605,7 @@
     "pauseOnTip": "Zatrzymaj zegar, gdy wybrana zmiana nastąpi, podczas gry",
     "pause": {
       "brink": "w niebezpieczeństwie",
+      "omen": "omen",
       "era": "nowa epoka",
       "war": "wojna",
       "famine": "głód",
@@ -611,6 +613,7 @@
     },
     "pauseTip": {
       "brink": "Zatrzymaj, gdy plemię znajdzie się na skraju",
+      "omen": "Zatrzymaj, gdy znak zwiastuje katastrofę",
       "era": "Zatrzymaj, gdy plemię lub świat wejdzie w nową epokę",
       "war": "Zatrzymaj, gdy wybuchnie wojna lub zacznie się bitwa",
       "famine": "Zatrzymaj, gdy plemię głodує",

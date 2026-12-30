@@ -848,6 +848,9 @@
     "body": "Questo mondo silenzioso è conservato nei salvataggi di ripristino.",
     "confirm": "nuovo mondo"
   },
+  "sameLand": {
+    "title": "Ricominciare su questa terra?"
+  },
   "worldNotice": {
     "crashedTitle": "Il mondo si è fermato",
     "crashedBody": "La simulazione ha avuto un errore e non può continuare. Ricarica per riprendere dall’ultimo salvataggio.",

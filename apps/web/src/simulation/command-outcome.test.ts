@@ -32,6 +32,18 @@ describe('parseCommandOutcome', () => {
 })
 
 describe('describeOutcome', () => {
+  it('says what a miracle cost, and what is missing when the tribe has too little faith', () => {
+    const refused = parseCommandOutcome(
+      '{"applied":false,"code":"little_faith","count":1,"name":null,"tribe":"Boge","faith":3}',
+    )!
+    expect(describeOutcome(refused)).toBe(
+      'Boge have 1 faith and this miracle takes 3. Answer their prayers first.',
+    )
+    expect(describeOutcome({ applied: true, code: 'revived', count: 1, name: 'Ada', faith: 3 })).toBe(
+      'Ada was raised from the dead · 3 faith spent',
+    )
+  })
+
   it('says whom a disaster hit', () => {
     expect(describeOutcome({ applied: true, code: 'disaster_killed', count: 3, name: null })).toBe(
       '3 people killed',

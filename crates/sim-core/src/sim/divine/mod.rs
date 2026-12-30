@@ -3,6 +3,8 @@
 include!("state.rs");
 pub(crate) mod ports;
 
+pub mod boons;
+pub mod favours;
 pub mod goals;
 pub mod peril;
 pub mod prayers;

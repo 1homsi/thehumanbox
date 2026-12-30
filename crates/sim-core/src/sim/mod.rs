@@ -12,6 +12,7 @@ pub mod farming;
 pub mod health;
 pub mod knowledge;
 pub mod nature;
+pub mod omens;
 pub mod pace;
 pub mod par;
 pub mod people;

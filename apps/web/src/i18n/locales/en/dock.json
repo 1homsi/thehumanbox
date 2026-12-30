@@ -370,7 +370,7 @@
     "tornado": "Send a tornado tearing along a random heading from the click. It wrecks buildings, strikes down the nearest people and animals in its funnel, and uproots every planting it passes.",
     "tsunami": "Send a wave out of the nearest sea up the coast and inland. Land it reaches floods and drains later; buildings near the shore are wrecked, people near the shore drown, others in the wave are hurt, and land animals drown.",
     "locusts": "Send a swarm of locusts flying from the click. It strips crops and wild food along its path and halves what people carry; birds and chickens feast. It does not kill, but it leaves famine.",
-    "long_life": "Give everyone in the brush area more years to live. Each blessing adds to the span the gods allot, up to a ceiling no natural birth reaches.",
+    "long_life": "Give the nearest tribe's people in the brush area more years to live. Each blessing adds to the span the gods allot, up to a ceiling no natural birth reaches.",
     "courage": "Drain fear out of everyone in the brush area, so they stop running from what frightened them and hold their ground.",
     "wildfire": "Light a line of fire across the land at the click, driven by the wind. It catches burnable ground downwind and carries on through the woods; buildings in reach burn too.",
     "plant_oak": "Plant oak saplings. They grow for a long time into a broadleaf forest.",
@@ -455,6 +455,7 @@
     "howTo": "click the world · {reach}- = brush · esc to stop",
     "reachTiles": "reaches {tiles} tiles",
     "brings": "brings {count}",
+    "costsFaith": "costs {faith} faith",
     "engaged": "a tool or layer here is on"
   },
   "held": "{name} · click the map",
@@ -604,6 +605,7 @@
     "pauseOnTip": "Stop the clock when a chosen change happens, while the game runs",
     "pause": {
       "brink": "in danger",
+      "omen": "omen",
       "era": "new era",
       "war": "war",
       "famine": "famine",
@@ -611,6 +613,7 @@
     },
     "pauseTip": {
       "brink": "Pause when a tribe newly falls on the brink",
+      "omen": "Pause when a sign warns of a coming disaster",
       "era": "Pause when a tribe or the world enters a new era",
       "war": "Pause when a war breaks out or a battle begins",
       "famine": "Pause when a tribe is starving",

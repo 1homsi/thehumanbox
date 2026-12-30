@@ -27,6 +27,8 @@ pub const STALLED_ERA_TICKS: u64 = 7200;
 pub const LOST_FAITH: i32 = -6;
 /// Faith stays within these bounds.
 const FAITH_RANGE: (i32, i32) = (-10, 30);
+/// The most faith a tribe gains from help it never asked for.
+const GIFT_FAITH: i32 = 3;
 /// Quiet time between unasked gifts counting towards a tribe's faith.
 const GIFT_COOLDOWN: u64 = 600;
 /// Blessings and despair act on people at this cadence.
@@ -409,7 +411,8 @@ pub(crate) trait PrayersRules: World {
                 continue;
             }
             self.divine_mut().prayers.forsaken += 1;
-            self.adjust_faith(&p.lineage, -1, "forsaken");
+            let weight = self.divine().boons.of(&p.lineage).prayer_weight();
+            self.adjust_faith(&p.lineage, -weight, "forsaken");
             self.divine_mut()
                 .prayers
                 .quiet_until
@@ -536,7 +539,10 @@ pub(crate) trait PrayersRules: World {
         let mut near = near;
         near.sort();
         for lineage in near {
-            self.adjust_faith(&lineage, 1, "gift");
+            // Kindness wins trust, but only a prayer heard makes a tribe devoted: gifts alone would let the
+            // gods buy the faith their miracles cost.
+            let trust = self.divine().prayers.faith.get(&lineage).copied().unwrap_or(0);
+            self.adjust_faith(&lineage, i32::from(trust < GIFT_FAITH), "gift");
             self.divine_mut()
                 .prayers
                 .gift_quiet_until
@@ -614,7 +620,17 @@ pub(crate) trait PrayersRules: World {
         let mut answered_lineages: Vec<String> = Vec::new();
         for p in answered {
             self.divine_mut().prayers.answered += 1;
-            self.adjust_faith(&p.lineage, 1, "answered");
+            let weight = self.divine().boons.of(&p.lineage).prayer_weight();
+            // A people who had given up on their gods are won back quickly: one prayer heard halves the doubt.
+            let faith = self
+                .divine()
+                .prayers
+                .faith
+                .get(p.lineage.as_str())
+                .copied()
+                .unwrap_or(0);
+            let doubt = (-faith).max(0);
+            self.adjust_faith(&p.lineage, weight + (doubt + 1) / 2, "answered");
             self.divine_mut()
                 .prayers
                 .quiet_until

@@ -82,6 +82,8 @@
       "none_hurt": "no one here was hurt",
       "none_sick": "no one here is sick",
       "none_dead": "no one to revive here",
+      "little_faith": "{tribe} have {count} faith and this miracle takes {faith}. Answer their prayers first.",
+      "faith_spent": "{faith} faith spent",
       "revive_cooldown": "this tribe was raised recently; the gods must wait",
       "world_full": "there is no room for more people",
       "animal_full": "there is no room for more animals",

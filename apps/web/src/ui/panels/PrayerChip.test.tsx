@@ -32,7 +32,7 @@ describe('PrayerChip', () => {
       const host = document.createElement('div')
       document.body.append(host)
       root = createRoot(host)
-      act(() => root?.render(<PrayerChip world={world} onAnswer={() => {}} />))
+      act(() => root?.render(<PrayerChip world={world} onAnswer={() => {}} onOmen={() => {}} />))
       act(() => host.querySelector<HTMLButtonElement>('.prayer-chip')!.click())
       expect(document.querySelector('.prayer-row')).not.toBeNull()
 
@@ -52,7 +52,7 @@ describe('PrayerChip', () => {
     const host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
-    act(() => root?.render(<PrayerChip world={world} onAnswer={() => {}} />))
+    act(() => root?.render(<PrayerChip world={world} onAnswer={() => {}} onOmen={() => {}} />))
     act(() => host.querySelector<HTMLButtonElement>('.prayer-chip')!.click())
     const row = document.querySelector<HTMLButtonElement>('.prayer-row')!
     act(() => row.focus())
@@ -76,7 +76,7 @@ it('combines warnings and prayers and keeps each action available', () => {
       { lineage_id: 'b', tribe: 'Reed', cause: 'hunger', population: 2, peak: 12, since: 30 },
     ],
   } as WorldState
-  act(() => root?.render(<PrayerChip world={state} onAnswer={onAnswer} />))
+  act(() => root?.render(<PrayerChip world={state} onAnswer={onAnswer} onOmen={() => {}} />))
   const button = host.querySelector<HTMLButtonElement>('.prayer-chip')!
   expect(button.textContent).toBe('2')
   act(() => button.click())
@@ -93,4 +93,21 @@ it('combines warnings and prayers and keeps each action available', () => {
   expect(useUIStore.getState().focus).toBe('lineage:b')
   expect(document.querySelector('.prayer-list')).toBeNull()
   useUIStore.setState({ focus: 'all' })
+})
+
+it('lists what is coming and who waits for a gift, and hands a clicked omen on', () => {
+  const omen = { kind: 'meteor', x: 9, y: 8, radius: 3, since: 0, at: 600 } as const
+  const offer = { lineage_id: 'a', age: 'stone', options: ['healers' as const], made: 0, expires: 12_000 }
+  const onOmen = vi.fn()
+  const host = document.createElement('div')
+  document.body.append(host)
+  root = createRoot(host)
+  const w = { ...world, prayers: [], omens: [omen], gifts: { offers: [offer], held: {} } }
+  act(() => root?.render(<PrayerChip world={w} onAnswer={() => {}} onOmen={onOmen} />))
+  expect(host.querySelector('.alert-count')?.textContent).toBe('2')
+  act(() => host.querySelector<HTMLButtonElement>('.prayer-chip')!.click())
+  expect(document.querySelector('.gift-row')).not.toBeNull()
+  act(() => document.querySelector<HTMLButtonElement>('.omen-row')!.click())
+  expect(onOmen).toHaveBeenCalledWith(omen)
+  expect(document.querySelector('.prayer-list')).toBeNull()
 })

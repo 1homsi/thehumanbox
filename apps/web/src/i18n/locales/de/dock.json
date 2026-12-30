@@ -370,7 +370,7 @@
     "tornado": "Schickt einen Tornado los, der sich von dem Klick aus in eine zufällige Richtung frisst. Er zerstört Gebäude, schlägt die nächsten Menschen und Tiere in seinem Trichter nieder und reißt jede Pflanzung aus, an der er vorbeikommt.",
     "tsunami": "Schickt eine Welle aus dem nächsten Meer die Küste hinauf und ins Land hinein. Das Land, das sie erreicht, wird überflutet und läuft später ab; Gebäude nahe der Küste werden zerstört, Menschen nahe der Küste ertrinken, andere in der Welle werden verletzt, und Landtiere ertrinken.",
     "locusts": "Schickt einen Schwarm Heuschrecken los, der vom Klick aus fliegt. Er frisst Ernten und wilde Nahrung auf seinem Weg und halbiert, was Menschen tragen; Vögel und Hühner schlemmen. Er tötet nicht, aber er hinterlässt Hungersnot.",
-    "long_life": "Gibt allen im Pinselbereich mehr Lebensjahre. Jeder Segen verlängert die Spanne, die die Götter zuteilen, bis zu einer Grenze, die keine natürliche Geburt erreicht.",
+    "long_life": "Gibt den Menschen des nächsten Stammes im Pinselbereich mehr Lebensjahre. Jeder Segen verlängert die Spanne, die die Götter zuteilen, bis zu einer Grenze, die keine natürliche Geburt erreicht.",
     "courage": "Entzieht allen im Pinselbereich die Furcht, damit sie aufhören, vor dem zu fliehen, was sie erschreckt hat, und ihren Platz halten.",
     "wildfire": "Entzündet eine Feuerlinie quer über das Land am Klickpunkt, angetrieben vom Wind. Sie fängt brennbaren Boden in Windrichtung und frisst sich durch die Wälder; Gebäude in Reichweite brennen ebenfalls.",
     "plant_oak": "Pflanzt Eichensetzlinge. Sie wachsen lange zu einem Laubwald heran.",
@@ -455,6 +455,7 @@
     "howTo": "auf die Welt klicken · {reach}- = Pinsel · Esc zum Stoppen",
     "reachTiles": "reicht über {tiles} Kacheln",
     "brings": "bringt {count}",
+    "costsFaith": "kostet {faith} Glauben",
     "engaged": "ein Werkzeug oder eine Ebene hier ist aktiv"
   },
   "held": "{name} · auf die Karte klicken",
@@ -604,6 +605,7 @@
     "pauseOnTip": "Die Zeit anhalten, wenn eine gewählte Veränderung eintritt, während das Spiel läuft",
     "pause": {
       "brink": "in Gefahr",
+      "omen": "Vorzeichen",
       "era": "neue Epoche",
       "war": "Krieg",
       "famine": "Hungersnot",
@@ -611,6 +613,7 @@
     },
     "pauseTip": {
       "brink": "Pausieren, wenn ein Stamm an den Abgrund gerät",
+      "omen": "Pausieren, wenn ein Zeichen vor einer Katastrophe warnt",
       "era": "Pausieren, wenn ein Stamm oder die Welt in eine neue Epoche eintritt",
       "war": "Pausieren, wenn ein Krieg ausbricht oder eine Schlacht beginnt",
       "famine": "Pausieren, wenn ein Stamm hungert",

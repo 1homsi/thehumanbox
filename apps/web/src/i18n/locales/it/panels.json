@@ -140,6 +140,8 @@
     "title": "Il mondo è caduto nel silenzio",
     "body": "L'ultimo dei tuoi è scomparso. Nulla si muove nei villaggi che hanno costruito.",
     "lasted": "è durato",
+    "best": "il tuo più lungo finora",
+    "record": "un nuovo record",
     "years": {
       "one": "{count} anno",
       "other": "{count} anni"
@@ -151,6 +153,8 @@
     "unanswered": "{count} senza risposta",
     "keepWatching": "continua a guardare",
     "newWorld": "nuovo mondo",
+    "retry": "riprova questa terra",
+    "goals": "Quanto ci sono andati vicino",
     "seed": "fai nascere nuove persone"
   },
   "rename": {
@@ -315,7 +319,7 @@
     "families": "famiglie: {list}",
     "familiesTitle": "Le famiglie delle persone in vita di questa tribù",
     "faith": "fede {faith}",
-    "faithTitle": "Preghiere esaudite meno quelle abbandonate",
+    "faithTitle": "Preghiere esaudite meno quelle abbandonate. I grandi miracoli la consumano.",
     "faithLostTitle": "Hanno smesso di credere agli dèi e pregano di rado. Aiutali senza che lo chiedano per riconquistarli.",
     "blessed": "benedetta",
     "lostFaith": "fede perduta",
@@ -772,6 +776,75 @@
       "title": "PER ESPERTI",
       "tip": "Contatori grezzi, ogni stirpe e il registro completo degli eventi. Visibile perché «Statistiche per esperti» è attivo.",
       "hint": "Vuoi i numeri grezzi? Attiva «Statistiche per esperti» nelle impostazioni."
+    }
+  },
+  "omen": {
+    "label": {
+      "one": "{count} presagio",
+      "other": "{count} presagi"
+    },
+    "drought": "I fondali dei laghi si crepano: arriva una siccità. Fai piovere per fermarla.",
+    "sickness": "I ratti lasciano i cespugli: qui cova una malattia. Proteggi l'area.",
+    "earthquake": "Gli uccelli si sono alzati in volo: qui la terra tremerà. Proteggi l'area.",
+    "meteor": "Una stella rossa cresce: cadrà qui. Proteggi l'area."
+  },
+  "gift": {
+    "label": {
+      "one": "{count} dono da scegliere",
+      "other": "{count} doni da scegliere"
+    },
+    "row": "{tribe} sono entrati in una nuova età. Scegli il loro dono.",
+    "head": "Una nuova età: scegli un dono",
+    "note": "Gli altri due sono persi per sempre. Se non scegli entro un anno, sceglieranno gli anziani.",
+    "held": "Doni:",
+    "refused": "Quel dono non è più disponibile.",
+    "healers": {
+      "name": "guaritori",
+      "text": "I malati guariscono prima e le cure riescono meglio, ma in battaglia colpiscono più piano."
+    },
+    "big_families": {
+      "name": "famiglie numerose",
+      "text": "I figli arrivano prima, ma serve più cibo."
+    },
+    "hardy": {
+      "name": "resistenti",
+      "text": "Serve meno cibo, ma i figli arrivano più tardi."
+    },
+    "lore_keepers": {
+      "name": "custodi del sapere",
+      "text": "Imparano più in fretta, ma i figli arrivano più tardi e raccolgono meno."
+    },
+    "seafarers": {
+      "name": "popolo dell'acqua",
+      "text": "Preferiscono pescare e prendono di più, ma coltivano peggio."
+    },
+    "farmers": {
+      "name": "popolo dei campi",
+      "text": "Preferiscono coltivare e raccolgono di più, ma cacciano peggio."
+    },
+    "hunters": {
+      "name": "popolo della caccia",
+      "text": "Preferiscono cacciare e colpiscono più forte, ma coltivano peggio."
+    },
+    "builders": {
+      "name": "costruttori",
+      "text": "Costruiscono, tagliano e cavano pietra meglio, ma pescano e cacciano peggio."
+    },
+    "feared": {
+      "name": "temuti",
+      "text": "In battaglia colpiscono molto più forte, ma i vicini si fidano meno ogni giorno."
+    },
+    "peacemakers": {
+      "name": "portatori di pace",
+      "text": "I vicini si fidano di più ogni giorno, ma in battaglia colpiscono più piano."
+    },
+    "traders": {
+      "name": "mercanti",
+      "text": "Producono meglio e portano a casa più merci, ma in battaglia colpiscono più piano."
+    },
+    "devout": {
+      "name": "devoti",
+      "text": "Ogni preghiera esaudita dà il doppio della fede, ogni preghiera ignorata costa il doppio."
     }
   }
 }

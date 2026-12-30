@@ -336,21 +336,6 @@ pub fn tick_world_evolution(
     if crate::sim::beat::falls(tick, 600) && tick >= 600 {
         grid.tick_forest_dieback(drought_active, rng);
     }
-    // Rare tectonic event: every 30k ticks, flip a coin. On average one
-    // earthquake per ~60k ticks - uncommon enough that organisms can't
-    // build a routine around it, frequent enough that long-running worlds
-    // accumulate a few visible fault scars.
-    if crate::sim::beat::falls(tick, 30000) && tick >= 30000 && rng.random_bool(0.5) {
-        grid.tick_earthquake(rng);
-        push_event(
-            events,
-            tick,
-            "earthquake",
-            "world",
-            "the ground shudders; a fault line lifts new rock and dry land",
-        );
-    }
-
     for org in organisms.iter_mut() {
         if !org.alive() {
             continue;

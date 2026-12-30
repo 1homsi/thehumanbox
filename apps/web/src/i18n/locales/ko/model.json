@@ -1465,6 +1465,7 @@
   },
   "pause": {
     "brink": "{names}: 존망 위기",
+    "omen": "재앙이 다가오고 있습니다",
     "era": "{names}: 새 시대에 접어듦",
     "worldEra": "세계에 새 시대가 시작됨",
     "warBy": "{names}: 전쟁에 나섬",

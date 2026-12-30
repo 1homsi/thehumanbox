@@ -15,6 +15,8 @@ export interface CommandOutcome {
   buildings?: number
   tribe?: string
   homes?: boolean
+  /** Faith the miracle cost its tribe, or would have cost it (`little_faith`); absent when it is free. */
+  faith?: number
   cause?: DamageCause
 }
 
@@ -94,6 +96,7 @@ export function parseCommandOutcome(json: string): CommandOutcome | null {
       : {}),
     ...(typeof v.tribe === 'string' && v.tribe ? { tribe: v.tribe } : {}),
     ...(v.homes === true ? { homes: true } : {}),
+    ...(typeof v.faith === 'number' && v.faith > 0 ? { faith: v.faith } : {}),
   }
 }
 
@@ -113,6 +116,7 @@ const RESULT_KEYS: Record<string, MessageKey | undefined> = {
   split_small: 'header.sandbox.result.split_small',
   blocked: 'header.sandbox.result.blocked',
   no_government: 'header.sandbox.result.no_government',
+  little_faith: 'header.sandbox.result.little_faith',
   cannot_teach: 'header.sandbox.result.cannot_teach',
   spawned: 'header.sandbox.result.spawned',
   family_arrived: 'header.sandbox.result.family_arrived',
@@ -156,6 +160,14 @@ export function describeOutcome(outcome: CommandOutcome): string | null {
   if (!key) return null
   const damage = outcome.code.startsWith('disaster_') ? describeDamage(outcome) : null
   if (outcome.code === 'disaster_buildings' && damage) return damage
-  const said = t(key, { count: formatNumber(outcome.count), name: outcome.name ?? '' })
+  const said = t(key, {
+    count: formatNumber(outcome.count),
+    name: outcome.name ?? '',
+    tribe: outcome.tribe ?? '',
+    faith: formatNumber(outcome.faith ?? 0),
+  })
+  if (outcome.applied && outcome.faith) {
+    return `${said} · ${t('header.sandbox.result.faith_spent', { faith: formatNumber(outcome.faith) })}`
+  }
   return damage ? `${said} · ${damage}` : said
 }

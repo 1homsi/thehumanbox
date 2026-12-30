@@ -827,6 +827,9 @@
     "body": "Bu sessiz dünya kurtarma kayıtlarında saklanır.",
     "confirm": "yeni başlat"
   },
+  "sameLand": {
+    "title": "Bu toprakta yeniden başlansın mı?"
+  },
   "worldNotice": {
     "crashedTitle": "Dünya durdu",
     "crashedBody": "Simülasyon bir hatayla karşılaştı ve devam edemiyor. Son kayıttan sürdürmek için yeniden yükle.",

@@ -124,6 +124,8 @@ export type IncomingWorldFrame = Pick<
   hard_winter?: WorldState['hard_winter']
   hard_winter_ahead?: WorldState['hard_winter_ahead']
   faith?: WorldState['faith']
+  omens?: WorldState['omens']
+  gifts?: WorldState['gifts']
   tribes_in_peril?: WorldState['tribes_in_peril']
   tribe_losses?: WorldState['tribe_losses']
   wards?: WorldState['wards']

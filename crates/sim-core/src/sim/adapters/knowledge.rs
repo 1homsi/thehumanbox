@@ -116,6 +116,9 @@ impl Support for Government {
     }
 }
 impl Learner for Organism {
+    fn studious(&self) -> f32 {
+        self.boons.learning()
+    }
     fn learning(&self) -> &Learning {
         &self.knowledge
     }

@@ -827,6 +827,9 @@
     "body": "这个安静的世界将保存在恢复存档中。",
     "confirm": "开始新世界"
   },
+  "sameLand": {
+    "title": "在这片土地上重新开始？"
+  },
   "worldNotice": {
     "crashedTitle": "世界停止了",
     "crashedBody": "模拟出现错误，无法继续。重新加载即可从上次存档继续。",

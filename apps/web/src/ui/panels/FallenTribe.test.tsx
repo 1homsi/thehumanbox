@@ -79,6 +79,7 @@ describe('FallenTribe', () => {
         onTool={() => {}}
         onRename={async () => false}
         onTeach={() => {}}
+        onGift={() => Promise.resolve(true)}
       />,
     )
     expect(host.querySelector('.tribe-card-fallen')).not.toBeNull()
@@ -93,6 +94,7 @@ describe('FallenTribe', () => {
         onTool={() => {}}
         onRename={async () => false}
         onTeach={() => {}}
+        onGift={() => Promise.resolve(true)}
       />,
     )
     expect(host.querySelector('.tribe-card')).toBeNull()

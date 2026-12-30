@@ -25,6 +25,7 @@ const motifs = {
   trade_gift: [988, 1318, 988],
   gift: [880, 1175],
   tribe_gift: [440, 659, 880],
+  choose_gift: [349, 523, 698, 1047],
   marry: [523, 659, 784, 1047, 784],
   make_leader: [294, 440, 587, 740],
   teach_nearby: [523, 659, 1047],

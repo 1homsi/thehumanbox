@@ -36,7 +36,9 @@ async function mount(w: WorldState | null) {
   const host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
-  act(() => root?.render(<AppHeader world={w} connected sickOrgs={0} onAnswerPrayer={() => {}} />))
+  act(() =>
+    root?.render(<AppHeader world={w} connected sickOrgs={0} onAnswerPrayer={() => {}} onOmen={() => {}} />),
+  )
   await act(async () => {})
   return host
 }
