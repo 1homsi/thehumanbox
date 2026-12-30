@@ -22,6 +22,7 @@
     "help": "pomoc",
     "simulation": "symulacja",
     "app": "aplikacja",
+    "privacy": "prywatność",
     "mods": "mody"
   },
   "language": {
@@ -64,6 +65,12 @@
     "lowPerfDesc": "Niższa liczba klatek i rozdzielczość, mniej efektów. Przeładowuje grę; twój świat zostanie najpierw zapisany.",
     "background": "Działaj w tle",
     "backgroundDesc": "Twój świat żyje dalej, gdy ta karta jest ukryta lub działa w tle. Zużywa więcej baterii."
+  },
+  "privacy": {
+    "section": "Prywatność",
+    "analytics": "Udostępniaj dane o użyciu",
+    "analyticsDesc": "Wysyła informacje o tym, jak używana jest gra, oraz raporty o błędach, aby ją ulepszać. Po wyłączeniu nic nowego nie jest zbierane, ani teraz, ani przy kolejnych wizytach w tej przeglądarce.",
+    "failed": "Ta przeglądarka nie mogła zapamiętać wyboru, więc nic nie zmieniono."
   },
   "help": {
     "section": "Pomoc",

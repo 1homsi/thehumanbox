@@ -6,6 +6,12 @@ import { readLowPerf } from './perf-mode'
 import { analyticsHost, isAutomationSandbox } from './analytics-host'
 import { scrubEventUrls } from './analytics-url'
 import { dropForeignExceptions } from './analytics-exceptions'
+import {
+  ANALYTICS_KEY,
+  forgetAnalyticsId,
+  readAnalyticsChoice,
+  saveAnalyticsChoice,
+} from './analytics-choice'
 import { milestonesCrossed, visitInfo, visitProps } from './visits'
 
 declare const __APP_VERSION__: string | undefined
@@ -18,7 +24,11 @@ const BUILD_SHA = import.meta.env.VITE_GIT_SHA as string | undefined
 const CLOCK_MS = 15_000
 const ACTIVE_WINDOW_MS = 120_000
 
+/** The analytics SDK while it may send; null before it loads and while the player has analytics off. */
 let client: typeof posthogType | null = null
+/** The SDK once loaded, kept so that turning analytics back on needs no reload. */
+let sdk: typeof posthogType | null = null
+let following = false
 let loading = false
 const queued: Array<() => void> = []
 
@@ -78,9 +88,17 @@ export function initAnalytics(): void {
     return
   }
   if (isAutomationSandbox({ desktop: !!window.thbDesktop, pathname: window.location.pathname })) return
+  followOtherTabs()
+  // Turned off by the player: the SDK is never even loaded.
+  if (!readAnalyticsChoice()) {
+    forgetAnalyticsId()
+    return
+  }
   loading = true
   void import('posthog-js')
     .then(({ default: posthog }) => {
+      // Turned off while the SDK was loading, or already started by turning it off and on again.
+      if (!loading || sdk) return
       posthog.init(KEY, {
         ...analyticsHost({
           override: HOST_OVERRIDE,
@@ -98,9 +116,16 @@ export function initAnalytics(): void {
         capture_exceptions: true,
         capture_performance: false,
         disable_session_recording: true,
-        before_send: [dropForeignExceptions, scrubEventUrls],
+        // Opting out also stops the SDK from storing the visitor id again as the page closes.
+        opt_out_persistence_by_default: true,
+        before_send: [
+          (event) => (readAnalyticsChoice() ? event : null),
+          dropForeignExceptions,
+          scrubEventUrls,
+        ],
       })
       posthog.register(contextProps())
+      sdk = posthog
       client = posthog
       let resizeTimer: number | undefined
       window.addEventListener('resize', () => {
@@ -113,6 +138,43 @@ export function initAnalytics(): void {
     .catch(() => {
       loading = false
     })
+}
+
+function followOtherTabs(): void {
+  if (following) return
+  following = true
+  window.addEventListener('storage', (event) => {
+    if (event.key === ANALYTICS_KEY || event.key === null) applyAnalyticsChoice(readAnalyticsChoice())
+  })
+}
+
+/** Turns analytics on or off at once and for later visits; false when this browser cannot remember it. */
+export function setAnalytics(on: boolean): boolean {
+  if (!saveAnalyticsChoice(on)) return false
+  applyAnalyticsChoice(on)
+  return true
+}
+
+function applyAnalyticsChoice(on: boolean): void {
+  if (on) {
+    if (client || loading) return
+    // What was played while it was off is not counted afterwards.
+    segment = newSegment()
+    if (visibleSince !== null) visibleSince = Date.now()
+    if (!sdk) {
+      initAnalytics()
+      return
+    }
+    sdk.opt_in_capturing({ captureEventName: false })
+    sdk.register(contextProps())
+    client = sdk
+    return
+  }
+  client = null
+  loading = false
+  queued.length = 0
+  sdk?.opt_out_capturing()
+  forgetAnalyticsId()
 }
 
 /** Refresh the per-event context, e.g. once the interface language has loaded. */
@@ -183,6 +245,8 @@ function accrueVisible(): void {
   const now = Date.now()
   const start = visibleSince
   visibleSince = now
+  // Time played with analytics off counts toward nothing.
+  if (!client) return
   segment.visibleMs += now - start
   const pageBefore = pageVisibleMs
   pageVisibleMs += now - start

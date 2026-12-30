@@ -22,6 +22,7 @@
     "help": "aiuto",
     "simulation": "simulazione",
     "app": "app",
+    "privacy": "privacy",
     "mods": "mod"
   },
   "language": {
@@ -64,6 +65,12 @@
     "lowPerfDesc": "Frequenza fotogrammi e risoluzione più basse, meno effetti. Ricarica il gioco; il mondo viene prima salvato.",
     "background": "Continua in background",
     "backgroundDesc": "Il tuo mondo continua a vivere mentre questa scheda è nascosta o in background. Consuma più batteria."
+  },
+  "privacy": {
+    "section": "Privacy",
+    "analytics": "Condividi i dati di utilizzo",
+    "analyticsDesc": "Invia come viene usato il gioco e le segnalazioni di errore, per aiutare a migliorarlo. Se disattivato, non viene raccolto nulla di nuovo, né ora né nelle visite successive in questo browser.",
+    "failed": "Questo browser non ha potuto ricordare la scelta, quindi non è cambiato nulla."
   },
   "help": {
     "section": "Aiuto",

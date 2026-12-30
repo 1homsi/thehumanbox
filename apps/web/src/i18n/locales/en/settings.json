@@ -22,6 +22,7 @@
     "help": "help",
     "simulation": "simulation",
     "app": "app",
+    "privacy": "privacy",
     "mods": "mods"
   },
   "language": {
@@ -64,6 +65,12 @@
     "lowPerfDesc": "Lower frame rate and resolution, fewer effects. Reloads the game; your world is saved first.",
     "background": "Keep running in background",
     "backgroundDesc": "Your world keeps living while this tab is hidden or in the background. Uses more battery."
+  },
+  "privacy": {
+    "section": "Privacy",
+    "analytics": "Share usage data",
+    "analyticsDesc": "Sends how the game is used and error reports, to help improve it. When off, nothing new is collected, now or on later visits in this browser.",
+    "failed": "This browser could not remember the choice, so nothing was changed."
   },
   "help": {
     "section": "Help",

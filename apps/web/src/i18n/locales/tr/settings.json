@@ -22,6 +22,7 @@
     "help": "yardım",
     "simulation": "simülasyon",
     "app": "uygulama",
+    "privacy": "gizlilik",
     "mods": "modlar"
   },
   "language": {
@@ -64,6 +65,12 @@
     "lowPerfDesc": "Daha düşük kare hızı ve çözünürlük, daha az efekt. Oyunu yeniden yükler; dünyanız önce kaydedilir.",
     "background": "Arka planda çalışmaya devam et",
     "backgroundDesc": "Bu sekme gizliyken ya da arka plandayken dünyanız yaşamaya devam eder. Daha fazla pil harcar."
+  },
+  "privacy": {
+    "section": "Gizlilik",
+    "analytics": "Kullanım verilerini paylaş",
+    "analyticsDesc": "Oyunu geliştirmeye yardımcı olmak için oyunun nasıl kullanıldığını ve hata raporlarını gönderir. Kapalıyken ne şimdi ne de bu tarayıcıdaki sonraki ziyaretlerde yeni bir şey toplanır.",
+    "failed": "Bu tarayıcı seçimi hatırlayamadı, bu yüzden hiçbir şey değişmedi."
   },
   "help": {
     "section": "Yardım",

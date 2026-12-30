@@ -22,6 +22,7 @@
     "help": "Hilfe",
     "simulation": "Simulation",
     "app": "App",
+    "privacy": "Datenschutz",
     "mods": "Mods"
   },
   "language": {
@@ -64,6 +65,12 @@
     "lowPerfDesc": "Niedrigere Bildrate und Auflösung, weniger Effekte. Lädt das Spiel neu; deine Welt wird vorher gespeichert.",
     "background": "Im Hintergrund weiterlaufen",
     "backgroundDesc": "Deine Welt lebt weiter, während dieser Tab verborgen ist oder im Hintergrund läuft. Verbraucht mehr Akku."
+  },
+  "privacy": {
+    "section": "Datenschutz",
+    "analytics": "Nutzungsdaten teilen",
+    "analyticsDesc": "Sendet, wie das Spiel genutzt wird, und Fehlerberichte, um es zu verbessern. Ausgeschaltet wird nichts Neues erfasst, weder jetzt noch bei späteren Besuchen in diesem Browser.",
+    "failed": "Dieser Browser konnte sich die Wahl nicht merken, daher wurde nichts geändert."
   },
   "help": {
     "section": "Hilfe",

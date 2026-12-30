@@ -19,7 +19,8 @@ import type { DesktopBridge, DesktopSettings, SimStatus, UpdateCheckResult } fro
 import { getWorldSource, OWN_WORLD_ID, requestOwnWorldReset } from '../../simulation/worldSource'
 import { DESKTOP_PAUSE_WHEN_HIDDEN_EVENT } from '../../shared/desktopVisibility'
 import { formatNumber, t } from '../../i18n'
-import { trackEvent } from '../../shared/observability'
+import { setAnalytics, trackEvent } from '../../shared/observability'
+import { readAnalyticsChoice } from '../../shared/analytics-choice'
 import { LanguageTab } from './LanguageTab'
 import { ModsTab } from './ModsTab'
 import { ImportWorldButton, RecoverySaves, StorageMessage, StorageProtection } from './WorldStorage'
@@ -159,13 +160,14 @@ type TabId =
   | 'audio'
   | 'access'
   | 'performance'
+  | 'privacy'
   | 'mods'
   | 'help'
   | 'simulation'
   | 'app'
 
 type TabLabel =
-  `settings.tabs.${'world' | 'language' | 'display' | 'audio' | 'accessibility' | 'performance' | 'mods' | 'help' | 'simulation' | 'app'}`
+  `settings.tabs.${'world' | 'language' | 'display' | 'audio' | 'accessibility' | 'performance' | 'privacy' | 'mods' | 'help' | 'simulation' | 'app'}`
 
 const WEB_TABS: ReadonlyArray<{ id: TabId; label: TabLabel; icon: string }> = [
   { id: 'world', label: 'settings.tabs.world', icon: '🗺️' },
@@ -174,6 +176,7 @@ const WEB_TABS: ReadonlyArray<{ id: TabId; label: TabLabel; icon: string }> = [
   { id: 'display', label: 'settings.tabs.display', icon: '☀️' },
   { id: 'access', label: 'settings.tabs.accessibility', icon: '✨' },
   { id: 'performance', label: 'settings.tabs.performance', icon: '🐢' },
+  { id: 'privacy', label: 'settings.tabs.privacy', icon: '🛡️' },
   { id: 'mods', label: 'settings.tabs.mods', icon: '✨' },
   { id: 'help', label: 'settings.tabs.help', icon: '📖' },
 ]
@@ -346,6 +349,37 @@ function PerformanceTab() {
         />
       </SettingRow>
       {getWorldSource() === 'wasm' && <RunInBackgroundRow />}
+    </>
+  )
+}
+
+function PrivacyTab() {
+  const [on, setOn] = useState(readAnalyticsChoice)
+  const [failed, setFailed] = useState(false)
+  // Another tab of the game may change it while this one shows it.
+  useEffect(() => {
+    const follow = () => setOn(readAnalyticsChoice())
+    window.addEventListener('storage', follow)
+    return () => window.removeEventListener('storage', follow)
+  }, [])
+  return (
+    <>
+      <SettingRow title={t('settings.privacy.analytics')} desc={t('settings.privacy.analyticsDesc')}>
+        <Switch
+          checked={on}
+          onChange={(next) => {
+            const kept = setAnalytics(next)
+            setFailed(!kept)
+            if (kept) setOn(next)
+          }}
+          label={t('settings.privacy.analytics')}
+        />
+      </SettingRow>
+      {failed && (
+        <p role="alert" className="settings-note">
+          {t('settings.privacy.failed')}
+        </p>
+      )}
     </>
   )
 }
@@ -716,6 +750,11 @@ export function DesktopSettingsModal({ onClose }: Props) {
           {tab === 'performance' && (
             <Section title={t('settings.performance.section')}>
               <PerformanceTab />
+            </Section>
+          )}
+          {tab === 'privacy' && (
+            <Section title={t('settings.privacy.section')}>
+              <PrivacyTab />
             </Section>
           )}
           {tab === 'mods' && <ModsTab />}
