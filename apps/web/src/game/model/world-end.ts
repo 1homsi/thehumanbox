@@ -25,7 +25,8 @@ export function everLived(world: WorldState): boolean {
   )
 }
 
-function highestEra(world: WorldState): string | null {
+/** The furthest age any tribe reached, by its untranslated name. */
+export function highestEra(world: WorldState): string | null {
   const eras = world.lineage_eras
   const names = Array.isArray(eras) ? eras.map((e) => e.era_name) : Object.values(eras ?? {})
   let best: string | null = null
