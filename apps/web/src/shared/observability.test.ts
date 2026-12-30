@@ -37,6 +37,8 @@ beforeEach(async () => {
   game = await import('./observability')
 })
 afterEach(() => {
+  // Its window listeners outlive the test, so leave nothing that would still send.
+  game.setAnalytics(false)
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
 })
