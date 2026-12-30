@@ -420,3 +420,89 @@ fn a_lineage_that_dies_out_loses_its_plaza_record() {
     );
     assert_ne!(sim.grid.road_at(center[0], center[1]), ROAD_NONE);
 }
+
+#[test]
+fn no_town_is_founded_out_at_sea_and_old_ones_are_forgotten() {
+    let mut sim = clan_sim(12, TOWN_TIER);
+    for x in 180..=240 {
+        for y in 180..=240 {
+            sim.grid.set(x, y, Tile::Water);
+        }
+    }
+    for org in &mut sim.organisms {
+        (org.home_x, org.home_y) = (210.0, 210.0);
+    }
+    tick_towns(&mut sim);
+    assert!(sim.settlements.towns.is_empty(), "{:?}", sim.settlements.towns);
+
+    let sea = Town {
+        id: 1,
+        lineage: "clan".into(),
+        center: [210, 210],
+        ..Default::default()
+    };
+    let square = Town {
+        id: 2,
+        center: [50, 50],
+        ..sea.clone()
+    };
+    sim.grid.set(50, 50, Tile::Water);
+    sim.settlements.towns = vec![sea, square];
+    sim.settlements.next_town_id = 3;
+    let mut store = Building::new(7, BuildingKind::Hut, 52, 52, Some("clan".into()), 0);
+    store.town = Some(1);
+    sim.settlements.buildings = vec![store].into();
+    settle_loaded_towns(&mut sim);
+    assert_eq!(
+        sim.settlements.buildings[0].town,
+        Some(2),
+        "its building joins the town nearby"
+    );
+    let kept: Vec<u32> = sim.settlements.towns.iter().map(|t| t.id).collect();
+    assert_eq!(kept, [2], "a well in the square does not make a town a sea town");
+}
+
+#[test]
+fn an_older_world_opens_with_its_sea_homes_brought_ashore() {
+    let mut sim = clan_sim(4, TOWN_TIER);
+    for x in 71..=330 {
+        for y in 10..=130 {
+            sim.grid.set(x, y, Tile::Water);
+        }
+    }
+    // One home a short way off the coast, one too far out for any shore, one inland by a pond.
+    sim.grid.set(40, 40, Tile::Water);
+    let homes = [(90.0, 50.0), (200.0, 60.0), (40.0, 40.0), (45.0, 45.0)];
+    let mut unborn = person("unborn".to_string(), "Child", "clan", (48.0, 48.0), 0, 20_000);
+    unborn.alive = false;
+    unborn.age = 0;
+    unborn.parent_id = sim.organisms[0].id.to_string();
+    unborn.father_id = Some(sim.organisms[1].id.to_string());
+    (unborn.home_x, unborn.home_y) = homes[0];
+    sim.organisms.push(unborn);
+    for (org, home) in sim.organisms.iter_mut().zip(homes) {
+        (org.home_x, org.home_y) = home;
+    }
+    let json = serde_json::to_string(&sim.to_save_state()).expect("save state serialises");
+    let loaded: SaveState = serde_json::from_str(&json).expect("save state parses");
+    let back = Simulation::from_save(0x70_4E, loaded);
+    let home = |i: usize| (back.organisms[i].home_x, back.organisms[i].home_y);
+    let (x, y) = home(0);
+    assert!(
+        (60.0..=70.0).contains(&x) && (45.0..=55.0).contains(&y),
+        "{x},{y} is the shore nearby"
+    );
+    assert_eq!(
+        home(1),
+        (sim.organisms[1].x, sim.organisms[1].y),
+        "home is where they stand"
+    );
+    assert_eq!(home(2), homes[2], "a pond by the door moves nobody");
+    assert_eq!(home(3), homes[3]);
+    let unborn = back
+        .organisms
+        .iter()
+        .position(|o| o.id == *"unborn")
+        .expect("still on the way");
+    assert_eq!(home(unborn), home(0), "a child on the way moves with its mother");
+}

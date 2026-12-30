@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use super::buildings::BuildingKind;
 use super::construction::*;
 use crate::hashing::{FxHashMap as HashMap, FxHashSet as HashSet};
+use crate::world::tiles::Tile;
 
 /// The lowest settlement tier that lays out a town (tier 2, a hamlet).
 pub(crate) const TOWN_TIER: u8 = 2;
@@ -274,6 +275,22 @@ pub(crate) fn town_residents(world: &impl World) -> HashMap<u32, usize> {
     residents(world, &homes_by_lineage(world))
 }
 
+/// Whether a place is out on open water. A well or a pond in the square is not.
+pub(crate) fn adrift(tile: impl Fn(i32, i32) -> Tile, [x, y]: [i32; 2]) -> bool {
+    (-2..=2).all(|dx| (-2..=2).all(|dy| matches!(tile(x + dx, y + dy), Tile::Water | Tile::Ice | Tile::Void)))
+}
+
+/// Forgets towns that older worlds founded out at sea. Nothing ever stood there, so they leave no ruin.
+/// Says whether any were forgotten.
+fn forget_sea_towns(world: &mut impl World) -> bool {
+    let mut towns = std::mem::take(&mut world.settlements_mut().towns);
+    let before = towns.len();
+    towns.retain(|t| !adrift(|x, y| world.tile(x, y), t.center));
+    let forgot = towns.len() < before;
+    world.settlements_mut().towns = towns;
+    forgot
+}
+
 pub(crate) fn tick_towns(world: &mut impl World) {
     let homes = homes_by_lineage(world);
     let people = residents(world, &homes);
@@ -335,7 +352,10 @@ fn found_towns(world: &mut impl World, homes: &HomesByLineage) {
                 continue;
             }
             let covered = covered.get_or_insert_with(|| built_tiles(world));
-            let centre = find_plaza_site(world, covered, at[0], at[1], 0).unwrap_or(at);
+            let site = find_plaza_site(world, covered, at[0], at[1], 0);
+            let Some(centre) = site.or_else(|| (!adrift(|x, y| world.tile(x, y), at)).then_some(at)) else {
+                continue;
+            };
             centres.push(centre);
             founded.push((lineage.to_string(), centre));
         }
@@ -523,6 +543,7 @@ pub(crate) fn assign_parents(world: &mut impl World) {
 }
 
 pub(crate) fn settle_loaded_towns(world: &mut impl World) {
+    let forgot = forget_sea_towns(world);
     let old = world.settlements().next_town_id == 0;
     let mut next = world
         .settlements()
@@ -541,6 +562,8 @@ pub(crate) fn settle_loaded_towns(world: &mut impl World) {
     if old {
         let homes = homes_by_lineage(world);
         found_towns(world, &homes);
+    }
+    if old || forgot {
         assign_parents(world);
     }
 }

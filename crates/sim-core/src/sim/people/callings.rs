@@ -3,7 +3,37 @@ use crate::organism::organism::Hot;
 use crate::sim::people::age_stage::AgeStage;
 use crate::sim::people::ports::*;
 use crate::sim::people::specialty::Specialty;
+use crate::world::tiles::Tile;
 use rand::RngExt;
+
+/// A stream this wide does not stop someone looking for ground of their own.
+const FORD: i32 = 3;
+
+/// Where someone who sets out from `from` for `to` settles: there, or at the last dry ground before the sea.
+/// Homes used to be claimed out on open water, where children inherited them and towns were founded.
+fn ground_of_my_own(world: &impl World, from: (f32, f32), to: (f32, f32)) -> Option<(f32, f32)> {
+    let steps = (to.0 - from.0).abs().max((to.1 - from.1).abs()).ceil().max(1.0) as i32;
+    let mut settled = None;
+    let mut wading = 0;
+    let mut last = None;
+    for step in 0..=steps {
+        let along = step as f32 / steps as f32;
+        let at = (from.0 + (to.0 - from.0) * along, from.1 + (to.1 - from.1) * along);
+        let tile = (at.0 as i32, at.1 as i32);
+        if matches!(world.tile(tile.0, tile.1), Tile::Water | Tile::Ice | Tile::Void) {
+            // Two steps can land on the same tile.
+            wading += i32::from(last != Some(tile));
+            if wading > FORD {
+                break;
+            }
+        } else {
+            wading = 0;
+            settled = Some(at);
+        }
+        last = Some(tile);
+    }
+    settled
+}
 
 pub(crate) fn tick_age_stages(world: &mut impl World) {
     use crate::organism::memory::{MemoryEntry, MemoryKind};
@@ -29,9 +59,18 @@ pub(crate) fn tick_age_stages(world: &mut impl World) {
                 }
                 v.clamp(0.0, max)
             };
+            let org = &world.people()[i];
+            let from = (org.home_x, org.home_y);
+            let to = (
+                reflect(from.0 + dx, (WIDTH - 1) as f32),
+                reflect(from.1 + dy, (HEIGHT - 1) as f32),
+            );
+            // A family home that lies in the water is no place to set out from: start where they stand.
+            let home = ground_of_my_own(world, from, to)
+                .or_else(|| ground_of_my_own(world, (org.x, org.y), (org.x, org.y)))
+                .unwrap_or(from);
             let org = &mut world.people_mut()[i];
-            org.home_x = reflect(org.home_x + dx, (WIDTH - 1) as f32);
-            org.home_y = reflect(org.home_y + dy, (HEIGHT - 1) as f32);
+            (org.home_x, org.home_y) = home;
             org.attributes.insert("left_home".to_string());
             org.log_life(
                 tick,
