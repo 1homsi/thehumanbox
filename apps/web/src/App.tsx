@@ -93,6 +93,7 @@ import {
 } from './ui/modals/openSheets'
 import { rememberTool } from './ui/toolbar/recent-tools'
 import { useWorldStore } from './state/worldStore'
+import { givingGift, noteOmenOpened, watchGifts } from './state/choice-events'
 import { nearestLivingPerson } from './simulation/nearestPerson'
 import { IS_LOCAL_SERVER } from './shared/config'
 import { isDesktopStartupPending } from './shared/desktopStartup'
@@ -497,6 +498,7 @@ function LiveApp() {
   // A disaster has shown its sign: look at where it will strike and pick up the power that turns it aside.
   const handleOmen = useCallback(
     (omen: OmenInfo) => {
+      noteOmenOpened(omen, useWorldStore.getState().world?.tick ?? 0)
       if (omen.radius > 0) useCameraFocus.getState().focusTile(omen.x, omen.y)
       const tool = toolById(OMEN_KINDS[omen.kind].tool)
       if (tool && armedTool?.id !== tool.id) onPickTool(tool)
@@ -878,6 +880,10 @@ function LiveApp() {
     }
   }, [world, pauseSim, setTemporarySandboxStatus])
 
+  useEffect(() => {
+    if (world) watchGifts(world)
+  }, [world])
+
   const headlineSeenTickRef = useRef<number | null>(null)
   useEffect(() => {
     if (!world?.headlines) return
@@ -1091,7 +1097,7 @@ function LiveApp() {
                     })
                   }
                   onGift={(lineage, gift) =>
-                    sendCommand({ cmd: 'choose_gift', lineage, gift }).then((outcome) => outcome.applied)
+                    givingGift(lineage, gift, () => sendCommand({ cmd: 'choose_gift', lineage, gift }))
                   }
                 />
               )}

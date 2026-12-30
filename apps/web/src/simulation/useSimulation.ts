@@ -51,6 +51,7 @@ import { askToKeepSaves } from './storageProtection'
 import type { ImportSwitchFailure } from './worldImport'
 import { recoverFromStaleEngine } from '../shared/staleBuild'
 import { captureException, trackEvent } from '../shared/observability'
+import { noteRefusal } from '../state/choice-events'
 import {
   fetchRuntimeControlState,
   WASM_BASE_TICK_MS,
@@ -1322,7 +1323,9 @@ export function useSimulation(source: WorldSource = 'native'): {
     sendCommand: async (cmd: SandboxCommand): Promise<CommandOutcome> => {
       if (!sandboxAvailable) return FAILED_OUTCOME
       if (effectiveSource === 'wasm') {
-        return requestCommandFromWasm(JSON.stringify(cmd))
+        const outcome = await requestCommandFromWasm(JSON.stringify(cmd))
+        noteRefusal(cmd.cmd, outcome)
+        return outcome
       }
       try {
         const res = await fetch(`${API_BASE}/command`, {
@@ -1331,7 +1334,10 @@ export function useSimulation(source: WorldSource = 'native'): {
           body: JSON.stringify(cmd),
         })
         const outcome = parseCommandOutcome(await res.text())
-        if (outcome) return outcome
+        if (outcome) {
+          noteRefusal(cmd.cmd, outcome)
+          return outcome
+        }
         return res.ok ? { applied: true, code: 'applied', count: 0, name: null } : FAILED_OUTCOME
       } catch {
         return FAILED_OUTCOME

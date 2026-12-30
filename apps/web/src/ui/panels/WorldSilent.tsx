@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { WorldState } from '../../shared/types'
 import { everLived, livingCount, worldEpitaph } from '../../game/model/world-end'
 import { recordWorld, type BestWorld } from '../../game/model/best-world'
+import { noteWorldEnded } from '../../state/choice-events'
 import { goalNearness, goalNearnessText } from '../../game/model/goals'
 import { Modal } from '../modals/LazyModal'
 import { formatNumber, t } from '../../i18n'
@@ -34,12 +35,20 @@ export function WorldSilent({ world, onSeed, onNewWorld, onSameWorld = null, see
   const years = silent ? worldEpitaph(world).years : null
   const [toBeat, setToBeat] = useState<BestWorld | null>(null)
   const recorded = useRef(false)
+  const sawLife = useRef(false)
+  const alive = !!world && !silent && livingCount(world) > 0
+  useEffect(() => {
+    if (alive) sawLife.current = true
+  }, [alive])
   useEffect(() => {
     if (years === null) recorded.current = false
-    if (years === null || !seed || recorded.current) return
+    if (years === null || !world || recorded.current) return
     recorded.current = true
-    setToBeat(recordWorld({ years, seed }))
-  }, [years, seed])
+    const best = seed ? recordWorld({ years, seed }) : null
+    setToBeat(best)
+    noteWorldEnded(world, { seed, toBeat: best, witnessed: sawLife.current })
+    sawLife.current = false
+  }, [years, seed, world])
 
   if (!silent || dismissed || !world) return null
   const e = worldEpitaph(world)
