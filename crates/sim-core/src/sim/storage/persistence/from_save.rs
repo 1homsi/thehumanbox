@@ -443,11 +443,37 @@ impl Simulation {
         // stale rows disappear immediately on load without emitting events.
         crate::sim::settlements::snapshots::rebuild_tiers(&mut sim);
         crate::sim::adapters::economy::repair_loaded_trade(&mut sim);
+        sim.bring_homes_ashore();
         crate::sim::settlements::town::settle_loaded_towns(&mut sim);
         sim.seed_relations_from_treaties();
         sim.index_nations();
         sim.carry_boons();
         sim
+    }
+
+    /// Older worlds let people claim a home out on open water. Bring those homes to the nearest shore, or to where
+    /// their people stand.
+    fn bring_homes_ashore(&mut self) {
+        const SHORE: i32 = 40;
+        let mut found: crate::hashing::FxHashMap<[i32; 2], Option<(i32, i32)>> = Default::default();
+        for i in 0..self.organisms.len() {
+            let org = &self.organisms[i];
+            let home = [org.home_x as i32, org.home_y as i32];
+            if !org.alive || !crate::sim::settlements::town::adrift(|x, y| self.grid.get(x, y), home) {
+                continue;
+            }
+            let shore = *found
+                .entry(home)
+                .or_insert_with(|| self.nearest_land_from(home[0], home[1], SHORE));
+            let at = [org.x as i32, org.y as i32];
+            let stands = !crate::sim::settlements::town::adrift(|x, y| self.grid.get(x, y), at);
+            let org = &mut self.organisms[i];
+            if let Some((x, y)) = shore {
+                (org.home_x, org.home_y) = (x as f32, y as f32);
+            } else if stands {
+                (org.home_x, org.home_y) = (org.x, org.y);
+            }
+        }
     }
 
     pub fn relocate_edge_squatters(&mut self) {

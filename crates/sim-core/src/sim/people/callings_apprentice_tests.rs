@@ -254,3 +254,35 @@ fn a_parent_out_of_reach_teaches_nobody() {
     }
     assert!(sim.organisms[1].belongings.specialty().is_none());
 }
+
+#[test]
+fn leaving_home_never_claims_ground_out_at_sea() {
+    use crate::world::tiles::Tile;
+    let mut sim = Simulation::new(8);
+    // An island from 100 to 110, with a stream through it and open sea around.
+    for x in 20..=190 {
+        for y in 20..=190 {
+            let land = (100..=110).contains(&x) && (100..=110).contains(&y) && x != 105;
+            sim.grid.set(x, y, if land { Tile::Grass } else { Tile::Water });
+        }
+    }
+    sim.organisms = (0..60)
+        .map(|i| {
+            let mut teen = person(&format!("teen{i}"), 3000, 102., 102.);
+            (teen.home_x, teen.home_y) = (102., 102.);
+            teen
+        })
+        .collect();
+    tick_age_stages(&mut sim);
+    let homes: Vec<_> = sim
+        .organisms
+        .iter()
+        .map(|o| (o.home_x as i32, o.home_y as i32))
+        .collect();
+    assert!(
+        homes.iter().all(|&(x, y)| sim.grid.get(x, y) == Tile::Grass),
+        "{homes:?}"
+    );
+    assert!(homes.iter().any(|&(x, _)| x > 105), "a stream stops nobody");
+    assert!(homes.iter().any(|&h| h != (102, 102)), "they still leave home");
+}

@@ -420,3 +420,36 @@ fn a_lineage_that_dies_out_loses_its_plaza_record() {
     );
     assert_ne!(sim.grid.road_at(center[0], center[1]), ROAD_NONE);
 }
+
+#[test]
+fn no_town_is_founded_out_at_sea_and_old_ones_are_forgotten() {
+    let mut sim = clan_sim(12, TOWN_TIER);
+    for x in 180..=240 {
+        for y in 180..=240 {
+            sim.grid.set(x, y, Tile::Water);
+        }
+    }
+    for org in &mut sim.organisms {
+        (org.home_x, org.home_y) = (210.0, 210.0);
+    }
+    tick_towns(&mut sim);
+    assert!(sim.settlements.towns.is_empty(), "{:?}", sim.settlements.towns);
+
+    let sea = Town {
+        id: 1,
+        lineage: "clan".into(),
+        center: [210, 210],
+        ..Default::default()
+    };
+    let square = Town {
+        id: 2,
+        center: [50, 50],
+        ..sea.clone()
+    };
+    sim.grid.set(50, 50, Tile::Water);
+    sim.settlements.towns = vec![sea, square];
+    sim.settlements.next_town_id = 3;
+    settle_loaded_towns(&mut sim);
+    let kept: Vec<u32> = sim.settlements.towns.iter().map(|t| t.id).collect();
+    assert_eq!(kept, [2], "a well in the square does not make a town a sea town");
+}
