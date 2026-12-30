@@ -453,3 +453,35 @@ fn no_town_is_founded_out_at_sea_and_old_ones_are_forgotten() {
     let kept: Vec<u32> = sim.settlements.towns.iter().map(|t| t.id).collect();
     assert_eq!(kept, [2], "a well in the square does not make a town a sea town");
 }
+
+#[test]
+fn an_older_world_opens_with_its_sea_homes_brought_ashore() {
+    let mut sim = clan_sim(4, TOWN_TIER);
+    for x in 71..=330 {
+        for y in 10..=130 {
+            sim.grid.set(x, y, Tile::Water);
+        }
+    }
+    // One home a short way off the coast, one too far out for any shore, one inland by a pond.
+    sim.grid.set(40, 40, Tile::Water);
+    let homes = [(90.0, 50.0), (200.0, 60.0), (40.0, 40.0), (45.0, 45.0)];
+    for (org, home) in sim.organisms.iter_mut().zip(homes) {
+        (org.home_x, org.home_y) = home;
+    }
+    let json = serde_json::to_string(&sim.to_save_state()).expect("save state serialises");
+    let loaded: SaveState = serde_json::from_str(&json).expect("save state parses");
+    let back = Simulation::from_save(0x70_4E, loaded);
+    let home = |i: usize| (back.organisms[i].home_x, back.organisms[i].home_y);
+    let (x, y) = home(0);
+    assert!(
+        (60.0..=70.0).contains(&x) && (45.0..=55.0).contains(&y),
+        "{x},{y} is the shore nearby"
+    );
+    assert_eq!(
+        home(1),
+        (sim.organisms[1].x, sim.organisms[1].y),
+        "home is where they stand"
+    );
+    assert_eq!(home(2), homes[2], "a pond by the door moves nobody");
+    assert_eq!(home(3), homes[3]);
+}
