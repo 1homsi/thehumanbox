@@ -281,10 +281,14 @@ pub(crate) fn adrift(tile: impl Fn(i32, i32) -> Tile, [x, y]: [i32; 2]) -> bool 
 }
 
 /// Forgets towns that older worlds founded out at sea. Nothing ever stood there, so they leave no ruin.
-fn forget_sea_towns(world: &mut impl World) {
+/// Says whether any were forgotten.
+fn forget_sea_towns(world: &mut impl World) -> bool {
     let mut towns = std::mem::take(&mut world.settlements_mut().towns);
+    let before = towns.len();
     towns.retain(|t| !adrift(|x, y| world.tile(x, y), t.center));
+    let forgot = towns.len() < before;
     world.settlements_mut().towns = towns;
+    forgot
 }
 
 pub(crate) fn tick_towns(world: &mut impl World) {
@@ -539,7 +543,7 @@ pub(crate) fn assign_parents(world: &mut impl World) {
 }
 
 pub(crate) fn settle_loaded_towns(world: &mut impl World) {
-    forget_sea_towns(world);
+    let forgot = forget_sea_towns(world);
     let old = world.settlements().next_town_id == 0;
     let mut next = world
         .settlements()
@@ -558,6 +562,8 @@ pub(crate) fn settle_loaded_towns(world: &mut impl World) {
     if old {
         let homes = homes_by_lineage(world);
         found_towns(world, &homes);
+    }
+    if old || forgot {
         assign_parents(world);
     }
 }

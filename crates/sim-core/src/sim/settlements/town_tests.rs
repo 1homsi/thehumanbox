@@ -449,7 +449,15 @@ fn no_town_is_founded_out_at_sea_and_old_ones_are_forgotten() {
     sim.grid.set(50, 50, Tile::Water);
     sim.settlements.towns = vec![sea, square];
     sim.settlements.next_town_id = 3;
+    let mut store = Building::new(7, BuildingKind::Hut, 52, 52, Some("clan".into()), 0);
+    store.town = Some(1);
+    sim.settlements.buildings = vec![store].into();
     settle_loaded_towns(&mut sim);
+    assert_eq!(
+        sim.settlements.buildings[0].town,
+        Some(2),
+        "its building joins the town nearby"
+    );
     let kept: Vec<u32> = sim.settlements.towns.iter().map(|t| t.id).collect();
     assert_eq!(kept, [2], "a well in the square does not make a town a sea town");
 }
@@ -465,6 +473,13 @@ fn an_older_world_opens_with_its_sea_homes_brought_ashore() {
     // One home a short way off the coast, one too far out for any shore, one inland by a pond.
     sim.grid.set(40, 40, Tile::Water);
     let homes = [(90.0, 50.0), (200.0, 60.0), (40.0, 40.0), (45.0, 45.0)];
+    let mut unborn = person("unborn".to_string(), "Child", "clan", (48.0, 48.0), 0, 20_000);
+    unborn.alive = false;
+    unborn.age = 0;
+    unborn.parent_id = sim.organisms[0].id.to_string();
+    unborn.father_id = Some(sim.organisms[1].id.to_string());
+    (unborn.home_x, unborn.home_y) = homes[0];
+    sim.organisms.push(unborn);
     for (org, home) in sim.organisms.iter_mut().zip(homes) {
         (org.home_x, org.home_y) = home;
     }
@@ -484,4 +499,10 @@ fn an_older_world_opens_with_its_sea_homes_brought_ashore() {
     );
     assert_eq!(home(2), homes[2], "a pond by the door moves nobody");
     assert_eq!(home(3), homes[3]);
+    let unborn = back
+        .organisms
+        .iter()
+        .position(|o| o.id == *"unborn")
+        .expect("still on the way");
+    assert_eq!(home(unborn), home(0), "a child on the way moves with its mother");
 }

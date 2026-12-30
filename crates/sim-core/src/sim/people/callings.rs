@@ -15,14 +15,14 @@ fn ground_of_my_own(world: &impl World, from: (f32, f32), to: (f32, f32)) -> Opt
     let steps = (to.0 - from.0).abs().max((to.1 - from.1).abs()).ceil().max(1.0) as i32;
     let mut settled = None;
     let mut wading = 0;
+    let mut last = None;
     for step in 0..=steps {
         let along = step as f32 / steps as f32;
         let at = (from.0 + (to.0 - from.0) * along, from.1 + (to.1 - from.1) * along);
-        if matches!(
-            world.tile(at.0 as i32, at.1 as i32),
-            Tile::Water | Tile::Ice | Tile::Void
-        ) {
-            wading += 1;
+        let tile = (at.0 as i32, at.1 as i32);
+        if matches!(world.tile(tile.0, tile.1), Tile::Water | Tile::Ice | Tile::Void) {
+            // Two steps can land on the same tile.
+            wading += i32::from(last != Some(tile));
             if wading > FORD {
                 break;
             }
@@ -30,6 +30,7 @@ fn ground_of_my_own(world: &impl World, from: (f32, f32), to: (f32, f32)) -> Opt
             wading = 0;
             settled = Some(at);
         }
+        last = Some(tile);
     }
     settled
 }

@@ -459,7 +459,9 @@ impl Simulation {
         for i in 0..self.organisms.len() {
             let org = &self.organisms[i];
             let home = [org.home_x as i32, org.home_y as i32];
-            if !org.alive || !crate::sim::settlements::town::adrift(|x, y| self.grid.get(x, y), home) {
+            // A child on the way already has the home it will be born to.
+            let lives = org.alive || crate::sim::people::growth::is_pending_birth(org);
+            if !lives || !crate::sim::settlements::town::adrift(|x, y| self.grid.get(x, y), home) {
                 continue;
             }
             let shore = *found

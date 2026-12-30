@@ -286,3 +286,21 @@ fn leaving_home_never_claims_ground_out_at_sea() {
     assert!(homes.iter().any(|&(x, _)| x > 105), "a stream stops nobody");
     assert!(homes.iter().any(|&h| h != (102, 102)), "they still leave home");
 }
+
+#[test]
+fn a_stream_three_tiles_wide_is_crossed_from_anywhere_on_the_bank() {
+    use crate::world::tiles::Tile;
+    let mut sim = Simulation::new(8);
+    for x in 95..=115 {
+        let stream = (101..=103).contains(&x);
+        sim.grid
+            .set(x, 100, if stream { Tile::Water } else { Tile::Grass });
+    }
+    for from in [100.0, 100.5, 100.9] {
+        let to = (104.6, 100.0);
+        assert_eq!(ground_of_my_own(&sim, (from, 100.0), to), Some(to), "from {from}");
+    }
+    sim.grid.set(104, 100, Tile::Water);
+    let stopped = ground_of_my_own(&sim, (100.5, 100.0), (110.0, 100.0));
+    assert_eq!(stopped.map(|h| h.0 as i32), Some(100), "four tiles are too wide");
+}
