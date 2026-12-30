@@ -108,22 +108,26 @@ impl Simulation {
         true
     }
 
-    /// A rare gift for the living person nearest the point (within the radius): one of the talents, which lifts
-    /// one of their traits for good. A person keeps one talent; False when nobody in reach lacks one.
-    pub(super) fn cmd_talent(&mut self, x: f32, y: f32, radius: f32) -> bool {
+    /// The living person nearest the point (within the radius) who has no talent yet.
+    pub(super) fn talent_heir(&self, x: f32, y: f32, radius: f32) -> Option<usize> {
         if !x.is_finite() || !y.is_finite() {
-            return false;
+            return None;
         }
         let reach = reach_of(radius);
-        let nearest = self
-            .organisms
+        self.organisms
             .iter()
             .enumerate()
             .filter(|(_, o)| o.alive && !TALENTS.iter().any(|t| o.attributes.contains(*t)))
             .map(|(i, o)| (i, (o.x - x).det_hypot(o.y - y)))
             .filter(|&(_, d)| d <= reach)
-            .min_by(|a, b| a.1.total_cmp(&b.1));
-        let Some((i, _)) = nearest else {
+            .min_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|(i, _)| i)
+    }
+
+    /// A rare gift for the living person nearest the point (within the radius): one of the talents, which lifts
+    /// one of their traits for good. A person keeps one talent; False when nobody in reach lacks one.
+    pub(super) fn cmd_talent(&mut self, x: f32, y: f32, radius: f32) -> bool {
+        let Some(i) = self.talent_heir(x, y, radius) else {
             return false;
         };
         let pick = self.rng.random_range(0..TALENTS.len());
@@ -212,6 +216,7 @@ mod tests {
         sim.organisms[0].alive = true;
         sim.organisms[0].x = 80.0;
         sim.organisms[0].y = 80.0;
+        sim.make_all_faithful();
         let t = sim.organisms[0].traits.clone();
         let before = t.memory_strength + t.curiosity + t.resilience + t.social_tendency;
         assert!(sim.apply_command_json(r#"{"cmd":"talent","x":81.0,"y":80.0,"radius":4.0}"#));

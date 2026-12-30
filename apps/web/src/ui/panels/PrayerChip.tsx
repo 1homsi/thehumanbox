@@ -1,8 +1,11 @@
 import { PerilRows } from './PerilRows'
+import { GiftRows, OmenRows } from './OmenAndGiftRows'
+import { TimeBar } from './TimeBar'
+import { knownOmens, omenTimeLeft } from '../../game/model/omens'
 import clsx from 'clsx'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { PrayerInfo, WorldState } from '../../shared/types'
+import type { OmenInfo, PrayerInfo, WorldState } from '../../shared/types'
 import { prayerRows, prayerRowText, prayerTimeLeft, PRAYER_KINDS } from '../../game/model/prayers'
 import { ToolSprite } from '../toolbar/ToolSprite'
 import { Tooltip } from '../toolbar/Tooltip'
@@ -11,18 +14,24 @@ import { formatNumber, t } from '../../i18n'
 interface Props {
   world: WorldState
   onAnswer: (prayer: PrayerInfo) => void
+  /** Look at where a disaster will strike and pick up the power that turns it aside. */
+  onOmen: (omen: OmenInfo) => void
 }
 
-/** A single alert menu for endangered tribes and unanswered prayers. */
-export function PrayerChip({ world, onAnswer }: Props) {
+/** A single alert menu for coming disasters, endangered tribes, waiting gifts and unanswered prayers. */
+export function PrayerChip({ world, onAnswer, onOmen }: Props) {
   const prayers = world.prayers ?? []
   const perils = world.tribes_in_peril?.length ?? 0
-  const total = prayers.length + perils
+  const omens = knownOmens(world.omens)
+  const gifts = world.gifts?.offers.length ?? 0
+  const total = prayers.length + perils + omens.length + gifts
   const label = [
+    omens.length ? t('panels.omen.label', { count: omens.length }) : '',
     perils ? t('panels.peril.label', { count: perils }) : '',
     prayers.length
       ? t('panels.prayerChip.label', { count: prayers.length, formattedCount: formatNumber(prayers.length) })
       : '',
+    gifts ? t('panels.gift.label', { count: gifts }) : '',
   ]
     .filter(Boolean)
     .join(' · ')
@@ -75,7 +84,10 @@ export function PrayerChip({ world, onAnswer }: Props) {
 
   if (total === 0) return null
   const rows = prayerRows(prayers, world.tick)
-  const urgent = perils > 0 || prayers.some((p) => prayerTimeLeft(p, world.tick) < 0.25)
+  const urgent =
+    perils > 0 ||
+    omens.some((o) => omenTimeLeft(o, world.tick) < 0.5) ||
+    prayers.some((p) => prayerTimeLeft(p, world.tick) < 0.25)
 
   return (
     <div className="prayer-chip-wrap" ref={ref}>
@@ -103,7 +115,7 @@ export function PrayerChip({ world, onAnswer }: Props) {
           aria-label={label}
           aria-haspopup="menu"
         >
-          <ToolSprite icon={perils ? '⚠️' : '🙏'} size={18} />
+          <ToolSprite icon={perils || omens.length ? '⚠️' : prayers.length ? '🙏' : '🎁'} size={18} />
           <span key={total} className="alert-count">
             {formatNumber(total)}
           </span>
@@ -119,10 +131,17 @@ export function PrayerChip({ world, onAnswer }: Props) {
             ref={listRef}
             style={{ top: anchor.top, left: anchor.left }}
           >
+            <OmenRows
+              world={world}
+              onHelp={(omen) => {
+                setOpen(false)
+                onOmen(omen)
+              }}
+            />
             <PerilRows world={world} onClose={() => setOpen(false)} />
+            <GiftRows world={world} onClose={() => setOpen(false)} />
             {rows.map((row) => {
               const p = row.prayer
-              const left = prayerTimeLeft(p, world.tick)
               return (
                 <button
                   key={p.id}
@@ -135,9 +154,7 @@ export function PrayerChip({ world, onAnswer }: Props) {
                 >
                   <ToolSprite icon={PRAYER_KINDS[p.kind]?.icon ?? '🙏'} size={16} />
                   <span className="prayer-text">{prayerRowText(row)}</span>
-                  <span className={clsx('prayer-time', left < 0.25 && 'low')}>
-                    <span style={{ width: `${Math.round(left * 100)}%` }} />
-                  </span>
+                  <TimeBar left={prayerTimeLeft(p, world.tick)} />
                 </button>
               )
             })}

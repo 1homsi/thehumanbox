@@ -82,6 +82,8 @@
       "none_hurt": "qui nessuno era ferito",
       "none_sick": "qui nessuno è malato",
       "none_dead": "qui non c'è nessuno da riportare in vita",
+      "little_faith": "{tribe} hanno {count} di fede e questo miracolo ne richiede {faith}. Prima esaudisci le loro preghiere.",
+      "faith_spent": "{faith} di fede spesa",
       "revive_cooldown": "questa tribù è stata risvegliata di recente; gli dèi devono aspettare",
       "world_full": "non c'è più posto per altre persone",
       "animal_full": "non c'è più posto per altri animali",

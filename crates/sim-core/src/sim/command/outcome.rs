@@ -25,6 +25,8 @@ pub struct CommandOutcome {
     pub buildings: u32,
     pub tribe: Option<String>,
     pub homes: bool,
+    /// Faith a miracle cost the tribe, or would have cost it (`little_faith`).
+    pub faith: u32,
 }
 
 impl CommandOutcome {
@@ -37,6 +39,7 @@ impl CommandOutcome {
             buildings: 0,
             tribe: None,
             homes: false,
+            faith: 0,
         }
     }
 }
@@ -51,6 +54,7 @@ impl Simulation {
             buildings: 0,
             tribe: None,
             homes: false,
+            faith: 0,
         });
     }
 

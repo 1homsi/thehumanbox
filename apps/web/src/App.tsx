@@ -14,6 +14,7 @@ import { lazyWithRetry } from './shared/lazyWithRetry'
 import { useSimulation } from './simulation/useSimulation'
 import {
   getWorldSource,
+  readOwnWorldSeed,
   requestOwnWorldReset,
   resolvePlayerWorldKind,
   shouldUseSimulationApi,
@@ -41,6 +42,7 @@ import { toolFailure, toolName } from './ui/toolbar/tool-tips'
 import { t } from './i18n'
 import { eventDate } from './ui/event-date'
 import { describeOutcome } from './simulation/command-outcome'
+import { OMEN_KINDS } from './game/model/omens'
 import { GUIDANCE_LABEL } from './shared/guidance-words'
 import {
   PAIR_TOOLS,
@@ -65,7 +67,7 @@ import { tribeHome } from './game/model/tribe-peril'
 import { toggleSound } from './game/audio/settings'
 import { placementPulse } from './shared/haptics'
 import { useCameraFocus } from './state/camera-focus'
-import type { PrayerInfo } from './shared/types'
+import type { OmenInfo, PrayerInfo } from './shared/types'
 import { DesktopDownloadToast } from './ui/toasts/DesktopDownloadToast'
 import { StarToast } from './ui/toasts/StarToast'
 import { ShareToast } from './ui/toasts/ShareToast'
@@ -492,6 +494,16 @@ function LiveApp() {
     [armedTool, onPickTool],
   )
 
+  // A disaster has shown its sign: look at where it will strike and pick up the power that turns it aside.
+  const handleOmen = useCallback(
+    (omen: OmenInfo) => {
+      if (omen.radius > 0) useCameraFocus.getState().focusTile(omen.x, omen.y)
+      const tool = toolById(OMEN_KINDS[omen.kind].tool)
+      if (tool && armedTool?.id !== tool.id) onPickTool(tool)
+    },
+    [armedTool, onPickTool],
+  )
+
   // After the last person dies: seed new people by hand, or start over.
   const handleSeedPeople = useCallback(() => {
     const tool = toolById('spawn5')
@@ -514,6 +526,25 @@ function LiveApp() {
           }
         : null,
     [],
+  )
+  // Or live through the same land again, knowing what happened to it.
+  const ownSeed = getWorldSource() === 'wasm' ? readOwnWorldSeed() : null
+  const handleSameWorld = useMemo(
+    () =>
+      ownSeed
+        ? () => {
+            void askConfirm({
+              title: t('dialogs.sameLand.title'),
+              body: t('dialogs.newWorld.body'),
+              confirmLabel: t('panels.silent.retry'),
+            }).then((ok) => {
+              if (!ok) return
+              trackEvent('world_reset', { same_land: true }, { send_instantly: true })
+              requestOwnWorldReset(ownSeed)
+            })
+          }
+        : null,
+    [ownSeed],
   )
 
   // Pick up a dock tool by id while looking at a spot (the tribe card).
@@ -978,6 +1009,7 @@ function LiveApp() {
           sickOrgs={sickOrgs}
           livePopulation={liveOrgs.length}
           onAnswerPrayer={handleAnswerPrayer}
+          onOmen={handleOmen}
           worldActions={worldActions}
         />
         <HeadlineTicker world={world ?? null} enabled={viewFlags.headlineTicker} />
@@ -991,7 +1023,13 @@ function LiveApp() {
         <CommandPalette />
         <PhotoModeExit />
         <ConfirmHost />
-        <WorldSilent world={world ?? null} onSeed={handleSeedPeople} onNewWorld={handleNewWorld} />
+        <WorldSilent
+          world={world ?? null}
+          onSeed={handleSeedPeople}
+          onNewWorld={handleNewWorld}
+          onSameWorld={handleSameWorld}
+          seed={ownSeed}
+        />
 
         <main className="main" data-tour="world-canvas">
           {world ? (
@@ -1045,11 +1083,15 @@ function LiveApp() {
                   }
                   onTeach={(lineage) =>
                     sendCommand({ cmd: 'teach', lineage }).then((outcome) => {
-                      setTemporarySandboxStatus(
-                        outcome.applied ? t('header.sandbox.taughtSecret') : t('header.sandbox.cannotTeach'),
-                      )
-                      return outcome.applied
+                      const said =
+                        describeOutcome(outcome) ??
+                        t(outcome.applied ? 'header.sandbox.taughtSecret' : 'header.sandbox.cannotTeach')
+                      setTemporarySandboxStatus(said)
+                      return said
                     })
+                  }
+                  onGift={(lineage, gift) =>
+                    sendCommand({ cmd: 'choose_gift', lineage, gift }).then((outcome) => outcome.applied)
                   }
                 />
               )}

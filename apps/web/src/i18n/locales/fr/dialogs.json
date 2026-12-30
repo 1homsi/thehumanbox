@@ -854,6 +854,9 @@
     "body": "Ce monde silencieux est conservé dans les sauvegardes de récupération.",
     "confirm": "nouveau monde"
   },
+  "sameLand": {
+    "title": "Recommencer sur cette terre ?"
+  },
   "worldNotice": {
     "crashedTitle": "Le monde s’est arrêté",
     "crashedBody": "La simulation a rencontré une erreur et ne peut pas continuer. Recharge pour reprendre à la dernière sauvegarde.",

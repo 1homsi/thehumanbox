@@ -33,10 +33,12 @@ export function englishTip(tool: SandboxTool): string {
   return typeof text === 'string' ? text : (tool.description ?? tool.label)
 }
 
-export function toolHowTo(tool: SandboxTool, brush = 0): string {
+export function toolHowTo(tool: SandboxTool, brush = 0, costs?: Record<string, number>): string {
   if (tool.view) return t('dock.how.toggleLayer')
   if (tool.mode === 'instant') return t('dock.how.applyAtOnce')
-  return t('dock.how.howTo', { reach: toolReach(tool, brush) })
+  const cost = tool.build ? costs?.[tool.build(0, 0, brush).cmd] : undefined
+  const price = cost ? `${t('dock.how.costsFaith', { faith: cost })} · ` : ''
+  return price + t('dock.how.howTo', { reach: toolReach(tool, brush) })
 }
 
 /**

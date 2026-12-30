@@ -3,12 +3,13 @@ import { t } from '../../i18n'
 import { newPerils } from './peril-watch'
 
 /** The changes the player can make the clock stop for while fast-forwarding. */
-export const PAUSE_TRIGGERS = ['brink', 'era', 'war', 'famine', 'extinct'] as const
+export const PAUSE_TRIGGERS = ['brink', 'omen', 'era', 'war', 'famine', 'extinct'] as const
 export type PauseTrigger = (typeof PAUSE_TRIGGERS)[number]
 export type PauseOn = Record<PauseTrigger, boolean>
 
 export const PAUSE_NOTHING: PauseOn = {
   brink: false,
+  omen: false,
   era: false,
   war: false,
   famine: false,
@@ -42,6 +43,7 @@ export type WatchedWorld = Pick<
 
 /** The event kinds the sim logs for each change. */
 const EVENT_TRIGGER: Record<string, PauseTrigger> = {
+  omen: 'omen',
   era_advance: 'era',
   era: 'era',
   war_declared: 'war',
@@ -131,6 +133,8 @@ export function changeReason(hit: ChangeHit): string {
   switch (hit.trigger) {
     case 'brink':
       return t('model.pause.brink', { names })
+    case 'omen':
+      return t('model.pause.omen')
     case 'era':
       return hit.names.length > 0 ? t('model.pause.era', { names }) : t('model.pause.worldEra')
     case 'war':

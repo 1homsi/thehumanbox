@@ -351,11 +351,50 @@ impl Simulation {
                 json!({
                     "by_lineage": self.divine.prayers().faith,
                     "encounters":self.divine.prayers().encounters,
+                    "costs": crate::sim::divine::favours::COSTS.iter().copied().collect::<std::collections::BTreeMap<_, _>>(),
                     "answered": self.divine.prayers().answered,
                     "forsaken": self.divine.prayers().forsaken,
                     "blessed": self.divine.prayers().blessed_until.iter().filter(|(_, &t)| now < t).map(|(l, _)| l).collect::<Vec<_>>(),
                     "despairing": self.divine.prayers().despair_until.iter().filter(|(_, &t)| now < t).map(|(l, _)| l).collect::<Vec<_>>(),
                 }),
+            );
+            // Tribes waiting for one of three gifts, and the gifts each tribe lives by.
+            let named = |boons: &[crate::sim::divine::boons::Boon]| -> Vec<&'static str> {
+                boons.iter().map(|b| b.name()).collect()
+            };
+            let boons = self.divine.boons();
+            obj.insert(
+                "gifts".to_string(),
+                json!({
+                    "offers": boons.offers.iter().map(|o| json!({
+                        "lineage_id": o.lineage,
+                        "age": o.age,
+                        "options": named(&o.options),
+                        "made": o.made,
+                        "expires": o.expires,
+                    })).collect::<Vec<_>>(),
+                    "held": boons.held.iter().map(|(l, held)| (l.as_str(), named(held))).collect::<std::collections::BTreeMap<_, _>>(),
+                }),
+            );
+            // Disasters on their way, with where they will strike and when.
+            obj.insert(
+                "omens".to_string(),
+                serde_json::Value::Array(
+                    self.nature
+                        .omens()
+                        .iter()
+                        .map(|o| {
+                            json!({
+                                "kind": o.kind.name(),
+                                "x": o.x,
+                                "y": o.y,
+                                "radius": o.radius,
+                                "since": o.since,
+                                "at": o.at,
+                            })
+                        })
+                        .collect(),
+                ),
             );
             // Each tribe's recent dead by cause, so the player can see why it shrinks.
             let mut losses = serde_json::Map::new();

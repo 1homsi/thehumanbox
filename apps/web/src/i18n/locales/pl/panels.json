@@ -142,6 +142,8 @@
     "title": "Świat zamilkł",
     "body": "Ostatni z twoich ludzi odszedł. W wioskach, które zbudowali, nic się nie porusza.",
     "lasted": "trwał",
+    "best": "twój najdłuższy wcześniej",
+    "record": "nowy rekord",
     "years": {
       "one": "{count} rok",
       "few": "{count} lata",
@@ -155,6 +157,8 @@
     "unanswered": "{count} niewysłuchanych",
     "keepWatching": "obserwuj dalej",
     "newWorld": "nowy świat",
+    "retry": "spróbuj tej krainy ponownie",
+    "goals": "Jak blisko byli",
     "seed": "zasiej nowych ludzi"
   },
   "rename": {
@@ -334,7 +338,7 @@
     "families": "rodziny: {list}",
     "familiesTitle": "Rodziny żyjących członków tego plemienia",
     "faith": "wiara {faith}",
-    "faithTitle": "Wysłuchane modlitwy minus porzucone",
+    "faithTitle": "Wysłuchane modlitwy minus porzucone. Wielkie cuda ją zużywają.",
     "faithLostTitle": "Porzucili bogów i rzadko się modlą. Pomóż im bez proszenia, by odzyskać ich wiarę.",
     "blessed": "pobłogosławione",
     "lostFaith": "utrata wiary",
@@ -818,6 +822,79 @@
       "title": "DLA ZAAWANSOWANYCH",
       "tip": "Surowe liczniki, każdy ród i pełny dziennik zdarzeń. Widoczne, bo „Statystyki dla zaawansowanych” są włączone.",
       "hint": "Chcesz surowe liczby? Włącz „Statystyki dla zaawansowanych” w ustawieniach."
+    }
+  },
+  "omen": {
+    "label": {
+      "one": "{count} omen",
+      "few": "{count} omeny",
+      "many": "{count} omenów",
+      "other": "{count} omenu"
+    },
+    "drought": "Dna jezior pękają: nadchodzi susza. Sprowadź deszcz, by ją powstrzymać.",
+    "sickness": "Szczury wychodzą z zarośli: tu zbiera się choroba. Osłoń to miejsce.",
+    "earthquake": "Ptaki zerwały się do lotu: tu zatrzęsie się ziemia. Osłoń to miejsce.",
+    "meteor": "Czerwona gwiazda rośnie: spadnie tutaj. Osłoń to miejsce."
+  },
+  "gift": {
+    "label": {
+      "one": "{count} dar do wyboru",
+      "few": "{count} dary do wyboru",
+      "many": "{count} darów do wyboru",
+      "other": "{count} daru do wyboru"
+    },
+    "row": "{tribe}: zaczęła się nowa epoka. Wybierz im dar.",
+    "head": "Nowa epoka: wybierz jeden dar",
+    "note": "Pozostałe dwa przepadną na zawsze. Jeśli nie wybierzesz w ciągu roku, wybierze starszyzna.",
+    "held": "Dary:",
+    "refused": "Ten dar nie jest już dostępny.",
+    "healers": {
+      "name": "uzdrowiciele",
+      "text": "Chorzy zdrowieją szybciej, a leczenie lepiej się udaje, ale w walce biją słabiej."
+    },
+    "big_families": {
+      "name": "wielkie rodziny",
+      "text": "Dzieci przychodzą na świat częściej, ale potrzeba więcej jedzenia."
+    },
+    "hardy": {
+      "name": "wytrzymali",
+      "text": "Potrzebują mniej jedzenia, ale dzieci przychodzą na świat rzadziej."
+    },
+    "lore_keepers": {
+      "name": "strażnicy wiedzy",
+      "text": "Uczą się szybciej, ale dzieci przychodzą na świat rzadziej i zbierają mniej."
+    },
+    "seafarers": {
+      "name": "lud wody",
+      "text": "Chętniej łowią ryby i łowią więcej, ale gorzej uprawiają ziemię."
+    },
+    "farmers": {
+      "name": "lud pól",
+      "text": "Chętniej uprawiają ziemię i zbierają więcej, ale gorzej polują."
+    },
+    "hunters": {
+      "name": "lud łowów",
+      "text": "Chętniej polują i biją mocniej, ale gorzej uprawiają ziemię."
+    },
+    "builders": {
+      "name": "budowniczowie",
+      "text": "Lepiej budują, rąbią i wydobywają kamień, ale gorzej łowią ryby i polują."
+    },
+    "feared": {
+      "name": "budzący strach",
+      "text": "W walce biją dużo mocniej, ale sąsiedzi ufają im z każdym dniem mniej."
+    },
+    "peacemakers": {
+      "name": "niosący pokój",
+      "text": "Sąsiedzi ufają im z każdym dniem bardziej, ale w walce biją słabiej."
+    },
+    "traders": {
+      "name": "kupcy",
+      "text": "Lepiej wytwarzają i przynoszą więcej towarów, ale w walce biją słabiej."
+    },
+    "devout": {
+      "name": "pobożni",
+      "text": "Każda wysłuchana modlitwa daje dwa razy więcej wiary, a każda zignorowana kosztuje dwa razy więcej."
     }
   }
 }

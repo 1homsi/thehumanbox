@@ -204,7 +204,7 @@ pub(crate) fn try_reproduce(
     if !(org.energy > e_min && org.hydration > h_min && org.health > hp_min && org.age > 1000) {
         return;
     }
-    if tick - org.last_reproduced < cooldown {
+    if tick - org.last_reproduced < (cooldown as f32 * org.boons.birth_wait()) as u64 {
         return;
     }
     if !critical && org.infection() > 0.30 {

@@ -140,6 +140,8 @@
     "title": "Le monde s'est tu",
     "body": "Le dernier de vos gens a disparu. Rien ne bouge dans les villages qu'ils ont bâtis.",
     "lasted": "a duré",
+    "best": "votre plus long avant celui-ci",
+    "record": "un nouveau record",
     "years": {
       "one": "{count} an",
       "other": "{count} ans"
@@ -151,6 +153,8 @@
     "unanswered": "{count} sans réponse",
     "keepWatching": "continuer d'observer",
     "newWorld": "nouveau monde",
+    "retry": "réessayer cette terre",
+    "goals": "À quel point ils étaient proches",
     "seed": "semer de nouvelles personnes"
   },
   "rename": {
@@ -315,7 +319,7 @@
     "families": "familles : {list}",
     "familiesTitle": "Les familles des personnes vivantes de cette tribu",
     "faith": "foi {faith}",
-    "faithTitle": "Prières exaucées moins prières délaissées",
+    "faithTitle": "Prières exaucées moins prières délaissées. Les grands miracles la dépensent.",
     "faithLostTitle": "Ils ont renoncé aux dieux et prient rarement. Aidez-les sans qu'ils le demandent pour les regagner.",
     "blessed": "bénie",
     "lostFaith": "foi perdue",
@@ -772,6 +776,75 @@
       "title": "POUR EXPERTS",
       "tip": "Compteurs bruts, chaque lignée et le journal complet des événements. Visible car « Statistiques pour experts » est activé.",
       "hint": "Envie des chiffres bruts ? Active « Statistiques pour experts » dans les réglages."
+    }
+  },
+  "omen": {
+    "label": {
+      "one": "{count} présage",
+      "other": "{count} présages"
+    },
+    "drought": "Le fond des lacs se fissure : une sécheresse arrive. Faites pleuvoir pour l'empêcher.",
+    "sickness": "Les rats quittent les fourrés : une maladie couve ici. Protégez la zone.",
+    "earthquake": "Les oiseaux se sont envolés : la terre va trembler ici. Protégez la zone.",
+    "meteor": "Une étoile rouge grandit : elle tombera ici. Protégez la zone."
+  },
+  "gift": {
+    "label": {
+      "one": "{count} don à choisir",
+      "other": "{count} dons à choisir"
+    },
+    "row": "{tribe} sont entrés dans une nouvelle ère. Choisissez leur don.",
+    "head": "Une nouvelle ère : choisissez un don",
+    "note": "Les deux autres sont perdus pour toujours. Sans choix de votre part d'ici un an, les anciens choisiront.",
+    "held": "Dons :",
+    "refused": "Ce don n'est plus proposé.",
+    "healers": {
+      "name": "guérisseurs",
+      "text": "Les malades se remettent plus vite et les soins réussissent mieux, mais ils frappent moins fort au combat."
+    },
+    "big_families": {
+      "name": "grandes familles",
+      "text": "Les enfants viennent plus tôt, mais il leur faut plus de nourriture."
+    },
+    "hardy": {
+      "name": "endurants",
+      "text": "Il leur faut moins de nourriture, mais les enfants viennent plus tard."
+    },
+    "lore_keepers": {
+      "name": "gardiens du savoir",
+      "text": "Ils apprennent plus vite, mais les enfants viennent plus tard et ils cueillent moins."
+    },
+    "seafarers": {
+      "name": "peuple de l'eau",
+      "text": "Ils préfèrent pêcher et prennent plus de poisson, mais ils cultivent moins bien."
+    },
+    "farmers": {
+      "name": "peuple des champs",
+      "text": "Ils préfèrent cultiver et récoltent plus, mais ils chassent moins bien."
+    },
+    "hunters": {
+      "name": "peuple de la chasse",
+      "text": "Ils préfèrent chasser et frappent plus fort, mais ils cultivent moins bien."
+    },
+    "builders": {
+      "name": "bâtisseurs",
+      "text": "Ils bâtissent, abattent et extraient mieux, mais ils pêchent et chassent moins bien."
+    },
+    "feared": {
+      "name": "redoutés",
+      "text": "Ils frappent bien plus fort au combat, mais leurs voisins s'en méfient chaque jour davantage."
+    },
+    "peacemakers": {
+      "name": "faiseurs de paix",
+      "text": "Leurs voisins leur font chaque jour plus confiance, mais ils frappent moins fort au combat."
+    },
+    "traders": {
+      "name": "marchands",
+      "text": "Ils fabriquent mieux et rapportent plus de biens, mais ils frappent moins fort au combat."
+    },
+    "devout": {
+      "name": "dévots",
+      "text": "Chaque prière exaucée rapporte deux fois plus de foi, chaque prière ignorée en coûte deux fois plus."
     }
   }
 }

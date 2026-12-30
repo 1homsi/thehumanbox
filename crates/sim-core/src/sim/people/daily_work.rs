@@ -272,11 +272,12 @@ fn work_score(
         0.1
     } else {
         0.0
-    } + if role == Some(skill) && (!food_short || skill.feeds()) {
-        ROLE_PULL
-    } else {
-        0.0
-    };
+    } + o.boons.calling(skill.name())
+        + if role == Some(skill) && (!food_short || skill.feeds()) {
+            ROLE_PULL
+        } else {
+            0.0
+        };
     // A place they know works makes the work easier to choose.
     let known_place = o.skills.good_spot(skill).map_or(0.0, |(_, sure)| sure * 0.2);
     o.skills.level(skill)

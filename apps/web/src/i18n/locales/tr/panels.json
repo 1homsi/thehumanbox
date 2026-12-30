@@ -140,6 +140,8 @@
     "title": "Dünya sessizliğe büründü",
     "body": "Halkınızın son kişisi de öldü. Kurdukları köylerde artık hiçbir şey kıpırdamıyor.",
     "lasted": "sürdü",
+    "best": "bundan önceki en uzunu",
+    "record": "yeni bir rekor",
     "years": {
       "one": "{count} yıl",
       "other": "{count} yıl"
@@ -151,6 +153,8 @@
     "unanswered": "{count} karşılanmayan",
     "keepWatching": "izlemeye devam et",
     "newWorld": "yeni dünya",
+    "retry": "bu toprağı yeniden dene",
+    "goals": "Ne kadar yaklaştılar",
     "seed": "yeni insanlar yerleştir"
   },
   "rename": {
@@ -315,7 +319,7 @@
     "families": "aileler: {list}",
     "familiesTitle": "Bu kabilenin hayatta olan kişilerinin aileleri",
     "faith": "inanç {faith}",
-    "faithTitle": "Karşılanan dualar eksi terk edilenler",
+    "faithTitle": "Karşılanan dualar eksi terk edilenler. Büyük mucizeler onu harcar.",
     "faithLostTitle": "Tanrılardan umutlarını kestiler ve nadiren dua ediyorlar. Geri kazanmak için istemeden yardım edin.",
     "blessed": "kutsanmış",
     "lostFaith": "inancını yitirmiş",
@@ -763,6 +767,75 @@
       "title": "AYRINTILI",
       "tip": "Ham sayaçlar, her soy ve tam olay kaydı. \"Ayrıntılı istatistikler\" açık olduğu için görünüyor.",
       "hint": "Ham sayıları mı istiyorsun? Ayarlardan \"Ayrıntılı istatistikler\"i aç."
+    }
+  },
+  "omen": {
+    "label": {
+      "one": "{count} alamet",
+      "other": "{count} alamet"
+    },
+    "drought": "Göl yatakları çatlıyor: kuraklık geliyor. Durdurmak için yağmur yağdır.",
+    "sickness": "Sıçanlar çalılardan çıkıyor: burada hastalık birikiyor. Bölgeyi koru.",
+    "earthquake": "Kuşlar havalandı: burada yer sarsılacak. Bölgeyi koru.",
+    "meteor": "Kızıl bir yıldız büyüyor: buraya düşecek. Bölgeyi koru."
+  },
+  "gift": {
+    "label": {
+      "one": "seçilecek {count} armağan",
+      "other": "seçilecek {count} armağan"
+    },
+    "row": "{tribe} yeni bir döneme girdi. Armağanlarını seç.",
+    "head": "Yeni bir dönem: bir armağan seç",
+    "note": "Diğer ikisi sonsuza dek gider. Bir yıl içinde seçmezsen yaşlılar seçer.",
+    "held": "Armağanlar:",
+    "refused": "Bu armağan artık sunulmuyor.",
+    "healers": {
+      "name": "şifacılar",
+      "text": "Hastalar daha çabuk iyileşir ve şifa daha iyi tutar, ama dövüşte daha zayıf vururlar."
+    },
+    "big_families": {
+      "name": "büyük aileler",
+      "text": "Çocuklar daha sık doğar, ama daha çok yiyecek gerekir."
+    },
+    "hardy": {
+      "name": "dayanıklı",
+      "text": "Daha az yiyecek gerekir, ama çocuklar daha seyrek doğar."
+    },
+    "lore_keepers": {
+      "name": "bilgi koruyucuları",
+      "text": "Daha hızlı öğrenirler, ama çocuklar daha seyrek doğar ve daha az toplarlar."
+    },
+    "seafarers": {
+      "name": "su halkı",
+      "text": "Balıkçılığa yönelir ve daha çok tutarlar, ama daha kötü ekip biçerler."
+    },
+    "farmers": {
+      "name": "tarla halkı",
+      "text": "Çiftçiliğe yönelir ve daha çok hasat ederler, ama daha kötü avlanırlar."
+    },
+    "hunters": {
+      "name": "av halkı",
+      "text": "Avcılığa yönelir ve daha sert vururlar, ama daha kötü ekip biçerler."
+    },
+    "builders": {
+      "name": "yapı ustaları",
+      "text": "Daha iyi inşa eder, odun ve taş keserler, ama daha kötü balık tutar ve avlanırlar."
+    },
+    "feared": {
+      "name": "korkulan",
+      "text": "Dövüşte çok daha sert vururlar, ama komşuları onlara her gün daha az güvenir."
+    },
+    "peacemakers": {
+      "name": "barış elçileri",
+      "text": "Komşuları onlara her gün daha çok güvenir, ama dövüşte daha zayıf vururlar."
+    },
+    "traders": {
+      "name": "tüccarlar",
+      "text": "Daha iyi üretir ve eve daha çok mal getirirler, ama dövüşte daha zayıf vururlar."
+    },
+    "devout": {
+      "name": "dindar",
+      "text": "Karşılık verdiğin her dua iki kat inanç kazandırır, görmezden geldiğin her dua iki katına mal olur."
     }
   }
 }

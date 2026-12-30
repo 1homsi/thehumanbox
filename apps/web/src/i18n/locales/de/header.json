@@ -82,6 +82,8 @@
       "none_hurt": "hier war niemand verletzt",
       "none_sick": "hier ist niemand krank",
       "none_dead": "hier gibt es niemanden, den man wiederbeleben könnte",
+      "little_faith": "{tribe} haben {count} Glauben, dieses Wunder braucht {faith}. Erhöre zuerst ihre Gebete.",
+      "faith_spent": "{faith} Glauben ausgegeben",
       "revive_cooldown": "dieser Stamm wurde kürzlich erweckt; die Götter müssen warten",
       "world_full": "für mehr Menschen ist kein Platz",
       "animal_full": "für mehr Tiere ist kein Platz",

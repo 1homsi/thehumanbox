@@ -17,7 +17,7 @@ use crate::sim::economy::Economy;
 use crate::sim::farming::Farming;
 use crate::sim::health::Health;
 use crate::sim::nature::world_events::{
-    end_drought, push_event, tick_drought, tick_heat_wave, tick_ice, tick_lava, tick_outbreak, tick_weather,
+    end_drought, push_event, tick_drought, tick_heat_wave, tick_ice, tick_lava, tick_weather,
     tick_world_evolution,
 };
 use crate::sim::nature::Nature;

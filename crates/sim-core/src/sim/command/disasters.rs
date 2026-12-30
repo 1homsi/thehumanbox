@@ -287,7 +287,7 @@ impl Simulation {
         poisoned > 0
     }
 
-    pub(super) fn cmd_earthquake(&mut self, x: i32, y: i32, radius: i32) -> bool {
+    pub(crate) fn cmd_earthquake(&mut self, x: i32, y: i32, radius: i32) -> bool {
         if !WorldGrid::in_bounds(x, y) {
             return false;
         }
@@ -339,7 +339,7 @@ impl Simulation {
         true
     }
 
-    pub(super) fn cmd_meteor(&mut self, x: i32, y: i32, radius: i32) -> bool {
+    pub(crate) fn cmd_meteor(&mut self, x: i32, y: i32, radius: i32) -> bool {
         if !WorldGrid::in_bounds(x, y) {
             return false;
         }

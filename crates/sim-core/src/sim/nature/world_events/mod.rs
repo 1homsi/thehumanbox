@@ -1,6 +1,6 @@
 use super::ports::*;
 use super::waters::Waters;
-use crate::sim::config::{DROUGHT_BASE_PROB, DROUGHT_DURATION, OUTBREAK_BASE_PROB};
+use crate::sim::config::DROUGHT_DURATION;
 use crate::world::tiles::Tile;
 use rand::{Rng, RngExt};
 

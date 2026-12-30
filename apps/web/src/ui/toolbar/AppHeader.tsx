@@ -1,7 +1,7 @@
 import { worldEra } from '../../shared/world-era'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
-import type { PrayerInfo, WorldState } from '../../shared/types'
+import type { OmenInfo, PrayerInfo, WorldState } from '../../shared/types'
 import { useNerdStats, useUIStore } from '../../state/store'
 import { Tooltip } from './Tooltip'
 import { MoreDropdown } from './MoreDropdown'
@@ -33,6 +33,7 @@ interface Props {
   sickOrgs: number
   livePopulation?: number
   onAnswerPrayer: (prayer: PrayerInfo) => void
+  onOmen: (omen: OmenInfo) => void
   /** Find a tool and save the world, offered first in the ⋯ menu and the phone menu. */
   worldActions?: WorldActions
 }
@@ -43,6 +44,7 @@ export function AppHeader({
   sickOrgs,
   livePopulation: livePeople,
   onAnswerPrayer,
+  onOmen,
   worldActions,
 }: Props) {
   const displayedEra = worldEra(world)
@@ -167,7 +169,7 @@ export function AppHeader({
       </div>
       <div className="header-badges" aria-disabled={badgesLocked || undefined} inert={badgesLocked}>
         {world && <CalendarTag world={world} />}
-        {world && <PrayerChip world={world} onAnswer={onAnswerPrayer} />}
+        {world && <PrayerChip world={world} onAnswer={onAnswerPrayer} onOmen={onOmen} />}
         {world && (
           <PopulationChip
             population={livePopulation}

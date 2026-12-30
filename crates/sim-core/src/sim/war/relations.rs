@@ -372,6 +372,16 @@ pub(crate) trait Diplomacy: World {
         for (a, b) in self.border_contacts() {
             if living.contains(&a.addr()) && living.contains(&b.addr()) && !self.same_side(&a, &b) {
                 self.remember(&a, &b, MemoryKind::Border, -0.02);
+                // `a` looks over the border at `b`: a fierce people is dreaded, makers of peace are trusted.
+                let renown = self.renown(&b);
+                if renown != 0.0 {
+                    let kind = if renown > 0.0 {
+                        MemoryKind::Peace
+                    } else {
+                        MemoryKind::Border
+                    };
+                    self.remember(&a, &b, kind, renown);
+                }
             }
         }
     }

@@ -14,12 +14,10 @@ pub const REVIVE_COOLDOWN: u64 = 3_000;
 const REACH: f32 = 4.0;
 
 pub(crate) trait ReviveRules: World + super::prayers::PrayersRules {
-    /// Raise the nearest person who died within the window and the reach.
-    /// False when there is no one to raise, or the tribe was raised for lately.
-    fn revive_near(&mut self, x: f32, y: f32) -> bool {
+    /// The nearest person within reach who died so lately that they can still be raised.
+    fn fallen_near(&self, x: f32, y: f32) -> Option<usize> {
         let now = self.now();
-        let candidate = self
-            .fallen()
+        self.fallen()
             .filter(|(_, died)| now.saturating_sub(*died) <= REVIVE_WINDOW)
             .filter_map(|(id, _)| {
                 self.people().iter().position(|o| &o.id() == id).filter(|&i| {
@@ -29,8 +27,15 @@ pub(crate) trait ReviveRules: World + super::prayers::PrayersRules {
             })
             .map(|i| (i, (self.people()[i].x() - x).det_hypot(self.people()[i].y() - y)))
             .filter(|&(_, d)| d <= REACH)
-            .min_by(|a, b| a.1.total_cmp(&b.1));
-        let Some((i, _)) = candidate else {
+            .min_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|(i, _)| i)
+    }
+
+    /// Raise the nearest person who died within the window and the reach.
+    /// False when there is no one to raise, or the tribe was raised for lately.
+    fn revive_near(&mut self, x: f32, y: f32) -> bool {
+        let now = self.now();
+        let Some(i) = self.fallen_near(x, y) else {
             self.report("none_dead", 0, None);
             return false;
         };
@@ -56,8 +61,8 @@ pub(crate) trait ReviveRules: World + super::prayers::PrayersRules {
         let id = o.id();
         self.returned(id);
         self.divine_mut().revive_cooldown.insert(lineage.to_string(), now);
-        // A miracle: the tribe's faith in its gods grows.
-        self.adjust_faith(&lineage, 2, "revived");
+        // They will tell of it for generations, but it is the faith they had that paid for it (see `favours`).
+        self.adjust_faith(&lineage, 0, "revived");
         let tribe = self
             .name_of(lineage.as_str())
             .unwrap_or_else(|| "a tribe".to_string());

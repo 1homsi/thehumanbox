@@ -79,6 +79,8 @@
       "none_hurt": "buradakilerin hiçbiri yaralı değildi",
       "none_sick": "buradakilerin hiçbiri hasta değil",
       "none_dead": "burada geri getirilecek kimse yok",
+      "little_faith": "{tribe}: {count} inançları var, bu mucize {faith} istiyor. Önce dualarına karşılık ver.",
+      "faith_spent": "{faith} inanç harcandı",
       "revive_cooldown": "bu kabile yakın zamanda diriltildi; tanrıların beklemesi gerek",
       "world_full": "daha fazla insan için yer kalmadı",
       "animal_full": "daha fazla hayvan için yer kalmadı",

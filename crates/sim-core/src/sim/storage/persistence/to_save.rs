@@ -165,6 +165,8 @@ impl Simulation {
             fallen: self.people.fallen().clone(),
             plantings: self.farming.plantings().clone(),
             prayers: self.divine.prayers().clone(),
+            boons: self.divine.boons().clone(),
+            omens: self.nature.omens().to_vec(),
             hard_winter: self.nature.hard_winter(),
             hard_winter_ahead: self.nature.hard_winter_ahead(),
             territory: self

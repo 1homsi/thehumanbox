@@ -140,6 +140,8 @@ pub struct Organism {
     pub guardian_id: Option<String>,
     pub sleep_debt: f32,
     pub water_ticks: u32,
+    /// The gods' gifts to their tribe (see `divine::boons`). Carried afresh from the tribe; not saved.
+    pub boons: crate::sim::divine::boons::Boons,
     /// What last hurt this person, and when: a death is told by its true
     /// cause instead of every wound counting as combat. Runtime only.
     pub last_harm: Option<(Harm, u64)>,
@@ -303,6 +305,7 @@ impl Organism {
             guardian_id: None,
             sleep_debt: 0.0,
             water_ticks: 0,
+            boons: Default::default(),
             last_harm: None,
             area_ticks: 0,
             last_area_cell: (x as i32, y as i32),

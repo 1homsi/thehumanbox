@@ -370,7 +370,7 @@
     "tornado": "Tıklamadan rastgele bir yöne doğru koşan bir kasırga gönderin. Yapıları yıkar, hunisindeki en yakın insanları ve hayvanları vurur ve geçtiği her ekimi kökünden söker.",
     "tsunami": "En yakın denizden kıyıya ve karaya doğru bir dalga gönderin. Dalganın ulaştığı arazi sular altında kalır ve sonra kurur; kıyıdaki yapılar yıkılır, kıyıya yakın insanlar boğulur, dalgadaki diğerleri yaralanır ve kara hayvanları boğulur.",
     "locusts": "Tıklamadan uçan bir çekirge sürüsü gönderin. Yolundaki ekinleri ve yabani yiyecekleri yer, insanların taşıdığını yarıya indirir; kuşlar ve tavuklar ziyafet çeker. Öldürmez, ama kıtlık bırakır.",
-    "long_life": "Fırça alanındaki herkese daha fazla yaşam yılı verin. Her kutsama, tanrıların verdiği süreye ekler; hiçbir doğal doğumun ulaşmadığı bir tavana kadar.",
+    "long_life": "Fırça alanındaki en yakın kabilenin insanlarına daha fazla yaşam yılı verin. Her kutsama, tanrıların verdiği süreye ekler; hiçbir doğal doğumun ulaşmadığı bir tavana kadar.",
     "courage": "Fırça alanındaki herkesin korkusunu alın; böylece onları korkutandan kaçmayı bırakır ve yerlerinde durur.",
     "wildfire": "Rüzgârın sürüklediği bir ateş hattını tıklama noktasında arazinin üzerine yakın. Rüzgâr yönündeki yanabilir zemini tutuşturur ve ormanın içinden ilerler; erişim alanındaki yapılar da yanar.",
     "plant_oak": "Meşe fidanları dikin. Uzun süre büyür ve geniş yapraklı bir orman oluştururlar.",
@@ -455,6 +455,7 @@
     "howTo": "dünyaya tıklayın · {reach}- = fırça · durdurmak için esc",
     "reachTiles": "{tiles} kareye ulaşır",
     "brings": "{count} getirir",
+    "costsFaith": "{faith} inanç harcar",
     "engaged": "burada bir araç ya da katman açık"
   },
   "held": "{name} · haritaya tıklayın",
@@ -604,6 +605,7 @@
     "pauseOnTip": "Oyun akarken seçilen bir değişiklik olduğunda zamanı durdur",
     "pause": {
       "brink": "tehlikede",
+      "omen": "alamet",
       "era": "yeni çağ",
       "war": "savaş",
       "famine": "kıtlık",
@@ -611,6 +613,7 @@
     },
     "pauseTip": {
       "brink": "Bir kabile uçuruma düştüğünde duraklat",
+      "omen": "Bir işaret yaklaşan felaketi haber verdiğinde duraklat",
       "era": "Bir kabile ya da dünya yeni bir çağa girdiğinde duraklat",
       "war": "Savaş çıktığında ya da bir çatışma başladığında duraklat",
       "famine": "Bir kabile açlık çektiğinde duraklat",

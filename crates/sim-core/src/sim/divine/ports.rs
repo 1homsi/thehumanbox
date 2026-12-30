@@ -28,8 +28,11 @@ pub(crate) trait Tribes {
     fn rename(&mut self, l: String, name: String);
     fn peak(&self, l: &str) -> u32;
     fn reached_iron(&self) -> bool;
+    /// The furthest age any tribe is in, as `age_code` counts them.
+    fn furthest_age(&self) -> u8;
     fn advanced(&self, l: &str) -> bool;
     fn age_code(&self, l: &str) -> u8;
+    fn age_name(&self, l: &str) -> String;
     fn requirements(&self, l: &str) -> Option<&'static [&'static str]>;
     fn perils(&mut self) -> &mut FxHashMap<String, Peril>;
     fn deaths(&self) -> &Deaths;
@@ -117,4 +120,5 @@ pub(crate) trait Believer: Health + Feelings {
     fn diseased(&self) -> bool;
     fn fade(&mut self, n: f32);
     fn clear_infection(&mut self);
+    fn set_boons(&mut self, boons: super::boons::Boons);
 }

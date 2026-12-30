@@ -206,6 +206,8 @@ fn staged_world() -> (Simulation, Stage) {
     // One of the crowd has just died, for the revive tool.
     sim.organisms[near[4]].health = -1.0;
     sim.tick();
+    // The great miracles are paid for in faith (see `divine::favours`).
+    sim.make_all_faithful();
     for i in [m, w] {
         sim.organisms[i].x += 0.3;
         sim.organisms[i].y += 0.3;

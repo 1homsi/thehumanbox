@@ -123,6 +123,7 @@ registry! {
     "wildfire" => Wildfire { x, y, radius } => cmd_wildfire(x, y, radius);
     "guide" => Guide { lineage, strategy, duration_ticks } => cmd_guide(lineage, strategy, duration_ticks);
     "composite" => Composite { steps } => cmd_composite(steps);
+    "choose_gift" => ChooseGift { lineage, gift } => choose_boon_named(lineage, gift);
     "set_difficulty" => SetDifficulty { level } => cmd_set_difficulty(level);
     "outbreak" => Outbreak { count, x, y, radius } => cmd_outbreak_any(count, x, y, radius);
 }
@@ -136,6 +137,10 @@ pub fn lookup(name: &str) -> Option<&'static CommandSpec> {
 }
 
 impl Simulation {
+    fn choose_boon_named(&mut self, lineage: String, gift: String) -> bool {
+        self.choose_boon(&lineage, &gift)
+    }
+
     fn cmd_set_difficulty(&mut self, level: String) -> bool {
         match crate::sim::divine::goals::Difficulty::parse(&level) {
             Some(d) => {

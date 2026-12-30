@@ -38,6 +38,7 @@ describe('pause on change', () => {
     const store = await freshStore(() => window.localStorage.setItem(LEGACY_KEY, '1'))
     expect(store.getState().pauseOn).toEqual({
       brink: true,
+      omen: false,
       era: false,
       war: false,
       famine: false,

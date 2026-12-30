@@ -72,11 +72,17 @@ impl Tribes for Simulation {
     fn reached_iron(&self) -> bool {
         self.tribes.eras().values().any(|&e| e >= Era::Iron)
     }
+    fn furthest_age(&self) -> u8 {
+        self.tribes.eras().values().map(|&e| e as u8).max().unwrap_or(0)
+    }
     fn advanced(&self, l: &str) -> bool {
         self.era(l) >= Era::Space
     }
     fn age_code(&self, l: &str) -> u8 {
         self.era(l) as u8
+    }
+    fn age_name(&self, l: &str) -> String {
+        self.era(l).name().to_string()
     }
     fn requirements(&self, l: &str) -> Option<&'static [&'static str]> {
         Some(self.tribes.eras().get(l)?.advance()?.required_discoveries())
@@ -312,6 +318,9 @@ impl Believer for Organism {
     fn clear_infection(&mut self) {
         self.sickness.set_infection(0.0);
     }
+    fn set_boons(&mut self, boons: crate::sim::divine::boons::Boons) {
+        self.boons = boons;
+    }
 }
 use crate::sim::divine::goals::GoalsRules;
 impl GoalsRules for Simulation {}
@@ -367,6 +376,9 @@ impl Simulation {
     pub(crate) fn revive_near(&mut self, x: f32, y: f32) -> bool {
         ReviveRules::revive_near(self, x, y)
     }
+    pub(crate) fn fallen_near(&self, x: f32, y: f32) -> Option<usize> {
+        ReviveRules::fallen_near(self, x, y)
+    }
 }
 use crate::sim::divine::prayers::PrayersRules;
 impl PrayersRules for Simulation {}
@@ -395,5 +407,36 @@ impl Simulation {
     }
     pub(crate) fn tick_tribe_peril(&mut self) {
         PerilRules::tick_tribe_peril(self)
+    }
+}
+use crate::sim::divine::boons::BoonRules;
+impl BoonRules for Simulation {}
+impl Simulation {
+    pub(crate) fn tick_boons(&mut self) {
+        BoonRules::tick_boons(self)
+    }
+    pub(crate) fn carry_boons(&mut self) {
+        BoonRules::carry_boons(self)
+    }
+    pub(crate) fn choose_boon(&mut self, lineage: &str, boon: &str) -> bool {
+        BoonRules::choose_boon(self, lineage, boon)
+    }
+}
+use crate::sim::divine::favours::FavourRules;
+impl FavourRules for Simulation {}
+impl Simulation {
+    pub(crate) fn faith_of(&self, lineage: &str) -> i32 {
+        FavourRules::faith_of(self, lineage)
+    }
+    /// Every tribe has all the faith a miracle could cost.
+    #[cfg(test)]
+    pub(crate) fn make_all_faithful(&mut self) {
+        for i in 0..self.organisms.len() {
+            self.divine
+                .set_faith(self.organisms[i].lineage_id.to_string(), 20);
+        }
+    }
+    pub(crate) fn spend_faith(&mut self, lineage: &str, cost: i32) {
+        FavourRules::spend_faith(self, lineage, cost)
     }
 }

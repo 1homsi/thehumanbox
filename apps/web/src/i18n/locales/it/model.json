@@ -1489,6 +1489,7 @@
   },
   "pause": {
     "brink": "{names} sull'orlo",
+    "omen": "un disastro è in arrivo",
     "era": "{names} è entrata in una nuova era",
     "worldEra": "nel mondo è iniziata una nuova era",
     "warBy": "{names} è entrata in guerra",

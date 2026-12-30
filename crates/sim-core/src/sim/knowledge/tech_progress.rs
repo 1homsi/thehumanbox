@@ -469,7 +469,8 @@ fn owned_research_profile(
         + treasury_factor
         + law_factor
         + wealth_factor)
-        .clamp(0.05, 3.5);
+        .clamp(0.05, 3.5)
+        * members.first().map_or(1.0, |&m| organisms[m].studious());
     ResearchProfile {
         capacity,
         literacy: literacy_avg,

@@ -110,9 +110,6 @@ impl Ground for WorldGrid {
     fn tick_forest_dieback(&mut self, drought: bool, rng: &mut impl Rng) {
         self.tick_forest_dieback(drought, rng);
     }
-    fn tick_earthquake(&mut self, rng: &mut impl Rng) {
-        self.tick_earthquake(rng);
-    }
     fn tiles_mut(&mut self) -> &mut [i8] {
         &mut self.tiles
     }

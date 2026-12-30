@@ -23,7 +23,11 @@ async function mount() {
   const container = document.createElement('div')
   document.body.append(container)
   const root = createRoot(container)
-  act(() => root.render(<AppHeader world={null} connected={false} sickOrgs={0} onAnswerPrayer={() => {}} />))
+  act(() =>
+    root.render(
+      <AppHeader world={null} connected={false} sickOrgs={0} onAnswerPrayer={() => {}} onOmen={() => {}} />,
+    ),
+  )
   // Let the star count fetch settle so the click event can carry it.
   await act(async () => {})
   return () => {

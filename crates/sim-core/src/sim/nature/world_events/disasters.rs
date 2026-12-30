@@ -8,30 +8,14 @@ pub struct DroughtState {
     pub rain_relief: u64,
 }
 
-/// Runs the drought, or rolls for a new one. True when it has run its course (see `end_drought`).
-#[allow(clippy::too_many_arguments)]
-pub fn tick_drought(
-    drought: &mut DroughtState,
-    grid: &mut impl Ground,
-    _organisms: &[impl Resident],
-    weather: &WeatherState,
-    tick: u64,
-    season: &str,
-    disaster_mult: f32,
-    history: &mut impl Records,
-    events: &mut std::collections::VecDeque<Event>,
-    rng: &mut impl Rng,
-) -> bool {
-    if drought.active {
-        drought.rain_relief += weather.rained(tick, drought.start_tick);
-        let effective_elapsed = (tick - drought.start_tick) + drought.rain_relief;
-        return effective_elapsed >= DROUGHT_DURATION;
+/// Runs the drought. True when it has run its course (see `end_drought`). How one begins: see `nature::omens`.
+pub fn tick_drought(drought: &mut DroughtState, weather: &WeatherState, tick: u64) -> bool {
+    if !drought.active {
+        return false;
     }
-    let prob = DROUGHT_BASE_PROB * disaster_mult * if season == "scarcity" { 3.0 } else { 1.0 };
-    if rng.random::<f32>() < Map::chance(prob, crate::sim::beat::span()) {
-        start_drought(drought, grid, tick, history, events, rng);
-    }
-    false
+    drought.rain_relief += weather.rained(tick, drought.start_tick);
+    let effective_elapsed = (tick - drought.start_tick) + drought.rain_relief;
+    effective_elapsed >= DROUGHT_DURATION
 }
 
 pub(crate) fn start_drought(
@@ -196,31 +180,16 @@ pub(crate) fn end_drought(
     }
 }
 
-pub fn tick_outbreak(
+/// The sickness that gathered at a place falls on everyone who is there.
+pub(crate) fn spread_outbreak(
     organisms: &mut [impl Resident],
     grid: &mut impl Ground,
+    (cx, cy): (f32, f32),
+    radius: f32,
     tick: u64,
-    season: &str,
-    disaster_mult: f32,
     history: &mut impl Records,
     events: &mut std::collections::VecDeque<Event>,
-    rng: &mut impl Rng,
 ) {
-    let prob = OUTBREAK_BASE_PROB
-        * disaster_mult
-        * if season == "scarcity" || season == "recovery" {
-            2.0
-        } else {
-            1.0
-        };
-    if rng.random::<f32>() >= Map::chance(prob, crate::sim::beat::span()) {
-        return;
-    }
-
-    let cx = rng.random_range(5..WIDTH as i32 - 5) as f32;
-    let cy = rng.random_range(5..HEIGHT as i32 - 5) as f32;
-    let radius = rng.random_range(8.0f32..=14.0);
-
     let mut names: Vec<String> = Vec::new();
     for org in organisms.iter_mut() {
         if !org.alive() || org.infection() > 0.1 {

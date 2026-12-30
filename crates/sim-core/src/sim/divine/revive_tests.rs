@@ -36,7 +36,7 @@ fn someone_who_just_died_can_be_raised_once_a_season() {
     let mut sim = world();
     dead_person(&mut sim, "mum", 9_000, 9_500);
     dead_person(&mut sim, "dad", 9_000, 12_900);
-    let faith = sim.divine.prayers.faith.get("clan").copied().unwrap_or(0);
+    sim.divine.set_faith("clan".into(), 7);
     assert!(sim.apply_command_json(r#"{"cmd":"revive","x":50.0,"y":50.0}"#));
     assert_eq!(sim.organisms.iter().filter(|o| o.alive).count(), 1);
     let raised = sim.organisms.iter().find(|o| o.alive).unwrap();
@@ -45,10 +45,7 @@ fn someone_who_just_died_can_be_raised_once_a_season() {
         .events
         .iter()
         .any(|e| e.detail.ends_with("was raised from the dead by the gods")));
-    assert_eq!(
-        sim.divine.prayers.faith.get("clan").copied().unwrap_or(0),
-        faith + 2
-    );
+    assert_eq!(sim.faith_of("clan"), 4, "the miracle is paid for in faith");
     // The same tribe is not raised for again within the season.
     assert!(!sim.apply_command_json(r#"{"cmd":"revive","x":50.0,"y":50.0}"#));
     sim.tick_count += REVIVE_COOLDOWN;

@@ -79,6 +79,8 @@
       "none_hurt": "여기에는 다친 사람이 없었습니다",
       "none_sick": "여기에는 아픈 사람이 없습니다",
       "none_dead": "여기에는 되살릴 사람이 없습니다",
+      "little_faith": "{tribe}의 신앙은 {count}인데 이 기적에는 {faith}이(가) 필요합니다. 먼저 기도에 응답하세요.",
+      "faith_spent": "신앙 {faith} 사용",
       "revive_cooldown": "이 부족은 최근에 되살아났습니다. 신들이 기다려야 합니다",
       "world_full": "더 이상 사람을 들일 자리가 없습니다",
       "animal_full": "더 이상 동물을 들일 자리가 없습니다",

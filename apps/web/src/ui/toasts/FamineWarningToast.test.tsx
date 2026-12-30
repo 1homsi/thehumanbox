@@ -204,6 +204,7 @@ describe('FamineWarningToast', () => {
           onTool={() => {}}
           onRename={() => Promise.resolve(true)}
           onTeach={() => {}}
+          onGift={() => Promise.resolve(true)}
         />,
       ),
     )

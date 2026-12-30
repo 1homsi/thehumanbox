@@ -79,6 +79,8 @@
       "none_hurt": "这里没有人受伤",
       "none_sick": "这里没有人生病",
       "none_dead": "这里没有可以复活的人",
+      "little_faith": "{tribe}有 {count} 点信仰，而这个奇迹需要 {faith} 点。请先回应他们的祈祷。",
+      "faith_spent": "消耗了 {faith} 点信仰",
       "revive_cooldown": "这个部落最近刚被复活过，神明需要等待",
       "world_full": "没有地方容纳更多人了",
       "animal_full": "没有地方容纳更多动物了",

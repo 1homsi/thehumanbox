@@ -180,11 +180,15 @@ pub(crate) fn tick_battles<C: Combatant>(
             // while granting no mitigation at all.
             let a_dmg = base_dmg
                 * damage_multiplier(att_style)
+                * organisms[ai].might()
                 * (1.0 + a_bonus)
                 * (0.7 + rng.random::<f32>() * 0.6)
                 * if defender_wall_bonus { 0.65 } else { 1.0 };
-            let d_dmg =
-                base_dmg * damage_multiplier(def_style) * (1.0 + d_bonus) * (0.7 + rng.random::<f32>() * 0.6);
+            let d_dmg = base_dmg
+                * damage_multiplier(def_style)
+                * organisms[di].might()
+                * (1.0 + d_bonus)
+                * (0.7 + rng.random::<f32>() * 0.6);
 
             let (a_id, d_id) = (organisms[ai].id(), organisms[di].id());
             organisms[di].wound((organisms[di].health() - a_dmg).max(0.0), a_id, tick, true);

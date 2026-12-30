@@ -427,6 +427,7 @@ export function SandboxToolbar({
   const groups = groupsFor(tabId)
   const group = groups.find((g) => g.id === groupId) ?? groups[0]
   const worldGrid = useWorldStore((s) => s.world?.grid)
+  const faithCosts = useWorldStore((s) => s.world?.faith?.costs)
   const weather = useWorldStore((s) => s.world?.weather?.kind)
   const drought = useWorldStore((s) => s.world?.drought ?? false)
   const [flashId, setFlashId] = useState<string | null>(null)
@@ -584,7 +585,7 @@ export function SandboxToolbar({
       ? t('dock.how.happening')
       : active && !tool.view
         ? t('dock.how.stop')
-        : `${hotkeys.has(tool.id) ? t('dock.how.press', { key: hotkeys.get(tool.id) ?? '' }) : ''}${toolHowTo(tool, brush)}`
+        : `${hotkeys.has(tool.id) ? t('dock.how.press', { key: hotkeys.get(tool.id) ?? '' }) : ''}${toolHowTo(tool, brush, faithCosts)}`
     return (
       <DockTile
         key={tool.id}

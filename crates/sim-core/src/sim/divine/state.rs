@@ -30,6 +30,8 @@ pub(crate) struct Report {
     pub buildings: u32,
     pub tribe: Option<String>,
     pub homes: bool,
+    /// Faith the tribe paid for it (see `favours`).
+    pub faith: u32,
 }
 
 use crate::hashing::FxHashMap as HashMap;
@@ -41,6 +43,8 @@ pub struct Divine {
     wards: Vec<wards::Ward>,
     /// Prayers tribes send the player, and the faith answering them earns.
     prayers: prayers::PrayerState,
+    /// The gifts tribes were given and are waiting for (see `boons`).
+    boons: boons::BoonBook,
     /// What the command in progress reported about itself (see `command/outcome.rs`). Runtime only.
     command_report: Option<Report>,
     /// The player's goals, difficulty and whether the world is lost (saved).
@@ -62,10 +66,12 @@ impl Divine {
         prayers: prayers::PrayerState,
         goals: goals::GoalBook,
         world_mods: WorldMods,
+        boons: boons::BoonBook,
     ) -> Self {
         Self {
             wards,
             prayers,
+            boons,
             goals,
             world_mods,
             ..Default::default()
@@ -73,6 +79,9 @@ impl Divine {
     }
     pub fn prayers(&self) -> &prayers::PrayerState {
         &self.prayers
+    }
+    pub fn boons(&self) -> &boons::BoonBook {
+        &self.boons
     }
     #[cfg(test)]
     pub(crate) fn set_faith(&mut self, lineage: String, value: i32) {

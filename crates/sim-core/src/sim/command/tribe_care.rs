@@ -150,6 +150,7 @@ mod tests {
         let mut sim = Simulation::new(42);
         people(&mut sim, &[(60.0, 60.0, "LA", false)]);
         let owner = sim.organisms[0].id;
+        sim.make_all_faithful();
         let before = sim.wildlife.animals().len();
         assert!(sim.apply_command_json(r#"{"cmd":"guardian","x":60.0,"y":60.0}"#));
         let dog = sim.wildlife.animals().last().expect("a dog was summoned");

@@ -440,6 +440,14 @@
 }
 
 /* ── Prayers: the player's to-do list ─────────────────────────────── */
+.prayer-list .omen-row {
+  color: #ffc08a;
+}
+
+.prayer-list .gift-row {
+  color: #ffe08a;
+}
+
 .prayer-list .peril-row {
   grid-template-columns: 16px 1fr;
   color: #ffb4a8;

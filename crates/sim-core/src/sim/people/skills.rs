@@ -45,7 +45,8 @@ pub(crate) fn learn_from_work(
 ) {
     let (before, after) = {
         let o = &mut world.people_mut()[idx];
-        let aptitude = skills::aptitude(o.age_stage(), o.traits.memory_strength, o.traits.curiosity);
+        let aptitude = skills::aptitude(o.age_stage(), o.traits.memory_strength, o.traits.curiosity)
+            * o.boons.learning();
         let before = o.skills.level(skill);
         o.skills
             .set(skill, before + skills::practice_gain(before, succeeded, aptitude));

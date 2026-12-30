@@ -24,6 +24,8 @@ pub trait Combatant: Sized {
     fn alive(&self) -> bool;
     fn id(&self) -> Sym;
     fn lineage_id(&self) -> Sym;
+    /// How hard their people hit, against 1 for most.
+    fn might(&self) -> f32;
     fn x(&self) -> f32;
     fn y(&self) -> f32;
     fn health(&self) -> f32;
@@ -127,6 +129,8 @@ pub(crate) trait Chronicle {
     fn add_headline(&mut self, line: (u64, String));
     fn gifts(&mut self) -> Vec<(String, String)>;
     fn quarrels(&mut self) -> Vec<(String, String)>;
+    /// What the way a tribe lives does to its name among its neighbours, each day.
+    fn renown(&self, lineage: &str) -> f32;
 }
 
 pub(crate) trait Powers {

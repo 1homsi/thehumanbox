@@ -276,6 +276,7 @@ impl Simulation {
                 state.flood_tiles,
                 state.fallout,
                 (state.hard_winter, state.hard_winter_ahead),
+                state.omens,
                 state.waters,
                 state
                     .water_use
@@ -383,7 +384,13 @@ impl Simulation {
                 (state.festivals, next_festival_id),
                 (state.books, next_book_id),
             ),
-            divine: Divine::from_saved(state.wards, state.prayers, state.goals, state.world_mods),
+            divine: Divine::from_saved(
+                state.wards,
+                state.prayers,
+                state.goals,
+                state.world_mods,
+                state.boons,
+            ),
             health: Health::from_saved(state.outbreaks),
             people: People::from_saved(state.fallen, state.last_witness_tick),
             pace: Pace::from_saved(state.focus_points),
@@ -439,6 +446,7 @@ impl Simulation {
         crate::sim::settlements::town::settle_loaded_towns(&mut sim);
         sim.seed_relations_from_treaties();
         sim.index_nations();
+        sim.carry_boons();
         sim
     }
 

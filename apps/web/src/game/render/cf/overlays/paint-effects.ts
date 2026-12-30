@@ -10,6 +10,7 @@ import { drawEraTraffic } from '../../rails'
 import { labelScale } from '../../settlement-labels'
 import { drawSmog } from '../../smog'
 import { drawWard } from '../../wards'
+import { drawOmen } from '../../omens'
 import { drawFallout } from '../../action-fx/fallout'
 import type { CfFrame } from './frame'
 import { painterView } from './frame'
@@ -23,7 +24,7 @@ type Ctx = CanvasRenderingContext2D
  */
 const EXTENT_MARGIN = TILE * 24
 
-/** Strategy beacons, smog, era traffic, battles, festivals and wards (the old `draw_effects`). */
+/** Strategy beacons, smog, era traffic, battles, festivals, omens and wards (the old `draw_effects`). */
 export function paintEffects(ctx: Ctx, f: CfFrame): void {
   const { world, zoom, ox, oy, organisms, t } = f
   const view = painterView(f, EXTENT_MARGIN)
@@ -131,6 +132,13 @@ export function paintEffects(ctx: Ctx, f: CfFrame): void {
     const cy = (zone.y - oy) * TILE + TILE / 2
     if (!seen(cx, cy)) continue
     drawFallout(ctx, zone, cx, cy, TILE, world.tick, motionTime(t))
+  }
+  for (const omen of world.omens ?? []) {
+    if (omen.radius <= 0) continue
+    const cx = (omen.x - ox) * TILE + TILE / 2
+    const cy = (omen.y - oy) * TILE + TILE / 2
+    if (!seen(cx, cy)) continue
+    drawOmen(ctx, omen, cx, cy, TILE, world.tick, motionTime(t))
   }
   for (const ward of world.wards ?? []) {
     const cx = (ward.x - ox) * TILE + TILE / 2
