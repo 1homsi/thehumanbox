@@ -69,7 +69,7 @@
   "privacy": {
     "section": "Datenschutz",
     "analytics": "Nutzungsdaten teilen",
-    "analyticsDesc": "Sendet, wie das Spiel genutzt wird, und Fehlerberichte, um es zu verbessern. Aus sendet nichts davon, ab sofort und bei jedem späteren Besuch in diesem Browser.",
+    "analyticsDesc": "Sendet, wie das Spiel genutzt wird, und Fehlerberichte, um es zu verbessern. Ausgeschaltet wird nichts Neues erfasst, weder jetzt noch bei späteren Besuchen in diesem Browser.",
     "failed": "Dieser Browser konnte sich die Wahl nicht merken, daher wurde nichts geändert."
   },
   "help": {

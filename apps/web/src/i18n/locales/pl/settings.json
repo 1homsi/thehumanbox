@@ -69,7 +69,7 @@
   "privacy": {
     "section": "Prywatność",
     "analytics": "Udostępniaj dane o użyciu",
-    "analyticsDesc": "Wysyła informacje o tym, jak używana jest gra, oraz raporty o błędach, aby ją ulepszać. Po wyłączeniu nic z tego nie jest wysyłane, od razu i przy każdej kolejnej wizycie w tej przeglądarce.",
+    "analyticsDesc": "Wysyła informacje o tym, jak używana jest gra, oraz raporty o błędach, aby ją ulepszać. Po wyłączeniu nic nowego nie jest zbierane, ani teraz, ani przy kolejnych wizytach w tej przeglądarce.",
     "failed": "Ta przeglądarka nie mogła zapamiętać wyboru, więc nic nie zmieniono."
   },
   "help": {

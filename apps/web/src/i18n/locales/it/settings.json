@@ -69,7 +69,7 @@
   "privacy": {
     "section": "Privacy",
     "analytics": "Condividi i dati di utilizzo",
-    "analyticsDesc": "Invia come viene usato il gioco e le segnalazioni di errore, per aiutare a migliorarlo. Se disattivato non invia nulla di tutto ciò, da subito e a ogni visita successiva in questo browser.",
+    "analyticsDesc": "Invia come viene usato il gioco e le segnalazioni di errore, per aiutare a migliorarlo. Se disattivato, non viene raccolto nulla di nuovo, né ora né nelle visite successive in questo browser.",
     "failed": "Questo browser non ha potuto ricordare la scelta, quindi non è cambiato nulla."
   },
   "help": {

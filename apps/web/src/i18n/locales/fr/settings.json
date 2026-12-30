@@ -69,7 +69,7 @@
   "privacy": {
     "section": "Confidentialité",
     "analytics": "Partager les données d’utilisation",
-    "analyticsDesc": "Envoie la façon dont le jeu est utilisé et les rapports d’erreur, pour aider à l’améliorer. Désactivé, rien de cela n’est envoyé, dès maintenant et à chaque visite suivante dans ce navigateur.",
+    "analyticsDesc": "Envoie la façon dont le jeu est utilisé et les rapports d’erreur, pour aider à l’améliorer. Une fois désactivé, plus rien de nouveau n’est collecté, ni maintenant ni lors des visites suivantes dans ce navigateur.",
     "failed": "Ce navigateur n’a pas pu retenir ce choix, rien n’a donc été changé."
   },
   "help": {

@@ -69,7 +69,7 @@
   "privacy": {
     "section": "Privacy",
     "analytics": "Share usage data",
-    "analyticsDesc": "Sends how the game is used and error reports, to help improve it. Off sends none of this, starting now and on every later visit in this browser.",
+    "analyticsDesc": "Sends how the game is used and error reports, to help improve it. When off, nothing new is collected, now or on later visits in this browser.",
     "failed": "This browser could not remember the choice, so nothing was changed."
   },
   "help": {

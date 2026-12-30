@@ -160,6 +160,7 @@ function applyAnalyticsChoice(on: boolean): void {
     if (client || loading) return
     // What was played while it was off is not counted afterwards.
     segment = newSegment()
+    if (visibleSince !== null) visibleSince = Date.now()
     if (!sdk) {
       initAnalytics()
       return
@@ -244,6 +245,8 @@ function accrueVisible(): void {
   const now = Date.now()
   const start = visibleSince
   visibleSince = now
+  // Time played with analytics off counts toward nothing.
+  if (!client) return
   segment.visibleMs += now - start
   const pageBefore = pageVisibleMs
   pageVisibleMs += now - start

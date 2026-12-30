@@ -356,6 +356,12 @@ function PerformanceTab() {
 function PrivacyTab() {
   const [on, setOn] = useState(readAnalyticsChoice)
   const [failed, setFailed] = useState(false)
+  // Another tab of the game may change it while this one shows it.
+  useEffect(() => {
+    const follow = () => setOn(readAnalyticsChoice())
+    window.addEventListener('storage', follow)
+    return () => window.removeEventListener('storage', follow)
+  }, [])
   return (
     <>
       <SettingRow title={t('settings.privacy.analytics')} desc={t('settings.privacy.analyticsDesc')}>

@@ -105,3 +105,22 @@ it('follows a choice made in another tab', async () => {
   game.trackEvent('tool_pick')
   expect(sdk.capture).not.toHaveBeenCalled()
 })
+
+it('leaves the time spent with analytics off out of the play time', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+  try {
+    game.initAnalytics()
+    await started()
+    vi.advanceTimersByTime(1_000)
+    game.setAnalytics(false)
+    vi.advanceTimersByTime(200_000)
+    game.setAnalytics(true)
+    vi.advanceTimersByTime(5_000)
+    window.dispatchEvent(new Event('pagehide'))
+    const sent = sdk.capture.mock.calls
+    expect(sent.map(([name]) => name)).toEqual(['session_summary'])
+    expect(sent[0]![1].visible_seconds).toBeCloseTo(5, 1)
+  } finally {
+    vi.useRealTimers()
+  }
+})

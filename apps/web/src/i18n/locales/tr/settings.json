@@ -69,7 +69,7 @@
   "privacy": {
     "section": "Gizlilik",
     "analytics": "Kullanım verilerini paylaş",
-    "analyticsDesc": "Oyunu geliştirmeye yardımcı olmak için oyunun nasıl kullanıldığını ve hata raporlarını gönderir. Kapalıyken, hemen şimdi ve bu tarayıcıdaki sonraki her ziyarette bunların hiçbiri gönderilmez.",
+    "analyticsDesc": "Oyunu geliştirmeye yardımcı olmak için oyunun nasıl kullanıldığını ve hata raporlarını gönderir. Kapalıyken ne şimdi ne de bu tarayıcıdaki sonraki ziyaretlerde yeni bir şey toplanır.",
     "failed": "Bu tarayıcı seçimi hatırlayamadı, bu yüzden hiçbir şey değişmedi."
   },
   "help": {
