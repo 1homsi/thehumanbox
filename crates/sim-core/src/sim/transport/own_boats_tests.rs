@@ -201,3 +201,40 @@ fn nobody_leaves_a_ferry_for_a_boat_beside_it() {
     assert_eq!(sim.organisms[1].x, 99.0, "the child stays aboard the ferry");
     assert_eq!(sim.nature.waters().stats.passengers, 0);
 }
+
+#[test]
+fn a_keeper_is_found_again_when_the_population_list_shifts() {
+    let mut sim = riverside(3);
+    assert!(sim.leave_boat(0, true));
+    assert!(sim.keeper_about(0));
+    sim.organisms[0].x = 10.0;
+    assert!(!sim.keeper_about(0), "walked away in the same tick");
+    sim.organisms[0].x = 100.0;
+    sim.tick_count += 1;
+    sim.organisms.swap(0, 1);
+    assert!(
+        sim.keeper_about(0),
+        "still beside the boat, further down the list"
+    );
+    sim.organisms[1].alive = false;
+    assert!(!sim.keeper_about(0), "dead");
+    sim.tick_count += 1;
+    sim.organisms.truncate(1);
+    assert!(!sim.keeper_about(0), "gone from the list");
+}
+
+#[test]
+fn a_keeper_who_shares_an_id_with_someone_dead_is_still_about() {
+    let mut sim = riverside(3);
+    assert!(sim.leave_boat(0, true));
+    sim.organisms.swap(0, 1);
+    sim.organisms[0].id = sim.organisms[1].id;
+    sim.organisms[0].alive = false;
+    assert!(sim.keeper_about(0));
+    // The same when the other one joins the population later in the tick.
+    sim.tick_count += 1;
+    let keeper = sim.organisms.remove(1);
+    assert!(!sim.keeper_about(0));
+    sim.organisms.push(keeper);
+    assert!(sim.keeper_about(0));
+}

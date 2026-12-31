@@ -68,7 +68,10 @@ pub(crate) fn gather_wedding(world: &mut impl World, a: usize, b: usize) {
     let hosts = [world.people()[a].id.to_string(), world.people()[b].id.to_string()];
     let mut guests = Vec::new();
     for (i, o) in world.people().iter().enumerate() {
-        if i == a
+        // Distance first: it rules out nearly everyone in a big world, and kinship and trust are slow to look up.
+        let d = chebyshev((o.x as i32, o.y as i32), home);
+        if d > GUEST_REACH * 2
+            || i == a
             || i == b
             || !o.alive
             || o.intent.is_some()
@@ -102,8 +105,6 @@ pub(crate) fn gather_wedding(world: &mut impl World, a: usize, b: usize) {
         if rival || rank == 3 {
             continue;
         }
-        let here = (o.x as i32, o.y as i32);
-        let d = chebyshev(here, home);
         if d <= if rank < 2 { GUEST_REACH * 2 } else { GUEST_REACH } {
             guests.push((rank, d, i));
         }

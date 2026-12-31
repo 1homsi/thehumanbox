@@ -462,10 +462,10 @@ fn take_apprentices(world: &mut impl World, idx: usize, skill: Skill, spot: (i32
         .iter()
         .enumerate()
         .filter(|(_, o)| {
-            free(o)
+            manhattan((o.x as i32, o.y as i32), here) <= APPRENTICE_REACH
+                && free(o)
                 && (o.parent_id == parent_id || o.father_id.as_deref() == Some(parent_id.as_str()))
                 && matches!(o.age_stage(), AgeStage::Child | AgeStage::Teen)
-                && manhattan((o.x as i32, o.y as i32), here) <= APPRENTICE_REACH
         })
         .map(|(i, _)| (i, true))
         .collect();
@@ -478,13 +478,13 @@ fn take_apprentices(world: &mut impl World, idx: usize, skill: Skill, spot: (i32
             .enumerate()
             .filter(|&(i, o)| {
                 i != idx
-                    && free(o)
                     && o.lineage_id == lineage
+                    && manhattan((o.x as i32, o.y as i32), here) <= MASTER_REACH
+                    && free(o)
                     && o.age_stage() == AgeStage::Teen
                     && !candidates.iter().any(|&(c, _)| c == i)
                     && o.skills.level(skill) + 0.2 < worker_level
                     && liking(&o.id, skill) >= DRAWN_TO
-                    && manhattan((o.x as i32, o.y as i32), here) <= MASTER_REACH
             })
             .map(|(i, _)| i)
             .filter(|&i| !has_skilled_parent(world, i, skill))
