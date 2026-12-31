@@ -15,6 +15,9 @@ pub struct Transport {
     rail_lines: Vec<railways::RailLine>,
     rail_remnants: Vec<networks::RailRemnant>,
     road_net: road_net::RoadNet,
+    /// Where each boat's keeper was last found in the population, by vehicle id (see `own_boats`); a hint that
+    /// is checked before use, not saved.
+    keeper_seats: crate::hashing::FxHashMap<u32, usize>,
 }
 
 impl Default for Transport {
@@ -30,6 +33,7 @@ impl Default for Transport {
             rail_lines: Vec::new(),
             rail_remnants: Vec::new(),
             road_net: Default::default(),
+            keeper_seats: Default::default(),
         }
     }
 }

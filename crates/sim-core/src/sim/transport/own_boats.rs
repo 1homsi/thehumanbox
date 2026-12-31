@@ -110,12 +110,14 @@ pub(crate) trait OwnBoatsRules: World {
         if kept >= MOST_BOATS {
             return false;
         }
-        let people = self
+        // Only whether the tribe has more people than its boats carry matters, so stop at the first one over.
+        let enough = self
             .people()
             .iter()
-            .filter(|o| o.alive() && o.lineage_id() == tribe)
-            .count();
-        if of_tribe * PEOPLE_A_BOAT >= people {
+            .filter(|o| o.lineage_id() == tribe && o.alive())
+            .nth(of_tribe * PEOPLE_A_BOAT)
+            .is_none();
+        if enough {
             return false;
         }
         let range = range(o, raft);
@@ -170,13 +172,40 @@ pub(crate) trait OwnBoatsRules: World {
             .min_by_key(|&at| (steps(at, landing), at))
     }
 
-    /// A tribe shares its boats: one whose keeper is not about is there for anyone of theirs to take.
-    fn lent(&self, o: &impl Traveller, v: &Vehicle, keeper: &str) -> bool {
-        o.lineage_id() == v.owner_lineage.as_str()
-            && !self
-                .people()
-                .iter()
-                .any(|k| k.alive() && k.id() == keeper && close(v, (k.x() as i32, k.y() as i32), WALK))
+    /// May take this boat, which is near: it is their family's, or their tribe's and its keeper is not about.
+    /// A tribe shares its boats.
+    fn may_take(&mut self, idx: usize, boat: usize) -> bool {
+        let (o, v) = (&self.people()[idx], &self.network().vehicles[boat]);
+        let Some(keeper) = &v.keeper else {
+            return false;
+        };
+        if family(o, &keeper.id) {
+            return true;
+        }
+        o.lineage_id() == v.owner_lineage.as_str() && !self.keeper_about(boat)
+    }
+
+    /// The keeper of this boat is alive and within a walk of it. Asked on most turns near a boat, so where they
+    /// were found last is tried before looking through everyone.
+    fn keeper_about(&mut self, boat: usize) -> bool {
+        let v = &self.network().vehicles[boat];
+        let Some(keeper) = &v.keeper else {
+            return false;
+        };
+        let is_keeper = |k: &Self::Person| k.id() == keeper.id;
+        let known = self.network().keeper_seats.get(&v.id).copied();
+        let seat = known
+            .filter(|&i| self.people().get(i).is_some_and(is_keeper))
+            .or_else(|| self.people().iter().position(is_keeper));
+        let about = seat.is_some_and(|i| {
+            let k = &self.people()[i];
+            k.alive() && close(v, (k.x() as i32, k.y() as i32), WALK)
+        });
+        if let (Some(i), true) = (seat, seat != known) {
+            let id = v.id;
+            self.network_mut().keeper_seats.insert(id, i);
+        }
+        about
     }
 
     /// Someone who knows the craft and carries wood, stopped by water with their errand on the far side,
@@ -187,13 +216,20 @@ pub(crate) trait OwnBoatsRules: World {
             return false;
         }
         let here = (o.x() as i32, o.y() as i32);
+        let Some(goal) = bound_for(o) else {
+            return false;
+        };
+        // Most people are nowhere near water, which is quicker to see than what they know.
+        let by_water = SIDES
+            .iter()
+            .any(|&(dx, dy)| self.land().get(here.0 + dx, here.1 + dy) == Tile::Water);
+        if !by_water {
+            return false;
+        }
         let raft = !o.knows("canoe");
         if raft && !o.knows("raft") {
             return false;
         }
-        let Some(goal) = bound_for(o) else {
-            return false;
-        };
         let worth_it = self
             .landings(here, range(o, raft))
             .any(|(landing, width)| steps(here, goal) - steps(landing, goal) > width);
@@ -274,14 +310,13 @@ pub(crate) trait OwnBoatsRules: World {
         if self.aboard(o) {
             return None;
         }
-        let ours: Vec<usize> = (0..self.network().vehicles.len())
+        let mut ours: Vec<usize> = (0..self.network().vehicles.len())
             .filter(|&i| {
                 let v = &self.network().vehicles[i];
-                v.keeper
-                    .as_ref()
-                    .is_some_and(|k| close(v, here, WALK) && (family(o, &k.id) || self.lent(o, v, &k.id)))
+                v.keeper.is_some() && close(v, here, WALK)
             })
             .collect();
+        ours.retain(|&i| self.may_take(idx, i));
         let (boat, trip) = if ours.is_empty() && self.build_to_cross(idx) {
             let boat = self.network().vehicles.len() - 1;
             (boat, self.trip_in(idx, boat)?)
@@ -350,7 +385,11 @@ pub(crate) trait OwnBoatsRules: World {
     fn tick_own_boats(&mut self) {
         let now = self.now();
         let beats = crate::sim::beat::beats(now, LOOK_AFTER_EVERY, 0);
-        if beats == 0 || self.network().vehicles.iter().all(|v| v.keeper.is_none()) {
+        if beats == 0 {
+            return;
+        }
+        self.network_mut().keeper_seats.clear();
+        if self.network().vehicles.iter().all(|v| v.keeper.is_none()) {
             return;
         }
         for i in (0..self.network().vehicles.len()).rev() {
