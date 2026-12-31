@@ -1,5 +1,6 @@
 use super::*;
 use crate::organism::people_index::PeopleIndex;
+use rand::Rng;
 
 impl Simulation {
     /// A round (to a snare, a weir or the granary) is walked a step a turn and kept nowhere, so between two
@@ -241,6 +242,24 @@ pub(crate) struct ChoiceRng(u64);
 
 pub(super) fn choice_rng(tick_seed: u64, idx: usize) -> ChoiceRng {
     ChoiceRng(tick_seed ^ (idx as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15))
+}
+
+/// Everyone's place in line this tick, `0..n` in an order drawn from `seed`. Turns are taken one at a time, so
+/// whoever goes first has first pick of what there is not enough of, such as a place in a full tribe. Going down
+/// the list gave that to the oldest families every tick.
+pub(crate) fn turn_order(seed: u64, n: usize) -> Vec<usize> {
+    let mut draw = ChoiceRng(seed ^ 0x6F72_6465_725F_6F66);
+    let mut line: Vec<(u64, usize)> = (0..n).map(|i| (draw.next_u64(), i)).collect();
+    line.sort_unstable();
+    line.into_iter().map(|(_, i)| i).collect()
+}
+
+/// The random numbers one person's turn draws on once they have chosen. Their own, so what they roll does not
+/// depend on who went before them or on how much those people rolled.
+pub(crate) fn turn_rng(tick_seed: u64, idx: usize) -> rand_chacha::ChaCha8Rng {
+    use rand::SeedableRng;
+    let mut mixed = ChoiceRng(choice_rng(tick_seed, idx).0 ^ 0x7475_726E_5F72_6E67);
+    rand_chacha::ChaCha8Rng::seed_from_u64(mixed.next_u64())
 }
 
 impl rand::TryRng for ChoiceRng {
@@ -752,5 +771,26 @@ mod choice_rng_tests {
         };
         assert_eq!(draw(3), draw(3));
         assert_ne!(draw(3), draw(4));
+    }
+
+    #[test]
+    fn a_turn_draws_on_other_numbers_than_the_choice_before_it() {
+        let turn = |idx| turn_rng(42, idx).random::<u64>();
+        assert_eq!(turn(3), turn(3));
+        assert_ne!(turn(3), turn(4));
+        assert_ne!(turn(3), choice_rng(42, 3).random::<u64>());
+    }
+
+    #[test]
+    fn everyone_takes_one_turn_and_each_is_first_as_often_as_the_rest() {
+        let mut line = turn_order(7, 500);
+        line.sort_unstable();
+        assert!(line.into_iter().eq(0..500));
+        let mut first = [0u32; 10];
+        for seed in 0..20_000 {
+            first[turn_order(seed, 10)[0]] += 1;
+        }
+        // 2,000 each, give or take five standard deviations.
+        assert!(first.iter().all(|n| (1_790..=2_210).contains(n)), "{first:?}");
     }
 }

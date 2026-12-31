@@ -111,6 +111,11 @@ Each living organism takes a turn in `tick_organism`
 | `pairing` | friend-seeking, courtship, partners, reproduction |
 | `mortality` | death, graves, grief, effects on the living |
 
+Everyone chooses from the same moment, then acts one at a time in an order
+drawn anew every tick (`decide::turn_order`), so nobody in the list always has
+first pick of what is scarce. Each turn rolls its own random numbers
+(`decide::turn_rng`).
+
 Values that outlive one phase travel in `OrgFrame`; a phase binds the ones it
 needs on entry and writes back the ones it changed.
 
