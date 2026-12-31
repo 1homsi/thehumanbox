@@ -15,9 +15,8 @@ pub struct Transport {
     rail_lines: Vec<railways::RailLine>,
     rail_remnants: Vec<networks::RailRemnant>,
     road_net: road_net::RoadNet,
-    /// Where each boat's keeper was last found in the population, by vehicle id (see `own_boats`); a hint that
-    /// is checked before use, not saved.
-    keeper_seats: crate::hashing::FxHashMap<u32, usize>,
+    /// Where each boat's keeper is in the population this tick, by vehicle id (see `own_boats`); not saved.
+    keeper_seats: crate::hashing::FxHashMap<u32, own_boats::KeeperSeats>,
 }
 
 impl Default for Transport {

@@ -10,6 +10,7 @@
 use super::ports::*;
 
 use super::transportation::{Keeper, TransportKind, Vehicle};
+use crate::intern::Sym;
 use crate::world::tiles::Tile;
 
 /// Marks a turn spent on one's own boat: the person keeps the errand they are on.
@@ -34,6 +35,14 @@ const STORM_TAKES_RAFT: f32 = 0.08;
 const STORM_TAKES_CANOE: f32 = 0.04;
 const RAFT_LASTS: u64 = 2 * crate::sim::cosmos::YEAR_LENGTH_TICKS;
 const CANOE_LASTS: u64 = 6 * crate::sim::cosmos::YEAR_LENGTH_TICKS;
+
+/// Everyone with the id of a boat's keeper, as of `tick`, among the first `upto` people.
+#[derive(Default)]
+pub(crate) struct KeeperSeats {
+    tick: u64,
+    upto: usize,
+    seats: Vec<usize>,
+}
 
 fn steps(a: (i32, i32), b: (i32, i32)) -> i32 {
     (a.0 - b.0).abs() + (a.1 - b.1).abs()
@@ -185,27 +194,33 @@ pub(crate) trait OwnBoatsRules: World {
         o.lineage_id() == v.owner_lineage.as_str() && !self.keeper_about(boat)
     }
 
-    /// The keeper of this boat is alive and within a walk of it. Asked on most turns near a boat, so where they
-    /// were found last is tried before looking through everyone.
+    /// The keeper of this boat is alive and within a walk of it. Asked on most turns near a boat, so everyone
+    /// with the keeper's id is found once a tick; ids are short, and two people can share one.
     fn keeper_about(&mut self, boat: usize) -> bool {
+        let (now, people) = (self.now(), self.people().len());
         let v = &self.network().vehicles[boat];
-        let Some(keeper) = &v.keeper else {
-            return false;
-        };
-        let is_keeper = |k: &Self::Person| k.id() == keeper.id;
-        let known = self.network().keeper_seats.get(&v.id).copied();
-        let seat = known
-            .filter(|&i| self.people().get(i).is_some_and(is_keeper))
-            .or_else(|| self.people().iter().position(is_keeper));
-        let about = seat.is_some_and(|i| {
+        let id = v.id;
+        let known = self.network().keeper_seats.get(&id);
+        // Within a tick people are only added, at the end of the list.
+        let current = known.filter(|k| k.tick == now && k.upto <= people);
+        let from = current.map_or(0, |k| k.upto);
+        if current.is_none() || from < people {
+            let keeper = v.keeper.as_ref().and_then(|k| Sym::existing(&k.id));
+            let found: Vec<usize> = (from..people)
+                .filter(|&i| Some(self.people()[i].id()) == keeper)
+                .collect();
+            let known = self.network_mut().keeper_seats.entry(id).or_default();
+            if from == 0 {
+                known.seats.clear();
+            }
+            known.seats.extend(found);
+            (known.tick, known.upto) = (now, people);
+        }
+        let v = &self.network().vehicles[boat];
+        self.network().keeper_seats[&id].seats.iter().any(|&i| {
             let k = &self.people()[i];
             k.alive() && close(v, (k.x() as i32, k.y() as i32), WALK)
-        });
-        if let (Some(i), true) = (seat, seat != known) {
-            let id = v.id;
-            self.network_mut().keeper_seats.insert(id, i);
-        }
-        about
+        })
     }
 
     /// Someone who knows the craft and carries wood, stopped by water with their errand on the far side,
