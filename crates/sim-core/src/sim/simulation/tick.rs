@@ -492,7 +492,8 @@ impl Simulation {
         // beasts, and the kin a wander would count — reads of the world, on all cores; see `sim::par`), then
         // each is written in order from what they saw. A tribe that splits redoes those reads for the people
         // after the founder, who are the only ones that split can change. Then they all choose at once, from
-        // the world as the choosing begins, and each acts on their choice, in order, as before.
+        // the world as the choosing begins, and each acts on their choice, one at a time in an order drawn anew
+        // every tick, on random numbers of their own.
         let n = self.organisms.len();
         let now = self.tick_count;
         self.pace.expire_focus(now);
@@ -609,12 +610,14 @@ impl Simulation {
         self.animals_about = Some(SpatialIndex::build_animals(self.wildlife.animals(), 10));
         let mut choices = self.choose_all(&sensed, &spatial, tick_seed);
         self.tribes.count_farms(None);
-        for i in 0..n {
+        for i in organism_tick::decide::turn_order(tick_seed, n) {
             let (Some(sense), Some(choice)) = (sensed[i].take(), choices[i].take()) else {
                 continue;
             };
             // Someone killed earlier this tick, after they chose, takes no turn.
             if self.organisms[i].alive {
+                let own_rng = organism_tick::decide::turn_rng(tick_seed, i);
+                let world_rng = std::mem::replace(&mut self.rng, own_rng);
                 let prev_len = self.organisms.len();
                 let cx = organism_tick::TurnContext {
                     lineage_counts: &lineage_counts,
@@ -641,6 +644,7 @@ impl Simulation {
                     }
                     self.pass_elder_memory(self.organisms.len() - 1, &org_idx_by_id);
                 }
+                self.rng = world_rng;
             }
         }
 

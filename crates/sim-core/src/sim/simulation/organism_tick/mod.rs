@@ -5,7 +5,7 @@ use crate::sim::pace::town_lod::{due, TOWN_STEP};
 mod act;
 mod ageing;
 mod bonds;
-mod decide;
+pub(crate) mod decide;
 mod observe;
 mod ration_trip;
 pub(super) use decide::Choice;

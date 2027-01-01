@@ -7,6 +7,7 @@ use crate::sim::people::routine::Activity;
 use crate::sim::simulation::{carried, *};
 use crate::sim::spatial::SpatialIndex;
 use crate::world::tiles::Tile;
+use rand::RngExt;
 
 pub(crate) const TOWN_STEP: u64 = 8;
 
@@ -887,7 +888,12 @@ impl Simulation {
                     .is_some_and(|o| o.alive && o.sex == crate::organism::organism::Sex::Female)
             })
             .collect();
-        for idx in due {
+        if due.is_empty() {
+            return;
+        }
+        // In an order of their own each time, so a place in a full tribe is anyone's (see `turn_order`).
+        let line = crate::sim::simulation::organism_tick::decide::turn_order(self.rng.random(), due.len());
+        for idx in line.into_iter().map(|k| due[k]) {
             if slots_used >= self.population_limit {
                 break;
             }
